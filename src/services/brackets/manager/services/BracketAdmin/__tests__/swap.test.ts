@@ -165,37 +165,49 @@ function wire(
   const matches = baseMatches().map((match) =>
     overrides[match.id] ? { ...match, ...overrides[match.id] } : match
   );
-  storage.select.mockImplementation((table: string, filter: unknown) => {
-    if (table === 'match' && typeof filter === 'number') {
-      return Promise.resolve(matches.find((m) => m.id === filter) ?? null);
-    }
-    if (table === 'match' && filter && typeof filter === 'object' && 'round_id' in filter) {
-      return Promise.resolve(
-        matches.filter((m) => m.round_id === (filter as { round_id: number }).round_id)
-      );
-    }
-    if (table === 'round' && typeof filter === 'number') {
-      return Promise.resolve(ROUNDS.find((r) => r.id === filter) ?? null);
-    }
-    if (table === 'round' && filter && typeof filter === 'object' && 'group_id' in filter) {
-      return Promise.resolve(
-        ROUNDS.filter((r) => r.group_id === (filter as { group_id: number }).group_id)
-      );
-    }
-    // The duplicate-spot guard loads the whole Rearrange board.
-    if (table === 'match' && filter && typeof filter === 'object' && 'stage_id' in filter) {
-      return Promise.resolve(matches);
-    }
-    if (table === 'group' && typeof filter === 'number') {
-      return Promise.resolve(GROUPS.find((g) => g.id === filter) ?? null);
-    }
-    if (table === 'group' && filter && typeof filter === 'object' && 'stage_id' in filter) {
-      return Promise.resolve(GROUPS);
-    }
-    if (table === 'stage') return Promise.resolve(stage);
-    if (table === 'participant') return Promise.resolve(PARTICIPANTS);
-    return Promise.resolve(null);
-  });
+  storage.select.mockImplementation((table: string, filter: unknown) =>
+    Promise.resolve(selectFixture(matches, stage, table, filter))
+  );
+}
+
+type Row = Record<string, unknown>;
+type ColumnFilter = (rows: Row[], filter: Row) => Row[];
+
+const sameValue =
+  (column: string): ColumnFilter =>
+  (rows, filter) =>
+    rows.filter((row) => row[column] === filter[column]);
+const everyRow: ColumnFilter = (rows) => rows;
+
+/**
+ * The column filters the code under test uses, per table, checked in order.
+ * A match filter by stage is the duplicate-spot guard loading the whole
+ * Rearrange board; a group filter by stage loads every group.
+ */
+const COLUMN_FILTERS: Record<string, [string, ColumnFilter][]> = {
+  match: [
+    ['round_id', sameValue('round_id')],
+    ['stage_id', everyRow],
+  ],
+  round: [['group_id', sameValue('group_id')]],
+  group: [['stage_id', everyRow]],
+};
+
+/** The fixture's answer to one storage.select(table, filter) call. */
+function selectFixture(
+  matches: FixtureMatch[],
+  stage: Record<string, unknown>,
+  table: string,
+  filter: unknown
+): unknown {
+  const rowsByTable: Record<string, Row[]> = { match: matches, round: ROUNDS, group: GROUPS };
+  const rows = rowsByTable[table];
+  if (rows && typeof filter === 'number') return rows.find((row) => row.id === filter) ?? null;
+  if (table === 'stage') return stage;
+  if (table === 'participant') return PARTICIPANTS;
+  if (!rows || !filter || typeof filter !== 'object') return null;
+  const match = COLUMN_FILTERS[table].find(([column]) => column in filter);
+  return match ? match[1](rows, filter as Row) : null;
 }
 
 const deps = () => ({ storage: storage as unknown as SupabaseSqlStorage });
