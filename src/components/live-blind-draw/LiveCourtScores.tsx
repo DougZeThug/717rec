@@ -142,34 +142,34 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
         </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {courts.map((n) => {
-          const c = byCourt[n];
-          const live = c?.status === 'live';
-          const s1 = c?.team1?.score ?? 0;
-          const s2 = c?.team2?.score ?? 0;
+        {courts.map((courtNumber) => {
+          const court = byCourt[courtNumber];
+          const live = court?.status === 'live';
+          const score1 = court?.team1?.score ?? 0;
+          const score2 = court?.team2?.score ?? 0;
           return (
-            <Card key={n}>
+            <Card key={courtNumber}>
               <CardContent className="space-y-2 p-4">
                 <div className="flex items-center justify-between text-xs uppercase tracking-wide text-muted-foreground">
-                  <span>{c?.label ?? `Court ${n}`}</span>
+                  <span>{court?.label ?? `Court ${courtNumber}`}</span>
                   <span>
-                    {!c
+                    {!court
                       ? 'Loading…'
                       : live
-                        ? c.round
-                          ? `Live · Round ${c.round}`
+                        ? court.round
+                          ? `Live · Round ${court.round}`
                           : 'Live'
                         : 'Open'}
                   </span>
                 </div>
                 {live ? (
                   <>
-                    <TeamRow team={c.team1} leading={s1 > s2} />
-                    <TeamRow team={c.team2} leading={s2 > s1} />
+                    <TeamRow team={court.team1} leading={score1 > score2} />
+                    <TeamRow team={court.team2} leading={score2 > score1} />
                   </>
                 ) : (
                   <p className="py-3 text-sm text-muted-foreground">
-                    {c ? 'No match on this court right now.' : 'Connecting…'}
+                    {court ? 'No match on this court right now.' : 'Connecting…'}
                   </p>
                 )}
               </CardContent>

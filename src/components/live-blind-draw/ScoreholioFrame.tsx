@@ -88,6 +88,7 @@ const FrameAttempt: React.FC<ScoreholioFrameProps & { onRetry: () => void }> = (
         title={title}
         className={box}
         referrerPolicy="no-referrer"
+        // skipcq: JS-D010 — Scoreholio is another site, so allow-same-origin cannot lift the sandbox.
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         onLoad={() => setState('ready')}
       />

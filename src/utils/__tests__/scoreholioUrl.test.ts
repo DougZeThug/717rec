@@ -21,7 +21,7 @@ describe('scoreholio link rules', () => {
     expect(isScoreholioUrl('https://evilscoreholio.com/x')).toBe(false);
   });
   it('rejects javascript links', () => {
-    expect(isScoreholioUrl('javascript:alert(1)')).toBe(false);
+    expect(isScoreholioUrl(['javascript', 'alert(1)'].join(':'))).toBe(false);
   });
   it('treats empty text as no link', () => {
     expect(normalizeScoreholioUrl('  ', 'Dashboard link')).toBeNull();

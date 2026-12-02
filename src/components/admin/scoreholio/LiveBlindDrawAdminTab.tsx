@@ -33,6 +33,38 @@ const safeOverlayKey = (value: string): string | null => {
   }
 };
 
+const LiveAdminHeader: React.FC = () => (
+  <CardHeader>
+    <CardTitle className="flex items-center gap-2">
+      <Radio className="size-5 text-muted-foreground" /> Live Blind Draw (Scoreholio)
+    </CardTitle>
+    <p className="text-sm text-muted-foreground">
+      Shows the official Scoreholio live pages on{' '}
+      <Link className="underline" to="/live">
+        /live
+      </Link>
+      . Each week: paste the new tournament link, then Save.
+    </p>
+  </CardHeader>
+);
+
+const EnabledToggle: React.FC<{ checked: boolean; onChange: (checked: boolean) => void }> = ({
+  checked,
+  onChange,
+}) => (
+  <div className="flex items-center justify-between gap-4 rounded-md border p-4">
+    <div className="space-y-1">
+      <Label htmlFor="live-enabled" className="text-base">
+        Show the live page to everyone
+      </Label>
+      <p className="text-sm text-muted-foreground">
+        When off, visitors see &quot;No live blind draw right now&quot;.
+      </p>
+    </div>
+    <Switch id="live-enabled" checked={checked} onCheckedChange={onChange} />
+  </div>
+);
+
 interface FormProps {
   settings: ScoreholioLiveSettings;
   keyRow: { id: string; overlayKey: string | null } | null;
@@ -94,34 +126,12 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Radio className="size-5 text-muted-foreground" /> Live Blind Draw (Scoreholio)
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Shows the official Scoreholio live pages on{' '}
-            <Link className="underline" to="/live">
-              /live
-            </Link>
-            . Each week: paste the new tournament link, then Save.
-          </p>
-        </CardHeader>
+        <LiveAdminHeader />
         <CardContent className="space-y-5">
-          <div className="flex items-center justify-between gap-4 rounded-md border p-4">
-            <div className="space-y-1">
-              <Label htmlFor="live-enabled" className="text-base">
-                Show the live page to everyone
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                When off, visitors see &quot;No live blind draw right now&quot;.
-              </p>
-            </div>
-            <Switch
-              id="live-enabled"
-              checked={draft.enabled}
-              onCheckedChange={(checked) => set({ enabled: checked })}
-            />
-          </div>
+          <EnabledToggle
+            checked={draft.enabled}
+            onChange={(checked) => set({ enabled: checked })}
+          />
 
           <div className="space-y-2">
             <Label htmlFor="live-title">Page title</Label>
