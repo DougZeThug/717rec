@@ -86,8 +86,6 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
   useEffect(() => {
     let cancelled = false;
     let gotData = false;
-    setByCourt({});
-    setError(null);
     // Same 15 s limit as the framed pages, so a stalled script offers Retry.
     const timer = window.setTimeout(() => {
       if (!cancelled && !gotData) setError('Scoreholio is taking too long to answer.');
@@ -130,7 +128,15 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
           <p className="text-sm text-destructive-text">
             Live court scores are not available: {error}
           </p>
-          <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setByCourt({});
+              setError(null);
+              setAttempt((n) => n + 1);
+            }}
+          >
             Retry
           </Button>
         </div>

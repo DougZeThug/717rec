@@ -100,12 +100,6 @@ export const normalizeOverlayKey = (value: string): string | null => {
 };
 
 /** Turns the admin form into saved values. Throws a plain message for a bad link. */
-export const draftToInput = (draft: LiveDraft) => {
-  const courtLines = draft.courtUrls.split('\n').filter((line) => line.trim());
-  if (courtLines.length > 32) throw new Error('Use 32 court widget links or fewer.');
-  return buildInput(draft);
-};
-
 const buildInput = (draft: LiveDraft) => ({
   enabled: draft.enabled,
   title: draft.title,
@@ -118,6 +112,12 @@ const buildInput = (draft: LiveDraft) => ({
   overlayGameId: normalizeOverlayGameId(draft.overlayGameId),
   overlayCourts: parseOverlayCourts(draft.overlayCourts),
 });
+
+export const draftToInput = (draft: LiveDraft) => {
+  const courtLines = draft.courtUrls.split('\n').filter((line) => line.trim());
+  if (courtLines.length > 32) throw new Error('Use 32 court widget links or fewer.');
+  return buildInput(draft);
+};
 
 /** Scoreholio allows up to 4 courts per subscription. */
 const MAX_COURTS_PER_SUB = 4;

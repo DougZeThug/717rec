@@ -69,6 +69,7 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
         {hasNative && overlayKey && overlayGameId && (
           <TabsContent value="live">
             <LiveCourtScores
+              key={`${overlayKey}|${overlayGameId}|${overlayCourts.join(',')}`}
               overlayKey={overlayKey}
               gameId={overlayGameId}
               courts={overlayCourts}

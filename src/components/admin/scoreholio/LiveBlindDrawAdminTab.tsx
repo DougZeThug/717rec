@@ -24,6 +24,15 @@ import {
   normalizeOverlayKey,
 } from '@/utils/scoreholioUrl';
 
+/** Preview never sends a read or read/write key to Scoreholio. */
+const safeOverlayKey = (value: string): string | null => {
+  try {
+    return normalizeOverlayKey(value);
+  } catch {
+    return null;
+  }
+};
+
 interface FormProps {
   settings: ScoreholioLiveSettings;
   keyRow: { id: string; overlayKey: string | null } | null;
@@ -45,12 +54,7 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
   const [formError, setFormError] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
 
-  let previewKey: string | null = null;
-  try {
-    previewKey = normalizeOverlayKey(overlayKey);
-  } catch {
-    previewKey = null;
-  }
+  const previewKey = safeOverlayKey(overlayKey);
   let previewInput: ReturnType<typeof draftToInput> | null = null;
   let previewError: string | null = null;
   try {
