@@ -10,14 +10,16 @@ import {
   useScoreholioLiveSettings,
   useScoreholioPublicOverlayKey,
 } from '@/hooks/useScoreholioLive';
-import { hasLiveContent } from '@/utils/scoreholioUrl';
+import { hasLinkContent } from '@/utils/scoreholioUrl';
 
 const LiveBlindDraw: React.FC = () => {
   const { data: settings, isLoading, isError } = useScoreholioLiveSettings();
   const wantsCourts = Boolean(
     settings?.enabled && settings.overlayGameId && settings.overlayCourts.length
   );
-  const { data: overlayKey } = useScoreholioPublicOverlayKey(wantsCourts);
+  const { data: overlayKey, isLoading: keyLoading } = useScoreholioPublicOverlayKey(wantsCourts);
+  const hasLinks = Boolean(settings && hasLinkContent(settings));
+  const nativeReady = wantsCourts && Boolean(overlayKey);
 
   let content: React.ReactNode;
   if (isLoading) {
@@ -36,7 +38,14 @@ const LiveBlindDraw: React.FC = () => {
         description="Check your connection and refresh the page."
       />
     );
-  } else if (!settings || !settings.enabled || !hasLiveContent(settings)) {
+  } else if (settings?.enabled && !hasLinks && wantsCourts && keyLoading) {
+    content = (
+      <>
+        <h1 className="sr-only">Live Blind Draw</h1>
+        <LoadingState message="Loading live scores…" variant="section" size="lg" />
+      </>
+    );
+  } else if (!settings || !settings.enabled || (!hasLinks && !nativeReady)) {
     content = (
       <EmptyState
         icon={Radio}

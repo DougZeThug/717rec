@@ -136,7 +136,7 @@ See `TESTING.md`. Default fast gate is `npm run test:coverage`; serial fallback 
 - Keep Power Score unification workers owner-only; the admin entry points must reject missing profiles before calling them.
 
 - The public Join page reuses the league contact form for team and solo requests; keep one submission path so requests stay in one admin inbox.
-- The /live page only frames official Scoreholio pages (https scoreholio.com links, checked in code and by a DB CHECK); Scoreholio has no public data API, so never sync or redraw its scores. The overlay key stays in an admin-only table.
+- The /live page shows only official Scoreholio content: framed https scoreholio.com pages (checked in code and by DB CHECKs) and the official overlay script's live court cards. Scoreholio has no public data API, so never sync or store its scores. The overlay key table is admin-managed with a public read only while the page is on.
 - Join conversion events run after successful contact submission, exclude honeypots, and carry only allowlisted source and solo/team metadata; analytics failure must not suggest resending a saved request.
 
 See `CLAUDE.md` for architecture rules, error handling, and testing patterns.

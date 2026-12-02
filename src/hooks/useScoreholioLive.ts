@@ -9,9 +9,10 @@ import { getUIErrorMessage } from '@/utils/errorHandler';
 
 const ROOT = ['scoreholio-live'];
 
-export const useScoreholioLiveSettings = () =>
+/** `scope` keeps public and admin results apart: RLS returns different rows to each. */
+export const useScoreholioLiveSettings = (scope: 'public' | 'admin' = 'public') =>
   useQuery({
-    queryKey: [...ROOT, 'settings'],
+    queryKey: [...ROOT, 'settings', scope],
     queryFn: ScoreholioLiveService.fetchSettings,
     staleTime: 1000 * 60,
     // A new weekly link reaches open pages without a reload.
@@ -56,7 +57,7 @@ export const useScoreholioLiveMutations = () => {
     mutationFn: ({ id, key }: { id: string; key: string | null }) =>
       ScoreholioLiveService.updateOverlayKey(id, key),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [...ROOT, 'overlay-key'] });
+      queryClient.invalidateQueries({ queryKey: ROOT });
       toast({ title: 'Saved', description: 'Overlay key saved' });
     },
     onError: onError('save overlay key'),

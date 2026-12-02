@@ -5,9 +5,16 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockUseSettings = vi.fn();
+const mockUseKey = vi.fn((): { data: string | null; isLoading: boolean } => ({
+  data: null,
+  isLoading: false,
+}));
 vi.mock('@/hooks/useScoreholioLive', () => ({
   useScoreholioLiveSettings: () => mockUseSettings(),
-  useScoreholioPublicOverlayKey: () => ({ data: null }),
+  useScoreholioPublicOverlayKey: () => mockUseKey(),
+}));
+vi.mock('@/components/live-blind-draw/LiveCourtScores', () => ({
+  LiveCourtScores: ({ gameId }: { gameId: string }) => <div>native scores {gameId}</div>,
 }));
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -65,5 +72,27 @@ describe('LiveBlindDraw page', () => {
       'href',
       base.dashboardUrl
     );
+  });
+
+  it('shows live court cards when only the overlay setup and key are present', () => {
+    mockUseKey.mockReturnValue({ data: 'sh_ovl_abc', isLoading: false });
+    mockUseSettings.mockReturnValue({
+      data: { ...base, dashboardUrl: null, overlayGameId: 'g1', overlayCourts: [1, 2] },
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('native scores g1')).toBeInTheDocument();
+  });
+
+  it('keeps the empty state when overlay setup has no key', () => {
+    mockUseKey.mockReturnValue({ data: null, isLoading: false });
+    mockUseSettings.mockReturnValue({
+      data: { ...base, dashboardUrl: null, overlayGameId: 'g1', overlayCourts: [1] },
+      isLoading: false,
+      isError: false,
+    });
+    renderPage();
+    expect(screen.getByText('No live blind draw right now')).toBeInTheDocument();
   });
 });

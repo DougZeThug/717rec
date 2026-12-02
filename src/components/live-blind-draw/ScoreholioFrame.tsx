@@ -87,7 +87,6 @@ const FrameAttempt: React.FC<ScoreholioFrameProps & { onRetry: () => void }> = (
         src={src}
         title={title}
         className={box}
-        loading="lazy"
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
         onLoad={() => setState('ready')}

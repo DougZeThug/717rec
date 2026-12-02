@@ -11,9 +11,9 @@ export const isScoreholioUrl = (value: string): boolean => {
     return false;
   }
   if (url.protocol !== 'https:') return false;
-  if (url.username || url.password) return false;
-  const host = url.hostname.toLowerCase();
-  return host === 'scoreholio.com' || host.endsWith('.scoreholio.com');
+  if (url.username || url.password || url.port) return false;
+  // Same as the database CHECK: the base host or one subdomain level.
+  return /^([a-z0-9-]+\.)?scoreholio\.com$/.test(url.hostname.toLowerCase());
 };
 
 /** Empty text means "no link". Throws a plain-language message for a bad link. */
@@ -42,6 +42,9 @@ export interface LiveLinks {
 }
 
 /** True when there is at least one link to show. */
+export const hasLinkContent = (s: LiveLinks): boolean =>
+  Boolean(s.dashboardUrl || s.bracketUrl || s.courtUrls.length > 0);
+
 export const hasLiveContent = (s: LiveLinks): boolean =>
   Boolean(
     s.dashboardUrl ||
@@ -97,7 +100,13 @@ export const normalizeOverlayKey = (value: string): string | null => {
 };
 
 /** Turns the admin form into saved values. Throws a plain message for a bad link. */
-export const draftToInput = (draft: LiveDraft) => ({
+export const draftToInput = (draft: LiveDraft) => {
+  const courtLines = draft.courtUrls.split('\n').filter((line) => line.trim());
+  if (courtLines.length > 32) throw new Error('Use 32 court widget links or fewer.');
+  return buildInput(draft);
+};
+
+const buildInput = (draft: LiveDraft) => ({
   enabled: draft.enabled,
   title: draft.title,
   dashboardUrl: normalizeScoreholioUrl(draft.dashboardUrl, 'Dashboard link'),

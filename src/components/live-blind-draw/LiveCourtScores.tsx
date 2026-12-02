@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { chunkCourts } from '@/utils/scoreholioUrl';
 
@@ -43,10 +44,12 @@ const loadScript = (): Promise<ScoreholioGlobal> => {
     const el = document.createElement('script');
     el.src = SCRIPT_SRC;
     el.async = true;
-    el.onload = () =>
-      window.Scoreholio
-        ? resolve(window.Scoreholio)
-        : reject(new Error('Scoreholio script missing'));
+    el.onload = () => {
+      if (window.Scoreholio) return resolve(window.Scoreholio);
+      scriptPromise = null;
+      el.remove();
+      reject(new Error('Scoreholio script missing'));
+    };
     el.onerror = () => {
       scriptPromise = null;
       el.remove();
@@ -77,10 +80,18 @@ const TeamRow: React.FC<{ team: OverlayTeam | null; leading: boolean }> = ({ tea
 export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts }) => {
   const [byCourt, setByCourt] = useState<Record<number, OverlayCourt>>({});
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const courtsKey = courts.join(',');
 
   useEffect(() => {
     let cancelled = false;
+    let gotData = false;
+    setByCourt({});
+    setError(null);
+    // Same 15 s limit as the framed pages, so a stalled script offers Retry.
+    const timer = window.setTimeout(() => {
+      if (!cancelled && !gotData) setError('Scoreholio is taking too long to answer.');
+    }, 15000);
     const subs: Array<{ unsubscribe: () => void }> = [];
     loadScript()
       .then((sh) => {
@@ -91,6 +102,7 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
               { key: overlayKey, game: gameId, court: group },
               (state) => {
                 if (cancelled) return;
+                gotData = true;
                 setError(null);
                 setByCourt((prev) => {
                   const next = { ...prev };
@@ -106,16 +118,22 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
       .catch(() => !cancelled && setError('Could not reach Scoreholio. Check your connection.'));
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
       subs.forEach((s) => s.unsubscribe());
     };
-  }, [overlayKey, gameId, courtsKey]);
+  }, [overlayKey, gameId, courtsKey, attempt]);
 
   return (
     <section aria-label="Live court scores" className="space-y-3">
       {error && (
-        <p role="alert" className="text-sm text-destructive-text">
-          Live court scores are not available: {error}
-        </p>
+        <div role="alert" className="flex flex-wrap items-center gap-3">
+          <p className="text-sm text-destructive-text">
+            Live court scores are not available: {error}
+          </p>
+          <Button size="sm" variant="outline" onClick={() => setAttempt((n) => n + 1)}>
+            Retry
+          </Button>
+        </div>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {courts.map((n) => {

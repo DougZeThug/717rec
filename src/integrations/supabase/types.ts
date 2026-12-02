@@ -6455,6 +6455,7 @@ export type Database = {
         Returns: Json
       }
       rotate_season_badges: { Args: { p_season_id: string }; Returns: number }
+      scoreholio_court_urls_valid: { Args: { urls: Json }; Returns: boolean }
       seasons_rls_drift: {
         Args: Record<PropertyKey, never>
         Returns: {

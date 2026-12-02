@@ -31,7 +31,7 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
   } = settings;
   const hasNative = Boolean(overlayKey && overlayGameId && overlayCourts.length > 0);
   const tabs = [
-    dashboardUrl && { id: 'courts', label: 'Courts', url: dashboardUrl },
+    dashboardUrl && { id: 'dashboard', label: 'Dashboard', url: dashboardUrl },
     bracketUrl && { id: 'bracket', label: 'Bracket', url: bracketUrl },
   ].filter((t): t is { id: string; label: string; url: string } => Boolean(t));
   const hasCourts = courtUrls.length > 0;
@@ -53,7 +53,8 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
           </Button>
         )}
       </div>
-      <Tabs defaultValue={firstTab}>
+      {/* key: open Live scores when the overlay key arrives after first render */}
+      <Tabs key={firstTab} defaultValue={firstTab}>
         {tabs.length + (hasCourts ? 1 : 0) + (hasNative ? 1 : 0) > 1 && (
           <TabsList className="w-full justify-start overflow-x-auto">
             {hasNative && <TabsTrigger value="live">Live scores</TabsTrigger>}

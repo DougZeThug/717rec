@@ -45,6 +45,12 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
   const [formError, setFormError] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
 
+  let previewKey: string | null = null;
+  try {
+    previewKey = normalizeOverlayKey(overlayKey);
+  } catch {
+    previewKey = null;
+  }
   let previewInput: ReturnType<typeof draftToInput> | null = null;
   let previewError: string | null = null;
   try {
@@ -68,9 +74,14 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
       setFormError('Add at least one Scoreholio link before you turn the page on.');
       return;
     }
-    await saveSettings({ id: settings.id, ...input });
-    if (keyRow && (keyRow.overlayKey ?? null) !== cleanKey) {
-      await saveOverlayKey({ id: keyRow.id, key: cleanKey });
+    try {
+      // Key first: if it fails, the page never turns on without a usable key.
+      if (keyRow && (keyRow.overlayKey ?? null) !== cleanKey) {
+        await saveOverlayKey({ id: keyRow.id, key: cleanKey });
+      }
+      await saveSettings({ id: settings.id, ...input });
+    } catch {
+      // The mutation already shows an error toast.
     }
   };
 
@@ -235,11 +246,7 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
                 <AlertDescription>{previewError}</AlertDescription>
               </Alert>
             ) : previewInput && hasLiveContent(previewInput) ? (
-              <LiveBlindDrawView
-                settings={previewInput}
-                overlayKey={overlayKey.trim() || null}
-                headingAs="h2"
-              />
+              <LiveBlindDrawView settings={previewInput} overlayKey={previewKey} headingAs="h2" />
             ) : (
               <p className="text-sm text-muted-foreground">Add a Scoreholio link to preview.</p>
             )}
@@ -251,7 +258,7 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
 };
 
 const LiveBlindDrawAdminTab: React.FC = () => {
-  const { data: settings, isLoading } = useScoreholioLiveSettings();
+  const { data: settings, isLoading } = useScoreholioLiveSettings('admin');
   const { data: keyRow, isLoading: keyLoading } = useScoreholioOverlayKey(true);
 
   if (isLoading || keyLoading) return <LoadingState message="Loading…" variant="section" />;
