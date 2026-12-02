@@ -85,22 +85,27 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
 
   useEffect(() => {
     let cancelled = false;
-    let gotData = false;
+    // Count each court group that answered, so one stalled group still times out.
+    const answered = new Set<number>();
+    let groupCount = Number.POSITIVE_INFINITY;
     // Same 15 s limit as the framed pages, so a stalled script offers Retry.
     const timer = window.setTimeout(() => {
-      if (!cancelled && !gotData) setError('Scoreholio is taking too long to answer.');
+      if (!cancelled && answered.size < groupCount)
+        setError('Scoreholio is taking too long to answer.');
     }, 15000);
     const subs: Array<{ unsubscribe: () => void }> = [];
     loadScript()
       .then((sh) => {
         if (cancelled) return;
-        for (const group of chunkCourts(courtsKey.split(',').map(Number))) {
+        const groups = chunkCourts(courtsKey.split(',').map(Number));
+        groupCount = groups.length;
+        groups.forEach((group, groupIndex) => {
           subs.push(
             sh.court(
               { key: overlayKey, game: gameId, court: group },
               (state) => {
                 if (cancelled) return;
-                gotData = true;
+                answered.add(groupIndex);
                 setError(null);
                 setByCourt((prev) => {
                   const next = { ...prev };
@@ -111,7 +116,7 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
               (message) => !cancelled && setError(message || 'Scoreholio rejected the request.')
             )
           );
-        }
+        });
       })
       .catch(() => !cancelled && setError('Could not reach Scoreholio. Check your connection.'));
     return () => {

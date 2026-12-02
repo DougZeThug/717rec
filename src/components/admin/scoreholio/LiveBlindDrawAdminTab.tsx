@@ -68,10 +68,11 @@ const EnabledToggle: React.FC<{ checked: boolean; onChange: (checked: boolean) =
 interface FormProps {
   settings: ScoreholioLiveSettings;
   keyRow: { id: string; overlayKey: string | null } | null;
+  mutations: ReturnType<typeof useScoreholioLiveMutations>;
 }
 
-const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
-  const { saveSettings, saveOverlayKey, isSaving } = useScoreholioLiveMutations();
+const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations }) => {
+  const { saveSettings, saveOverlayKey, isSaving } = mutations;
   const [draft, setDraft] = useState<LiveDraft>(() => ({
     enabled: settings.enabled,
     title: settings.title,
@@ -274,6 +275,12 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
 const LiveBlindDrawAdminTab: React.FC = () => {
   const { data: settings, isLoading } = useScoreholioLiveSettings('admin');
   const { data: keyRow, isLoading: keyLoading } = useScoreholioOverlayKey(true);
+  // Mutations live here so a reload of the form keeps the pending save state.
+  const mutations = useScoreholioLiveMutations();
+  const freshKey = `${settings?.updatedAt ?? ''}|${keyRow?.overlayKey ?? ''}`;
+  // Hold the form steady while a save runs; reload it once both writes finish.
+  const [formKey, setFormKey] = useState(freshKey);
+  if (!mutations.isSaving && formKey !== freshKey) setFormKey(freshKey);
 
   if (isLoading || keyLoading) return <LoadingState message="Loading…" variant="section" />;
   if (!settings) {
@@ -285,9 +292,10 @@ const LiveBlindDrawAdminTab: React.FC = () => {
   }
   return (
     <LiveBlindDrawForm
-      key={`${settings.updatedAt}|${keyRow?.overlayKey ?? ''}`}
+      key={formKey}
       settings={settings}
       keyRow={keyRow ?? null}
+      mutations={mutations}
     />
   );
 };
