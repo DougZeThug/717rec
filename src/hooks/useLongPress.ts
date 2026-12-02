@@ -13,7 +13,7 @@ interface UseLongPressOptions {
 const MOVE_TOLERANCE_PX = 10;
 
 export function useLongPress({ onClick, onLongPress, longPressDelay = 500 }: UseLongPressOptions) {
-  const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const timeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const target = useRef<EventTarget | null>(null);
   const touchOrigin = useRef<{ x: number; y: number } | null>(null);
 
@@ -21,7 +21,7 @@ export function useLongPress({ onClick, onLongPress, longPressDelay = 500 }: Use
   const clear = useCallback(() => {
     if (timeout.current) {
       clearTimeout(timeout.current);
-      timeout.current = undefined;
+      timeout.current = null;
     }
   }, []);
 
