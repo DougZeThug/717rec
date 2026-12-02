@@ -45,7 +45,10 @@ const loadScript = (): Promise<ScoreholioGlobal> => {
     el.src = SCRIPT_SRC;
     el.async = true;
     el.onload = () => {
-      if (window.Scoreholio) return resolve(window.Scoreholio);
+      if (window.Scoreholio) {
+        resolve(window.Scoreholio);
+        return;
+      }
       scriptPromise = null;
       el.remove();
       reject(new Error('Scoreholio script missing'));

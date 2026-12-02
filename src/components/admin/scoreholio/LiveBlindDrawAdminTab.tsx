@@ -66,6 +66,40 @@ const EnabledToggle: React.FC<{ checked: boolean; onChange: (checked: boolean) =
   </div>
 );
 
+const OverlayKeyField: React.FC<{
+  value: string;
+  onChange: (value: string) => void;
+  show: boolean;
+  onToggleShow: () => void;
+}> = ({ value, onChange, show, onToggleShow }) => (
+  <div className="space-y-2">
+    <Label htmlFor="live-key">Overlay key (starts with sh_ovl_)</Label>
+    <div className="flex gap-2">
+      <Input
+        id="live-key"
+        type={show ? 'text' : 'password'}
+        autoComplete="off"
+        value={value}
+        maxLength={200}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        aria-label={show ? 'Hide key' : 'Show key'}
+        onClick={onToggleShow}
+      >
+        {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+      </Button>
+    </div>
+    <p className="text-xs text-muted-foreground">
+      Scoreholio says overlay keys are safe in web pages and can only show live scores. Visitors get
+      it only while the page is on. Never paste a read or read/write key here.
+    </p>
+  </div>
+);
+
 interface FormProps {
   settings: ScoreholioLiveSettings;
   keyRow: { id: string; overlayKey: string | null } | null;
@@ -212,32 +246,12 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="live-key">Overlay key (starts with sh_ovl_)</Label>
-            <div className="flex gap-2">
-              <Input
-                id="live-key"
-                type={showKey ? 'text' : 'password'}
-                autoComplete="off"
-                value={overlayKey}
-                maxLength={200}
-                onChange={(e) => setOverlayKey(e.target.value)}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label={showKey ? 'Hide key' : 'Show key'}
-                onClick={() => setShowKey((v) => !v)}
-              >
-                {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Scoreholio says overlay keys are safe in web pages and can only show live scores.
-              Visitors get it only while the page is on. Never paste a read or read/write key here.
-            </p>
-          </div>
+          <OverlayKeyField
+            value={overlayKey}
+            onChange={setOverlayKey}
+            show={showKey}
+            onToggleShow={() => setShowKey((v) => !v)}
+          />
 
           {formError && (
             <Alert variant="destructive">
