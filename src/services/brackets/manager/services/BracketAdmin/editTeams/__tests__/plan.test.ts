@@ -144,6 +144,34 @@ describe('planWinnersChanges', () => {
     ];
     expect(() => planWinnersChanges(ctx, wanted, seedOf)).toThrow('third-place match');
   });
+
+  it('refuses a BYE change when the round 2 match has been played', () => {
+    const { ctx, matches } = fixture();
+    matches[2].status = 4;
+    const wanted: WantedMatch[] = [
+      { match: matches[1], opponent1: teamOf(3), opponent2: teamOf(4) },
+    ];
+    expect(() => planWinnersChanges(ctx, wanted, seedOf)).toThrow(
+      'This change needs to update Round 2 Match 1, but that match has already been played.'
+    );
+  });
+
+  it('takes a walkover winner back out of round 2 when its match gets a real opponent', () => {
+    const { ctx, matches } = fixture();
+    const wanted: WantedMatch[] = [
+      { match: matches[1], opponent1: teamOf(3), opponent2: teamOf(4) },
+    ];
+    const plan = planWinnersChanges(ctx, wanted, seedOf);
+    expect(plan.roundTwoWrites).toEqual([
+      expect.objectContaining({
+        matchId: 3,
+        fields: expect.objectContaining({ opponent2_id: null }),
+      }),
+    ]);
+    expect(plan.consequences).toEqual([
+      'P3 is taken back out of Round 2 Match 1; that spot now waits for Round 1 Match 2 to be played.',
+    ]);
+  });
 });
 
 describe('applyFields', () => {

@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
 
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: false }),
+  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
 }));
 
 import HeroSection from '../HeroSection';
@@ -38,5 +40,27 @@ describe('Phone hero card', () => {
       .closest('section');
     expect(card).toHaveClass('md:hidden', 'pt-4');
     expect(card).not.toHaveAttribute('style');
+  });
+});
+
+describe('Winter hero', () => {
+  afterEach(() => {
+    theme.shouldApplyWinter = false;
+  });
+
+  it('keeps one real h1 plus a level-1 heading on the phone card, in winter style', () => {
+    theme.shouldApplyWinter = true;
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSection />
+      </MemoryRouter>
+    );
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(2);
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    for (const heading of headings) {
+      expect(heading).toHaveTextContent("717Rec — Lancaster's Premier Cornhole League");
+    }
+    expect(container.querySelectorAll('section.hero-winter')).toHaveLength(2);
   });
 });
