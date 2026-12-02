@@ -69,7 +69,7 @@ describe('LiveBlindDrawAdminTab form', () => {
     state.keyRow = { id: 'k1', overlayKey: null };
     state.isSaving = false;
     state.saveAll.mockReset();
-    state.saveAll.mockResolvedValue(undefined);
+    state.saveAll.mockReturnValue(Promise.resolve());
   });
 
   it('shows a loading message', () => {
@@ -92,7 +92,8 @@ describe('LiveBlindDrawAdminTab form', () => {
     type(/Court stream widget links/, 'https://app.scoreholio.com/c1');
     type(/Scoreholio tournament ID/, 'game9');
     type(/Court numbers/, '3, 4');
-    await act(async () => click(/save/i));
+    click(/save/i);
+    await act(() => Promise.resolve());
     expect(state.saveAll).toHaveBeenCalledWith({
       settings: {
         id: 's1',
@@ -129,8 +130,14 @@ describe('LiveBlindDrawAdminTab form', () => {
   it('stays on screen when the save fails', async () => {
     state.saveAll.mockRejectedValue(new Error('down'));
     render(ui());
-    await act(async () => click(/save/i));
-    expect(screen.getByRole('button', { name: /save/i })).toBeInTheDocument();
+    type(/Page title/, 'Typed before failure');
+    click(/save/i);
+    await act(() => Promise.resolve());
+    expect(state.saveAll).toHaveBeenCalledTimes(1);
+    // The failure is caught (the mutation shows the error toast), so the form
+    // keeps what the admin typed and shows no second, form-level error.
+    expect(screen.getByLabelText(/Page title/)).toHaveValue('Typed before failure');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows and hides the overlay key', () => {

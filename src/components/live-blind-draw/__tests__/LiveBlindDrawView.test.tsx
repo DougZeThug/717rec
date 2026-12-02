@@ -1,13 +1,23 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../ScoreholioFrame', () => ({
   ScoreholioFrame: ({ title }: { title: string }) => <div>frame {title}</div>,
 }));
-vi.mock('../LiveCourtScores', () => ({ LiveCourtScores: () => <div>native</div> }));
+vi.mock('../LiveCourtScores', () => ({
+  LiveCourtScores: ({ gameId, courts }: { gameId: string; courts: number[] }) => (
+    <div>
+      native {gameId} {courts.join(',')}
+    </div>
+  ),
+}));
 
 import { LiveBlindDrawView } from '../LiveBlindDrawView';
+
+// Radix tabs switch on mouse down, not click.
+const openTab = (name: string) =>
+  fireEvent.mouseDown(screen.getByRole('tab', { name }), { button: 0 });
 
 describe('LiveBlindDrawView', () => {
   it('shows dashboard, bracket and court tabs, opening on the dashboard', () => {
@@ -22,8 +32,34 @@ describe('LiveBlindDrawView', () => {
       />
     );
     expect(screen.getByRole('tab', { name: 'Dashboard' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Bracket' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Court scores' })).toBeInTheDocument();
+    expect(screen.getByText('frame Draw — Dashboard')).toBeInTheDocument();
+
+    openTab('Bracket');
+    expect(screen.getByText('frame Draw — Bracket')).toBeInTheDocument();
+
+    openTab('Court scores');
+    expect(screen.getByText('frame Court 1 live score')).toBeInTheDocument();
+  });
+
+  it('opens on Live scores when the overlay key, tournament and courts are set', () => {
+    render(
+      <LiveBlindDrawView
+        overlayKey="sh_ovl_x"
+        settings={{
+          title: 'Draw',
+          dashboardUrl: 'https://app.scoreholio.com/d',
+          bracketUrl: null,
+          courtUrls: [],
+          overlayGameId: 'g1',
+          overlayCourts: [1, 2],
+        }}
+      />
+    );
+    expect(screen.getByRole('tab', { name: 'Live scores' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.getByText('native g1 1,2')).toBeInTheDocument();
   });
 
   it('shows court widgets alone without tabs', () => {

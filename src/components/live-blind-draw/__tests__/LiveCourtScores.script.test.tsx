@@ -24,7 +24,7 @@ describe('LiveCourtScores script loading', () => {
     render(<LiveCourtScores overlayKey="sh_ovl_x" gameId="g1" courts={[2]} />);
     expect(document.querySelectorAll('script[src*="overlay/v1.js"]')).toHaveLength(1);
     window.Scoreholio = { court };
-    await act(async () => {
+    act(() => {
       script()?.onload?.(new Event('load'));
     });
     await flush();
@@ -35,7 +35,7 @@ describe('LiveCourtScores script loading', () => {
     const LiveCourtScores = await load();
     render(<LiveCourtScores overlayKey="sh_ovl_x" gameId="g1" courts={[1]} />);
     const el = script();
-    await act(async () => {
+    act(() => {
       el?.onload?.(new Event('load'));
     });
     await flush();
@@ -47,7 +47,7 @@ describe('LiveCourtScores script loading', () => {
     const LiveCourtScores = await load();
     render(<LiveCourtScores overlayKey="sh_ovl_x" gameId="g1" courts={[1]} />);
     const el = script();
-    await act(async () => {
+    act(() => {
       el?.onerror?.(new Event('error'));
     });
     await flush();

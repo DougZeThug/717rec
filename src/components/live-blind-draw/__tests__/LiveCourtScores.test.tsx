@@ -21,6 +21,7 @@ const court = (n: number, s1: number, s2: number): OverlayCourt => ({
 
 beforeEach(() => {
   calls.length = 0;
+  unsubscribe.mockClear();
   vi.useFakeTimers();
   window.Scoreholio = {
     court: (target, onUpdate, onError) => {
@@ -72,6 +73,6 @@ describe('LiveCourtScores', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await flush();
     expect(calls).toHaveLength(2);
-    expect(unsubscribe).toHaveBeenCalled();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

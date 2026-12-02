@@ -77,8 +77,14 @@ describe('useScoreholioLive hooks', () => {
 
   it('saveAll writes the key before the settings', async () => {
     const order: string[] = [];
-    svc.updateOverlayKey.mockImplementation(async () => void order.push('key'));
-    svc.updateSettings.mockImplementation(async () => void order.push('settings'));
+    svc.updateOverlayKey.mockImplementation(() => {
+      order.push('key');
+      return Promise.resolve();
+    });
+    svc.updateSettings.mockImplementation(() => {
+      order.push('settings');
+      return Promise.resolve();
+    });
     const { wrapper, invalidate } = setup();
     const { result } = renderHook(() => useScoreholioLiveMutations(), { wrapper });
     await act(() => result.current.saveAll({ settings, key: { id: 'k1', key: 'sh_ovl_a' } }));
@@ -88,7 +94,7 @@ describe('useScoreholioLive hooks', () => {
   });
 
   it('saveAll skips the key write when no key change is given', async () => {
-    svc.updateSettings.mockResolvedValue(undefined);
+    svc.updateSettings.mockReturnValue(Promise.resolve());
     const { wrapper } = setup();
     const { result } = renderHook(() => useScoreholioLiveMutations(), { wrapper });
     await act(() => result.current.saveAll({ settings, key: null }));
@@ -111,7 +117,7 @@ describe('useScoreholioLive hooks', () => {
 
   it('saveSettings and saveOverlayKey call the service and toast', async () => {
     svc.updateSettings.mockResolvedValue(settings);
-    svc.updateOverlayKey.mockResolvedValue(undefined);
+    svc.updateOverlayKey.mockReturnValue(Promise.resolve());
     const { wrapper } = setup();
     const { result } = renderHook(() => useScoreholioLiveMutations(), { wrapper });
     await act(() => result.current.saveSettings(settings));
