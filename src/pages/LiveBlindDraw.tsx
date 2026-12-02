@@ -12,25 +12,56 @@ import {
 } from '@/hooks/useScoreholioLive';
 import { hasLinkContent } from '@/utils/scoreholioUrl';
 
-const LiveBlindDraw: React.FC = () => {
+type LiveStatus = 'loading' | 'error' | 'keyLoading' | 'off' | 'live';
+
+interface LiveStatusInput {
+  isLoading: boolean;
+  isError: boolean;
+  enabled: boolean;
+  hasLinks: boolean;
+  wantsCourts: boolean;
+  keyLoading: boolean;
+  hasKey: boolean;
+}
+
+/** Picks which screen /live shows. Pure, so the page stays simple. */
+function getLiveStatus(input: LiveStatusInput): LiveStatus {
+  if (input.isLoading) return 'loading';
+  if (input.isError) return 'error';
+  if (!input.enabled) return 'off';
+  if (input.hasLinks) return 'live';
+  if (!input.wantsCourts) return 'off';
+  if (input.keyLoading) return 'keyLoading';
+  return input.hasKey ? 'live' : 'off';
+}
+
+const Loading: React.FC<{ message: string }> = ({ message }) => (
+  <>
+    <h1 className="sr-only">Live Blind Draw</h1>
+    <LoadingState message={message} variant="section" size="lg" />
+  </>
+);
+
+const LiveContent: React.FC = () => {
   const { data: settings, isLoading, isError } = useScoreholioLiveSettings();
   const wantsCourts = Boolean(
     settings?.enabled && settings.overlayGameId && settings.overlayCourts.length
   );
   const { data: overlayKey, isLoading: keyLoading } = useScoreholioPublicOverlayKey(wantsCourts);
-  const hasLinks = Boolean(settings && hasLinkContent(settings));
-  const nativeReady = wantsCourts && Boolean(overlayKey);
+  const status = getLiveStatus({
+    isLoading,
+    isError,
+    enabled: Boolean(settings?.enabled),
+    hasLinks: Boolean(settings && hasLinkContent(settings)),
+    wantsCourts,
+    keyLoading,
+    hasKey: Boolean(overlayKey),
+  });
 
-  let content: React.ReactNode;
-  if (isLoading) {
-    content = (
-      <>
-        <h1 className="sr-only">Live Blind Draw</h1>
-        <LoadingState message="Loading live blind draw…" variant="section" size="lg" />
-      </>
-    );
-  } else if (isError) {
-    content = (
+  if (status === 'loading') return <Loading message="Loading live blind draw…" />;
+  if (status === 'keyLoading') return <Loading message="Loading live scores…" />;
+  if (status === 'error') {
+    return (
       <EmptyState
         icon={Radio}
         title="Could not load the live blind draw"
@@ -38,15 +69,9 @@ const LiveBlindDraw: React.FC = () => {
         description="Check your connection and refresh the page."
       />
     );
-  } else if (settings?.enabled && !hasLinks && wantsCourts && keyLoading) {
-    content = (
-      <>
-        <h1 className="sr-only">Live Blind Draw</h1>
-        <LoadingState message="Loading live scores…" variant="section" size="lg" />
-      </>
-    );
-  } else if (!settings || !settings.enabled || (!hasLinks && !nativeReady)) {
-    content = (
+  }
+  if (status === 'off' || !settings) {
+    return (
       <EmptyState
         icon={Radio}
         title="No live blind draw right now"
@@ -54,10 +79,11 @@ const LiveBlindDraw: React.FC = () => {
         description="Live scores show here during our Thursday blind draws. Check back on draw night!"
       />
     );
-  } else {
-    content = <LiveBlindDrawView settings={settings} overlayKey={overlayKey ?? null} />;
   }
+  return <LiveBlindDrawView settings={settings} overlayKey={overlayKey ?? null} />;
+};
 
+const LiveBlindDraw: React.FC = () => {
   return (
     <>
       <SeoHead
@@ -66,7 +92,9 @@ const LiveBlindDraw: React.FC = () => {
         path="/live"
       />
       <PageLayout className="pb-12">
-        <div className="container mx-auto max-w-6xl px-4 pt-4 md:pt-8">{content}</div>
+        <div className="container mx-auto max-w-6xl px-4 pt-4 md:pt-8">
+          <LiveContent />
+        </div>
       </PageLayout>
     </>
   );

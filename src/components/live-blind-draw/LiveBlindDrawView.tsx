@@ -16,10 +16,66 @@ interface LiveBlindDrawViewProps {
   headingAs?: 'h1' | 'h2';
 }
 
+interface FrameTab {
+  id: string;
+  label: string;
+  url: string;
+}
+
+function buildFrameTabs(dashboardUrl?: string | null, bracketUrl?: string | null): FrameTab[] {
+  const tabs: FrameTab[] = [];
+  if (dashboardUrl) tabs.push({ id: 'dashboard', label: 'Dashboard', url: dashboardUrl });
+  if (bracketUrl) tabs.push({ id: 'bracket', label: 'Bracket', url: bracketUrl });
+  return tabs;
+}
+
+const ViewHeader: React.FC<{
+  title: string;
+  officialUrl?: string | null;
+  Heading: 'h1' | 'h2';
+}> = ({ title, officialUrl, Heading }) => (
+  <div className="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <Heading className="font-bebas text-4xl text-foreground">{title}</Heading>
+      <p className="text-sm text-muted-foreground">Live scores from Scoreholio.</p>
+    </div>
+    {officialUrl && (
+      <Button asChild variant="outline" size="sm">
+        <a href={officialUrl} target="_blank" rel="noopener noreferrer">
+          <ExternalLink className="mr-1 size-4" /> Open in Scoreholio
+        </a>
+      </Button>
+    )}
+  </div>
+);
+
+const CourtWidgets: React.FC<{ courtUrls: string[] }> = ({ courtUrls }) => (
+  <div className="grid gap-4 md:grid-cols-2">
+    {courtUrls.map((url, i) => (
+      <ScoreholioFrame key={url} src={url} title={`Court ${i + 1} live score`} variant="widget" />
+    ))}
+  </div>
+);
+
+interface NativeScores {
+  overlayKey: string;
+  gameId: string;
+  courts: number[];
+}
+
+function getNative(
+  overlayKey: string | null | undefined,
+  gameId: string | null | undefined,
+  courts: number[]
+): NativeScores | null {
+  if (!overlayKey || !gameId || courts.length === 0) return null;
+  return { overlayKey, gameId, courts };
+}
+
 export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
   settings,
   overlayKey,
-  headingAs: Heading = 'h1',
+  headingAs = 'h1',
 }) => {
   const {
     title,
@@ -29,35 +85,24 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
     overlayGameId,
     overlayCourts = [],
   } = settings;
-  const hasNative = Boolean(overlayKey && overlayGameId && overlayCourts.length > 0);
-  const tabs = [
-    dashboardUrl && { id: 'dashboard', label: 'Dashboard', url: dashboardUrl },
-    bracketUrl && { id: 'bracket', label: 'Bracket', url: bracketUrl },
-  ].filter((t): t is { id: string; label: string; url: string } => Boolean(t));
+  const native = getNative(overlayKey, overlayGameId, overlayCourts);
+  const tabs = buildFrameTabs(dashboardUrl, bracketUrl);
   const hasCourts = courtUrls.length > 0;
-  const firstTab = hasNative ? 'live' : (tabs[0]?.id ?? 'widgets');
-  const officialUrl = dashboardUrl ?? bracketUrl ?? courtUrls[0];
+  const firstTab = native ? 'live' : (tabs[0]?.id ?? 'widgets');
+  const tabCount = tabs.length + Number(hasCourts) + Number(Boolean(native));
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Heading className="font-bebas text-4xl text-foreground">{title}</Heading>
-          <p className="text-sm text-muted-foreground">Live scores from Scoreholio.</p>
-        </div>
-        {officialUrl && (
-          <Button asChild variant="outline" size="sm">
-            <a href={officialUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="mr-1 size-4" /> Open in Scoreholio
-            </a>
-          </Button>
-        )}
-      </div>
+      <ViewHeader
+        title={title}
+        officialUrl={dashboardUrl ?? bracketUrl ?? courtUrls[0]}
+        Heading={headingAs}
+      />
       {/* key: open Live scores when the overlay key arrives after first render */}
       <Tabs key={firstTab} defaultValue={firstTab}>
-        {tabs.length + (hasCourts ? 1 : 0) + (hasNative ? 1 : 0) > 1 && (
+        {tabCount > 1 && (
           <TabsList className="w-full justify-start overflow-x-auto">
-            {hasNative && <TabsTrigger value="live">Live scores</TabsTrigger>}
+            {native && <TabsTrigger value="live">Live scores</TabsTrigger>}
             {tabs.map((t) => (
               <TabsTrigger key={t.id} value={t.id}>
                 {t.label}
@@ -66,13 +111,13 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
             {hasCourts && <TabsTrigger value="widgets">Court scores</TabsTrigger>}
           </TabsList>
         )}
-        {hasNative && overlayKey && overlayGameId && (
+        {native && (
           <TabsContent value="live">
             <LiveCourtScores
-              key={`${overlayKey}|${overlayGameId}|${overlayCourts.join(',')}`}
-              overlayKey={overlayKey}
-              gameId={overlayGameId}
-              courts={overlayCourts}
+              key={`${native.overlayKey}|${native.gameId}|${native.courts.join(',')}`}
+              overlayKey={native.overlayKey}
+              gameId={native.gameId}
+              courts={native.courts}
             />
           </TabsContent>
         )}
@@ -83,16 +128,7 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
         ))}
         {hasCourts && (
           <TabsContent value="widgets">
-            <div className="grid gap-4 md:grid-cols-2">
-              {courtUrls.map((url, i) => (
-                <ScoreholioFrame
-                  key={url}
-                  src={url}
-                  title={`Court ${i + 1} live score`}
-                  variant="widget"
-                />
-              ))}
-            </div>
+            <CourtWidgets courtUrls={courtUrls} />
           </TabsContent>
         )}
       </Tabs>
