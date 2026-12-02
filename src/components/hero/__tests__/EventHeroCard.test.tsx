@@ -441,8 +441,8 @@ describe('EventHeroCard', () => {
         </MemoryRouter>
       );
 
-    it('shows no button when the button text or link is empty', () => {
-      renderWithRouter(makeCard({ cta_label: 'View Live Blind Draw', cta_url: null }));
+    it.each([null, '  '])('shows no button when the link is %j', (url) => {
+      renderWithRouter(makeCard({ cta_label: 'View Live Blind Draw', cta_url: url }));
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
@@ -480,6 +480,14 @@ describe('EventHeroCard', () => {
       expect(link).toHaveAttribute('href', 'https://example.com/map');
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
+
+    it('treats a link that starts with // as another site', () => {
+      renderWithRouter(makeCard({ cta_label: 'Venue', cta_url: '//venue.example/map' }));
+
+      const link = screen.getByRole('link', { name: 'Venue' });
+      expect(link).toHaveAttribute('href', '//venue.example/map');
+      expect(link).toHaveAttribute('target', '_blank');
     });
 
     it('keeps a link that is not a full web address as a plain link', () => {

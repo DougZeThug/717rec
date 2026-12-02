@@ -159,7 +159,8 @@ const SITE_HOSTS = new Set(['717rec.app', 'www.717rec.app']);
 // A full link to this site (https://717rec.app/live) becomes an in-app path
 // (/live), so the page opens in the same tab without a full reload.
 const toInternalPath = (url: string): string | null => {
-  if (url.startsWith('/')) return url;
+  // '//host/path' is a link to another site, so only a single '/' is in-app.
+  if (url.startsWith('/') && !url.startsWith('//')) return url;
   try {
     const parsed = new URL(url);
     const isSameSite =
