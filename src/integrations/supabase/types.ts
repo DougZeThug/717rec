@@ -3523,6 +3523,8 @@ export type Database = {
           dashboard_url: string | null
           enabled: boolean
           id: string
+          overlay_courts: number[]
+          overlay_game_id: string | null
           singleton: boolean
           title: string
           updated_at: string
@@ -3535,6 +3537,8 @@ export type Database = {
           dashboard_url?: string | null
           enabled?: boolean
           id?: string
+          overlay_courts?: number[]
+          overlay_game_id?: string | null
           singleton?: boolean
           title?: string
           updated_at?: string
@@ -3546,6 +3550,8 @@ export type Database = {
           dashboard_url?: string | null
           enabled?: boolean
           id?: string
+          overlay_courts?: number[]
+          overlay_game_id?: string | null
           singleton?: boolean
           title?: string
           updated_at?: string

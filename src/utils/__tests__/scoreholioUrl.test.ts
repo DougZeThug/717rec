@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { isScoreholioUrl, normalizeScoreholioUrl, parseCourtUrls } from '../scoreholioUrl';
+import {
+  chunkCourts,
+  isScoreholioUrl,
+  normalizeOverlayKey,
+  normalizeScoreholioUrl,
+  parseCourtUrls,
+  parseOverlayCourts,
+} from '../scoreholioUrl';
 
 describe('scoreholio link rules', () => {
   it('accepts an https Scoreholio app link', () => {
@@ -27,6 +34,23 @@ describe('scoreholio link rules', () => {
   it('drops bad court links read from the database', () => {
     expect(parseCourtUrls(['https://app.scoreholio.com/a', 'https://x.com', 3])).toEqual([
       'https://app.scoreholio.com/a',
+    ]);
+  });
+});
+
+describe('scoreholio overlay rules', () => {
+  it('accepts only overlay keys (sh_ovl_)', () => {
+    expect(normalizeOverlayKey(' sh_ovl_abc123 ')).toBe('sh_ovl_abc123');
+    expect(() => normalizeOverlayKey('sh_live_abc123')).toThrow(/Overlay key/);
+  });
+  it('parses court numbers and rejects bad ones', () => {
+    expect(parseOverlayCourts('1, 2 3,2')).toEqual([1, 2, 3]);
+    expect(() => parseOverlayCourts('1, x')).toThrow(/not valid/);
+  });
+  it('sends at most 4 courts per Scoreholio subscription', () => {
+    expect(chunkCourts([1, 2, 3, 4, 5, 6])).toEqual([
+      [1, 2, 3, 4],
+      [5, 6],
     ]);
   });
 });

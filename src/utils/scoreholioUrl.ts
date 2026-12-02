@@ -37,11 +37,18 @@ export interface LiveLinks {
   dashboardUrl: string | null;
   bracketUrl: string | null;
   courtUrls: string[];
+  overlayGameId?: string | null;
+  overlayCourts?: number[];
 }
 
 /** True when there is at least one link to show. */
 export const hasLiveContent = (s: LiveLinks): boolean =>
-  Boolean(s.dashboardUrl || s.bracketUrl || s.courtUrls.length > 0);
+  Boolean(
+    s.dashboardUrl ||
+    s.bracketUrl ||
+    s.courtUrls.length > 0 ||
+    (s.overlayGameId && (s.overlayCourts?.length ?? 0) > 0)
+  );
 
 export interface LiveDraft {
   enabled: boolean;
@@ -49,7 +56,45 @@ export interface LiveDraft {
   dashboardUrl: string;
   bracketUrl: string;
   courtUrls: string;
+  overlayGameId: string;
+  overlayCourts: string;
 }
+
+/** Scoreholio tournament ID: letters, numbers, - and _ only. */
+export const normalizeOverlayGameId = (value: string): string | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(trimmed)) {
+    throw new Error('Tournament ID may only use letters, numbers, - and _.');
+  }
+  return trimmed;
+};
+
+/** "1, 2, 3" -> [1, 2, 3]. Throws a plain message for a bad court number. */
+export const parseOverlayCourts = (value: string): number[] => {
+  const parts = value.split(/[\s,]+/).filter(Boolean);
+  const courts = parts.map((p) => {
+    const n = Number(p);
+    if (!Number.isInteger(n) || n < 1 || n > 999) {
+      throw new Error(`Court number "${p}" is not valid. Use whole numbers like 1, 2, 3.`);
+    }
+    return n;
+  });
+  if (courts.length > 32) throw new Error('Use 32 courts or fewer.');
+  return [...new Set(courts)];
+};
+
+/** Overlay-only keys start with sh_ovl_. Read/write and read-only keys must never be pasted. */
+export const normalizeOverlayKey = (value: string): string | null => {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (!/^sh_ovl_[A-Za-z0-9_-]+$/.test(trimmed)) {
+    throw new Error(
+      'Use the Overlay key (it starts with sh_ovl_). Never paste a read or read/write key.'
+    );
+  }
+  return trimmed;
+};
 
 /** Turns the admin form into saved values. Throws a plain message for a bad link. */
 export const draftToInput = (draft: LiveDraft) => ({
@@ -61,4 +106,17 @@ export const draftToInput = (draft: LiveDraft) => ({
     .split('\n')
     .map((line, i) => normalizeScoreholioUrl(line, `Court widget link ${i + 1}`))
     .filter((v): v is string => v !== null),
+  overlayGameId: normalizeOverlayGameId(draft.overlayGameId),
+  overlayCourts: parseOverlayCourts(draft.overlayCourts),
 });
+
+/** Scoreholio allows up to 4 courts per subscription. */
+const MAX_COURTS_PER_SUB = 4;
+
+export const chunkCourts = (courts: number[]): number[][] => {
+  const out: number[][] = [];
+  for (let i = 0; i < courts.length; i += MAX_COURTS_PER_SUB) {
+    out.push(courts.slice(i, i + MAX_COURTS_PER_SUB));
+  }
+  return out;
+};

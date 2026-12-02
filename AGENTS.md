@@ -140,3 +140,4 @@ See `TESTING.md`. Default fast gate is `npm run test:coverage`; serial fallback 
 - Join conversion events run after successful contact submission, exclude honeypots, and carry only allowlisted source and solo/team metadata; analytics failure must not suggest resending a saved request.
 
 See `CLAUDE.md` for architecture rules, error handling, and testing patterns.
+- Live court cards on /live use only Scoreholio's official overlay script with the overlay-only key (sh_ovl_, readable by the public only while the page is on); never use a read or read/write API key in the browser.

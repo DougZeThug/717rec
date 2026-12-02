@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mockUseSettings = vi.fn();
 vi.mock('@/hooks/useScoreholioLive', () => ({
   useScoreholioLiveSettings: () => mockUseSettings(),
+  useScoreholioPublicOverlayKey: () => ({ data: null }),
 }));
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

@@ -18,6 +18,14 @@ export const useScoreholioLiveSettings = () =>
     refetchInterval: 1000 * 60 * 2,
   });
 
+export const useScoreholioPublicOverlayKey = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...ROOT, 'public-overlay-key'],
+    queryFn: ScoreholioLiveService.fetchPublicOverlayKey,
+    enabled,
+    staleTime: 1000 * 60 * 5,
+  });
+
 export const useScoreholioOverlayKey = (enabled: boolean) =>
   useQuery({
     queryKey: [...ROOT, 'overlay-key'],

@@ -5,24 +5,37 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { ScoreholioLiveSettings } from '@/services/ScoreholioLiveService';
 
+import { LiveCourtScores } from './LiveCourtScores';
 import { ScoreholioFrame } from './ScoreholioFrame';
 
 interface LiveBlindDrawViewProps {
-  settings: Pick<ScoreholioLiveSettings, 'title' | 'dashboardUrl' | 'bracketUrl' | 'courtUrls'>;
+  settings: Pick<ScoreholioLiveSettings, 'title' | 'dashboardUrl' | 'bracketUrl' | 'courtUrls'> &
+    Partial<Pick<ScoreholioLiveSettings, 'overlayGameId' | 'overlayCourts'>>;
+  /** Overlay-only key (sh_ovl_). When set with a game and courts, live score cards show first. */
+  overlayKey?: string | null;
   headingAs?: 'h1' | 'h2';
 }
 
 export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
   settings,
+  overlayKey,
   headingAs: Heading = 'h1',
 }) => {
-  const { title, dashboardUrl, bracketUrl, courtUrls } = settings;
+  const {
+    title,
+    dashboardUrl,
+    bracketUrl,
+    courtUrls,
+    overlayGameId,
+    overlayCourts = [],
+  } = settings;
+  const hasNative = Boolean(overlayKey && overlayGameId && overlayCourts.length > 0);
   const tabs = [
     dashboardUrl && { id: 'courts', label: 'Courts', url: dashboardUrl },
     bracketUrl && { id: 'bracket', label: 'Bracket', url: bracketUrl },
   ].filter((t): t is { id: string; label: string; url: string } => Boolean(t));
   const hasCourts = courtUrls.length > 0;
-  const firstTab = tabs[0]?.id ?? 'widgets';
+  const firstTab = hasNative ? 'live' : (tabs[0]?.id ?? 'widgets');
   const officialUrl = dashboardUrl ?? bracketUrl ?? courtUrls[0];
 
   return (
@@ -41,8 +54,9 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
         )}
       </div>
       <Tabs defaultValue={firstTab}>
-        {tabs.length + (hasCourts ? 1 : 0) > 1 && (
+        {tabs.length + (hasCourts ? 1 : 0) + (hasNative ? 1 : 0) > 1 && (
           <TabsList className="w-full justify-start overflow-x-auto">
+            {hasNative && <TabsTrigger value="live">Live scores</TabsTrigger>}
             {tabs.map((t) => (
               <TabsTrigger key={t.id} value={t.id}>
                 {t.label}
@@ -50,6 +64,15 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
             ))}
             {hasCourts && <TabsTrigger value="widgets">Court scores</TabsTrigger>}
           </TabsList>
+        )}
+        {hasNative && overlayKey && overlayGameId && (
+          <TabsContent value="live">
+            <LiveCourtScores
+              overlayKey={overlayKey}
+              gameId={overlayGameId}
+              courts={overlayCourts}
+            />
+          </TabsContent>
         )}
         {tabs.map((t) => (
           <TabsContent key={t.id} value={t.id}>

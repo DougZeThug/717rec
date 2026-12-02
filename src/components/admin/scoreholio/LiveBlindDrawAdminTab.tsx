@@ -17,7 +17,12 @@ import {
   useScoreholioOverlayKey,
 } from '@/hooks/useScoreholioLive';
 import type { ScoreholioLiveSettings } from '@/services/ScoreholioLiveService';
-import { draftToInput, hasLiveContent, type LiveDraft } from '@/utils/scoreholioUrl';
+import {
+  draftToInput,
+  hasLiveContent,
+  type LiveDraft,
+  normalizeOverlayKey,
+} from '@/utils/scoreholioUrl';
 
 interface FormProps {
   settings: ScoreholioLiveSettings;
@@ -32,6 +37,8 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
     dashboardUrl: settings.dashboardUrl ?? '',
     bracketUrl: settings.bracketUrl ?? '',
     courtUrls: settings.courtUrls.join('\n'),
+    overlayGameId: settings.overlayGameId ?? '',
+    overlayCourts: settings.overlayCourts.join(', '),
   }));
   const [overlayKey, setOverlayKey] = useState(keyRow?.overlayKey ?? '');
   const [showKey, setShowKey] = useState(false);
@@ -49,8 +56,10 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
   const handleSave = async () => {
     setFormError(null);
     let input: ReturnType<typeof draftToInput>;
+    let cleanKey: string | null;
     try {
       input = draftToInput(draft);
+      cleanKey = normalizeOverlayKey(overlayKey);
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'Check the links.');
       return;
@@ -60,8 +69,8 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
       return;
     }
     await saveSettings({ id: settings.id, ...input });
-    if (keyRow && (keyRow.overlayKey ?? '') !== overlayKey.trim()) {
-      await saveOverlayKey({ id: keyRow.id, key: overlayKey });
+    if (keyRow && (keyRow.overlayKey ?? null) !== cleanKey) {
+      await saveOverlayKey({ id: keyRow.id, key: cleanKey });
     }
   };
 
@@ -148,8 +157,31 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
             </p>
           </div>
 
+          <div className="space-y-2 rounded-md border p-4">
+            <p className="text-sm font-medium">Live court scores (Overlay key)</p>
+            <Label htmlFor="live-game">Scoreholio tournament ID</Label>
+            <Input
+              id="live-game"
+              placeholder="Tournament ID from Scoreholio"
+              value={draft.overlayGameId}
+              maxLength={64}
+              onChange={(e) => set({ overlayGameId: e.target.value })}
+            />
+            <Label htmlFor="live-court-numbers">Court numbers</Label>
+            <Input
+              id="live-court-numbers"
+              inputMode="numeric"
+              placeholder="1, 2, 3, 4"
+              value={draft.overlayCourts}
+              onChange={(e) => set({ overlayCourts: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              With the overlay key below, /live shows our own live score cards for these courts.
+            </p>
+          </div>
+
           <div className="space-y-2">
-            <Label htmlFor="live-key">Overlay key (admins only)</Label>
+            <Label htmlFor="live-key">Overlay key (starts with sh_ovl_)</Label>
             <div className="flex gap-2">
               <Input
                 id="live-key"
@@ -170,8 +202,8 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Stored privately. Scoreholio publishes no website script for this key, so the public
-              page does not use it. Never paste the read/write key here.
+              Scoreholio says overlay keys are safe in web pages and can only show live scores.
+              Visitors get it only while the page is on. Never paste a read or read/write key here.
             </p>
           </div>
 
@@ -203,7 +235,11 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
                 <AlertDescription>{previewError}</AlertDescription>
               </Alert>
             ) : previewInput && hasLiveContent(previewInput) ? (
-              <LiveBlindDrawView settings={previewInput} headingAs="h2" />
+              <LiveBlindDrawView
+                settings={previewInput}
+                overlayKey={overlayKey.trim() || null}
+                headingAs="h2"
+              />
             ) : (
               <p className="text-sm text-muted-foreground">Add a Scoreholio link to preview.</p>
             )}

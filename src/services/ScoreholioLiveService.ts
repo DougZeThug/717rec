@@ -9,6 +9,8 @@ export interface ScoreholioLiveSettings {
   dashboardUrl: string | null;
   bracketUrl: string | null;
   courtUrls: string[];
+  overlayGameId: string | null;
+  overlayCourts: number[];
   updatedAt: string;
 }
 
@@ -19,9 +21,12 @@ export interface ScoreholioLiveSettingsInput {
   dashboardUrl: string | null;
   bracketUrl: string | null;
   courtUrls: string[];
+  overlayGameId: string | null;
+  overlayCourts: number[];
 }
 
-const COLUMNS = 'id, enabled, title, dashboard_url, bracket_url, court_urls, updated_at';
+const COLUMNS =
+  'id, enabled, title, dashboard_url, bracket_url, court_urls, overlay_game_id, overlay_courts, updated_at';
 
 interface SettingsRow {
   id: string;
@@ -30,6 +35,8 @@ interface SettingsRow {
   dashboard_url: string | null;
   bracket_url: string | null;
   court_urls: unknown;
+  overlay_game_id: string | null;
+  overlay_courts: number[] | null;
   updated_at: string;
 }
 
@@ -40,6 +47,8 @@ const toSettings = (row: SettingsRow): ScoreholioLiveSettings => ({
   dashboardUrl: row.dashboard_url,
   bracketUrl: row.bracket_url,
   courtUrls: parseCourtUrls(row.court_urls),
+  overlayGameId: row.overlay_game_id,
+  overlayCourts: row.overlay_courts ?? [],
   updatedAt: row.updated_at,
 });
 
@@ -67,12 +76,28 @@ export const ScoreholioLiveService = {
         dashboard_url: input.dashboardUrl,
         bracket_url: input.bracketUrl,
         court_urls: input.courtUrls,
+        overlay_game_id: input.overlayGameId,
+        overlay_courts: input.overlayCourts,
       })
       .eq('id', input.id)
       .select(COLUMNS)
       .maybeSingle();
     if (error) handleDatabaseError(error, 'Failed to save live blind draw settings');
     return toSettings(ensureFound(data, 'ScoreholioLiveSettings', input.id));
+  },
+
+  /**
+   * Public read of the overlay-only key (sh_ovl_). Scoreholio documents these
+   * keys as safe in web pages. RLS returns it only while the live page is on.
+   */
+  fetchPublicOverlayKey: async (): Promise<string | null> => {
+    const { data, error } = await supabase
+      .from('scoreholio_overlay_key')
+      .select('overlay_key')
+      .limit(1)
+      .maybeSingle();
+    if (error) handleDatabaseError(error, 'Failed to load Scoreholio overlay key');
+    return data?.overlay_key ?? null;
   },
 
   /** Admin only. */

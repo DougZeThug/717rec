@@ -6,11 +6,18 @@ import { LiveBlindDrawView } from '@/components/live-blind-draw/LiveBlindDrawVie
 import SeoHead from '@/components/seo/SeoHead';
 import { EmptyState } from '@/components/ui/empty-state';
 import { LoadingState } from '@/components/ui/loading-state';
-import { useScoreholioLiveSettings } from '@/hooks/useScoreholioLive';
+import {
+  useScoreholioLiveSettings,
+  useScoreholioPublicOverlayKey,
+} from '@/hooks/useScoreholioLive';
 import { hasLiveContent } from '@/utils/scoreholioUrl';
 
 const LiveBlindDraw: React.FC = () => {
   const { data: settings, isLoading, isError } = useScoreholioLiveSettings();
+  const wantsCourts = Boolean(
+    settings?.enabled && settings.overlayGameId && settings.overlayCourts.length
+  );
+  const { data: overlayKey } = useScoreholioPublicOverlayKey(wantsCourts);
 
   let content: React.ReactNode;
   if (isLoading) {
@@ -39,7 +46,7 @@ const LiveBlindDraw: React.FC = () => {
       />
     );
   } else {
-    content = <LiveBlindDrawView settings={settings} />;
+    content = <LiveBlindDrawView settings={settings} overlayKey={overlayKey ?? null} />;
   }
 
   return (
