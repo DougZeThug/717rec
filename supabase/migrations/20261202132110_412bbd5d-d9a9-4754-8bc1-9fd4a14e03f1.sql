@@ -1,0 +1,1 @@
+REVOKE ALL ON public.scoreholio_overlay_key FROM anon, PUBLIC;

@@ -1,0 +1,62 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useToast } from '@/hooks/useToast';
+import {
+  ScoreholioLiveService,
+  type ScoreholioLiveSettingsInput,
+} from '@/services/ScoreholioLiveService';
+import { getUIErrorMessage } from '@/utils/errorHandler';
+
+const ROOT = ['scoreholio-live'];
+
+export const useScoreholioLiveSettings = () =>
+  useQuery({
+    queryKey: [...ROOT, 'settings'],
+    queryFn: ScoreholioLiveService.fetchSettings,
+    staleTime: 1000 * 60,
+    // A new weekly link reaches open pages without a reload.
+    refetchInterval: 1000 * 60 * 2,
+  });
+
+export const useScoreholioOverlayKey = (enabled: boolean) =>
+  useQuery({
+    queryKey: [...ROOT, 'overlay-key'],
+    queryFn: ScoreholioLiveService.fetchOverlayKey,
+    enabled,
+  });
+
+export const useScoreholioLiveMutations = () => {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const onError = (action: string) => (error: Error) =>
+    toast({
+      title: 'Error',
+      description: getUIErrorMessage(error, `Failed to ${action}`),
+      variant: 'destructive',
+    });
+
+  const saveSettings = useMutation({
+    mutationFn: (input: ScoreholioLiveSettingsInput) => ScoreholioLiveService.updateSettings(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ROOT });
+      toast({ title: 'Saved', description: 'Live blind draw settings updated' });
+    },
+    onError: onError('save settings'),
+  });
+
+  const saveOverlayKey = useMutation({
+    mutationFn: ({ id, key }: { id: string; key: string | null }) =>
+      ScoreholioLiveService.updateOverlayKey(id, key),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...ROOT, 'overlay-key'] });
+      toast({ title: 'Saved', description: 'Overlay key saved' });
+    },
+    onError: onError('save overlay key'),
+  });
+
+  return {
+    saveSettings: saveSettings.mutateAsync,
+    saveOverlayKey: saveOverlayKey.mutateAsync,
+    isSaving: saveSettings.isPending || saveOverlayKey.isPending,
+  };
+};

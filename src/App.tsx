@@ -78,6 +78,7 @@ const MyTeam = lazy(() => import('./pages/MyTeam'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 const Contact = lazy(loadContact);
 const Join = lazy(() => import('./pages/Join'));
+const LiveBlindDraw = lazy(() => import('./pages/LiveBlindDraw'));
 const Compare = lazy(loadCompare);
 const Insights = lazy(loadInsights);
 const PlayoffBracketE2EProof = lazy(() => import('./components/playoffs/PlayoffBracketE2EProof'));
@@ -434,6 +435,14 @@ const appRoutes = (
       element={
         <RouteErrorBoundary routeName="Compare">
           <Compare />
+        </RouteErrorBoundary>
+      }
+    />
+    <Route
+      path="/live"
+      element={
+        <RouteErrorBoundary routeName="Live Blind Draw">
+          <LiveBlindDraw />
         </RouteErrorBoundary>
       }
     />

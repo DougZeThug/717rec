@@ -1,0 +1,238 @@
+import { Eye, EyeOff, Loader2, Radio } from 'lucide-react';
+import React, { useState } from 'react';
+import { Link } from 'react-router';
+
+import { LiveBlindDrawView } from '@/components/live-blind-draw/LiveBlindDrawView';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { LoadingState } from '@/components/ui/loading-state';
+import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  useScoreholioLiveMutations,
+  useScoreholioLiveSettings,
+  useScoreholioOverlayKey,
+} from '@/hooks/useScoreholioLive';
+import type { ScoreholioLiveSettings } from '@/services/ScoreholioLiveService';
+import { draftToInput, hasLiveContent, type LiveDraft } from '@/utils/scoreholioUrl';
+
+interface FormProps {
+  settings: ScoreholioLiveSettings;
+  keyRow: { id: string; overlayKey: string | null } | null;
+}
+
+const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow }) => {
+  const { saveSettings, saveOverlayKey, isSaving } = useScoreholioLiveMutations();
+  const [draft, setDraft] = useState<LiveDraft>(() => ({
+    enabled: settings.enabled,
+    title: settings.title,
+    dashboardUrl: settings.dashboardUrl ?? '',
+    bracketUrl: settings.bracketUrl ?? '',
+    courtUrls: settings.courtUrls.join('\n'),
+  }));
+  const [overlayKey, setOverlayKey] = useState(keyRow?.overlayKey ?? '');
+  const [showKey, setShowKey] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [preview, setPreview] = useState(false);
+
+  let previewInput: ReturnType<typeof draftToInput> | null = null;
+  let previewError: string | null = null;
+  try {
+    previewInput = draftToInput(draft);
+  } catch (e) {
+    previewError = e instanceof Error ? e.message : 'Check the links.';
+  }
+
+  const handleSave = async () => {
+    setFormError(null);
+    let input: ReturnType<typeof draftToInput>;
+    try {
+      input = draftToInput(draft);
+    } catch (e) {
+      setFormError(e instanceof Error ? e.message : 'Check the links.');
+      return;
+    }
+    if (input.enabled && !hasLiveContent(input)) {
+      setFormError('Add at least one Scoreholio link before you turn the page on.');
+      return;
+    }
+    await saveSettings({ id: settings.id, ...input });
+    if (keyRow && (keyRow.overlayKey ?? '') !== overlayKey.trim()) {
+      await saveOverlayKey({ id: keyRow.id, key: overlayKey });
+    }
+  };
+
+  const set = (patch: Partial<LiveDraft>) => setDraft({ ...draft, ...patch });
+
+  return (
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Radio className="size-5 text-muted-foreground" /> Live Blind Draw (Scoreholio)
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Shows the official Scoreholio live pages on{' '}
+            <Link className="underline" to="/live">
+              /live
+            </Link>
+            . Each week: paste the new tournament link, then Save.
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-5">
+          <div className="flex items-center justify-between gap-4 rounded-md border p-4">
+            <div className="space-y-1">
+              <Label htmlFor="live-enabled" className="text-base">
+                Show the live page to everyone
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                When off, visitors see &quot;No live blind draw right now&quot;.
+              </p>
+            </div>
+            <Switch
+              id="live-enabled"
+              checked={draft.enabled}
+              onCheckedChange={(checked) => set({ enabled: checked })}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="live-title">Page title</Label>
+            <Input
+              id="live-title"
+              value={draft.title}
+              maxLength={80}
+              onChange={(e) => set({ title: e.target.value })}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="live-dashboard">Tournament dashboard link</Label>
+            <Input
+              id="live-dashboard"
+              inputMode="url"
+              placeholder="https://app.scoreholio.com/..."
+              value={draft.dashboardUrl}
+              onChange={(e) => set({ dashboardUrl: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              In Scoreholio: open the tournament, then copy its Dashboard link.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="live-bracket">Bracket link (optional)</Label>
+            <Input
+              id="live-bracket"
+              inputMode="url"
+              placeholder="https://app.scoreholio.com/..."
+              value={draft.bracketUrl}
+              onChange={(e) => set({ bracketUrl: e.target.value })}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="live-courts">Court stream widget links (optional, one per line)</Label>
+            <Textarea
+              id="live-courts"
+              rows={4}
+              placeholder="https://app.scoreholio.com/overlay?..."
+              value={draft.courtUrls}
+              onChange={(e) => set({ courtUrls: e.target.value })}
+            />
+            <p className="text-xs text-muted-foreground">
+              In Scoreholio: Tournament admin → pick a court → Display → Stream Widget → Copy Link.
+            </p>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="live-key">Overlay key (admins only)</Label>
+            <div className="flex gap-2">
+              <Input
+                id="live-key"
+                type={showKey ? 'text' : 'password'}
+                autoComplete="off"
+                value={overlayKey}
+                maxLength={200}
+                onChange={(e) => setOverlayKey(e.target.value)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                aria-label={showKey ? 'Hide key' : 'Show key'}
+                onClick={() => setShowKey((v) => !v)}
+              >
+                {showKey ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Stored privately. Scoreholio publishes no website script for this key, so the public
+              page does not use it. Never paste the read/write key here.
+            </p>
+          </div>
+
+          {formError && (
+            <Alert variant="destructive">
+              <AlertDescription>{formError}</AlertDescription>
+            </Alert>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={handleSave} disabled={isSaving}>
+              {isSaving && <Loader2 className="mr-1 size-4 animate-spin" />} Save
+            </Button>
+            <Button variant="outline" onClick={() => setPreview((v) => !v)}>
+              {preview ? 'Hide preview' : 'Preview'}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {preview && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Preview (only you can see this)</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {previewError ? (
+              <Alert variant="destructive">
+                <AlertDescription>{previewError}</AlertDescription>
+              </Alert>
+            ) : previewInput && hasLiveContent(previewInput) ? (
+              <LiveBlindDrawView settings={previewInput} headingAs="h2" />
+            ) : (
+              <p className="text-sm text-muted-foreground">Add a Scoreholio link to preview.</p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+};
+
+const LiveBlindDrawAdminTab: React.FC = () => {
+  const { data: settings, isLoading } = useScoreholioLiveSettings();
+  const { data: keyRow, isLoading: keyLoading } = useScoreholioOverlayKey(true);
+
+  if (isLoading || keyLoading) return <LoadingState message="Loading…" variant="section" />;
+  if (!settings) {
+    return (
+      <Alert variant="destructive">
+        <AlertDescription>Live blind draw settings are missing.</AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <LiveBlindDrawForm
+      key={`${settings.updatedAt}|${keyRow?.overlayKey ?? ''}`}
+      settings={settings}
+      keyRow={keyRow ?? null}
+    />
+  );
+};
+
+export default LiveBlindDrawAdminTab;

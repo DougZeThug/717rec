@@ -12,6 +12,7 @@ import {
   Mail,
   Newspaper,
   Palette,
+  Radio,
   Scale,
   Shuffle,
   SlidersHorizontal,
@@ -74,6 +75,9 @@ const PendingMatchesSection = lazy(() => import('@/components/admin/PendingMatch
 const HeroCardsTab = lazy(() => import('@/components/admin/hero-cards/HeroCardsTab'));
 const ThemeManagementTab = lazy(() => import('@/components/admin/theme/ThemeManagementTab'));
 const BlindDrawSignupsTab = lazy(() => import('@/components/admin/blind-draw/BlindDrawSignupsTab'));
+const LiveBlindDrawAdminTab = lazy(
+  () => import('@/components/admin/scoreholio/LiveBlindDrawAdminTab')
+);
 const GettingStartedTab = lazy(() => import('@/components/admin/help/GettingStartedTab'));
 const LiveCorrectionsSection = lazy(
   () => import('@/components/admin/live-corrections/LiveCorrectionsSection')
@@ -138,6 +142,12 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   { id: 'hero-cards', label: 'Hero', icon: LayoutGrid, Component: HeroCardsTab },
   { id: 'themes', label: 'Themes', icon: Palette, Component: ThemeManagementTab },
   { id: 'blind-draw', label: 'Blind Draw', icon: Shuffle, Component: BlindDrawSignupsTab },
+  {
+    id: 'live-blind-draw',
+    label: 'Live Blind Draw',
+    icon: Radio,
+    Component: LiveBlindDrawAdminTab,
+  },
   { id: 'help', label: 'Help', icon: HelpCircle, Component: GettingStartedTab },
   {
     id: 'league-night-status',
@@ -195,6 +205,7 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
       'hero-cards',
       'themes',
       'blind-draw',
+      'live-blind-draw',
       'notifications',
       'help',
     ],

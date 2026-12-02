@@ -3515,6 +3515,65 @@ export type Database = {
           },
         ]
       }
+      scoreholio_live_settings: {
+        Row: {
+          bracket_url: string | null
+          court_urls: NonNullable<Json>
+          created_at: string
+          dashboard_url: string | null
+          enabled: boolean
+          id: string
+          singleton: boolean
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bracket_url?: string | null
+          court_urls?: NonNullable<Json>
+          created_at?: string
+          dashboard_url?: string | null
+          enabled?: boolean
+          id?: string
+          singleton?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          bracket_url?: string | null
+          court_urls?: NonNullable<Json>
+          created_at?: string
+          dashboard_url?: string | null
+          enabled?: boolean
+          id?: string
+          singleton?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      scoreholio_overlay_key: {
+        Row: {
+          id: string
+          overlay_key: string | null
+          singleton: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          overlay_key?: string | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          overlay_key?: string | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       season_team_participation: {
         Row: {
           created_at: string
