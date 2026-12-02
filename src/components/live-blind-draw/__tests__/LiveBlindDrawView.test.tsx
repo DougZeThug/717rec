@@ -21,10 +21,7 @@ describe('LiveBlindDrawView', () => {
         }}
       />
     );
-    expect(screen.getByRole('tab', { name: 'Dashboard' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    expect(screen.getByRole('tab', { name: 'Dashboard' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Bracket' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Court scores' })).toBeInTheDocument();
   });
