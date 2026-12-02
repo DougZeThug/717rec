@@ -64,7 +64,7 @@ export interface LiveDraft {
 }
 
 /** Scoreholio tournament ID: letters, numbers, - and _ only. */
-export const normalizeOverlayGameId = (value: string): string | null => {
+const normalizeOverlayGameId = (value: string): string | null => {
   const trimmed = value.trim();
   if (!trimmed) return null;
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(trimmed)) {
