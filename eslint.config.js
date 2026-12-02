@@ -127,7 +127,7 @@ export default tseslint.config(
     plugins: {
       'react-hooks': reactHooks,
       'react-refresh': reactRefresh,
-      prettier: prettier,
+      prettier,
       'simple-import-sort': simpleImportSort,
     },
     rules: {
@@ -303,7 +303,7 @@ export default tseslint.config(
   {
     files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
     plugins: {
-      vitest: vitest,
+      vitest,
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
