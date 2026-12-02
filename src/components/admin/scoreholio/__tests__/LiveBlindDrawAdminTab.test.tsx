@@ -3,7 +3,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const saveAll = vi.fn().mockResolvedValue(undefined);
+const saveAll = vi.fn().mockResolvedValue(null);
 const settings = {
   id: 's1',
   enabled: false,
@@ -45,6 +45,7 @@ const save = () => fireEvent.click(screen.getByRole('button', { name: /save/i })
 describe('LiveBlindDrawAdminTab save rules', () => {
   beforeEach(() => {
     keyRow = { id: 'k1', overlayKey: null };
+    saveAll.mockClear();
   });
 
   it('refuses to turn on court cards without an overlay key', () => {

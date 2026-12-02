@@ -284,7 +284,11 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
               (hasLinkContent(previewInput) || (previewKey && hasLiveContent(previewInput))) ? (
               <LiveBlindDrawView settings={previewInput} overlayKey={previewKey} headingAs="h2" />
             ) : (
-              <p className="text-sm text-muted-foreground">Add a Scoreholio link to preview.</p>
+              <p className="text-sm text-muted-foreground">
+                {previewInput && hasLiveContent(previewInput)
+                  ? 'Add a valid Overlay key (starts with sh_ovl_) to preview the live court cards.'
+                  : 'Add a Scoreholio link, or the Overlay key with a tournament ID and courts, to preview.'}
+              </p>
             )}
           </CardContent>
         </Card>
