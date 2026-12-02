@@ -76,12 +76,12 @@ export const normalizeOverlayGameId = (value: string): string | null => {
 /** "1, 2, 3" -> [1, 2, 3]. Throws a plain message for a bad court number. */
 export const parseOverlayCourts = (value: string): number[] => {
   const parts = value.split(/[\s,]+/).filter(Boolean);
-  const courts = parts.map((p) => {
-    const n = Number(p);
-    if (!Number.isInteger(n) || n < 1 || n > 999) {
-      throw new Error(`Court number "${p}" is not valid. Use whole numbers like 1, 2, 3.`);
+  const courts = parts.map((part) => {
+    const court = Number(part);
+    if (!Number.isInteger(court) || court < 1 || court > 999) {
+      throw new Error(`Court number "${part}" is not valid. Use whole numbers like 1, 2, 3.`);
     }
-    return n;
+    return court;
   });
   if (courts.length > 32) throw new Error('Use 32 courts or fewer.');
   return [...new Set(courts)];
