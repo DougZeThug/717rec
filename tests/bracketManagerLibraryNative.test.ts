@@ -71,7 +71,7 @@ function appSeedOrdering(): string[] {
   return ['inner_outer'];
 }
 
-async function createStage(
+function createStage(
   ctx: TestContext,
   format: 'single_elimination' | 'double_elimination',
   count: number,
@@ -178,7 +178,7 @@ async function lbSlotPositions(ctx: TestContext, stageId: number): Promise<strin
 async function playAllReadyMatches(
   ctx: TestContext,
   stageId: number,
-  pickOpponent1Winner: (match: Match) => boolean = () => true
+  pickOpponent1Winner?: (match: Match) => boolean
 ): Promise<void> {
   for (let i = 0; i < 32; i++) {
     const matches = ((await ctx.storage.select<Match>('match', { stage_id: stageId })) ??
@@ -187,7 +187,7 @@ async function playAllReadyMatches(
       .filter((m) => m.status === 2)
       .sort((a, b) => (a.id as number) - (b.id as number))[0];
     if (!ready) return;
-    const opponent1Wins = pickOpponent1Winner(ready);
+    const opponent1Wins = pickOpponent1Winner?.(ready) ?? true;
     await ctx.manager.update.match({
       id: ready.id,
       opponent1: { score: opponent1Wins ? 2 : 0, result: opponent1Wins ? 'win' : 'loss' },

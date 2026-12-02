@@ -102,8 +102,8 @@ const toViewerData = (raw: RawMatch[], groups: BracketGroupRow[], rounds: Bracke
       round_id: m.round_id,
       number: m.number,
       child_count: m.child_count,
-      opponent1: toViewerOpponent(o1.id, undefined, o1.result, undefined),
-      opponent2: toViewerOpponent(o2.id, undefined, o2.result, undefined),
+      opponent1: toViewerOpponent(o1.id, undefined, o1.result),
+      opponent2: toViewerOpponent(o2.id, undefined, o2.result),
       status: mapStatusToString(m.status),
     };
   }) as ViewerMatch[];

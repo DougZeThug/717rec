@@ -15,7 +15,7 @@ vi.mock('../plan', () => ({
 vi.mock('../../writes', () => ({ updateMatchRowOrThrow: mocks.update }));
 vi.mock('../../participants', () => ({ ensureParticipantRow: vi.fn() }));
 vi.mock('../../../BracketUpdate/completion', () => ({
-  markBracketCompleteIfDone: vi.fn().mockResolvedValue(undefined),
+  markBracketCompleteIfDone: vi.fn().mockReturnValue(Promise.resolve()),
 }));
 
 const deps = { storage: {} } as unknown as BracketAdminDeps;
@@ -38,7 +38,7 @@ const matchRow = (id: number, status: number) => ({
 });
 
 beforeEach(() => {
-  mocks.update.mockResolvedValue(undefined);
+  mocks.update.mockReturnValue(Promise.resolve());
 });
 
 describe('editMatchTeams write guard', () => {

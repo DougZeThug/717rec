@@ -107,6 +107,119 @@ function roundOneFields(
   return fields;
 }
 
+type RoundTwoSlotState = { stored: StorageMatch; working: StorageMatch };
+
+/** A third-place match reads the semi-final losers, so a BYE change there is refused. */
+function assertByeChangeSupported(ctx: EditTeamsContext): void {
+  const settings = ctx.stage.settings as { consolationFinal?: boolean };
+  if (ctx.stage.type === 'single_elimination' && settings.consolationFinal === true) {
+    throw new BusinessLogicError(
+      'Adding or removing a BYE is not supported in a bracket with a third-place match.'
+    );
+  }
+}
+
+/**
+ * Refuse to touch a round 2 slot that holds a team this match could not have
+ * put there, or a round 2 match that can no longer change (for example, played).
+ */
+function assertRoundTwoSlotSafe(
+  ctx: EditTeamsContext,
+  match: StorageMatch,
+  roundTwo: StorageMatch,
+  current: Occupant,
+  oldProduct: Occupant
+): void {
+  if (current.kind !== 'tbd' && !sameOccupant(current, oldProduct)) {
+    throw new BusinessLogicError(
+      `${matchLabel(ctx, roundTwo)} holds a team there that did not come from ` +
+        `${matchLabel(ctx, match)}, so this change can't be made safely.`
+    );
+  }
+  const blocked = destinationBlockReason(roundTwo);
+  if (blocked) {
+    throw new BusinessLogicError(
+      `This change needs to update ${matchLabel(ctx, roundTwo)}, but that match ${blocked}.`
+    );
+  }
+}
+
+/** The plain-language knock-on change of a round 2 slot, if any. */
+function landingConsequence(
+  ctx: EditTeamsContext,
+  match: StorageMatch,
+  roundTwo: StorageMatch,
+  current: Occupant,
+  newProduct: Occupant
+): string | null {
+  if (newProduct.kind === 'team') {
+    return (
+      `${newProduct.name} has no opponent in ${matchLabel(ctx, match)} and moves on to ` +
+      `${matchLabel(ctx, roundTwo)} automatically.`
+    );
+  }
+  if (current.kind === 'team') {
+    return (
+      `${current.name} is taken back out of ${matchLabel(ctx, roundTwo)}; that spot now ` +
+      `waits for ${matchLabel(ctx, match)} to be played.`
+    );
+  }
+  return null;
+}
+
+/**
+ * Move a round 1 match's new walkover product into its round 2 slot, in the
+ * working copy of that round 2 match. Siblings share one working copy, so
+ * their changes combine into one write. Returns the knock-on message, if any.
+ */
+function planRoundTwoLanding(
+  ctx: EditTeamsContext,
+  match: StorageMatch,
+  oldProduct: Occupant,
+  newProduct: Occupant,
+  roundTwoWorking: Map<number, RoundTwoSlotState>
+): string | null {
+  assertByeChangeSupported(ctx);
+  const landing = roundTwoLandingOf(match.number);
+  const roundTwo = findMatchAt(ctx, 1, 2, landing.matchNumber);
+  if (!roundTwo) {
+    throw new BusinessLogicError(
+      `Adding or removing a BYE is not possible in ${matchLabel(ctx, match)}: it has no next round.`
+    );
+  }
+  const slotState = roundTwoWorking.get(roundTwo.id) ?? {
+    stored: roundTwo,
+    working: structuredClone(roundTwo),
+  };
+  roundTwoWorking.set(roundTwo.id, slotState);
+
+  const current = occupantOf(ctx, slotState.working[landing.side]);
+  if (sameOccupant(current, newProduct)) return null;
+  assertRoundTwoSlotSafe(ctx, match, roundTwo, current, oldProduct);
+
+  slotState.working[landing.side] = { id: occupantId(newProduct) };
+  return landingConsequence(ctx, match, roundTwo, current, newProduct);
+}
+
+/** A stored slot in the library's form: null for a BYE, else just its id. */
+const libraryFormOf = (slot: StorageMatch['opponent1']): LibrarySlot =>
+  slot === null ? null : { id: slot?.id ?? null };
+
+/** The write a round 2 match needs to match its working copy, or null if none. */
+function roundTwoWrite({ stored, working }: RoundTwoSlotState): PlannedWrite | null {
+  const fields: MatchUpdateFields = {};
+  for (const side of SIDES) {
+    const id = working[side]?.id ?? null;
+    if (id !== (stored[side]?.id ?? null)) Object.assign(fields, idField(side, id));
+  }
+  const status = libraryStatusOf(
+    libraryFormOf(working.opponent1),
+    libraryFormOf(working.opponent2)
+  );
+  if (status !== stored.status) fields.status = status;
+  return Object.keys(fields).length > 0 ? { matchId: stored.id, fields } : null;
+}
+
 /**
  * Plan every winners-bracket write an edit of round 1 needs: the round 1
  * rows themselves, and the round 2 slots their walkover winners occupy.
@@ -128,7 +241,7 @@ export function planWinnersChanges(
     byeChanges: [],
     consequences: [],
   };
-  const roundTwoWorking = new Map<number, { stored: StorageMatch; working: StorageMatch }>();
+  const roundTwoWorking = new Map<number, RoundTwoSlotState>();
 
   for (const entry of wanted) {
     const { match } = entry;
@@ -145,66 +258,13 @@ export function planWinnersChanges(
     const newProduct = productOf(entry.opponent1, entry.opponent2);
     if (sameOccupant(oldProduct, newProduct)) continue;
 
-    const settings = ctx.stage.settings as { consolationFinal?: boolean };
-    if (ctx.stage.type === 'single_elimination' && settings.consolationFinal === true) {
-      throw new BusinessLogicError(
-        'Adding or removing a BYE is not supported in a bracket with a third-place match.'
-      );
-    }
-    const landing = roundTwoLandingOf(match.number);
-    const roundTwo = findMatchAt(ctx, 1, 2, landing.matchNumber);
-    if (!roundTwo) {
-      throw new BusinessLogicError(
-        `Adding or removing a BYE is not possible in ${matchLabel(ctx, match)}: it has no next round.`
-      );
-    }
-    const slotState = roundTwoWorking.get(roundTwo.id) ?? {
-      stored: roundTwo,
-      working: structuredClone(roundTwo),
-    };
-    roundTwoWorking.set(roundTwo.id, slotState);
-
-    const current = occupantOf(ctx, slotState.working[landing.side]);
-    if (sameOccupant(current, newProduct)) continue;
-    if (current.kind !== 'tbd' && !sameOccupant(current, oldProduct)) {
-      throw new BusinessLogicError(
-        `${matchLabel(ctx, roundTwo)} holds a team there that did not come from ` +
-          `${matchLabel(ctx, match)}, so this change can't be made safely.`
-      );
-    }
-    const blocked = destinationBlockReason(roundTwo);
-    if (blocked) {
-      throw new BusinessLogicError(
-        `This change needs to update ${matchLabel(ctx, roundTwo)}, but that match ${blocked}.`
-      );
-    }
-
-    slotState.working[landing.side] = { id: occupantId(newProduct) };
-    if (newProduct.kind === 'team') {
-      plan.consequences.push(
-        `${newProduct.name} has no opponent in ${matchLabel(ctx, match)} and moves on to ` +
-          `${matchLabel(ctx, roundTwo)} automatically.`
-      );
-    } else if (current.kind === 'team') {
-      plan.consequences.push(
-        `${current.name} is taken back out of ${matchLabel(ctx, roundTwo)}; that spot now ` +
-          `waits for ${matchLabel(ctx, match)} to be played.`
-      );
-    }
+    const consequence = planRoundTwoLanding(ctx, match, oldProduct, newProduct, roundTwoWorking);
+    if (consequence) plan.consequences.push(consequence);
   }
 
-  for (const { stored, working } of roundTwoWorking.values()) {
-    const fields: MatchUpdateFields = {};
-    for (const side of SIDES) {
-      const id = working[side]?.id ?? null;
-      if (id !== (stored[side]?.id ?? null)) Object.assign(fields, idField(side, id));
-    }
-    const status = libraryStatusOf(
-      working.opponent1 === null ? null : { id: working.opponent1?.id ?? null },
-      working.opponent2 === null ? null : { id: working.opponent2?.id ?? null }
-    );
-    if (status !== stored.status) fields.status = status;
-    if (Object.keys(fields).length > 0) plan.roundTwoWrites.push({ matchId: stored.id, fields });
+  for (const state of roundTwoWorking.values()) {
+    const write = roundTwoWrite(state);
+    if (write) plan.roundTwoWrites.push(write);
   }
 
   return plan;

@@ -15,7 +15,7 @@ vi.mock('../../writes', () => ({ updateMatchRowOrThrow: mocks.update }));
 vi.mock('../board', () => ({ loadRearrangeBoard: mocks.load }));
 vi.mock('../simulate', () => ({ simulateRearrange: mocks.simulate }));
 vi.mock('../../../BracketUpdate/completion', () => ({
-  markBracketCompleteIfDone: vi.fn().mockResolvedValue(undefined),
+  markBracketCompleteIfDone: vi.fn().mockReturnValue(Promise.resolve()),
 }));
 
 const deps = { storage: {} } as unknown as BracketAdminDeps;
@@ -42,13 +42,13 @@ beforeEach(() => {
 
 describe('applyLoserBracketRearrange', () => {
   it('returns the changed matches when every write lands', async () => {
-    mocks.update.mockResolvedValue(undefined);
+    mocks.update.mockReturnValue(Promise.resolve());
     const result = await applyLoserBracketRearrange(deps, 'b1', []);
     expect(result.changedMatchIds).toEqual([1, 2]);
   });
 
   it('sends each match the status it had on the board the plan was made from', async () => {
-    mocks.update.mockResolvedValue(undefined);
+    mocks.update.mockReturnValue(Promise.resolve());
     await applyLoserBracketRearrange(deps, 'b1', []);
     expect(mocks.update).toHaveBeenNthCalledWith(
       1,
@@ -81,7 +81,7 @@ describe('applyLoserBracketRearrange', () => {
 
   it('reports a half-done change when a later write changes nothing', async () => {
     mocks.update
-      .mockResolvedValueOnce(undefined)
+      .mockReturnValueOnce(Promise.resolve())
       .mockRejectedValueOnce(new BusinessLogicError('Not saved'));
     await expect(applyLoserBracketRearrange(deps, 'b1', [])).rejects.toThrow('Repair Bracket');
   });
