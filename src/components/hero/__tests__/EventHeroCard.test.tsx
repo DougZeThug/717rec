@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HeroCard } from '@/types/heroCard';
@@ -429,6 +430,56 @@ describe('EventHeroCard', () => {
       expect(container.querySelector('.overflow-hidden')).not.toBeInTheDocument();
       expect(screen.getByTestId('event-details')).toHaveAttribute('data-winter', 'true');
       expect(screen.getByTestId('past-winners')).toHaveAttribute('data-winter', 'true');
+    });
+  });
+
+  describe('call to action button', () => {
+    const renderWithRouter = (card: HeroCard) =>
+      render(
+        <MemoryRouter>
+          <EventHeroCard card={card} />
+        </MemoryRouter>
+      );
+
+    it('shows no button when the button text or link is empty', () => {
+      renderWithRouter(makeCard({ cta_label: 'View Live Blind Draw', cta_url: null }));
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('shows no button when the link has no button text', () => {
+      renderWithRouter(makeCard({ cta_label: '  ', cta_url: '/live' }));
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('turns a full 717rec.app link into an in-app link', () => {
+      renderWithRouter(
+        activeCard(
+          { start_time: at(2 * HOUR) },
+          {
+            slug: 'blind-draw',
+            cta_label: 'View Live Blind Draw',
+            cta_url: 'https://717rec.app/live',
+          }
+        )
+      );
+
+      const link = screen.getByRole('link', { name: 'View Live Blind Draw' });
+      expect(link).toHaveAttribute('href', '/live');
+      expect(link).not.toHaveAttribute('target');
+    });
+
+    it('keeps a path link in the app', () => {
+      renderWithRouter(makeCard({ cta_label: 'Standings', cta_url: '/standings' }));
+      expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute('href', '/standings');
+    });
+
+    it('opens an outside link in a new tab', () => {
+      renderWithRouter(makeCard({ cta_label: 'Venue', cta_url: 'https://example.com/map' }));
+
+      const link = screen.getByRole('link', { name: 'Venue' });
+      expect(link).toHaveAttribute('href', 'https://example.com/map');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
   });
 });
