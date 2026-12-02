@@ -19,6 +19,7 @@ import {
 import type { ScoreholioLiveSettings } from '@/services/ScoreholioLiveService';
 import {
   draftToInput,
+  hasLinkContent,
   hasLiveContent,
   type LiveDraft,
   normalizeOverlayKey,
@@ -109,6 +110,11 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
     }
     if (input.enabled && !hasLiveContent(input)) {
       setFormError('Add at least one Scoreholio link before you turn the page on.');
+      return;
+    }
+    // Court cards need the overlay key; without it /live would show nothing.
+    if (input.enabled && !hasLinkContent(input) && !cleanKey) {
+      setFormError('Add the Overlay key, or a Scoreholio link, before you turn the page on.');
       return;
     }
     try {
@@ -260,7 +266,8 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
               <Alert variant="destructive">
                 <AlertDescription>{previewError}</AlertDescription>
               </Alert>
-            ) : previewInput && hasLiveContent(previewInput) ? (
+            ) : previewInput &&
+              (hasLinkContent(previewInput) || (previewKey && hasLiveContent(previewInput))) ? (
               <LiveBlindDrawView settings={previewInput} overlayKey={previewKey} headingAs="h2" />
             ) : (
               <p className="text-sm text-muted-foreground">Add a Scoreholio link to preview.</p>
