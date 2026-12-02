@@ -77,6 +77,7 @@ const LiveContent: React.FC = () => {
         title="No live blind draw right now"
         titleAs="h1"
         description="Live scores show here during our Thursday blind draws. Check back on draw night!"
+        secondaryLink={{ label: 'Sign up for the next Thursday blind draw', href: '/' }}
       />
     );
   }

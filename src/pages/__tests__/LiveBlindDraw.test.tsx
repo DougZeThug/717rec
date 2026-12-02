@@ -49,6 +49,10 @@ describe('LiveBlindDraw page', () => {
     renderPage();
     expect(screen.getByText('No live blind draw right now')).toBeInTheDocument();
     expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.getByRole('link', { name: /next Thursday blind draw/i })).toHaveAttribute(
+      'href',
+      '/'
+    );
   });
 
   it('shows the empty state when on but no link is set', () => {
