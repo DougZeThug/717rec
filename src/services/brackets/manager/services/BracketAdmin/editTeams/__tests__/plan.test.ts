@@ -156,6 +156,16 @@ describe('planWinnersChanges', () => {
     );
   });
 
+  it('adds no admin message when a round 2 spot that waits for no team stays without one', () => {
+    const { ctx, matches } = fixture();
+    const wanted: WantedMatch[] = [
+      { match: matches[0], opponent1: { kind: 'bye' }, opponent2: { kind: 'bye' } },
+    ];
+    const plan = planWinnersChanges(ctx, wanted, seedOf);
+    expect(plan.byeChanges).toEqual([{ match: matches[0], nowBye: true }]);
+    expect(plan.consequences).toEqual([]);
+  });
+
   it('takes a walkover winner back out of round 2 when its match gets a real opponent', () => {
     const { ctx, matches } = fixture();
     const wanted: WantedMatch[] = [
