@@ -24,6 +24,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -53,6 +54,7 @@ export type Database = {
           old_admin_status: boolean | null
           target_user_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_by_user_id?: string | null
           created_at?: string | null
@@ -78,6 +80,7 @@ export type Database = {
           signup_confirmation_message: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -100,6 +103,7 @@ export type Database = {
           id: string
           last_initial: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           event_date: string
@@ -135,6 +139,7 @@ export type Database = {
           uses_brackets_manager: boolean
           wb_champion_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bracket_data?: Json | null
           challonge_tournament_id?: number | null
@@ -295,6 +300,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -322,6 +328,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           enabled?: boolean
@@ -359,6 +366,7 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -402,6 +410,7 @@ export type Database = {
           reason: string
           season_id: string
         }
+        ComputedFields: never
         Insert: {
           reason: string
           season_id: string
@@ -420,6 +429,7 @@ export type Database = {
           valid_to: string | null
           weight: number
         }
+        ComputedFields: never
         Insert: {
           division_id: string
           id?: string
@@ -473,6 +483,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           display_division?: string | null
@@ -498,6 +509,7 @@ export type Database = {
           slot: number
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           game_id: string
@@ -622,6 +634,7 @@ export type Database = {
           updated_at: string
           winner_team_id: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string | null
@@ -742,6 +755,7 @@ export type Database = {
           number: number
           stage_id: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           name?: string | null
@@ -794,6 +808,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           accent_color?: string | null
           background_color?: string | null
@@ -858,6 +873,7 @@ export type Database = {
           stage_id: number
           status: number
         }
+        ComputedFields: never
         Insert: {
           child_count?: number
           group_id: number
@@ -947,6 +963,7 @@ export type Database = {
           user_id: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -991,6 +1008,7 @@ export type Database = {
           opponent2_score: number | null
           status: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           match_id: number
@@ -1032,6 +1050,7 @@ export type Database = {
           match_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -1084,13 +1103,14 @@ export type Database = {
           team2_thrower_id: string | null
           winner_team: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entered_by_user_id?: string | null
           game_id: string
           id?: string
           match_id: string
-          net_points?: number | null
+          net_points?: never
           round_number: number
           team1_bags_in?: number | null
           team1_bags_off?: number | null
@@ -1102,7 +1122,7 @@ export type Database = {
           team2_bags_on?: number | null
           team2_score: number
           team2_thrower_id?: string | null
-          winner_team?: number | null
+          winner_team?: never
         }
         Update: {
           created_at?: string
@@ -1110,7 +1130,7 @@ export type Database = {
           game_id?: string
           id?: string
           match_id?: string
-          net_points?: number | null
+          net_points?: never
           round_number?: number
           team1_bags_in?: number | null
           team1_bags_off?: number | null
@@ -1122,7 +1142,7 @@ export type Database = {
           team2_bags_on?: number | null
           team2_score?: number
           team2_thrower_id?: string | null
-          winner_team?: number | null
+          winner_team?: never
         }
         Relationships: [
           {
@@ -1194,6 +1214,7 @@ export type Database = {
           team2_score: number | null
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           best_of?: number | null
           bracket_id?: string | null
@@ -1488,6 +1509,7 @@ export type Database = {
           team2_score: number | null
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           archived_at?: string | null
           best_of?: number | null
@@ -1548,6 +1570,7 @@ export type Database = {
           message_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -1585,6 +1608,7 @@ export type Database = {
           user_id: string | null
           username: string
         }
+        ComputedFields: never
         Insert: {
           category?: string | null
           content: string
@@ -1690,6 +1714,7 @@ export type Database = {
           path: string
           ua_class: string
         }
+        ComputedFields: never
         Insert: {
           anon_day_id: string
           created_at?: string
@@ -1714,6 +1739,7 @@ export type Database = {
           team_id: string | null
           tournament_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           name?: string | null
@@ -1826,6 +1852,7 @@ export type Database = {
           team_id: string
           tournament_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bracket_id: string
           cn_participant_id?: string | null
@@ -1936,6 +1963,7 @@ export type Database = {
           team2_score: number
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           game_number: number
@@ -2057,6 +2085,7 @@ export type Database = {
           updated_at: string | null
           winner_id: string | null
         }
+        ComputedFields: never
         Insert: {
           best_of?: number | null
           bracket_id?: string | null
@@ -2565,6 +2594,7 @@ export type Database = {
           updated_at: string | null
           wins: number | null
         }
+        ComputedFields: never
         Insert: {
           bracket_id?: string | null
           game_losses?: number | null
@@ -2677,6 +2707,7 @@ export type Database = {
           season_id: string
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           division_id: string
@@ -2822,6 +2853,7 @@ export type Database = {
           team_id: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           division_id?: string | null
@@ -2977,6 +3009,7 @@ export type Database = {
           sos_weight: number
           win_weight: number
         }
+        ComputedFields: never
         Insert: {
           applied_at?: string
           applied_by?: string | null
@@ -3006,6 +3039,7 @@ export type Database = {
           is_admin: boolean | null
           username: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -3033,6 +3067,7 @@ export type Database = {
           team_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3143,6 +3178,7 @@ export type Database = {
           id: string
           ip_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           endpoint: string
@@ -3159,7 +3195,7 @@ export type Database = {
       }
       recap_edition_versions: {
         Row: {
-          blurbs: Json
+          blurbs: NonNullable<Json>
           blurbs_source: string
           caption: string | null
           caption_model: string | null
@@ -3169,15 +3205,16 @@ export type Database = {
           created_at: string
           created_by: string | null
           edition_id: string
-          facts: Json
+          facts: NonNullable<Json>
           facts_schema_version: number
           graphic_url: string | null
           headline: string | null
           id: string
           version: number
         }
+        ComputedFields: never
         Insert: {
-          blurbs?: Json
+          blurbs?: NonNullable<Json>
           blurbs_source?: string
           caption?: string | null
           caption_model?: string | null
@@ -3187,7 +3224,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           edition_id: string
-          facts: Json
+          facts: NonNullable<Json>
           facts_schema_version?: number
           graphic_url?: string | null
           headline?: string | null
@@ -3195,7 +3232,7 @@ export type Database = {
           version: number
         }
         Update: {
-          blurbs?: Json
+          blurbs?: NonNullable<Json>
           blurbs_source?: string
           caption?: string | null
           caption_model?: string | null
@@ -3205,7 +3242,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           edition_id?: string
-          facts?: Json
+          facts?: NonNullable<Json>
           facts_schema_version?: number
           graphic_url?: string | null
           headline?: string | null
@@ -3238,6 +3275,7 @@ export type Database = {
           updated_at: string
           week_number: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -3300,6 +3338,7 @@ export type Database = {
           number: number
           stage_id: number
         }
+        ComputedFields: never
         Insert: {
           group_id: number
           id?: number
@@ -3360,6 +3399,7 @@ export type Database = {
           team_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3486,6 +3526,7 @@ export type Database = {
           team_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3609,6 +3650,7 @@ export type Database = {
           third_place_team_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           champion_team_id?: string | null
           confirmation_open?: boolean
@@ -3865,6 +3907,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -3900,6 +3943,7 @@ export type Database = {
           tournament_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           name: string
@@ -3944,6 +3988,7 @@ export type Database = {
           season_id: string | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           awarded_at?: string
           badge_type: Database["public"]["Enums"]["badge_type"]
@@ -4075,6 +4120,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Insert: {
           close_match_losses?: number | null
           created_at?: string | null
@@ -4135,6 +4181,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Insert: {
           backed_up_at?: string | null
           game_losses?: number | null
@@ -4166,6 +4213,7 @@ export type Database = {
           id: string
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           changed_at?: string
           division_id: string
@@ -4291,6 +4339,7 @@ export type Database = {
           team_id: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           approved_at?: string | null
           approved_by?: string | null
@@ -4409,6 +4458,7 @@ export type Database = {
           profile_id: string | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_name: string
@@ -4524,6 +4574,7 @@ export type Database = {
           team_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -4653,6 +4704,7 @@ export type Database = {
           season_id: string
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           season_id: string
@@ -4767,6 +4819,7 @@ export type Database = {
           sos: number | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           career_power_score?: number | null
           champion?: boolean | null
@@ -4903,6 +4956,7 @@ export type Database = {
           sos: number | null
           team_id: string | null
         }
+        ComputedFields: never
         Insert: {
           backed_up_at?: string | null
           champion?: boolean | null
@@ -4949,6 +5003,7 @@ export type Database = {
           team_id: string | null
           timeslot: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -5061,6 +5116,7 @@ export type Database = {
           spotify_url: string | null
           wins: number
         }
+        ComputedFields: never
         Insert: {
           challonge_participant_id?: number | null
           created_at?: string | null
@@ -5133,6 +5189,7 @@ export type Database = {
           theme_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           is_enabled?: boolean
@@ -5166,6 +5223,7 @@ export type Database = {
           name: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_daily_traffic: {
@@ -5177,6 +5235,7 @@ export type Database = {
           pageviews: number | null
           visitors: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_division_rateable: {
@@ -5186,6 +5245,7 @@ export type Database = {
           id: string | null
           name: string | null
         }
+        ComputedFields: never
         Insert: {
           display_division?: string | null
           division_weight?: number | null
@@ -5212,6 +5272,7 @@ export type Database = {
           win_pct: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_head_to_head_pairs: {
@@ -5225,6 +5286,7 @@ export type Database = {
           last_played_at: string | null
           matches_played: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_match_pairs: {
@@ -5239,6 +5301,7 @@ export type Database = {
           match_id: string | null
           season_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_pending_matches: {
@@ -5253,6 +5316,7 @@ export type Database = {
           team2_logo: string | null
           team2_name: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_player_match_stats: {
@@ -5272,6 +5336,7 @@ export type Database = {
           season_id: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "team_players_team_id_fkey"
@@ -5366,6 +5431,7 @@ export type Database = {
           season_id: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "team_players_team_id_fkey"
@@ -5452,6 +5518,7 @@ export type Database = {
           weighted_win_pct: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_power_score_components_current: {
@@ -5466,6 +5533,7 @@ export type Database = {
           weighted_win_pct: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_power_score_match_source: {
@@ -5481,6 +5549,7 @@ export type Database = {
           team2_id: string | null
           winner_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_power_score_match_source_current: {
@@ -5496,6 +5565,7 @@ export type Database = {
           team2_id: string | null
           winner_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_power_score_team_matches: {
@@ -5511,6 +5581,7 @@ export type Database = {
           source: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_power_score_team_matches_rated: {
@@ -5530,6 +5601,7 @@ export type Database = {
           source: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_team_current_division: {
@@ -5537,6 +5609,7 @@ export type Database = {
           division_id: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_team_details: {
@@ -5562,6 +5635,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "teams_division_id_fkey"
@@ -5616,6 +5690,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "teams_division_id_fkey"
@@ -5652,6 +5727,7 @@ export type Database = {
           division_id: string | null
           team_id: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "power_score_snapshots_team_id_fkey"
@@ -5738,6 +5814,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_team_power_scores: {
@@ -5755,6 +5832,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "teams_division_id_fkey"
@@ -5801,6 +5879,7 @@ export type Database = {
           team_id: string | null
           win_percentage: number | null
         }
+        ComputedFields: never
         Relationships: []
       }
       v_team_strength_of_schedule: {
@@ -5817,6 +5896,7 @@ export type Database = {
           win_percentage: number | null
           wins: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "teams_division_id_fkey"
@@ -5854,8 +5934,14 @@ export type Database = {
         Args: { p_bracket_id: string }
         Returns: number
       }
-      _reapply_power_score_unification_owner: { Args: never; Returns: string }
-      _revert_power_score_unification_owner: { Args: never; Returns: string }
+      _reapply_power_score_unification_owner: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      _revert_power_score_unification_owner: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       activate_season: {
         Args: { season_id: string }
         Returns: {
@@ -5905,13 +5991,13 @@ export type Database = {
         }
       }
       admin_audit_coverage_drift: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           issue: string
         }[]
       }
       admin_get_pre_unification_season_stats: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           backed_up_at: string
           champion: boolean
@@ -5931,7 +6017,7 @@ export type Database = {
         }[]
       }
       admin_get_pre_unification_team_power: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           backed_up_at: string
           game_losses: number
@@ -5945,7 +6031,7 @@ export type Database = {
         }[]
       }
       admin_power_unification_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           backed_up_at: string
           backup_season_rows: number
@@ -5954,13 +6040,22 @@ export type Database = {
           status: string
         }[]
       }
-      admin_reapply_power_score_unification: { Args: never; Returns: string }
+      admin_reapply_power_score_unification: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       admin_recompute_season_power: {
         Args: { p_season_id: string }
         Returns: number
       }
-      admin_revert_power_score_unification: { Args: never; Returns: string }
-      admin_revert_power_score_weights: { Args: never; Returns: Json }
+      admin_revert_power_score_unification: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      admin_revert_power_score_weights: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_set_power_score_weights: {
         Args: { p_game: number; p_note?: string; p_sos: number; p_win: number }
         Returns: Json
@@ -6051,8 +6146,14 @@ export type Database = {
         Args: { p_season_id: string; p_team_id: string }
         Returns: undefined
       }
-      current_standings_season_id: { Args: never; Returns: string }
-      current_user_is_admin: { Args: never; Returns: boolean }
+      current_standings_season_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_user_is_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       delete_match_with_stats_reversal: {
         Args: { p_match_id: string }
         Returns: Json
@@ -6144,7 +6245,7 @@ export type Database = {
         }[]
       }
       get_power_score_weights: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           applied_at: string
           game_weight: number
@@ -6174,7 +6275,7 @@ export type Database = {
       is_team_opted_out_active: { Args: { _team_id: string }; Returns: boolean }
       is_username_taken: { Args: { _username: string }; Returns: boolean }
       live_scoring_audit_coverage_drift: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           issue: string
         }[]
@@ -6243,10 +6344,19 @@ export type Database = {
         Args: { p_team1_id: string; p_team2_id: string }
         Returns: Json
       }
-      prune_team_season_stats_not_in_agg: { Args: never; Returns: number }
+      prune_team_season_stats_not_in_agg: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       recompute_kingslayer_badge: { Args: { p_team_id: string }; Returns: Json }
-      reconcile_team_counters: { Args: never; Returns: number }
-      recreate_power_view_dependents: { Args: never; Returns: undefined }
+      reconcile_team_counters: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      recreate_power_view_dependents: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       reopen_live_match: { Args: { p_match_id: string }; Returns: boolean }
       replace_playoff_games: {
         Args: { p_games: Json; p_match_id: string }
@@ -6281,7 +6391,7 @@ export type Database = {
       }
       rotate_season_badges: { Args: { p_season_id: string }; Returns: number }
       seasons_rls_drift: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           issue: string
         }[]
