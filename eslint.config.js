@@ -110,6 +110,8 @@ export default tseslint.config(
       'node_modules',
       '*.config.js',
       'public/**',
+      // Written by the Lovable platform on every start ("DO NOT EDIT"); not in git.
+      '.lovable/vite.config.ts',
       'src/integrations/supabase/types.ts',
       'supabase/functions/mcp/**',
       'supabase/functions/mcp-public/**',
