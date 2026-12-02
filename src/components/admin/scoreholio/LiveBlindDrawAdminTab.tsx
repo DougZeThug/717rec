@@ -72,7 +72,7 @@ interface FormProps {
 }
 
 const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations }) => {
-  const { saveSettings, saveOverlayKey, isSaving } = mutations;
+  const { saveAll, isSaving } = mutations;
   const [draft, setDraft] = useState<LiveDraft>(() => ({
     enabled: settings.enabled,
     title: settings.title,
@@ -112,11 +112,11 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
       return;
     }
     try {
-      // Key first: if it fails, the page never turns on without a usable key.
-      if (keyRow && (keyRow.overlayKey ?? null) !== cleanKey) {
-        await saveOverlayKey({ id: keyRow.id, key: cleanKey });
-      }
-      await saveSettings({ id: settings.id, ...input });
+      const keyChanged = keyRow && (keyRow.overlayKey ?? null) !== cleanKey;
+      await saveAll({
+        settings: { id: settings.id, ...input },
+        key: keyChanged && keyRow ? { id: keyRow.id, key: cleanKey } : null,
+      });
     } catch {
       // The mutation already shows an error toast.
     }

@@ -63,9 +63,34 @@ export const useScoreholioLiveMutations = () => {
     onError: onError('save overlay key'),
   });
 
+  // One mutation for both writes: key first, so the page never turns on without
+  // a usable key, and the cache refreshes only after both writes finish.
+  const saveAll = useMutation({
+    mutationFn: async ({
+      settings,
+      key,
+    }: {
+      settings: ScoreholioLiveSettingsInput;
+      key: { id: string; key: string | null } | null;
+    }) => {
+      if (key) await ScoreholioLiveService.updateOverlayKey(key.id, key.key);
+      await ScoreholioLiveService.updateSettings(settings);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ROOT });
+      toast({ title: 'Saved', description: 'Live blind draw settings updated' });
+    },
+    onError: (error: Error) => {
+      // A key write may have landed before the failure, so reload what is saved.
+      queryClient.invalidateQueries({ queryKey: ROOT });
+      onError('save settings')(error);
+    },
+  });
+
   return {
+    saveAll: saveAll.mutateAsync,
     saveSettings: saveSettings.mutateAsync,
     saveOverlayKey: saveOverlayKey.mutateAsync,
-    isSaving: saveSettings.isPending || saveOverlayKey.isPending,
+    isSaving: saveAll.isPending || saveSettings.isPending || saveOverlayKey.isPending,
   };
 };
