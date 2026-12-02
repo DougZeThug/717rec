@@ -1,6 +1,7 @@
 import { m } from 'framer-motion';
-import { Calendar, Shuffle, Users } from 'lucide-react';
+import { Calendar, ChevronRight, Shuffle, Users } from 'lucide-react';
 import React from 'react';
+import { Link } from 'react-router';
 
 import BlindDrawSignupForm from '@/components/home/BlindDrawSignupForm';
 import { Card, CardContent } from '@/components/ui/card';
@@ -153,6 +154,63 @@ const BlindDrawSignupSection: React.FC<BlindDrawSignupSectionProps> = ({
   </div>
 );
 
+const SITE_HOSTS = new Set(['717rec.app', 'www.717rec.app']);
+
+// A full link to this site (https://717rec.app/live) becomes an in-app path
+// (/live), so the page opens in the same tab without a full reload.
+const toInternalPath = (url: string): string | null => {
+  // '//host/path' is a link to another site, so only a single '/' is in-app.
+  if (url.startsWith('/') && !url.startsWith('//')) return url;
+  try {
+    const parsed = new URL(url);
+    const isSameSite =
+      SITE_HOSTS.has(parsed.hostname) ||
+      (typeof window !== 'undefined' && parsed.origin === window.location.origin);
+    return isSameSite ? `${parsed.pathname}${parsed.search}${parsed.hash}` : null;
+  } catch {
+    return null;
+  }
+};
+
+interface EventCtaButtonProps {
+  label: string;
+  url: string;
+  shouldApplyWinter: boolean;
+}
+
+const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url, shouldApplyWinter }) => {
+  const className = cn(
+    'group inline-flex items-center justify-center gap-2 w-full max-w-sm md:max-w-none mx-auto',
+    'rounded-lg px-4 py-2.5 min-h-11 font-inter font-semibold text-sm shadow-md',
+    'transition-colors duration-200',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
+    shouldApplyWinter
+      ? 'bg-cyan-50 text-cyan-900 hover:bg-white'
+      : 'bg-white text-emerald-800 hover:bg-emerald-50'
+  );
+  const content = (
+    <>
+      <span>{label}</span>
+      <ChevronRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+    </>
+  );
+
+  const internalPath = toInternalPath(url);
+  if (internalPath) {
+    return (
+      <Link to={internalPath} className={className}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
+      {content}
+    </a>
+  );
+};
+
 interface EventColumnProps {
   card: HeroCard;
   meta: EventMetadata;
@@ -258,6 +316,14 @@ const EventRightColumn: React.FC<EventRightColumnProps> = ({
       <BlindDrawSignupSection
         eventDate={eventDate}
         signupCount={signupCount}
+        shouldApplyWinter={shouldApplyWinter}
+      />
+    )}
+
+    {card.cta_label?.trim() && card.cta_url?.trim() && (
+      <EventCtaButton
+        label={card.cta_label.trim()}
+        url={card.cta_url.trim()}
         shouldApplyWinter={shouldApplyWinter}
       />
     )}
