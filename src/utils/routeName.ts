@@ -24,6 +24,7 @@ const EXACT_ROUTE_NAMES: Record<string, string> = {
   '/help': 'Help',
   '/contact': 'Contact',
   '/join': 'Join the League',
+  '/live': 'Live Blind Draw',
   '/compare': 'Compare',
   '/insights': 'Insights',
   '/oauth/consent': 'Authorize App',

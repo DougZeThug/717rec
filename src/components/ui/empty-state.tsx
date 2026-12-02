@@ -37,7 +37,7 @@ interface EmptyStateProps {
 const EMPTY_ACTIONS: EmptyStateAction[] = [];
 
 const secondaryLinkClassName =
-  'text-sm text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-1';
+  'text-sm text-muted-foreground hover:text-primary transition-colors inline-flex min-h-6 items-center gap-1';
 
 /**
  * Reusable illustrated empty state component with animated entrance

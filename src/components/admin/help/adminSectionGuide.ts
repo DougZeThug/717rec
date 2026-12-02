@@ -12,6 +12,7 @@ import {
   Mail,
   Newspaper,
   Palette,
+  Radio,
   Scale,
   Shuffle,
   SlidersHorizontal,
@@ -153,6 +154,12 @@ export const adminSectionGuide: AdminSectionGuideEntry[] = [
     label: 'Blind Draw',
     icon: Shuffle,
     description: 'See and clear the signups for a blind-draw event.',
+  },
+  {
+    id: 'live-blind-draw',
+    label: 'Live Blind Draw',
+    icon: Radio,
+    description: "Paste this week's Scoreholio links and turn the public /live page on or off.",
   },
   {
     id: 'help',

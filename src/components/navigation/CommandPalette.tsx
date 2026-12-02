@@ -6,6 +6,7 @@ import {
   Home,
   Lightbulb,
   MessageSquare,
+  Radio,
   Search,
   Trophy,
   User,
@@ -40,6 +41,7 @@ const quickActions = [
   { name: 'View Schedule', icon: Calendar, path: '/schedule' },
   { name: 'Browse Teams', icon: Users, path: '/teams' },
   { name: 'View Playoffs', icon: Trophy, path: '/playoffs' },
+  { name: 'Live Blind Draw', icon: Radio, path: '/live' },
   { name: 'Season History', icon: Clock, path: '/history' },
   { name: 'Message Board', icon: MessageSquare, path: '/message-board' },
   // X-02: /compare was reachable only by typing the URL and /insights only from

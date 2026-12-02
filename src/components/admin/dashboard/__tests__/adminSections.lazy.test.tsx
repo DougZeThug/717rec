@@ -25,6 +25,10 @@ vi.mock('@/components/admin/power-sandbox/PowerScoreSandboxTab', () => ({
   default: () => <div>stub power-sandbox</div>,
 }));
 
+vi.mock('@/components/admin/scoreholio/LiveBlindDrawAdminTab', () => ({
+  default: () => <div>stub live-blind-draw</div>,
+}));
+
 const SECTION_IDS = [
   'batch-matches',
   'weekly-content',
@@ -32,6 +36,7 @@ const SECTION_IDS = [
   'league-night-status',
   'power-migration',
   'power-sandbox',
+  'live-blind-draw',
 ];
 
 describe('admin sections load their own screen', () => {

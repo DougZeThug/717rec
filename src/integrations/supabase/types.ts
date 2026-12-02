@@ -3515,6 +3515,71 @@ export type Database = {
           },
         ]
       }
+      scoreholio_live_settings: {
+        Row: {
+          bracket_url: string | null
+          court_urls: NonNullable<Json>
+          created_at: string
+          dashboard_url: string | null
+          enabled: boolean
+          id: string
+          overlay_courts: number[]
+          overlay_game_id: string | null
+          singleton: boolean
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          bracket_url?: string | null
+          court_urls?: NonNullable<Json>
+          created_at?: string
+          dashboard_url?: string | null
+          enabled?: boolean
+          id?: string
+          overlay_courts?: number[]
+          overlay_game_id?: string | null
+          singleton?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          bracket_url?: string | null
+          court_urls?: NonNullable<Json>
+          created_at?: string
+          dashboard_url?: string | null
+          enabled?: boolean
+          id?: string
+          overlay_courts?: number[]
+          overlay_game_id?: string | null
+          singleton?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      scoreholio_overlay_key: {
+        Row: {
+          id: string
+          overlay_key: string | null
+          singleton: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          overlay_key?: string | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          overlay_key?: string | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       season_team_participation: {
         Row: {
           created_at: string
@@ -6390,6 +6455,7 @@ export type Database = {
         Returns: Json
       }
       rotate_season_badges: { Args: { p_season_id: string }; Returns: number }
+      scoreholio_court_urls_valid: { Args: { urls: Json }; Returns: boolean }
       seasons_rls_drift: {
         Args: Record<PropertyKey, never>
         Returns: {
