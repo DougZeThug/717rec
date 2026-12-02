@@ -106,6 +106,135 @@ interface FormProps {
   mutations: ReturnType<typeof useScoreholioLiveMutations>;
 }
 
+interface TextFieldProps {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  help?: string;
+  maxLength?: number;
+  inputMode?: 'url' | 'numeric';
+  multiline?: boolean;
+}
+
+const TextField: React.FC<TextFieldProps> = ({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  help,
+  maxLength,
+  inputMode,
+  multiline,
+}) => (
+  <div className="space-y-2">
+    <Label htmlFor={id}>{label}</Label>
+    {multiline ? (
+      <Textarea
+        id={id}
+        rows={4}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    ) : (
+      <Input
+        id={id}
+        inputMode={inputMode}
+        placeholder={placeholder}
+        value={value}
+        maxLength={maxLength}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    )}
+    {help && <p className="text-xs text-muted-foreground">{help}</p>}
+  </div>
+);
+
+const OverlayCourtFields: React.FC<{
+  gameId: string;
+  courts: string;
+  onGameId: (value: string) => void;
+  onCourts: (value: string) => void;
+}> = ({ gameId, courts, onGameId, onCourts }) => (
+  <div className="space-y-2 rounded-md border p-4">
+    <p className="text-sm font-medium">Live court scores (Overlay key)</p>
+    <Label htmlFor="live-game">Scoreholio tournament ID</Label>
+    <Input
+      id="live-game"
+      placeholder="Tournament ID from Scoreholio"
+      value={gameId}
+      maxLength={64}
+      onChange={(e) => onGameId(e.target.value)}
+    />
+    <Label htmlFor="live-court-numbers">Court numbers</Label>
+    <Input
+      id="live-court-numbers"
+      inputMode="numeric"
+      placeholder="1, 2, 3, 4"
+      value={courts}
+      onChange={(e) => onCourts(e.target.value)}
+    />
+    <p className="text-xs text-muted-foreground">
+      With the overlay key below, /live shows our own live score cards for these courts.
+    </p>
+  </div>
+);
+
+const ErrorAlert: React.FC<{ message: string | null }> = ({ message }) =>
+  message ? (
+    <Alert variant="destructive">
+      <AlertDescription>{message}</AlertDescription>
+    </Alert>
+  ) : null;
+
+const SaveActions: React.FC<{
+  isSaving: boolean;
+  preview: boolean;
+  onSave: () => void;
+  onTogglePreview: () => void;
+}> = ({ isSaving, preview, onSave, onTogglePreview }) => (
+  <div className="flex flex-wrap gap-2">
+    <Button onClick={onSave} disabled={isSaving}>
+      {isSaving && <Loader2 className="mr-1 size-4 animate-spin" />} Save
+    </Button>
+    <Button variant="outline" onClick={onTogglePreview}>
+      {preview ? 'Hide preview' : 'Preview'}
+    </Button>
+  </div>
+);
+
+const PreviewBody: React.FC<{
+  error: string | null;
+  input: ReturnType<typeof draftToInput> | null;
+  overlayKey: string | null;
+}> = ({ error, input, overlayKey }) => {
+  if (error) return <ErrorAlert message={error} />;
+  if (input && (hasLinkContent(input) || (overlayKey && hasLiveContent(input)))) {
+    return <LiveBlindDrawView settings={input} overlayKey={overlayKey} headingAs="h2" />;
+  }
+  return (
+    <p className="text-sm text-muted-foreground">
+      {input && hasLiveContent(input)
+        ? 'Add a valid Overlay key (starts with sh_ovl_) to preview the live court cards.'
+        : 'Add a Scoreholio link, or the Overlay key with a tournament ID and courts, to preview.'}
+    </p>
+  );
+};
+
+const PreviewCard: React.FC<React.ComponentProps<typeof PreviewBody>> = (props) => (
+  <Card>
+    <CardHeader>
+      <CardTitle className="text-base">Preview (only you can see this)</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <PreviewBody {...props} />
+    </CardContent>
+  </Card>
+);
+
 const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations }) => {
   const { saveAll, isSaving } = mutations;
   const [draft, setDraft] = useState<LiveDraft>(() => ({
@@ -174,77 +303,45 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
             onChange={(checked) => set({ enabled: checked })}
           />
 
-          <div className="space-y-2">
-            <Label htmlFor="live-title">Page title</Label>
-            <Input
-              id="live-title"
-              value={draft.title}
-              maxLength={80}
-              onChange={(e) => set({ title: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="live-dashboard">Tournament dashboard link</Label>
-            <Input
-              id="live-dashboard"
-              inputMode="url"
-              placeholder="https://app.scoreholio.com/..."
-              value={draft.dashboardUrl}
-              onChange={(e) => set({ dashboardUrl: e.target.value })}
-            />
-            <p className="text-xs text-muted-foreground">
-              In Scoreholio: open the tournament, then copy its Dashboard link.
-            </p>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="live-bracket">Bracket link (optional)</Label>
-            <Input
-              id="live-bracket"
-              inputMode="url"
-              placeholder="https://app.scoreholio.com/..."
-              value={draft.bracketUrl}
-              onChange={(e) => set({ bracketUrl: e.target.value })}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="live-courts">Court stream widget links (optional, one per line)</Label>
-            <Textarea
-              id="live-courts"
-              rows={4}
-              placeholder="https://app.scoreholio.com/overlay?..."
-              value={draft.courtUrls}
-              onChange={(e) => set({ courtUrls: e.target.value })}
-            />
-            <p className="text-xs text-muted-foreground">
-              In Scoreholio: Tournament admin → pick a court → Display → Stream Widget → Copy Link.
-            </p>
-          </div>
-
-          <div className="space-y-2 rounded-md border p-4">
-            <p className="text-sm font-medium">Live court scores (Overlay key)</p>
-            <Label htmlFor="live-game">Scoreholio tournament ID</Label>
-            <Input
-              id="live-game"
-              placeholder="Tournament ID from Scoreholio"
-              value={draft.overlayGameId}
-              maxLength={64}
-              onChange={(e) => set({ overlayGameId: e.target.value })}
-            />
-            <Label htmlFor="live-court-numbers">Court numbers</Label>
-            <Input
-              id="live-court-numbers"
-              inputMode="numeric"
-              placeholder="1, 2, 3, 4"
-              value={draft.overlayCourts}
-              onChange={(e) => set({ overlayCourts: e.target.value })}
-            />
-            <p className="text-xs text-muted-foreground">
-              With the overlay key below, /live shows our own live score cards for these courts.
-            </p>
-          </div>
+          <TextField
+            id="live-title"
+            label="Page title"
+            value={draft.title}
+            maxLength={80}
+            onChange={(v) => set({ title: v })}
+          />
+          <TextField
+            id="live-dashboard"
+            label="Tournament dashboard link"
+            inputMode="url"
+            placeholder="https://app.scoreholio.com/..."
+            value={draft.dashboardUrl}
+            onChange={(v) => set({ dashboardUrl: v })}
+            help="In Scoreholio: open the tournament, then copy its Dashboard link."
+          />
+          <TextField
+            id="live-bracket"
+            label="Bracket link (optional)"
+            inputMode="url"
+            placeholder="https://app.scoreholio.com/..."
+            value={draft.bracketUrl}
+            onChange={(v) => set({ bracketUrl: v })}
+          />
+          <TextField
+            id="live-courts"
+            label="Court stream widget links (optional, one per line)"
+            multiline
+            placeholder="https://app.scoreholio.com/overlay?..."
+            value={draft.courtUrls}
+            onChange={(v) => set({ courtUrls: v })}
+            help="In Scoreholio: Tournament admin → pick a court → Display → Stream Widget → Copy Link."
+          />
+          <OverlayCourtFields
+            gameId={draft.overlayGameId}
+            courts={draft.overlayCourts}
+            onGameId={(v) => set({ overlayGameId: v })}
+            onCourts={(v) => set({ overlayCourts: v })}
+          />
 
           <OverlayKeyField
             value={overlayKey}
@@ -253,46 +350,17 @@ const LiveBlindDrawForm: React.FC<FormProps> = ({ settings, keyRow, mutations })
             onToggleShow={() => setShowKey((v) => !v)}
           />
 
-          {formError && (
-            <Alert variant="destructive">
-              <AlertDescription>{formError}</AlertDescription>
-            </Alert>
-          )}
-
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={handleSave} disabled={isSaving}>
-              {isSaving && <Loader2 className="mr-1 size-4 animate-spin" />} Save
-            </Button>
-            <Button variant="outline" onClick={() => setPreview((v) => !v)}>
-              {preview ? 'Hide preview' : 'Preview'}
-            </Button>
-          </div>
+          <ErrorAlert message={formError} />
+          <SaveActions
+            isSaving={isSaving}
+            preview={preview}
+            onSave={handleSave}
+            onTogglePreview={() => setPreview((v) => !v)}
+          />
         </CardContent>
       </Card>
 
-      {preview && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Preview (only you can see this)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {previewError ? (
-              <Alert variant="destructive">
-                <AlertDescription>{previewError}</AlertDescription>
-              </Alert>
-            ) : previewInput &&
-              (hasLinkContent(previewInput) || (previewKey && hasLiveContent(previewInput))) ? (
-              <LiveBlindDrawView settings={previewInput} overlayKey={previewKey} headingAs="h2" />
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                {previewInput && hasLiveContent(previewInput)
-                  ? 'Add a valid Overlay key (starts with sh_ovl_) to preview the live court cards.'
-                  : 'Add a Scoreholio link, or the Overlay key with a tournament ID and courts, to preview.'}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {preview && <PreviewCard error={previewError} input={previewInput} overlayKey={previewKey} />}
     </div>
   );
 };
