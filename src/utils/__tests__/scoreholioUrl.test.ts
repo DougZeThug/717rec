@@ -54,3 +54,33 @@ describe('scoreholio overlay rules', () => {
     ]);
   });
 });
+
+describe('scoreholioUrl extra cases', () => {
+  it('rejects text that is not a link', async () => {
+    const { isScoreholioUrl } = await import('../scoreholioUrl');
+    expect(isScoreholioUrl('not a link')).toBe(false);
+  });
+
+  it('returns a clean https link for a good Scoreholio link', async () => {
+    const { normalizeScoreholioUrl } = await import('../scoreholioUrl');
+    expect(normalizeScoreholioUrl('  https://app.scoreholio.com/t/1  ', 'Link')).toBe(
+      'https://app.scoreholio.com/t/1'
+    );
+    expect(normalizeScoreholioUrl('', 'Link')).toBeNull();
+  });
+
+  it('refuses a tournament ID with bad characters', async () => {
+    const { draftToInput } = await import('../scoreholioUrl');
+    expect(() =>
+      draftToInput({
+        enabled: true,
+        title: 'T',
+        dashboardUrl: '',
+        bracketUrl: '',
+        courtUrls: '',
+        overlayGameId: 'bad id!',
+        overlayCourts: '1',
+      })
+    ).toThrow('Tournament ID may only use letters, numbers, - and _.');
+  });
+});

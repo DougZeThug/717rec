@@ -100,3 +100,28 @@ describe('LiveBlindDraw page', () => {
     expect(screen.getByText('No live blind draw right now')).toBeInTheDocument();
   });
 });
+
+describe('LiveBlindDraw page loading and errors', () => {
+  it('shows a loading message while settings load', () => {
+    mockUseSettings.mockReturnValue({ data: undefined, isLoading: true, isError: false });
+    renderPage();
+    expect(screen.getByText('Loading live blind draw…')).toBeInTheDocument();
+  });
+
+  it('shows a loading message while the overlay key loads', () => {
+    mockUseSettings.mockReturnValue({
+      data: { ...base, dashboardUrl: null, overlayGameId: 'g1', overlayCourts: [1] },
+      isLoading: false,
+      isError: false,
+    });
+    mockUseKey.mockReturnValueOnce({ data: null, isLoading: true });
+    renderPage();
+    expect(screen.getByText('Loading live scores…')).toBeInTheDocument();
+  });
+
+  it('shows an error when settings fail to load', () => {
+    mockUseSettings.mockReturnValue({ data: undefined, isLoading: false, isError: true });
+    renderPage();
+    expect(screen.getByText('Could not load the live blind draw')).toBeInTheDocument();
+  });
+});
