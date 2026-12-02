@@ -71,7 +71,7 @@ function appSeedOrdering(): string[] {
   return ['inner_outer'];
 }
 
-async function createStage(
+function createStage(
   ctx: TestContext,
   format: 'single_elimination' | 'double_elimination',
   count: number,
