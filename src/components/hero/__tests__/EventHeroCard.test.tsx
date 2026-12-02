@@ -481,5 +481,13 @@ describe('EventHeroCard', () => {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     });
+
+    it('keeps a link that is not a full web address as a plain link', () => {
+      renderWithRouter(makeCard({ cta_label: 'Rules', cta_url: 'not a url' }));
+
+      const link = screen.getByRole('link', { name: 'Rules' });
+      expect(link).toHaveAttribute('href', 'not a url');
+      expect(link).toHaveAttribute('target', '_blank');
+    });
   });
 });
