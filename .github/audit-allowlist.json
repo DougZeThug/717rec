@@ -47,6 +47,42 @@
       "package": "@modelcontextprotocol/server",
       "reason": "Same as 1242647: pinned by @lovable.dev/mcp-js, no upstream fix, re-check by 2026-11-27.",
       "expires": "2026-11-27"
+    },
+    {
+      "id": "1252168",
+      "package": "unzipper",
+      "reason": "Zip Slip on extract. exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
+    },
+    {
+      "id": "1250742",
+      "package": "glob",
+      "reason": "exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
+    },
+    {
+      "id": "1250818",
+      "package": "glob",
+      "reason": "exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
+    },
+    {
+      "id": "1251594",
+      "package": "glob",
+      "reason": "exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
+    },
+    {
+      "id": "1244623",
+      "package": "minimatch",
+      "reason": "exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
+    },
+    {
+      "id": "1251034",
+      "package": "minimatch",
+      "reason": "exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
     }
   ],
   "notes": "Add { \"id\": \"<GHSA/npm advisory id>\", \"package\": \"<name>\", \"reason\": \"<why non-exploitable>\", \"expires\": \"YYYY-MM-DD\" } entries here to allowlist known PRODUCTION advisories. Dev-only advisories are already excluded via --omit=dev. A package passes only when every advisory behind it is listed, including advisories reached through its dependencies. Reviewed quarterly."
