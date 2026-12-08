@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { gradients } from '@/styles/design-system';
+
 import {
   careerCardClasses,
   careerContentClasses,
@@ -24,7 +26,10 @@ describe('career card theme classes', () => {
   });
 
   it('adds the solid light-card surface only to the light theme', () => {
-    expect(careerCardClasses(light)[1]).not.toBe('');
+    const lightSurface = careerCardClasses(light)[1];
+    expect(lightSurface).toBe(gradients.card.blueOrange);
+    expect(lightSurface).toContain('bg-none');
+    expect(lightSurface).not.toContain('gradient');
     expect(careerCardClasses(dark)[1]).toBe('');
     expect(careerCardClasses(winter)[1]).toBe('');
   });
