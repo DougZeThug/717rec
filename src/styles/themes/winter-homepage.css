@@ -921,6 +921,7 @@
 /* Primary winter heading gradient - Applied to elements that already have gradient text setup */
 .winter-frozen .heading-winter.bg-clip-text,
 .winter-frozen .heading-winter[class*="bg-gradient"],
+.winter-frozen .heading-winter.text-foreground,
 .winter-frozen .text-gradient-winter-heading {
   --tw-gradient-from: hsl(187, 80%, 72%) !important;
   --tw-gradient-to: hsl(187, 75%, 70%) !important;
