@@ -122,7 +122,7 @@ const MobileChartsCarousel = ({
           className={cn(
             'min-h-11 px-3 py-1 rounded-full text-xs transition-all',
             selectedIndex === index
-              ? 'bg-blue-600 text-white'
+              ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-muted-foreground hover:bg-muted/80'
           )}
         >

@@ -40,9 +40,7 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
         state={{ from: '/stats' }}
         className={cn(
           'flex items-center gap-3 transition-colors group flex-1 min-w-0',
-          isWinterTheme
-            ? 'hover:text-frost-primary'
-            : 'hover:text-blue-600 dark:hover:text-blue-400'
+          isWinterTheme ? 'hover:text-frost-primary' : 'hover:text-primary-text'
         )}
         onClick={stopRowToggle}
       >
@@ -58,9 +56,7 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
             className={cn(
               'font-medium truncate',
               textColor,
-              isWinterTheme
-                ? 'group-hover:text-frost-primary'
-                : 'group-hover:text-blue-600 dark:group-hover:text-blue-400'
+              isWinterTheme ? 'group-hover:text-frost-primary' : 'group-hover:text-primary-text'
             )}
           >
             {teamName}
