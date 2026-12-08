@@ -188,7 +188,7 @@ const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url, shouldApply
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
     shouldApplyWinter
       ? 'bg-cyan-50 text-cyan-900 hover:bg-white'
-      : 'bg-primary text-primary-foreground hover:bg-primary/90'
+      : 'bg-white text-orange-800 hover:bg-orange-50'
   );
   const content = (
     <>
@@ -401,11 +401,8 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
               )
             : cn(
                 'overflow-hidden',
-                // border-t-primary must follow `border border-white/10`:
-                // tailwind-merge drops a top-border colour that comes first.
-                'border border-white/10',
-                'border-t-primary',
-                'bg-cornhole-navy bg-none text-white'
+                'border border-orange-800/40',
+                'bg-orange-700 bg-none text-white'
               )
         )}
       >
