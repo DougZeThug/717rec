@@ -91,7 +91,9 @@ const EventBackdrop: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWi
       </div>
     </div>
 
-    <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5 pointer-events-none" />
+    {shouldApplyWinter && (
+      <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5 pointer-events-none" />
+    )}
   </>
 );
 
@@ -144,7 +146,7 @@ const BlindDrawSignupSection: React.FC<BlindDrawSignupSectionProps> = ({
           shouldApplyWinter ? 'bg-cyan-500/20' : 'bg-white/20'
         )}
       >
-        <Users className={cn('size-4', shouldApplyWinter ? 'text-cyan-300' : 'text-emerald-300')} />
+        <Users className={cn('size-4', shouldApplyWinter ? 'text-cyan-300' : 'text-white/80')} />
         <span className="font-inter font-semibold text-sm tabular-nums">
           {signupCount} signed up
         </span>
@@ -186,7 +188,7 @@ const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url, shouldApply
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
     shouldApplyWinter
       ? 'bg-cyan-50 text-cyan-900 hover:bg-white'
-      : 'bg-white text-emerald-800 hover:bg-emerald-50'
+      : 'bg-primary text-primary-foreground hover:bg-primary/90'
   );
   const content = (
     <>
@@ -399,9 +401,11 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
               )
             : cn(
                 'overflow-hidden',
-                'border-t-emerald-400 dark:border-t-emerald-500',
-                'border border-emerald-200 dark:border-white/20',
-                'bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-700 dark:from-emerald-700 dark:via-teal-700 dark:to-cyan-800'
+                // border-t-primary must follow `border border-white/10`:
+                // tailwind-merge drops a top-border colour that comes first.
+                'border border-white/10',
+                'border-t-primary',
+                'bg-cornhole-navy text-white'
               )
         )}
       >
