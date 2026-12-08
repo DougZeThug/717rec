@@ -59,12 +59,14 @@ describe('career card sizing', () => {
     expect(careerHeaderPadding(true)).toContain('py-2.5');
   });
 
-  it('shrinks the title on a phone but keeps its gradient in both', () => {
+  it('shrinks the title on a phone but keeps its solid colour in both', () => {
     const [phone, desktop] = [careerTitleClasses(true), careerTitleClasses(false)];
     expect(phone).toContain('text-lg');
     expect(desktop).toContain('text-xl sm:text-2xl');
-    // The gradient is not a size choice, so it is on both.
-    expect(phone.join(' ')).toContain('bg-clip-text');
-    expect(desktop.join(' ')).toContain('bg-clip-text');
+    // The colour is not a size choice, so it is on both. No gradient text.
+    expect(phone).toContain('text-foreground');
+    expect(desktop).toContain('text-foreground');
+    expect(phone.join(' ')).not.toContain('bg-clip-text');
+    expect(desktop.join(' ')).not.toContain('bg-clip-text');
   });
 });

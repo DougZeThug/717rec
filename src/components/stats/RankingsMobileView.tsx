@@ -155,7 +155,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
               !detailedView
                 ? isWinterTheme
                   ? 'btn-winter-primary'
-                  : 'bg-gradient-to-br from-blue-600 to-amber-700 data-[state=on]:text-white shadow-xs'
+                  : 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
                 : isWinterTheme
                   ? 'text-[hsl(var(--muted-foreground))] hover:bg-frost-primary/10'
                   : 'text-muted-foreground hover:bg-accent'
@@ -170,7 +170,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
               detailedView
                 ? isWinterTheme
                   ? 'btn-winter-primary'
-                  : 'bg-gradient-to-br from-blue-600 to-amber-700 data-[state=on]:text-white shadow-xs'
+                  : 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
                 : isWinterTheme
                   ? 'text-[hsl(var(--muted-foreground))] hover:bg-frost-primary/10'
                   : 'text-muted-foreground hover:bg-accent'

@@ -17,7 +17,7 @@ const token = (text: string, name: string): string | undefined =>
 
 describe('primary text on a primary tint', () => {
   // jsdom does no styling, so this reads the CSS text. --primary is a fill: as
-  // text on its own 10% tint it measured 4.49:1 in light and 3.61:1 in dark.
+  // text on its own 10% tint it measures 4.3:1 in light (the logo orange).
   // --primary-text is the text-only shade, like --destructive-text.
   const light = block(css('theme.css'), ':root');
   const dark = block(css('theme.css'), '.dark');
@@ -31,8 +31,8 @@ describe('primary text on a primary tint', () => {
 
   it('is a utility (text-primary-text) and leaves the brand fill alone', () => {
     expect(css('../index.css')).toContain('--color-primary-text: hsl(var(--primary-text));');
-    expect(token(light, '--primary')).toBe('221.2 83.2% 53.3%');
-    expect(token(dark, '--primary')).toBe('221.2 83.2% 53.3%');
+    expect(token(light, '--primary')).toBe('21 88% 40%');
+    expect(token(dark, '--primary')).toBe('25 87% 47%');
     expect(token(winter, '--primary')).toBe('199 89% 62%');
   });
 

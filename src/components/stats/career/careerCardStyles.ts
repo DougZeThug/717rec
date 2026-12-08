@@ -42,11 +42,11 @@ export const careerHeaderClasses = ({ isWinterTheme, isLight }: CareerCardTheme)
 export const careerHeaderPadding = (isMobile: boolean): string =>
   isMobile ? 'py-2.5 px-3' : 'py-4';
 
-/** The card heading, which carries its own gradient in every theme. */
+/** The card heading: solid text; the winter theme draws its own gradient. */
 export const careerTitleClasses = (isMobile: boolean): string[] => [
   'font-bebas uppercase tracking-wide',
   isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
-  'bg-gradient-to-br from-blue-800 via-blue-700 to-amber-700 bg-clip-text text-transparent dark:from-blue-400 dark:to-amber-400 dark:via-none',
+  'text-foreground',
   'heading-winter',
 ];
 
