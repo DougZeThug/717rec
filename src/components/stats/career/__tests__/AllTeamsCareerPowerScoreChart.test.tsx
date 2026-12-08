@@ -248,15 +248,23 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('drops the light-theme wash under the winter theme', () => {
+  it('clears the light-theme wash only in the light theme', () => {
     const light = renderChart();
     const lightCard = light.container.querySelector('.border-t-2') as HTMLElement;
+    expect(lightCard.className).toContain('bg-none');
     expect(lightCard.className).toContain('border-border');
     light.unmount();
+
+    resolvedTheme = 'dark';
+    const dark = renderChart();
+    const darkCard = dark.container.querySelector('.border-t-2') as HTMLElement;
+    expect(darkCard.className).not.toContain('bg-none');
+    dark.unmount();
 
     isWinterTheme = true;
     const winter = renderChart();
     const winterCard = winter.container.querySelector('.border-t-2') as HTMLElement;
+    expect(winterCard.className).not.toContain('bg-none');
     expect(winterCard.className).toContain('border-frost-border/50');
     expect(winterCard.className).not.toContain('border-border');
   });

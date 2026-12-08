@@ -6,8 +6,10 @@ export const gradients = {
   card: {
     default: 'bg-gradient-to-br from-muted to-card',
     subtle: 'bg-gradient-to-br from-muted to-card',
-    highlight: 'bg-card',
-    blueOrange: 'bg-card dark:bg-gray-800',
+    // Card adds a light-mode gradient before the caller's class; `bg-none`
+    // clears it so these stay a solid surface.
+    highlight: 'bg-none bg-card',
+    blueOrange: 'bg-none bg-card dark:bg-gray-800',
   },
 
   // Button gradients
@@ -30,7 +32,7 @@ export const gradients = {
   // Section backgrounds
   section: {
     subtle: 'bg-gradient-to-br from-muted to-card',
-    // New section backgrounds with orange accents
+    // A plain page surface (the name is historical; no orange tint)
     blueOrangeSubtle: 'bg-background dark:bg-gray-900',
   },
 };

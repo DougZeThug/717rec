@@ -23,18 +23,18 @@ describe('career card theme classes', () => {
     expect(careerCardClasses(light)[0]).toBe('border-border');
   });
 
-  it('adds the warm gradient only to the light theme', () => {
+  it('adds the solid light-card surface only to the light theme', () => {
     expect(careerCardClasses(light)[1]).not.toBe('');
     expect(careerCardClasses(dark)[1]).toBe('');
     expect(careerCardClasses(winter)[1]).toBe('');
   });
 
-  it('picks a different header background for each of the three themes', () => {
+  it('gives the header a flat muted tint outside winter and the card surface in winter', () => {
     const [w, l, d] = [winter, light, dark].map((t) => careerHeaderClasses(t)[0]);
-    expect(new Set([w, l, d]).size).toBe(3);
     expect(w).toContain('hsl(var(--card))');
-    expect(l).toContain('from-white');
-    expect(d).toContain('from-gray-800/90');
+    expect(l).toBe('bg-muted/40');
+    expect(d).toBe('bg-muted/40');
+    expect(l).not.toContain('gradient');
   });
 
   it('borders the header with frost in winter and a plain line otherwise', () => {

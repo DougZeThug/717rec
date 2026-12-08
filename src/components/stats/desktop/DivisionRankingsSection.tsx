@@ -185,32 +185,6 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
     );
   }, [divisionName, rankings]);
 
-  // Get division-specific gradient
-  const getDivisionGradient = () => {
-    if (isWinterTheme) {
-      return 'bg-gradient-to-r from-frost-primary/10 to-transparent';
-    }
-    const divName = divisionName.toLowerCase();
-    if (divName.includes('competitive')) {
-      return isLight
-        ? 'bg-gradient-to-r from-amber-50/50 to-transparent'
-        : 'bg-gradient-to-r from-amber-900/10 to-transparent';
-    }
-    if (divName.includes('intermediate')) {
-      return isLight
-        ? 'bg-gradient-to-r from-blue-50/50 to-transparent'
-        : 'bg-gradient-to-r from-blue-900/10 to-transparent';
-    }
-    if (divName.includes('recreational')) {
-      return isLight
-        ? 'bg-gradient-to-r from-green-50/50 to-transparent'
-        : 'bg-gradient-to-r from-green-900/10 to-transparent';
-    }
-    return isLight
-      ? 'bg-gradient-to-r from-gray-50/70 to-transparent'
-      : 'bg-gradient-to-r from-gray-800/30 to-transparent';
-  };
-
   // Header text color based on theme
   const headerTextColor = isWinterTheme
     ? 'text-card-foreground hover:text-frost-primary'
@@ -225,7 +199,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
           isWinterTheme
             ? 'border-l-4 border-frost-primary text-card-foreground'
             : 'border-l-4 border-primary',
-          getDivisionGradient(),
+          isWinterTheme && 'bg-gradient-to-r from-frost-primary/10 to-transparent',
           !isWinterTheme && (isLight ? 'text-gray-900' : 'text-white')
         )}
       >
