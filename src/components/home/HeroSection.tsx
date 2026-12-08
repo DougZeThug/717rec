@@ -165,7 +165,7 @@ const MobileNavGrid: React.FC = () => (
       to="/schedule"
       icon={<Calendar size={18} />}
       label="Full Schedule"
-      className="bg-blue-700 hover:bg-blue-800"
+      className="bg-cornhole-navy hover:bg-cornhole-navy/80"
     />
     <NavButton
       to="/history"
