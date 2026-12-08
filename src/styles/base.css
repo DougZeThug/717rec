@@ -41,6 +41,13 @@
   bottom: calc(var(--bottom-nav-h) + 12px) !important;
 }
 
+/* The admin score-entry submit bar is right-aligned at the bottom of the
+   screen, so the install button would sit on its Submit button. Hide the
+   install button while that bar is on screen. */
+body:has([data-sticky-submit-bar]) .progressier-widget .progressier-widget-icon {
+  display: none !important;
+}
+
 /* Theme transition for smooth theme switching */
 html {
   transition: background-color var(--theme-transition-duration) ease;
