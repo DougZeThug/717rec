@@ -35,15 +35,22 @@ describe('ViewToggle', () => {
     );
   });
 
-  // The toggle's own selected-state text colour beats a plain text class, so the
-  // selected label needs data-[state=on]:text-primary-foreground on the solid
-  // accent fill. jsdom ignores CSS, so the test reads classes.
+  // The toggle's own selected-state colours (data-[state=on]:bg-accent and
+  // text-accent-foreground) beat plain classes, so the fill and text must also
+  // sit on the on-state. cn() then drops the toggle's accent fill. jsdom
+  // ignores CSS, so the test reads classes.
   it('gives the selected option the solid accent fill, not a gradient', () => {
     render(<ViewToggle view="division" onViewChange={onViewChange} />);
     const selected = screen.getByRole('radio', { name: 'View by Division' });
-    expect(selected).toHaveClass('bg-primary', 'data-[state=on]:text-primary-foreground');
+    expect(selected).toHaveClass(
+      'data-[state=on]:bg-primary',
+      'data-[state=on]:text-primary-foreground'
+    );
+    expect(selected).not.toHaveClass('data-[state=on]:bg-accent');
     expect(selected).not.toHaveClass('bg-gradient-to-br');
-    expect(screen.getByRole('radio', { name: 'View All Teams' })).not.toHaveClass('bg-primary');
+    expect(screen.getByRole('radio', { name: 'View All Teams' })).not.toHaveClass(
+      'data-[state=on]:bg-primary'
+    );
   });
 
   it('calls onViewChange with "all" when the All option is clicked', async () => {
