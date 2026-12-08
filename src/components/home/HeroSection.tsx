@@ -56,7 +56,7 @@ const HeroCtaButtons: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyW
         'flex items-center gap-2',
         shouldApplyWinter
           ? 'btn-winter-secondary'
-          : 'bg-white/20 backdrop-blur-xs hover:bg-white/30'
+          : 'bg-white/20 backdrop-blur-xs hover:bg-white/30 text-white'
       )}
     >
       <Link to="/schedule" className="flex items-center gap-2">
