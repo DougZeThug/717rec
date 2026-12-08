@@ -17,10 +17,10 @@ const dark = { isWinterTheme: false, isLight: false };
 // ternaries inside the two career cards' cn() calls before they moved here —
 // which is where the complexity warning on the rankings card came from.
 describe('career card theme classes', () => {
-  it('gives the card a frost border in winter and a blue one otherwise', () => {
+  it('gives the card a frost border in winter and a plain one otherwise', () => {
     expect(careerCardClasses(winter)[0]).toContain('border-frost-border');
-    expect(careerCardClasses(dark)[0]).toContain('border-blue-300');
-    expect(careerCardClasses(light)[0]).toContain('border-blue-300');
+    expect(careerCardClasses(dark)[0]).toBe('border-border');
+    expect(careerCardClasses(light)[0]).toBe('border-border');
   });
 
   it('adds the warm gradient only to the light theme', () => {
@@ -37,9 +37,9 @@ describe('career card theme classes', () => {
     expect(d).toContain('from-gray-800/90');
   });
 
-  it('borders the header with frost in winter and blue otherwise', () => {
+  it('borders the header with frost in winter and a plain line otherwise', () => {
     expect(careerHeaderClasses(winter)[1]).toContain('border-frost-border');
-    expect(careerHeaderClasses(dark)[1]).toContain('border-blue-100');
+    expect(careerHeaderClasses(dark)[1]).toBe('border-b border-border');
   });
 
   it('sits the body on the card surface in winter and a gradient otherwise', () => {

@@ -37,11 +37,9 @@ const ChartsHeader = ({ isMobile, isWinterTheme, isLight, isOpen }: ChartsHeader
       isWinterTheme
         ? 'bg-[hsl(var(--card))]'
         : isLight
-          ? 'bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30'
+          ? 'bg-muted/40'
           : 'bg-gradient-to-br from-gray-800/90 via-gray-800/70 to-gray-900/80',
-      isWinterTheme
-        ? 'border-b border-frost-border/30'
-        : 'border-b border-blue-100 dark:border-blue-900/30',
+      isWinterTheme ? 'border-b border-frost-border/30' : 'border-b border-border',
       'rounded-t-lg cursor-pointer hover:bg-muted/50 transition-colors'
     )}
   >
@@ -197,9 +195,7 @@ const StatsCharts = ({ rankings, chartLimit }: StatsChartsProps) => {
       <Card
         className={cn(
           'border-t-2',
-          isWinterTheme
-            ? 'border-frost-border/50 bg-[hsl(var(--card))]'
-            : 'border-blue-300 dark:border-blue-700/80',
+          isWinterTheme ? 'border-frost-border/50 bg-[hsl(var(--card))]' : 'border-border',
           'shadow-lg hover:shadow-xl transition-shadow duration-300',
           isLight ? gradients.card.blueOrange : ''
         )}

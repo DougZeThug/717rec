@@ -15,9 +15,10 @@ const dark = { isWinterTheme: false, isLight: false };
 // Three themes, and the winter one wins wherever they overlap. These were
 // nested ternaries inside the card's cn() calls before they moved here.
 describe('standings card theme classes', () => {
-  it('gives the card a frost border in winter and a blue one otherwise', () => {
+  it('gives the card a frost border in winter and a plain one otherwise', () => {
     expect(standingsCardClasses(winter)[0]).toContain('winter-card-surface');
-    expect(standingsCardClasses(dark)[0]).toContain('border-blue-300');
+    expect(standingsCardClasses(dark)[0]).toBe('border-border');
+    expect(standingsCardClasses(light)[0]).toBe('border-border');
   });
 
   it('adds the warm gradient only to the light theme', () => {
@@ -26,13 +27,13 @@ describe('standings card theme classes', () => {
     expect(standingsCardClasses(winter)[1]).toBe('');
   });
 
-  it('picks a different header background for each of the three themes', () => {
+  it('gives the header a frost tint in winter and a plain muted band otherwise', () => {
     const [w, l, d] = [winter, light, dark].map(standingsHeaderClasses);
 
     expect(w).toContain('bg-frost-primary/5');
-    expect(l).toContain('from-white');
-    expect(d).toContain('from-gray-800/90');
-    expect(new Set([w, l, d]).size).toBe(3);
+    // Flyer look: no blue line and no blue/orange wash in light or dark.
+    expect(l).toBe('bg-muted/40 border-b border-border');
+    expect(d).toBe('bg-muted/40 border-b border-border');
   });
 
   it('uses solid foreground text for the title in every theme', () => {

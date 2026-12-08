@@ -20,9 +20,7 @@ export interface CareerCardTheme {
  * guard against the two being true together.
  */
 export const careerCardClasses = ({ isWinterTheme, isLight }: CareerCardTheme): string[] => [
-  isWinterTheme
-    ? 'border-frost-border/50 bg-[hsl(var(--card))]'
-    : 'border-blue-300 dark:border-blue-700/80',
+  isWinterTheme ? 'border-frost-border/50 bg-[hsl(var(--card))]' : 'border-border',
   isLight ? gradients.card.blueOrange : '',
 ];
 
@@ -34,7 +32,7 @@ export const careerHeaderClasses = ({ isWinterTheme, isLight }: CareerCardTheme)
     isLight
       ? 'bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30'
       : 'bg-gradient-to-br from-gray-800/90 via-gray-800/70 to-gray-900/80',
-    'border-b border-blue-100 dark:border-blue-900/30',
+    'border-b border-border',
   ];
 };
 
