@@ -9,22 +9,20 @@ const LeagueHistoryBar: React.FC = () => {
     <Link
       to="/history"
       className={cn(
-        'group relative block w-full',
-        'bg-gradient-to-r from-blue-600 to-amber-500',
-        'hover:from-blue-700 hover:to-amber-600',
-        'transition-all duration-200',
-        'rounded-xl shadow-md hover:shadow-lg',
-        'overflow-hidden'
+        'group flex w-full min-h-14 items-center justify-between gap-3 px-4 py-3',
+        'rounded-lg border bg-card text-foreground',
+        'hover:bg-muted transition-colors duration-200',
+        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
       )}
-      style={{ minHeight: '56px' }}
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-
-      <div className="relative flex items-center justify-center gap-3 px-6 py-4 text-white">
-        <History className="size-5 transition-transform duration-200 group-hover:scale-110" />
+      <span className="flex items-center gap-3">
+        <History className="size-5" aria-hidden="true" />
         <span className="font-semibold text-lg">League History</span>
-        <ChevronRight className="size-5 transition-transform duration-200 group-hover:translate-x-1" />
-      </div>
+      </span>
+      <ChevronRight
+        className="size-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
     </Link>
   );
 };

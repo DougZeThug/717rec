@@ -32,6 +32,22 @@
   }
 }
 
+/* Progressier install button (third-party, loaded by index.html). Its own
+   stylesheet pins `.progressier-widget-icon` at `bottom: 17px`, which covers
+   the Playoffs tab on a phone. Lift it above the tab bar. `!important` because
+   the widget injects its CSS at runtime, after ours. Its top/middle positions
+   use a more specific `!important` rule, so they still win. */
+.progressier-widget .progressier-widget-icon {
+  bottom: calc(var(--bottom-nav-h) + 12px) !important;
+}
+
+/* The admin score-entry submit bar is right-aligned at the bottom of the
+   screen, so the install button would sit on its Submit button. Hide the
+   install button while that bar is on screen. */
+body:has([data-sticky-submit-bar]) .progressier-widget .progressier-widget-icon {
+  display: none !important;
+}
+
 /* Theme transition for smooth theme switching */
 html {
   transition: background-color var(--theme-transition-duration) ease;

@@ -61,7 +61,14 @@ const ExpandedPanel: React.FC<{ ranking: Ranking }> = ({ ranking }) => {
         </div>
         <div>
           <p className="text-muted-foreground">SOS</p>
-          <p className={cn('font-bold tabular-nums', getSosColor(sos))}>{sos.toFixed(3)}</p>
+          <p
+            className={cn(
+              'font-bold tabular-nums',
+              hasGames ? getSosColor(sos) : 'text-muted-foreground'
+            )}
+          >
+            {sos.toFixed(3)}
+          </p>
         </div>
       </div>
       <Link to={`/compare?team1=${ranking.teamId}`}>

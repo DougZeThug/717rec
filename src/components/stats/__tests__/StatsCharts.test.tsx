@@ -174,7 +174,10 @@ describe('StatsCharts', () => {
   it('shows desktop chart cards with ranking-derived win/loss and power-score data', async () => {
     await openCharts();
 
-    expect(screen.getByText('Visual breakdown of team performance metrics')).toBeInTheDocument();
+    // The heading stands alone: the generic subtitle line was cut.
+    expect(
+      screen.queryByText('Visual breakdown of team performance metrics')
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('win-loss-chart')).toHaveAttribute('data-limit', '8');
     expect(screen.getByTestId('win-loss-chart')).toHaveAttribute('data-mobile', 'false');
     expect(screen.getByText('Alpha Aces 8-1')).toBeInTheDocument();

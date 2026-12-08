@@ -78,7 +78,10 @@ const RankingCard: React.FC<RankingCardProps> = ({
   const winPercentageColorClass = hasGames
     ? getStandingsPercentageColor(winPercentage)
     : 'text-muted-foreground';
-  const gameWinPercentageColorClass = getStandingsPercentageColor(gameWinPercentage);
+  const gameWinPercentageColorClass = hasGames
+    ? getStandingsPercentageColor(gameWinPercentage)
+    : 'text-muted-foreground';
+  const sosColorClass = hasGames ? getSosColor(ranking.sos || 0) : 'text-muted-foreground';
 
   const handleToggleExpand = () => {
     if (onToggleExpand) {
@@ -152,10 +155,7 @@ const RankingCard: React.FC<RankingCardProps> = ({
           </StatTile>
           <StatTile
             label="SOS"
-            valueClassName={cn(
-              'text-sm font-bold tabular-nums leading-tight',
-              getSosColor(ranking.sos || 0)
-            )}
+            valueClassName={cn('text-sm font-bold tabular-nums leading-tight', sosColorClass)}
           >
             {(ranking.sos || 0).toFixed(3)}
           </StatTile>

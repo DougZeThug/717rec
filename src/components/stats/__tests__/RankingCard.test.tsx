@@ -134,6 +134,27 @@ describe('RankingCard', () => {
       });
       expect(screen.getByText('—')).toBeInTheDocument();
     });
+
+    it('shows SOS and game % in a neutral colour when the team has not played', () => {
+      renderCard({
+        ranking: makeRanking({
+          wins: 0,
+          losses: 0,
+          winPercentage: 0,
+          gamesWon: 0,
+          gamesLost: 0,
+          gameWinPercentage: 0,
+          sos: 0.5,
+        }),
+      });
+      expect(screen.getByText('0.500')).toHaveClass('text-muted-foreground');
+      expect(screen.getByText('0.0%')).toHaveClass('text-muted-foreground');
+    });
+
+    it('keeps the SOS colour when the team has played', () => {
+      renderCard();
+      expect(screen.getByText('0.620')).toHaveClass('text-orange-700');
+    });
   });
 
   describe('compact view', () => {
@@ -183,6 +204,15 @@ describe('RankingCard', () => {
       expect(screen.getByText('SOS')).toBeInTheDocument();
       expect(screen.getByText('0.620')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /compare team/i })).toBeInTheDocument();
+    });
+
+    it('shows SOS in a neutral colour when expanded for a team with no matches', () => {
+      renderCard({
+        compactView: true,
+        expandedTeam: 'team-1',
+        ranking: makeRanking({ wins: 0, losses: 0, winPercentage: 0, sos: 0.5 }),
+      });
+      expect(screen.getByText('0.500')).toHaveClass('text-muted-foreground');
     });
 
     it('does not expand for a different expanded team id', () => {

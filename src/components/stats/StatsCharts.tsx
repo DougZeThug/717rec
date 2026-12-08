@@ -3,7 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { useCallback, useEffect, useState } from 'react';
 
-import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useIsMobile } from '@/hooks/useMobile';
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
@@ -58,15 +58,6 @@ const ChartsHeader = ({ isMobile, isWinterTheme, isLight, isOpen }: ChartsHeader
         >
           Performance Charts
         </CardTitle>
-        {!isMobile && (
-          <CardDescription
-            className={cn(
-              isLight ? 'text-gray-600 font-medium font-inter' : 'text-gray-400 font-inter'
-            )}
-          >
-            Visual breakdown of team performance metrics
-          </CardDescription>
-        )}
       </div>
       <ChevronDown className={cn('size-5 transition-transform', isOpen && 'rotate-180')} />
     </div>

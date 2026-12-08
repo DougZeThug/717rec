@@ -32,6 +32,9 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
   const winPercentage = ranking.winPercentage * 100;
   const gameWinPercentage = (ranking.gameWinPercentage ?? 0) * 100;
   const sos = ranking.sos ?? 0;
+  // A team with no matches yet (off-season, week 1) has no rate worth
+  // colouring, so its Win %, Game % and SOS use the plain row colour.
+  const hasGames = ranking.wins + ranking.losses > 0;
   const powerScoreBand = getPowerScoreDescription(ranking.powerScore);
 
   return (
@@ -52,7 +55,9 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
         {ranking.wins}-{ranking.losses}
       </td>
       <td className={CELL}>
-        <span className={cn(NUMERIC, getStandingsPercentageColor(winPercentage))}>
+        <span
+          className={cn(NUMERIC, hasGames ? getStandingsPercentageColor(winPercentage) : textColor)}
+        >
           {winPercentage.toFixed(1)}%
         </span>
       </td>
@@ -60,12 +65,19 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
         {ranking.gamesWon ?? 0}-{ranking.gamesLost ?? 0}
       </td>
       <td className={cn(CELL, 'hidden lg:table-cell')}>
-        <span className={cn(NUMERIC, getStandingsPercentageColor(gameWinPercentage))}>
+        <span
+          className={cn(
+            NUMERIC,
+            hasGames ? getStandingsPercentageColor(gameWinPercentage) : textColor
+          )}
+        >
           {gameWinPercentage.toFixed(1)}%
         </span>
       </td>
       <td className={CELL}>
-        <span className={cn(NUMERIC, getSosColor(sos))}>{sos.toFixed(3)}</span>
+        <span className={cn(NUMERIC, hasGames ? getSosColor(sos) : textColor)}>
+          {sos.toFixed(3)}
+        </span>
       </td>
       <td className={cn(CELL, NUMERIC, textColor)}>{ranking.streak || 'N/A'}</td>
       <td className={CELL}>

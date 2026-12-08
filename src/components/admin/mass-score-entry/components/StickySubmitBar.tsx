@@ -31,6 +31,8 @@ const StickySubmitBar: React.FC<StickySubmitBarProps> = ({ children }) => {
   return createPortal(
     <div
       data-testid="mass-score-submit-bar"
+      // base.css hides the Progressier install button while this bar shows.
+      data-sticky-submit-bar=""
       className={cn(
         // Below BottomNav (z-40) and below dialogs, so a confirm still covers it.
         'fixed inset-x-0 z-30',

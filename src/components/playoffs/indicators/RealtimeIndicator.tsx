@@ -20,7 +20,7 @@ const RealtimeIndicator: React.FC<RealtimeIndicatorProps> = ({ enabled }) => {
     <ViewportPortal>
       <div
         role="status"
-        className="pointer-events-none md:pointer-events-auto fixed bottom-[calc(var(--bottom-nav-h)+1rem)] md:bottom-4 right-4 z-20 bg-green-100 dark:bg-green-900/30 rounded-full p-2 md:px-3 md:py-1 text-xs flex items-center shadow-md"
+        className="pointer-events-none md:pointer-events-auto fixed bottom-[calc(var(--bottom-nav-h)+1rem)] md:bottom-4 left-4 z-20 bg-green-100 dark:bg-green-900/30 rounded-full p-2 md:px-3 md:py-1 text-xs flex items-center shadow-md"
       >
         <span
           aria-hidden="true"

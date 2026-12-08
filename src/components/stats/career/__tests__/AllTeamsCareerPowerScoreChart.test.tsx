@@ -232,15 +232,17 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     });
   });
 
-  it('keeps its description on a wide screen and drops it on a phone', () => {
+  it('shows no description line on a wide screen or a phone', () => {
     const wide = renderChart();
+    expect(screen.getByText('Career Power Score Trends')).toBeInTheDocument();
     expect(
-      screen.getByText('Compare team performance across multiple seasons')
-    ).toBeInTheDocument();
+      screen.queryByText('Compare team performance across multiple seasons')
+    ).not.toBeInTheDocument();
     wide.unmount();
 
     isMobile = true;
     renderChart();
+    expect(screen.getByText('Career Power Score Trends')).toBeInTheDocument();
     expect(
       screen.queryByText('Compare team performance across multiple seasons')
     ).not.toBeInTheDocument();
