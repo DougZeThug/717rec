@@ -61,14 +61,9 @@ const TeamCard: React.FC<TeamCardProps> = ({
       className={cn(
         'overflow-hidden rounded-xl shadow-md',
         'border border-border/50',
-        isWinter
-          ? 'frost-card frost-edge'
-          : cn(
-              'bg-gradient-to-br from-white via-white to-gray-50',
-              'dark:from-[#1E1E1E] dark:via-gray-800/90 dark:to-gray-900'
-            ),
+        isWinter ? 'frost-card frost-edge' : 'bg-card',
         'border-t-[3px]',
-        isWinter ? 'border-t-cyan-400' : 'border-t-blue-500 dark:border-t-blue-400',
+        isWinter ? 'border-t-cyan-400' : 'border-t-primary',
         animations.fadeInSlideUp,
         delayClass
       )}
