@@ -35,9 +35,10 @@ describe('standings card theme classes', () => {
     expect(new Set([w, l, d]).size).toBe(3);
   });
 
-  it('drops the gradient text treatment in winter', () => {
+  it('uses solid foreground text for the title in every theme', () => {
     expect(standingsTitleClasses(winter)).toContain('text-[hsl(var(--foreground))]');
-    expect(standingsTitleClasses(dark)).toContain('bg-clip-text');
+    expect(standingsTitleClasses(light)).toBe('text-foreground');
+    expect(standingsTitleClasses(dark)).toBe('text-foreground');
   });
 
   it('leaves the description to the card token outside winter', () => {
