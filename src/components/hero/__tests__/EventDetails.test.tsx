@@ -86,7 +86,7 @@ describe('EventDetails', () => {
 
     const label = screen.getByText('Check-in');
     expect(label).toHaveClass('text-cyan-200/80');
-    expect(label).not.toHaveClass('text-white/80');
+    expect(label).not.toHaveClass('text-white');
     expect(label.parentElement).toHaveClass('border-cyan-400/20');
     expect(label.parentElement).not.toHaveClass('border-white/20');
   });

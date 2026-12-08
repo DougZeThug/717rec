@@ -298,7 +298,7 @@ const EventRightColumn: React.FC<EventRightColumnProps> = ({
       <p
         className={cn(
           'text-sm font-inter text-center md:text-left',
-          shouldApplyWinter ? 'text-cyan-200/80' : 'text-white/80'
+          shouldApplyWinter ? 'text-cyan-200/80' : 'text-white/90'
         )}
       >
         {card.body}
@@ -401,8 +401,8 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
               )
             : cn(
                 'overflow-hidden',
-                'border border-orange-800/40',
-                'bg-orange-700 bg-none text-white'
+                'border border-orange-900/40',
+                'bg-orange-800 bg-none text-white'
               )
         )}
       >

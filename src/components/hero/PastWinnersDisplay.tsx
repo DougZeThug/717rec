@@ -53,7 +53,7 @@ const PastWinnersDisplay: React.FC<PastWinnersDisplayProps> = ({
             <div
               className={cn(
                 'text-xs font-bebas uppercase tracking-wide text-center mb-1',
-                shouldApplyWinter ? 'text-cyan-200/70' : 'text-white/70'
+                shouldApplyWinter ? 'text-cyan-200/70' : 'text-white'
               )}
             >
               Week {weekData.week}
@@ -74,7 +74,7 @@ const PastWinnersDisplay: React.FC<PastWinnersDisplayProps> = ({
               <div
                 className={cn(
                   'flex items-center justify-center h-10 text-xs font-inter',
-                  shouldApplyWinter ? 'text-cyan-300/50' : 'text-white/50'
+                  shouldApplyWinter ? 'text-cyan-300/50' : 'text-white/90'
                 )}
               >
                 TBD

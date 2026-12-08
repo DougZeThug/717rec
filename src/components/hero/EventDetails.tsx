@@ -41,7 +41,7 @@ const EventDetails: React.FC<EventDetailsProps> = ({
 
   const labelClasses = cn(
     'text-xs font-bebas uppercase tracking-wide',
-    shouldApplyWinter ? 'text-cyan-200/80' : 'text-white/80'
+    shouldApplyWinter ? 'text-cyan-200/80' : 'text-white'
   );
 
   return (
