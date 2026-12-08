@@ -11,17 +11,13 @@ interface StandingsTheme {
  * is most of what made its control flow hard to follow.
  */
 export const standingsCardClasses = ({ isWinterTheme, isLight }: StandingsTheme): string[] => [
-  isWinterTheme
-    ? 'winter-card-surface border-frost-primary/50'
-    : 'border-blue-300 dark:border-blue-700/80',
+  isWinterTheme ? 'winter-card-surface border-frost-primary/50' : 'border-border',
   !isWinterTheme && isLight ? gradients.card.blueOrange : '',
 ];
 
-export const standingsHeaderClasses = ({ isWinterTheme, isLight }: StandingsTheme): string => {
+export const standingsHeaderClasses = ({ isWinterTheme }: StandingsTheme): string => {
   if (isWinterTheme) return 'bg-frost-primary/5 border-b border-frost-border/30';
-  if (isLight)
-    return 'bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30 border-b border-blue-100';
-  return 'bg-gradient-to-br from-gray-800/90 via-gray-800/70 to-gray-900/80 border-b border-blue-900/30';
+  return 'bg-muted/40 border-b border-border';
 };
 
 export const standingsTitleClasses = ({ isWinterTheme }: StandingsTheme): string =>

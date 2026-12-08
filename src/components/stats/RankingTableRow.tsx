@@ -48,7 +48,7 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
         isWinterTheme
           ? 'border-frost-border/20 even:bg-white/5 hover:bg-white/10'
           : 'border-border even:bg-muted/50 hover:bg-accent',
-        isExpanded && (isWinterTheme ? 'bg-frost-primary/20' : 'bg-blue-50 dark:bg-blue-900/20')
+        isExpanded && (isWinterTheme ? 'bg-frost-primary/20' : 'bg-muted')
       )}
       onClick={onToggleExpand}
       style={{ cursor: onToggleExpand ? 'pointer' : 'default' }}

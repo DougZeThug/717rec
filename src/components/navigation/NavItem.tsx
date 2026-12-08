@@ -68,7 +68,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
               className={cn(
                 'mb-1 transition-transform duration-200 ease-out will-change-transform',
                 isActive && 'scale-110',
-                !isWinterTheme && isActive && 'text-primary dark:text-blue-300',
+                !isWinterTheme && isActive && 'text-primary-text',
                 isWinterTheme &&
                   isActive &&
                   'text-cyan-300 drop-shadow-[0_0_6px_rgba(103,232,249,0.5)]'
@@ -96,8 +96,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
             'absolute bottom-0 left-0 right-0 mx-auto h-[3px] rounded-full w-2/3',
             'transition-transform duration-200 ease-out origin-center will-change-transform',
             isActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
-            !isWinterTheme &&
-              'bg-gradient-to-r from-cornhole-navy via-blue-600 to-amber-500 shadow-[0_0_8px_rgba(59,130,246,0.5)] dark:from-blue-400 dark:via-blue-300 dark:to-amber-400',
+            !isWinterTheme && 'bg-primary',
             isWinterTheme && 'nav-indicator-winter'
           )}
         />
