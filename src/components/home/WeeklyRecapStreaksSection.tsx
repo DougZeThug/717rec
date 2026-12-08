@@ -21,9 +21,7 @@ function MobileStreakRow({ team, winter }: StreakRowProps) {
       <span
         className={cn(
           'text-xs font-medium transition-colors flex-1 min-w-0 leading-tight',
-          winter
-            ? 'text-cyan-50 group-hover:text-cyan-300'
-            : 'group-hover:text-violet-600 dark:group-hover:text-violet-400'
+          winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
         )}
       >
         {team.teamName}
@@ -47,9 +45,7 @@ function StreakRow({ team, winter }: StreakRowProps) {
           className={cn(
             typeScale.body,
             'font-medium truncate transition-colors block',
-            winter
-              ? 'text-cyan-50 group-hover:text-cyan-300'
-              : 'group-hover:text-violet-600 dark:group-hover:text-violet-400'
+            winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
           )}
         >
           {team.teamName}

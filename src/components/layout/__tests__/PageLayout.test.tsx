@@ -64,16 +64,6 @@ describe('PageLayout', () => {
     expect(shell()).not.toHaveStyle({ background: '#f8f8f8' });
   });
 
-  it.each([
-    [false, 'from-blue-50'],
-    [true, 'from-gray-900'],
-  ])('uses a blue gradient for the blue variant (dark: %s)', (isDark, expected) => {
-    mockTheme.mockReturnValue({ isDark });
-    render(<PageLayout gradientVariant="blue">page body</PageLayout>);
-
-    expect(shell()).toHaveClass(expected);
-  });
-
   it('falls back to the cornhole background for the default variant', () => {
     render(<PageLayout gradientVariant="default">page body</PageLayout>);
 

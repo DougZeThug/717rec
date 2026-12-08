@@ -126,7 +126,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, onDelete, onEdit }) 
         'mb-2 overflow-hidden relative border shadow-xs transition-all duration-200',
         isAuthor ? gradients.card.highlight : gradients.card.default,
         isAuthor ? 'hover:shadow-md' : '',
-        isAnnouncement ? 'border-blue-300 dark:border-blue-800' : '',
+        isAnnouncement ? 'border-l-4 border-l-primary' : '',
         isAuthor
           ? 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary'
           : '',

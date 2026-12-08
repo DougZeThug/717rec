@@ -92,7 +92,7 @@ const ScheduleTabsBar: React.FC = () => (
         value="upcoming"
         icon={Calendar}
         label="Upcoming"
-        className="flex-1 md:grow-0 data-[state=active]:bg-card data-[state=active]:border-b-2 data-[state=active]:border-blue-600 dark:data-[state=active]:border-blue-400 px-2 md:px-6 min-h-[44px] transition"
+        className="flex-1 md:grow-0 data-[state=active]:bg-card data-[state=active]:border-b-2 data-[state=active]:border-primary px-2 md:px-6 min-h-[44px] transition"
       />
       <ScheduleTab
         value="completed"

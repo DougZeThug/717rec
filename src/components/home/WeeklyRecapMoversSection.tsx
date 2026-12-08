@@ -25,9 +25,7 @@ function MoverRow({ trend, direction, winter }: MoverRowProps) {
           className={cn(
             typeScale.body,
             'font-medium truncate transition-colors block',
-            winter
-              ? 'text-cyan-50 group-hover:text-cyan-300'
-              : 'group-hover:text-violet-600 dark:group-hover:text-violet-400'
+            winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
           )}
         >
           {trend.teamName}

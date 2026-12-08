@@ -31,20 +31,13 @@ const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ data, risers, faller 
     <Card
       className={cn(
         'relative overflow-hidden',
-        shouldApplyWinter
-          ? 'winter-card-full'
-          : 'border-violet-500/20 bg-gradient-to-br from-violet-500/5 via-background to-indigo-500/5'
+        shouldApplyWinter ? 'winter-card-full' : 'border-border bg-card bg-none'
       )}
       style={{ minHeight: '160px' }}
     >
-      <div
-        className={cn(
-          'absolute inset-0 opacity-50',
-          shouldApplyWinter
-            ? 'bg-gradient-to-r from-cyan-500/5 via-transparent to-violet-500/5'
-            : 'bg-gradient-to-r from-violet-500/10 via-transparent to-indigo-500/10'
-        )}
-      />
+      {shouldApplyWinter && (
+        <div className="absolute inset-0 opacity-50 bg-gradient-to-r from-cyan-500/5 via-transparent to-violet-500/5" />
+      )}
       <CardContent className="relative p-3 md:p-6 space-y-3 md:space-y-5">
         <WeeklyRecapHeader
           weekNumber={data.weekNumber}

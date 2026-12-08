@@ -19,11 +19,11 @@ function WeeklyRecapHeader({
   return (
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <ClipboardList size={16} className={winter ? 'text-cyan-400' : 'text-violet-500'} />
+        <ClipboardList size={16} className={winter ? 'text-cyan-400' : 'text-primary'} />
         <span
           className={cn(
             'text-xs font-semibold uppercase tracking-wider',
-            winter ? 'text-cyan-300' : 'text-violet-600 dark:text-violet-400'
+            winter ? 'text-cyan-300' : 'text-primary-text'
           )}
         >
           Weekly Recap

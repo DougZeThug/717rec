@@ -155,14 +155,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
   if (isLoading) return <LoadingState message="Loading timeslots..." />;
   if (regularTimeslots.length === 0 && byeWeekTimeslots.length === 0) {
     return (
-      <div
-        className={cn(
-          'text-center py-8 rounded-xl',
-          'bg-gradient-to-br from-blue-50/50 via-gray-50 to-orange-50/30',
-          'dark:from-gray-800/50 dark:via-gray-800/30 dark:to-gray-900/50',
-          'border border-border'
-        )}
-      >
+      <div className={cn('text-center py-8 rounded-xl', 'bg-muted/40', 'border border-border')}>
         <Calendar className="size-8 mx-auto mb-2 text-muted-foreground" />
         <p className="text-muted-foreground">No timeslots scheduled for this date.</p>
       </div>

@@ -13,7 +13,7 @@ interface PageLayoutProps {
   className?: string;
   /** Kept so existing callers still compile. It changed nothing for a long time. */
   compact?: boolean;
-  gradientVariant?: 'default' | 'blue' | 'blueOrange';
+  gradientVariant?: 'default' | 'blueOrange';
 }
 
 /**
@@ -39,13 +39,6 @@ const PageLayout: React.FC<PageLayoutProps> = ({
     if (!withBackground) return '';
 
     switch (gradientVariant) {
-      case 'blue':
-        return cn(
-          'bg-gradient-to-br',
-          isDark
-            ? 'from-gray-900 via-gray-800/95 to-gray-900/90'
-            : 'from-blue-50 via-white to-blue-50/30'
-        );
       case 'blueOrange':
         return gradients.section.blueOrangeSubtle;
       default:

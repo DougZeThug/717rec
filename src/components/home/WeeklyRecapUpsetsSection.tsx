@@ -32,9 +32,7 @@ function UpsetRow({ upset, winter }: UpsetRowProps) {
             className={cn(
               typeScale.body,
               'font-medium truncate transition-colors',
-              winter
-                ? 'text-cyan-50 group-hover:text-cyan-300'
-                : 'group-hover:text-violet-600 dark:group-hover:text-violet-400'
+              winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
             )}
           >
             {upset.winnerName}
@@ -52,7 +50,7 @@ function UpsetRow({ upset, winter }: UpsetRowProps) {
               'truncate transition-colors',
               winter
                 ? 'text-cyan-100/70 group-hover:text-cyan-300'
-                : 'text-muted-foreground group-hover:text-violet-600 dark:group-hover:text-violet-400'
+                : 'text-muted-foreground group-hover:text-primary-text'
             )}
           >
             {upset.loserName}
@@ -90,9 +88,7 @@ function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
           <span
             className={cn(
               'text-xs font-medium transition-colors leading-tight',
-              winter
-                ? 'text-cyan-50 group-hover:text-cyan-300'
-                : 'group-hover:text-violet-600 dark:group-hover:text-violet-400'
+              winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
             )}
           >
             {upset.winnerName}
@@ -108,7 +104,7 @@ function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
               'text-xs transition-colors leading-tight',
               winter
                 ? 'text-cyan-100/70 group-hover:text-cyan-300'
-                : 'text-muted-foreground group-hover:text-violet-600 dark:group-hover:text-violet-400'
+                : 'text-muted-foreground group-hover:text-primary-text'
             )}
           >
             {upset.loserName}

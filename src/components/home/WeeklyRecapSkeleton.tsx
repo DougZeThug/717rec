@@ -7,8 +7,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 const WeeklyRecapHeaderSkeleton: React.FC = () => (
   <div className="flex items-center justify-between mb-4">
     <div className="flex items-center gap-2">
-      <ClipboardList className="size-4 text-violet-500/50" />
-      <span className="text-xs font-semibold uppercase tracking-wider text-violet-600/50 dark:text-violet-400/50">
+      <ClipboardList className="size-4 text-primary/50" />
+      <span className="text-xs font-semibold uppercase tracking-wider text-primary-text/50">
         Weekly Recap
       </span>
     </div>
@@ -30,11 +30,9 @@ const WeeklyRecapRowSkeleton: React.FC<{ nameWidth: string; badgeWidth: string }
 const WeeklyRecapSkeleton: React.FC = () => {
   return (
     <Card
-      className="relative overflow-hidden border-violet-500/20 bg-gradient-to-br from-violet-500/5 via-background to-indigo-500/5"
+      className="relative overflow-hidden border-border bg-card bg-none"
       style={{ minHeight: '160px', contain: 'layout style' }}
     >
-      <div className="absolute inset-0 bg-gradient-to-r from-violet-500/10 via-transparent to-indigo-500/10 opacity-50" />
-
       <CardContent className="relative p-4 md:p-6">
         {/* Header */}
         <WeeklyRecapHeaderSkeleton />
