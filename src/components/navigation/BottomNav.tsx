@@ -1,17 +1,14 @@
 import { Award, Calendar, Trophy, Users } from 'lucide-react';
 import React, { useMemo } from 'react';
-import { useLocation } from 'react-router';
 
 import { NavItem } from '@/components/navigation/NavItem';
 import { useIsMobile } from '@/hooks/useMobile';
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { ICON_SIZES } from '@/styles/icon-system';
-import { pathIsWithin } from '@/utils/pathIsWithin';
 import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
 const BottomNav = React.memo(() => {
-  const location = useLocation();
   const isMobile = useIsMobile();
   // Use base theme hook - no homepage dependency needed
   const { isWinterTheme } = useSeasonalThemeBase();
@@ -76,9 +73,7 @@ const BottomNav = React.memo(() => {
             onClick={confirmLeavingClick}
             className={cn(
               'flex-1 px-2 py-1.5 text-sm',
-              'flex flex-col items-center justify-center',
-              pathIsWithin(location.pathname, item.path) &&
-                'bg-gradient-to-b from-transparent to-blue-50/40 dark:to-blue-900/10'
+              'flex flex-col items-center justify-center'
             )}
           />
         ))}
