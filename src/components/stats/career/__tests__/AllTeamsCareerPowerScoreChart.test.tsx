@@ -234,6 +234,7 @@ describe('AllTeamsCareerPowerScoreChart', () => {
 
   it('shows no description line on a wide screen or a phone', () => {
     const wide = renderChart();
+    expect(screen.getByText('Career Power Score Trends')).toBeInTheDocument();
     expect(
       screen.queryByText('Compare team performance across multiple seasons')
     ).not.toBeInTheDocument();
@@ -241,6 +242,7 @@ describe('AllTeamsCareerPowerScoreChart', () => {
 
     isMobile = true;
     renderChart();
+    expect(screen.getByText('Career Power Score Trends')).toBeInTheDocument();
     expect(
       screen.queryByText('Compare team performance across multiple seasons')
     ).not.toBeInTheDocument();
