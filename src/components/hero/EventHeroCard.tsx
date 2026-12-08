@@ -405,7 +405,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
                 // tailwind-merge drops a top-border colour that comes first.
                 'border border-white/10',
                 'border-t-primary',
-                'bg-cornhole-navy text-white'
+                'bg-cornhole-navy bg-none text-white'
               )
         )}
       >
