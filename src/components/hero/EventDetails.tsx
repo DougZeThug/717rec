@@ -41,7 +41,7 @@ const EventDetails: React.FC<EventDetailsProps> = ({
 
   const labelClasses = cn(
     'text-xs font-bebas uppercase tracking-wide',
-    shouldApplyWinter ? 'text-cyan-200/80' : 'text-white/80'
+    shouldApplyWinter ? 'text-cyan-200/80' : 'text-white'
   );
 
   return (
@@ -63,7 +63,7 @@ const EventDetails: React.FC<EventDetailsProps> = ({
         <Clock
           className={cn(
             'size-4 md:size-5',
-            shouldApplyWinter ? 'text-emerald-300' : 'text-green-300'
+            shouldApplyWinter ? 'text-emerald-300' : 'text-white/80'
           )}
         />
         <span className={labelClasses}>Start</span>
@@ -76,7 +76,7 @@ const EventDetails: React.FC<EventDetailsProps> = ({
         <DollarSign
           className={cn(
             'size-4 md:size-5',
-            shouldApplyWinter ? 'text-emerald-300' : 'text-emerald-300'
+            shouldApplyWinter ? 'text-emerald-300' : 'text-white/80'
           )}
         />
         <span className={labelClasses}>Buy-in</span>

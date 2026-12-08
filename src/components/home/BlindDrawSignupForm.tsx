@@ -47,7 +47,7 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
         value={firstName}
         onChange={(e) => onFirstNameChange(e.target.value)}
         autoComplete="given-name"
-        className="bg-white/20 border-white/30 text-white placeholder:text-white/50 h-11 text-base"
+        className="bg-white/10 border-white/30 text-white placeholder:text-white/50 h-11 text-base"
         maxLength={30}
       />
       {errors.firstName && (
@@ -66,7 +66,7 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
         aria-describedby={errors.lastInitial ? 'blind-draw-last-initial-error' : undefined}
         value={lastInitial}
         onChange={(e) => onLastInitialChange(e.target.value.slice(0, 1).toUpperCase())}
-        className="bg-white/20 border-white/30 text-white placeholder:text-white/50 h-11 text-base text-center"
+        className="bg-white/10 border-white/30 text-white placeholder:text-white/50 h-11 text-base text-center"
         maxLength={1}
       />
       {errors.lastInitial && (
@@ -157,7 +157,7 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
         <Button
           type="submit"
           disabled={addSignup.isPending}
-          className="w-full bg-white/20 hover:bg-white/30 text-white border border-white/30 h-11 text-base"
+          className="w-full bg-none bg-white/10 hover:bg-white/15 text-white border border-white/30 h-11 text-base"
         >
           {addSignup.isPending ? <Loader2 className="size-4 animate-spin" /> : 'Sign Up'}
         </Button>

@@ -227,7 +227,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                     'text-lg font-medium flex items-center font-inter',
                     isWinterTheme
                       ? 'text-[hsl(var(--foreground))] border-l-4 border-[hsl(var(--frost-border))] pl-2 bg-white/5'
-                      : 'text-foreground border-l-4 border-blue-500 dark:border-blue-700 pl-2 bg-gradient-to-r from-blue-50/50 to-transparent dark:from-blue-900/10 dark:to-transparent'
+                      : 'text-foreground border-l-4 border-primary pl-2'
                   )}
                 >
                   {displayDivision}{' '}

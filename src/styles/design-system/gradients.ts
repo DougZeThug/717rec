@@ -25,8 +25,7 @@ export const gradients = {
       'bg-gradient-to-br from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-gray-950',
     orangeSubtle:
       'bg-gradient-to-br from-orange-100 to-orange-200 hover:from-orange-200 hover:to-orange-300 text-orange-800 dark:text-orange-900',
-    blueOrange:
-      'bg-gradient-to-br from-cornhole-navy to-amber-700/80 hover:from-cornhole-navy/90 hover:to-amber-600/90 text-white',
+    blueOrange: 'bg-primary text-primary-foreground hover:bg-primary/90',
   },
 
   // Section backgrounds

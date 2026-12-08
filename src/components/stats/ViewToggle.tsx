@@ -21,7 +21,7 @@ const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
         'border-2 p-1 rounded-lg shadow-md',
         isWinterTheme
           ? 'bg-[hsl(var(--secondary))] border-frost-border/40'
-          : 'bg-card border-blue-300 dark:border-blue-600'
+          : 'bg-card border-border'
       )}
     >
       <ToggleGroupItem
