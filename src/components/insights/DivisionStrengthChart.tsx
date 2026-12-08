@@ -82,7 +82,7 @@ const DivisionStrengthChart: React.FC<DivisionStrengthChartProps> = ({ divisions
 
   return (
     <div className="border rounded-lg bg-card shadow-xs p-4">
-      <h3 className="font-bebas text-lg tracking-wide uppercase text-foreground mb-4">
+      <h3 className="font-bebas text-lg tracking-wide uppercase text-foreground heading-winter mb-4">
         Division Strength
       </h3>
       <div

@@ -45,7 +45,7 @@ const getParityColor = (index: number) => {
 const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams }) => {
   return (
     <div className="border rounded-lg bg-card shadow-xs p-4">
-      <h3 className="font-bebas text-lg tracking-wide uppercase text-foreground mb-4">
+      <h3 className="font-bebas text-lg tracking-wide uppercase text-foreground heading-winter mb-4">
         League Parity
       </h3>
 
