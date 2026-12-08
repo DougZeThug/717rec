@@ -92,7 +92,6 @@ const TopTeams: React.FC<TopTeamsProps> = ({ teams, error, onRetry }) => {
         title="Top Teams"
         icon={Trophy}
         iconColor={shouldApplyWinter ? 'text-cyan-400' : 'text-amber-500'}
-        description="Based on highest power score ranking"
         className="gap-y-3"
         action={
           <Button

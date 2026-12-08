@@ -59,11 +59,7 @@ const StatsPageHeader = ({
       )}
       {!isMobile && (
         <div className="flex justify-between items-start">
-          <PageHeader
-            title="Standings"
-            description="Current season rankings and performance metrics"
-            withGradient
-          />
+          <PageHeader title="Standings" withGradient />
           <Button
             variant="outline"
             size="sm"

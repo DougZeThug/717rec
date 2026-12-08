@@ -2,7 +2,7 @@ import { ChevronDown, Download, Trophy } from 'lucide-react';
 import React from 'react';
 
 import { Button } from '@/components/ui/button';
-import { CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { CardHeader, CardTitle } from '@/components/ui/card';
 import { CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
 import type { CareerRanking } from '@/types/career';
@@ -23,17 +23,12 @@ interface CareerRankingsHeaderProps {
   rankings: CareerRanking[] | undefined;
 }
 
-/** The heading and the line under it, which only a wide screen gets. */
+/** The card heading. */
 const HeaderTitle: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
   <div>
     <CardTitle className={cn(careerTitleClasses(isMobile))} style={{ letterSpacing: '0.5px' }}>
       Career Statistics
     </CardTitle>
-    {!isMobile && (
-      <CardDescription className="font-inter">
-        Historical performance across all seasons and playoffs
-      </CardDescription>
-    )}
   </div>
 );
 

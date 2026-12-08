@@ -13,7 +13,7 @@ import {
   YAxis,
 } from 'recharts';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -206,11 +206,6 @@ const ChartHeader: React.FC<{
         <CardTitle className={cn(careerTitleClasses(isMobile))} style={{ letterSpacing: '0.5px' }}>
           Career Power Score Trends
         </CardTitle>
-        {!isMobile && (
-          <CardDescription className="font-inter">
-            Compare team performance across multiple seasons
-          </CardDescription>
-        )}
       </div>
       <ChevronDown className={cn('size-5 transition-transform', isOpen && 'rotate-180')} />
     </div>

@@ -41,7 +41,9 @@ describe('StatsPageHeader', () => {
   it('shows the Standings title and season badge on desktop', () => {
     render(<StatsPageHeader />);
     expect(screen.getByText('Standings')).toBeInTheDocument();
-    expect(screen.getByText('Current season rankings and performance metrics')).toBeInTheDocument();
+    expect(
+      screen.queryByText('Current season rankings and performance metrics')
+    ).not.toBeInTheDocument();
     expect(screen.getByTestId('season-badge')).toBeInTheDocument();
   });
 

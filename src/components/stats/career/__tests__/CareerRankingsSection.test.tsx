@@ -241,26 +241,25 @@ describe('CareerRankingsSection', () => {
     expect(screen.queryByText('Ghosts')).not.toBeInTheDocument();
   });
 
-  // The header's two screen sizes. The split moved this gate into
-  // CareerRankingsHeader, and nothing rendered the phone side of it.
+  // The generic subtitle line was cut on every screen size. The heading stays.
   const SUBTITLE = 'Historical performance across all seasons and playoffs';
 
-  it('explains the card with a subtitle on a wide screen', () => {
+  it('shows the heading without a subtitle on a wide screen', () => {
     teamsLoading();
 
     renderSection();
 
-    expect(screen.getByText(SUBTITLE)).toBeInTheDocument();
+    expect(screen.getByText('Career Statistics')).toBeInTheDocument();
+    expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument();
   });
 
-  it('drops that subtitle on a phone, where the header row has no room for it', () => {
+  it('shows the heading without a subtitle on a phone', () => {
     mockIsMobile.mockReturnValue(true);
     teamsLoading();
 
     renderSection();
 
-    expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument();
-    // The heading itself stays — only the line under it goes.
     expect(screen.getByText('Career Statistics')).toBeInTheDocument();
+    expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument();
   });
 });
