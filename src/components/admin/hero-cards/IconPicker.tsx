@@ -51,7 +51,7 @@ export const IconPicker = ({ value, onChange }: IconPickerProps) => {
             <span
               className={cn(
                 'text-2xs mt-1.5 text-center leading-tight',
-                isSelected ? 'font-medium text-primary' : 'text-muted-foreground'
+                isSelected ? 'font-medium text-primary-text' : 'text-muted-foreground'
               )}
             >
               {iconOption.name}
