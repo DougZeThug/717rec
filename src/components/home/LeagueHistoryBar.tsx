@@ -12,7 +12,7 @@ const LeagueHistoryBar: React.FC = () => {
         'group flex w-full min-h-14 items-center justify-between gap-3 px-4 py-3',
         'rounded-lg border bg-card text-foreground',
         'hover:bg-muted transition-colors duration-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
       )}
     >
       <span className="flex items-center gap-3">
