@@ -18,24 +18,26 @@ const renderBadge = (isWinter: boolean) => {
   return screen.getByText('#1');
 };
 
-// The rank badge is white text at 12px bold, so WCAG AA wants 4.5:1. Measured
-// against white: blue-600 5.17, blue-500 3.68, cyan-700 5.36, cyan-500 2.43.
-// Both failing colours were live until e2e/a11y.spec.ts caught them — and it
-// only catches them on the runs where it happens to scan a team card, so these
-// two assertions are the deterministic guard.
+// The rank badge is 12px bold text, so WCAG AA wants 4.5:1. The normal themes
+// use the primary fill with its own foreground (about 4.9:1 light, 5.4:1 dark).
+// Winter uses white on cyan-700 (5.36:1); cyan-500 is 2.43:1. A failing colour
+// was live until e2e/a11y.spec.ts caught it, and it only catches it on the runs
+// where it happens to scan a team card, so these assertions are the
+// deterministic guard.
 describe('TeamCardCompact rank badge contrast', () => {
-  it('uses blue-600 in both themes, never the blue-500 that fails AA', () => {
+  it('uses the primary fill with its foreground in the normal themes', () => {
     const badge = renderBadge(false);
 
-    expect(badge).toHaveClass('bg-blue-600');
-    // 3.68:1 — was applied in dark mode only, which is where it failed.
-    expect(badge.className).not.toContain('bg-blue-500');
+    expect(badge).toHaveClass('bg-primary', 'text-primary-foreground');
+    // White on the dark-mode primary would fail; the foreground token is dark there.
+    expect(badge).not.toHaveClass('text-white');
+    expect(badge.className).not.toMatch(/bg-blue-/);
   });
 
   it('uses cyan-700 in the winter theme, never the cyan-500 that fails AA', () => {
     const badge = renderBadge(true);
 
-    expect(badge).toHaveClass('bg-cyan-700');
+    expect(badge).toHaveClass('bg-cyan-700', 'text-white');
     // 2.43:1 — the worst of the two, and it applied in both light and dark.
     expect(badge.className).not.toContain('bg-cyan-500');
   });

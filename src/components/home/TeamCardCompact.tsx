@@ -34,15 +34,15 @@ const TeamCardCompact: React.FC<TeamCardCompactProps> = ({ team, rank, isWinter 
     >
       {/* Rank badge.
 
-          White on 12px bold needs 4.5:1 for WCAG AA. Measured against white:
-          blue-600 5.17, blue-500 3.68, cyan-700 5.36, cyan-600 3.68, cyan-500 2.43.
-          So there is no dark-mode override — blue-500 failed — and winter uses
-          cyan-700 rather than cyan-500. Do not brighten either back without
-          re-checking the ratio; e2e/a11y.spec.ts catches it, intermittently. */}
+          12px bold text needs 4.5:1 for WCAG AA. The normal themes use the
+          primary fill with its own foreground (about 4.9:1 light, 5.4:1 dark).
+          Winter keeps white on cyan-700 (5.36:1); cyan-600 is 3.68 and cyan-500
+          2.43, so do not brighten it back without re-checking the ratio;
+          e2e/a11y.spec.ts catches it, intermittently. */}
       <div
         className={cn(
-          'absolute -top-2 -left-1 text-white text-xs font-bold px-2 py-0.5 rounded-full shadow-xs',
-          isWinter ? 'bg-cyan-700' : 'bg-blue-600'
+          'absolute -top-2 -left-1 text-xs font-bold px-2 py-0.5 rounded-full shadow-xs',
+          isWinter ? 'bg-cyan-700 text-white' : 'bg-primary text-primary-foreground'
         )}
       >
         #{rank}

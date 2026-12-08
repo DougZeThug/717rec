@@ -25,19 +25,12 @@ const TeamCardImageArea: React.FC<
   <div
     className={cn(
       'h-44 relative flex items-center justify-center p-4',
-      isWinter
-        ? 'bg-gradient-to-br from-slate-800/80 via-slate-800/50 to-slate-900/60'
-        : 'bg-gradient-to-br from-muted to-card'
+      isWinter ? 'bg-gradient-to-br from-slate-800/80 via-slate-800/50 to-slate-900/60' : 'bg-card'
     )}
   >
-    <div
-      className={cn(
-        'absolute inset-0',
-        isWinter
-          ? 'bg-gradient-to-br from-cyan-900/10 via-transparent to-violet-900/10'
-          : 'bg-gradient-to-br from-blue-50/30 via-transparent to-amber-50/20 dark:from-blue-900/10 dark:to-amber-900/10 dark:via-none'
-      )}
-    />
+    {isWinter && (
+      <div className="absolute inset-0 bg-gradient-to-br from-cyan-900/10 via-transparent to-violet-900/10" />
+    )}
     <TeamLogo imageUrl={team.imageUrl} teamName={team.name} />
 
     <div className="absolute top-2 right-2">
