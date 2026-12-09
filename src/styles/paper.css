@@ -128,7 +128,16 @@
    .paper-panel on cards in every theme, and winter cards keep their corners. */
 .paper-ground
   :is(.paper-panel, .paper-section)
-  :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-t-lg, .rounded-t-xl, .rounded-card) {
+  :is(
+    .rounded,
+    .rounded-sm,
+    .rounded-md,
+    .rounded-lg,
+    .rounded-xl,
+    .rounded-t-lg,
+    .rounded-t-xl,
+    .rounded-card
+  ) {
   border-radius: 0;
 }
 /* A panel body whose gradient wash should go on paper (flat paper, flat
@@ -223,7 +232,6 @@
 }
 .paper-ground .paper-toggle > [data-state] {
   border-radius: 0;
-  box-shadow: none;
   font-family: var(--font-mono);
   font-weight: 600;
   text-transform: uppercase;
@@ -393,6 +401,43 @@
 }
 .dark .paper-ground .paper-match {
   background-color: var(--color-paper-cream);
+}
+/* Paper panels and buttons stay flat on hover too (beats hover:shadow-*). */
+.paper-ground :is(.paper-panel, .paper-button):hover {
+  box-shadow: none;
+}
+/* A clickable panel header (a collapse trigger) still shows a hover tint. */
+.paper-ground .paper-panel-head.cursor-pointer:hover {
+  background: color-mix(in srgb, var(--color-paper-ink) 6%, transparent) !important;
+}
+.dark .paper-ground .paper-panel-head.cursor-pointer:hover {
+  background: color-mix(in srgb, var(--color-paper-cream) 8%, transparent) !important;
+}
+/* Keyboard focus stays visible on every paper control: an ink outline,
+   which no fill or shadow rule above can hide. */
+.paper-ground
+  :is(
+    .paper-toggle > [data-state],
+    .paper-button,
+    .paper-chip,
+    .paper-day,
+    .paper-tabbar [role='tab'],
+    .paper-input
+  ):focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark
+  .paper-ground
+  :is(
+    .paper-toggle > [data-state],
+    .paper-button,
+    .paper-chip,
+    .paper-day,
+    .paper-tabbar [role='tab'],
+    .paper-input
+  ):focus-visible {
+  outline-color: var(--color-paper-cream);
 }
 /* A text field on the paper: square, ink outline, no fill. */
 .paper-ground .paper-input {

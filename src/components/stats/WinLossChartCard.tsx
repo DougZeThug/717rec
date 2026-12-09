@@ -3,6 +3,7 @@ import React from 'react';
 
 import AnimatedChartWrapper from '@/components/ui/animated-chart-wrapper';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { ChartDataItem } from '@/types/chart';
 
 import WinLossChart from './WinLossChart';
@@ -20,7 +21,7 @@ const WinLossChartCard: React.FC<WinLossChartCardProps> = ({ data, chartLimit, i
     <AnimatedChartWrapper delay={0}>
       <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs">
         <CardHeader
-          className={isMobile ? 'py-2 px-3' : 'pb-1.5'}
+          className={cn('paper-panel-head', isMobile ? 'py-2 px-3' : 'pb-1.5')}
           style={
             resolvedTheme === 'light'
               ? {

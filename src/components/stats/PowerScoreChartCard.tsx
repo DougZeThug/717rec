@@ -40,7 +40,7 @@ const PowerScoreChartCard: React.FC<PowerScoreChartCardProps> = ({ data }) => {
         )}
       >
         <CardHeader
-          className={isMobile ? 'py-2 px-3' : 'pb-1.5'}
+          className={cn('paper-panel-head', isMobile ? 'py-2 px-3' : 'pb-1.5')}
           style={
             resolvedTheme === 'light'
               ? {

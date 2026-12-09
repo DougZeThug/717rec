@@ -77,7 +77,7 @@ const PowerScoreTrendsCard: React.FC = () => {
         )}
       >
         <CardHeader
-          className={cn('rounded-t-xl', isMobile ? 'pb-2 py-3' : 'pb-3')}
+          className={cn('paper-panel-head rounded-t-xl', isMobile ? 'pb-2 py-3' : 'pb-3')}
           style={
             resolvedTheme === 'light'
               ? {
