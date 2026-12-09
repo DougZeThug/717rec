@@ -19,7 +19,8 @@ describe('MatchCardStatusBadge paper hooks', () => {
     render(<MatchCardStatusBadge status="canceled" isUpsetResult={false} />);
     const tag = screen.getByText(/cancel/i);
     expect(tag).toHaveClass('paper-tag');
-    expect(tag).not.toHaveClass('paper-tag-solid', 'paper-tag-alert');
+    expect(tag).not.toHaveClass('paper-tag-solid');
+    expect(tag).not.toHaveClass('paper-tag-alert');
   });
 
   it('shows nothing for a scheduled match', () => {

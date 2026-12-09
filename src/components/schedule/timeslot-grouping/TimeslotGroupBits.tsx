@@ -34,7 +34,7 @@ export const TimeslotGroupHeader = ({
     <div className="flex items-center gap-2">
       {isByeWeek && <Calendar className="size-4" />}
       {isByeWeek ? 'BYE WEEK' : timeslot}
-      <Badge variant="outline" className="bg-white/10 text-white ml-2">
+      <Badge variant="outline" className="paper-tag-keep bg-white/10 text-white ml-2">
         {teamCount} {teamCount === 1 ? 'team' : 'teams'}
       </Badge>
     </div>
