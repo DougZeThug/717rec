@@ -115,12 +115,15 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-2 backdrop-blur-xs rounded-full px-3 py-1',
-        shouldApplyWinter ? 'bg-cyan-500/20' : 'bg-white/20'
+        'inline-flex items-center gap-2',
+        shouldApplyWinter
+          ? 'backdrop-blur-xs rounded-full px-3 py-1 bg-cyan-500/20'
+          : // Quiet paper: a mono date line, no pill.
+            'paper-mono'
       )}
     >
-      <Calendar className="size-4" />
-      <span className="font-inter font-semibold text-sm">
+      <Calendar className="size-4" aria-hidden />
+      <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
         {isActiveEvent ? subtitle || formatDate(checkInTimeStr, '') : subtitle}
       </span>
     </div>
@@ -142,12 +145,16 @@ const BlindDrawSignupSection: React.FC<BlindDrawSignupSectionProps> = ({
     {signupCount !== undefined && signupCount > 0 && (
       <div
         className={cn(
-          'flex items-center justify-center gap-2 backdrop-blur-xs rounded-full px-3 py-1.5 w-fit mx-auto',
-          shouldApplyWinter ? 'bg-cyan-500/20' : 'bg-white/20'
+          'flex items-center gap-2 w-fit',
+          shouldApplyWinter
+            ? 'justify-center backdrop-blur-xs rounded-full px-3 py-1.5 mx-auto bg-cyan-500/20'
+            : 'paper-mono border border-paper-cream/40 px-3 py-1.5'
         )}
       >
-        <Users className={cn('size-4', shouldApplyWinter ? 'text-cyan-300' : 'text-white/80')} />
-        <span className="font-inter font-semibold text-sm tabular-nums">
+        <Users className={cn('size-4', shouldApplyWinter && 'text-cyan-300')} aria-hidden />
+        <span
+          className={cn('text-sm tabular-nums', shouldApplyWinter && 'font-inter font-semibold')}
+        >
           {signupCount} signed up
         </span>
       </div>
@@ -182,13 +189,14 @@ interface EventCtaButtonProps {
 
 const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url, shouldApplyWinter }) => {
   const className = cn(
-    'group inline-flex items-center justify-center gap-2 w-full max-w-sm md:max-w-none mx-auto',
-    'rounded-lg px-4 py-2.5 min-h-11 font-inter font-semibold text-sm shadow-md',
+    'group inline-flex items-center gap-2 w-full',
+    'px-4 py-2.5 min-h-11 text-sm',
     'transition-colors duration-200',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
     shouldApplyWinter
-      ? 'bg-cyan-50 text-cyan-900 hover:bg-white'
-      : 'bg-white text-orange-800 hover:bg-orange-50'
+      ? 'justify-center max-w-sm md:max-w-none mx-auto rounded-lg font-inter font-semibold shadow-md bg-cyan-50 text-cyan-900 hover:bg-white'
+      : // Quiet paper: a square cream bar with ink text.
+        'paper-mono justify-between bg-paper-cream text-paper-ink hover:bg-white'
   );
   const content = (
     <>
@@ -229,24 +237,36 @@ const EventLeftColumn: React.FC<EventColumnProps> = ({
   showCountdown,
   shouldApplyWinter,
 }) => (
-  <div className="flex flex-col items-center text-center space-y-3 md:w-1/3 md:shrink-0">
-    <div className="flex items-center gap-2">
-      <m.div
-        initial={{ rotate: -10, opacity: 0 }}
-        animate={{ rotate: 0, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-      >
-        <Shuffle className="size-6 md:size-8" />
-      </m.div>
-      <h2 className="text-xl md:text-2xl font-bebas uppercase tracking-wide">{card.title}</h2>
-      <m.div
-        initial={{ rotate: 10, opacity: 0 }}
-        animate={{ rotate: 0, opacity: 1 }}
-        transition={{ duration: 0.4 }}
-      >
-        <Shuffle className="size-6 md:size-8" />
-      </m.div>
-    </div>
+  <div
+    className={cn(
+      'flex flex-col space-y-3 md:w-1/3 md:shrink-0',
+      shouldApplyWinter ? 'items-center text-center' : 'items-start text-left'
+    )}
+  >
+    {shouldApplyWinter ? (
+      <div className="flex items-center gap-2">
+        <m.div
+          initial={{ rotate: -10, opacity: 0 }}
+          animate={{ rotate: 0, opacity: 1 }}
+          transition={{ duration: 0.4 }}
+        >
+          <Shuffle className="size-6 md:size-8" />
+        </m.div>
+        <h2 className="text-xl md:text-2xl font-bebas uppercase tracking-wide">{card.title}</h2>
+        <m.div
+          initial={{ rotate: 10, opacity: 0 }}
+          animate={{ rotate: 0, opacity: 1 }}
+          transition={{ duration: 0.4 }}
+        >
+          <Shuffle className="size-6 md:size-8" />
+        </m.div>
+      </div>
+    ) : (
+      // Quiet paper: the event name as big condensed poster type.
+      <h2 className="paper-display text-balance text-[52px] md:text-[64px] lg:text-[76px]">
+        {card.title}
+      </h2>
+    )}
 
     <EventSubtitleBadge
       subtitle={card.subtitle}
@@ -281,7 +301,12 @@ const EventRightColumn: React.FC<EventRightColumnProps> = ({
   eventDate,
   signupCount,
 }) => (
-  <div className="flex-1 flex flex-col items-center md:items-stretch space-y-3 mt-4 md:mt-0">
+  <div
+    className={cn(
+      'flex-1 flex flex-col space-y-3 mt-4 md:mt-0',
+      shouldApplyWinter ? 'items-center md:items-stretch' : 'items-stretch'
+    )}
+  >
     {isActiveEvent && (
       <EventDetails
         checkInTimeStr={checkInTimeStr}
@@ -297,8 +322,8 @@ const EventRightColumn: React.FC<EventRightColumnProps> = ({
     {card.body && (
       <p
         className={cn(
-          'text-sm font-inter text-center md:text-left',
-          shouldApplyWinter ? 'text-cyan-200/80' : 'text-white/90'
+          'text-sm font-inter',
+          shouldApplyWinter ? 'text-center md:text-left text-cyan-200/80' : 'text-left'
         )}
       >
         {card.body}
@@ -310,7 +335,7 @@ const EventRightColumn: React.FC<EventRightColumnProps> = ({
         text={startCountdown.text}
         percent={startCountdown.percent}
         shouldApplyWinter={shouldApplyWinter}
-        className="md:hidden w-full max-w-sm mt-2"
+        className={cn('md:hidden w-full mt-2', shouldApplyWinter && 'max-w-sm')}
       />
     )}
 
@@ -345,7 +370,7 @@ const EventCardContent: React.FC<EventRightColumnProps> = ({
     <div
       className={cn(
         'flex flex-col md:flex-row md:gap-8',
-        shouldApplyWinter ? 'text-cyan-50' : 'text-white'
+        shouldApplyWinter ? 'text-cyan-50' : 'text-paper-cream'
       )}
     >
       <EventLeftColumn
@@ -385,28 +410,33 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
     // with nothing to do. The real links and buttons inside keep their own.
     <m.div
       tabIndex={-1}
-      whileHover={{ scale: 1.01, y: -2 }}
-      whileTap={{ scale: 0.99 }}
+      // The quiet paper card is a flat print block: it does not lift on hover.
+      whileHover={shouldApplyWinter ? { scale: 1.01, y: -2 } : undefined}
+      whileTap={shouldApplyWinter ? { scale: 0.99 } : undefined}
       transition={{ duration: 0.2 }}
+      // Phone: edge to edge (undo the container's px-4 and PageLayout's px-1/sm:px-3).
+      className={shouldApplyWinter ? undefined : '-mx-5 sm:-mx-7 md:mx-0'}
     >
       <Card
         className={cn(
-          'relative shadow-2xl hover:shadow-3xl transition-shadow duration-200',
-          'border-t-4',
+          'relative',
           shouldApplyWinter
             ? cn(
+                'shadow-2xl hover:shadow-3xl transition-shadow duration-200 border-t-4',
                 'event-card winter-card-full overflow-visible',
                 'border-t-cyan-400',
                 'border border-emerald-500/20'
               )
             : cn(
-                'overflow-hidden',
-                'border border-orange-900/40',
-                'bg-orange-800 bg-none text-white'
+                // Quiet paper: square logo-orange block with soft ink and 1px rules.
+                // Orange-800 keeps cream text at 7:1 (Doug picked orange in PR 1817).
+                'paper-ink overflow-hidden rounded-none shadow-none',
+                'border-y md:border border-paper-ink dark:border-paper-cream',
+                'bg-orange-800 bg-none text-paper-cream'
               )
         )}
       >
-        <EventBackdrop shouldApplyWinter={shouldApplyWinter} />
+        {shouldApplyWinter && <EventBackdrop shouldApplyWinter />}
 
         <EventCardContent
           card={card}

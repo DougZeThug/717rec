@@ -6,7 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useBlindDrawSettings } from '@/hooks/useBlindDrawSettings';
 import { useAddBlindDrawSignup } from '@/hooks/useBlindDrawSignups';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { useToast } from '@/hooks/useToast';
+import { cn } from '@/lib/utils';
 
 const signupSchema = z.object({
   firstName: z.string().trim().min(1, 'Name required').max(30, 'Too long'),
@@ -22,6 +24,8 @@ interface BlindDrawSignupFormProps {
 }
 
 interface SignupNameFieldsProps {
+  /** Quiet paper look (square cream fields with ink text). Off in the winter theme. */
+  paper: boolean;
   firstName: string;
   lastInitial: string;
   errors: { firstName?: string; lastInitial?: string };
@@ -29,7 +33,13 @@ interface SignupNameFieldsProps {
   onLastInitialChange: (value: string) => void;
 }
 
+// Winter keeps the old translucent fields.
+const WINTER_INPUT = 'bg-white/10 border-white/30 text-white placeholder:text-white/50';
+const PAPER_INPUT =
+  'rounded-none border-paper-ink bg-paper-cream text-paper-ink placeholder:text-paper-ink/60';
+
 const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
+  paper,
   firstName,
   lastInitial,
   errors,
@@ -47,7 +57,7 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
         value={firstName}
         onChange={(e) => onFirstNameChange(e.target.value)}
         autoComplete="given-name"
-        className="bg-white/10 border-white/30 text-white placeholder:text-white/50 h-11 text-base"
+        className={cn(paper ? PAPER_INPUT : WINTER_INPUT, 'h-11 text-base')}
         maxLength={30}
       />
       {errors.firstName && (
@@ -66,7 +76,7 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
         aria-describedby={errors.lastInitial ? 'blind-draw-last-initial-error' : undefined}
         value={lastInitial}
         onChange={(e) => onLastInitialChange(e.target.value.slice(0, 1).toUpperCase())}
-        className="bg-white/10 border-white/30 text-white placeholder:text-white/50 h-11 text-base text-center"
+        className={cn(paper ? PAPER_INPUT : WINTER_INPUT, 'h-11 text-base text-center')}
         maxLength={1}
       />
       {errors.lastInitial && (
@@ -87,6 +97,7 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
   const addSignup = useAddBlindDrawSignup();
   const { data: settings } = useBlindDrawSettings();
   const { toast } = useToast();
+  const paper = !useSeasonalThemeBase().isWinterTheme;
 
   const confirmationMessage =
     settings?.signup_confirmation_message || "You're signed up! See you there!";
@@ -127,7 +138,12 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
 
   if (isSignedUp) {
     return (
-      <div className="bg-white/10 backdrop-blur-xs rounded-xl p-4">
+      <div
+        className={cn(
+          'p-4',
+          paper ? 'border border-paper-cream/40' : 'bg-white/10 backdrop-blur-xs rounded-xl'
+        )}
+      >
         <div className="flex items-center justify-center gap-2 text-white">
           <div className="bg-green-500/30 rounded-full p-1">
             <Check className="size-5 text-green-300" />
@@ -139,14 +155,22 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
   }
 
   return (
-    <div className="bg-white/10 backdrop-blur-xs rounded-xl p-3">
+    <div
+      className={cn(
+        'p-3',
+        paper ? 'border border-paper-cream/40' : 'bg-white/10 backdrop-blur-xs rounded-xl'
+      )}
+    >
       <div className="flex items-center gap-2 mb-2">
-        <UserPlus className="size-4 text-white" />
-        <span className="text-white font-semibold text-sm">Sign Up</span>
+        <UserPlus className="size-4 text-white" aria-hidden />
+        <span className={cn('text-white text-sm', paper ? 'paper-mono' : 'font-semibold')}>
+          Sign Up
+        </span>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-2">
         <SignupNameFields
+          paper={paper}
           firstName={firstName}
           lastInitial={lastInitial}
           errors={errors}
@@ -157,7 +181,13 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
         <Button
           type="submit"
           disabled={addSignup.isPending}
-          className="w-full bg-none bg-white/10 hover:bg-white/15 text-white border border-white/30 h-11 text-base"
+          className={cn(
+            'w-full bg-none h-11 text-base',
+            paper
+              ? // Quiet paper: a square ink bar with cream mono text.
+                'paper-mono rounded-none border border-paper-ink bg-paper-ink text-paper-cream hover:bg-paper-ink/90'
+              : 'bg-white/10 hover:bg-white/15 text-white border border-white/30'
+          )}
         >
           {addSignup.isPending ? <Loader2 className="size-4 animate-spin" /> : 'Sign Up'}
         </Button>

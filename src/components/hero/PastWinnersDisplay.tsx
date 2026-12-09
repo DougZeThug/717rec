@@ -21,11 +21,41 @@ interface PastWinnersDisplayProps {
 
 const placeEmojis = ['🥇', '🥈', '🥉'];
 
+/** Quiet paper look: ruled rows, a mono week label, plain names. */
+const PaperPastWinners: React.FC<{ pastWinners: WeekWinners[] }> = ({ pastWinners }) => (
+  <div className="w-full">
+    <div className="paper-mono border-b border-paper-cream/40 pb-1.5 text-xs">Past Winners</div>
+    <ul>
+      {pastWinners.map((weekData) => (
+        <li
+          key={weekData.week}
+          className="flex gap-3 border-b border-paper-cream/40 py-2 text-sm font-inter"
+        >
+          <span className="paper-mono w-14 shrink-0 pt-0.5 text-xs">Week {weekData.week}</span>
+          {weekData.winners.length > 0 ? (
+            <ol className="flex flex-col gap-0.5">
+              {weekData.winners.map((winner) => (
+                <li key={winner.place} className="flex gap-2">
+                  <span>{placeEmojis[winner.place - 1] || `#${winner.place}`}</span>
+                  <span>{winner.names}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <span>TBD</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 const PastWinnersDisplay: React.FC<PastWinnersDisplayProps> = ({
   pastWinners,
   shouldApplyWinter,
 }) => {
   if (pastWinners.length === 0) return null;
+  if (!shouldApplyWinter) return <PaperPastWinners pastWinners={pastWinners} />;
 
   return (
     <div className="w-full space-y-2">

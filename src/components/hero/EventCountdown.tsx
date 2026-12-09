@@ -21,20 +21,20 @@ const EventCountdown: React.FC<EventCountdownProps> = ({
     <div className={cn('space-y-1', className)}>
       <div
         className={cn(
-          'flex items-center gap-2 text-xs font-inter',
-          shouldApplyWinter ? 'text-cyan-200/90' : 'text-white/90'
+          'flex items-center gap-2 text-xs',
+          shouldApplyWinter ? 'font-inter text-cyan-200/90' : 'paper-mono'
         )}
       >
-        <Timer className={cn('size-3', shouldApplyWinter ? 'text-cyan-300' : 'text-green-300')} />
+        {shouldApplyWinter && <Timer className="size-3 text-cyan-300" />}
         <span>{text}</span>
       </div>
       <Progress
         value={percent}
         className={cn(
-          'h-1.5',
           shouldApplyWinter
-            ? 'bg-cyan-900/40 [&>div]:bg-cyan-400'
-            : 'bg-white/20 [&>div]:bg-green-400'
+            ? 'h-1.5 bg-cyan-900/40 [&>div]:bg-cyan-400'
+            : // Quiet paper: a thin square cream bar.
+              'h-1 rounded-none bg-paper-cream/25 [&>div]:bg-paper-cream'
         )}
         aria-label="Event start countdown progress"
       />
