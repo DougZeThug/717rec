@@ -115,7 +115,7 @@ const describeChampionship = (badge: TeamBadgeEvent): string => {
   const seasonName =
     text('season_name') || text('season') || `${new Date(badge.awarded_at).getFullYear()}`;
   const division =
-    text('division') || text('division_name') || findLabel(badge.badge_type, DIVISION_LABELS);
+    text('division_name') || text('division') || findLabel(badge.badge_type, DIVISION_LABELS);
   const placement = findLabel(badge.badge_type, PLACEMENT_LABELS);
 
   return `${seasonName} ${division} ${placement}`;
