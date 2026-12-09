@@ -2,6 +2,7 @@ import { Crown, TrendingUp } from 'lucide-react';
 import React from 'react';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
+import { PaperStamp } from '@/components/ui/PaperStamp';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
@@ -34,7 +35,17 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
         isWinterTheme ? 'text-amber-300/80' : 'text-amber-700 dark:text-amber-400'
       )}
     >
-      <Crown className="size-3 inline mr-1 -mt-0.5" />
+      {isWinterTheme ? (
+        <Crown className="size-3 inline mr-1 -mt-0.5" />
+      ) : (
+        // A small trophy stamp marks the champions (paper look).
+        <PaperStamp
+          icon="trophy"
+          rotate={-4}
+          size={12}
+          className="mr-2 -mt-0.5 align-middle bg-paper-orange text-paper-ink"
+        />
+      )}
       Champions
     </p>
     {championTeams.length > 0 ? (

@@ -17,8 +17,9 @@ vi.mock('@/hooks/useMobile', () => ({
 // The real module is `@/hooks/useSeasonalTheme`; the suite this file replaces
 // mocked a path that does not exist, so the hook ran for real and the mock was
 // doing nothing.
+const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: theme.isWinterTheme }),
 }));
 
 const LocationProbe = () => <div data-testid="location">{useLocation().pathname}</div>;
@@ -52,6 +53,35 @@ describe('BottomNav', () => {
     expect(screen.getByRole('link', { name: /Schedule/i })).not.toHaveAttribute('aria-current');
   });
 
+  it('uses stamped icons in the paper look', () => {
+    isMobileMock.mockReturnValue(true);
+    theme.isWinterTheme = false;
+    const { container } = renderAt('/schedule', <BottomNav />);
+
+    const nav = screen.getByRole('navigation', { name: 'Main sections' });
+    expect(nav).toHaveClass('paper-stamp-tabs');
+    expect(container.querySelectorAll('.paper-stamp-box')).toHaveLength(4);
+    // The selected tab is the one the orange stamp CSS keys on.
+    expect(screen.getByRole('link', { name: /Schedule/i })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps the Lucide icons and no stamps in the winter theme', () => {
+    isMobileMock.mockReturnValue(true);
+    theme.isWinterTheme = true;
+    try {
+      const { container } = renderAt('/schedule', <BottomNav />);
+
+      const nav = screen.getByRole('navigation', { name: 'Main sections' });
+      expect(nav).toHaveClass('bottom-nav-winter');
+      expect(nav).not.toHaveClass('paper-stamp-tabs');
+      expect(container.querySelector('.paper-stamp-box')).toBeNull();
+      expect(container.querySelector('filter')).toBeNull();
+      expect(container.querySelectorAll('svg.lucide')).toHaveLength(4);
+    } finally {
+      theme.isWinterTheme = false;
+    }
+  });
+
   it('renders nothing above the phone breakpoint', () => {
     isMobileMock.mockReturnValue(false);
     const { container } = renderAt('/teams', <BottomNav />);
@@ -64,10 +94,14 @@ describe('AppNavigation', () => {
   it('is the tab bar and nothing else — the desktop pill bar is gone', () => {
     // X-02: a second nav row used to render here, below <main>, duplicating
     // three of the header's links.
+    // On a desktop only the hidden stamp filter renders: no links, no nav.
     isMobileMock.mockReturnValue(false);
     const { container } = renderAt('/teams', <AppNavigation />);
 
-    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(container.children).toHaveLength(1);
+    expect(container.querySelector('svg[aria-hidden] filter#paper-stamp-rough')).not.toBeNull();
   });
 
   it('still carries the tab bar on a phone', () => {

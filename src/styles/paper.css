@@ -681,3 +681,23 @@
 .dark:has(.paper-ground) .paper-subnav nav > button:focus-visible {
   outline-color: var(--color-paper-cream);
 }
+
+/* Stamped bottom tabs (icon study option E). BottomNav sits outside
+   .paper-ground, so these rules are not scoped under it. Winter does not add
+   .paper-stamp-tabs. The selected tab gets the orange stamp; the others are
+   plain ink stamps with no fill. */
+.paper-stamp-tabs .paper-stamp-box {
+  color: var(--color-paper-ink);
+  transition: background-color 150ms ease-out;
+}
+.dark .paper-stamp-tabs .paper-stamp-box {
+  color: var(--color-paper-cream);
+}
+.paper-stamp-tabs [aria-current='page'] .paper-stamp-box {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+/* The stamp marks the selected tab, so the underline bar is not needed. */
+.paper-stamp-tabs [data-nav-indicator] {
+  display: none;
+}

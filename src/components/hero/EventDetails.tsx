@@ -2,6 +2,7 @@ import { m } from 'framer-motion';
 import { Clock, DollarSign, Trophy } from 'lucide-react';
 import React from 'react';
 
+import { PaperStamp } from '@/components/ui/PaperStamp';
 import { SeasonalIcon } from '@/components/ui/seasonal-icon';
 import { cn } from '@/lib/utils';
 
@@ -119,7 +120,18 @@ const PaperEventDetails: React.FC<Omit<EventDetailsProps, 'shouldApplyWinter'>> 
     <dl className="grid w-full grid-cols-2 gap-x-3 border-t border-paper-cream/40 md:grid-cols-4">
       {cells.map(({ label, value }) => (
         <div key={label} className="flex flex-col gap-1.5 py-3">
-          <dt className="paper-mono text-xs">{label}</dt>
+          <dt className="paper-mono flex items-center gap-2 text-xs">
+            {/* Check-in is the time players must not miss: it gets a stamp. */}
+            {label === 'Check-in' && (
+              <PaperStamp
+                icon="clock"
+                rotate={4}
+                size={12}
+                className="bg-paper-cream text-paper-ink"
+              />
+            )}
+            {label}
+          </dt>
           <dd className="paper-display text-[28px] tabular-nums md:text-[34px]">{value}</dd>
         </div>
       ))}

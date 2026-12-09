@@ -1,4 +1,3 @@
-import { Calendar, History, Trophy, Users } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
@@ -175,19 +174,20 @@ export const PaperDesktopHero: React.FC = () => (
 );
 
 const QUICK_LINKS = [
-  { to: '/stats', label: 'Standings', Icon: Trophy },
-  { to: '/schedule', label: 'Full Schedule', Icon: Calendar },
-  { to: '/history', label: 'History', Icon: History },
-  { to: '/teams', label: 'Teams', Icon: Users },
+  { to: '/stats', label: 'Standings' },
+  { to: '/schedule', label: 'Full Schedule' },
+  { to: '/history', label: 'History' },
+  { to: '/teams', label: 'Teams' },
 ] as const;
 
-/** Phone: 2x2 quick links, ruled like a printed table, straight under the hero. */
+/** Phone: 2x2 quick links, ruled like a printed table, straight under the hero.
+    Each link has a big poster number (01 to 04) instead of an icon. */
 export const PaperQuickLinks: React.FC = () => (
   <nav
     aria-label="Quick links"
     className={cn('md:hidden grid grid-cols-2 border-b -mx-1 sm:-mx-3', RULE)}
   >
-    {QUICK_LINKS.map(({ to, label, Icon }, i) => (
+    {QUICK_LINKS.map(({ to, label }, i) => (
       <Link
         key={to}
         to={to}
@@ -201,7 +201,14 @@ export const PaperQuickLinks: React.FC = () => (
         )}
       >
         <span className="flex items-center gap-2.5">
-          <Icon size={20} strokeWidth={1.8} aria-hidden />
+          {/* Poster numbers instead of icons (icon study option E). The darker
+              orange keeps 3:1 on the light paper; dark mode uses logo orange. */}
+          <span
+            aria-hidden
+            className="paper-display text-[26px] text-[#c2560b] dark:text-paper-orange"
+          >
+            {String(i + 1).padStart(2, '0')}
+          </span>
           {label}
         </span>
         <span aria-hidden>→</span>

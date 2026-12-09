@@ -80,6 +80,17 @@ describe('SeasonAccordionSummary champions card', () => {
     expect(screen.getByRole('link', { name: 'Bag Bandits' })).not.toHaveTextContent('9-1');
   });
 
+  it('marks the champions with a trophy stamp, and keeps the crown in winter', () => {
+    const { container, unmount } = renderSummary([row()]);
+    expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).not.toBeNull();
+    expect(container.querySelector('.lucide-crown')).toBeNull();
+    unmount();
+
+    const winter = renderSummary([row()], true);
+    expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).toBeNull();
+    expect(winter.container.querySelector('.lucide-crown')).not.toBeNull();
+  });
+
   it('keeps the name look: small, bold, clamped to two lines, white in the winter theme', () => {
     const { unmount } = renderSummary([row()]);
     const light = screen.getByText('Bag Bandits');

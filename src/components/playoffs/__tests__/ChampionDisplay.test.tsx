@@ -14,6 +14,15 @@ vi.mock('@/utils/confetti', () => ({
 
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
+const seasonal = vi.hoisted(() => ({ isWinterTheme: false }));
+vi.mock('@/hooks/useSeasonalTheme', () => ({
+  useSeasonalThemeBase: () => ({ isWinterTheme: seasonal.isWinterTheme }),
+  useSeasonalTheme: () => ({
+    isWinterTheme: seasonal.isWinterTheme,
+    shouldApplyWinter: seasonal.isWinterTheme,
+  }),
+}));
+
 import ChampionDisplay from '../ChampionDisplay';
 
 // SeasonalIcon reads the current route, so the banner needs a router around it.
@@ -45,6 +54,21 @@ describe('ChampionDisplay', () => {
     expect(screen.getByText('Bag Bandits')).toBeInTheDocument();
     await waitFor(() => expect(fireOnceMock).toHaveBeenCalledWith('t-1'));
     expect(fireOnceMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('stamps the trophy in the paper look and keeps the winter trophy in winter', () => {
+    const { container, unmount } = render(<ChampionDisplay championId="t-1" teams={teams} />);
+    expect(container.querySelector('.paper-stamp-box')).not.toBeNull();
+    unmount();
+
+    seasonal.isWinterTheme = true;
+    try {
+      const winter = render(<ChampionDisplay championId="t-1" teams={teams} />);
+      expect(winter.container.querySelector('.paper-stamp-box')).toBeNull();
+      expect(screen.getByText('Tournament Champion')).toBeInTheDocument();
+    } finally {
+      seasonal.isWinterTheme = false;
+    }
   });
 
   it('renders nothing and fires no confetti without a champion id', () => {

@@ -2,6 +2,7 @@ import { Award, Calendar, Trophy, Users } from 'lucide-react';
 import React, { useMemo } from 'react';
 
 import { NavItem } from '@/components/navigation/NavItem';
+import { PaperStamp } from '@/components/ui/PaperStamp';
 import { useIsMobile } from '@/hooks/useMobile';
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
@@ -13,31 +14,49 @@ const BottomNav = React.memo(() => {
   // Use base theme hook - no homepage dependency needed
   const { isWinterTheme } = useSeasonalThemeBase();
 
-  // Memoize navItems to prevent recreating on each render
+  // Memoize navItems to prevent recreating on each render.
+  // Winter keeps the Lucide icons. Every other theme uses the stamped icons
+  // of the paper look; the selected tab gets the orange stamp (paper.css).
   const navItems = useMemo(
     () => [
       {
         path: '/stats',
         label: 'Standings',
-        icon: <Award size={ICON_SIZES.xl} />,
+        icon: isWinterTheme ? (
+          <Award size={ICON_SIZES.xl} />
+        ) : (
+          <PaperStamp icon="standings" rotate={-4} />
+        ),
       },
       {
         path: '/schedule',
         label: 'Schedule',
-        icon: <Calendar size={ICON_SIZES.xl} />,
+        icon: isWinterTheme ? (
+          <Calendar size={ICON_SIZES.xl} />
+        ) : (
+          <PaperStamp icon="schedule" rotate={3} />
+        ),
       },
       {
         path: '/teams',
         label: 'Teams',
-        icon: <Users size={ICON_SIZES.xl} />,
+        icon: isWinterTheme ? (
+          <Users size={ICON_SIZES.xl} />
+        ) : (
+          <PaperStamp icon="teams" rotate={-2} />
+        ),
       },
       {
         path: '/playoffs',
         label: 'Playoffs',
-        icon: <Trophy size={ICON_SIZES.xl} />,
+        icon: isWinterTheme ? (
+          <Trophy size={ICON_SIZES.xl} />
+        ) : (
+          <PaperStamp icon="trophy" rotate={5} />
+        ),
       },
     ],
-    []
+    [isWinterTheme]
   );
 
   if (!isMobile) {
@@ -57,7 +76,8 @@ const BottomNav = React.memo(() => {
           'shadow-[0_-1px_3px_rgba(0,0,0,0.05)] dark:shadow-[0_-1px_3px_rgba(0,0,0,0.2)]',
         ],
         // Winter theme - ice glass
-        isWinterTheme && 'bottom-nav-winter'
+        isWinterTheme && 'bottom-nav-winter',
+        !isWinterTheme && 'paper-stamp-tabs'
       )}
     >
       <div className="flex justify-around items-center max-w-md mx-auto h-16">
