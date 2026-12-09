@@ -43,7 +43,8 @@ describe('PaperBadgeMark seals', () => {
       render(<PaperBadgeMark badge={badge(type)} />).container.querySelector('circle');
     expect(disc('recreational_champion')).toHaveClass('fill-paper-orange');
     expect(disc('intermediate_runner_up')).toHaveClass('fill-paper-navy');
-    expect(disc('competitive_third_place')).toHaveClass('fill-none');
+    // Third place is an outline with a solid page-colour backing.
+    expect(disc('competitive_third_place')).toHaveClass('fill-[#efe7d6]', 'stroke-current');
   });
 
   it('uses the badge type and award year when the metadata is empty', () => {
@@ -106,7 +107,10 @@ describe('PaperBadgeMark word stamps', () => {
     const { container } = render(<PaperBadgeMark badge={badge('king_slayer')} />);
     const stamp = container.querySelector('[data-paper-badge="word"]');
     expect(stamp?.tagName.toLowerCase()).toBe('svg');
-    expect(stamp?.querySelectorAll('rect')).toHaveLength(2);
+    const rects = stamp?.querySelectorAll('rect');
+    expect(rects).toHaveLength(2);
+    // A solid backing keeps it readable on a logo or a cream tile.
+    expect(rects?.[0]).toHaveClass('fill-[#efe7d6]');
   });
 
   it('falls back to a plain ink stamp for an unknown badge type', () => {

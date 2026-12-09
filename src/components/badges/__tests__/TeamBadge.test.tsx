@@ -44,6 +44,23 @@ describe('TeamBadge on a phone', () => {
     expect(dialog).toHaveTextContent('2025 Recreational Champion');
   });
 
+  it('uses the season and division saved on the badge in the dialog', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TeamBadge
+        badge={badge({
+          badge_type: 'intermediate_champion',
+          metadata: { division: 'Intermediate High', season: 'Summer 1 2025' },
+        })}
+      />
+    );
+
+    await user.click(container.firstElementChild as HTMLElement);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Summer 1 2025 Intermediate High Champion');
+  });
+
   it('shows the plain badge description for a non-championship badge', async () => {
     const user = userEvent.setup();
     const { container } = render(<TeamBadge badge={badge({ badge_type: 'hot_streak' })} />);

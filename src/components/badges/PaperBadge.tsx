@@ -17,6 +17,10 @@ import { BADGE_STAMP_PATHS } from './badgeStampPaths';
 const ICON_PATHS = { ...BADGE_STAMP_PATHS, trophy: STAMP_PATHS.trophy };
 type BadgeIcon = keyof typeof ICON_PATHS;
 
+// The paper ground colours (light and dark). Small marks sit on logos and on
+// cream logo tiles too, so outlined marks get this solid backing.
+const PAPER_BACKING = 'fill-[#efe7d6] dark:fill-[#16182a]';
+
 type Placement = 'champion' | 'runner_up' | 'third_place';
 type WordTone = 'ink' | 'orange' | 'navy';
 
@@ -33,7 +37,11 @@ const SEAL_TONES: Record<Placement, { disc: string; fg: string }> = {
     disc: 'fill-paper-navy stroke-paper-navy dark:stroke-[#b4b8ff]',
     fg: 'text-paper-cream',
   },
-  third_place: { disc: 'fill-none stroke-current', fg: 'text-paper-ink dark:text-paper-cream' },
+  // Filled with the page colour, so it also reads on a logo or a cream tile.
+  third_place: {
+    disc: `${PAPER_BACKING} stroke-current`,
+    fg: 'text-paper-ink dark:text-paper-cream',
+  },
 };
 
 // Orange text on light paper needs the darker orange to reach 3:1.
@@ -154,7 +162,15 @@ const MiniWordStamp: React.FC<{ icon: BadgeIcon; tone: WordTone; rotate: number 
     focusable="false"
     data-paper-badge="word"
   >
-    <rect x="3" y="3" width="42" height="42" fill="none" stroke="currentColor" strokeWidth="3" />
+    <rect
+      x="3"
+      y="3"
+      width="42"
+      height="42"
+      className={PAPER_BACKING}
+      stroke="currentColor"
+      strokeWidth="3"
+    />
     <rect x="8" y="8" width="32" height="32" fill="none" stroke="currentColor" strokeWidth="1.5" />
     <BadgeGlyph icon={icon} x={13} size={22} />
   </svg>

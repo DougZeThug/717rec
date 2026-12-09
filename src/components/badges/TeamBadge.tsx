@@ -106,12 +106,16 @@ const isChampionshipType = (badgeType: string): boolean =>
 
 // Format championship badge description with season context
 const describeChampionship = (badge: TeamBadgeEvent): string => {
-  // Extract season and division info from badge metadata or awarded date
-  const seasonYear = new Date(badge.awarded_at).getFullYear();
-  const seasonName = `${seasonYear}`;
-
-  // Parse division and placement from badge type
-  const division = findLabel(badge.badge_type, DIVISION_LABELS);
+  // Season and division from the badge metadata (saved as `season_name` or
+  // `season`, and `division`), else the award year and the badge type. The
+  // paper seal prints the same facts on its ring, so this is its text version.
+  const meta = (badge.metadata ?? {}) as Record<string, unknown>;
+  const text = (key: string): string =>
+    typeof meta[key] === 'string' ? (meta[key] as string) : '';
+  const seasonName =
+    text('season_name') || text('season') || `${new Date(badge.awarded_at).getFullYear()}`;
+  const division =
+    text('division') || text('division_name') || findLabel(badge.badge_type, DIVISION_LABELS);
   const placement = findLabel(badge.badge_type, PLACEMENT_LABELS);
 
   return `${seasonName} ${division} ${placement}`;
