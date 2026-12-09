@@ -33,9 +33,9 @@ describe('LastMatchHighlight', () => {
 
   it('shows an L as an outlined square after a loss', () => {
     renderIt([match('team-2')]);
-    const l = screen.getByText('L');
-    expect(l).toHaveClass('paper-wl');
-    expect(l).not.toHaveClass('paper-wl-win');
+    const lossMark = screen.getByText('L');
+    expect(lossMark).toHaveClass('paper-wl');
+    expect(lossMark).not.toHaveClass('paper-wl-win');
   });
 
   it('shows nothing with no past matches', () => {
