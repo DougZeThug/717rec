@@ -34,6 +34,31 @@ const sectionStyle = { minHeight: '280px' };
 
 const RULE = 'border-paper-ink dark:border-paper-cream';
 
+// The logo square, with the team's badges in the corner on desktop.
+const PaperTeamLogo: React.FC<{ team: Team; badges?: TeamBadgeEvent[] }> = ({ team, badges }) => (
+  <div className={cn('relative aspect-square border-b bg-paper-cream', RULE)}>
+    <TeamLogo
+      imageUrl={team.imageUrl}
+      teamName={team.name}
+      size="fill"
+      decorative
+      className="bg-transparent"
+    />
+    {badges && (
+      <TeamBadgeCollection
+        teamId={team.id}
+        size="sm"
+        maxDisplay={3}
+        orientation="vertical"
+        prefetchedBadges={badges}
+        // The whole cell is a link: a button inside it would be nested.
+        interactive={false}
+        className="absolute top-2 right-2"
+      />
+    )}
+  </div>
+);
+
 /**
  * One team in the quiet paper Top Teams grid: the logo big in a square, then
  * the rank in poster type, the name, and record and Power Score in mono.
@@ -52,28 +77,7 @@ const PaperTeamCell: React.FC<{
       'focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
     )}
   >
-    <div className={cn('relative aspect-square border-b bg-paper-cream', RULE)}>
-      <TeamLogo
-        imageUrl={team.imageUrl}
-        teamName={team.name}
-        size="fill"
-        decorative
-        className="bg-transparent"
-      />
-      {!compact && (
-        <div className="absolute top-2 right-2">
-          <TeamBadgeCollection
-            teamId={team.id}
-            size="sm"
-            maxDisplay={3}
-            orientation="vertical"
-            prefetchedBadges={badges}
-            // The whole cell is a link: a button inside it would be nested.
-            interactive={false}
-          />
-        </div>
-      )}
-    </div>
+    <PaperTeamLogo team={team} badges={compact ? undefined : badges} />
     <div className={cn('flex flex-col', compact ? 'gap-1 p-2' : 'gap-1.5 px-3 pt-2.5 pb-3')}>
       <span
         className={cn(
@@ -100,6 +104,44 @@ const PaperTeamCell: React.FC<{
   </Link>
 );
 
+// Phone: a swipeable row of ruled cells.
+const PaperTeamCarousel: React.FC<{ teams: Team[] }> = ({ teams }) => (
+  <div className="md:hidden">
+    <Carousel
+      opts={{ align: 'start', loop: false, dragFree: true, skipSnaps: true, duration: 20 }}
+      className="w-full"
+    >
+      <CarouselContent className="ml-0">
+        {teams.map((team, index) => (
+          <CarouselItem
+            key={team.id}
+            className={cn('basis-[148px] pl-0', index > 0 && 'border-l', RULE)}
+          >
+            <PaperTeamCell team={team} rank={index + 1} compact />
+          </CarouselItem>
+        ))}
+      </CarouselContent>
+    </Carousel>
+    <p className={cn('paper-mono border-t px-3 py-2 text-xs text-muted-foreground', RULE)}>
+      Swipe to see more →
+    </p>
+  </div>
+);
+
+// Desktop: the top four in a ruled grid.
+const PaperTeamGrid: React.FC<{
+  teams: Team[];
+  badgesByTeam: Map<string, TeamBadgeEvent[]>;
+}> = ({ teams, badgesByTeam }) => (
+  <div className="hidden md:grid md:grid-cols-4">
+    {teams.slice(0, 4).map((team, index) => (
+      <div key={team.id} className={cn(index > 0 && 'border-l', RULE)}>
+        <PaperTeamCell team={team} rank={index + 1} badges={badgesByTeam.get(team.id) || []} />
+      </div>
+    ))}
+  </div>
+);
+
 const PaperTopTeams: React.FC<{
   teams: Team[];
   badgesByTeam: Map<string, TeamBadgeEvent[]>;
@@ -109,36 +151,8 @@ const PaperTopTeams: React.FC<{
     title="Top Teams"
     action={{ to: '/teams', label: 'View all' }}
   >
-    {/* Phone: a swipeable row of ruled cells */}
-    <div className="md:hidden">
-      <Carousel
-        opts={{ align: 'start', loop: false, dragFree: true, skipSnaps: true, duration: 20 }}
-        className="w-full"
-      >
-        <CarouselContent className="ml-0">
-          {teams.map((team, index) => (
-            <CarouselItem
-              key={team.id}
-              className={cn('basis-[148px] pl-0', index > 0 && 'border-l', RULE)}
-            >
-              <PaperTeamCell team={team} rank={index + 1} compact />
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-      </Carousel>
-      <p className={cn('paper-mono border-t px-3 py-2 text-xs text-muted-foreground', RULE)}>
-        Swipe to see more →
-      </p>
-    </div>
-
-    {/* Desktop: the top four in a ruled grid */}
-    <div className="hidden md:grid md:grid-cols-4">
-      {teams.slice(0, 4).map((team, index) => (
-        <div key={team.id} className={cn(index > 0 && 'border-l', RULE)}>
-          <PaperTeamCell team={team} rank={index + 1} badges={badgesByTeam.get(team.id) || []} />
-        </div>
-      ))}
-    </div>
+    <PaperTeamCarousel teams={teams} />
+    <PaperTeamGrid teams={teams} badgesByTeam={badgesByTeam} />
   </PaperSection>
 );
 

@@ -154,6 +154,21 @@ const TeamOfTheWeekHeader: React.FC<{ shouldApplyWinter: boolean; weekNumber: nu
   </div>
 );
 
+// Division, Power Score before and after, and the gain, in mono.
+const PaperTotwStats: React.FC<{ trend: WeeklyPowerScoreTrend }> = ({ trend }) => (
+  <div className="paper-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <span>{trend.division}</span>
+    <span className="tabular-nums">
+      PWR {formatPowerScore(trend.previousScore)} → {formatPowerScore(trend.currentScore)}
+    </span>
+    <span className="flex items-center gap-1 tabular-nums">
+      <TrendingUp className="size-4" aria-hidden="true" />
+      <span>+{trend.delta.toFixed(1)}</span>
+      <span className="opacity-80">+{trend.percentChange.toFixed(1)}%</span>
+    </span>
+  </div>
+);
+
 // Quiet paper look: a ruled label row over a flat orange print block with
 // ink text, the logo big in its own square. Winter keeps the card below.
 const PaperTeamOfTheWeekCard: React.FC<TeamOfTheWeekCardProps> = ({ trend, weekNumber }) => (
@@ -178,17 +193,7 @@ const PaperTeamOfTheWeekCard: React.FC<TeamOfTheWeekCardProps> = ({ trend, weekN
         <h3 className="paper-display line-clamp-2 break-words text-[40px] group-hover:underline md:text-[64px]">
           {trend.teamName}
         </h3>
-        <div className="paper-mono flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span>{trend.division}</span>
-          <span className="tabular-nums">
-            PWR {formatPowerScore(trend.previousScore)} → {formatPowerScore(trend.currentScore)}
-          </span>
-          <span className="flex items-center gap-1 tabular-nums">
-            <TrendingUp className="size-4" aria-hidden="true" />
-            <span>+{trend.delta.toFixed(1)}</span>
-            <span className="opacity-80">+{trend.percentChange.toFixed(1)}%</span>
-          </span>
-        </div>
+        <PaperTotwStats trend={trend} />
       </div>
       <span aria-hidden="true" className="paper-mono hidden self-center px-4 text-sm md:block">
         →
