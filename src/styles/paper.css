@@ -198,9 +198,14 @@
   letter-spacing: 0.06em;
   border-left: 0;
   padding-left: 0;
+  border-radius: 0;
   background-image: none;
   border-bottom: 1px solid var(--color-paper-ink);
   color: var(--color-paper-ink);
+}
+/* A clickable label (the schedule date toggle) keeps its left inset. */
+.paper-ground button.paper-label {
+  padding-left: 0.75rem;
 }
 .dark .paper-ground .paper-label {
   border-bottom-color: var(--color-paper-cream);
@@ -300,6 +305,8 @@
   background-color: var(--color-paper-orange);
   border-color: var(--color-paper-ink);
   transform: none;
+  /* Tailwind v4 scale-* uses the separate scale property. */
+  scale: none;
 }
 .paper-ground .paper-day[data-selected='true'] :is(span, div) {
   color: var(--color-paper-ink);
