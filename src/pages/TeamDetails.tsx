@@ -24,9 +24,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
+import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
+import { cn } from '@/lib/utils';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
@@ -144,8 +146,8 @@ const TeamStatsSection = ({
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <GraduationCap size={16} className="text-violet-500" />
+          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
+            <GraduationCap size={16} className="paper-icon text-violet-500" />
             Report Card
           </h3>
           <Suspense fallback={<ChartFallback />}>
@@ -207,8 +209,8 @@ const TeamCareerSection = ({
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <Trophy size={16} className="text-amber-500" />
+          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
+            <Trophy size={16} className="paper-icon text-amber-500" />
             Achievements
           </h3>
           <TeamBadgeCollection
@@ -513,7 +515,21 @@ const TeamDetailsPage = () => {
  */
 const TeamDetails = () => {
   const { teamId: teamParam } = useParams<{ teamId: string }>();
-  return <TeamDetailsPage key={teamParam} />;
+  const { isWinterTheme, shouldApplyWinterBase } = useSeasonalTheme();
+  const showPaper = !isWinterTheme && !shouldApplyWinterBase;
+  // The same <div> in every theme, so switching to winter does not remount
+  // the page (open sections stay open). Winter gets a bare div and looks
+  // exactly as before; otherwise the div is the paper ground.
+  return (
+    <div
+      className={cn(
+        showPaper &&
+          'paper-ground min-h-screen supports-[height:100dvh]:min-h-dvh overflow-x-clip py-3 pb-6 md:py-5 px-1 sm:px-3 md:px-4 lg:px-5'
+      )}
+    >
+      <TeamDetailsPage key={teamParam} />
+    </div>
+  );
 };
 
 export default TeamDetails;

@@ -79,7 +79,7 @@ const DivisionRecordCard: React.FC<DivisionRecordCardProps> = ({ name, icon, rec
   if (record.wins + record.losses <= 0) return null;
 
   return (
-    <div className="flex flex-col p-3 rounded-lg bg-muted/50 border border-border">
+    <div className="paper-panel flex flex-col p-3 rounded-lg bg-muted/50 border border-border">
       <div className="flex items-center gap-2 mb-1">
         {icon}
         <span className="text-xs font-medium text-muted-foreground">{name}</span>
@@ -324,7 +324,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
             {totals.playoff_finishes.slice(0, 8).map((finish) => (
               <div
                 key={`${finish.season_name}-${finish.division_name}-${finish.rank}`}
-                className="px-3 py-1.5 rounded-full text-sm font-medium bg-muted text-muted-foreground"
+                className="paper-tag px-3 py-1.5 rounded-full text-sm font-medium bg-muted text-muted-foreground"
               >
                 #{finish.rank} <span className="text-xs opacity-70">({finish.division_name})</span>
               </div>

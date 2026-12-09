@@ -10,7 +10,7 @@ interface TeamsHeaderProps {
 
 const TeamsHeader: React.FC<TeamsHeaderProps> = ({ title, description, children }) => {
   return (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-3 pb-2 sm:pb-4 border-b border-border">
+    <div className="paper-page-title paper-rule flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-3 pb-2 sm:pb-4 border-b border-border">
       <div className="flex flex-wrap items-center gap-x-3 w-full sm:w-auto">
         <h1
           className={cn(

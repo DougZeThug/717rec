@@ -27,14 +27,14 @@ export const TeamAdvancedStatsSummaryCards = ({
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-      <div className="p-3 rounded-lg bg-muted/50 border border-border">
+      <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
           <Target size={14} className="text-blue-500" />
           <span className="text-xs text-muted-foreground">Seasons Played</span>
         </div>
         <div className="font-mono text-lg font-semibold">{advancedStats.seasons.length}</div>
       </div>
-      <div className="p-3 rounded-lg bg-muted/50 border border-border">
+      <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
           <Zap size={14} className="text-amber-500" />
           <span className="text-xs text-muted-foreground">Avg Power Score</span>
@@ -48,7 +48,7 @@ export const TeamAdvancedStatsSummaryCards = ({
           {advancedStats.averagePowerScore.toFixed(1)}
         </div>
       </div>
-      <div className="p-3 rounded-lg bg-muted/50 border border-border">
+      <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
           <TrendIcon size={14} className={trendColor} />
           <span className="text-xs text-muted-foreground">Trend</span>
@@ -57,7 +57,7 @@ export const TeamAdvancedStatsSummaryCards = ({
           {advancedStats.powerScoreTrend}
         </div>
       </div>
-      <div className="p-3 rounded-lg bg-muted/50 border border-border">
+      <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
           <Trophy size={14} className="text-yellow-500" />
           <span className="text-xs text-muted-foreground">Championships</span>

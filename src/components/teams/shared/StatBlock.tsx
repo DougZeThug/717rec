@@ -36,7 +36,7 @@ export const StatBlock: React.FC<StatBlockProps> = ({
 
   const baseClasses = cn(
     getGradient(),
-    'p-3 sm:p-4 rounded-lg text-left transition-all duration-200 hover:shadow-md border',
+    'paper-panel p-3 sm:p-4 rounded-lg text-left transition-all duration-200 hover:shadow-md border',
     isWinterTheme ? 'border-[hsl(199,60%,50%,0.3)]' : 'border-border'
   );
 

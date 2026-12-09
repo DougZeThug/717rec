@@ -27,10 +27,10 @@ const SectionTitleGroup: React.FC<{
   showSnowflake: boolean;
 }> = ({ icon: Icon, iconColor, title, headingId, showSnowflake }) => (
   <div className="flex items-center gap-2">
-    <Icon className={cn('size-4 md:size-5', iconColor)} aria-hidden="true" />
+    <Icon className={cn('paper-icon size-4 md:size-5', iconColor)} aria-hidden="true" />
     <h2
       id={headingId}
-      className="font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
+      className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
     >
       {title}
     </h2>
@@ -60,7 +60,7 @@ const SectionContent: React.FC<{ contentClassName?: string; children: ReactNode 
   children,
 }) => (
   <CollapsibleContent>
-    <div className={cn('p-3 md:p-4 pt-0 border-t', contentClassName)}>
+    <div className={cn('paper-rule p-3 md:p-4 pt-0 border-t', contentClassName)}>
       <div className="pt-3">{children}</div>
     </div>
   </CollapsibleContent>
@@ -86,8 +86,8 @@ export const CollapsibleSection = ({
 
   return (
     <Collapsible open={isOpen} onOpenChange={handleOpenChange}>
-      <div className={cn('border rounded-lg bg-card shadow-xs', className)}>
-        <CollapsibleTrigger className="flex items-center justify-between w-full p-3 md:p-4 hover:bg-accent/50 active:bg-accent/70 transition-colors">
+      <div className={cn('paper-panel border rounded-lg bg-card shadow-xs', className)}>
+        <CollapsibleTrigger className="paper-section-head flex items-center justify-between w-full p-3 md:p-4 hover:bg-accent/50 active:bg-accent/70 transition-colors">
           <SectionTitleGroup
             icon={Icon}
             iconColor={iconColor}

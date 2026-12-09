@@ -91,7 +91,7 @@ const TeamCardHeader: React.FC<TeamCardHeaderProps> = ({
     <Link to={`/teams/${toTeamSlug(team.name)}`} className="hover:underline">
       <h3
         className={cn(
-          'font-bebas font-normal uppercase tracking-wide text-2xl md:text-3xl',
+          'paper-title font-bebas font-normal uppercase tracking-wide text-2xl md:text-3xl',
           isWinterTheme ? 'text-[hsl(var(--foreground))]' : 'text-foreground'
         )}
       >
@@ -162,7 +162,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
   return (
     <m.div
       className={cn(
-        'team-list-card border rounded-xl overflow-hidden h-full font-inter shadow-xs',
+        'paper-panel team-list-card border rounded-xl overflow-hidden h-full font-inter shadow-xs',
         isWinterTheme
           ? 'winter-card-surface border-frost-border/30'
           : 'bg-card text-foreground border-border'
@@ -175,7 +175,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
         <Link
           to={`/teams/${toTeamSlug(team.name)}`}
           className={cn(
-            'team-list-card-image w-full md:w-[220px] lg:w-[240px] h-[200px] md:h-auto flex items-center justify-center p-4',
+            'paper-flat paper-clear team-list-card-image w-full md:w-[220px] lg:w-[240px] h-[200px] md:h-auto flex items-center justify-center p-4',
             isWinterTheme
               ? 'bg-white/5'
               : 'bg-gradient-to-br from-blue-50/30 via-white to-orange-50/20 dark:from-gray-800/60 dark:via-black/40 dark:to-gray-800/50'
@@ -209,7 +209,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
                       ? 'intermediate'
                       : 'recreational'
               }
-              className={`mb-4 self-start font-inter uppercase text-xs tracking-widest ${
+              className={`paper-tag mb-4 self-start font-inter uppercase text-xs tracking-widest ${
                 team.divisionName.toLowerCase().includes('hidden')
                   ? 'bg-muted text-muted-foreground border-muted'
                   : ''
