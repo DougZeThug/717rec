@@ -227,6 +227,12 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+/* Sortable heads put their text in a button with its own text-sm size. */
+.paper-ground .paper-thead th button {
+  font-size: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
 .dark .paper-ground .paper-thead {
   border-bottom-color: var(--color-paper-cream);
 }
