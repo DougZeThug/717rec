@@ -20,9 +20,10 @@ interface PaperSectionProps {
 }
 
 /**
- * The quiet paper frame for a lower homepage section: a ruled label row
- * ("Top teams | After week 8 | View all") over the section's content, in a
- * square 1px box. Winter does not use it.
+ * The quiet paper frame for a lower homepage section: a heavy ink rule on
+ * top, then a mono label row ("Top teams · After week 8 · View all") over the
+ * section's content. No box around it: a rule on top, like a poster, keeps the
+ * page from reading as stacked boxes. Winter does not use it.
  */
 const PaperSection: React.FC<PaperSectionProps> = ({
   title,
@@ -36,25 +37,22 @@ const PaperSection: React.FC<PaperSectionProps> = ({
   <section
     id={id}
     className={cn(
-      'paper-section border-y text-foreground',
-      bleed ? '-mx-5 sm:-mx-7 md:mx-0 md:border' : 'border',
+      'paper-section border-t-2 text-foreground',
+      bleed && '-mx-5 sm:-mx-7 md:mx-0',
       RULE,
       className
     )}
   >
-    <div
-      className={cn('paper-mono flex border-b text-xs text-paper-ink dark:text-paper-cream', RULE)}
-    >
-      <h2 className="flex-1 px-3 py-2 text-xs">{title}</h2>
-      {meta !== undefined && <div className={cn('flex-1 border-l px-3 py-2', RULE)}>{meta}</div>}
+    <div className="paper-mono flex items-center text-xs text-paper-ink dark:text-paper-cream">
+      <h2 className="px-3 py-2 text-xs font-semibold">{title}</h2>
+      {meta !== undefined && <div className="flex-1 px-3 py-2 opacity-70">{meta}</div>}
       {action && (
         <Link
           to={action.to}
           className={cn(
-            'flex flex-1 items-center justify-between gap-2 border-l px-3 py-2 no-underline',
+            'ml-auto flex min-h-11 items-center gap-2 px-3 py-2 no-underline',
             'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
-            'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream',
-            RULE
+            'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
           )}
         >
           {action.label}

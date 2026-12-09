@@ -27,13 +27,13 @@ const WinterLeagueHistoryBar: React.FC = () => (
   </Link>
 );
 
-/** Quiet paper look: a ruled mono bar with an arrow, square corners. */
+/** Quiet paper look: a mono bar between two ink rules, with an arrow. */
 const PaperLeagueHistoryBar: React.FC = () => (
   <Link
     to="/history"
     className={cn(
       'paper-mono flex w-full min-h-14 items-center justify-between gap-3 px-5 text-sm',
-      'border border-paper-ink text-paper-ink no-underline transition-colors',
+      'border-y border-paper-ink text-paper-ink no-underline transition-colors',
       'dark:border-paper-cream dark:text-paper-cream',
       'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
       'focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'

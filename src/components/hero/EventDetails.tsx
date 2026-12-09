@@ -101,7 +101,7 @@ const WinterEventDetails: React.FC<EventDetailsProps> = ({
   );
 };
 
-/** Quiet paper look: a ruled table of four cells, mono labels, big condensed values. */
+/** Quiet paper look: four open columns under one rule, mono labels, big condensed values. */
 const PaperEventDetails: React.FC<Omit<EventDetailsProps, 'shouldApplyWinter'>> = ({
   checkInTimeStr,
   startTimeStr,
@@ -115,13 +115,10 @@ const PaperEventDetails: React.FC<Omit<EventDetailsProps, 'shouldApplyWinter'>> 
     { label: 'Payouts', value: payouts },
   ];
   return (
-    // Each cell draws its right and bottom rule; the grid draws the top and left.
-    <dl className="grid w-full grid-cols-2 border-t border-l border-paper-cream/40 md:grid-cols-4">
+    // One rule on top, no box per cell, so the card does not read as a grid of boxes.
+    <dl className="grid w-full grid-cols-2 gap-x-3 border-t border-paper-cream/40 md:grid-cols-4">
       {cells.map(({ label, value }) => (
-        <div
-          key={label}
-          className="flex flex-col gap-1.5 border-r border-b border-paper-cream/40 p-3"
-        >
+        <div key={label} className="flex flex-col gap-1.5 py-3">
           <dt className="paper-mono text-xs">{label}</dt>
           <dd className="paper-display text-[28px] tabular-nums md:text-[34px]">{value}</dd>
         </div>

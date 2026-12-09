@@ -148,7 +148,7 @@ const BlindDrawSignupSection: React.FC<BlindDrawSignupSectionProps> = ({
           'flex items-center gap-2 w-fit',
           shouldApplyWinter
             ? 'justify-center backdrop-blur-xs rounded-full px-3 py-1.5 mx-auto bg-cyan-500/20'
-            : 'paper-mono border border-paper-cream/40 px-3 py-1.5'
+            : 'paper-mono py-1.5'
         )}
       >
         <Users className={cn('size-4', shouldApplyWinter && 'text-cyan-300')} aria-hidden />
