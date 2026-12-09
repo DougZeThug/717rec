@@ -64,6 +64,16 @@ describe('PaperBadgeMark seals', () => {
     expect(arcTexts(container)).toEqual(['THIRD PLACE', 'INT HIGH · FALL 2025']);
   });
 
+  it('reads the older season key', () => {
+    const { container } = render(
+      <PaperBadgeMark
+        badge={badge('competitive_champion', { division: 'Competitive', season: 'Summer 1 2025' })}
+        large
+      />
+    );
+    expect(arcTexts(container)[1]).toBe('COMP · SUMMER 1 2025');
+  });
+
   it('drops the division when the text is too long for the ring', () => {
     const { container } = render(
       <PaperBadgeMark
@@ -111,7 +121,9 @@ describe('PaperBadgeMark word stamps', () => {
           '[data-paper-badge]'
         ) as HTMLElement
       ).style.transform;
+    // 'a' and 'b' land on different entries of the tilt list.
+    expect(tilt('a')).toBe('rotate(3deg)');
+    expect(tilt('b')).toBe('rotate(-2deg)');
     expect(tilt('a')).toBe(tilt('a'));
-    expect(tilt('a')).toMatch(/^rotate\(-?\d+deg\)$/);
   });
 });

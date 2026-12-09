@@ -88,9 +88,11 @@ const shortDivision = (name: string): string =>
  * year it was given. Drops the division when the text is too long.
  */
 const sealBottomText = (badge: TeamBadgeEvent): string => {
-  // Saved badges use `division`; the older type names it `division_name`.
+  // Saved badges use `division` and `season_name` (older ones: `season`); the
+  // type names them `division_name` and `season_name`.
   const meta = (badge.metadata ?? {}) as Partial<ChampionshipBadgeMetadata> & {
     division?: string;
+    season?: string;
   };
   const division = shortDivision(
     meta.division_name ||
@@ -98,7 +100,8 @@ const sealBottomText = (badge: TeamBadgeEvent): string => {
       DIVISION_SHORT.find(([long]) => badge.badge_type.includes(long))?.[0] ||
       ''
   );
-  const season = meta.season_name || String(new Date(badge.awarded_at).getFullYear());
+  const season =
+    meta.season_name || meta.season || String(new Date(badge.awarded_at).getFullYear());
   const full = [division, season].filter(Boolean).join(' · ').toUpperCase();
   if (full.length <= ARC_MAX) return full;
   return season.toUpperCase().slice(0, ARC_MAX);
