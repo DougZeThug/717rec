@@ -17,7 +17,10 @@ export async function fetchPowerScoreTrends(
     .from('seasons')
     .select('id, start_date')
     .eq('is_active', true)
-    .single();
+    // maybeSingle(): with no active season (between seasons) single() fails
+    // with PGRST116, and the home page showed "could not load" instead of
+    // hiding the card.
+    .maybeSingle();
 
   if (activeSeasonError) {
     handleDatabaseError(activeSeasonError, 'Failed to fetch active season for power score trends');
@@ -156,7 +159,10 @@ export async function fetchWeeklyPowerScoreTrends(
     .from('seasons')
     .select('id')
     .eq('is_active', true)
-    .single();
+    // maybeSingle(): with no active season (between seasons) single() fails
+    // with PGRST116, and the home page showed "could not load" instead of
+    // hiding the card.
+    .maybeSingle();
 
   if (activeSeasonError) {
     handleDatabaseError(

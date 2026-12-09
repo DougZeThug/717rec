@@ -50,7 +50,17 @@ const makeChain = (result: Result) => {
     neq: () => chain,
     not: () => chain,
     limit: () => chain,
-    single: () => Promise.resolve(result),
+    // Like PostgREST: .single() on zero rows is a PGRST116 error, while
+    // .maybeSingle() resolves to { data: null, error: null }.
+    single: () =>
+      Promise.resolve(
+        result.data === null && result.error === null
+          ? {
+              data: null,
+              error: pgError('JSON object requested, multiple (or no) rows returned', 'PGRST116'),
+            }
+          : result
+      ),
     maybeSingle: () => Promise.resolve(result),
     then: ((
       onFulfilled?: ((value: unknown) => unknown) | null,
