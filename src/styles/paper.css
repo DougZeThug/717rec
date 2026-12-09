@@ -242,6 +242,8 @@
 }
 .paper-ground .paper-toggle > [data-state] {
   border-radius: 0;
+  /* Drops the chosen item's ring and shadow (career Compact / Detailed). */
+  box-shadow: none;
   font-family: var(--font-mono);
   font-weight: 600;
   text-transform: uppercase;
@@ -542,6 +544,13 @@
 .paper-ground .paper-stat > div {
   font-family: var(--font-mono);
   font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+}
+/* Career stat boxes use a <p> label over a <p> value. */
+.paper-ground .paper-stat > p:first-child {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
   letter-spacing: 0.06em;
 }
 .dark .paper-ground .paper-stat {

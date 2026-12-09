@@ -39,7 +39,7 @@ const headerCell = 'text-center px-1.5 whitespace-nowrap';
 const CareerTableHeader: React.FC<
   Pick<CareerRankingsDesktopViewProps, 'sortOptions' | 'onSortChange'>
 > = ({ sortOptions, onSortChange }) => (
-  <TableHeader>
+  <TableHeader className="paper-thead">
     <TableRow>
       {/* Not sortable: the number in this column is the row's position
             under the current sort, not a value of its own. */}
@@ -144,7 +144,7 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
             return (
               <TableRow key={ranking.teamId} className="hover:bg-muted/50">
                 <TableCell className={cn('text-center px-1.5 font-bold tabular-nums')}>
-                  <span className={rankClasses(rank)}>{rank}</span>
+                  <span className={cn('paper-rank', rankClasses(rank))}>{rank}</span>
                 </TableCell>
                 <TableCell className="px-2">
                   <Link

@@ -53,7 +53,7 @@ const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ theme, isOpen, ran
           e.stopPropagation();
           exportCareerStatsToCSV(rankings);
         }}
-        className={cn('h-8 px-3 gap-2', careerExportButtonClasses(theme))}
+        className={cn('paper-button h-8 px-3 gap-2', careerExportButtonClasses(theme))}
         title="Export to CSV"
       >
         <Download className="size-4" />
@@ -90,7 +90,7 @@ export const CareerRankingsHeader: React.FC<CareerRankingsHeaderProps> = (props)
   >
     <div className="flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <Trophy className={cn('text-amber-500', props.isMobile ? 'size-4' : 'size-5')} />
+        <Trophy className={cn('paper-icon text-amber-500', props.isMobile ? 'size-4' : 'size-5')} />
         <HeaderTitle isMobile={props.isMobile} />
       </div>
       <HeaderActions {...props} />

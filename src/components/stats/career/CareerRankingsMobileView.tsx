@@ -101,7 +101,7 @@ const DetailedStatGrid: React.FC<{
   gameWinPercentageColorClass: (pct: number) => string;
 }> = ({ ranking, formatPercentage, gameWinPercentageColorClass }) => (
   <div className="grid grid-cols-2 gap-1.5 flex-1 min-w-0">
-    <div className="rounded-md bg-muted/50 px-2 py-1.5">
+    <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
       <p className="text-xs text-muted-foreground leading-tight">Win %</p>
       <p
         className={cn(
@@ -112,7 +112,7 @@ const DetailedStatGrid: React.FC<{
         {formatPercentage(ranking.careerWinPercentage)}
       </p>
     </div>
-    <div className="rounded-md bg-muted/50 px-2 py-1.5">
+    <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
       <p className="text-xs text-muted-foreground leading-tight">SOS</p>
       <p
         className={cn(
@@ -123,13 +123,13 @@ const DetailedStatGrid: React.FC<{
         {ranking.careerSos.toFixed(3)}
       </p>
     </div>
-    <div className="rounded-md bg-muted/50 px-2 py-1.5">
+    <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
       <p className="text-xs text-muted-foreground leading-tight">Games</p>
       <p className="text-sm font-bold tabular-nums text-foreground leading-tight">
         {ranking.careerGameWins}-{ranking.careerGameLosses}
       </p>
     </div>
-    <div className="rounded-md bg-muted/50 px-2 py-1.5">
+    <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
       <p className="text-xs text-muted-foreground leading-tight">Game %</p>
       <p
         className={cn(
@@ -150,11 +150,11 @@ const CareerCompactCard: React.FC<{
   formatPercentage: (v: number) => string;
 }> = ({ ranking, rank, formatPercentage }) => {
   return (
-    <EntityCard className="ranking-card p-2.5" withGradient={false}>
+    <EntityCard className="paper-panel ranking-card p-2.5" withGradient={false}>
       <div className="flex items-center gap-2">
         {/* Rank */}
         <div className="flex flex-col items-center w-7 shrink-0">
-          <span className="text-sm font-bold tabular-nums text-foreground">{rank}</span>
+          <span className="paper-rank text-sm font-bold tabular-nums text-foreground">{rank}</span>
         </div>
 
         {/* Team logo + name + record */}
@@ -197,11 +197,13 @@ const CareerDetailedCard: React.FC<{
   gameWinPercentageColorClass: (pct: number) => string;
 }> = ({ ranking, rank, formatPercentage, gameWinPercentageColorClass }) => {
   return (
-    <EntityCard className="ranking-card p-3" withGradient={false}>
+    <EntityCard className="paper-panel ranking-card p-3" withGradient={false}>
       {/* Top row: Rank + championship trophies */}
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
-          <span className="text-lg font-bold whitespace-nowrap text-foreground">#{rank}</span>
+          <span className="paper-rank text-lg font-bold whitespace-nowrap text-foreground">
+            #{rank}
+          </span>
         </div>
         {ranking.championships > 0 && (
           <div className="flex items-center gap-1 text-sm">
@@ -299,7 +301,7 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
           type="single"
           value={detailedView ? 'detailed' : 'compact'}
           onValueChange={toggleViewMode}
-          className="border border-border rounded-lg p-0.5"
+          className="paper-toggle border border-border rounded-lg p-0.5"
         >
           <ToggleGroupItem
             value="compact"
@@ -336,9 +338,10 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
                   key={field.id}
                   variant={sortOptions.field === field.id ? 'blueOrange' : 'outline'}
                   size="sm"
+                  data-active={sortOptions.field === field.id}
                   onClick={() => onSortChange(field.id)}
                   className={cn(
-                    'rounded-lg py-2 px-3 text-xs font-medium transition-all whitespace-nowrap min-h-[44px]',
+                    'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-all whitespace-nowrap min-h-[44px]',
                     isWinterTheme &&
                       (sortOptions.field === field.id
                         ? 'btn-winter-primary'
