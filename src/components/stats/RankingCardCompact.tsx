@@ -88,7 +88,7 @@ const RankColumn: React.FC<{
   showRankChange: boolean;
 }> = ({ rank, rankChange, showRankChange }) => (
   <div className="flex flex-col items-center w-7 shrink-0">
-    <span className="text-sm font-bold tabular-nums text-foreground">{rank}</span>
+    <span className="paper-rank text-sm font-bold tabular-nums text-foreground">{rank}</span>
     {showRankChange && (
       <div className="scale-90">
         <RankTrendIndicator rankChange={rankChange} />
@@ -143,7 +143,7 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
 
   return (
     <EntityCard
-      className={cn('ranking-card p-2.5 cursor-pointer')}
+      className={cn('paper-panel ranking-card p-2.5 cursor-pointer')}
       onClick={onToggleExpand}
       withGradient={false}
     >

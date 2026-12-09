@@ -38,7 +38,7 @@ const StatsPageHeader = ({
             variant="outline"
             size="sm"
             onClick={() => navigate('/insights')}
-            className="shrink-0"
+            className="paper-button shrink-0"
           >
             <Lightbulb
               size={ICON_SIZES.md}
@@ -59,12 +59,12 @@ const StatsPageHeader = ({
       )}
       {!isMobile && (
         <div className="flex justify-between items-start">
-          <PageHeader title="Standings" withGradient />
+          <PageHeader title="Standings" withGradient className="paper-page-title" />
           <Button
             variant="outline"
             size="sm"
             onClick={() => navigate('/insights')}
-            className="shrink-0 mt-1"
+            className="paper-button shrink-0 mt-1"
           >
             <Lightbulb
               size={ICON_SIZES.md}

@@ -57,7 +57,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
       <CollapsibleTrigger
         className={cn(
           'flex w-full min-h-11 md:min-h-0 items-center justify-between p-2 text-left text-sm rounded transition-all',
-          'bg-muted hover:bg-muted-foreground/10'
+          'paper-chip bg-muted hover:bg-muted-foreground/10'
         )}
       >
         <div className="flex items-center gap-2">

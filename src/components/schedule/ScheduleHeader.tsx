@@ -98,7 +98,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="shrink-0 size-9"
+                  className="paper-button shrink-0 size-9"
                   aria-label="Filter schedule by date"
                 >
                   <Calendar className="size-4" aria-hidden="true" />

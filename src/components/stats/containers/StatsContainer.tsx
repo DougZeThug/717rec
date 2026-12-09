@@ -32,9 +32,9 @@ const AllTeamsCareerPowerScoreChart = lazy(() =>
 const LOADING_HEADING = <h1 className="sr-only">Standings</h1>;
 
 const NoTeamsAvailable = () => (
-  <Card className="bg-card text-card-foreground border border-border rounded-xl shadow-xs font-inter">
+  <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs font-inter">
     <CardHeader>
-      <CardTitle className="font-bold">No Teams Available</CardTitle>
+      <CardTitle className="paper-title font-bold">No Teams Available</CardTitle>
       <CardDescription>There are no teams to show right now.</CardDescription>
     </CardHeader>
     <CardContent>
@@ -105,7 +105,8 @@ const StatsContainer = ({
       showIcicles
       lightIcicles
       className={cn(
-        'max-w-7xl mx-auto px-2 sm:px-4',
+        // paper-clear: on the paper page the wash goes, so the paper shows.
+        'paper-clear max-w-7xl mx-auto px-2 sm:px-4',
         // A faint wash separates this container from a white page. A dark page
         // needs no separation, so it stays transparent there.
         isWinterTheme ? 'bg-transparent' : 'bg-muted dark:bg-transparent'

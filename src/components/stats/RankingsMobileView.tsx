@@ -146,7 +146,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
           type="single"
           value={detailedView ? 'detailed' : 'compact'}
           onValueChange={toggleViewMode}
-          className="border border-border rounded-lg p-0.5"
+          className="paper-toggle border border-border rounded-lg p-0.5"
         >
           <ToggleGroupItem
             value="compact"
@@ -192,8 +192,9 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                   variant={sortOptions.field === field.id ? 'blueOrange' : 'outline'}
                   size="sm"
                   onClick={() => onSortChange(field.id)}
+                  data-active={sortOptions.field === field.id}
                   className={cn(
-                    'rounded-lg py-2 px-3 text-xs font-medium transition-all whitespace-nowrap min-h-[44px]',
+                    'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-all whitespace-nowrap min-h-[44px]',
                     isWinterTheme &&
                       (sortOptions.field === field.id
                         ? 'btn-winter-primary'
@@ -224,7 +225,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
               {!showUnified && (
                 <h3
                   className={cn(
-                    'text-lg font-medium flex items-center font-inter',
+                    'paper-label text-lg font-medium flex items-center font-inter',
                     isWinterTheme
                       ? 'text-[hsl(var(--foreground))] border-l-4 border-[hsl(var(--frost-border))] pl-2 bg-white/5'
                       : 'text-foreground border-l-4 border-primary pl-2'

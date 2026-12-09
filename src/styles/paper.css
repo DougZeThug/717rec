@@ -123,10 +123,352 @@
   border-color: var(--color-paper-cream);
 }
 
-/* PaperSection (components/home/PaperSection.tsx) adds .paper-section. */
-:is(.paper-panel, .paper-section)
-  :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-card) {
+/* PaperSection (components/home/PaperSection.tsx) adds .paper-section.
+   Scoped under .paper-ground like the rest: the Standings page puts
+   .paper-panel on cards in every theme, and winter cards keep their corners. */
+.paper-ground
+  :is(.paper-panel, .paper-section)
+  :is(
+    .rounded,
+    .rounded-sm,
+    .rounded-md,
+    .rounded-lg,
+    .rounded-xl,
+    .rounded-t-lg,
+    .rounded-t-xl,
+    .rounded-card
+  ) {
   border-radius: 0;
+}
+/* A panel body whose gradient wash should go on paper (flat paper, flat
+   ink). Opt-in, so badge medals and other meaning colours keep their fill. */
+.paper-ground .paper-flat {
+  background-image: none;
+}
+
+/* ---- Paper hooks for inner pages (Standings first) ----
+   Shared components (cards, toggles, headings) carry these classes in every
+   theme. They do nothing until a page turns on .paper-ground, which only
+   happens with PageLayout's `paper` prop and never in winter. So winter and
+   the pages without `paper` look exactly as before. */
+
+/* A part of the page that should sit straight on the paper (no wash). */
+.paper-ground .paper-clear {
+  background-color: transparent;
+}
+/* The ruled header strip of a panel: no fill, an ink rule under it. */
+.paper-ground .paper-panel-head {
+  /* !important: the chart cards set their light header with an inline style. */
+  background: transparent !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--color-paper-ink) !important;
+}
+.dark .paper-ground .paper-panel-head {
+  border-bottom-color: var(--color-paper-cream) !important;
+}
+/* Panel and page titles in poster type. `-webkit-text-fill-color` undoes a
+   gradient text fill (bg-clip-text + text-transparent). */
+.paper-ground .paper-title,
+.paper-ground .paper-page-title h1 {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  word-spacing: 0.08em;
+  background-image: none;
+  color: var(--color-paper-ink);
+  -webkit-text-fill-color: currentColor;
+}
+.paper-ground .paper-page-title h1 {
+  font-size: 4rem;
+  line-height: 0.82;
+}
+.dark .paper-ground :is(.paper-title, .paper-page-title h1) {
+  color: var(--color-paper-cream);
+}
+/* Small section labels (division names): mono caps on an ink rule, no
+   coloured side bar. */
+.paper-ground .paper-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-left: 0;
+  padding-left: 0;
+  border-radius: 0;
+  background-image: none;
+  border-bottom: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-ink);
+}
+/* A clickable label (the schedule date toggle) keeps its left inset. */
+.paper-ground button.paper-label {
+  padding-left: 0.75rem;
+}
+.dark .paper-ground .paper-label {
+  border-bottom-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+/* Table column heads: mono caps on a clear strip. */
+.paper-ground .paper-thead {
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-paper-ink);
+}
+.paper-ground .paper-thead th {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dark .paper-ground .paper-thead {
+  border-bottom-color: var(--color-paper-cream);
+}
+/* Segmented toggles (Division / All, Compact / Detailed): square, ruled,
+   the chosen one filled with ink. Beats `data-[state=on]:bg-primary`. */
+.paper-ground .paper-toggle {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  padding: 0;
+  gap: 0;
+}
+.paper-ground .paper-toggle > [data-state] {
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-toggle > [data-state='on'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-toggle {
+  border-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-toggle > [data-state] {
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-toggle > [data-state='on'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+/* Rank numbers in poster type. */
+.paper-ground .paper-rank {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+/* Small buttons that sit on the paper (Insights, sort pills): square ink
+   outline, ink fill when chosen (aria-pressed or data-active). */
+.paper-ground .paper-button {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.paper-ground .paper-button[data-active='true'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-button {
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-button[data-active='true'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+
+/* ---- Paper hooks for the Schedule page ---- */
+/* Date strip chips: square, no lift. The chosen night is logo orange with
+   ink type (ink on orange is about 5.5:1), not a glowing pill. */
+.paper-ground .paper-day {
+  border-radius: 0;
+  background-color: transparent;
+  border: 1px solid transparent;
+}
+.paper-ground .paper-day[aria-current='date'],
+.paper-ground .paper-day[data-selected='true'] {
+  background-color: var(--color-paper-orange);
+  border-color: var(--color-paper-ink);
+  transform: none;
+  /* Only the chosen chip drops its glow; today's ring-1 marker stays. */
+  box-shadow: none;
+  /* Tailwind v4 scale-* uses the separate scale property. */
+  scale: none;
+}
+.paper-ground .paper-day[data-selected='true'] :is(span, div) {
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-day[data-selected='true'] div {
+  background-color: var(--color-paper-ink);
+}
+.paper-ground .paper-day > span:first-child {
+  font-family: var(--font-mono);
+}
+.paper-ground .paper-day > span:nth-child(2) {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+}
+/* Filter chips: square with an ink outline. A chip that is on keeps its
+   own fill (a division's colour is a meaning colour). */
+.paper-ground .paper-chip {
+  border-radius: 0;
+  border: 1px solid var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.paper-ground .paper-chip[aria-pressed='false'] {
+  background-color: transparent;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-chip {
+  border-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-chip[aria-pressed='false'] {
+  color: var(--color-paper-cream);
+}
+/* The sticky tab strip: a solid paper band (it scrolls over the list, so it
+   cannot be see-through), square tabs, the open one underlined in ink. */
+.paper-ground .paper-tabbar {
+  background-color: #efe7d6;
+  backdrop-filter: none;
+}
+.dark .paper-ground .paper-tabbar {
+  background-color: #16182a;
+}
+.paper-ground .paper-tabbar [role='tablist'] {
+  border-radius: 0;
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-paper-ink);
+  padding: 0;
+}
+.paper-ground .paper-tabbar [role='tab'] {
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-tabbar [role='tab'][data-state='active'] {
+  background-color: transparent;
+  border-bottom: 3px solid var(--color-paper-ink);
+}
+/* Narrow phones: mono caps are wider than Inter, so drop the icons and the
+   tracking to keep all three tabs on screen. */
+@media (max-width: 380px) {
+  .paper-ground .paper-tabbar [role='tab'] {
+    letter-spacing: 0;
+  }
+  .paper-ground .paper-tabbar [role='tab'] svg {
+    display: none;
+  }
+}
+.dark .paper-ground .paper-tabbar [role='tablist'] {
+  border-bottom-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-tabbar [role='tab'] {
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-tabbar [role='tab'][data-state='active'] {
+  border-bottom-color: var(--color-paper-cream);
+}
+/* A coloured band (timeslot heads): flat logo navy, no gradient. The bye
+   week band is logo orange with ink type. */
+.paper-ground .paper-band {
+  background-image: none;
+  background-color: var(--color-paper-navy);
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-band-bye {
+  background-color: var(--color-paper-orange);
+}
+.paper-ground .paper-band-bye,
+.paper-ground .paper-band-bye :is(svg, div, span) {
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-band-bye [class*='border'] {
+  border-color: var(--color-paper-ink);
+}
+/* A match card's thin gradient frame becomes a 1.5px ink frame. */
+.paper-ground .paper-match {
+  border-radius: 0;
+  background-image: none;
+  background-color: var(--color-paper-ink);
+}
+.paper-ground .paper-match > div {
+  border-radius: 0;
+}
+.dark .paper-ground .paper-match {
+  background-color: var(--color-paper-cream);
+}
+/* Paper panels and buttons stay flat on hover too (beats hover:shadow-*). */
+.paper-ground :is(.paper-panel, .paper-button):hover {
+  box-shadow: none;
+}
+/* A clickable panel header (a collapse trigger) still shows a hover tint. */
+.paper-ground .paper-panel-head.cursor-pointer:hover {
+  background: color-mix(in srgb, var(--color-paper-ink) 6%, transparent) !important;
+}
+.dark .paper-ground .paper-panel-head.cursor-pointer:hover {
+  background: color-mix(in srgb, var(--color-paper-cream) 8%, transparent) !important;
+}
+/* Keyboard focus stays visible on every paper control: an ink outline,
+   which no fill or shadow rule above can hide. */
+.paper-ground
+  :is(
+    .paper-toggle > [data-state],
+    .paper-button,
+    .paper-chip,
+    .paper-day,
+    .paper-tabbar [role='tab'],
+    .paper-input
+  ):focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark
+  .paper-ground
+  :is(
+    .paper-toggle > [data-state],
+    .paper-button,
+    .paper-chip,
+    .paper-day,
+    .paper-tabbar [role='tab'],
+    .paper-input
+  ):focus-visible {
+  outline-color: var(--color-paper-cream);
+}
+/* A text field on the paper: square, ink outline, no fill. */
+.paper-ground .paper-input {
+  border-radius: 0;
+  border-color: var(--color-paper-ink);
+  background-color: transparent;
+}
+.dark .paper-ground .paper-input {
+  border-color: var(--color-paper-cream);
+}
+/* The soft glow behind an empty-state icon. */
+.paper-ground .paper-glow {
+  display: none;
 }
 
 @media print {

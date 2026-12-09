@@ -18,7 +18,7 @@ const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
       value={view}
       onValueChange={(value) => value && onViewChange(value as 'division' | 'all')}
       className={cn(
-        'border-2 p-1 rounded-lg shadow-md',
+        'paper-toggle border-2 p-1 rounded-lg shadow-md',
         isWinterTheme
           ? 'bg-[hsl(var(--secondary))] border-frost-border/40'
           : 'bg-card border-border'

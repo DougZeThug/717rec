@@ -41,6 +41,7 @@ const DivisionTableHeader: React.FC<DivisionTableHeaderProps> = ({
 }) => (
   <TableHeader
     className={cn(
+      'paper-thead',
       isWinterTheme
         ? 'bg-frost-primary/10 border-b border-frost-border/30'
         : 'bg-muted/40 border-b border-border'
@@ -194,7 +195,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
     <div className="mb-6 sm:mb-8">
       <h2
         className={cn(
-          'mb-3 sm:mb-4 text-xl font-bebas tracking-widest',
+          'paper-label mb-3 sm:mb-4 text-xl font-bebas tracking-widest',
           'pl-3 py-1',
           isWinterTheme
             ? 'border-l-4 border-frost-primary text-card-foreground'
@@ -207,7 +208,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
       </h2>
       <div
         className={cn(
-          'overflow-auto rounded-lg border shadow-xs',
+          'paper-panel overflow-auto rounded-lg border shadow-xs',
           isWinterTheme
             ? 'border-frost-border/30 winter-card-surface'
             : 'border-border dark:bg-muted/50'
@@ -223,7 +224,11 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
           />
           <TableBody
             className={
-              isWinterTheme ? '' : isLight ? 'bg-gradient-to-br from-white to-gray-50/50' : ''
+              isWinterTheme
+                ? ''
+                : isLight
+                  ? 'paper-flat bg-gradient-to-br from-white to-gray-50/50'
+                  : ''
             }
           >
             {rankedDivisionTeams.map((ranking, index) => {

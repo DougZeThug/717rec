@@ -32,14 +32,23 @@ describe('standings card theme classes', () => {
 
     expect(w).toContain('bg-frost-primary/5');
     // Flyer look: no blue line and no blue/orange wash in light or dark.
-    expect(l).toBe('bg-muted/40 border-b border-border');
-    expect(d).toBe('bg-muted/40 border-b border-border');
+    expect(l).toBe('paper-panel-head bg-muted/40 border-b border-border');
+    expect(d).toBe('paper-panel-head bg-muted/40 border-b border-border');
   });
 
   it('uses solid foreground text for the title in every theme', () => {
     expect(standingsTitleClasses(winter)).toContain('text-[hsl(var(--foreground))]');
-    expect(standingsTitleClasses(light)).toBe('text-foreground');
-    expect(standingsTitleClasses(dark)).toBe('text-foreground');
+    expect(standingsTitleClasses(light)).toBe('paper-title text-foreground');
+    expect(standingsTitleClasses(dark)).toBe('paper-title text-foreground');
+  });
+
+  // The paper-* hooks do nothing until the Standings page turns on the paper
+  // ground (never in winter), so winter carries no title or header hook.
+  it('marks the card, header and title for the paper look outside winter', () => {
+    [winter, light, dark].forEach((t) => expect(standingsCardClasses(t)).toContain('paper-panel'));
+    expect(standingsHeaderClasses(winter)).not.toContain('paper-');
+    expect(standingsTitleClasses(winter)).not.toContain('paper-');
+    expect(standingsContentClasses(winter)).not.toContain('paper-');
   });
 
   it('leaves the description to the card token outside winter', () => {
@@ -54,7 +63,7 @@ describe('standings card theme classes', () => {
     expect(standingsContentClasses(winter)).toBe('bg-transparent');
     // Light and dark share one wash now. `--muted` and `--card` are set by each
     // theme, so the same two classes are right in both and need no `dark:` twin.
-    expect(standingsContentClasses(dark)).toBe('bg-gradient-to-br from-muted to-card');
+    expect(standingsContentClasses(dark)).toBe('paper-flat bg-gradient-to-br from-muted to-card');
     expect(standingsContentClasses(light)).toBe(standingsContentClasses(dark));
   });
 });

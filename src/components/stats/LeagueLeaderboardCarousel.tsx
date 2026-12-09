@@ -44,7 +44,12 @@ const LeagueLeaderboardCarousel: React.FC<LeagueLeaderboardCarouselProps> = ({ r
   if (top3.length === 0) return null;
 
   return (
-    <Card className={cn('mb-3 border shadow-xs', isWinterTheme ? 'winter-card-surface' : '')}>
+    <Card
+      className={cn(
+        'paper-panel mb-3 border shadow-xs',
+        isWinterTheme ? 'winter-card-surface' : ''
+      )}
+    >
       <CardContent className="p-3">
         <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
           {/* Left: Title */}

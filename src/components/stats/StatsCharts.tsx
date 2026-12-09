@@ -39,7 +39,7 @@ const ChartsHeader = ({ isMobile, isWinterTheme, isLight, isOpen }: ChartsHeader
         : isLight
           ? 'bg-muted/40'
           : 'bg-gradient-to-br from-gray-800/90 via-gray-800/70 to-gray-900/80',
-      isWinterTheme ? 'border-b border-frost-border/30' : 'border-b border-border',
+      isWinterTheme ? 'border-b border-frost-border/30' : 'paper-panel-head border-b border-border',
       'rounded-t-lg cursor-pointer hover:bg-muted/50 transition-colors'
     )}
   >
@@ -50,7 +50,8 @@ const ChartsHeader = ({ isMobile, isWinterTheme, isLight, isOpen }: ChartsHeader
             'font-bebas uppercase tracking-wide',
             isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
             'text-foreground',
-            'heading-winter'
+            'heading-winter',
+            'paper-title'
           )}
           style={{ letterSpacing: '0.5px' }}
         >
@@ -194,7 +195,7 @@ const StatsCharts = ({ rankings, chartLimit }: StatsChartsProps) => {
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-4">
       <Card
         className={cn(
-          'border-t-2',
+          'paper-panel border-t-2',
           isWinterTheme ? 'border-frost-border/50 bg-[hsl(var(--card))]' : 'border-border',
           'shadow-lg hover:shadow-xl transition-shadow duration-300',
           isLight ? gradients.card.blueOrange : ''
