@@ -50,7 +50,21 @@ const makeChain = (result: Result) => {
     neq: () => chain,
     not: () => chain,
     limit: () => chain,
-    single: () => Promise.resolve(result),
+    // Like PostgREST: .single() needs exactly one row. Zero rows (null) or an
+    // array of rows is a PGRST116 error. .maybeSingle() resolves zero rows to
+    // { data: null, error: null }.
+    single: () => {
+      const noRow = result.data === null && result.error === null;
+      const manyRows = Array.isArray(result.data);
+      return Promise.resolve(
+        noRow || manyRows
+          ? {
+              data: null,
+              error: pgError('JSON object requested, multiple (or no) rows returned', 'PGRST116'),
+            }
+          : result
+      );
+    },
     maybeSingle: () => Promise.resolve(result),
     then: ((
       onFulfilled?: ((value: unknown) => unknown) | null,
