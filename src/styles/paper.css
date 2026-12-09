@@ -440,6 +440,7 @@
     .paper-chip,
     .paper-day,
     .paper-tabbar [role='tab'],
+    .paper-tabs [role='tab'],
     .paper-input
   ):focus-visible {
   outline: 2px solid var(--color-paper-ink);
@@ -453,6 +454,7 @@
     .paper-chip,
     .paper-day,
     .paper-tabbar [role='tab'],
+    .paper-tabs [role='tab'],
     .paper-input
   ):focus-visible {
   outline-color: var(--color-paper-cream);
