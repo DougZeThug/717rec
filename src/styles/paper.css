@@ -202,15 +202,15 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   border-left: 0;
-  padding-left: 0;
   border-radius: 0;
   background-image: none;
   border-bottom: 1px solid var(--color-paper-ink);
   color: var(--color-paper-ink);
 }
-/* A clickable label (the schedule date toggle) keeps its left inset. */
-.paper-ground button.paper-label {
-  padding-left: 0.75rem;
+/* Plain labels lose the inset their side bar needed. A clickable label
+   (schedule date toggle, team division header) keeps its own padding. */
+.paper-ground .paper-label:not(button) {
+  padding-left: 0;
 }
 .dark .paper-ground .paper-label {
   border-bottom-color: var(--color-paper-cream);
@@ -569,7 +569,8 @@
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  scale: none;
+  /* !important: the chip's hover:scale-105 utility loads after this file. */
+  scale: none !important;
   transform: none;
 }
 .paper-ground .paper-player span {
