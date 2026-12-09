@@ -60,6 +60,7 @@
   --font-inter: Inter, system-ui, sans-serif;
   --font-mono: IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-bebas: Bebas Neue, Arial, sans-serif;
+  --font-archivo: Archivo Condensed, Bebas Neue, Arial, sans-serif;
   --font-snowtop: Snowtop Caps, Bebas Neue, Arial, sans-serif;
 
   /* v3 line heights for the text-* sizes. v4 uses ratios (text-xs is
@@ -80,6 +81,13 @@
 
   --color-cornhole-navy: #1e3a5f;
   --color-cornhole-cream: #f9f5e7;
+
+  /* Quiet paper homepage (src/styles/paper.css). Ink is the dark line and
+     text colour; navy and orange are the logo colours as flat print blocks. */
+  --color-paper-ink: #16182f;
+  --color-paper-cream: #f4f1ea;
+  --color-paper-navy: #232682;
+  --color-paper-orange: #e56d12;
 
   /* v3 default for a ring width class with no ring colour (blue-500 at 50%). */
   --default-ring-color: color-mix(in oklab, var(--color-blue-500) 50%, transparent);

@@ -49,8 +49,64 @@
   opacity: 0.28;
 }
 
+/* Gentle screen-print ink on a flat colour block (navy, orange). The ink
+   tile is mostly white, so `multiply` only darkens it a little, in soft
+   patches. The block's own children sit above the ink. */
+.paper-ink {
+  position: relative;
+  isolation: isolate;
+}
+
+.paper-ink::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-image: url('/images/paper/ink.webp');
+  background-size: 768px;
+  mix-blend-mode: multiply;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .paper-ink::before {
+    background-size: 1200px;
+  }
+}
+
+.paper-ink > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Big poster type: Archivo condensed black. Line height and tracking are
+   plain CSS here (not utilities), so a later text-* class cannot reset them. */
+.paper-display {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.82;
+  letter-spacing: -0.01em;
+}
+
+/* Small mono labels (IBM Plex Mono caps). */
+.paper-mono {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* The orange "off-register" print shadow on the 717REC title. A hard offset
+   copy, no blur, so it reads as a second ink pass, not a glow. */
+.paper-misregister {
+  text-shadow: 0.03em 0.022em 0 var(--color-paper-orange);
+}
+
 @media print {
-  .paper-ground::after {
+  .paper-ground::after,
+  .paper-ink::before {
     display: none;
   }
 }
