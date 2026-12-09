@@ -51,6 +51,9 @@ describe('color modules table-driven coverage', () => {
       fragment: 'bg-[hsl(var(--competitive-soft)/0.15)]',
     },
     { fn: getDivisionBadgeColor, input: 'Unknown', fragment: 'bg-muted' },
+    // The paper pages show every division tag in plain ink.
+    { fn: getDivisionBadgeColor, input: 'Competitive', fragment: 'paper-tag-plain' },
+    { fn: getDivisionBadgeColor, input: 'Hidden', fragment: 'paper-tag-plain' },
   ])('division classes include expected fragment for $input', ({ fn, input, fragment }) => {
     expect(fn(input)).toContain(fragment);
   });
