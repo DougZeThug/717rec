@@ -14,6 +14,9 @@ interface PageLayoutProps {
   /** Kept so existing callers still compile. It changed nothing for a long time. */
   compact?: boolean;
   gradientVariant?: 'default' | 'blueOrange';
+  /** Paint the page with the quiet paper texture (src/styles/paper.css).
+   *  The winter theme wins over it. */
+  paper?: boolean;
 }
 
 /**
@@ -24,11 +27,13 @@ const PageLayout: React.FC<PageLayoutProps> = ({
   withBackground = true,
   className = '',
   gradientVariant = 'blueOrange',
+  paper = false,
 }) => {
   const { isDark } = useThemeConsistency();
   const { shouldApplyWinter, shouldApplyWinterBase, isWinterTheme, winterClass } =
     useSeasonalTheme();
   const isMobile = useIsMobile();
+  const showPaper = paper && withBackground && !isWinterTheme && !shouldApplyWinterBase;
 
   const getGradientClass = () => {
     // Winter theme background for ALL pages when winter theme is active
@@ -37,6 +42,7 @@ const PageLayout: React.FC<PageLayoutProps> = ({
     }
 
     if (!withBackground) return '';
+    if (showPaper) return 'paper-ground';
 
     switch (gradientVariant) {
       case 'blueOrange':
@@ -64,7 +70,9 @@ const PageLayout: React.FC<PageLayoutProps> = ({
         shouldApplyWinter && 'winter-pattern relative',
         className
       )}
-      style={withBackground && !isDark && !isWinterTheme ? { background: '#f8f8f8' } : {}}
+      style={
+        withBackground && !isDark && !isWinterTheme && !showPaper ? { background: '#f8f8f8' } : {}
+      }
     >
       {/* Snow effect for winter theme - homepage only (controlled by WinterSnowfall) */}
       <WinterSnowfall />

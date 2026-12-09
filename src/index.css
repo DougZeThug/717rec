@@ -19,6 +19,7 @@
 @import './styles/theme.css';
 @import './styles/typography.css';
 @import './styles/utilities.css';
+@import './styles/paper.css';
 @import './styles/themes/winter-homepage.css';
 
 @import 'tailwindcss/theme.css' layer(theme) theme(inline);

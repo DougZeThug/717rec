@@ -1,0 +1,56 @@
+/* Quiet paper texture (homepage, Dec 2026 "Paper · quiet" design).
+
+   Two layers, both plain images, no gradients:
+   1. `.paper-ground` paints the page with a soft paper stock (a warm cream in
+      light mode, a navy-black in dark mode).
+   2. `.paper-ground::after` lays one faint grain over the whole page with
+      `soft-light`, so it tints light and dark areas alike. It sits above the
+      content (PageLayout's content is z-10) and ignores the pointer.
+
+   `isolation: isolate` keeps the blend inside the page, so the grain does not
+   mix with the header or the phone tab bar.
+
+   PageLayout adds `.paper-ground` only when a page asks for it with the
+   `paper` prop and the winter theme is off. The winter theme keeps its own
+   background. Textures are in public/images/paper/ (made by the kit in the
+   design project: stock 1024px tiles, grain 256px tile). */
+.paper-ground {
+  position: relative;
+  isolation: isolate;
+  background-color: #efe7d6;
+  background-image: url('/images/paper/stock.webp');
+  background-size: 768px;
+}
+
+.dark .paper-ground {
+  background-color: #16182a;
+  background-image: url('/images/paper/stock-dark.webp');
+}
+
+@media (min-width: 1024px) {
+  .paper-ground {
+    background-size: 1200px;
+  }
+}
+
+.paper-ground::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  background-image: url('/images/paper/grain.webp');
+  background-size: 200px;
+  mix-blend-mode: soft-light;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.dark .paper-ground::after {
+  opacity: 0.28;
+}
+
+@media print {
+  .paper-ground::after {
+    display: none;
+  }
+}

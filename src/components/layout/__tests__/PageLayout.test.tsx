@@ -70,6 +70,24 @@ describe('PageLayout', () => {
     expect(shell()).toHaveClass('cornhole-bg');
   });
 
+  it('paints the paper texture, with no flat grey or gradient, when the page asks for it', () => {
+    render(<PageLayout paper>page body</PageLayout>);
+
+    expect(shell()).toHaveClass('paper-ground');
+    expect(shell().className).not.toMatch(/bg-gradient/);
+    expect(shell().getAttribute('style') ?? '').not.toMatch(/f8f8f8/);
+  });
+
+  it('keeps the winter background over the paper texture', () => {
+    mockSeasonal.mockReturnValue(
+      seasonal({ shouldApplyWinterBase: true, isWinterTheme: true, winterClass: 'winter-frozen' })
+    );
+    render(<PageLayout paper>page body</PageLayout>);
+
+    expect(shell()).toHaveClass('page-winter-bg');
+    expect(shell()).not.toHaveClass('paper-ground');
+  });
+
   it('uses tighter padding on a phone', () => {
     mockIsMobile.mockReturnValue(true);
     render(<PageLayout>page body</PageLayout>);
