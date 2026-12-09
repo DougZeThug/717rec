@@ -123,10 +123,159 @@
   border-color: var(--color-paper-cream);
 }
 
-/* PaperSection (components/home/PaperSection.tsx) adds .paper-section. */
-:is(.paper-panel, .paper-section)
-  :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-card) {
+/* PaperSection (components/home/PaperSection.tsx) adds .paper-section.
+   Scoped under .paper-ground like the rest: the Standings page puts
+   .paper-panel on cards in every theme, and winter cards keep their corners. */
+.paper-ground
+  :is(.paper-panel, .paper-section)
+  :is(.rounded, .rounded-sm, .rounded-md, .rounded-lg, .rounded-xl, .rounded-t-lg, .rounded-t-xl, .rounded-card) {
   border-radius: 0;
+}
+/* A panel body whose gradient wash should go on paper (flat paper, flat
+   ink). Opt-in, so badge medals and other meaning colours keep their fill. */
+.paper-ground .paper-flat {
+  background-image: none;
+}
+
+/* ---- Paper hooks for inner pages (Standings first) ----
+   Shared components (cards, toggles, headings) carry these classes in every
+   theme. They do nothing until a page turns on .paper-ground, which only
+   happens with PageLayout's `paper` prop and never in winter. So winter and
+   the pages without `paper` look exactly as before. */
+
+/* A part of the page that should sit straight on the paper (no wash). */
+.paper-ground .paper-clear {
+  background-color: transparent;
+}
+/* The ruled header strip of a panel: no fill, an ink rule under it. */
+.paper-ground .paper-panel-head {
+  /* !important: the chart cards set their light header with an inline style. */
+  background: transparent !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--color-paper-ink) !important;
+}
+.dark .paper-ground .paper-panel-head {
+  border-bottom-color: var(--color-paper-cream) !important;
+}
+/* Panel and page titles in poster type. `-webkit-text-fill-color` undoes a
+   gradient text fill (bg-clip-text + text-transparent). */
+.paper-ground .paper-title,
+.paper-ground .paper-page-title h1 {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  word-spacing: 0.08em;
+  background-image: none;
+  color: var(--color-paper-ink);
+  -webkit-text-fill-color: currentColor;
+}
+.paper-ground .paper-page-title h1 {
+  font-size: 4rem;
+  line-height: 0.82;
+}
+.dark .paper-ground :is(.paper-title, .paper-page-title h1) {
+  color: var(--color-paper-cream);
+}
+/* Small section labels (division names): mono caps on an ink rule, no
+   coloured side bar. */
+.paper-ground .paper-label {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border-left: 0;
+  padding-left: 0;
+  background-image: none;
+  border-bottom: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-label {
+  border-bottom-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+/* Table column heads: mono caps on a clear strip. */
+.paper-ground .paper-thead {
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-paper-ink);
+}
+.paper-ground .paper-thead th {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dark .paper-ground .paper-thead {
+  border-bottom-color: var(--color-paper-cream);
+}
+/* Segmented toggles (Division / All, Compact / Detailed): square, ruled,
+   the chosen one filled with ink. Beats `data-[state=on]:bg-primary`. */
+.paper-ground .paper-toggle {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  padding: 0;
+  gap: 0;
+}
+.paper-ground .paper-toggle > [data-state] {
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-toggle > [data-state='on'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-toggle {
+  border-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-toggle > [data-state] {
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-toggle > [data-state='on'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+/* Rank numbers in poster type. */
+.paper-ground .paper-rank {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+/* Small buttons that sit on the paper (Insights, sort pills): square ink
+   outline, ink fill when chosen (aria-pressed or data-active). */
+.paper-ground .paper-button {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.paper-ground .paper-button[data-active='true'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-button {
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-button[data-active='true'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
 }
 
 @media print {

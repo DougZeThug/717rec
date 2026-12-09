@@ -19,9 +19,12 @@ export interface CareerCardTheme {
  * (`!isWinterTheme && resolvedTheme === 'light'`), so nothing here needs to
  * guard against the two being true together.
  */
+// `paper-*` classes only take effect on a page with the paper ground (never in
+// winter); see the "Paper hooks" block in src/styles/paper.css.
 export const careerCardClasses = ({ isWinterTheme, isLight }: CareerCardTheme): string[] => [
   isWinterTheme ? 'border-frost-border/50 bg-[hsl(var(--card))]' : 'border-border',
   isLight ? gradients.card.blueOrange : '',
+  'paper-panel',
 ];
 
 export const careerHeaderClasses = ({ isWinterTheme }: CareerCardTheme): string[] => {
@@ -29,7 +32,7 @@ export const careerHeaderClasses = ({ isWinterTheme }: CareerCardTheme): string[
     return ['bg-[hsl(var(--card))]', 'border-b border-frost-border/30'];
   }
   // Light and dark share the flat header tint the full rankings table uses.
-  return ['bg-muted/40', 'border-b border-border'];
+  return ['bg-muted/40', 'border-b border-border', 'paper-panel-head'];
 };
 
 /** Header padding: tighter on a phone. */
@@ -42,11 +45,12 @@ export const careerTitleClasses = (isMobile: boolean): string[] => [
   isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
   'text-foreground',
   'heading-winter',
+  'paper-title',
 ];
 
 /** The rankings card's body, which sits under a different surface in winter. */
 export const careerContentClasses = ({ isWinterTheme }: CareerCardTheme): string =>
-  isWinterTheme ? 'bg-[hsl(var(--card))]' : 'bg-gradient-to-br from-muted to-card';
+  isWinterTheme ? 'bg-[hsl(var(--card))]' : 'paper-flat bg-gradient-to-br from-muted to-card';
 
 /** The Export button, which borrows the card's border colour. */
 export const careerExportButtonClasses = ({ isWinterTheme }: CareerCardTheme): string =>

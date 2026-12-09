@@ -104,11 +104,11 @@ const RankingCard: React.FC<RankingCardProps> = ({
   }
 
   return (
-    <EntityCard className="ranking-card p-3" withGradient={false}>
+    <EntityCard className="paper-panel ranking-card p-3" withGradient={false}>
       {/* Top row: Rank + trend left, badges right */}
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
-          <span className="text-lg font-bold whitespace-nowrap text-foreground">
+          <span className="paper-rank text-lg font-bold whitespace-nowrap text-foreground">
             {formatRankDisplay(globalRank, divisionRank, showDivision)}
           </span>
           <RankTrendIndicator rankChange={ranking.rankChange} />

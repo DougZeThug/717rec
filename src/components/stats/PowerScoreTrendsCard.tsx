@@ -71,7 +71,7 @@ const PowerScoreTrendsCard: React.FC = () => {
     <AnimatedChartWrapper delay={0.2}>
       <Card
         className={cn(
-          'bg-card text-foreground border border-border rounded-xl shadow-xs',
+          'paper-panel bg-card text-foreground border border-border rounded-xl shadow-xs',
           animations.fadeInSlideUp,
           'animation-delay-300'
         )}
@@ -91,7 +91,7 @@ const PowerScoreTrendsCard: React.FC = () => {
         >
           <CardTitle
             className={cn(
-              'font-semibold font-inter tracking-wide text-foreground uppercase',
+              'paper-title font-semibold font-inter tracking-wide text-foreground uppercase',
               isMobile ? 'text-base' : 'text-lg'
             )}
             style={{ letterSpacing: '.03em' }}

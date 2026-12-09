@@ -18,7 +18,7 @@ const WinLossChartCard: React.FC<WinLossChartCardProps> = ({ data, chartLimit, i
 
   return (
     <AnimatedChartWrapper delay={0}>
-      <Card className="bg-card text-card-foreground border border-border rounded-xl shadow-xs">
+      <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs">
         <CardHeader
           className={isMobile ? 'py-2 px-3' : 'pb-1.5'}
           style={
@@ -33,7 +33,7 @@ const WinLossChartCard: React.FC<WinLossChartCardProps> = ({ data, chartLimit, i
           }
         >
           <CardTitle
-            className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold font-inter tracking-wide text-foreground uppercase`}
+            className={`paper-title ${isMobile ? 'text-base' : 'text-lg'} font-semibold font-inter tracking-wide text-foreground uppercase`}
           >
             Win-Loss Records
           </CardTitle>

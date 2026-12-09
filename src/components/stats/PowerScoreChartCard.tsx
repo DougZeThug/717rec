@@ -34,7 +34,7 @@ const PowerScoreChartCard: React.FC<PowerScoreChartCardProps> = ({ data }) => {
     <AnimatedChartWrapper delay={0.1}>
       <Card
         className={cn(
-          'bg-card text-foreground border border-border rounded-xl shadow-xs',
+          'paper-panel bg-card text-foreground border border-border rounded-xl shadow-xs',
           animations.fadeInSlideUp,
           'animation-delay-200'
         )}
@@ -54,7 +54,7 @@ const PowerScoreChartCard: React.FC<PowerScoreChartCardProps> = ({ data }) => {
         >
           <CardTitle
             className={cn(
-              'font-semibold font-inter tracking-wide text-foreground uppercase',
+              'paper-title font-semibold font-inter tracking-wide text-foreground uppercase',
               isMobile ? 'text-base' : 'text-lg'
             )}
             style={{ letterSpacing: '.03em' }}
