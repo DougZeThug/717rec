@@ -167,7 +167,7 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
   const contentGradient = isWinterTheme ? 'bg-transparent' : 'bg-gradient-to-br from-muted to-card';
 
   return (
-    <EntityCard division={team.divisionName ?? undefined} className="paper-panel">
+    <EntityCard division={team.divisionName ?? undefined} className="paper-panel paper-box">
       <Link to={`/teams/${toTeamSlug(team.name)}`} className="block">
         <div
           className={cn(

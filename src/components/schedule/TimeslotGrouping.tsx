@@ -129,7 +129,7 @@ const TimeslotCollapsible = ({
 const TimeslotSectionCard = ({ cardClass, ...panelProps }: TimeslotSectionCardProps) => (
   <Card
     className={cn(
-      'paper-panel rounded-lg border border-border bg-gradient-to-br from-muted to-card shadow-xs hover:shadow-md dark:shadow-gray-900/20 transition-all duration-300',
+      'paper-panel paper-box rounded-lg border border-border bg-gradient-to-br from-muted to-card shadow-xs hover:shadow-md dark:shadow-gray-900/20 transition-all duration-300',
       cardClass
     )}
   >

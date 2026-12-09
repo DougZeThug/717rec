@@ -162,7 +162,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
   return (
     <m.div
       className={cn(
-        'paper-panel team-list-card border rounded-xl overflow-hidden h-full font-inter shadow-xs',
+        'paper-panel paper-box team-list-card border rounded-xl overflow-hidden h-full font-inter shadow-xs',
         isWinterTheme
           ? 'winter-card-surface border-frost-border/30'
           : 'bg-card text-foreground border-border'
