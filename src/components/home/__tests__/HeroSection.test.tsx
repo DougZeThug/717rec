@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -68,16 +68,19 @@ describe('Paper quick links', () => {
     );
     const nav = screen.getByRole('navigation', { name: 'Quick links' });
     expect(nav).toHaveClass('md:hidden');
-    const links = Array.from(nav.querySelectorAll('a')).map((a) => [
-      a.textContent?.replace('→', '').trim(),
-      a.getAttribute('href'),
-    ]);
+    // The accessible names skip the decorative poster numbers.
+    const links = within(nav)
+      .getAllByRole('link')
+      .map((a) => [a.getAttribute('href'), a.textContent]);
     expect(links).toEqual([
-      ['Standings', '/stats'],
-      ['Full Schedule', '/schedule'],
-      ['History', '/history'],
-      ['Teams', '/teams'],
+      ['/stats', '01Standings→'],
+      ['/schedule', '02Full Schedule→'],
+      ['/history', '03History→'],
+      ['/teams', '04Teams→'],
     ]);
+    for (const name of ['Standings', 'Full Schedule', 'History', 'Teams']) {
+      expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
+    }
   });
 });
 

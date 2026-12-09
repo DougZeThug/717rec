@@ -229,7 +229,8 @@ describe('EventHeroCard', () => {
     it('shows an empty pill for an active event with no subtitle and no check-in time', () => {
       const { container } = render(<EventHeroCard card={activeCard()} />);
 
-      expect(container.querySelector('.lucide-calendar')).toBeInTheDocument();
+      // Paper look: the date line carries a stamped calendar, not the Lucide one.
+      expect(container.querySelector('.paper-stamp-box')).toBeInTheDocument();
     });
 
     it('still shows the subtitle when the event is not active', () => {
@@ -247,6 +248,7 @@ describe('EventHeroCard', () => {
       const { container } = render(<EventHeroCard card={makeCard()} />);
 
       expect(container.querySelector('.lucide-calendar')).not.toBeInTheDocument();
+      expect(container.querySelector('.paper-stamp-box')).not.toBeInTheDocument();
     });
   });
 
@@ -430,6 +432,9 @@ describe('EventHeroCard', () => {
       expect(container.querySelector('.overflow-hidden')).not.toBeInTheDocument();
       expect(screen.getByTestId('event-details')).toHaveAttribute('data-winter', 'true');
       expect(screen.getByTestId('past-winners')).toHaveAttribute('data-winter', 'true');
+      // Winter keeps the Lucide calendar on the date line, with no stamp.
+      expect(container.querySelector('.lucide-calendar')).toBeInTheDocument();
+      expect(container.querySelector('.paper-stamp-box')).not.toBeInTheDocument();
     });
   });
 

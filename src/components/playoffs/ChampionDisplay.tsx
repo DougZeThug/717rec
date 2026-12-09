@@ -2,8 +2,10 @@ import { Trophy } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { useEffect } from 'react';
 
+import { PaperStamp } from '@/components/ui/PaperStamp';
 import { SeasonalIcon } from '@/components/ui/seasonal-icon';
 import { FALLBACK_TEAM_IMAGE } from '@/constants/images';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { blueAmber } from '@/styles/design-system';
 import { ICON_SIZES, ICON_STROKE } from '@/styles/icon-system';
@@ -51,6 +53,7 @@ const ChampionCard: React.FC<ChampionCardProps> = ({ champion, isLight }) => (
 const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) => {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
+  const { isWinterTheme } = useSeasonalThemeBase();
 
   const champion = championId ? teams.find((team) => team.id === championId) : undefined;
   const championFoundId = champion?.id;
@@ -72,22 +75,33 @@ const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) 
       )}
     >
       <div className="max-w-md mx-auto">
-        <div
-          className={cn(
-            'inline-flex items-center justify-center p-2 mb-2 rounded-full',
-            isLight
-              ? 'bg-gradient-to-r from-amber-100 to-amber-200'
-              : 'bg-gradient-to-r from-amber-900/30 to-amber-800/20'
-          )}
-        >
-          <SeasonalIcon
-            defaultIcon={Trophy}
-            winterGlyph="frozen-trophy"
-            size={ICON_SIZES.xl}
-            strokeWidth={ICON_STROKE.light}
-            className="text-amber-500"
+        {isWinterTheme ? (
+          <div
+            className={cn(
+              'inline-flex items-center justify-center p-2 mb-2 rounded-full',
+              isLight
+                ? 'bg-gradient-to-r from-amber-100 to-amber-200'
+                : 'bg-gradient-to-r from-amber-900/30 to-amber-800/20'
+            )}
+          >
+            <SeasonalIcon
+              defaultIcon={Trophy}
+              winterGlyph="frozen-trophy"
+              size={ICON_SIZES.xl}
+              strokeWidth={ICON_STROKE.light}
+              className="text-amber-500"
+            />
+          </div>
+        ) : (
+          // The champion gets the big orange stamp (paper look). Winter keeps
+          // its frozen trophy above.
+          <PaperStamp
+            icon="trophy"
+            rotate={-4}
+            size={30}
+            className="mb-3 bg-paper-orange text-paper-ink"
           />
-        </div>
+        )}
         <h3
           className={cn(
             'text-xl font-bold mb-2',

@@ -6,6 +6,7 @@ import PaperSection from '@/components/home/PaperSection';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
+import { PaperStamp } from '@/components/ui/PaperStamp';
 import { SeasonalIcon } from '@/components/ui/seasonal-icon';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { SnowflakeSparkle } from '@/icons';
@@ -176,7 +177,7 @@ const PaperTeamOfTheWeekCard: React.FC<TeamOfTheWeekCardProps> = ({ trend, weekN
     <Link
       to={`/teams/${toTeamSlug(trend.teamName)}`}
       className={cn(
-        'group paper-ink flex bg-paper-orange text-paper-ink no-underline',
+        'group paper-ink relative flex bg-paper-orange text-paper-ink no-underline',
         'focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-paper-ink'
       )}
     >
@@ -190,7 +191,14 @@ const PaperTeamOfTheWeekCard: React.FC<TeamOfTheWeekCardProps> = ({ trend, weekN
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-3 md:p-4">
-        <h3 className="paper-display line-clamp-2 break-words text-[40px] group-hover:underline md:text-[64px]">
+        {/* A star stamp in the corner of the print block. */}
+        <PaperStamp
+          icon="star"
+          rotate={-5}
+          size={18}
+          className="absolute top-2.5 right-2.5 bg-paper-ink text-paper-orange md:top-4 md:right-4 md:scale-125"
+        />
+        <h3 className="paper-display line-clamp-2 break-words pr-9 text-[40px] group-hover:underline md:pr-12 md:text-[64px]">
           {trend.teamName}
         </h3>
         <PaperTotwStats trend={trend} />

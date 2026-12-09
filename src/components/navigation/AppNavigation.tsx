@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { PaperStampFilter } from '@/components/ui/PaperStamp';
+
 import BottomNav from './BottomNav';
 
 /**
@@ -13,8 +15,15 @@ import BottomNav from './BottomNav';
  * palette it used to host moved into the header, which is where its search
  * button belongs.
  *
- * `BottomNav` returns null above 768 px, so this renders nothing on a desktop.
+ * `BottomNav` returns null above 768 px, so on a desktop this renders only the
+ * hidden rough-edge filter that every stamped icon (`PaperStamp`) points at.
+ * It lives here, once, because this sits on every page.
  */
-const AppNavigation: React.FC = () => <BottomNav />;
+const AppNavigation: React.FC = () => (
+  <>
+    <PaperStampFilter />
+    <BottomNav />
+  </>
+);
 
 export default AppNavigation;

@@ -38,6 +38,21 @@ describe('EventDetails', () => {
     }
   });
 
+  it('stamps only the check-in label in the paper look', () => {
+    const { container } = render(
+      <EventDetails
+        checkInTimeStr=""
+        startTimeStr=""
+        buyIn="$10"
+        payouts="Top 3"
+        shouldApplyWinter={false}
+      />
+    );
+
+    expect(container.querySelectorAll('.paper-stamp-box')).toHaveLength(1);
+    expect(screen.getByText('Check-in').querySelector('.paper-stamp-box')).not.toBeNull();
+  });
+
   // Event times are Lancaster time. 23:30 UTC on 12 Nov 2026 is 6:30 PM EST
   // (daylight time ended on 1 Nov), and 00:00 UTC on 13 Nov is 7:00 PM EST.
   it('shows the check-in and start times in Lancaster time with the zone name', () => {

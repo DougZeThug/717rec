@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 
 import BlindDrawSignupForm from '@/components/home/BlindDrawSignupForm';
 import { Card, CardContent } from '@/components/ui/card';
+import { PaperStamp } from '@/components/ui/PaperStamp';
 import { useBlindDrawSignupCount } from '@/hooks/useBlindDrawSignups';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { type StartCountdown, useStartCountdown } from '@/hooks/useStartCountdown';
@@ -122,7 +123,17 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
             'paper-mono'
       )}
     >
-      <Calendar className="size-4" aria-hidden />
+      {shouldApplyWinter ? (
+        <Calendar className="size-4" aria-hidden />
+      ) : (
+        // Stamped date: one of the few stamps in the paper look.
+        <PaperStamp
+          icon="schedule"
+          rotate={-3}
+          size={14}
+          className="bg-paper-cream text-paper-ink"
+        />
+      )}
       <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
         {isActiveEvent ? subtitle || formatDate(checkInTimeStr, '') : subtitle}
       </span>
