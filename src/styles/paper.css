@@ -126,6 +126,12 @@
 .paper-ground .paper-panel .paper-panel {
   border-top-width: 1px;
 }
+/* .paper-box keeps the full thin frame: Teams page cards (Doug likes those
+   boxes) and Schedule timeslot cards. Same specificity as the nested rule
+   above and later, so it wins there too. */
+.paper-ground .paper-panel.paper-box {
+  border: 1px solid var(--color-paper-ink);
+}
 
 .dark .paper-ground .paper-panel {
   border-color: var(--color-paper-cream);
