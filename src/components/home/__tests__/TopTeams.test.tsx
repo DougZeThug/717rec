@@ -9,6 +9,13 @@ vi.mock('@/hooks/useSeasonalTheme', () => ({
 }));
 vi.mock('@/hooks/useTeamBadges', () => ({
   useAllTeamBadges: () => ({ data: undefined }),
+  useTeamBadges: () => ({ data: [], isLoading: false, error: null }),
+}));
+// Embla needs ResizeObserver, which jsdom lacks.
+vi.mock('@/components/ui/carousel', () => ({
+  Carousel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CarouselContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  CarouselItem: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
 import TopTeams from '../TopTeams';
@@ -40,5 +47,25 @@ describe('TopTeams error state', () => {
     renderTopTeams();
     expect(screen.getByText('No Teams Ranked Yet')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('TopTeams quiet paper look', () => {
+  const teams = [
+    { id: 't1', name: 'Aces High', wins: 7, losses: 1, power_score: 88.4 },
+    { id: 't2', name: 'Bag Daddies', wins: 6, losses: 2, power_score: 84.1 },
+  ];
+
+  it('draws a ruled section with a View all link and a link per team', () => {
+    renderTopTeams({ teams });
+    expect(screen.getByRole('heading', { name: 'Top Teams' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /view all/i })).toHaveAttribute('href', '/teams');
+    // Each team is in the phone row and the desktop grid.
+    expect(screen.getAllByRole('link', { name: /aces high/i })[0]).toHaveAttribute(
+      'href',
+      '/teams/aces-high'
+    );
+    expect(document.querySelector('.paper-section')).not.toBeNull();
+    expect(document.querySelector('[class*="bg-gradient"]')).toBeNull();
   });
 });

@@ -106,6 +106,27 @@
   text-shadow: 0.03em 0.022em 0 var(--color-paper-orange);
 }
 
+/* A flat, square, ruled panel for the lower homepage sections. Only the
+   non-winter branches use it. It sits straight on the paper (no fill, no
+   shadow) and squares off the rounded boxes inside it. */
+.paper-panel {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+.dark .paper-panel {
+  border-color: var(--color-paper-cream);
+}
+
+/* PaperSection (components/home/PaperSection.tsx) adds .paper-section. */
+:is(.paper-panel, .paper-section)
+  :is(.rounded, .rounded-md, .rounded-lg, .rounded-xl, .rounded-card) {
+  border-radius: 0;
+}
+
 @media print {
   .paper-ground::after,
   .paper-ink::before {

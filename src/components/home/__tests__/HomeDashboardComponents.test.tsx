@@ -25,7 +25,11 @@ let pendingState: PendingScoresState = { isLoading: false, matches: [] };
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
   usePendingScoresMatches: () => pendingState,
 }));
-vi.mock('@/hooks/useTeamBadges', () => ({ useAllTeamBadges: () => ({ data: [] }) }));
+vi.mock('@/hooks/useTeamBadges', () => ({
+  useAllTeamBadges: () => ({ data: [] }),
+  // The paper Top Teams grid draws TeamBadgeCollection itself.
+  useTeamBadges: () => ({ data: [], isLoading: false, error: null }),
+}));
 
 vi.mock('../ScoreSubmissionModal', () => ({
   ScoreSubmissionModal: ({ open }: { open: boolean }) => (open ? <div>score-modal</div> : null),

@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import type { WeeklyRecapData } from '@/services/weeklyRecap/WeeklyRecapService';
 import { WeeklyPowerScoreTrend } from '@/types/powerScoreSnapshot';
 
+import PaperSection from './PaperSection';
 import WeeklyRecapHeader from './WeeklyRecapHeader';
 import { hasVisibleMovers } from './weeklyRecapMovers';
 import MoversSection from './WeeklyRecapMoversSection';
@@ -27,6 +28,30 @@ const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ data, risers, faller 
   const hasMovers = hasVisibleMovers(risers, faller);
   if (!hasUpsets && !hasStreaks && !hasMovers) return null;
 
+  const sections = (
+    <>
+      <UpsetsSection upsets={data.upsets} winter={shouldApplyWinter} />
+      {hasUpsets && hasStreaks && <div className="hidden md:block border-t border-border/50" />}
+      <StreaksSection streaks={data.hotStreaks} winter={shouldApplyWinter} />
+      {(hasUpsets || hasStreaks) && hasMovers && <div className="border-t border-border/50" />}
+      <MoversSection risers={risers} faller={faller} winter={shouldApplyWinter} mode={data.mode} />
+    </>
+  );
+
+  if (!shouldApplyWinter) {
+    const label =
+      data.mode === 'playoffs'
+        ? 'Playoffs'
+        : data.weekNumber !== null
+          ? `Week ${data.weekNumber}`
+          : undefined;
+    return (
+      <PaperSection title="Weekly Recap" meta={label}>
+        <div className="space-y-3 p-3 md:space-y-5 md:p-6">{sections}</div>
+      </PaperSection>
+    );
+  }
+
   return (
     <Card
       className={cn(
@@ -44,16 +69,7 @@ const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ data, risers, faller 
           mode={data.mode}
           winter={shouldApplyWinter}
         />
-        <UpsetsSection upsets={data.upsets} winter={shouldApplyWinter} />
-        {hasUpsets && hasStreaks && <div className="hidden md:block border-t border-border/50" />}
-        <StreaksSection streaks={data.hotStreaks} winter={shouldApplyWinter} />
-        {(hasUpsets || hasStreaks) && hasMovers && <div className="border-t border-border/50" />}
-        <MoversSection
-          risers={risers}
-          faller={faller}
-          winter={shouldApplyWinter}
-          mode={data.mode}
-        />
+        {sections}
       </CardContent>
     </Card>
   );
