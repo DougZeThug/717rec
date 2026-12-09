@@ -120,7 +120,7 @@ const PaperEventDetails: React.FC<Omit<EventDetailsProps, 'shouldApplyWinter'>> 
     <dl className="grid w-full grid-cols-2 gap-x-3 border-t border-paper-cream/40 md:grid-cols-4">
       {cells.map(({ label, value }) => (
         <div key={label} className="flex flex-col gap-1.5 py-3">
-          <dt className="paper-mono flex items-center gap-2 text-xs">
+          <dt className="paper-mono flex min-h-5 items-center gap-2 text-xs">
             {/* Check-in is the time players must not miss: it gets a stamp. */}
             {label === 'Check-in' && (
               <PaperStamp

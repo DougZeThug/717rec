@@ -43,7 +43,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
           icon="trophy"
           rotate={-4}
           size={12}
-          className="mr-2 -mt-0.5 align-middle bg-paper-orange text-paper-ink"
+          className="mr-1.5 -my-0.5 align-middle bg-paper-orange text-paper-ink"
         />
       )}
       Champions

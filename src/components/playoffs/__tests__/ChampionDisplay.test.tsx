@@ -65,6 +65,8 @@ describe('ChampionDisplay', () => {
     try {
       const winter = render(<ChampionDisplay championId="t-1" teams={teams} />);
       expect(winter.container.querySelector('.paper-stamp-box')).toBeNull();
+      // The frozen trophy still renders as an icon.
+      expect(winter.container.querySelector('svg')).not.toBeNull();
       expect(screen.getByText('Tournament Champion')).toBeInTheDocument();
     } finally {
       seasonal.isWinterTheme = false;
