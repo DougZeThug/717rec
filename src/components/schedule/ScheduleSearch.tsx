@@ -23,7 +23,7 @@ const ScheduleSearch: React.FC<ScheduleSearchProps> = ({ value, onChange }) => {
         autoComplete="off"
         onChange={(e) => onChange(e.target.value)}
         className="
-          pl-9 rounded-md font-inter tracking-wide
+          paper-input pl-9 rounded-md font-inter tracking-wide
           placeholder:text-muted-foreground placeholder:italic
           focus:border-cornhole-navy focus:outline-hidden 
           transition

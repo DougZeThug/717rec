@@ -54,7 +54,7 @@ const FilterChip: React.FC<FilterChipProps> = ({
     aria-label={accessibleLabel}
     onClick={onClick}
     className={cn(
-      'flex min-h-11 min-w-11 md:min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
+      'paper-chip flex min-h-11 min-w-11 md:min-w-0 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
       pressed
         ? (activeClassName ?? 'bg-primary text-primary-foreground')
         : 'bg-muted/50 text-muted-foreground hover:bg-muted'

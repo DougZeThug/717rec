@@ -23,7 +23,8 @@ export const TimeslotGroupHeader = ({
   <div
     className={cn(
       isByeWeek ? 'bg-orange-600' : 'bg-cornhole-navy',
-      'text-white px-4 py-3 font-medium',
+      'paper-band text-white px-4 py-3 font-medium',
+      isByeWeek && 'paper-band-bye',
       isByeWeek
         ? 'bg-gradient-to-r from-orange-600 to-orange-600/90'
         : 'bg-gradient-to-r from-cornhole-navy to-cornhole-navy/90',

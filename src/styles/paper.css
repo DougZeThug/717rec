@@ -278,6 +278,136 @@
   color: var(--color-paper-ink);
 }
 
+/* ---- Paper hooks for the Schedule page ---- */
+/* Date strip chips: square, no lift. The chosen night is logo orange with
+   ink type (ink on orange is about 5.5:1), not a glowing pill. */
+.paper-ground .paper-day {
+  border-radius: 0;
+  box-shadow: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+}
+.paper-ground .paper-day[aria-current='date'],
+.paper-ground .paper-day[data-selected='true'] {
+  background-color: var(--color-paper-orange);
+  border-color: var(--color-paper-ink);
+  transform: none;
+}
+.paper-ground .paper-day[data-selected='true'] :is(span, div) {
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-day[data-selected='true'] div {
+  background-color: var(--color-paper-ink);
+}
+.paper-ground .paper-day > span:first-child {
+  font-family: var(--font-mono);
+}
+.paper-ground .paper-day > span:nth-child(2) {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-size: 1.5rem;
+  line-height: 1.75rem;
+}
+/* Filter chips: square with an ink outline. A chip that is on keeps its
+   own fill (a division's colour is a meaning colour). */
+.paper-ground .paper-chip {
+  border-radius: 0;
+  border: 1px solid var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.paper-ground .paper-chip[aria-pressed='false'] {
+  background-color: transparent;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-chip {
+  border-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-chip[aria-pressed='false'] {
+  color: var(--color-paper-cream);
+}
+/* The sticky tab strip: a solid paper band (it scrolls over the list, so it
+   cannot be see-through), square tabs, the open one underlined in ink. */
+.paper-ground .paper-tabbar {
+  background-color: #efe7d6;
+  backdrop-filter: none;
+}
+.dark .paper-ground .paper-tabbar {
+  background-color: #16182a;
+}
+.paper-ground .paper-tabbar [role='tablist'] {
+  border-radius: 0;
+  background-color: transparent;
+  border-bottom: 1px solid var(--color-paper-ink);
+  padding: 0;
+}
+.paper-ground .paper-tabbar [role='tab'] {
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-tabbar [role='tab'][data-state='active'] {
+  background-color: transparent;
+  border-bottom: 3px solid var(--color-paper-ink);
+}
+.dark .paper-ground .paper-tabbar [role='tablist'] {
+  border-bottom-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-tabbar [role='tab'] {
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-tabbar [role='tab'][data-state='active'] {
+  border-bottom-color: var(--color-paper-cream);
+}
+/* A coloured band (timeslot heads): flat logo navy, no gradient. The bye
+   week band is logo orange with ink type. */
+.paper-ground .paper-band {
+  background-image: none;
+  background-color: var(--color-paper-navy);
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-band-bye {
+  background-color: var(--color-paper-orange);
+}
+.paper-ground .paper-band-bye,
+.paper-ground .paper-band-bye :is(svg, div, span) {
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-band-bye [class*='border'] {
+  border-color: var(--color-paper-ink);
+}
+/* A match card's thin gradient frame becomes a 1.5px ink frame. */
+.paper-ground .paper-match {
+  border-radius: 0;
+  background-image: none;
+  background-color: var(--color-paper-ink);
+}
+.paper-ground .paper-match > div {
+  border-radius: 0;
+}
+.dark .paper-ground .paper-match {
+  background-color: var(--color-paper-cream);
+}
+/* A text field on the paper: square, ink outline, no fill. */
+.paper-ground .paper-input {
+  border-radius: 0;
+  border-color: var(--color-paper-ink);
+  background-color: transparent;
+}
+.dark .paper-ground .paper-input {
+  border-color: var(--color-paper-cream);
+}
+/* The soft glow behind an empty-state icon. */
+.paper-ground .paper-glow {
+  display: none;
+}
+
 @media print {
   .paper-ground::after,
   .paper-ink::before {

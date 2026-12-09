@@ -97,7 +97,9 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
               key={date.toISOString()}
               ref={isSelected ? selectedRef : null}
               onClick={() => onDateSelect(date)}
+              data-selected={isSelected}
               className={cn(
+                'paper-day',
                 // min-h-16: a chip with no match dot is as tall as one with it.
                 'flex flex-col items-center px-3 py-1.5 rounded-xl min-w-[50px] min-h-16 transition-all duration-200',
                 'ring-offset-background hover:bg-muted focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',

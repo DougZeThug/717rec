@@ -80,7 +80,7 @@ const ScheduleTab: React.FC<ScheduleTabProps> = ({ value, icon: Icon, label, cla
 
 // The sticky tab strip. Its TabsList reads the Tabs context from ScheduleContent.
 const ScheduleTabsBar: React.FC = () => (
-  <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60 pb-2 -mx-1 px-1">
+  <div className="paper-tabbar sticky top-0 z-10 bg-background/95 backdrop-blur-sm supports-backdrop-filter:bg-background/60 pb-2 -mx-1 px-1">
     <TabsList className="w-full md:min-w-[340px] font-inter bg-secondary">
       <ScheduleTab
         value="timeslots"

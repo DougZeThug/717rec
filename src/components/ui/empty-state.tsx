@@ -70,7 +70,7 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         className="relative mb-6"
       >
         {/* Background glow effect */}
-        <div className="absolute inset-0 bg-primary/10 rounded-full blur-xl scale-150" />
+        <div className="paper-glow absolute inset-0 bg-primary/10 rounded-full blur-xl scale-150" />
 
         {/* Icon circle */}
         <div
