@@ -87,20 +87,13 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
     <Card
       className={cn(
         'relative overflow-hidden',
-        shouldApplyWinter
-          ? 'my-next-match-card winter-card-full'
-          : 'border-primary/20 bg-gradient-to-br from-primary/5 via-background to-accent/5'
+        shouldApplyWinter ? 'my-next-match-card winter-card-full' : 'paper-panel'
       )}
     >
-      {/* Subtle glow effect */}
-      <div
-        className={cn(
-          'absolute inset-0 opacity-50',
-          shouldApplyWinter
-            ? 'bg-gradient-to-r from-cyan-500/5 via-transparent to-primary/5'
-            : 'bg-gradient-to-r from-primary/10 via-transparent to-accent/10'
-        )}
-      />
+      {/* Subtle glow effect (winter only: the paper look has no glows) */}
+      {shouldApplyWinter && (
+        <div className="absolute inset-0 opacity-50 bg-gradient-to-r from-cyan-500/5 via-transparent to-primary/5" />
+      )}
 
       <CardContent className="relative p-4 md:p-6">
         <SectionHeader

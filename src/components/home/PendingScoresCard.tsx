@@ -174,7 +174,7 @@ const PendingScoresCard = () => {
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const { shouldApplyWinter } = useSeasonalTheme();
 
-  const cardClasses = cn('w-full', shouldApplyWinter && 'winter-card-full');
+  const cardClasses = cn('w-full', shouldApplyWinter ? 'winter-card-full' : 'paper-panel');
 
   if (isLoading) {
     return (

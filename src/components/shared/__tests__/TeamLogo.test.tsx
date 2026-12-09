@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { TeamLogo } from '../TeamLogo';
@@ -14,6 +14,15 @@ describe('TeamLogo', () => {
     render(<TeamLogo imageUrl="https://example.test/a.webp" teamName="Corn Stars" />);
 
     expect(screen.getByAltText('Corn Stars')).toHaveAttribute('src', 'https://example.test/a.webp');
+  });
+
+  it('shows the initials, not an empty box, when the image fails to load', () => {
+    render(<TeamLogo imageUrl="https://example.test/broken.webp" teamName="Corn Stars" />);
+
+    fireEvent.error(screen.getByAltText('Corn Stars'));
+
+    expect(screen.queryByAltText('Corn Stars')).not.toBeInTheDocument();
+    expect(screen.getByText('Co')).toBeInTheDocument();
   });
 
   // jsdom does no layout, so these pin the classes. The Update Logos preview is an 80px box, but

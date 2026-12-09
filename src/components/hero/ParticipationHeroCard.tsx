@@ -75,7 +75,7 @@ const ParticipationHeroCard: React.FC = () => {
   return (
     <HeroCardBase
       winterClassName="bg-gradient-to-br from-cyan-900/90 to-blue-900/90 text-cyan-50"
-      defaultClassName="bg-primary text-primary-foreground"
+      defaultClassName="paper-ink rounded-none shadow-none border-paper-ink dark:border-paper-cream bg-paper-navy text-paper-cream"
       padded
     >
       {/* Header */}
