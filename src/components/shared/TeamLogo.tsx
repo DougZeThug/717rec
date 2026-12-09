@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
@@ -43,6 +43,11 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   fallbackText,
   decorative = false,
 }) => {
+  // The URL whose image failed to load. We then show the initials instead of
+  // an empty box. A new URL gets a fresh try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
+
   const containerClasses = cn(
     'flex items-center justify-center bg-muted',
     rounded && 'rounded-full overflow-hidden',
@@ -52,18 +57,18 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
 
   const logoContent = (
     <div className={containerClasses} aria-hidden={decorative || undefined}>
-      {imageUrl ? (
+      {showImage ? (
         <img
-          src={imageUrl}
+          src={imageUrl ?? undefined}
           alt={teamName}
           className={cn(
             'object-contain',
             sizeClasses[size],
             rounded ? 'rounded-full' : 'rounded-none'
           )}
-          onError={(e) => {
+          onError={() => {
             imageErrorLog(teamName, imageUrl);
-            (e.target as HTMLImageElement).style.display = 'none';
+            setFailedUrl(imageUrl ?? null);
           }}
         />
       ) : (
