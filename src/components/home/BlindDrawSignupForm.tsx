@@ -140,8 +140,9 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
     return (
       <div
         className={cn(
-          'p-4',
-          paper ? 'border border-paper-cream/40' : 'bg-white/10 backdrop-blur-xs rounded-xl'
+          paper
+            ? 'border-t border-paper-cream/40 py-4'
+            : 'p-4 bg-white/10 backdrop-blur-xs rounded-xl'
         )}
       >
         <div className="flex items-center justify-center gap-2 text-white">
@@ -157,8 +158,9 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
   return (
     <div
       className={cn(
-        'p-3',
-        paper ? 'border border-paper-cream/40' : 'bg-white/10 backdrop-blur-xs rounded-xl'
+        paper
+          ? 'border-t border-paper-cream/40 py-3'
+          : 'p-3 bg-white/10 backdrop-blur-xs rounded-xl'
       )}
     >
       <div className="flex items-center gap-2 mb-2">

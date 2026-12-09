@@ -28,7 +28,7 @@ const ContactLinkButton: React.FC = () => (
  */
 const PaperContactCard: React.FC = () => (
   <PaperSection id="contact-panel" title="Contact" meta="One form for everything">
-    <div className="flex flex-col gap-3 p-4 md:p-6">
+    <div className="flex flex-col gap-3 px-3 py-4 md:py-6">
       <h3 className="paper-display text-balance text-[44px] text-paper-ink md:text-[64px] dark:text-paper-cream">
         Need something from the league?
       </h3>
@@ -40,7 +40,7 @@ const PaperContactCard: React.FC = () => (
     <Link
       to="/contact"
       className={cn(
-        'paper-mono flex min-h-13 items-center justify-between border-t px-4 text-sm no-underline',
+        'paper-mono flex min-h-13 items-center justify-between border-t px-3 text-sm no-underline',
         'border-paper-ink bg-paper-ink text-paper-cream hover:bg-paper-ink/90',
         'dark:border-paper-cream dark:bg-paper-cream dark:text-paper-ink dark:hover:bg-paper-cream/90',
         'focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-paper-orange'
