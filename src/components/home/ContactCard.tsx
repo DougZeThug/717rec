@@ -40,7 +40,7 @@ const PaperContactCard: React.FC = () => (
     <Link
       to="/contact"
       className={cn(
-        'paper-mono flex min-h-13 items-center justify-between border-t px-4 text-sm no-underline',
+        'paper-mono flex min-h-13 items-center justify-between border-t px-3 text-sm no-underline',
         'border-paper-ink bg-paper-ink text-paper-cream hover:bg-paper-ink/90',
         'dark:border-paper-cream dark:bg-paper-cream dark:text-paper-ink dark:hover:bg-paper-cream/90',
         'focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-paper-orange'
