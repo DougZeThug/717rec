@@ -54,8 +54,30 @@ describe('Paper hero', () => {
     for (const heading of headings) {
       expect(heading).toHaveTextContent("717Rec — Lancaster's Premier Cornhole League");
     }
-    expect(container.querySelector('[class*="bg-gradient"]')).toBeNull();
+    expect(container.querySelector('[class*="bg-gradient"], [class*="bg-linear"]')).toBeNull();
     expect(container.querySelectorAll('section.hero-winter')).toHaveLength(0);
+  });
+});
+
+describe('Paper quick links', () => {
+  it('keeps the four phone quick links and their targets', () => {
+    render(
+      <MemoryRouter>
+        <HeroSection />
+      </MemoryRouter>
+    );
+    const nav = screen.getByRole('navigation', { name: 'Quick links' });
+    expect(nav).toHaveClass('md:hidden');
+    const links = Array.from(nav.querySelectorAll('a')).map((a) => [
+      a.textContent?.replace('→', '').trim(),
+      a.getAttribute('href'),
+    ]);
+    expect(links).toEqual([
+      ['Standings', '/stats'],
+      ['Full Schedule', '/schedule'],
+      ['History', '/history'],
+      ['Teams', '/teams'],
+    ]);
   });
 });
 
