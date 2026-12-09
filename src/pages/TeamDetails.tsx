@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
+import PageLayout from '@/components/layout/PageLayout';
 import AnimatedBreadcrumbs from '@/components/navigation/AnimatedBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
@@ -24,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
+import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
@@ -144,8 +146,8 @@ const TeamStatsSection = ({
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <GraduationCap size={16} className="text-violet-500" />
+          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
+            <GraduationCap size={16} className="paper-icon text-violet-500" />
             Report Card
           </h3>
           <Suspense fallback={<ChartFallback />}>
@@ -207,8 +209,8 @@ const TeamCareerSection = ({
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <Trophy size={16} className="text-amber-500" />
+          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
+            <Trophy size={16} className="paper-icon text-amber-500" />
             Achievements
           </h3>
           <TeamBadgeCollection
@@ -513,7 +515,14 @@ const TeamDetailsPage = () => {
  */
 const TeamDetails = () => {
   const { teamId: teamParam } = useParams<{ teamId: string }>();
-  return <TeamDetailsPage key={teamParam} />;
+  const { isWinterTheme, shouldApplyWinterBase } = useSeasonalTheme();
+  // Winter keeps the page exactly as it was: no layout wrapper, no paper.
+  if (isWinterTheme || shouldApplyWinterBase) return <TeamDetailsPage key={teamParam} />;
+  return (
+    <PageLayout paper>
+      <TeamDetailsPage key={teamParam} />
+    </PageLayout>
+  );
 };
 
 export default TeamDetails;

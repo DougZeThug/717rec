@@ -80,7 +80,7 @@ export const TeamsDivisionSection: React.FC<TeamsDivisionSectionProps> = ({
           aria-controls={contentId}
           className={cn(
             'flex w-full justify-between items-center text-left',
-            'bg-muted/50 rounded-lg',
+            'paper-label paper-clear bg-muted/50 rounded-lg',
             'px-3 py-2 sm:px-4 sm:py-3',
             // 44px tall to tap (it was 40px).
             'min-h-11',

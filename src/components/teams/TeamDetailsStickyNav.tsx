@@ -225,7 +225,7 @@ const TeamDetailsStickyNav: React.FC<TeamDetailsStickyNavProps> = ({ className }
         transition={{ duration: 0.2, ease: 'easeOut' }}
         className={cn(
           'fixed top-0 left-0 right-0 z-30 pt-(--sat)',
-          'bg-background/95 backdrop-blur-lg',
+          'paper-subnav bg-background/95 backdrop-blur-lg',
           'border-b border-border',
           'shadow-xs',
           className

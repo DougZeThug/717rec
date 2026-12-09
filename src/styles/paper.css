@@ -353,13 +353,13 @@
 .dark .paper-ground .paper-tabbar {
   background-color: #16182a;
 }
-.paper-ground .paper-tabbar [role='tablist'] {
+.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
   border-radius: 0;
   background-color: transparent;
   border-bottom: 1px solid var(--color-paper-ink);
   padding: 0;
 }
-.paper-ground .paper-tabbar [role='tab'] {
+.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
   border-radius: 0;
   box-shadow: none;
   font-family: var(--font-mono);
@@ -368,7 +368,7 @@
   letter-spacing: 0.06em;
   color: var(--color-paper-ink);
 }
-.paper-ground .paper-tabbar [role='tab'][data-state='active'] {
+.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'][data-state='active'] {
   background-color: transparent;
   border-bottom: 3px solid var(--color-paper-ink);
 }
@@ -382,13 +382,13 @@
     display: none;
   }
 }
-.dark .paper-ground .paper-tabbar [role='tablist'] {
+.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
   border-bottom-color: var(--color-paper-cream);
 }
-.dark .paper-ground .paper-tabbar [role='tab'] {
+.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
   color: var(--color-paper-cream);
 }
-.dark .paper-ground .paper-tabbar [role='tab'][data-state='active'] {
+.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'][data-state='active'] {
   border-bottom-color: var(--color-paper-cream);
 }
 /* A coloured band (timeslot heads): flat logo navy, no gradient. The bye
@@ -476,4 +476,171 @@
   .paper-ink::before {
     display: none;
   }
+}
+
+/* ---- Paper hooks for the Teams and team pages ---- */
+/* A divider line drawn in ink instead of the grey border colour. */
+.paper-ground .paper-rule {
+  border-color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-rule {
+  border-color: var(--color-paper-cream);
+}
+/* Segmented toggles (ToggleButtonGroup): one square ink frame, mono caps,
+   the chosen option filled with ink. */
+.paper-ground .paper-seg {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+.paper-ground .paper-seg > button {
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-paper-ink);
+  background-color: transparent;
+}
+.paper-ground .paper-seg > button[aria-pressed='true'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-seg {
+  border-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-seg > button {
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-seg > button[aria-pressed='true'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+/* Division tags and other pills: square corners. Their division colours stay,
+   because the colour tells you the division. */
+.paper-ground .paper-tag {
+  border-radius: 0;
+  font-family: var(--font-mono);
+}
+/* Small stat boxes on a team card: no tint, a thin ink rule on the left. */
+.paper-ground .paper-stat {
+  background-image: none;
+  background-color: transparent;
+  border-radius: 0;
+  border-left: 1px solid var(--color-paper-ink);
+}
+.paper-ground .paper-stat > div {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+}
+.dark .paper-ground .paper-stat {
+  border-left-color: var(--color-paper-cream);
+}
+/* A collapsible section's header button: keep a faint ink hover tint. */
+.paper-ground .paper-section-head:hover {
+  background-color: color-mix(in srgb, var(--color-paper-ink) 6%, transparent);
+}
+.dark .paper-ground .paper-section-head:hover {
+  background-color: color-mix(in srgb, var(--color-paper-cream) 8%, transparent);
+}
+/* Section icons print in ink, not in a different colour per section. */
+.paper-ground .paper-icon {
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-icon {
+  color: var(--color-paper-cream);
+}
+/* Roster names: square ink-framed tags, no lift on hover. */
+.paper-ground .paper-player {
+  border-radius: 0;
+  border: 1px solid var(--color-paper-ink);
+  background-color: transparent;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  scale: none;
+  transform: none;
+}
+.paper-ground .paper-player span {
+  border-radius: 0;
+}
+.dark .paper-ground .paper-player {
+  border-color: var(--color-paper-cream);
+}
+/* Small caps labels over a number ("Power score", "Next match"). */
+.paper-ground .paper-kicker {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-kicker {
+  color: var(--color-paper-cream);
+}
+/* Big numbers in poster type. The size and colour come from the element. */
+.paper-ground .paper-num {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+.paper-ground :is(.paper-seg > button, .paper-section-head):focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark .paper-ground :is(.paper-seg > button, .paper-section-head):focus-visible {
+  outline-color: var(--color-paper-cream);
+}
+
+/* Tabs inside a card: every tab sits on the paper, not on its own tint. */
+.paper-ground .paper-tabs [role='tab'] {
+  background-color: transparent;
+  background-image: none;
+}
+/* The team page's sticky section bar: a solid paper band, square mono
+   buttons, the section you are in filled with ink. It is portalled to
+   <body>, outside .paper-ground, so it checks for a paper page with :has(). */
+:root:has(.paper-ground) .paper-subnav {
+  background-color: #efe7d6;
+  backdrop-filter: none;
+  border-bottom-color: var(--color-paper-ink);
+  box-shadow: none;
+}
+:root:has(.paper-ground) .paper-subnav nav > button {
+  border-radius: 0;
+  border: 1px solid var(--color-paper-ink);
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+:root:has(.paper-ground) .paper-subnav nav > button[aria-current='location'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark:has(.paper-ground) .paper-subnav {
+  background-color: #16182a;
+  border-bottom-color: var(--color-paper-cream);
+}
+.dark:has(.paper-ground) .paper-subnav nav > button {
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.dark:has(.paper-ground) .paper-subnav nav > button[aria-current='location'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+:root:has(.paper-ground) .paper-subnav nav > button:focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark:has(.paper-ground) .paper-subnav nav > button:focus-visible {
+  outline-color: var(--color-paper-cream);
 }

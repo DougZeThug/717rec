@@ -70,7 +70,7 @@ const NextMatchLink: React.FC<NextMatchLinkProps> = ({
     className="group flex min-h-11 items-center justify-between gap-3 p-4 rounded-lg focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
   >
     <div className="min-w-0 space-y-1">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+      <p className="paper-kicker text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         Next match
       </p>
       <OpponentLine opponent={opponent} opponentName={opponentName} />
@@ -108,7 +108,7 @@ const NextMatchStrip: React.FC<NextMatchStripProps> = ({ match, teamId }) => {
 
   return (
     <section aria-label="Next match">
-      <Card>
+      <Card className="paper-panel">
         <CardContent className="p-0">
           <NextMatchLink
             href={scheduleHref}

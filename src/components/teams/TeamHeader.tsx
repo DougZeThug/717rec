@@ -30,7 +30,7 @@ const TeamHeader = ({
           className="size-28 md:size-52"
         />
       </div>
-      <div className="text-center">
+      <div className="paper-page-title text-center">
         <h1
           className={cn(
             'font-bebas uppercase tracking-wide text-2xl sm:text-3xl md:text-4xl font-normal mb-0.5 md:mb-2',
@@ -44,7 +44,7 @@ const TeamHeader = ({
           {team.divisionName && (
             <Badge
               variant="outline"
-              className="font-inter uppercase font-medium tracking-widest text-xs py-0.5 px-2 md:py-1 md:px-3"
+              className="paper-tag font-inter uppercase font-medium tracking-widest text-xs py-0.5 px-2 md:py-1 md:px-3"
             >
               {team.divisionName}
             </Badge>

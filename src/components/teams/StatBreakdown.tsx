@@ -382,7 +382,11 @@ const StatTabsPanel: React.FC<StatTabsPanelProps> = ({
   onAdvancedOpenChange,
 }) => (
   <div className="p-3 md:p-5 pt-0">
-    <Tabs defaultValue="core" className="w-full" onValueChange={(value) => onTabChange(value)}>
+    <Tabs
+      defaultValue="core"
+      className="paper-tabs w-full"
+      onValueChange={(value) => onTabChange(value)}
+    >
       <TabsList className="grid grid-cols-3 mb-4">
         <TabsTrigger
           value="core"
@@ -429,12 +433,12 @@ const StatTabsPanel: React.FC<StatTabsPanelProps> = ({
 
 // Clickable card header: icon, "Team Stats" title and open / close arrow
 const StatsHeaderTrigger: React.FC<{ isOpen: boolean }> = ({ isOpen }) => (
-  <CollapsibleTrigger className="flex items-center justify-between w-full p-3 md:p-4 hover:bg-accent/50 transition-colors">
+  <CollapsibleTrigger className="paper-section-head flex items-center justify-between w-full p-3 md:p-4 hover:bg-accent/50 transition-colors">
     <div className="flex items-center gap-2">
-      <BarChart3 className="size-4 md:size-5 text-blue-500" aria-hidden="true" />
+      <BarChart3 className="paper-icon size-4 md:size-5 text-blue-500" aria-hidden="true" />
       <h2
         id="stats-heading"
-        className="font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
+        className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
         style={{ letterSpacing: '0.5px' }}
       >
         Team Stats
@@ -493,7 +497,7 @@ const StatBreakdown: React.FC<StatBreakdownProps> = ({
     <Collapsible open={isOpen} onOpenChange={setIsOpen}>
       <div
         className={cn(
-          'border rounded-lg overflow-hidden',
+          'paper-panel border rounded-lg overflow-hidden',
           isLight
             ? 'border-t-2 border-blue-300 shadow-md bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30'
             : 'border-t-2 border-blue-700/80 shadow-lg bg-gradient-to-br from-slate-800/90 via-slate-800/70 to-slate-900/80'

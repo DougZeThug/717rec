@@ -43,7 +43,7 @@ const TeamCardTitle: React.FC<{ team: Team; isMobile: boolean }> = ({ team, isMo
   >
     <h3
       className={cn(
-        'font-bebas font-normal uppercase tracking-wide truncate text-foreground',
+        'paper-title font-bebas font-normal uppercase tracking-wide truncate text-foreground',
         isMobile ? 'text-sm' : 'text-base sm:text-lg'
       )}
       title={team.name}
@@ -116,7 +116,7 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
       <Badge
         variant={divisionBadgeVariant(team.divisionName)}
         className={cn(
-          'self-start mb-2 font-inter uppercase text-xs tracking-widest',
+          'paper-tag self-start mb-2 font-inter uppercase text-xs tracking-widest',
           team.divisionName.toLowerCase().includes('hidden') &&
             'bg-muted text-muted-foreground border-muted'
         )}
@@ -128,7 +128,7 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
     <div className="grid grid-cols-2 gap-1 text-xs">
       <div
         className={cn(
-          'rounded p-1.5',
+          'paper-stat rounded p-1.5',
           isWinterTheme
             ? 'bg-white/5 border border-frost-border/20'
             : 'bg-gradient-to-br from-white via-blue-50/20 to-blue-50/40 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
@@ -141,7 +141,7 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
       </div>
       <div
         className={cn(
-          'rounded p-1.5',
+          'paper-stat rounded p-1.5',
           isWinterTheme
             ? 'bg-white/5 border border-frost-border/20'
             : 'bg-gradient-to-br from-white via-white to-orange-50/30 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
@@ -167,11 +167,11 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
   const contentGradient = isWinterTheme ? 'bg-transparent' : 'bg-gradient-to-br from-muted to-card';
 
   return (
-    <EntityCard division={team.divisionName ?? undefined}>
+    <EntityCard division={team.divisionName ?? undefined} className="paper-panel">
       <Link to={`/teams/${toTeamSlug(team.name)}`} className="block">
         <div
           className={cn(
-            'relative flex items-center justify-center overflow-hidden',
+            'paper-flat paper-clear paper-rule relative flex items-center justify-center overflow-hidden',
             isMobile ? 'h-20 p-4' : 'h-24 p-3',
             headerGradient
           )}
@@ -185,7 +185,13 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
         </div>
       </Link>
 
-      <div className={cn('flex flex-col grow', isMobile ? 'p-1.5' : 'p-2 sm:p-3', contentGradient)}>
+      <div
+        className={cn(
+          'paper-flat paper-clear flex flex-col grow',
+          isMobile ? 'p-1.5' : 'p-2 sm:p-3',
+          contentGradient
+        )}
+      >
         <div className="flex justify-between items-start">
           <TeamCardTitle team={team} isMobile={isMobile} />
 

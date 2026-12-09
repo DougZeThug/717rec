@@ -38,7 +38,7 @@ const TeamsPage: React.FC = () => {
   );
 
   return (
-    <PageLayout gradientVariant="blueOrange">
+    <PageLayout gradientVariant="blueOrange" paper>
       <SeoHead
         title="Teams | 717REC Cornhole League"
         description="Browse every 717REC team across Competitive, Intermediate, and Recreational divisions with rosters and current records."

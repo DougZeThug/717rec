@@ -93,7 +93,7 @@ const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ tea
       iconColor="text-indigo-500"
       defaultOpen={false}
     >
-      <Tabs defaultValue="seasons" className="w-full">
+      <Tabs defaultValue="seasons" className="paper-tabs w-full">
         <TabsList className="grid w-full grid-cols-2 mb-4">
           <TabsTrigger value="seasons" className="text-xs md:text-sm">
             Season-by-Season
