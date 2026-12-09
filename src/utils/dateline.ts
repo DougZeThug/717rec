@@ -41,13 +41,13 @@ const partsOf = (date: Date, options: Intl.DateTimeFormatOptions) =>
 export const formatDatelineDay = (value: Date | string): string | null => {
   const date = toDate(value);
   if (!date) return null;
-  const p = partsOf(date, {
+  const parts = partsOf(date, {
     weekday: 'short',
     month: '2-digit',
     day: '2-digit',
     year: '2-digit',
   });
-  return `${p.weekday.toUpperCase()} ${p.month}.${p.day}.${p.year}`;
+  return `${parts.weekday.toUpperCase()} ${parts.month}.${parts.day}.${parts.year}`;
 };
 
 /**
@@ -61,8 +61,8 @@ export const formatLocalDatelineDay = (date: Date): string =>
 export const formatDatelineTime = (value: string): string | null => {
   const date = toDate(value);
   if (!date) return null;
-  const p = partsOf(date, { hour: 'numeric', minute: '2-digit', hour12: true });
-  return `${p.hour}:${p.minute}`;
+  const parts = partsOf(date, { hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${parts.hour}:${parts.minute}`;
 };
 
 /** The whole dateline, or null when the date cannot be read. */
