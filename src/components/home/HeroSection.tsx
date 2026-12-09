@@ -2,6 +2,7 @@ import { Calendar, History, Trophy, UserPlus, Users } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
+import { PaperDesktopHero, PaperMobileHero } from '@/components/home/PaperHero';
 import SnowtopText from '@/components/typography/SnowtopText';
 import { Button } from '@/components/ui/button';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
@@ -28,8 +29,8 @@ const NavButton: React.FC<NavButtonProps> = ({ to, icon, label, className }) => 
   </Link>
 );
 
-// Desktop hero call-to-action buttons
-const HeroCtaButtons: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWinter }) => (
+// Winter desktop hero call-to-action buttons
+const HeroCtaButtons: React.FC = () => (
   <div className="flex flex-wrap gap-4 justify-center items-center w-full max-w-2xl mx-auto">
     <Button asChild size="lg" className="gap-2">
       <Link to="/join">
@@ -41,7 +42,7 @@ const HeroCtaButtons: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyW
       asChild
       size="lg"
       variant="blueOrange"
-      className={cn('flex items-center gap-2', shouldApplyWinter && 'btn-winter-primary')}
+      className="flex items-center gap-2 btn-winter-primary"
     >
       <Link to="/stats" className="flex items-center gap-2">
         <Trophy size={20} className="shrink-0" />
@@ -52,12 +53,7 @@ const HeroCtaButtons: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyW
       asChild
       size="lg"
       variant="blueOrange"
-      className={cn(
-        'flex items-center gap-2',
-        shouldApplyWinter
-          ? 'btn-winter-secondary'
-          : 'bg-white/20 backdrop-blur-xs hover:bg-white/30 text-white'
-      )}
+      className="flex items-center gap-2 btn-winter-secondary"
     >
       <Link to="/schedule" className="flex items-center gap-2">
         <Calendar size={20} className="shrink-0" />
@@ -84,43 +80,26 @@ const DesktopHeroLogo: React.FC = () => (
 
 const SR_TAGLINE = <span className="sr-only"> — Lancaster&apos;s Premier Cornhole League</span>;
 
-/** The mobile "717Rec" title: a level-1 heading for screen readers, not a real <h1>. */
-const MobileHeroTitle: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWinter }) =>
-  shouldApplyWinter ? (
-    <div role="heading" aria-level={1}>
-      <SnowtopText
-        as="span"
-        className="block text-xl uppercase tracking-wide font-normal mb-0.5 leading-tight text-white"
-      >
-        <>
-          717Rec
-          {SR_TAGLINE}
-        </>
-      </SnowtopText>
-    </div>
-  ) : (
-    // Only one real <h1> tag per page: the desktop hero owns it. This
-    // mobile copy keeps level-1 heading semantics for screen readers.
-    <div
-      role="heading"
-      aria-level={1}
-      className="text-xl font-bebas uppercase tracking-wide font-normal mb-0.5 leading-tight text-white"
+/** The winter phone "717Rec" title: a level-1 heading for screen readers, not a real <h1>. */
+const MobileHeroTitle: React.FC = () => (
+  <div role="heading" aria-level={1}>
+    <SnowtopText
+      as="span"
+      className="block text-xl uppercase tracking-wide font-normal mb-0.5 leading-tight text-white"
     >
-      717Rec
-      {SR_TAGLINE}
-    </div>
-  );
+      <>
+        717Rec
+        {SR_TAGLINE}
+      </>
+    </SnowtopText>
+  </div>
+);
 
-/** Mobile: compact card hero. */
-const MobileHero: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWinter }) => (
+/** Winter phone: compact card hero. */
+const MobileHero: React.FC = () => (
   <section
-    className={cn(
-      // pt-4, not safe-area + 16px: the navbar above already pads the notch.
-      'md:hidden mx-3 mt-2 pt-4 rounded-2xl overflow-hidden relative',
-      shouldApplyWinter
-        ? 'hero-winter'
-        : 'bg-gradient-to-br from-[#0f2647] via-cornhole-navy to-[#1d3761]'
-    )}
+    // pt-4, not safe-area + 16px: the navbar above already pads the notch.
+    className="md:hidden mx-3 mt-2 pt-4 rounded-2xl overflow-hidden relative hero-winter"
   >
     <div className="relative z-10 flex flex-col items-center text-center px-4 pb-4 pt-2">
       <img
@@ -133,13 +112,8 @@ const MobileHero: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWinte
         decoding="sync"
         className="h-12 w-auto max-w-full drop-shadow-xs mb-1.5"
       />
-      <MobileHeroTitle shouldApplyWinter={shouldApplyWinter} />
-      <p
-        className={cn(
-          'text-sm font-sans font-light italic',
-          shouldApplyWinter ? 'text-cyan-100/90' : 'text-white/80'
-        )}
-      >
+      <MobileHeroTitle />
+      <p className="text-sm font-sans font-light italic text-cyan-100/90">
         Where Bags Fly and Beers Flow.
       </p>
       <Button asChild className="mt-4 gap-2 w-full">
@@ -182,50 +156,32 @@ const MobileNavGrid: React.FC = () => (
   </div>
 );
 
-/** The desktop "717Rec" title: the page's one real <h1>. */
-const DesktopHeroTitle: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWinter }) =>
-  shouldApplyWinter ? (
-    <SnowtopText
-      as="h1"
-      className="text-5xl lg:text-6xl uppercase tracking-wide font-normal mb-2 leading-tight lg:leading-none"
-    >
-      <>
-        717Rec
-        {SR_TAGLINE}
-      </>
-    </SnowtopText>
-  ) : (
-    <h1 className="text-5xl lg:text-6xl font-bebas uppercase tracking-wide font-normal mb-2 leading-tight lg:leading-none text-white">
+/** The winter desktop "717Rec" title: the page's one real <h1>. */
+const DesktopHeroTitle: React.FC = () => (
+  <SnowtopText
+    as="h1"
+    className="text-5xl lg:text-6xl uppercase tracking-wide font-normal mb-2 leading-tight lg:leading-none"
+  >
+    <>
       717Rec
       {SR_TAGLINE}
-    </h1>
-  );
+    </>
+  </SnowtopText>
+);
 
-/** Desktop: original full-width hero. */
-const DesktopHero: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWinter }) => (
-  <section
-    className={cn(
-      'hidden md:block text-white py-16 px-4 transition-all duration-200 relative',
-      shouldApplyWinter
-        ? 'hero-winter icicle-trim'
-        : 'bg-gradient-to-br from-[#0f2647] via-cornhole-navy to-[#1d3761]'
-    )}
-  >
+/** Winter desktop: full-width hero. */
+const DesktopHero: React.FC = () => (
+  <section className="hidden md:block text-white py-16 px-4 transition-all duration-200 relative hero-winter icicle-trim">
     <div className="absolute inset-0 -z-10 opacity-30 bg-gradient-to-b from-black/5 to-transparent" />
 
     <div className="max-w-6xl mx-auto text-center flex flex-col items-center font-sans relative z-10">
       <DesktopHeroLogo />
-      <DesktopHeroTitle shouldApplyWinter={shouldApplyWinter} />
-      <p
-        className={cn(
-          'text-2xl mb-8 max-w-2xl mx-auto font-sans font-light italic',
-          shouldApplyWinter ? 'text-cyan-100/90' : 'text-white/90'
-        )}
-      >
+      <DesktopHeroTitle />
+      <p className="text-2xl mb-8 max-w-2xl mx-auto font-sans font-light italic text-cyan-100/90">
         Where Bags Fly and Beers Flow.
       </p>
 
-      <HeroCtaButtons shouldApplyWinter={shouldApplyWinter} />
+      <HeroCtaButtons />
     </div>
   </section>
 );
@@ -233,11 +189,12 @@ const DesktopHero: React.FC<{ shouldApplyWinter: boolean }> = ({ shouldApplyWint
 const HeroSection = () => {
   const { shouldApplyWinter } = useSeasonalTheme();
 
+  // The quiet paper hero is the normal look. The winter theme keeps its own.
   return (
     <div>
-      <MobileHero shouldApplyWinter={shouldApplyWinter} />
+      {shouldApplyWinter ? <MobileHero /> : <PaperMobileHero />}
       <MobileNavGrid />
-      <DesktopHero shouldApplyWinter={shouldApplyWinter} />
+      {shouldApplyWinter ? <DesktopHero /> : <PaperDesktopHero />}
     </div>
   );
 };

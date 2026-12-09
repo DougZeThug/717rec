@@ -24,14 +24,26 @@
   src: url('/fonts/ibm-plex-mono-600.woff2') format('woff2');
 }
 
+/* Archivo Condensed Black: Archivo (SIL OFL) fixed at width 62% and weight
+   900, so one 13 KB file. Only the quiet paper display type uses it
+   (.paper-display in paper.css). */
+@font-face {
+  font-family: 'Archivo Condensed';
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url('/fonts/archivo-condensed-900.woff2') format('woff2');
+}
+
 /* Inter — variable font covers weights 100-900 in one file */
 @font-face {
   font-family: 'Inter';
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/inter-var.woff2') format('woff2-variations'),
-       url('/fonts/inter-var.woff2') format('woff2');
+  src:
+    url('/fonts/inter-var.woff2') format('woff2-variations'),
+    url('/fonts/inter-var.woff2') format('woff2');
 }
 
 /* Oswald — variable font covers weights 200-700 in one file */
@@ -40,6 +52,7 @@
   font-style: normal;
   font-weight: 200 700;
   font-display: swap;
-  src: url('/fonts/oswald-var.woff2') format('woff2-variations'),
-       url('/fonts/oswald-var.woff2') format('woff2');
+  src:
+    url('/fonts/oswald-var.woff2') format('woff2-variations'),
+    url('/fonts/oswald-var.woff2') format('woff2');
 }
