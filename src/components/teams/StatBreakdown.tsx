@@ -439,7 +439,6 @@ const StatsHeaderTrigger: React.FC<{ isOpen: boolean }> = ({ isOpen }) => (
       <h2
         id="stats-heading"
         className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
-        style={{ letterSpacing: '0.5px' }}
       >
         Team Stats
       </h2>

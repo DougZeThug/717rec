@@ -30,7 +30,7 @@ const TeamHeader = ({
           className="size-28 md:size-52"
         />
       </div>
-      <div className="paper-page-title text-center">
+      <div className="paper-page-title paper-fit text-center">
         <h1
           className={cn(
             'font-bebas uppercase tracking-wide text-2xl sm:text-3xl md:text-4xl font-normal mb-0.5 md:mb-2',

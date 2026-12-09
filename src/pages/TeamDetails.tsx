@@ -3,7 +3,6 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
-import PageLayout from '@/components/layout/PageLayout';
 import AnimatedBreadcrumbs from '@/components/navigation/AnimatedBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
@@ -29,6 +28,7 @@ import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
+import { cn } from '@/lib/utils';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
@@ -516,12 +516,19 @@ const TeamDetailsPage = () => {
 const TeamDetails = () => {
   const { teamId: teamParam } = useParams<{ teamId: string }>();
   const { isWinterTheme, shouldApplyWinterBase } = useSeasonalTheme();
-  // Winter keeps the page exactly as it was: no layout wrapper, no paper.
-  if (isWinterTheme || shouldApplyWinterBase) return <TeamDetailsPage key={teamParam} />;
+  const showPaper = !isWinterTheme && !shouldApplyWinterBase;
+  // The same <div> in every theme, so switching to winter does not remount
+  // the page (open sections stay open). Winter gets a bare div and looks
+  // exactly as before; otherwise the div is the paper ground.
   return (
-    <PageLayout paper>
+    <div
+      className={cn(
+        showPaper &&
+          'paper-ground min-h-screen supports-[height:100dvh]:min-h-dvh overflow-x-clip py-3 pb-6 md:py-5 px-1 sm:px-3 md:px-4 lg:px-5'
+      )}
+    >
       <TeamDetailsPage key={teamParam} />
-    </PageLayout>
+    </div>
   );
 };
 

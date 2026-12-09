@@ -171,7 +171,7 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
       <Link to={`/teams/${toTeamSlug(team.name)}`} className="block">
         <div
           className={cn(
-            'paper-flat paper-clear paper-rule relative flex items-center justify-center overflow-hidden',
+            'paper-flat paper-clear relative flex items-center justify-center overflow-hidden',
             isMobile ? 'h-20 p-4' : 'h-24 p-3',
             headerGradient
           )}

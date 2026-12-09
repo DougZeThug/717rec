@@ -184,6 +184,11 @@
   font-size: 4rem;
   line-height: 0.82;
 }
+/* A page title that can be long (a team name): poster size on wide
+   screens, smaller on a phone so long names do not wrap into many lines. */
+.paper-ground .paper-page-title.paper-fit h1 {
+  font-size: clamp(2.25rem, 9vw, 4rem);
+}
 .dark .paper-ground :is(.paper-title, .paper-page-title h1) {
   color: var(--color-paper-cream);
 }
@@ -375,10 +380,10 @@
 /* Narrow phones: mono caps are wider than Inter, so drop the icons and the
    tracking to keep all three tabs on screen. */
 @media (max-width: 380px) {
-  .paper-ground .paper-tabbar [role='tab'] {
+  .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
     letter-spacing: 0;
   }
-  .paper-ground .paper-tabbar [role='tab'] svg {
+  .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] svg {
     display: none;
   }
 }
