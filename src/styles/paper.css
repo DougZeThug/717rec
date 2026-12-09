@@ -112,11 +112,19 @@
    utilities load after this file, so these rules are scoped under
    .paper-ground to beat Card's own rounded-card, border and bg classes. */
 .paper-ground .paper-panel {
-  border: 1px solid var(--color-paper-ink);
+  /* No box: a heavy ink rule on top, like a poster column (and like
+     PaperSection on the homepage). Boxes inside boxes read as "boxy". */
+  border: 0;
+  border-top: 2px solid var(--color-paper-ink);
   border-radius: 0;
   background-color: transparent;
   background-image: none;
   box-shadow: none;
+}
+/* A panel inside a panel (a card in a list, a stat block in a section):
+   only a thin rule on top, so the page does not stack frames. */
+.paper-ground .paper-panel .paper-panel {
+  border-top-width: 1px;
 }
 
 .dark .paper-ground .paper-panel {
