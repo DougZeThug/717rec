@@ -33,11 +33,11 @@ const PaperPastWinners: React.FC<{ pastWinners: WeekWinners[] }> = ({ pastWinner
         >
           <span className="paper-mono w-14 shrink-0 pt-0.5 text-xs">Week {weekData.week}</span>
           {weekData.winners.length > 0 ? (
-            <ol className="flex flex-col gap-0.5">
+            <ol className="flex min-w-0 flex-col gap-0.5">
               {weekData.winners.map((winner) => (
-                <li key={winner.place} className="flex gap-2">
+                <li key={winner.place} className="flex min-w-0 gap-2">
                   <span>{placeEmojis[winner.place - 1] || `#${winner.place}`}</span>
-                  <span>{winner.names}</span>
+                  <span className="min-w-0 break-words">{winner.names}</span>
                 </li>
               ))}
             </ol>
