@@ -1,3 +1,4 @@
+import { Calendar, History, Trophy, Users } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
@@ -171,4 +172,40 @@ export const PaperDesktopHero: React.FC = () => (
       </div>
     </div>
   </section>
+);
+
+const QUICK_LINKS = [
+  { to: '/stats', label: 'Standings', Icon: Trophy },
+  { to: '/schedule', label: 'Full Schedule', Icon: Calendar },
+  { to: '/history', label: 'History', Icon: History },
+  { to: '/teams', label: 'Teams', Icon: Users },
+] as const;
+
+/** Phone: 2x2 quick links, ruled like a printed table, straight under the hero. */
+export const PaperQuickLinks: React.FC = () => (
+  <nav
+    aria-label="Quick links"
+    className={cn('md:hidden grid grid-cols-2 border-b -mx-1 sm:-mx-3', RULE)}
+  >
+    {QUICK_LINKS.map(({ to, label, Icon }, i) => (
+      <Link
+        key={to}
+        to={to}
+        className={cn(
+          'paper-mono flex h-[60px] items-center justify-between gap-2 px-3.5 text-xs',
+          'text-paper-ink no-underline transition-colors dark:text-paper-cream',
+          'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+          'focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream',
+          i % 2 === 1 && cn('border-l', RULE),
+          i >= 2 && cn('border-t', RULE)
+        )}
+      >
+        <span className="flex items-center gap-2.5">
+          <Icon size={20} strokeWidth={1.8} aria-hidden />
+          {label}
+        </span>
+        <span aria-hidden>→</span>
+      </Link>
+    ))}
+  </nav>
 );

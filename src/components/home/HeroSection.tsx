@@ -2,7 +2,7 @@ import { Calendar, History, Trophy, UserPlus, Users } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
-import { PaperDesktopHero, PaperMobileHero } from '@/components/home/PaperHero';
+import { PaperDesktopHero, PaperMobileHero, PaperQuickLinks } from '@/components/home/PaperHero';
 import SnowtopText from '@/components/typography/SnowtopText';
 import { Button } from '@/components/ui/button';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
@@ -126,7 +126,7 @@ const MobileHero: React.FC = () => (
   </section>
 );
 
-/** Mobile: 2x2 nav grid. */
+/** Winter phone: 2x2 nav grid. */
 const MobileNavGrid: React.FC = () => (
   <div className="md:hidden grid grid-cols-2 gap-2.5 mx-3 mt-2.5">
     <NavButton
@@ -193,7 +193,7 @@ const HeroSection = () => {
   return (
     <div>
       {shouldApplyWinter ? <MobileHero /> : <PaperMobileHero />}
-      <MobileNavGrid />
+      {shouldApplyWinter ? <MobileNavGrid /> : <PaperQuickLinks />}
       {shouldApplyWinter ? <DesktopHero /> : <PaperDesktopHero />}
     </div>
   );
