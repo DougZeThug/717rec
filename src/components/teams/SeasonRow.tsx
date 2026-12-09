@@ -68,7 +68,7 @@ const SeasonCell = ({
         <div className="font-medium text-sm">{season.seasonName}</div>
         <span
           className={cn(
-            'text-xs px-1.5 py-0.5 rounded border',
+            'paper-tag text-xs px-1.5 py-0.5 rounded border',
             getDivisionBadgeColor(season.divisionName)
           )}
         >

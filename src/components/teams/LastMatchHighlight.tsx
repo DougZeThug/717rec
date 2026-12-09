@@ -48,8 +48,11 @@ const LastMatchHighlight: React.FC<LastMatchHighlightProps> = ({
       <span className="whitespace-nowrap opacity-70">Last match:</span>
       <span
         className={cn(
-          'font-semibold',
-          isWin ? 'text-green-700 dark:text-green-400' : 'text-red-600 dark:text-red-400'
+          // On paper pages: a W is a solid ink square, an L is an outlined one.
+          'paper-wl font-semibold',
+          isWin
+            ? 'paper-wl-win text-green-700 dark:text-green-400'
+            : 'text-red-600 dark:text-red-400'
         )}
       >
         {isWin ? 'W' : 'L'}

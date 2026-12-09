@@ -548,12 +548,6 @@
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
-/* Division tags and other pills: square corners. Their division colours stay,
-   because the colour tells you the division. */
-.paper-ground .paper-tag {
-  border-radius: 0;
-  font-family: var(--font-mono);
-}
 /* Small stat boxes on a team card: no tint, a thin ink rule on the left. */
 .paper-ground .paper-stat {
   background-image: none;
@@ -716,4 +710,89 @@
   background-color: #16182a;
   border-color: var(--color-paper-cream);
   color: var(--color-paper-cream);
+}
+
+/*
+ * Small tags ("Badges + small print" study, Dec 2026). On paper pages every
+ * Badge (and the few status spans that carry `paper-tag`) is a square IBM
+ * Plex Mono tag with a 1px ink line and no gradient. The class is doubled to
+ * beat the colour utilities that call sites add (including their hover:).
+ *   - outline (the default look): secondary, outline, destructive (a loss),
+ *     division tags (`paper-tag-plain`)
+ *   - solid ink: the `default` variant and `paper-tag-solid` (a win, Final)
+ *   - yellow: double header and `paper-tag-alert` (Postponed)
+ * A tag on its own coloured block (for example the navy timeslot header)
+ * carries `paper-tag-keep`: it keeps its colours and only takes the shape.
+ */
+.paper-ground .paper-tag.paper-tag {
+  border-radius: 0;
+  background-image: none;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.paper-ground .paper-tag.paper-tag:not(.paper-tag-keep) {
+  border: 1px solid var(--color-paper-ink);
+  background-color: transparent;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-tag.paper-tag:not(.paper-tag-keep) {
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+
+/* Solid ink: a win, a final result, the default variant. */
+.paper-ground
+  .paper-tag.paper-tag:is([data-variant='default'], .paper-tag-solid):not(
+    .paper-tag-keep,
+    .paper-tag-plain
+  ) {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark
+  .paper-ground
+  .paper-tag.paper-tag:is([data-variant='default'], .paper-tag-solid):not(
+    .paper-tag-keep,
+    .paper-tag-plain
+  ) {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+
+/* Yellow: needs attention (double header, postponed). Ink text in both modes. */
+.paper-ground .paper-tag.paper-tag:is([data-variant='doubleHeader'], .paper-tag-alert),
+.dark .paper-ground .paper-tag.paper-tag:is([data-variant='doubleHeader'], .paper-tag-alert) {
+  border-color: var(--color-paper-ink);
+  background-color: #ffc629;
+  color: var(--color-paper-ink);
+}
+
+/* W and L in "Last match: W 21-17": a solid ink square or an outlined one. */
+.paper-ground .paper-wl.paper-wl {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-ink);
+  font-family: var(--font-archivo);
+  font-weight: 900;
+}
+.paper-ground .paper-wl.paper-wl-win {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-wl.paper-wl {
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-wl.paper-wl-win {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
 }

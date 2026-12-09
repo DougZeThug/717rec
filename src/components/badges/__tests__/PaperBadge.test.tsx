@@ -44,7 +44,11 @@ describe('PaperBadgeMark seals', () => {
     expect(disc('recreational_champion')).toHaveClass('fill-paper-orange');
     expect(disc('intermediate_runner_up')).toHaveClass('fill-paper-navy');
     // Third place is an outline with a solid page-colour backing.
-    expect(disc('competitive_third_place')).toHaveClass('fill-[#efe7d6]', 'stroke-current');
+    expect(disc('competitive_third_place')).toHaveClass(
+      'fill-[#efe7d6]',
+      'dark:fill-[#16182a]',
+      'stroke-current'
+    );
   });
 
   it('uses the badge type and award year when the metadata is empty', () => {
@@ -110,7 +114,7 @@ describe('PaperBadgeMark word stamps', () => {
     const rects = stamp?.querySelectorAll('rect');
     expect(rects).toHaveLength(2);
     // A solid backing keeps it readable on a logo or a cream tile.
-    expect(rects?.[0]).toHaveClass('fill-[#efe7d6]');
+    expect(rects?.[0]).toHaveClass('fill-[#efe7d6]', 'dark:fill-[#16182a]');
   });
 
   it('falls back to a plain ink stamp for an unknown badge type', () => {
