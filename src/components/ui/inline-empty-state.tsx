@@ -22,7 +22,11 @@ const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({
 }) => {
   return (
     <div
-      className={cn('flex flex-col items-center justify-center py-8 px-4 text-center', className)}
+      className={cn(
+        // `paper-note`: a printed note in a dashed frame on the paper pages.
+        'paper-note flex flex-col items-center justify-center py-8 px-4 text-center',
+        className
+      )}
     >
       <div className="flex items-center justify-center size-12 rounded-full bg-muted/50 border border-border/50 mb-3">
         <Icon className="size-6 text-muted-foreground" />

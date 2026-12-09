@@ -7,8 +7,9 @@ import type { Match } from '@/types';
 import { groupMatchesByTimeSlot } from '@/utils/timeUtils';
 
 // Return a stable theme so the light/dark branch is deterministic.
+const themeState = vi.hoisted(() => ({ theme: 'light' }));
 vi.mock('next-themes', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
+  useTheme: () => ({ resolvedTheme: 'light', theme: themeState.theme }),
 }));
 
 // Replace the child with a sentinel so we avoid useBatchHeadToHead / MatchCard.
@@ -33,6 +34,22 @@ const matches: Match[] = [
 describe('DateMatchGroup', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    themeState.theme = 'light';
+  });
+
+  it('prints the day as a mono dateline on the paper look, full date for screen readers', () => {
+    render(<DateMatchGroup date={date} matches={matches} isCurrentDay />);
+
+    expect(screen.getByText('WED 06.24.26')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(formattedDate)).toHaveClass('sr-only');
+  });
+
+  it('keeps the long date in the winter theme', () => {
+    themeState.theme = 'winter-frozen';
+    render(<DateMatchGroup date={date} matches={matches} isCurrentDay />);
+
+    expect(screen.getByText(formattedDate)).not.toHaveClass('sr-only');
+    expect(screen.queryByText('WED 06.24.26')).not.toBeInTheDocument();
   });
 
   it('renders the formatted date header and one TimeSlotMatchGroup per time slot', () => {

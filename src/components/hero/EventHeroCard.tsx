@@ -11,6 +11,7 @@ import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { type StartCountdown, useStartCountdown } from '@/hooks/useStartCountdown';
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
+import { formatDateline } from '@/utils/dateline';
 
 import EventCountdown from './EventCountdown';
 import EventDetails from './EventDetails';
@@ -102,6 +103,7 @@ interface EventSubtitleBadgeProps {
   subtitle: string | null;
   isActiveEvent: boolean;
   checkInTimeStr: string;
+  startTimeStr: string;
   shouldApplyWinter: boolean;
 }
 
@@ -109,9 +111,20 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
   subtitle,
   isActiveEvent,
   checkInTimeStr,
+  startTimeStr,
   shouldApplyWinter,
 }) => {
   if (!isActiveEvent && !subtitle) return null;
+
+  // Quiet paper prints an active night as one mono dateline
+  // ("THU 12.10.26 · CHECK-IN 6:30 · START 7:00"). It is built from the
+  // check-in and start times, so it replaces the subtitle (which repeats the
+  // date) whenever the check-in time can be read.
+  const dateline =
+    !shouldApplyWinter && isActiveEvent && checkInTimeStr
+      ? formatDateline({ date: checkInTimeStr, checkIn: checkInTimeStr, start: startTimeStr })
+      : null;
+  const text = isActiveEvent ? dateline || subtitle || formatDate(checkInTimeStr, '') : subtitle;
 
   return (
     <div
@@ -134,9 +147,7 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
           className="bg-paper-cream text-paper-ink"
         />
       )}
-      <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
-        {isActiveEvent ? subtitle || formatDate(checkInTimeStr, '') : subtitle}
-      </span>
+      <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>{text}</span>
     </div>
   );
 };
@@ -243,7 +254,7 @@ interface EventColumnProps {
 // Left Column - Header, Date, Countdown (desktop)
 const EventLeftColumn: React.FC<EventColumnProps> = ({
   card,
-  meta: { isActiveEvent, checkInTimeStr },
+  meta: { isActiveEvent, checkInTimeStr, startTimeStr },
   startCountdown,
   showCountdown,
   shouldApplyWinter,
@@ -283,6 +294,7 @@ const EventLeftColumn: React.FC<EventColumnProps> = ({
       subtitle={card.subtitle}
       isActiveEvent={isActiveEvent}
       checkInTimeStr={checkInTimeStr}
+      startTimeStr={startTimeStr}
       shouldApplyWinter={shouldApplyWinter}
     />
 

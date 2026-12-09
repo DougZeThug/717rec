@@ -17,8 +17,10 @@ export const skeletonVariantClasses: Record<SkeletonVariant, string> = {
 };
 
 /** Shimmer base class (positioning, background, animation) — no radius. */
+// `paper-skel` is a hook for the quiet paper pages (src/styles/paper.css):
+// there a placeholder prints as dotted lines instead of a grey shimmer.
 export const skeletonBaseClass = cn(
-  'relative overflow-hidden bg-muted',
+  'paper-skel relative overflow-hidden bg-muted',
   'before:absolute before:inset-0',
   // `transform`, not `-translate-x-full`: in Tailwind v4 the translate class
   // uses the separate `translate` property, which would add to the shimmer

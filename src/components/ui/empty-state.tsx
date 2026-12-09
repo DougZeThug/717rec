@@ -60,7 +60,12 @@ const EmptyState: React.FC<EmptyStateProps> = ({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      className={cn('flex flex-col items-center justify-center py-12 px-4 text-center', className)}
+      // `paper-note`: on the quiet paper pages an empty state is a printed note
+      // in a dashed frame (src/styles/paper.css).
+      className={cn(
+        'paper-note flex flex-col items-center justify-center py-12 px-4 text-center',
+        className
+      )}
     >
       {/* Animated icon container with subtle pulse */}
       <m.div

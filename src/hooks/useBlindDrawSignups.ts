@@ -33,7 +33,20 @@ export const useAddBlindDrawSignup = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: BlindDrawService.createSignup,
+    // Resolves with the sign-up's ticket number: its place in the sign-up
+    // order for that night (the count of sign-ups, this one included). Null
+    // when the count cannot be read; the sign-up itself still worked.
+    mutationFn: async (
+      input: Parameters<typeof BlindDrawService.createSignup>[0]
+    ): Promise<number | null> => {
+      await BlindDrawService.createSignup(input);
+      try {
+        const count = await BlindDrawService.fetchBlindDrawSignupCount(input.eventDate);
+        return typeof count === 'number' && count > 0 ? count : null;
+      } catch {
+        return null;
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['blind-draw-signups'] });
       queryClient.invalidateQueries({ queryKey: ['blind-draw-signup-count'] });

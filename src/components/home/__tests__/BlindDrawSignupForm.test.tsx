@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BlindDrawSignupForm from '../BlindDrawSignupForm';
 
 const mockMutateAsync = vi.hoisted(() => vi.fn());
+const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 
 vi.mock('@/hooks/useBlindDrawSettings', () => ({
   useBlindDrawSettings: () => ({ data: undefined }),
@@ -13,10 +14,45 @@ vi.mock('@/hooks/useBlindDrawSignups', () => ({
   useAddBlindDrawSignup: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
 }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+
+const signUp = async () => {
+  const user = userEvent.setup();
+  render(<BlindDrawSignupForm eventDate="2026-10-08" />);
+  await user.type(screen.getByRole('textbox', { name: 'First name' }), 'Sam');
+  await user.type(screen.getByRole('textbox', { name: 'Last initial' }), 'k');
+  await user.click(screen.getByRole('button', { name: /sign up/i }));
+};
 
 describe('BlindDrawSignupForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    theme.isWinterTheme = false;
+  });
+
+  it('prints the sign-up order as a ticket number on the paper look', async () => {
+    mockMutateAsync.mockResolvedValue(14);
+    await signUp();
+
+    expect(await screen.findByText('014')).toBeInTheDocument();
+    expect(screen.getByText('Ticket No.')).toBeInTheDocument();
+  });
+
+  it('shows no ticket number when the sign-up order is unknown', async () => {
+    mockMutateAsync.mockResolvedValue(null);
+    await signUp();
+
+    expect(await screen.findByText("You're signed up! See you there!")).toBeInTheDocument();
+    expect(screen.queryByText('Ticket No.')).not.toBeInTheDocument();
+  });
+
+  it('keeps the old confirmation, with no ticket, in the winter theme', async () => {
+    theme.isWinterTheme = true;
+    mockMutateAsync.mockResolvedValue(14);
+    await signUp();
+
+    expect(await screen.findByText("You're signed up! See you there!")).toBeInTheDocument();
+    expect(screen.queryByText('014')).not.toBeInTheDocument();
   });
 
   it('names both fields, since a placeholder is not a name', () => {

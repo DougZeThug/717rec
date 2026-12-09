@@ -114,6 +114,10 @@ const MatchCard: React.FC<MatchCardProps> = ({
             isAnimating={isAnimating}
           />
 
+          {/* Quiet paper: the ticket-stub tear line with a notch on each side.
+              Hidden outside the paper pages. */}
+          <div className="paper-tear" aria-hidden="true" />
+
           {/* H2H Record */}
           <MatchCardHeadToHeadRow
             team1Id={match.team1Id}
