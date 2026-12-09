@@ -45,6 +45,7 @@ const Index: React.FC = () => {
         className="flex flex-col gap-4 md:gap-8"
         compact={isMobile}
         gradientVariant="blueOrange"
+        paper
       >
         {/* The gap-4 above sits on the outer div, but PageLayout puts its children
             in an inner one, so it never reached the hero. This spaces it from the
