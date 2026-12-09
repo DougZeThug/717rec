@@ -3,8 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockIsMobile = vi.hoisted(() => ({ value: true }));
+const mockTheme = vi.hoisted(() => ({ winter: false }));
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile.value }));
+vi.mock('@/hooks/useSeasonalTheme', () => ({
+  useSeasonalThemeBase: () => ({ isWinterTheme: mockTheme.winter }),
+}));
 
 import type { TeamBadgeEvent } from '@/types/badges';
 
@@ -38,6 +42,23 @@ describe('TeamBadge on a phone', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Recreational Champion');
     expect(dialog).toHaveTextContent('2025 Recreational Champion');
+  });
+
+  it('uses the season and division saved on the badge in the dialog', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <TeamBadge
+        badge={badge({
+          badge_type: 'intermediate_champion',
+          metadata: { division: 'Intermediate High', season: 'Summer 1 2025' },
+        })}
+      />
+    );
+
+    await user.click(container.firstElementChild as HTMLElement);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Summer 1 2025 Intermediate High Champion');
   });
 
   it('shows the plain badge description for a non-championship badge', async () => {
@@ -280,5 +301,50 @@ describe('TeamBadge on desktop', () => {
 
     await user.click(plainBadge);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+});
+
+describe('TeamBadge look by theme', () => {
+  beforeEach(() => {
+    mockIsMobile.value = false;
+    mockTheme.winter = false;
+  });
+
+  it('draws a paper seal with no gradient circle outside winter', () => {
+    render(<TeamBadge badge={badge()} />);
+    const button = screen.getByRole('button', { name: 'Recreational Champion' });
+    expect(button.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
+    expect(button.className).not.toContain('bg-gradient-to-br');
+    expect(button).not.toHaveClass('rounded-full');
+  });
+
+  it('lets a large paper stamp size itself', () => {
+    render(<TeamBadge badge={badge({ badge_type: 'hot_streak' })} size="lg" />);
+    const button = screen.getByRole('button', { name: 'Hot Streak' });
+    expect(button).not.toHaveClass('size-10');
+    expect(button).toHaveTextContent('Hot streak');
+  });
+
+  it('shows the large stamp in the dialog outside winter', async () => {
+    mockIsMobile.value = true;
+    const user = userEvent.setup();
+    render(<TeamBadge badge={badge()} />);
+    await user.click(screen.getByRole('button', { name: 'Recreational Champion' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('textPath')).not.toBeNull();
+  });
+
+  it('keeps the round gradient badge in the winter theme', async () => {
+    mockTheme.winter = true;
+    mockIsMobile.value = true;
+    const user = userEvent.setup();
+    render(<TeamBadge badge={badge()} />);
+    const button = screen.getByRole('button', { name: 'Recreational Champion' });
+    expect(button).toHaveClass('rounded-full', 'bg-gradient-to-br');
+    expect(button.querySelector('[data-paper-badge]')).toBeNull();
+    await user.click(button);
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.querySelector('[data-paper-badge]')).toBeNull();
+    expect(dialog.querySelector('.bg-gradient-to-br')).not.toBeNull();
   });
 });

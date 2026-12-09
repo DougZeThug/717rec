@@ -701,3 +701,19 @@
 .paper-stamp-tabs [data-nav-indicator] {
   display: none;
 }
+
+/* "+3 more" next to the stamped team badges: a square mono tag, not a pill. */
+.paper-ground .paper-badge-more {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  /* Solid page colour: the chip can sit on a cream logo tile in dark mode. */
+  background-color: #efe7d6;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.dark .paper-ground .paper-badge-more {
+  background-color: #16182a;
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}

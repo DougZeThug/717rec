@@ -114,7 +114,7 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
       {hiddenCount > 0 && (
         <div
           className={cn(
-            'flex items-center justify-center rounded-lg bg-muted text-muted-foreground text-xs font-medium',
+            'paper-badge-more flex items-center justify-center rounded-lg bg-muted text-muted-foreground text-xs font-medium',
             size === 'sm' ? 'size-5' : size === 'md' ? 'size-6' : 'size-8'
           )}
         >

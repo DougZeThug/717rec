@@ -9,9 +9,12 @@ import {
 } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/useMobile';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { BadgeConfig, TeamBadgeEvent } from '@/types/badges';
 import { getBadgeConfig } from '@/utils/badgeConfig';
+
+import { PaperBadgeMark } from './PaperBadge';
 
 interface TeamBadgeProps {
   badge: TeamBadgeEvent;
@@ -46,15 +49,14 @@ const DialogBadgeIcon: React.FC<{
 
 // Content of the mobile detail dialog (rendered inside <Dialog>)
 const BadgeDialogBody: React.FC<{
-  gradient: string;
-  IconComponent: React.ComponentType<{ className?: string }>;
+  icon: React.ReactNode;
   name: string;
   description: string;
   onCloseAutoFocus: (event: Event) => void;
-}> = ({ gradient, IconComponent, name, description, onCloseAutoFocus }) => (
+}> = ({ icon, name, description, onCloseAutoFocus }) => (
   <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
     <DialogHeader className="text-center">
-      <DialogBadgeIcon gradient={gradient} IconComponent={IconComponent} />
+      {icon}
       <DialogTitle className="text-lg font-semibold">{name}</DialogTitle>
       <DialogDescription className="text-sm text-muted-foreground mt-2">
         {description}
@@ -104,12 +106,16 @@ const isChampionshipType = (badgeType: string): boolean =>
 
 // Format championship badge description with season context
 const describeChampionship = (badge: TeamBadgeEvent): string => {
-  // Extract season and division info from badge metadata or awarded date
-  const seasonYear = new Date(badge.awarded_at).getFullYear();
-  const seasonName = `${seasonYear}`;
-
-  // Parse division and placement from badge type
-  const division = findLabel(badge.badge_type, DIVISION_LABELS);
+  // Season and division from the badge metadata (saved as `season_name` or
+  // `season`, and `division`), else the award year and the badge type. The
+  // paper seal prints the same facts on its ring, so this is its text version.
+  const meta = (badge.metadata ?? {}) as Record<string, unknown>;
+  const text = (key: string): string =>
+    typeof meta[key] === 'string' ? (meta[key] as string) : '';
+  const seasonName =
+    text('season_name') || text('season') || `${new Date(badge.awarded_at).getFullYear()}`;
+  const division =
+    text('division_name') || text('division') || findLabel(badge.badge_type, DIVISION_LABELS);
   const placement = findLabel(badge.badge_type, PLACEMENT_LABELS);
 
   return `${seasonName} ${division} ${placement}`;
@@ -131,6 +137,8 @@ const getBadgeMode = (interactive: boolean, isMobile: boolean) => ({
 
 interface BadgeClassOptions {
   gradient: string;
+  /** Paper look (every theme but winter): no circle, gradient or shadow. */
+  paper: boolean;
   size: BadgeSize;
   isMobile: boolean;
   isChampionship: boolean;
@@ -138,7 +146,23 @@ interface BadgeClassOptions {
   className?: string;
 }
 
-const buildBadgeClassName = ({
+// The paper look draws its own seal or stamp, so the box only sets the size.
+// A large stamp sizes itself, because a word stamp is wider than it is tall.
+const buildPaperClassName = ({
+  size,
+  isMobile,
+  opensDialog,
+  className,
+}: BadgeClassOptions): string =>
+  cn(
+    'relative inline-flex items-center justify-center',
+    size !== 'lg' && pickBySize(SIZE_CLASSES, size, isMobile),
+    'transition-transform duration-200 hover:scale-105',
+    opensDialog ? 'cursor-pointer active:scale-95' : 'cursor-help',
+    className
+  );
+
+const buildRoundClassName = ({
   gradient,
   size,
   isMobile,
@@ -158,6 +182,9 @@ const buildBadgeClassName = ({
     opensDialog && !isMobile && 'hover:scale-105',
     className
   );
+
+const buildBadgeClassName = (options: BadgeClassOptions): string =>
+  options.paper ? buildPaperClassName(options) : buildRoundClassName(options);
 
 const buildButtonClassName = (badgeClassName: string, isMobile: boolean): string =>
   cn(
@@ -222,6 +249,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
   const config = getBadgeConfig(badge.badge_type, badge);
   const IconComponent = config.icon;
   const isMobile = useIsMobile();
+  const paper = !useSeasonalThemeBase().isWinterTheme;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { buttonRef, isTooltipOpen, handleTooltipOpenChange, handleCloseAutoFocus } =
     useBadgeFocusRestore();
@@ -231,14 +259,24 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
 
   const badgeClassName = buildBadgeClassName({
     gradient: config.gradient,
+    paper,
     size,
     isMobile,
     isChampionship: isChampionshipType(badge.badge_type),
     opensDialog,
     className,
   });
-  const badgeIcon = (
+  const badgeIcon = paper ? (
+    <PaperBadgeMark badge={badge} large={size === 'lg'} />
+  ) : (
     <IconComponent className={cn('text-white', pickBySize(ICON_SIZES, size, isMobile))} />
+  );
+  const dialogIcon = paper ? (
+    <div className="flex justify-center mb-4">
+      <PaperBadgeMark badge={badge} large />
+    </div>
+  ) : (
+    <DialogBadgeIcon gradient={config.gradient} IconComponent={IconComponent} />
   );
 
   // A real button, so Tab reaches it and Enter or Space opens the dialog.
@@ -260,8 +298,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
   const dialog = opensDialog && (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
       <BadgeDialogBody
-        gradient={config.gradient}
-        IconComponent={IconComponent}
+        icon={dialogIcon}
         name={config.name}
         description={description}
         onCloseAutoFocus={handleCloseAutoFocus}

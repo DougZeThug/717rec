@@ -8,7 +8,7 @@
   {
     "name": "All JS chunks (gzip)",
     "path": ["dist/assets/*.js", "!dist/assets/vendor-exceljs-*.js"],
-    "limit": "1310 KB",
+    "limit": "1320 KB",
     "gzip": true
   },
   {
