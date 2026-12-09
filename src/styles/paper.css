@@ -296,7 +296,6 @@
    ink type (ink on orange is about 5.5:1), not a glowing pill. */
 .paper-ground .paper-day {
   border-radius: 0;
-  box-shadow: none;
   background-color: transparent;
   border: 1px solid transparent;
 }
@@ -305,6 +304,8 @@
   background-color: var(--color-paper-orange);
   border-color: var(--color-paper-ink);
   transform: none;
+  /* Only the chosen chip drops its glow; today's ring-1 marker stays. */
+  box-shadow: none;
   /* Tailwind v4 scale-* uses the separate scale property. */
   scale: none;
 }
@@ -370,6 +371,16 @@
 .paper-ground .paper-tabbar [role='tab'][data-state='active'] {
   background-color: transparent;
   border-bottom: 3px solid var(--color-paper-ink);
+}
+/* Narrow phones: mono caps are wider than Inter, so drop the icons and the
+   tracking to keep all three tabs on screen. */
+@media (max-width: 380px) {
+  .paper-ground .paper-tabbar [role='tab'] {
+    letter-spacing: 0;
+  }
+  .paper-ground .paper-tabbar [role='tab'] svg {
+    display: none;
+  }
 }
 .dark .paper-ground .paper-tabbar [role='tablist'] {
   border-bottom-color: var(--color-paper-cream);
