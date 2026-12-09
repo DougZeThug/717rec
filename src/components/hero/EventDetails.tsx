@@ -25,7 +25,8 @@ const formatTime = (isoString: string) => {
   });
 };
 
-const EventDetails: React.FC<EventDetailsProps> = ({
+/** Winter look (unchanged). */
+const WinterEventDetails: React.FC<EventDetailsProps> = ({
   checkInTimeStr,
   startTimeStr,
   buyIn,
@@ -99,5 +100,37 @@ const EventDetails: React.FC<EventDetailsProps> = ({
     </div>
   );
 };
+
+/** Quiet paper look: a ruled table of four cells, mono labels, big condensed values. */
+const PaperEventDetails: React.FC<Omit<EventDetailsProps, 'shouldApplyWinter'>> = ({
+  checkInTimeStr,
+  startTimeStr,
+  buyIn,
+  payouts,
+}) => {
+  const cells = [
+    { label: 'Check-in', value: formatTime(checkInTimeStr) },
+    { label: 'Start', value: formatTime(startTimeStr) },
+    { label: 'Buy-in', value: buyIn },
+    { label: 'Payouts', value: payouts },
+  ];
+  return (
+    // Each cell draws its right and bottom rule; the grid draws the top and left.
+    <dl className="grid w-full grid-cols-2 border-t border-l border-paper-cream/40 md:grid-cols-4">
+      {cells.map(({ label, value }) => (
+        <div
+          key={label}
+          className="flex flex-col gap-1.5 border-r border-b border-paper-cream/40 p-3"
+        >
+          <dt className="paper-mono text-xs">{label}</dt>
+          <dd className="paper-display text-[28px] tabular-nums md:text-[34px]">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
+
+const EventDetails: React.FC<EventDetailsProps> = (props) =>
+  props.shouldApplyWinter ? <WinterEventDetails {...props} /> : <PaperEventDetails {...props} />;
 
 export default EventDetails;
