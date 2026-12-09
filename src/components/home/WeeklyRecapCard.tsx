@@ -2,7 +2,6 @@ import React from 'react';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 import type { WeeklyRecapData } from '@/services/weeklyRecap/WeeklyRecapService';
 import { WeeklyPowerScoreTrend } from '@/types/powerScoreSnapshot';
 
@@ -53,22 +52,10 @@ const WeeklyRecapCard: React.FC<WeeklyRecapCardProps> = ({ data, risers, faller 
   }
 
   return (
-    <Card
-      className={cn(
-        'relative overflow-hidden',
-        shouldApplyWinter ? 'winter-card-full' : 'border-border bg-card bg-none'
-      )}
-      style={{ minHeight: '160px' }}
-    >
-      {shouldApplyWinter && (
-        <div className="absolute inset-0 opacity-50 bg-gradient-to-r from-cyan-500/5 via-transparent to-violet-500/5" />
-      )}
+    <Card className="winter-card-full relative overflow-hidden" style={{ minHeight: '160px' }}>
+      <div className="absolute inset-0 opacity-50 bg-gradient-to-r from-cyan-500/5 via-transparent to-violet-500/5" />
       <CardContent className="relative p-3 md:p-6 space-y-3 md:space-y-5">
-        <WeeklyRecapHeader
-          weekNumber={data.weekNumber}
-          mode={data.mode}
-          winter={shouldApplyWinter}
-        />
+        <WeeklyRecapHeader weekNumber={data.weekNumber} mode={data.mode} winter />
         {sections}
       </CardContent>
     </Card>

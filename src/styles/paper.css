@@ -108,8 +108,10 @@
 
 /* A flat, square, ruled panel for the lower homepage sections. Only the
    non-winter branches use it. It sits straight on the paper (no fill, no
-   shadow) and squares off the rounded boxes inside it. */
-.paper-panel {
+   shadow) and squares off the rounded boxes inside it. The Tailwind
+   utilities load after this file, so these rules are scoped under
+   .paper-ground to beat Card's own rounded-card, border and bg classes. */
+.paper-ground .paper-panel {
   border: 1px solid var(--color-paper-ink);
   border-radius: 0;
   background-color: transparent;
@@ -117,7 +119,7 @@
   box-shadow: none;
 }
 
-.dark .paper-panel {
+.dark .paper-ground .paper-panel {
   border-color: var(--color-paper-cream);
 }
 

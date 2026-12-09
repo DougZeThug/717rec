@@ -61,10 +61,9 @@ describe('TopTeams quiet paper look', () => {
     expect(screen.getByRole('heading', { name: 'Top Teams' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /view all/i })).toHaveAttribute('href', '/teams');
     // Each team is in the phone row and the desktop grid.
-    expect(screen.getAllByRole('link', { name: /aces high/i })[0]).toHaveAttribute(
-      'href',
-      '/teams/aces-high'
-    );
+    const aceLinks = screen.getAllByRole('link', { name: /aces high/i });
+    expect(aceLinks).toHaveLength(2);
+    aceLinks.forEach((link) => expect(link).toHaveAttribute('href', '/teams/aces-high'));
     expect(document.querySelector('.paper-section')).not.toBeNull();
     expect(document.querySelector('[class*="bg-gradient"]')).toBeNull();
   });

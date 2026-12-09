@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 import { TeamBadgeEvent } from '@/types/badges';
 import { formatPowerScore } from '@/utils/colors';
-import { toTeamSlug } from '@/utils/teamSlug';
+import { toTeamCanonicalPath } from '@/utils/teamDetailsUtils/teamSeoUtils';
 
 import PaperSection from './PaperSection';
 import TeamCard from './TeamCard';
@@ -66,11 +66,13 @@ const PaperTeamLogo: React.FC<{ team: Team; badges?: TeamBadgeEvent[] }> = ({ te
 const PaperTeamCell: React.FC<{
   team: Team;
   rank: number;
+  /** From toTeamCanonicalPath: the slug, or the id when two teams share it. */
+  href: string;
   badges?: TeamBadgeEvent[];
   compact?: boolean;
-}> = ({ team, rank, badges, compact = false }) => (
+}> = ({ team, rank, href, badges, compact = false }) => (
   <Link
-    to={`/teams/${toTeamSlug(team.name)}`}
+    to={href}
     className={cn(
       'group flex h-full flex-col text-paper-ink no-underline dark:text-paper-cream',
       'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
@@ -105,7 +107,7 @@ const PaperTeamCell: React.FC<{
 );
 
 // Phone: a swipeable row of ruled cells.
-const PaperTeamCarousel: React.FC<{ teams: Team[] }> = ({ teams }) => (
+const PaperTeamCarousel: React.FC<{ teams: Team[]; allTeams: Team[] }> = ({ teams, allTeams }) => (
   <div className="md:hidden">
     <Carousel
       opts={{ align: 'start', loop: false, dragFree: true, skipSnaps: true, duration: 20 }}
@@ -117,7 +119,12 @@ const PaperTeamCarousel: React.FC<{ teams: Team[] }> = ({ teams }) => (
             key={team.id}
             className={cn('basis-[148px] pl-0', index > 0 && 'border-l', RULE)}
           >
-            <PaperTeamCell team={team} rank={index + 1} compact />
+            <PaperTeamCell
+              team={team}
+              rank={index + 1}
+              href={toTeamCanonicalPath(team, allTeams)}
+              compact
+            />
           </CarouselItem>
         ))}
       </CarouselContent>
@@ -131,12 +138,18 @@ const PaperTeamCarousel: React.FC<{ teams: Team[] }> = ({ teams }) => (
 // Desktop: the top four in a ruled grid.
 const PaperTeamGrid: React.FC<{
   teams: Team[];
+  allTeams: Team[];
   badgesByTeam: Map<string, TeamBadgeEvent[]>;
-}> = ({ teams, badgesByTeam }) => (
+}> = ({ teams, allTeams, badgesByTeam }) => (
   <div className="hidden md:grid md:grid-cols-4">
     {teams.slice(0, 4).map((team, index) => (
       <div key={team.id} className={cn(index > 0 && 'border-l', RULE)}>
-        <PaperTeamCell team={team} rank={index + 1} badges={badgesByTeam.get(team.id) || []} />
+        <PaperTeamCell
+          team={team}
+          rank={index + 1}
+          href={toTeamCanonicalPath(team, allTeams)}
+          badges={badgesByTeam.get(team.id) || []}
+        />
       </div>
     ))}
   </div>
@@ -144,15 +157,16 @@ const PaperTeamGrid: React.FC<{
 
 const PaperTopTeams: React.FC<{
   teams: Team[];
+  allTeams: Team[];
   badgesByTeam: Map<string, TeamBadgeEvent[]>;
-}> = ({ teams, badgesByTeam }) => (
+}> = ({ teams, allTeams, badgesByTeam }) => (
   <PaperSection
     id="top-teams-section"
     title="Top Teams"
     action={{ to: '/teams', label: 'View all' }}
   >
-    <PaperTeamCarousel teams={teams} />
-    <PaperTeamGrid teams={teams} badgesByTeam={badgesByTeam} />
+    <PaperTeamCarousel teams={teams} allTeams={allTeams} />
+    <PaperTeamGrid teams={teams} allTeams={allTeams} badgesByTeam={badgesByTeam} />
   </PaperSection>
 );
 
@@ -211,7 +225,7 @@ const TopTeams: React.FC<TopTeamsProps> = ({ teams, error, onRetry }) => {
   }
 
   if (!shouldApplyWinter) {
-    return <PaperTopTeams teams={topTenTeams} badgesByTeam={badgesByTeam} />;
+    return <PaperTopTeams teams={topTenTeams} allTeams={teams} badgesByTeam={badgesByTeam} />;
   }
 
   return (

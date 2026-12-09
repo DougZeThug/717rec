@@ -208,23 +208,11 @@ const TeamOfTheWeekCard: React.FC<TeamOfTheWeekCardProps> = ({ trend, weekNumber
 
   return (
     <Card
-      className={cn(
-        'relative overflow-hidden',
-        shouldApplyWinter
-          ? 'team-of-week-card winter-card-full'
-          : 'border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-background to-orange-500/5'
-      )}
+      className="team-of-week-card winter-card-full relative overflow-hidden"
       style={{ minHeight: '140px' }}
     >
       {/* Subtle glow effect */}
-      <div
-        className={cn(
-          'absolute inset-0 opacity-50',
-          shouldApplyWinter
-            ? 'bg-gradient-to-r from-cyan-500/5 via-transparent to-amber-500/5'
-            : 'bg-gradient-to-r from-amber-500/10 via-transparent to-orange-500/10'
-        )}
-      />
+      <div className="absolute inset-0 opacity-50 bg-gradient-to-r from-cyan-500/5 via-transparent to-amber-500/5" />
 
       <CardContent className="relative p-4 md:p-6">
         {/* Header */}
