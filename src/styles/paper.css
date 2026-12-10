@@ -2361,8 +2361,10 @@ body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
    Only buttons that keep the stock colours change. `from-cornhole-navy` and
    `border-input` are the stock classes; a caller that paints its own button
    (Blind Draw orange, a green confirm, a red outline) loses them in cn(), so
-   it keeps its own look. */
-body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+   it keeps its own look. Small `.paper-button` buttons (playoff brackets,
+   sort pills) keep their own ink outline, so a live bracket stays the one
+   orange button. */
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)) {
   border: 1.5px solid var(--color-paper-ink);
   background-color: var(--color-paper-orange);
   background-image: none;
@@ -2370,17 +2372,17 @@ body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
   font-weight: 600;
   box-shadow: 3px 3px 0 var(--color-paper-ink);
 }
-body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
   background-color: var(--color-paper-orange);
   background-image: none;
   box-shadow: 1px 1px 0 var(--color-paper-ink);
   translate: 2px 2px;
 }
-.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)) {
   border-color: var(--color-paper-cream);
   box-shadow: 3px 3px 0 var(--color-paper-cream);
 }
-.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
   box-shadow: 1px 1px 0 var(--color-paper-cream);
 }
 body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
