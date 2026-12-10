@@ -13,6 +13,10 @@ const mockUseAuth = vi.fn();
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockUseAuth() }));
 const mockUseAdminAccess = vi.fn();
 vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockUseAdminAccess() }));
+const mockWinter = vi.fn(() => false);
+vi.mock('@/hooks/useSeasonalTheme', () => ({
+  useSeasonalThemeBase: () => ({ isWinterTheme: mockWinter() }),
+}));
 const mockToast = vi.fn();
 vi.mock('@/hooks/useToast', () => ({ toast: (...args: unknown[]) => mockToast(...args) }));
 
@@ -86,6 +90,7 @@ const asAdmin = () => {
 describe('AdminDashboard page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockWinter.mockReturnValue(false);
     sessionStorage.clear();
   });
 
@@ -245,5 +250,20 @@ describe('AdminDashboard page', () => {
     expect(requestAdminAccess).toHaveBeenCalled();
     // It must not claim an admin was told: there is no request feature yet.
     expect(mockToast).not.toHaveBeenCalled();
+  });
+  it('puts the dashboard on paper outside winter', () => {
+    asAdmin();
+    renderDashboard();
+    expect(screen.getByTestId('admin-sidebar').closest('.paper-ground')).toHaveClass(
+      'paper-plain',
+      'paper-admin'
+    );
+  });
+
+  it('keeps the winter dashboard off paper', () => {
+    asAdmin();
+    mockWinter.mockReturnValue(true);
+    renderDashboard();
+    expect(screen.getByTestId('admin-sidebar').closest('.paper-ground')).toBeNull();
   });
 });

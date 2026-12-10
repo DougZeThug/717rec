@@ -57,7 +57,7 @@ vi.mock('@/components/admin/dashboard/adminSections', async (importOriginal) => 
   const actual = await importOriginal<typeof import('../adminSections')>();
   const sections = actual.ADMIN_SECTIONS.map((section) => ({
     ...section,
-    Component: () => null,
+    Component: () => <div data-testid={`section-${section.id}`} />,
   }));
   return {
     ...actual,
@@ -247,6 +247,24 @@ describe('AdminSidebar', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Expand sidebar' }));
     expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
+  });
+
+  // The Hero section's previews must show saved cards as they are, so its
+  // content box opts out of the paper plain-page rules.
+  it('keeps the Hero section out of the paper look', () => {
+    renderSidebar('hero-cards');
+    expect(screen.getByTestId('section-hero-cards').closest('.paper-keep')).not.toBeNull();
+  });
+
+  it('keeps the Hero section out of the paper look on a phone', () => {
+    mockIsMobile.mockReturnValue(true);
+    renderSidebar('hero-cards');
+    expect(screen.getByTestId('section-hero-cards').closest('.paper-keep')).not.toBeNull();
+  });
+
+  it('gives other sections the paper look', () => {
+    renderSidebar('timeslots');
+    expect(screen.getByTestId('section-timeslots').closest('.paper-keep')).toBeNull();
   });
 
   it('uses the grouped mobile navigation on a phone', () => {
