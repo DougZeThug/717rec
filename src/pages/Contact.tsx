@@ -27,8 +27,8 @@ const SEO = (
 );
 
 const PageHeading = (
-  <div className="text-center mb-8">
-    <div className="paper-hide flex justify-center mb-4">
+  <div className="mb-8">
+    <div className="paper-hide flex mb-4">
       <div className="p-3 bg-primary/10 rounded-full">
         <MessageSquare className="h-8 w-8 text-primary" />
       </div>
@@ -36,7 +36,7 @@ const PageHeading = (
     <PageHeader
       title="Contact the league"
       description="A timeslot, a score, joining the league, or anything else — it all starts here."
-      className="items-center text-center mb-0"
+      className="mb-0"
     />
   </div>
 );

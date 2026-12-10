@@ -446,7 +446,7 @@ const TeamDetailsPage = () => {
         {/* 1. Performance Cards (always visible) */}
         <section id="performance" className="scroll-mt-20">
           <TeamPerformanceCards
-            powerScore={team.power_score || 0}
+            powerScore={team.power_score ?? null}
             rank={teamRank}
             totalTeams={totalTeams}
             rankChange={teamRanking?.rankChange}

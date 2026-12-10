@@ -75,8 +75,8 @@ rate-limited user to try again — the feature's document raises it.
 ## Empty states
 
 A page or panel with no data shows an icon, a heading, a sentence, and up to two
-buttons. "Page Not Found — Oops! The page you are looking for does not exist or
-has been moved.", with Go Home and Go Back. "Match not found — This match does
+buttons. "Missed the board — That page isn't here. It may have moved, or the
+link is wrong.", with Go home and Go back. "Match not found — This match does
 not exist or was removed from the schedule."
 
 **An empty state and a loading state are different and must not be confused.**
@@ -233,4 +233,5 @@ does reaches anyone outside the browser.
   notifications delivered outside the app. There are none. The only outbound
   message the product sends is the contact form's email to the league.
 
-Verified against `717rec` commit `ea5c8f4`.
+Verified against `717rec` commit `ea5c8f4`. The Page Not Found wording was
+updated on 2026-12-10 (PR 1842) and is not yet re-verified by hand.

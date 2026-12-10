@@ -128,7 +128,11 @@ jobs:
 
   browser:
     name: Browser smoke, a11y, and Lighthouse
-    runs-on: ubuntu-latest
+    # Pinned: on 2026-12-10 ubuntu-latest moved to 26.04, where
+    # `playwright install --with-deps` cannot find its font packages
+    # (fonts-unifont, xfonts-scalable, ...), so the job failed before any test.
+    # Move back to ubuntu-latest once Playwright installs cleanly there.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout code

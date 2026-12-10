@@ -71,9 +71,13 @@ const LeagueInsightsContainer: React.FC = () => {
 
   if (!overview) {
     return (
-      <div className="text-center py-16">
+      // `paper-note`: the printed-note empty state on paper (src/styles/paper.css).
+      <div className="paper-note text-center py-16">
         {LOADING_HEADING}
-        <Lightbulb className="mx-auto size-12 text-muted-foreground/50 mb-4" />
+        <Lightbulb
+          className="paper-note-glyph mx-auto size-12 text-muted-foreground/50 mb-4"
+          aria-hidden="true"
+        />
         <h2 className="text-xl font-semibold text-foreground mb-2">No Data Yet</h2>
         <p className="text-muted-foreground">
           League insights will appear once teams have played some matches.

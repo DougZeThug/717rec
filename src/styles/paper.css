@@ -49,6 +49,28 @@
   opacity: 0.28;
 }
 
+/* A short page (404, Compare, Insights, My Team) can end above the bottom of
+   the screen. The body then shows below it, white in light mode and black in
+   dark mode, as a band around the footer. Paint the body with the same paper
+   stock while a paper page is on screen, so the band is gone. Winter never
+   renders .paper-ground, so the winter body is unchanged. */
+body:has(.paper-ground) {
+  background-color: #efe7d6;
+  background-image: url('/images/paper/stock.webp');
+  background-size: 768px;
+}
+
+.dark body:has(.paper-ground) {
+  background-color: #16182a;
+  background-image: url('/images/paper/stock-dark.webp');
+}
+
+@media (min-width: 1024px) {
+  body:has(.paper-ground) {
+    background-size: 1200px;
+  }
+}
+
 /* Gentle screen-print ink on a flat colour block (navy, orange). The ink
    tile is mostly white, so `multiply` only darkens it a little, in soft
    patches. The block's own children sit above the ink. */
@@ -927,6 +949,30 @@
 }
 .paper-ground .paper-note .paper-glow {
   display: none;
+}
+/* The note's icon prints in ink, with no soft grey circle behind it. */
+.paper-ground .paper-note .paper-note-icon.paper-note-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph) svg,
+.paper-ground .paper-note svg.paper-note-glyph {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph) svg,
+.dark .paper-ground .paper-note svg.paper-note-glyph {
+  color: var(--color-paper-cream);
+}
+/* A card that holds only a note (message board) loses its own frame, so the
+   note is not boxed twice. */
+.paper-ground .paper-card:has(> :only-child > .paper-note:only-child) {
+  border-color: transparent;
+  background-color: transparent;
 }
 
 /* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
@@ -2303,6 +2349,67 @@ body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
   outline-offset: 2px;
 }
 .dark body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
+  outline-color: var(--color-paper-cream);
+}
+
+/* ── Round 7: one button system ─────────────────────────────────────────
+   Paper pages use three button styles:
+   - Primary: logo orange, ink type, an ink edge and a hard ink shadow (the
+     Join call to action). This is the default Button.
+   - Secondary: open paper with an ink edge (the outline Button).
+   - Quiet: no edge (the ghost Button, unchanged).
+   Only buttons that keep the stock colours change. `from-cornhole-navy` and
+   `border-input` are the stock classes; a caller that paints its own button
+   (Blind Draw orange, a green confirm, a red outline) loses them in cn(), so
+   it keeps its own look. */
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+  border: 1.5px solid var(--color-paper-ink);
+  background-color: var(--color-paper-orange);
+  background-image: none;
+  color: var(--color-paper-ink);
+  font-weight: 600;
+  box-shadow: 3px 3px 0 var(--color-paper-ink);
+}
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+  background-color: var(--color-paper-orange);
+  background-image: none;
+  box-shadow: 1px 1px 0 var(--color-paper-ink);
+  translate: 2px 2px;
+}
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+  border-color: var(--color-paper-cream);
+  box-shadow: 3px 3px 0 var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+  box-shadow: 1px 1px 0 var(--color-paper-cream);
+}
+body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
+  border: 1.5px solid var(--color-paper-ink);
+  border-radius: 0;
+  font-weight: 600;
+}
+/* Open paper at rest. On hover the stock hover:bg-accent, or the caller's
+   own hover:bg-*, shows. */
+body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):not(:hover) {
+  background-color: transparent;
+}
+.dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
+  border-color: var(--color-paper-cream);
+}
+/* The ink text colour has no weight (`:where`), so a caller's own text-*
+   utility (Approve green, Reject red) still wins. Hover keeps the stock
+   hover:bg-accent, or the caller's own hover colour. */
+:where(body:has(.paper-nav) .paper-btn-outline:not(.paper-keep *)) {
+  color: var(--color-paper-ink);
+}
+:where(.dark body:has(.paper-nav) .paper-btn-outline:not(.paper-keep *)) {
+  color: var(--color-paper-cream);
+}
+body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
   outline-color: var(--color-paper-cream);
 }
 

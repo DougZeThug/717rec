@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link } from 'react-router';
 
+import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent } from '@/components/ui/card';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
@@ -25,6 +26,28 @@ const BADGE_STYLES = [
   'bg-gray-300 text-gray-800',
   'bg-amber-700 text-amber-100',
 ];
+
+// Paper: the placement seals (orange, navy, ink) replace gold, silver and
+// bronze. Winter keeps the medal colours.
+const SEALS: Placement[] = ['champion', 'runner_up', 'third_place'];
+const PAPER_CARD = 'border border-paper-ink bg-transparent dark:border-paper-cream/60';
+
+const RankMark: React.FC<{ idx: number; paper: boolean }> = ({ idx, paper }) =>
+  paper ? (
+    <span className="absolute top-1 left-1 size-6">
+      <PaperPlacementSeal placement={SEALS[idx]} className="size-6" />
+      <span className="sr-only">Rank {idx + 1}</span>
+    </span>
+  ) : (
+    <div
+      className={cn(
+        'absolute -top-2 -left-1 size-5 rounded-full flex items-center justify-center text-xs font-bold',
+        BADGE_STYLES[idx]
+      )}
+    >
+      {idx + 1}
+    </div>
+  );
 
 // Below 640px the title is one line above the cards, so the three cards get the
 // full width; from 640px it is a column on their left, as before.
@@ -69,18 +92,10 @@ const LeagueLeaderboardCarousel: React.FC<LeagueLeaderboardCarouselProps> = ({ r
                 <div
                   className={cn(
                     'relative rounded-lg border-2 p-2 flex flex-col items-center gap-1 transition-colors hover:bg-accent/30',
-                    RANK_STYLES[idx] || 'border-border bg-card'
+                    isWinterTheme ? RANK_STYLES[idx] || 'border-border bg-card' : PAPER_CARD
                   )}
                 >
-                  {/* Rank badge */}
-                  <div
-                    className={cn(
-                      'absolute -top-2 -left-1 size-5 rounded-full flex items-center justify-center text-xs font-bold',
-                      BADGE_STYLES[idx]
-                    )}
-                  >
-                    {idx + 1}
-                  </div>
+                  <RankMark idx={idx} paper={!isWinterTheme} />
 
                   <TeamLogo
                     imageUrl={team.imageUrl || team.logoUrl}

@@ -6,7 +6,9 @@ import { PowerScoreDisplay } from '@/components/ui/PowerScoreDisplay';
 import { cn } from '@/lib/utils';
 
 interface TeamPerformanceCardsProps {
-  powerScore: number;
+  /** null until the team has a completed match (v_team_details returns NULL
+   *  when matches_played is 0). A tie counts as played. */
+  powerScore: number | null;
   rank?: number;
   totalTeams?: number;
   rankChange?: number;
@@ -22,6 +24,12 @@ const TeamPerformanceCards: React.FC<TeamPerformanceCardsProps> = ({
   wins,
   losses,
 }) => {
+  // Before the first completed match the score and rank mean nothing yet, so
+  // both show a dash instead of a red "0.0" and an arbitrary place. The view
+  // gives no score then. A team with only ties has played: it keeps both.
+  const hasGames = powerScore !== null;
+  const shownRank = hasGames ? rank : undefined;
+
   return (
     <div className="grid grid-cols-2 gap-3">
       {/* Power Score Card */}
@@ -30,13 +38,20 @@ const TeamPerformanceCards: React.FC<TeamPerformanceCardsProps> = ({
           <Gauge className="size-3.5" />
           Power Score
         </div>
-        <PowerScoreDisplay
-          score={powerScore}
-          source="v_team_details"
-          display="gauge"
-          size="sm"
-          showLabel={false}
-        />
+        {hasGames ? (
+          <PowerScoreDisplay
+            score={powerScore}
+            source="v_team_details"
+            display="gauge"
+            size="sm"
+            showLabel={false}
+          />
+        ) : (
+          <span className="paper-num text-3xl font-bebas tracking-wide text-muted-foreground mt-1">
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">No Power Score yet</span>
+          </span>
+        )}
         <span className="text-xs text-muted-foreground font-medium">
           {wins}-{losses} Record
         </span>
@@ -52,22 +67,22 @@ const TeamPerformanceCards: React.FC<TeamPerformanceCardsProps> = ({
           <span
             className={cn(
               'paper-num text-3xl font-bebas tracking-wide',
-              rank && rank <= 3
+              shownRank && shownRank <= 3
                 ? 'text-amber-700 dark:text-amber-400'
-                : rank && rank <= 10
+                : shownRank && shownRank <= 10
                   ? 'text-primary'
                   : 'text-foreground'
             )}
           >
-            {rank ?? '—'}
+            {shownRank ?? '—'}
           </span>
-          {totalTeams && (
+          {shownRank !== undefined && totalTeams && (
             <span className="paper-num text-lg text-muted-foreground font-bebas">
               / {totalTeams}
             </span>
           )}
         </div>
-        {rankChange !== undefined && (
+        {hasGames && rankChange !== undefined && (
           <div className="scale-90">
             <RankTrendIndicator rankChange={rankChange} />
           </div>

@@ -238,9 +238,9 @@ Either error screen clears on the next in-app navigation. Moving to another page
 is a fresh attempt, so the new page renders normally — a single failure does not
 follow the reader around for the rest of the visit.
 
-**A URL that matches no route** gives the Page Not Found screen: "Oops! The page
-you are looking for does not exist or has been moved.", with Go Home and Go Back
-buttons. The attempted address is recorded in the log but not shown to the user.
+**A URL that matches no route** gives the Page Not Found screen: "Missed the
+board — That page isn't here. It may have moved, or the link is wrong.", with Go
+home and Go back buttons. The attempted address is recorded in the log but not shown to the user.
 
 A **failed data request** produces neither of these. It is handled inside the
 page, usually as an empty state and a toast.
