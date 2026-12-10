@@ -8,7 +8,7 @@ vi.mock('next-themes', () => ({ useTheme: vi.fn() }));
 
 const mockedUseTheme = vi.mocked(useTheme);
 
-/** Minimal next-themes shape: `theme` picks winter, `resolvedTheme` picks dark. */
+/** Minimal next-themes shape: both fields carry the theme name. */
 const withTheme = (theme: string) =>
   mockedUseTheme.mockReturnValue({ theme, resolvedTheme: theme } as unknown as ReturnType<
     typeof useTheme
@@ -41,7 +41,7 @@ describe('getChartColors', () => {
     expect(light.background).toBe('#f4f1ea');
     expect(light.textColor).toBe('#16182f');
     expect(light.powerScore.bar).toBe('#232682');
-    expect(light.powerScore.highlight).toBe('#e56d12');
+    expect(light.powerScore.highlight).toBe('#d95f00');
     expect(light.series.slice(0, 3)).toEqual(['#232682', '#e56d12', '#16182f']);
 
     const dark = getChartColors(true, true);

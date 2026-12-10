@@ -2103,13 +2103,27 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 }
 
 /* Rivalry highlight cards: square, ink frame, no tint. */
+/* A card with a rivalry-type accent on its left edge (border-l-4) keeps
+   that colour, so only the other three sides turn ink. */
 .paper-ground .paper-rival-card {
-  border-color: var(--color-paper-ink);
   border-radius: 0;
   background-color: transparent;
 }
-.dark .paper-ground .paper-rival-card {
+.paper-ground .paper-rival-card:not(.border-l-4) {
+  border-color: var(--color-paper-ink);
+}
+.paper-ground .paper-rival-card.border-l-4 {
+  border-top-color: var(--color-paper-ink);
+  border-right-color: var(--color-paper-ink);
+  border-bottom-color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-rival-card:not(.border-l-4) {
   border-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-rival-card.border-l-4 {
+  border-top-color: rgb(244 241 234 / 0.6);
+  border-right-color: rgb(244 241 234 / 0.6);
+  border-bottom-color: rgb(244 241 234 / 0.6);
 }
 /* Rivalry tags in the opponents table: ink outline mono; Nemesis orange. */
 .paper-ground .paper-rival-tag.paper-rival-tag {

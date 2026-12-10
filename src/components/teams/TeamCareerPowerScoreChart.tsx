@@ -13,6 +13,7 @@ import type { Props as DotProps } from 'recharts/types/shape/Dot';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useChartColors } from '@/hooks/useChartColors';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
@@ -30,6 +31,7 @@ const CustomDot = (props: DotProps & { payload?: SeasonPowerScoreData }) => {
   const { cx, cy, payload } = props;
   const isDark = useIsDarkSurface();
   const { isWinterTheme } = useSeasonalThemeBase();
+  const chartColors = useChartColors();
 
   if (!payload || payload.powerScore === null || cx === undefined || cy === undefined) {
     return null;
@@ -49,7 +51,7 @@ const CustomDot = (props: DotProps & { payload?: SeasonPowerScoreData }) => {
           cy={cy}
           r={10}
           fill="none"
-          stroke={isWinterTheme ? '#fbbf24' : '#e56d12'}
+          stroke={isWinterTheme ? '#fbbf24' : chartColors.powerScore.highlight}
           strokeWidth={2}
           opacity={isWinterTheme ? 0.6 : 0.9}
         />
@@ -195,8 +197,9 @@ const TeamCareerPowerScoreChart = ({
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
   const { isWinterTheme } = useSeasonalThemeBase();
-  // Quiet paper: logo navy (periwinkle on the dark ground). Winter keeps violet.
-  const lineColor = isWinterTheme ? '#8b5cf6' : isDark ? '#8a8eeb' : '#232682';
+  const chartColors = useChartColors();
+  // Quiet paper: the chart palette's navy (periwinkle on the dark ground). Winter keeps violet.
+  const lineColor = isWinterTheme ? '#8b5cf6' : chartColors.powerScore.bar;
 
   if (isLoading) {
     return (

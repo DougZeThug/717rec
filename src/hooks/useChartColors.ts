@@ -34,7 +34,8 @@ const getPaperChartColors = (isDarkSurface: boolean): ChartColors => ({
   mutedTextColor: isDarkSurface ? 'rgba(244, 241, 234, 0.7)' : 'rgba(22, 24, 47, 0.7)',
   powerScore: {
     bar: isDarkSurface ? PAPER_PERIWINKLE : PAPER_NAVY,
-    highlight: PAPER_ORANGE,
+    // Darker orange on cream, so the top bar reaches 3:1 against the ground.
+    highlight: isDarkSurface ? PAPER_ORANGE : '#d95f00',
     background: isDarkSurface ? '#1b1e38' : PAPER_CREAM,
   },
   // Win and loss keep green and red: the colour carries the meaning.

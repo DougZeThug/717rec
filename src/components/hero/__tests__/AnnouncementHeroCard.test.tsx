@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import AnnouncementHeroCard from '@/components/hero/AnnouncementHeroCard';
 import { HeroCard } from '@/types/heroCard';
@@ -49,8 +49,12 @@ describe('AnnouncementHeroCard', () => {
     updated_at: '',
   };
 
-  it('prints a cream paper notice, not the saved preset, outside winter', () => {
+  // Every test starts outside winter, even when a winter test fails part-way.
+  afterEach(() => {
     theme.winter = false;
+  });
+
+  it('prints a cream paper notice, not the saved preset, outside winter', () => {
     const { container } = render(<AnnouncementHeroCard card={baseCard} />);
     const shell = container.querySelector('.bg-paper-cream');
     expect(shell).toHaveClass('border-t-4', 'border-t-paper-orange');
@@ -65,7 +69,6 @@ describe('AnnouncementHeroCard', () => {
     expect(container.querySelector('.bg-paper-cream')).toBeNull();
     expect(container.querySelector('.bg-gradient-to-br')).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Spring Finals' })).toHaveClass('font-bebas');
-    theme.winter = false;
   });
 
   it('renders internal CTA route links and visible text', () => {

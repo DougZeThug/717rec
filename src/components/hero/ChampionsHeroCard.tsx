@@ -199,7 +199,7 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
     // Quiet paper: a flat, square logo-navy panel (no amber gradient or glow).
     shouldApplyWinter
       ? 'rounded-2xl shadow-2xl hover:shadow-3xl'
-      : 'rounded-none shadow-none border-paper-ink'
+      : 'rounded-none shadow-none border-paper-ink dark:border-paper-cream'
   );
   const winterShellClass = 'champions-card';
   const defaultShellClass = 'bg-paper-navy';

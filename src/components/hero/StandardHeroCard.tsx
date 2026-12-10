@@ -57,8 +57,8 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
     shouldApplyWinter
       ? cn('winter-card-full overflow-visible', 'text-cyan-50')
       : // Quiet paper: a flat logo-navy block. The saved preset colours
-        // (card.background_color / text_color) stay in the database for winter.
-        'overflow-hidden rounded-none shadow-none hover:shadow-none border-paper-ink bg-paper-navy text-paper-cream'
+        // (card.background_color / text_color) stay in the database; no theme draws them.
+        'overflow-hidden rounded-none shadow-none hover:shadow-none border-paper-ink dark:border-paper-cream bg-paper-navy text-paper-cream'
   );
 
   if (card.cta_url) {

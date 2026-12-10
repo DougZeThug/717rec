@@ -189,7 +189,7 @@ describe('TeamCareerPowerScoreChart', () => {
     it('draws a navy line and an orange top-3 ring on light paper', () => {
       const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
       expect(lineStroke(container)).toBe('#232682');
-      expect(ringStroke(container)).toBe('#e56d12');
+      expect(ringStroke(container)).toBe('#d95f00');
     });
 
     it('draws a periwinkle line on dark paper', () => {
