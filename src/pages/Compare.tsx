@@ -17,7 +17,7 @@ import { useTeamComparison } from '@/hooks/useTeamComparison';
  * connection was told nothing about where it had landed.
  */
 const PAGE_HEADING = (
-  <div className="paper-page-title paper-fit flex items-center justify-center gap-3 mb-6">
+  <div className="paper-page-title paper-fit flex items-center gap-3 mb-6">
     <Scale className="paper-hide size-7 text-primary" aria-hidden="true" />
     <h1 className="text-2xl sm:text-3xl font-bold">Team Comparison</h1>
   </div>
