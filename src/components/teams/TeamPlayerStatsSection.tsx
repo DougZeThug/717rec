@@ -94,14 +94,14 @@ const PlayerStatCard: React.FC<{ row: PlayerStatRow }> = ({ row }) => {
         {totalBags > 0 ? (
           <div className="space-y-1.5">
             <div
-              className="flex h-2 w-full overflow-hidden rounded-full bg-muted"
+              className="paper-bar flex h-2 w-full overflow-hidden rounded-full bg-muted"
               role="img"
               aria-label={`Bag placement: Hole ${formatPercent(holePct)}, Board ${formatPercent(
                 boardPct
               )}, Off ${formatPercent(offPct)}`}
             >
-              <div className="bg-emerald-500" style={{ width: `${holePct ?? 0}%` }} />
-              <div className="bg-amber-500" style={{ width: `${boardPct ?? 0}%` }} />
+              <div className="paper-bar-a bg-emerald-500" style={{ width: `${holePct ?? 0}%` }} />
+              <div className="paper-bar-b bg-amber-500" style={{ width: `${boardPct ?? 0}%` }} />
               <div className="bg-muted-foreground/40" style={{ width: `${offPct ?? 0}%` }} />
             </div>
             <div className="grid grid-cols-3 text-xs tabular-nums">

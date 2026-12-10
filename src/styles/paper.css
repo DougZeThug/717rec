@@ -2038,3 +2038,119 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
+
+/* ------------------------------------------------------------------------
+   Round 6: deep team-page parts (Insights tab, Report card, Rivalries,
+   player stats).
+   ------------------------------------------------------------------------ */
+
+/* Insight boxes: open ruled boxes, no tint. Best season gets the ink bar. */
+.paper-ground .paper-insight {
+  border: 0;
+  border-top: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+.paper-ground .paper-insight.paper-insight-best {
+  border-top-width: 3px;
+}
+.paper-ground .paper-insight-head > svg {
+  display: none;
+}
+.paper-ground .paper-insight-head > span {
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dark .paper-ground .paper-insight {
+  border-top-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-insight-head > span {
+  color: var(--color-paper-cream);
+}
+
+/* Placings: square mono tags. Champion orange, runner-up navy, third ink
+   outline (Doug's seal colours, replacing gold / silver / bronze). */
+.paper-ground .paper-place {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.paper-ground .paper-place > svg {
+  display: none;
+}
+.paper-ground .paper-place[data-place='1'] {
+  background-color: var(--color-paper-orange);
+  border-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-place[data-place='2'] {
+  background-color: var(--color-paper-navy);
+  border-color: var(--color-paper-navy);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-place:not([data-place='1'], [data-place='2']) {
+  border-color: rgb(244 241 234 / 0.6);
+  color: var(--color-paper-cream);
+}
+
+/* Rivalry highlight cards: square, ink frame, no tint. */
+.paper-ground .paper-rival-card {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.dark .paper-ground .paper-rival-card {
+  border-color: rgb(244 241 234 / 0.6);
+}
+/* Rivalry tags in the opponents table: ink outline mono; Nemesis orange. */
+.paper-ground .paper-rival-tag.paper-rival-tag {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+.paper-ground .paper-rival-tag.paper-rival-tag-alert {
+  border-color: var(--color-paper-orange);
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-rival-tag.paper-rival-tag:not(.paper-rival-tag-alert) {
+  border-color: rgb(244 241 234 / 0.6);
+  color: var(--color-paper-cream);
+}
+
+/* Report card rows: square ruled rows, no tint. Grade letters keep their
+   colour: it carries the meaning. */
+.paper-ground .paper-grade-row {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.dark .paper-ground .paper-grade-row {
+  border-color: rgb(244 241 234 / 0.6);
+}
+
+/* Player bag placement bar: square, navy (hole) and orange (board). */
+.paper-ground .paper-bar {
+  border-radius: 0;
+}
+.paper-ground .paper-bar-a {
+  background-color: var(--color-paper-navy);
+}
+.paper-ground .paper-bar-b {
+  background-color: var(--color-paper-orange);
+}
+.dark .paper-ground .paper-bar-a {
+  background-color: #8a8eeb;
+}
