@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Badge } from '@/components/ui/badge';
+import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { cn } from '@/lib/utils';
@@ -172,7 +173,7 @@ const MobileDateTime = ({
   formattedTime,
   styles,
 }: {
-  formattedDate: string;
+  formattedDate: React.ReactNode;
   formattedTime: string | null;
   styles: RowStyleFragments;
 }) => (
@@ -199,7 +200,7 @@ const DesktopDateTime = ({
   formattedTime,
   styles,
 }: {
-  formattedDate: string;
+  formattedDate: React.ReactNode;
   formattedTime: string | null;
   styles: RowStyleFragments;
 }) => (
@@ -242,7 +243,8 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   });
 
   // Format date and time
-  const { formattedDate, formattedTime } = matchDateParts(match.date);
+  const { formattedDate: printedDate, spokenDate, formattedTime } = matchDateParts(match.date);
+  const formattedDate = <SpokenDate printed={printedDate} spoken={spokenDate} />;
 
   // Determine if user's team won (for completed matches)
   const isTeam1 = match.team1Id === myTeam.id;

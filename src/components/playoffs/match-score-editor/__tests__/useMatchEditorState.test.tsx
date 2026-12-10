@@ -383,7 +383,10 @@ describe('useMatchEditorState', () => {
       });
 
       expect(reported.toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: "Couldn't change that", description: 'toggle refused' })
+        expect.objectContaining({
+          title: "Couldn't change the BYE status",
+          description: 'toggle refused',
+        })
       );
       expect(result.current.isTogglingStatus).toBe(false);
     });

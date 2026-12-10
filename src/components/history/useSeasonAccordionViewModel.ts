@@ -80,9 +80,9 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
 
   const formatDateRange = () => {
     if (!season.start_date) return null;
-    const startMonth = formatDatelineMonth(new Date(season.start_date));
+    const startMonth = formatDatelineMonth(season.start_date);
     if (season.end_date) {
-      const endMonth = formatDatelineMonth(new Date(season.end_date));
+      const endMonth = formatDatelineMonth(season.end_date);
       return startMonth === endMonth ? startMonth : `${startMonth} – ${endMonth}`;
     }
     return startMonth;

@@ -201,7 +201,7 @@ describe('useAutoScheduleSection: Apply Schedule', () => {
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
       title: 'No schedule yet',
-      description: 'Generate a schedule first, then apply it.',
+      description: 'Pick a date and generate a schedule first, then apply it.',
       variant: 'destructive',
     });
     expect(mockConvertPairingsToMatches).not.toHaveBeenCalled();
@@ -220,7 +220,7 @@ describe('useAutoScheduleSection: Apply Schedule', () => {
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
       title: 'No schedule yet',
-      description: 'Generate a schedule first, then apply it.',
+      description: 'Pick a date and generate a schedule first, then apply it.',
       variant: 'destructive',
     });
     expect(mockConvertPairingsToMatches).not.toHaveBeenCalled();

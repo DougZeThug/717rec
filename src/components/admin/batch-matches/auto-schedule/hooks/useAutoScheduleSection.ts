@@ -96,7 +96,7 @@ export const useAutoScheduleSection = ({
     if (!generatedPairings || !selectedDate) {
       toast({
         title: 'No schedule yet',
-        description: 'Generate a schedule first, then apply it.',
+        description: 'Pick a date and generate a schedule first, then apply it.',
         variant: 'destructive',
       });
       return;

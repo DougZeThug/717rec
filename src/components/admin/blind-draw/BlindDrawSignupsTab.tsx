@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SpokenDate } from '@/components/ui/spoken-date';
 import { useBlindDrawSettings, useUpdateBlindDrawSettings } from '@/hooks/useBlindDrawSettings';
 import {
   useBlindDrawSignups,
@@ -30,7 +31,7 @@ import {
   useDeleteBlindDrawSignup,
 } from '@/hooks/useBlindDrawSignups';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
-import { formatDatelineStamp } from '@/utils/dateline';
+import { formatDatelineStamp, formatLocalSpokenStamp } from '@/utils/dateline';
 
 // `formatLeagueNight` turns a YYYY-MM-DD key into "FRI 09.18.26". It lives with
 // the corrections section because that is where league nights were first named,
@@ -340,7 +341,10 @@ const BlindDrawSignupsTab: React.FC = () => {
                     className={`${SIGNUPS_CELL} text-sm text-muted-foreground hidden sm:table-cell`}
                     suppressHydrationWarning
                   >
-                    {formatDatelineStamp(signup.created_at)}
+                    <SpokenDate
+                      printed={formatDatelineStamp(signup.created_at)}
+                      spoken={formatLocalSpokenStamp(signup.created_at)}
+                    />
                   </td>
                   <td className={`${SIGNUPS_CELL} text-right`}>
                     <DestructiveIconButton

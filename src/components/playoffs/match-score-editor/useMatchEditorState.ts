@@ -257,8 +257,8 @@ export const useMatchEditorState = ({
     } catch (err) {
       errorLog('Error toggling BYE status:', err);
       toast({
-        title: "Couldn't change that",
-        description: err instanceof Error ? err.message : 'Failed to toggle match status',
+        title: "Couldn't change the BYE status",
+        description: err instanceof Error ? err.message : 'Something went wrong. Please try again.',
         variant: 'destructive',
       });
     } finally {

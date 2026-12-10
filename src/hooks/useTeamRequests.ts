@@ -112,7 +112,7 @@ export const useUpdateRequestStatus = () => {
       queryClient.invalidateQueries({ queryKey: ['team-requests'] });
       if (variables.suppressSuccessToast) return;
       toast({
-        title: `Request ${variables.status === 'APPROVED' ? 'Approved' : 'Rejected'}`,
+        title: `Request ${variables.status === 'APPROVED' ? 'approved' : 'rejected'}`,
         description: `The request has been ${
           variables.status === 'APPROVED' ? 'approved' : 'rejected'
         }.`,

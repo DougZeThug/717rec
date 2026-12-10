@@ -46,7 +46,7 @@ describe('BlindDrawSignupForm', () => {
     expect(screen.queryByText('Ticket No.')).not.toBeInTheDocument();
   });
 
-  it('keeps the old confirmation, with no ticket, in the winter theme', async () => {
+  it('keeps the old confirmation layout, with no ticket, in the winter theme', async () => {
     theme.isWinterTheme = true;
     mockMutateAsync.mockResolvedValue(14);
     await signUp();

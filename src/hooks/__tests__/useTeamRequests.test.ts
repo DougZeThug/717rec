@@ -89,7 +89,7 @@ describe('useUpdateRequestStatus', () => {
       processed_by: 'admin-7',
     });
     expect(spy).toHaveBeenCalledWith({ queryKey: ['team-requests'] });
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Request Approved' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Request approved' }));
   });
 
   it('shows a destructive toast and propagates the error on failure', async () => {

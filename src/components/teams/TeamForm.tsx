@@ -279,7 +279,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSubmit, onCancel }) => {
       errorLog('Upload error:', error);
       toast({
         title: "Couldn't upload the image",
-        description: getUIErrorMessage(error, 'Could not upload the image'),
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

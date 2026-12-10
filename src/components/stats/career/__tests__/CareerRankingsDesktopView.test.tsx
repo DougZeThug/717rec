@@ -90,6 +90,7 @@ describe('CareerRankingsDesktopView', () => {
       expect(screen.getByText('×2')).toBeInTheDocument();
       expect(screen.getByText('1 runner-up finish')).toBeInTheDocument();
       expect(container.querySelector('[data-placement="champion"]')).not.toBeNull();
+      expect(container.querySelector('[data-placement="runner_up"]')).not.toBeNull();
       expect(screen.queryByText(/🏆/u)).not.toBeInTheDocument();
     });
 

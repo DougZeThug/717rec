@@ -9,6 +9,8 @@ import {
   formatDatelineTime,
   formatLeagueDatelineStamp,
   formatLocalDatelineDay,
+  formatLocalSpokenDay,
+  formatLocalSpokenStamp,
   formatSpokenDay,
 } from '../dateline';
 
@@ -61,7 +63,16 @@ describe('dateline', () => {
 
   it('says the day in words for screen readers, in league time', () => {
     expect(formatSpokenDay('2026-12-11T01:00:00Z')).toBe('Thursday, December 10');
+    expect(formatSpokenDay('2026-12-10')).toBe('Thursday, December 10');
     expect(formatSpokenDay('nope')).toBeNull();
+  });
+
+  it('says local days and stamps in words for screen readers', () => {
+    expect(formatLocalSpokenDay(new Date(2026, 11, 10))).toBe('Thursday, December 10, 2026');
+    expect(formatLocalSpokenStamp(new Date(2026, 11, 10, 19, 42).toISOString())).toBe(
+      'Thursday, December 10, 2026, 7:42 PM'
+    );
+    expect(formatLocalSpokenStamp('nope')).toBeNull();
   });
 
   it('adds a clock time to the day for saved-at stamps', () => {

@@ -68,6 +68,12 @@ export const formatLocalDatelineDay = (date: Date): string =>
 /** "Thursday, December 10, 2026" for screen readers, for a local date. */
 export const formatLocalSpokenDay = (date: Date): string => format(date, 'EEEE, MMMM d, yyyy');
 
+/** "Thursday, December 10, 2026, 7:42 PM" for screen readers. Local time. */
+export const formatLocalSpokenStamp = (value: string): string | null => {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : format(date, 'EEEE, MMMM d, yyyy, h:mm a');
+};
+
 type DateInput = string | number | Date | null | undefined;
 
 /** Formats and upper-cases; a missing or unreadable date gives the fallback. */
@@ -118,7 +124,11 @@ const SPOKEN_DAY = new Intl.DateTimeFormat('en-US', {
  * (a reader says "12.10.26" as numbers). League time.
  */
 export const formatSpokenDay = (value: Date | string): string | null => {
-  const date = toDate(value);
+  // A date-only key ("2026-12-10") is a calendar day: read it at noon UTC so
+  // league time does not move it to the day before.
+  const date = toDate(
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00Z` : value
+  );
   if (!date) return null;
   return SPOKEN_DAY.format(date);
 };

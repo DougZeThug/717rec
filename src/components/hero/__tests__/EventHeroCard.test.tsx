@@ -269,7 +269,7 @@ describe('EventHeroCard', () => {
       expect(screen.getByText('THU 12.10.26 · CHECK-IN 11:30 · START 12:30')).toBeInTheDocument();
     });
 
-    it('falls back to the long check-in date in the winter theme', () => {
+    it('falls back to the short check-in dateline in the winter theme', () => {
       mocks.shouldApplyWinter = true;
       try {
         render(<EventHeroCard card={activeCard({ check_in_time: '2026-01-15T22:00:00Z' })} />);

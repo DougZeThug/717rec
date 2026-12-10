@@ -1,6 +1,6 @@
 import { format, isValid, parseISO } from 'date-fns';
 
-import { formatDatelineDate } from '@/utils/dateline';
+import { formatDatelineDate, formatLocalSpokenDay } from '@/utils/dateline';
 
 // Conditional (winter vs default) class fragments for a match row. Selecting the
 // whole object with a single ternary keeps MatchRow's branching low; the base
@@ -57,6 +57,7 @@ export const matchDateParts = (dateStr: string | undefined) => {
   const isValidDate = matchDate && isValid(matchDate);
   return {
     formattedDate: isValidDate ? formatDatelineDate(matchDate) : 'Date TBD',
+    spokenDate: isValidDate ? formatLocalSpokenDay(matchDate) : null,
     formattedTime: isValidDate ? format(matchDate, 'h:mm a') : null,
   };
 };

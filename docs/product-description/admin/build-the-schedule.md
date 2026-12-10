@@ -28,7 +28,7 @@ with time blocks and the teams assigned to each, and the panel reports "Teams:
 24".
 
 They press **Generate Schedule**. A toast reports the quality rating and the
-count — "Generated 12 excellent quality matches. 0 teams unmatched." — and the
+count — "Generated 12 matches. 0 teams unmatched." — and the
 Matches tab opens showing the proposed pairings. When a team is left unmatched the
 toast names it, for example "1 team unmatched: Alpha." (the singular is correct
 since 2026-11-13; before, it read "1 teams unmatched" and named nobody).

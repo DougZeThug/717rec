@@ -226,7 +226,7 @@ export const usePairingOperations = (
 
           toast({
             title: `Schedule ready: ${metrics.qualityRating.toLowerCase()} match quality`,
-            description: `Generated ${metrics.totalMatches} ${metrics.qualityRating.toLowerCase()} quality matches. ${describeUnmatchedTeams(result.unmatchedTeamIds, timeBlockTeams)} Diversity: ${metrics.opponentDiversity.diversityScore}%`,
+            description: `Generated ${metrics.totalMatches} matches. ${describeUnmatchedTeams(result.unmatchedTeamIds, timeBlockTeams)} Diversity: ${metrics.opponentDiversity.diversityScore}%`,
           });
 
           // Move to matches tab to show results

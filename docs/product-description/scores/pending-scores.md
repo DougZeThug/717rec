@@ -222,7 +222,7 @@ so numbers elsewhere move some time afterwards.
   matches shows ten and says nothing about the rest.
 - **The card disappears when the list is empty**, so "everything is scored" and
   "the list failed to load" look identical from the home page.
-- **The card's own "All caught up!" empty state is effectively unreachable**,
+- **The card's own "All caught up." empty state is effectively unreachable**,
   because the home page only draws the card once the list is known to be
   non-empty.
 - **Nothing ever ages out of the card.** A match from a finished season with no

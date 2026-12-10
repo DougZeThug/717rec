@@ -13,6 +13,7 @@ let isWinterTheme = false;
 vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
   useSeasonalThemeBase: () => ({ isWinterTheme }),
+  useSeasonalTheme: () => ({ isWinterTheme }),
 }));
 
 vi.mock('@/services/brackets/BracketReadService', () => ({

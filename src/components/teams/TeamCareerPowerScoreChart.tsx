@@ -22,6 +22,7 @@ import { useTeamCareerPowerScore } from '@/hooks/useTeamCareerPowerScore';
 import { SeasonPowerScoreData } from '@/types/teamCareerPowerScore';
 import { describeChart } from '@/utils/charts/chartAccessibility';
 import { getDivisionHexColor } from '@/utils/colors/divisionHexColors';
+import { formatOrdinal } from '@/utils/percentileUtils';
 
 interface TeamCareerPowerScoreChartProps {
   teamId: string;
@@ -85,7 +86,8 @@ export const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
   // Quiet paper: a small seal above the dot instead of a medal emoji.
   if (!isWinterTheme && placement) {
     return (
-      <foreignObject x={(x ?? 0) - 9} y={(y ?? 0) - 30} width={18} height={18}>
+      // Kept inside the plot: a top score would push the seal off the svg.
+      <foreignObject x={(x ?? 0) - 9} y={Math.max(0, (y ?? 0) - 30)} width={18} height={18}>
         <PaperPlacementSeal placement={placement} className="size-[18px]" />
       </foreignObject>
     );
@@ -123,7 +125,7 @@ const PLACEMENT_TEXT: Record<Placement, string> = {
 const placementTextOf = (data: SeasonPowerScoreData): string => {
   const placement = placementOf(data);
   if (placement) return PLACEMENT_TEXT[placement];
-  return data.playoffRank && data.playoffRank > 3 ? `${data.playoffRank}th Place` : '';
+  return data.playoffRank && data.playoffRank > 3 ? `${formatOrdinal(data.playoffRank)} Place` : '';
 };
 
 // Winter keeps the medal emoji in front; paper prints the seal instead.

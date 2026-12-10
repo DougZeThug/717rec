@@ -52,6 +52,7 @@ describe('WinLossBarChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
     isWinterTheme = false;
+    for (const key of Object.keys(barFill)) delete barFill[key];
   });
 
   describe('when there is nothing to plot', () => {
