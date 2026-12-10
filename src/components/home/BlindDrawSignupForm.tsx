@@ -168,15 +168,10 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
     return <PaperTicket message={confirmationMessage} ticketNumber={ticketNumber} />;
   }
 
+  // Winter keeps the old confirmation.
   if (isSignedUp) {
     return (
-      <div
-        className={cn(
-          paper
-            ? 'border-t border-paper-cream/40 py-4'
-            : 'p-4 bg-white/10 backdrop-blur-xs rounded-xl'
-        )}
-      >
+      <div className="p-4 bg-white/10 backdrop-blur-xs rounded-xl">
         <div className="flex items-center justify-center gap-2 text-white">
           <div className="bg-green-500/30 rounded-full p-1">
             <Check className="size-5 text-green-300" />

@@ -234,6 +234,12 @@ describe('EventHeroCard', () => {
       expect(screen.queryByText('Thursday, January 15th')).not.toBeInTheDocument();
     });
 
+    it('prints the dateline from the start time when no check-in time is set', () => {
+      render(<EventHeroCard card={activeCard({ start_time: '2026-01-16T00:00:00Z' })} />);
+
+      expect(screen.getByText('THU 01.15.26 · START 7:00')).toBeInTheDocument();
+    });
+
     it('prints a mono dateline for an active event with no subtitle', () => {
       render(
         <EventHeroCard

@@ -40,7 +40,6 @@ const CreditsStrip: React.FC<{ items: string[] }> = ({ items }) => (
   </div>
 );
 
-/** "Thursday nights" rubber stamp. Decorative: the strip already says it. */
 /** Printer's crop marks at the four corners of the parent (decoration only). */
 const CropMarks: React.FC = () => (
   <span aria-hidden="true" className="paper-crop pointer-events-none absolute inset-0">
@@ -51,6 +50,7 @@ const CropMarks: React.FC = () => (
   </span>
 );
 
+/** "Thursday nights" rubber stamp. Decorative: the strip already says it. */
 const Stamp: React.FC<{ className?: string }> = ({ className }) => (
   <div
     aria-hidden

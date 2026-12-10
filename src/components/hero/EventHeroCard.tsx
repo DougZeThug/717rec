@@ -119,10 +119,11 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
   // Quiet paper prints an active night as one mono dateline
   // ("THU 12.10.26 · CHECK-IN 6:30 · START 7:00"). It is built from the
   // check-in and start times, so it replaces the subtitle (which repeats the
-  // date) whenever the check-in time can be read.
+  // date) whenever either time can be read.
+  const nightDate = startTimeStr || checkInTimeStr;
   const dateline =
-    !shouldApplyWinter && isActiveEvent && checkInTimeStr
-      ? formatDateline({ date: checkInTimeStr, checkIn: checkInTimeStr, start: startTimeStr })
+    !shouldApplyWinter && isActiveEvent && nightDate
+      ? formatDateline({ date: nightDate, checkIn: checkInTimeStr, start: startTimeStr })
       : null;
   const text = isActiveEvent ? dateline || subtitle || formatDate(checkInTimeStr, '') : subtitle;
 

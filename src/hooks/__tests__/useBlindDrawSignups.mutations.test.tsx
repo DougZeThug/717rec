@@ -102,6 +102,11 @@ describe('blind draw signup mutations', () => {
     });
 
     expect(ticket).toBeNull();
+    expect(mockService.createSignup).toHaveBeenCalledWith({
+      eventDate: '2026-10-08',
+      firstName: 'Sam',
+      lastInitial: 'K',
+    });
     expect(mockToast).not.toHaveBeenCalled();
   });
 
