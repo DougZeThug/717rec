@@ -232,7 +232,9 @@ const HeroCardsList: React.FC<HeroCardsListProps> = ({ cards, isLoading, onEdit 
               style={{ background: getColorPreview(card.background_color) }}
             />
           </TooltipTrigger>
-          <TooltipContent>{getColorPresetName(card.background_color)}</TooltipContent>
+          <TooltipContent>
+            {getColorPresetName(card.background_color)} (saved only, not shown on the site)
+          </TooltipContent>
         </Tooltip>
       ),
     },

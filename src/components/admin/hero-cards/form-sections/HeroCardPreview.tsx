@@ -17,7 +17,9 @@ export const HeroCardPreview: React.FC<HeroCardPreviewProps> = ({ card }) => {
           <h3 className="font-semibold text-sm">Live Preview</h3>
         </div>
 
-        <div className="bg-background rounded-lg p-4 overflow-hidden">
+        {/* paper-keep: the admin page's plain paper rules skip the card, so it
+            looks exactly as it does on the homepage. */}
+        <div className="paper-keep bg-background rounded-lg p-4 overflow-hidden">
           <HeroCardComponent card={card} />
         </div>
 

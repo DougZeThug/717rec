@@ -75,10 +75,6 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
   );
 
   const activeItem = useMemo(() => findAdminSection(activeTab), [activeTab]);
-  // The Hero section keeps its own look on paper: its previews and colour
-  // presets must show the cards exactly as they are saved.
-  const keepLook = activeTab === 'hero-cards' ? 'paper-keep' : undefined;
-
   // Mobile: Use grouped collapsible navigation
   if (isMobile) {
     const ActiveComponent = activeItem?.Component;
@@ -93,7 +89,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
 
         {/* Content - render only active tab to avoid mounting all components */}
         {ActiveComponent && (
-          <div className={keepLook}>
+          <div>
             <Suspense
               fallback={<LoadingState variant="section" message="Loading admin section..." />}
             >
@@ -225,7 +221,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
       </m.aside>
 
       {/* Content area - render only active tab to improve performance */}
-      <div className={cn('flex-1 min-w-0', keepLook)}>
+      <div className="flex-1 min-w-0">
         {ActiveComponent && (
           <Suspense
             fallback={<LoadingState variant="section" message="Loading admin section..." />}

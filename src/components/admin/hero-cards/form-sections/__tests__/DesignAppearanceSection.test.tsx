@@ -79,3 +79,15 @@ describe('DesignAppearanceSection flyer upload zone', () => {
     expect(picker).not.toHaveBeenCalled();
   });
 });
+
+describe('DesignAppearanceSection colour theme', () => {
+  it('says the saved colours do not show on the site', () => {
+    render(
+      <DesignAppearanceSection
+        formData={{ ...flyerForm, card_type: 'standard' }}
+        onChange={vi.fn()}
+      />
+    );
+    expect(screen.getByText(/these colours do not show on the homepage/i)).toBeInTheDocument();
+  });
+});

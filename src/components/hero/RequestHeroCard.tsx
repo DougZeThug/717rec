@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTeamsArray } from '@/hooks/teams';
 import { useSubmitRequest, useTeamRequests } from '@/hooks/useTeamRequests';
-import { cn } from '@/lib/utils';
 import { HeroCard as HeroCardType } from '@/types/heroCard';
 import { TeamRequestType } from '@/types/teamRequest';
 
@@ -84,7 +83,9 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
   return (
     <HeroCardBase
       winterClassName="bg-gradient-to-br from-cyan-900/90 to-blue-900/90 text-cyan-50"
-      defaultClassName={cn(card.background_color, card.text_color)}
+      // Quiet paper: a flat logo-navy block, like the other paper hero cards.
+      // The saved preset colours stay in the database; no theme draws them.
+      defaultClassName="paper-ink rounded-none shadow-none border-paper-ink dark:border-paper-cream bg-paper-navy text-paper-cream"
       padded
     >
       {/* Header */}

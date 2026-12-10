@@ -192,7 +192,11 @@ export const DesignAppearanceSection: React.FC<FormSectionProps> = ({ formData, 
 
       <div className="space-y-6">
         <div>
-          <Label className="mb-3 block">Color Theme</Label>
+          <Label className="mb-1 block">Color Theme</Label>
+          <p className="mb-3 text-xs text-muted-foreground">
+            The site prints these cards in league navy and cream, so these colours do not show on
+            the homepage. They are only saved with the card.
+          </p>
           <ColorPresetPicker
             backgroundValue={formData.background_color}
             textValue={formData.text_color}
