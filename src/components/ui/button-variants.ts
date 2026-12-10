@@ -7,7 +7,8 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: gradients.button.primary,
+        // paper-btn: square and still on quiet paper (src/styles/paper.css).
+        default: `${gradients.button.primary} paper-btn`,
         destructive:
           'bg-gradient-to-br from-destructive to-destructive/90 text-destructive-foreground hover:from-destructive/90 hover:to-destructive/80',
         outline: 'border border-input bg-background hover:bg-accent hover:text-accent-foreground',

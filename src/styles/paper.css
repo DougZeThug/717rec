@@ -2266,3 +2266,53 @@ body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
 .dark .paper-ground .paper-parity-icon svg {
   color: var(--color-paper-cream);
 }
+
+/* ── Round 6: Small parts ────────────────────────────────────────────────
+   Keyed on the paper top bar, so buttons and switches in pop-ups (portals)
+   get the look too. Winter has no .paper-nav, so it keeps its look. */
+
+/* Default button: square and still. It keeps its own colours, because some
+   callers paint it (Blind Draw orange, green confirm buttons). */
+body:has(.paper-nav) .paper-btn:not(.rounded-full):where(:not(.paper-keep *)) {
+  border-radius: 0;
+}
+body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)),
+body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):hover {
+  box-shadow: none;
+  scale: none;
+}
+
+/* Switch: a square ink slot. On is logo orange, off is open paper. */
+body:has(.paper-nav) .paper-switch.paper-switch {
+  border-radius: 0;
+  border-color: var(--color-paper-ink);
+}
+body:has(.paper-nav) .paper-switch.paper-switch[data-state='unchecked'] {
+  background-color: transparent;
+}
+body:has(.paper-nav) .paper-switch.paper-switch[data-state='checked'] {
+  background-color: var(--color-paper-orange);
+}
+body:has(.paper-nav) .paper-switch .paper-switch-thumb {
+  border-radius: 0;
+  box-shadow: none;
+  background-color: var(--color-paper-ink);
+}
+.dark body:has(.paper-nav) .paper-switch.paper-switch {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.dark body:has(.paper-nav) .paper-switch[data-state='unchecked'] .paper-switch-thumb {
+  background-color: var(--color-paper-cream);
+}
+
+/* Theme toggle in the top bar: a square stamp, not a round chip. */
+body:has(.paper-nav) .paper-theme-toggle.paper-theme-toggle {
+  border-radius: 0;
+}
+
+/* Percentile pill: a square mono tag. The tier colours keep their meaning. */
+.paper-ground .paper-pct.paper-pct,
+body:has(.paper-nav) .paper-pct.paper-pct {
+  border-radius: 0;
+  font-family: var(--font-mono);
+}

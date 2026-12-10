@@ -64,7 +64,7 @@ const PercentileBadge: React.FC<PercentileBadgeProps> = ({
   const badge = (
     <span
       className={cn(
-        'inline-flex items-center rounded-full font-medium border whitespace-nowrap',
+        'paper-pct inline-flex items-center rounded-full font-medium border whitespace-nowrap',
         tierStyles[tier],
         sizeStyles[size],
         className
