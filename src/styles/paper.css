@@ -1985,3 +1985,357 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 .dark .paper-ground .paper-admin-head {
   border-top-color: var(--color-paper-cream);
 }
+
+/* ------------------------------------------------------------------------
+   Round 6: Weekly recap parts (Upsets, Hot Streaks, Movers).
+   ------------------------------------------------------------------------ */
+
+/* Part labels: ink mono caps on a thin rule; the coloured icons go. */
+.paper-ground .paper-recap-head {
+  border-bottom: 1px solid var(--color-paper-ink);
+  padding-bottom: 0.25rem;
+}
+.paper-ground .paper-recap-head > svg {
+  display: none;
+}
+.paper-ground .paper-recap-head > span {
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+.dark .paper-ground .paper-recap-head {
+  border-bottom-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-recap-head > span {
+  color: var(--color-paper-cream);
+}
+/* Phone boxes: square, no frame; the label rule does the work. */
+.paper-ground .paper-recap-shell {
+  border: 0;
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Movers: the change in mono figures (green up / red down stays). */
+.paper-ground .paper-recap-num {
+  font-family: var(--font-mono);
+}
+/* Phone pills: square mono tags. Upset odds in orange, streaks in ink. */
+.paper-ground .paper-recap-pill {
+  border-radius: 0;
+  font-family: var(--font-mono);
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-recap-pill {
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-recap-pill.paper-recap-pill-ink {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-recap-pill.paper-recap-pill-ink {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+
+/* ------------------------------------------------------------------------
+   Round 6: deep team-page parts (Insights tab, Report card, Rivalries,
+   player stats).
+   ------------------------------------------------------------------------ */
+
+/* Insight boxes: open ruled boxes, no tint. Best season gets the ink bar. */
+.paper-ground .paper-insight {
+  border: 0;
+  border-top: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  padding-left: 0;
+  padding-right: 0;
+}
+.paper-ground .paper-insight.paper-insight-best {
+  border-top-width: 3px;
+}
+.paper-ground .paper-insight-head > svg {
+  display: none;
+}
+.paper-ground .paper-insight-head > span {
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.dark .paper-ground .paper-insight {
+  border-top-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-insight-head > span {
+  color: var(--color-paper-cream);
+}
+
+/* Placings: square mono tags. Champion orange, runner-up navy, third ink
+   outline (Doug's seal colours, replacing gold / silver / bronze). */
+.paper-ground .paper-place {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+.paper-ground .paper-place > svg {
+  display: none;
+}
+.paper-ground .paper-place[data-place='1'] {
+  background-color: var(--color-paper-orange);
+  border-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-place[data-place='2'] {
+  background-color: var(--color-paper-navy);
+  border-color: var(--color-paper-navy);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-place:not([data-place='1'], [data-place='2']) {
+  border-color: rgb(244 241 234 / 0.6);
+  color: var(--color-paper-cream);
+}
+
+/* Rivalry highlight cards: square, ink frame, no tint. */
+/* A card with a rivalry-type accent on its left edge (border-l-4) keeps
+   that colour, so only the other three sides turn ink. */
+.paper-ground .paper-rival-card {
+  border-radius: 0;
+  background-color: transparent;
+}
+.paper-ground .paper-rival-card:not(.border-l-4) {
+  border-color: var(--color-paper-ink);
+}
+.paper-ground .paper-rival-card.border-l-4 {
+  border-top-color: var(--color-paper-ink);
+  border-right-color: var(--color-paper-ink);
+  border-bottom-color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-rival-card:not(.border-l-4) {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-rival-card.border-l-4 {
+  border-top-color: rgb(244 241 234 / 0.6);
+  border-right-color: rgb(244 241 234 / 0.6);
+  border-bottom-color: rgb(244 241 234 / 0.6);
+}
+/* Rivalry tags in the opponents table: ink outline mono; Nemesis orange. */
+.paper-ground .paper-rival-tag.paper-rival-tag {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+.paper-ground .paper-rival-tag.paper-rival-tag-alert {
+  border-color: var(--color-paper-orange);
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-rival-tag.paper-rival-tag:not(.paper-rival-tag-alert) {
+  border-color: rgb(244 241 234 / 0.6);
+  color: var(--color-paper-cream);
+}
+
+/* Report card rows: square ruled rows, no tint. Grade letters keep their
+   colour: it carries the meaning. */
+.paper-ground .paper-grade-row {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.dark .paper-ground .paper-grade-row {
+  border-color: rgb(244 241 234 / 0.6);
+}
+
+/* Player bag placement bar: square, navy (hole) and orange (board). */
+.paper-ground .paper-bar {
+  border-radius: 0;
+}
+.paper-ground .paper-bar-a {
+  background-color: var(--color-paper-navy);
+}
+.paper-ground .paper-bar-b {
+  background-color: var(--color-paper-orange);
+}
+.dark .paper-ground .paper-bar-a {
+  background-color: #8a8eeb;
+}
+
+/* ------------------------------------------------------------------------
+   Round 6: match extras (head-to-head line, prediction, opponent history).
+   ------------------------------------------------------------------------ */
+
+/* Prediction bar: flat and square, navy for the first team, orange for the
+   second (no gradients). */
+.paper-ground .paper-odds,
+.paper-ground .paper-odds > div {
+  border-radius: 0;
+}
+.paper-ground .paper-odds-a {
+  background-image: none;
+  background-color: var(--color-paper-navy);
+}
+.paper-ground .paper-odds-b {
+  background-image: none;
+  background-color: var(--color-paper-orange);
+}
+.dark .paper-ground .paper-odds-a {
+  background-color: #8a8eeb;
+}
+.paper-ground .paper-odds-num {
+  font-family: var(--font-mono);
+}
+.paper-ground .paper-odds-num-a.text-blue-600 {
+  color: var(--color-paper-navy);
+}
+.dark .paper-ground .paper-odds-num-a.text-blue-600 {
+  color: #b4b8ff;
+}
+/* Confidence tag and the breakdown note: square, ink, mono. */
+.paper-ground .paper-odds-tag.paper-odds-tag {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+.dark .paper-ground .paper-odds-tag.paper-odds-tag {
+  border-color: rgb(244 241 234 / 0.6);
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-odds-note {
+  border-top: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.dark .paper-ground .paper-odds-note {
+  border-top-color: rgb(244 241 234 / 0.6);
+}
+
+/* Opponent history pop-up (a portal, so keyed on the paper app chrome):
+   square ink tiles, poster numbers. */
+body:has(.paper-nav) .paper-h2h .paper-card {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+.dark body:has(.paper-nav) .paper-h2h .paper-card {
+  border-color: rgb(244 241 234 / 0.6);
+}
+body:has(.paper-nav) .paper-h2h .paper-card .text-2xl,
+body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
+  font-family: var(--font-mono);
+}
+
+/* ── Round 6: Charts ─────────────────────────────────────────────────────
+   Colours come from useChartColors (ink, navy, orange on paper). Here: every
+   chart label prints in mono. !important beats the Inter font that some
+   charts set inline. */
+.paper-ground .recharts-wrapper text,
+.paper-ground .recharts-legend-wrapper,
+.paper-ground .recharts-tooltip-wrapper {
+  font-family: var(--font-mono) !important;
+}
+
+/* League parity: a flat navy bar on a thin ink track (no red-to-green
+   gradient), and plain ink icon squares. */
+.paper-ground .paper-parity-track {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.paper-ground .paper-parity-bar {
+  border-radius: 0;
+  background-image: none;
+  background-color: var(--color-paper-navy);
+}
+.dark .paper-ground .paper-parity-track {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-parity-bar {
+  background-color: #8a8eeb;
+}
+.paper-ground .paper-parity-icon {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.paper-ground .paper-parity-icon svg {
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-parity-icon {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-parity-icon svg {
+  color: var(--color-paper-cream);
+}
+
+/* ── Round 6: Small parts ────────────────────────────────────────────────
+   Keyed on the paper top bar, so buttons and switches in pop-ups (portals)
+   get the look too. Winter has no .paper-nav, so it keeps its look. */
+
+/* Default button: square and still. It keeps its own colours, because some
+   callers paint it (Blind Draw orange, green confirm buttons). */
+body:has(.paper-nav) .paper-btn:not(.rounded-full):where(:not(.paper-keep *)) {
+  border-radius: 0;
+}
+body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)),
+body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):hover {
+  box-shadow: none;
+  scale: none;
+}
+/* The focus ring is a box-shadow, which the rule above removes. Draw an
+   outline instead, so keyboard users still see where they are. */
+body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
+  outline-color: var(--color-paper-cream);
+}
+
+/* Switch: a square ink slot. On is logo orange, off is open paper. */
+body:has(.paper-nav) .paper-switch.paper-switch {
+  border-radius: 0;
+  border-color: var(--color-paper-ink);
+}
+body:has(.paper-nav) .paper-switch.paper-switch[data-state='unchecked'] {
+  background-color: transparent;
+}
+body:has(.paper-nav) .paper-switch.paper-switch[data-state='checked'] {
+  background-color: var(--color-paper-orange);
+}
+body:has(.paper-nav) .paper-switch .paper-switch-thumb {
+  border-radius: 0;
+  box-shadow: none;
+  background-color: var(--color-paper-ink);
+}
+.dark body:has(.paper-nav) .paper-switch.paper-switch {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.dark body:has(.paper-nav) .paper-switch[data-state='unchecked'] .paper-switch-thumb {
+  background-color: var(--color-paper-cream);
+}
+
+/* Theme toggle in the top bar: a square stamp, not a round chip. */
+body:has(.paper-nav) .paper-theme-toggle.paper-theme-toggle {
+  border-radius: 0;
+}
+
+/* Percentile pill: a square mono tag. The tier colours keep their meaning. */
+.paper-ground .paper-pct.paper-pct,
+body:has(.paper-nav) .paper-pct.paper-pct {
+  border-radius: 0;
+  font-family: var(--font-mono);
+}

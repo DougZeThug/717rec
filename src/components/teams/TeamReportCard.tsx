@@ -35,7 +35,7 @@ const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
   // grade beside five real ones reads as a result the team earned.
   if (category.grade === null) {
     return (
-      <div className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
+      <div className="paper-grade-row flex items-center justify-between p-3 rounded-lg border bg-muted/30">
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-muted-foreground">{category.label}</p>
           <p className="text-xs text-muted-foreground truncate">Not enough data yet</p>
@@ -53,7 +53,7 @@ const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
   return (
     <div
       className={cn(
-        'flex items-center justify-between p-3 rounded-lg border',
+        'paper-grade-row flex items-center justify-between p-3 rounded-lg border',
         getGradeBgColor(category.grade)
       )}
     >
@@ -81,7 +81,7 @@ const GPADisplay: React.FC<{ gpa: number }> = ({ gpa }) => {
   };
 
   return (
-    <div className="flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-muted/50 border">
+    <div className="paper-grade-row flex items-center justify-center gap-2 py-3 px-4 rounded-lg bg-muted/50 border">
       <span className="text-sm font-medium text-muted-foreground uppercase tracking-wide">GPA</span>
       <span className={cn('text-3xl font-bold font-mono', getGpaColor())}>{gpa.toFixed(2)}</span>
       <span className="text-sm text-muted-foreground">/ 4.00</span>

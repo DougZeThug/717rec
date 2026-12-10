@@ -26,7 +26,7 @@ function MobileStreakRow({ team, winter }: StreakRowProps) {
       >
         {team.teamName}
       </span>
-      <span className="shrink-0 text-xs font-bold tabular-nums bg-orange-500/20 text-orange-800 dark:text-orange-400 px-1.5 py-0.5 rounded">
+      <span className="paper-recap-pill paper-recap-pill-ink shrink-0 text-xs font-bold tabular-nums bg-orange-500/20 text-orange-800 dark:text-orange-400 px-1.5 py-0.5 rounded">
         {team.streak}
       </span>
     </Link>
@@ -77,7 +77,7 @@ function StreaksSection({ streaks, winter }: { streaks: TeamStreakInfo[]; winter
         </MobileSectionShell>
       </div>
       <section className="hidden md:block space-y-2">
-        <div className="flex items-center gap-1.5 mb-1">
+        <div className="paper-recap-head flex items-center gap-1.5 mb-1">
           <Flame size={13} className="text-orange-500" />
           <span
             className={cn(

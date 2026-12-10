@@ -42,7 +42,7 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
   const isFirstMeeting = 'isFirstMeeting' in data ? data.isFirstMeeting : data.totalMatches === 0;
   const { team1Wins, team2Wins, totalMatches } = data;
 
-  const getRivalryTag = (): { label: string; className: string } | null => {
+  const getRivalryTag = (): { label: string; className: string; alert?: boolean } | null => {
     if (isFirstMeeting || totalMatches < 3) return null;
 
     const team1WinPct = (team1Wins / totalMatches) * 100;
@@ -52,6 +52,7 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
       return {
         label: 'Nemesis',
         className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+        alert: true,
       };
     }
     if (team1WinPct <= 30 || team2WinPct <= 30) {
@@ -114,7 +115,14 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
       )}
       <span>{content.text}</span>
       {rivalryTag && (
-        <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-full', rivalryTag.className)}>
+        <span
+          className={cn(
+            // paper-rival-tag: square mono tag on quiet paper (Nemesis orange).
+            'paper-rival-tag text-xs font-bold px-1.5 py-0.5 rounded-full',
+            rivalryTag.alert && 'paper-rival-tag-alert',
+            rivalryTag.className
+          )}
+        >
           {rivalryTag.label}
         </span>
       )}

@@ -42,7 +42,7 @@ function MoverRow({ trend, direction, winter }: MoverRowProps) {
         )}
         <span
           className={cn(
-            'text-sm font-semibold tabular-nums',
+            'paper-recap-num text-sm font-semibold tabular-nums',
             isUp ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
           )}
         >
@@ -70,7 +70,7 @@ function MoversSection({
   if (visibleRisers.length === 0 && !visibleFaller) return null;
   return (
     <section className="space-y-2">
-      <div className="flex items-center gap-1.5 mb-1">
+      <div className="paper-recap-head flex items-center gap-1.5 mb-1">
         <TrendingUp size={13} className="text-emerald-500" />
         <span
           className={cn(

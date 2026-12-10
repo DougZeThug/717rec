@@ -36,7 +36,7 @@ const RivalryCard: React.FC<RivalryCardProps> = ({
     type="button"
     onClick={onClick}
     className={cn(
-      'flex items-center gap-3 p-3 rounded-lg border transition-colors text-left w-full',
+      'paper-rival-card flex items-center gap-3 p-3 rounded-lg border transition-colors text-left w-full',
       'hover:bg-muted/50',
       borderColor,
       bgColor

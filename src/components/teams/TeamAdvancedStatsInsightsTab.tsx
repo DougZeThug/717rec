@@ -11,10 +11,11 @@ interface TeamAdvancedStatsInsightsTabProps {
 export const TeamAdvancedStatsInsightsTab = ({
   advancedStats,
 }: TeamAdvancedStatsInsightsTabProps) => (
+  // paper-insight*: ruled poster boxes on quiet paper (src/styles/paper.css).
   <div className="space-y-4">
     {advancedStats.bestSeason && (
-      <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
-        <div className="flex items-center gap-2 mb-2">
+      <div className="paper-insight paper-insight-best p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
+        <div className="paper-insight-head flex items-center gap-2 mb-2">
           <Trophy size={16} className="text-emerald-500" />
           <span className="font-medium text-emerald-700 dark:text-emerald-400">Best Season</span>
         </div>
@@ -30,8 +31,8 @@ export const TeamAdvancedStatsInsightsTab = ({
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
       {advancedStats.bestDivisionTier && (
-        <div className="p-4 rounded-lg bg-muted/50 border border-border">
-          <div className="flex items-center gap-2 mb-2">
+        <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
+          <div className="paper-insight-head flex items-center gap-2 mb-2">
             <TrendingUp size={16} className="text-emerald-500" />
             <span className="font-medium text-sm">Strongest Against</span>
           </div>
@@ -40,8 +41,8 @@ export const TeamAdvancedStatsInsightsTab = ({
       )}
       {advancedStats.worstDivisionTier &&
         advancedStats.worstDivisionTier !== advancedStats.bestDivisionTier && (
-          <div className="p-4 rounded-lg bg-muted/50 border border-border">
-            <div className="flex items-center gap-2 mb-2">
+          <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
+            <div className="paper-insight-head flex items-center gap-2 mb-2">
               <TrendingDown size={16} className="text-red-500" />
               <span className="font-medium text-sm">Toughest Matchup</span>
             </div>
@@ -53,8 +54,8 @@ export const TeamAdvancedStatsInsightsTab = ({
     </div>
 
     {advancedStats.seasons.some((s) => s.isChampion || s.isRunnerUp) && (
-      <div className="p-4 rounded-lg bg-muted/50 border border-border">
-        <div className="flex items-center gap-2 mb-3">
+      <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
+        <div className="paper-insight-head flex items-center gap-2 mb-3">
           <Award size={16} className="text-yellow-500" />
           <span className="font-medium text-sm">Championship History</span>
         </div>
@@ -64,8 +65,9 @@ export const TeamAdvancedStatsInsightsTab = ({
             .map((s) => (
               <div
                 key={s.seasonId}
+                data-place={s.isChampion ? 1 : 2}
                 className={cn(
-                  'px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-1.5',
+                  'paper-place px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-1.5',
                   s.isChampion
                     ? 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400'
                     : 'bg-muted text-muted-foreground'
@@ -81,8 +83,8 @@ export const TeamAdvancedStatsInsightsTab = ({
     )}
 
     {advancedStats.seasons.some((s) => s.playoffRank !== null) && (
-      <div className="p-4 rounded-lg bg-muted/50 border border-border">
-        <div className="flex items-center gap-2 mb-3">
+      <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
+        <div className="paper-insight-head flex items-center gap-2 mb-3">
           <Trophy size={16} className="text-purple-500" />
           <span className="font-medium text-sm">Playoff Journeys</span>
         </div>
@@ -93,8 +95,9 @@ export const TeamAdvancedStatsInsightsTab = ({
             .map((s) => (
               <div
                 key={s.seasonId}
+                data-place={s.playoffRank <= 3 ? s.playoffRank : undefined}
                 className={cn(
-                  'px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-1.5',
+                  'paper-place px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-1.5',
                   s.playoffRank === 1
                     ? 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400'
                     : s.playoffRank === 2

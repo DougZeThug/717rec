@@ -13,8 +13,10 @@ import type { Props as DotProps } from 'recharts/types/shape/Dot';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useChartColors } from '@/hooks/useChartColors';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { useTeamCareerPowerScore } from '@/hooks/useTeamCareerPowerScore';
 import { SeasonPowerScoreData } from '@/types/teamCareerPowerScore';
 import { describeChart } from '@/utils/charts/chartAccessibility';
@@ -28,6 +30,8 @@ interface TeamCareerPowerScoreChartProps {
 const CustomDot = (props: DotProps & { payload?: SeasonPowerScoreData }) => {
   const { cx, cy, payload } = props;
   const isDark = useIsDarkSurface();
+  const { isWinterTheme } = useSeasonalThemeBase();
+  const chartColors = useChartColors();
 
   if (!payload || payload.powerScore === null || cx === undefined || cy === undefined) {
     return null;
@@ -41,7 +45,16 @@ const CustomDot = (props: DotProps & { payload?: SeasonPowerScoreData }) => {
       <circle cx={cx} cy={cy} r={6} fill={color} stroke="white" strokeWidth={2} />
       {/* Top 3 badge */}
       {payload.isTop3 && (
-        <circle cx={cx} cy={cy} r={10} fill="none" stroke="#fbbf24" strokeWidth={2} opacity={0.6} />
+        // Quiet paper: the top-3 ring is logo orange (the champion seal colour).
+        <circle
+          cx={cx}
+          cy={cy}
+          r={10}
+          fill="none"
+          stroke={isWinterTheme ? '#fbbf24' : chartColors.powerScore.highlight}
+          strokeWidth={2}
+          opacity={isWinterTheme ? 0.6 : 0.9}
+        />
       )}
     </g>
   );
@@ -119,11 +132,19 @@ interface CareerChartPlotProps {
   chartHeight: number;
   isMobile: boolean;
   isDark: boolean;
+  /** Line colour: logo navy on quiet paper, violet in winter. */
+  lineColor: string;
 }
 
 // On a phone the season names slant -45 degrees, so the first one reaches left of the
 // plot. The left margin holds it: the svg cuts off anything outside its edge.
-const CareerChartPlot = ({ seasonData, chartHeight, isMobile, isDark }: CareerChartPlotProps) => (
+const CareerChartPlot = ({
+  seasonData,
+  chartHeight,
+  isMobile,
+  isDark,
+  lineColor,
+}: CareerChartPlotProps) => (
   <ResponsiveContainer width="100%" height={chartHeight}>
     <LineChart
       data={seasonData}
@@ -158,7 +179,7 @@ const CareerChartPlot = ({ seasonData, chartHeight, isMobile, isDark }: CareerCh
       <Line
         type="monotone"
         dataKey="powerScore"
-        stroke="#8b5cf6"
+        stroke={lineColor}
         strokeWidth={2}
         connectNulls={false}
         dot={<CustomDot />}
@@ -175,6 +196,10 @@ const TeamCareerPowerScoreChart = ({
   const { data: seasonData, isLoading } = useTeamCareerPowerScore(teamId);
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
+  const { isWinterTheme } = useSeasonalThemeBase();
+  const chartColors = useChartColors();
+  // Quiet paper: the chart palette's navy (periwinkle on the dark ground). Winter keeps violet.
+  const lineColor = isWinterTheme ? '#8b5cf6' : chartColors.powerScore.bar;
 
   if (isLoading) {
     return (
@@ -208,6 +233,7 @@ const TeamCareerPowerScoreChart = ({
           chartHeight={chartHeight}
           isMobile={isMobile}
           isDark={isDark}
+          lineColor={lineColor}
         />
       </div>
 

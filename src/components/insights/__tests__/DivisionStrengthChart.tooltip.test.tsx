@@ -12,6 +12,7 @@ vi.mock('@/hooks/useChartColors', () => ({
     mutedTextColor: '#64748b',
     powerScore: { bar: '#a288f5', highlight: '#805fff', background: '#f1f0fb' },
     winLoss: { win: '#10b981', loss: '#ef4444', text: '#334155' },
+    series: ['#232682', '#e56d12', '#16182f'],
   }),
 }));
 

@@ -32,7 +32,17 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
   const content = (
     <div className="relative flex items-center justify-center gap-3 px-6 py-4">
       {Icon && <Icon className="size-5 transition-transform duration-200 group-hover:scale-110" />}
-      <span className="font-bebas uppercase tracking-wide text-lg">{card.title}</span>
+      <span
+        className={cn(
+          'uppercase text-lg',
+          // Quiet paper: poster type instead of Bebas.
+          shouldApplyWinter
+            ? 'font-bebas tracking-wide'
+            : '[font-family:var(--font-archivo)] font-black'
+        )}
+      >
+        {card.title}
+      </span>
       {card.cta_url && (
         <ChevronRight className="size-5 transition-transform duration-200 group-hover:translate-x-1" />
       )}
@@ -46,12 +56,9 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
     'border border-border/30',
     shouldApplyWinter
       ? cn('winter-card-full overflow-visible', 'text-cyan-50')
-      : cn(
-          'overflow-hidden',
-          card.background_color,
-          card.text_color,
-          'border-t-[3px] border-t-blue-500 dark:border-t-blue-400'
-        )
+      : // Quiet paper: a flat logo-navy block. The saved preset colours
+        // (card.background_color / text_color) stay in the database; no theme draws them.
+        'overflow-hidden rounded-none shadow-none hover:shadow-none border-paper-ink dark:border-paper-cream bg-paper-navy text-paper-cream'
   );
 
   if (card.cta_url) {

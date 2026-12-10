@@ -9,11 +9,8 @@ exports[`AnnouncementHeroCard > matches snapshot without CTA link 1`] = `
     whiletap="[object Object]"
   >
     <div
-      class="relative rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-200 overflow-hidden dark:border-t-amber-400 border border-white/20 bg-blue-500"
+      class="relative transition-shadow duration-200 overflow-hidden rounded-none shadow-none hover:shadow-none border border-paper-ink border-t-4 border-t-paper-orange bg-paper-cream dark:bg-[#1b1e38] dark:border-paper-cream/60 dark:border-t-paper-orange"
     >
-      <div
-        class="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5 pointer-events-none"
-      />
       <div
         class="absolute top-2 left-4 opacity-30"
       >
@@ -87,7 +84,7 @@ exports[`AnnouncementHeroCard > matches snapshot without CTA link 1`] = `
         </svg>
       </div>
       <div
-        class="relative z-10 flex items-center justify-center gap-3 px-6 py-5 text-white"
+        class="relative z-10 flex items-center justify-center gap-3 px-6 py-5 text-paper-ink dark:text-paper-cream"
       >
         <div
           animate="[object Object]"
@@ -131,7 +128,7 @@ exports[`AnnouncementHeroCard > matches snapshot without CTA link 1`] = `
           class="text-center"
         >
           <h3
-            class="text-xl md:text-2xl font-bebas uppercase tracking-wide"
+            class="text-xl md:text-2xl uppercase [font-family:var(--font-archivo)] font-black"
           >
             Spring Finals
           </h3>

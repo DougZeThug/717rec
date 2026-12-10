@@ -83,7 +83,7 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
         'hover:border-[hsla(199,70%,65%,0.6)]',
       ].join(' ');
     }
-    return 'text-foreground hover:bg-muted border-border';
+    return 'paper-theme-toggle text-foreground hover:bg-muted border-border';
   };
 
   return (
