@@ -11,7 +11,7 @@ interface ContactFormCardProps {
 
 /** The form, and the line saying where what you write ends up. */
 export const ContactFormCard: React.FC<ContactFormCardProps> = ({ onSent }) => (
-  <Card>
+  <Card className="paper-sheet">
     <CardHeader>
       <CardTitle className="flex items-center gap-2">
         <Mail className="size-5" />

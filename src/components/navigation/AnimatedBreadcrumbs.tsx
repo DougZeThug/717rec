@@ -62,7 +62,7 @@ const AnimatedBreadcrumbs: React.FC<AnimatedBreadcrumbsProps> = ({
   if (items.length <= 1) return null;
 
   return (
-    <nav aria-label="Breadcrumb" className={cn('mb-4', className)}>
+    <nav aria-label="Breadcrumb" className={cn('paper-crumbs mb-4', className)}>
       <ol className="flex items-center flex-wrap gap-1 text-sm">
         {items.map((item, index) => (
           <m.li

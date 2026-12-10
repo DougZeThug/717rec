@@ -3,13 +3,13 @@
 exports[`Help sections > matches snapshot for quick links section 1`] = `
 <DocumentFragment>
   <div
-    class="rounded-card border border-border bg-card text-card-foreground shadow-none transition-all duration-100 mb-8"
+    class="paper-card rounded-card border border-border bg-card text-card-foreground shadow-none transition-all duration-100 mb-8"
   >
     <div
       class="flex flex-col space-y-1.5 p-6"
     >
       <h3
-        class="font-semibold tracking-tight text-lg"
+        class="paper-card-title font-semibold tracking-tight text-lg"
       >
         Quick Navigation
       </h3>

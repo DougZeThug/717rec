@@ -14,11 +14,11 @@ const HelpAccordionTitle: React.FC<Pick<HelpAccordionItemProps, 'icon' | 'title'
   title,
 }) => (
   <div className="flex items-center gap-3">
-    <div className="p-2 rounded-lg bg-primary/10">
+    <div className="paper-hide p-2 rounded-lg bg-primary/10">
       <Icon className="size-5 text-primary" />
     </div>
     {/* text-left: a title that wraps on a phone was centred (a button centres its text). */}
-    <span className="font-semibold text-left">{title}</span>
+    <span className="paper-help-title font-semibold text-left">{title}</span>
   </div>
 );
 
@@ -29,7 +29,7 @@ export const HelpAccordionItem: React.FC<HelpAccordionItemProps> = ({
   children,
 }) => {
   return (
-    <AccordionItem value={value} className="border rounded-lg px-4">
+    <AccordionItem value={value} className="paper-help-item border rounded-lg px-4">
       <AccordionTrigger className="hover:no-underline">
         <HelpAccordionTitle icon={Icon} title={title} />
       </AccordionTrigger>

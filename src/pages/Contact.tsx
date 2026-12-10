@@ -28,7 +28,7 @@ const SEO = (
 
 const PageHeading = (
   <div className="text-center mb-8">
-    <div className="flex justify-center mb-4">
+    <div className="paper-hide flex justify-center mb-4">
       <div className="p-3 bg-primary/10 rounded-full">
         <MessageSquare className="h-8 w-8 text-primary" />
       </div>
@@ -51,7 +51,7 @@ export default function Contact() {
   };
 
   return (
-    <PageLayout>
+    <PageLayout paper className="paper-plain">
       {SEO}
       <PageTransition>
         {/* 20px from a phone's edge like the other pages (container gave 36px); sm:px-8 keeps

@@ -69,7 +69,7 @@ const AuthTabs: React.FC<AuthTabsProps> = ({
   onSignIn,
   onSignUp,
 }) => (
-  <Tabs defaultValue="login" value={activeTab} onValueChange={setActiveTab}>
+  <Tabs defaultValue="login" value={activeTab} onValueChange={setActiveTab} className="paper-tabs">
     <TabsList className="grid w-full grid-cols-2">
       <TabsTrigger value="login">Sign in</TabsTrigger>
       <TabsTrigger value="signup">Sign up</TabsTrigger>
@@ -119,7 +119,7 @@ const Auth = () => {
   }, [user, navigate, returnTo, authInitialized]);
 
   return (
-    <PageLayout compact>
+    <PageLayout compact paper className="paper-plain">
       <SeoHead
         title="Sign In | 717REC"
         description="Sign in or create a 717REC account to join a team, report scores, and follow Lancaster cornhole league play."

@@ -50,7 +50,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ showRecoveredForMs
       <div
         role="status"
         data-testid="offline-banner"
-        className="flex items-center justify-center gap-2 border-b border-green-500/30 bg-green-50 px-4 py-2 text-sm font-medium text-green-800 dark:bg-green-950/30 dark:text-green-400"
+        data-state="online"
+        className="paper-offline flex items-center justify-center gap-2 border-b border-green-500/30 bg-green-50 px-4 py-2 text-sm font-medium text-green-800 dark:bg-green-950/30 dark:text-green-400"
       >
         <Wifi className="size-4 shrink-0" aria-hidden />
         Back online. Anything waiting to send is on its way.
@@ -62,7 +63,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({ showRecoveredForMs
     <div
       role="status"
       data-testid="offline-banner"
-      className="flex items-center justify-center gap-2 border-b border-amber-500/40 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 dark:bg-amber-950/30 dark:text-amber-400"
+      data-state="offline"
+      className="paper-offline flex items-center justify-center gap-2 border-b border-amber-500/40 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 dark:bg-amber-950/30 dark:text-amber-400"
     >
       <CloudOff className="size-4 shrink-0" aria-hidden />
       <span>

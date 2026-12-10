@@ -28,7 +28,9 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
         ref={ref}
         className={cn(
           // Unified: rounded-card, border only (no shadow), consistent border color
-          'rounded-card border border-border bg-card text-card-foreground shadow-none',
+          // paper-card: a stable hook for paper.css (twMerge can drop bg-card
+          // when the light gradient is added).
+          'paper-card rounded-card border border-border bg-card text-card-foreground shadow-none',
           // Fast transition for pressed states
           'transition-all duration-100',
           // Interactive cards get pressed feedback and focus ring
@@ -66,7 +68,10 @@ const CardTitle = React.forwardRef<HTMLParagraphElement, CardTitleProps>(
   ({ className, as: Heading = 'h3', ...props }, ref) => (
     <Heading
       ref={ref}
-      className={cn('text-2xl font-semibold leading-none tracking-tight', className)}
+      className={cn(
+        'paper-card-title text-2xl font-semibold leading-none tracking-tight',
+        className
+      )}
       {...props}
     />
   )
