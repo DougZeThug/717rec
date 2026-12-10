@@ -38,7 +38,8 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
     <div
       className={cn(
         'min-h-screen supports-[height:100dvh]:min-h-dvh py-4 px-3 md:py-8 md:px-8 pb-8',
-        shouldApplyWinterBase ? 'page-winter-bg ice-pattern-bg' : 'cornhole-bg',
+        // Outside winter the page is printed on quiet paper (src/styles/paper.css).
+        shouldApplyWinterBase ? 'page-winter-bg ice-pattern-bg' : 'paper-ground',
         winterClass
       )}
     >

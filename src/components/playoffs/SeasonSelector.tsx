@@ -45,7 +45,7 @@ const SeasonSelector: React.FC<SeasonSelectorProps> = ({ selectedSeasonId, onSea
             cut off. From md up with a mouse it keeps its old 220px by 40px size (a touch tablet keeps 44px). */}
         <SelectTrigger
           id={triggerId}
-          className="h-11 w-full max-w-[260px] bg-card border-border md:pointer-fine:h-10 md:w-[220px] md:max-w-none"
+          className="paper-input h-11 w-full max-w-[260px] bg-card border-border md:pointer-fine:h-10 md:w-[220px] md:max-w-none"
         >
           <SelectValue placeholder="Select season" />
         </SelectTrigger>

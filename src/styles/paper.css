@@ -1153,3 +1153,49 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
     center / contain no-repeat;
   pointer-events: none;
 }
+
+/* ------------------------------------------------------------------------
+   Playoffs: each division is a fight card. Big poster title, the bracket
+   count in mono, and each bracket a bill line on a thin ink rule.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-fight h3.paper-title {
+  font-size: 1.75rem;
+}
+.paper-ground .paper-fight .paper-panel-head svg {
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-fight .paper-panel-head svg {
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-fight .paper-bill {
+  border-bottom: 1px solid var(--color-paper-ink);
+  padding-bottom: 0.75rem;
+}
+.dark .paper-ground .paper-fight .paper-bill {
+  border-bottom-color: rgb(244 241 234 / 0.5);
+}
+.paper-ground .paper-fight .paper-bill:last-child {
+  border-bottom: 0;
+}
+.paper-ground .paper-bill-name {
+  font-family: var(--font-archivo);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+/* A live bracket is the one to open: the orange button. Ink on orange. */
+.paper-ground .paper-fight .paper-button[data-active='true'],
+.dark .paper-ground .paper-fight .paper-button[data-active='true'] {
+  background-color: var(--color-paper-orange);
+  border-color: var(--color-paper-ink);
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-fight .paper-button:hover {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-fight .paper-button:hover {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
