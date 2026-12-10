@@ -77,10 +77,11 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         {/* Background glow effect */}
         <div className="paper-glow absolute inset-0 bg-primary/10 rounded-full blur-xl scale-150" />
 
-        {/* Icon circle */}
+        {/* Icon circle. On paper (`paper-note-icon`) the circle goes and the
+            icon prints in ink, like the rest of the note. */}
         <div
           className={cn(
-            'relative flex items-center justify-center size-20 rounded-full',
+            'paper-note-icon relative flex items-center justify-center size-20 rounded-full',
             'bg-muted/50 border border-border/50',
             iconClassName
           )}

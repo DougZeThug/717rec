@@ -950,6 +950,30 @@ body:has(.paper-ground) {
 .paper-ground .paper-note .paper-glow {
   display: none;
 }
+/* The note's icon prints in ink, with no soft grey circle behind it. */
+.paper-ground .paper-note .paper-note-icon.paper-note-icon {
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph) svg,
+.paper-ground .paper-note svg.paper-note-glyph {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph) svg,
+.dark .paper-ground .paper-note svg.paper-note-glyph {
+  color: var(--color-paper-cream);
+}
+/* A card that holds only a note (message board) loses its own frame, so the
+   note is not boxed twice. */
+.paper-ground .paper-card:has(> :only-child > .paper-note:only-child) {
+  border-color: transparent;
+  background-color: transparent;
+}
 
 /* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
 .paper-ground .paper-skel.paper-skel {
