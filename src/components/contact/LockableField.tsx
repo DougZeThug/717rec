@@ -38,7 +38,7 @@ export const LockableField: React.FC<LockableFieldProps> = ({
   type,
 }) => (
   <div>
-    <Label htmlFor={id} className="flex items-center gap-1.5">
+    <Label htmlFor={id} className="paper-caps flex items-center gap-1.5">
       {label}
       {locked && (
         // emerald-700 in light: -600 was 3.4:1 on the page background.

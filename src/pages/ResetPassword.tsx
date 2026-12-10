@@ -44,7 +44,9 @@ const PasswordField: React.FC<PasswordFieldProps> = ({
   error,
 }) => (
   <div className="space-y-2">
-    <Label htmlFor={id}>{label}</Label>
+    <Label htmlFor={id} className="paper-caps">
+      {label}
+    </Label>
     <Input
       id={id}
       type="password"
