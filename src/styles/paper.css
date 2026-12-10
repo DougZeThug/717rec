@@ -1010,3 +1010,146 @@
   background-color: #ffc629;
   color: var(--color-paper-ink);
 }
+
+/* ------------------------------------------------------------------------
+   App chrome: top bar, footer and install button.
+   The header and footer sit outside the page, so they carry their own hook
+   (`paper-nav`, `paper-footer`), set by Navbar and Footer outside winter.
+   Poster header: page-colour bar, 1px ink rules, square cells, mono labels.
+   ------------------------------------------------------------------------ */
+.paper-nav.paper-nav {
+  background-color: #efe7d6;
+  background-image: none;
+  color: var(--color-paper-ink);
+  border-bottom: 1px solid var(--color-paper-ink);
+  box-shadow: none;
+}
+.dark .paper-nav.paper-nav {
+  background-color: #16182a;
+  color: var(--color-paper-cream);
+  border-bottom-color: var(--color-paper-cream);
+}
+/* Child links and buttons were written for a navy bar (white text). */
+.paper-nav.paper-nav .text-white {
+  color: inherit;
+}
+.paper-nav .font-bebas {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.paper-nav :is(a, button) {
+  border-radius: 0;
+}
+/* Sign in, the bell, the theme and menu buttons: square ink cells. */
+.paper-nav.paper-nav button {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid currentColor;
+  box-shadow: none;
+  color: inherit;
+}
+.paper-nav.paper-nav button:hover {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-nav.paper-nav button:has(> .lucide-log-in) {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Desktop links and the open phone menu: mono caps, orange for this page. */
+.paper-nav.paper-nav a:not(:has(img)) {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+}
+.paper-nav.paper-nav a:not(:has(img)):hover {
+  background-color: rgb(22 24 47 / 0.08);
+  color: inherit;
+}
+.dark .paper-nav.paper-nav a:not(:has(img)):hover {
+  background-color: rgb(244 241 234 / 0.1);
+}
+.paper-nav.paper-nav a[aria-current='page']:not(:has(img)) {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-nav.paper-nav :is(a, button):focus-visible {
+  outline: 2px solid #c2560b;
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+.dark .paper-nav.paper-nav :is(a, button):focus-visible {
+  outline-color: var(--color-paper-orange);
+}
+
+/* Footer: one ink rule on top and mono credits, like a poster's small print. */
+.paper-footer.paper-footer {
+  background-color: #efe7d6;
+  border-top: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-ink);
+}
+.dark .paper-footer.paper-footer {
+  background-color: #16182a;
+  border-top-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.paper-footer.paper-footer :is(p, a, div) {
+  color: inherit;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.paper-footer.paper-footer a[href^='mailto:'] {
+  text-transform: none;
+}
+.paper-footer.paper-footer a:hover {
+  color: #c2560b;
+}
+.dark .paper-footer.paper-footer a:hover {
+  color: var(--color-paper-orange);
+}
+
+/* Progressier install button (third-party, styled in base.css too): a square
+   orange stamp with a hard ink shadow instead of a round button with a glow.
+   Its inline style sets the colour, so these need !important. */
+body:has(.paper-nav) .progressier-widget .progressier-widget-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 0 !important;
+  background: var(--color-paper-orange) !important;
+  border: 1.5px solid var(--color-paper-ink);
+  box-shadow: 3px 3px 0 var(--color-paper-ink) !important;
+  -webkit-box-shadow: 3px 3px 0 var(--color-paper-ink) !important;
+}
+body:has(.paper-nav) .progressier-widget .progressier-widget-icon:hover {
+  transform: none !important;
+}
+.dark body:has(.paper-nav) .progressier-widget .progressier-widget-icon {
+  box-shadow: 3px 3px 0 var(--color-paper-cream) !important;
+  -webkit-box-shadow: 3px 3px 0 var(--color-paper-cream) !important;
+}
+/* The widget's icon image carries its own background colour, so it is hidden
+   and an ink download mark is drawn on the orange square instead. */
+body:has(.paper-nav) .progressier-widget .progressier-widget-logo {
+  opacity: 0;
+}
+body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  background-color: var(--color-paper-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='square'%3E%3Cpath d='M21 15v6H3v-6M7 10l5 5 5-5M12 15V3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='square'%3E%3Cpath d='M21 15v6H3v-6M7 10l5 5 5-5M12 15V3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}

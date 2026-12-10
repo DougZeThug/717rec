@@ -80,12 +80,11 @@ const Navbar: React.FC = React.memo(() => {
         // phone screen for the page. The bars that pin themselves under it
         // (Schedule dates, Message Board) therefore stick at the very top.
         className={cn(
-          'text-white shadow-lg z-50 safe-area-top relative',
-          // Default theme
-          !isWinterTheme &&
-            'bg-gradient-to-r from-[#0f2647] via-cornhole-navy to-[#1d4068] dark:from-gray-900 dark:via-gray-900 dark:to-gray-800',
+          'z-50 safe-area-top relative',
+          // Default theme: the quiet paper poster header (src/styles/paper.css).
+          !isWinterTheme && 'paper-nav',
           // Winter theme - ice glass effect
-          isWinterTheme && 'navbar-winter'
+          isWinterTheme && 'text-white shadow-lg navbar-winter'
         )}
       >
         <div className="container mx-auto px-4">

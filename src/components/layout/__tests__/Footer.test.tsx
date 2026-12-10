@@ -53,6 +53,9 @@ describe('Footer', () => {
     expect(footer.className).toContain('bg-muted');
     expect(footer.className).toContain('border-border');
     expect(footer.className).not.toMatch(/\b(bg|border)-(gray|slate)-\d/);
+    // Quiet paper small print, with the copyright line sized to fit a phone.
+    expect(footer).toHaveClass('paper-footer');
+    expect(screen.getByText(/All rights reserved/)).toHaveClass('text-[0.7rem]');
   });
 
   it('swaps to the frosted surface under the winter theme', () => {
@@ -62,6 +65,8 @@ describe('Footer', () => {
     const footer = screen.getByRole('contentinfo');
     expect(footer.className).toContain('winter-card-surface');
     expect(footer.className).not.toContain('bg-muted');
+    expect(footer).not.toHaveClass('paper-footer');
+    expect(screen.getByText(/All rights reserved/)).toHaveClass('text-[0.85rem]');
   });
 
   it('separates the two contact links for a screen reader', () => {
