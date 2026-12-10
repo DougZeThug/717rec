@@ -13,8 +13,9 @@ const PANEL_ID = 'mobile-navigation-panel';
 /**
  * The narrow-screen navigation menu.
  *
- * This is a disclosure, not a dialog: the panel expands in place under the top
- * bar rather than covering the page. It therefore uses `aria-expanded` and
+ * This is a disclosure, not a dialog: the panel opens under the top bar. In
+ * winter it expands in place; on the paper top bar it is a full-width panel
+ * that lies over the top of the page (`paper-menu-panel` in paper.css). It therefore uses `aria-expanded` and
  * `aria-controls` rather than a dialog role, and it does not trap focus. It
  * does move focus into the panel when it opens, close on Escape, and return
  * focus to the button afterwards.

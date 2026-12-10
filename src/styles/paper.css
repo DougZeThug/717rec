@@ -1448,12 +1448,11 @@ body:has(.paper-nav) .paper-overlay .paper-command {
   box-shadow: none;
 }
 /* Titles print as poster heads; small labels as mono caps. */
+/* Font and casing only: the size stays with the caller's text-* classes. */
 body:has(.paper-nav) .paper-overlay-title {
   font-family: var(--font-archivo);
-  font-size: 1.5rem;
   font-weight: 900;
   letter-spacing: 0;
-  line-height: 1;
   text-transform: uppercase;
 }
 body:has(.paper-nav) :is(.paper-overlay-label, .paper-command [cmdk-group-heading]) {
@@ -1683,6 +1682,10 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   border-color: rgb(244 241 234 / 0.6);
   background-color: #1b1e38;
 }
+/* The frame's loading and error layers: same paper as the frame. */
+.paper-ground .paper-frame .bg-card {
+  background-color: inherit;
+}
 .paper-ground .paper-live-number {
   font-family: var(--font-archivo);
   font-weight: 900;
@@ -1706,6 +1709,12 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   border-color: rgb(244 241 234 / 0.6);
   background-color: #1b1e38;
   color: var(--color-paper-cream);
+}
+.paper-ground .paper-score-btn:not([aria-pressed='true']):hover {
+  background-color: rgb(22 24 47 / 0.08);
+}
+.dark .paper-ground .paper-score-btn:not([aria-pressed='true']):hover {
+  background-color: rgb(244 241 234 / 0.1);
 }
 .paper-ground .paper-score-btn[aria-pressed='true'] {
   box-shadow: 3px 3px 0 var(--color-paper-ink);

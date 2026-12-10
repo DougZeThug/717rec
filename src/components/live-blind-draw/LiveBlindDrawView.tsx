@@ -34,7 +34,7 @@ const ViewHeader: React.FC<{
   officialUrl?: string | null;
   Heading: 'h1' | 'h2';
 }> = ({ title, officialUrl, Heading }) => (
-  <div className="paper-page-title flex flex-wrap items-center justify-between gap-3">
+  <div className="paper-page-title paper-fit flex flex-wrap items-center justify-between gap-3">
     <div>
       <Heading className="paper-live-title font-bebas text-4xl text-foreground">{title}</Heading>
       <p className="text-sm text-muted-foreground">Live scores from Scoreholio.</p>

@@ -25,8 +25,8 @@ export const recapColors = {
   navy: '#232682',
   /** Logo orange as a fill (the bar under the masthead). */
   orange: '#E56D12',
-  /** Darker orange for text on the cream ground, so it stays readable. */
-  orangeText: '#C2560B',
+  /** Darker orange for text on the cream ground: about 4.7:1, so it passes AA. */
+  orangeText: '#B0500A',
   /** Text on a navy or ink fill. */
   cream: '#F4F1EA',
   /** Rules and dividers between rows. */
