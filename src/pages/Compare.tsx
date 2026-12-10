@@ -4,6 +4,7 @@ import { Helmet } from 'react-helmet-async';
 
 import { CompareOutcome } from '@/components/compare/CompareOutcome';
 import { TeamCompareSelector } from '@/components/compare/TeamCompareSelector';
+import PageLayout from '@/components/layout/PageLayout';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useCompareUrlState } from '@/hooks/compare/useCompareUrlState';
@@ -16,14 +17,14 @@ import { useTeamComparison } from '@/hooks/useTeamComparison';
  * connection was told nothing about where it had landed.
  */
 const PAGE_HEADING = (
-  <div className="flex items-center justify-center gap-3 mb-6">
-    <Scale className="size-7 text-primary" aria-hidden="true" />
+  <div className="paper-page-title paper-fit flex items-center justify-center gap-3 mb-6">
+    <Scale className="paper-hide size-7 text-primary" aria-hidden="true" />
     <h1 className="text-2xl sm:text-3xl font-bold">Team Comparison</h1>
   </div>
 );
 
 /** Team comparison page: pick two teams (synced to the URL) and view their stats head-to-head. */
-const Compare: React.FC = () => {
+const CompareContent: React.FC = () => {
   const { data: teams, isLoading: teamsLoading, error: teamsError, refetch } = useTeamsQuery();
 
   // Selection and address are kept in step by the hook, which owns the ordering
@@ -94,5 +95,12 @@ const Compare: React.FC = () => {
     </>
   );
 };
+
+// paper-plain: generic cards and fields on this page get the paper look.
+const Compare: React.FC = () => (
+  <PageLayout paper className="paper-plain">
+    <CompareContent />
+  </PageLayout>
+);
 
 export default Compare;

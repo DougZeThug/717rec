@@ -8,7 +8,7 @@ import TeamMembershipSection from './TeamMembershipSection';
 
 const TeamMembershipPage: React.FC = () => {
   return (
-    <PageLayout>
+    <PageLayout paper className="paper-plain">
       <div className="container mx-auto px-4 py-8 max-w-2xl">
         <div className="space-y-8">
           <PageHeader

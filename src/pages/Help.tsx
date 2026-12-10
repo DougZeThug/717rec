@@ -14,6 +14,7 @@ import { StandingsSection } from '@/components/help/sections/StandingsSection';
 import { TeamsSection } from '@/components/help/sections/TeamsSection';
 import { WelcomeSection } from '@/components/help/sections/WelcomeSection';
 import PageHeader from '@/components/layout/PageHeader';
+import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
 import { Accordion } from '@/components/ui/accordion';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
@@ -66,7 +67,7 @@ const Help: React.FC = () => {
   const weights = usePowerScoreWeights();
 
   return (
-    <>
+    <PageLayout paper className="paper-plain">
       <SeoHead
         title="Help & Getting Started | 717REC"
         description="Learn how 717REC standings, schedules, playoffs, and power scores work."
@@ -79,7 +80,7 @@ const Help: React.FC = () => {
           className="mb-8"
           title={
             <span className="flex items-center gap-3">
-              <HelpCircle className="size-8 text-primary" aria-hidden="true" />
+              <HelpCircle className="paper-hide size-8 text-primary" aria-hidden="true" />
               <span>Help & Getting Started</span>
             </span>
           }
@@ -103,7 +104,7 @@ const Help: React.FC = () => {
 
         {isAdminAccessGranted && <HelpAdminCTA />}
       </div>
-    </>
+    </PageLayout>
   );
 };
 
