@@ -1,15 +1,17 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Ranking } from '@/types';
 
 import LeagueLeaderboardCarousel from '../LeagueLeaderboardCarousel';
 
+const theme = vi.hoisted(() => ({ winter: false }));
+
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
+  useSeasonalTheme: () => ({ isWinterTheme: theme.winter }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: theme.winter }),
 }));
 
 const makeRanking = (overrides: Partial<Ranking> = {}): Ranking => ({
@@ -37,6 +39,34 @@ const renderCarousel = (rankings: Ranking[]) =>
   );
 
 describe('LeagueLeaderboardCarousel', () => {
+  beforeEach(() => {
+    theme.winter = false;
+  });
+
+  const topThree = () => [
+    makeRanking({ teamId: 'a', teamName: 'Alpha', powerScore: 90 }),
+    makeRanking({ teamId: 'b', teamName: 'Bravo', powerScore: 80 }),
+    makeRanking({ teamId: 'c', teamName: 'Charlie', powerScore: 70 }),
+  ];
+
+  it('marks the top three with the orange, navy and ink seals on paper', () => {
+    const { container } = renderCarousel(topThree());
+
+    expect(container.querySelectorAll('svg[data-paper-badge="seal"]')).toHaveLength(3);
+    expect(screen.getByText('Rank 1')).toHaveClass('sr-only');
+    expect(screen.getByText('Rank 3')).toHaveClass('sr-only');
+    expect(container.querySelector('.bg-yellow-500')).toBeNull();
+  });
+
+  it('keeps the gold, silver and bronze numbers in winter', () => {
+    theme.winter = true;
+    const { container } = renderCarousel(topThree());
+
+    expect(container.querySelector('svg[data-paper-badge="seal"]')).toBeNull();
+    expect(container.querySelector('.bg-yellow-500')).toHaveTextContent('1');
+    expect(container.querySelector('.border-yellow-500\\/60')).not.toBeNull();
+  });
+
   it('shows nothing when no team is ranked yet', () => {
     const { container } = renderCarousel([]);
     expect(container).toBeEmptyDOMElement();
