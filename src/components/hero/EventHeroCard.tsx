@@ -11,7 +11,7 @@ import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { type StartCountdown, useStartCountdown } from '@/hooks/useStartCountdown';
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
-import { formatDateline } from '@/utils/dateline';
+import { formatDateline, formatDatelineDay, formatSpokenDay } from '@/utils/dateline';
 
 import EventCountdown from './EventCountdown';
 import EventDetails from './EventDetails';
@@ -33,13 +33,7 @@ interface WeekWinners {
 
 const formatDate = (isoString: string, fallback: string) => {
   if (!isoString) return fallback;
-  const date = new Date(isoString);
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'America/New_York',
-  });
+  return formatDatelineDay(isoString) ?? fallback;
 };
 
 const getEventDateEST = (isoString: string): string | null => {
@@ -153,7 +147,7 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
           // Screen readers hear the full date, not the printed short form.
           <>
             <span aria-hidden="true">{dateline}</span>
-            <span className="sr-only">{formatDate(nightDate, '')}</span>
+            <span className="sr-only">{formatSpokenDay(nightDate) ?? ''}</span>
           </>
         ) : (
           text

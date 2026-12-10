@@ -5,17 +5,13 @@ import { TransitionLink } from '@/components/transitions/TransitionLink';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useUnsavedLiveMatches } from '@/hooks/admin/useUnsavedLiveMatches';
+import { formatDatelineDay } from '@/utils/dateline';
 
 const MAX_LISTED = 10;
 
 const formatMatchDate = (iso: string | null): string => {
   if (!iso) return 'no date';
-  const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return 'no date';
-  return parsed.toLocaleDateString('en-US', {
-    timeZone: 'America/New_York',
-    dateStyle: 'medium',
-  });
+  return formatDatelineDay(iso) ?? 'no date';
 };
 
 const UnsavedLiveMatchesCard: React.FC = () => {

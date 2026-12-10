@@ -56,11 +56,11 @@ describe('MatchesTable: tonight opens when the list shrinks to it', () => {
     const { rerender } = render(<MatchesTable {...handlers} matches={five} loading={false} />);
 
     // Five nights: only the first opens, so tonight (the last) starts closed.
-    expect(dateTrigger(/October 29, 2026/)).toHaveAttribute('aria-expanded', 'false');
+    expect(dateTrigger(/THU 10.29.26/)).toHaveAttribute('aria-expanded', 'false');
 
     rerender(<MatchesTable {...handlers} matches={[five[4]]} loading={false} />);
 
-    expect(dateTrigger(/October 29, 2026/)).toHaveAttribute('aria-expanded', 'true');
+    expect(dateTrigger(/THU 10.29.26/)).toHaveAttribute('aria-expanded', 'true');
     expect(slotTriggers()[0]).toHaveAttribute('aria-expanded', 'true');
   });
 
@@ -71,7 +71,7 @@ describe('MatchesTable: tonight opens when the list shrinks to it', () => {
 
     // Three nights or fewer: every night is open, but a night of more than five matches opens
     // only its first slot, and only when it is the first night. Tonight is the third.
-    const tonight = dateTrigger(/October 29, 2026/);
+    const tonight = dateTrigger(/THU 10.29.26/);
     expect(tonight).toHaveAttribute('aria-expanded', 'true');
     const tonightGroup = tonight.parentElement as HTMLElement;
     const before = within(tonightGroup).getAllByRole('button', { name: /3 matches$/ });
@@ -92,11 +92,11 @@ describe('date and time-slot groups never close themselves', () => {
     const matches = nights([29]);
     const props = { ...handlers, date: new Date(2026, 9, 29), matches };
     const { rerender } = render(<DateMatchGroup {...props} defaultExpanded />);
-    expect(dateTrigger(/October 29, 2026/)).toHaveAttribute('aria-expanded', 'true');
+    expect(dateTrigger(/THU 10.29.26/)).toHaveAttribute('aria-expanded', 'true');
 
     rerender(<DateMatchGroup {...props} defaultExpanded={false} />);
 
-    expect(dateTrigger(/October 29, 2026/)).toHaveAttribute('aria-expanded', 'true');
+    expect(dateTrigger(/THU 10.29.26/)).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('keeps a time slot open when its default goes from open to closed', () => {

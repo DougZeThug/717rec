@@ -9,6 +9,7 @@ import {
 } from '@/services/matches/MatchWriteService';
 import { Team } from '@/types';
 import { ALL_BLOCK_TIMES } from '@/utils/autoSchedule/constants';
+import { formatDatelineDate } from '@/utils/dateline';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { nextThursday } from '@/utils/leagueNight';
 import { errorLog, matchLog, timezoneLog } from '@/utils/logger';
@@ -204,7 +205,7 @@ export const useBatchMatchForm = (_teams: Team[]) => {
       const created = matchPairs.length;
       toast({
         title: 'Matches created',
-        description: `Created ${created} ${created === 1 ? 'match' : 'matches'} for ${selectedDate?.toLocaleDateString()}`,
+        description: `Created ${created} ${created === 1 ? 'match' : 'matches'} for ${formatDatelineDate(selectedDate)}`,
       });
 
       // Invalidate queries to refresh data across the app

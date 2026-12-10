@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRecapEditionBySlug } from '@/hooks/useRecapEditions';
 import { cn } from '@/lib/utils';
 import { typeScale } from '@/styles/design-system';
+import { formatDatelineDate } from '@/utils/dateline';
 
 import NotFound from './NotFound';
 
@@ -34,14 +35,7 @@ const parseWeekSegment = (segment: string | undefined): number | null => {
   return week >= 1 && week <= 60 ? week : null;
 };
 
-const formatDate = (iso: string | null): string =>
-  iso
-    ? new Date(iso).toLocaleDateString('en-US', {
-        month: 'long',
-        day: 'numeric',
-        year: 'numeric',
-      })
-    : '';
+const formatDate = (iso: string | null): string => (iso ? formatDatelineDate(new Date(iso)) : '');
 
 /**
  * The version's blurbs map. Stored as jsonb, so it arrives typed as Json and

@@ -274,7 +274,7 @@ describe('EventHeroCard', () => {
       try {
         render(<EventHeroCard card={activeCard({ check_in_time: '2026-01-15T22:00:00Z' })} />);
 
-        expect(screen.getByText('Thursday, January 15')).toBeInTheDocument();
+        expect(screen.getByText('THU 01.15.26')).toBeInTheDocument();
       } finally {
         mocks.shouldApplyWinter = false;
       }
@@ -295,7 +295,7 @@ describe('EventHeroCard', () => {
       );
 
       expect(screen.getByText('Coming soon')).toBeInTheDocument();
-      expect(screen.queryByText('Thursday, January 15')).not.toBeInTheDocument();
+      expect(screen.queryByText(/01.15.26/)).not.toBeInTheDocument();
     });
 
     it('shows no pill when the event is not active and there is no subtitle', () => {

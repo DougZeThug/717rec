@@ -19,7 +19,7 @@ const buildProps = (overrides: Partial<PanelProps> = {}): PanelProps => ({
   isGenerating: false,
   totalTeams: 0,
   oddBlocks: 0,
-  formattedDate: 'June 10, 2026',
+  formattedDate: 'WED 06.10.26',
   onLoadTeams: vi.fn().mockResolvedValue(undefined), // skipcq: JS-W1042
   onGenerateSchedule: vi.fn().mockResolvedValue(undefined), // skipcq: JS-W1042
   ...overrides,
@@ -42,7 +42,7 @@ describe('DateSettingsPanel', () => {
 
   it('shows the picked date on the date button and the "Select a date" hint when empty', () => {
     const { rerender } = render(<DateSettingsPanel {...buildProps()} />);
-    expect(screen.getByRole('button', { name: /June 10th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /WED 06.10.26/ })).toBeInTheDocument();
 
     rerender(<DateSettingsPanel {...buildProps({ selectedDate: null })} />);
     expect(screen.getByRole('button', { name: /Select a date/ })).toBeInTheDocument();
@@ -53,7 +53,7 @@ describe('DateSettingsPanel', () => {
     const props = buildProps();
     render(<DateSettingsPanel {...props} />);
 
-    await user.click(screen.getByRole('button', { name: /June 10th, 2026/ }));
+    await user.click(screen.getByRole('button', { name: /WED 06.10.26/ }));
     await user.click(await screen.findByRole('button', { name: /June 17th, 2026/ }));
 
     expect(props.setSelectedDate).toHaveBeenCalledTimes(1);
@@ -68,7 +68,7 @@ describe('DateSettingsPanel', () => {
     const props = buildProps();
     render(<DateSettingsPanel {...props} />);
 
-    await user.click(screen.getByRole('button', { name: /June 10th, 2026/ }));
+    await user.click(screen.getByRole('button', { name: /WED 06.10.26/ }));
     const days = await screen.findAllByRole('button', { name: /June 10th, 2026/ });
     await user.click(days[days.length - 1]);
 
@@ -131,7 +131,8 @@ describe('DateSettingsPanel', () => {
 
   it('shows the status summary with a plural odd-block warning', () => {
     render(<DateSettingsPanel {...buildProps({ totalTeams: 9, oddBlocks: 2 })} />);
-    expect(screen.getByText('June 10, 2026')).toBeInTheDocument();
+    // The date button and the status line both print the dateline day.
+    expect(screen.getAllByText('WED 06.10.26')).toHaveLength(2);
     expect(screen.getByText('9')).toBeInTheDocument();
     expect(screen.getByText('(2 blocks with odd number of teams)')).toBeInTheDocument();
   });

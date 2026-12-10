@@ -18,8 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { usePendingMemberships } from '@/hooks/usePendingMemberships';
 import { useToast } from '@/hooks/useToast';
+import { formatDatelineDate } from '@/utils/dateline';
 import { getUIErrorMessage } from '@/utils/errorHandler';
-import { toLocalDateString } from '@/utils/formatDateSafe';
 import { errorLog } from '@/utils/logger';
 
 type PendingMembership = ReturnType<typeof usePendingMemberships>['pendingMemberships'][number];
@@ -74,7 +74,7 @@ const MembershipSummary: React.FC<MembershipSummaryProps> = ({ membership }) => 
     </div>
     <Badge variant="outline">
       <Clock className="size-3 mr-1" />
-      {toLocalDateString(membership.joined_at)}
+      {formatDatelineDate(membership.joined_at)}
     </Badge>
   </div>
 );

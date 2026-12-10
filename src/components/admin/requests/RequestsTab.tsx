@@ -35,6 +35,7 @@ import {
   type TeamRequestWithTeam,
 } from '@/types/teamRequest';
 import { switchAdminTab } from '@/utils/adminTabs';
+import { formatDatelineDate } from '@/utils/dateline';
 import { formatWithPattern } from '@/utils/formatDateSafe';
 
 import { buildTimeslotHandoff } from './requestHandoff';
@@ -275,7 +276,7 @@ const RequestsTab: React.FC = () => {
                     <div>
                       <span className="text-muted-foreground">Date:</span>{' '}
                       <span className="font-medium" suppressHydrationWarning>
-                        {formatWithPattern(request.match_date, 'MMM d, yyyy')}
+                        {formatDatelineDate(request.match_date)}
                       </span>
                     </div>
                   )}

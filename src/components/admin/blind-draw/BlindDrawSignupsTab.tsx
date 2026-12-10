@@ -30,9 +30,9 @@ import {
   useDeleteBlindDrawSignup,
 } from '@/hooks/useBlindDrawSignups';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
-import { formatWithPattern } from '@/utils/formatDateSafe';
+import { formatDatelineStamp } from '@/utils/dateline';
 
-// `formatLeagueNight` turns a YYYY-MM-DD key into "Sep 18, 2026". It lives with
+// `formatLeagueNight` turns a YYYY-MM-DD key into "FRI 09.18.26". It lives with
 // the corrections section because that is where league nights were first named,
 // but it knows nothing about corrections. Same shape as `useCorrectionsFilters`
 // borrowing `pickDefaultEntryDate` from mass score entry.
@@ -340,7 +340,7 @@ const BlindDrawSignupsTab: React.FC = () => {
                     className={`${SIGNUPS_CELL} text-sm text-muted-foreground hidden sm:table-cell`}
                     suppressHydrationWarning
                   >
-                    {formatWithPattern(signup.created_at, 'MMM d, h:mm a')}
+                    {formatDatelineStamp(signup.created_at)}
                   </td>
                   <td className={`${SIGNUPS_CELL} text-right`}>
                     <DestructiveIconButton

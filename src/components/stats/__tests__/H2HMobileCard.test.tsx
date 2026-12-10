@@ -62,7 +62,7 @@ describe('H2HMobileCard', () => {
         onCardClick={onCardClick}
       />
     );
-    expect(screen.getByText(/Last: Mar 14, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Last: SAT 03.14.26/)).toBeInTheDocument();
   });
 
   it('labels an even matchup with 3+ games as a Rival', () => {

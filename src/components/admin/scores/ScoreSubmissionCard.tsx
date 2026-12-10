@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScoreSubmission } from '@/hooks/useScoreSubmissions';
+import { formatDatelineDate } from '@/utils/dateline';
 import { formatWithPattern } from '@/utils/formatDateSafe';
 
 interface ScoreSubmissionCardProps {
@@ -97,7 +98,7 @@ const MatchLine: React.FC<{
       </span>
       {matchDate && (
         <span className="ml-2 whitespace-nowrap text-xs text-muted-foreground">
-          ({formatWithPattern(matchDate, 'MMM d, yyyy')})
+          ({formatDatelineDate(matchDate)})
         </span>
       )}
     </span>

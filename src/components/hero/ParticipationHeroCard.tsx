@@ -13,7 +13,7 @@ import {
 } from '@/hooks/useSeasonParticipation';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { cn } from '@/lib/utils';
-import { formatWithPattern } from '@/utils/formatDateSafe';
+import { formatDatelineStamp } from '@/utils/dateline';
 
 import HeroCardBase from './HeroCardBase';
 
@@ -172,7 +172,7 @@ const ParticipationHeroCard: React.FC = () => {
                 </span>
               </div>
               <span className="text-sm opacity-70">
-                Saved {formatWithPattern(existingParticipation.updated_at, 'MMM d, h:mm a')}
+                Saved {formatDatelineStamp(existingParticipation.updated_at)}
               </span>
             </div>
             <Button

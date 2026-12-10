@@ -1,5 +1,5 @@
 import type { TeamRequestWithTeam } from '@/types/teamRequest';
-import { formatWithPattern } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 import { BYE_SLOT, describeBlock, parseRequestedBlock } from '@/utils/timeslotMove';
 
 /** What an approval hands to the Timeslots section. */
@@ -40,9 +40,7 @@ export const buildTimeslotHandoff = (request: TeamRequestWithTeam): TimeslotHand
   // screen that has to choose one can show what was actually asked for.
   if (!block && asked) params.set('asked', asked.slice(0, 80));
 
-  const nightLabel = request.match_date
-    ? ` on ${formatWithPattern(request.match_date, 'MMM d')}`
-    : '';
+  const nightLabel = request.match_date ? ` on ${formatDatelineDate(request.match_date)}` : '';
 
   // The time the team typed is free text, so it can be anything. Naming what
   // could not be read beats silently opening on no block at all.

@@ -177,8 +177,8 @@ describe('TeamMembershipApprovalTab', () => {
 
     render(<TeamMembershipApprovalTab />);
 
-    // Date formatted via toLocaleDateString — just check it's present
-    expect(screen.getByText(/1\/15\/2025/)).toBeInTheDocument();
+    // The joined date, as a dateline day.
+    expect(screen.getByText('WED 01.15.25')).toBeInTheDocument();
   });
 
   it('calls approveMembership with (id, true) when Approve is clicked', async () => {

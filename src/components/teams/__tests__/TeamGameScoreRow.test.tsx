@@ -30,7 +30,7 @@ describe('TeamGameScoreRow', () => {
   it('shows the date, both team names and the game score', () => {
     renderRow();
 
-    expect(screen.getByText('Jun 10, 2026')).toBeInTheDocument();
+    expect(screen.getByText('WED 06.10.26')).toBeInTheDocument();
     expect(screen.getByText('Rail Riders')).toBeInTheDocument();
     expect(screen.getByText('Bag Bandits')).toBeInTheDocument();
     expect(screen.getByText('–').parentElement).toHaveTextContent('2 – 1');

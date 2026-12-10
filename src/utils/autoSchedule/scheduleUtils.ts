@@ -1,20 +1,6 @@
 import { errorLog } from '@/utils/logger';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
 
 /**
  * Format date for display in schedule UI
@@ -30,7 +16,10 @@ export const formatScheduleDate = (date: Date | null): string => {
     const day = date.getUTCDate();
     const weekday = new Date(Date.UTC(year, month, day)).getUTCDay();
 
-    return `${WEEKDAYS[weekday]}, ${MONTHS[month]} ${day}, ${year}`;
+    // The dateline day ("TUE 04.28.26"), the one date style of the app.
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const dayName = WEEKDAYS[weekday].slice(0, 3).toUpperCase();
+    return `${dayName} ${pad(month + 1)}.${pad(day)}.${pad(year % 100)}`;
   } catch (error) {
     errorLog('Error formatting schedule date:', error);
     return '';

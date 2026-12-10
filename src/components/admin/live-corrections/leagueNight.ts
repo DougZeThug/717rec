@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 
+import { formatDatelineDate } from '@/utils/dateline';
 import { getLeagueCalendarDate } from '@/utils/timezone';
 
 /**
@@ -25,7 +26,7 @@ export const leagueNightKey = (date?: string | null): string | null => {
 /** A `leagueNightKey` written the way the cards and the date picker show it. */
 export const formatLeagueNight = (key: string): string => {
   const [year, month, day] = key.split('-').map(Number);
-  return format(new Date(year, month - 1, day), 'MMM d, yyyy');
+  return formatDatelineDate(new Date(year, month - 1, day));
 };
 
 /** The same key for the local-midnight Date `pickDefaultEntryDate` returns. */

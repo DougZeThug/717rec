@@ -33,8 +33,8 @@ describe('leagueNightKey', () => {
 
 describe('formatLeagueNight', () => {
   it('writes a key the way the cards and the picker show it', () => {
-    expect(formatLeagueNight('2026-07-31')).toBe('Jul 31, 2026');
-    expect(formatLeagueNight('2026-01-05')).toBe('Jan 5, 2026');
+    expect(formatLeagueNight('2026-07-31')).toBe('FRI 07.31.26');
+    expect(formatLeagueNight('2026-01-05')).toBe('MON 01.05.26');
   });
 });
 

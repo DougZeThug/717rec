@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSeasons } from '@/hooks/useSeasons';
 import { Season } from '@/types/season';
-import { toLocalDateString } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 
 import SeasonActions from './SeasonActions';
 import SeasonForm from './SeasonForm';
@@ -50,7 +50,7 @@ const SeasonOverviewCards: React.FC<SeasonOverviewCardsProps> = ({ seasons, acti
         caption={
           activeSeason && (
             <p className="text-xs text-muted-foreground">
-              Started {toLocalDateString(activeSeason.start_date)}
+              Started {formatDatelineDate(activeSeason.start_date)}
             </p>
           )
         }

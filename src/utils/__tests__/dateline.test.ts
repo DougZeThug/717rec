@@ -2,9 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatDateline,
+  formatDatelineDate,
   formatDatelineDay,
+  formatDatelineMonth,
+  formatDatelineStamp,
   formatDatelineTime,
+  formatLeagueDatelineStamp,
   formatLocalDatelineDay,
+  formatSpokenDay,
 } from '../dateline';
 
 describe('dateline', () => {
@@ -34,5 +39,35 @@ describe('dateline', () => {
 
   it('prints a local calendar day without a time zone shift', () => {
     expect(formatLocalDatelineDay(new Date(2026, 11, 10))).toBe('THU 12.10.26');
+  });
+
+  it('prints any shown date as the dateline day', () => {
+    expect(formatDatelineDate(new Date(2026, 11, 10))).toBe('THU 12.10.26');
+    // A date-only string stays on its own day in every time zone.
+    expect(formatDatelineDate('2026-09-04')).toBe('FRI 09.04.26');
+  });
+
+  it('gives the fallback for a missing or unreadable date', () => {
+    expect(formatDatelineDate(null, 'unknown date')).toBe('unknown date');
+    expect(formatDatelineDate('', 'none')).toBe('none');
+    expect(formatDatelineDate('not a date', 'none')).toBe('none');
+    expect(formatDatelineDate(undefined)).toBe('');
+  });
+
+  it('prints a month for season ranges', () => {
+    expect(formatDatelineMonth(new Date(2026, 11, 10))).toBe('DEC 2026');
+    expect(formatDatelineMonth(null, '-')).toBe('-');
+  });
+
+  it('says the day in words for screen readers, in league time', () => {
+    expect(formatSpokenDay('2026-12-11T01:00:00Z')).toBe('Thursday, December 10');
+    expect(formatSpokenDay('nope')).toBeNull();
+  });
+
+  it('adds a clock time to the day for saved-at stamps', () => {
+    expect(formatDatelineStamp(new Date(2026, 11, 10, 19, 42))).toBe('THU 12.10.26 · 7:42 PM');
+    expect(formatDatelineStamp(null, '-')).toBe('-');
+    expect(formatLeagueDatelineStamp('2026-12-11T00:42:00Z')).toBe('THU 12.10.26 · 7:42 PM');
+    expect(formatLeagueDatelineStamp('nope')).toBeNull();
   });
 });

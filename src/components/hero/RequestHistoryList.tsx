@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { REQUEST_STATUS_LABELS, REQUEST_TYPE_LABELS, type TeamRequest } from '@/types/teamRequest';
-import { formatWithPattern } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 
 /** Approved reads as done, refused as a warning, and anything else as waiting. */
 const statusVariant = (status: TeamRequest['status']) => {
@@ -26,12 +26,12 @@ const RequestRow: React.FC<{ request: TeamRequest }> = ({ request }) => (
       </div>
       {request.match_date && (
         <span className="text-xs opacity-70" suppressHydrationWarning>
-          {formatWithPattern(request.match_date, 'MMM d, yyyy')}
+          {formatDatelineDate(request.match_date)}
         </span>
       )}
     </div>
     <span className="text-xs opacity-50" suppressHydrationWarning>
-      {formatWithPattern(request.created_at, 'MMM d')}
+      {formatDatelineDate(request.created_at)}
     </span>
   </div>
 );

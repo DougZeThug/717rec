@@ -53,7 +53,7 @@ vi.mock('@/hooks/useBlindDrawSignups', () => ({
 import BlindDrawSignupsTab from '../BlindDrawSignupsTab';
 
 /** Opens the prompt on one named night, or on every night. */
-const openThePrompt = async (chooseNight = 'Sep 4, 2026') => {
+const openThePrompt = async (chooseNight = 'FRI 09.04.26') => {
   const user = userEvent.setup();
   const { rerender } = render(<BlindDrawSignupsTab />);
 
@@ -86,7 +86,7 @@ describe('Blind Draw "Clear All"', () => {
     expect(screen.getByText('Clear this night?')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'This will remove the 2 signups for Sep 4, 2026. Other nights are left alone. This action cannot be undone.'
+        'This will remove the 2 signups for FRI 09.04.26. Other nights are left alone. This action cannot be undone.'
       )
     ).toBeInTheDocument();
     expect(clearSignupsMutation.mutate).not.toHaveBeenCalled();
@@ -104,7 +104,7 @@ describe('Blind Draw "Clear All"', () => {
   it('clears only the night on screen', async () => {
     const { user } = await openThePrompt();
 
-    await user.click(screen.getByRole('button', { name: /^clear sep 4, 2026$/i }));
+    await user.click(screen.getByRole('button', { name: /^clear fri 09\.04\.26$/i }));
 
     expect(clearSignupsMutation.mutate).toHaveBeenCalledTimes(1);
     expect(clearSignupsMutation.mutate).toHaveBeenCalledWith(NIGHT, expect.anything());
@@ -134,7 +134,7 @@ describe('Blind Draw "Clear All"', () => {
   it('stays up reading "Clearing..." while the wipe runs, with both buttons dead', async () => {
     const { user, rerender } = await openThePrompt();
 
-    await user.click(screen.getByRole('button', { name: /^clear sep 4, 2026$/i }));
+    await user.click(screen.getByRole('button', { name: /^clear fri 09\.04\.26$/i }));
     clearSignupsMutation = { mutate: vi.fn(), isPending: true };
     rerender();
 
@@ -159,7 +159,7 @@ describe('Blind Draw "Clear All"', () => {
     };
     const { user } = await openThePrompt();
 
-    await user.click(screen.getByRole('button', { name: /^clear sep 4, 2026$/i }));
+    await user.click(screen.getByRole('button', { name: /^clear fri 09\.04\.26$/i }));
 
     expect(screen.getByText('Clear this night?')).toBeInTheDocument();
   });
@@ -171,7 +171,7 @@ describe('Blind Draw "Clear All"', () => {
     };
     const { user } = await openThePrompt();
 
-    await user.click(screen.getByRole('button', { name: /^clear sep 4, 2026$/i }));
+    await user.click(screen.getByRole('button', { name: /^clear fri 09\.04\.26$/i }));
 
     expect(screen.queryByText('Clear this night?')).not.toBeInTheDocument();
   });

@@ -10,7 +10,12 @@
 
 import { format } from 'date-fns';
 
+import { formatWithPattern } from '@/utils/formatDateSafe';
+
 const LEAGUE_TIME_ZONE = 'America/New_York';
+
+/** date-fns pattern of the dateline day. Upper-case the result. */
+const DATELINE_DAY_PATTERN = 'EEE MM.dd.yy';
 
 const DATELINE_SEPARATOR = ' · ';
 
@@ -55,7 +60,60 @@ export const formatDatelineDay = (value: Date | string): string | null => {
  * day group), so no time zone shift can move it to the day before.
  */
 export const formatLocalDatelineDay = (date: Date): string =>
-  format(date, 'EEE MM.dd.yy').toUpperCase();
+  format(date, DATELINE_DAY_PATTERN).toUpperCase();
+
+type DateInput = string | number | Date | null | undefined;
+
+/** Formats and upper-cases; a missing or unreadable date gives the fallback. */
+const formatUpper = (value: DateInput, pattern: string, fallback: string): string => {
+  try {
+    const text = formatWithPattern(value, pattern);
+    return text ? text.toUpperCase() : fallback;
+  } catch {
+    // date-fns throws a RangeError for an invalid date.
+    return fallback;
+  }
+};
+
+/**
+ * "THU 12.10.26" for any date the app shows, read in local time like the
+ * old formats were. A date-only string ("2026-12-10") stays on its own day.
+ * Gives the fallback when there is no date.
+ */
+export const formatDatelineDate = (value: DateInput, fallback = ''): string =>
+  formatUpper(value, DATELINE_DAY_PATTERN, fallback);
+
+/** "THU 12.10.26 · 7:42 PM": a dateline day with a clock time. Local time. */
+export const formatDatelineStamp = (value: DateInput, fallback = ''): string =>
+  formatUpper(value, `${DATELINE_DAY_PATTERN}'${DATELINE_SEPARATOR}'h:mm a`, fallback);
+
+/** The same stamp read in league time, for instants from the server. */
+export const formatLeagueDatelineStamp = (value: Date | string): string | null => {
+  const day = formatDatelineDay(value);
+  const date = toDate(value);
+  if (!day || !date) return null;
+  const parts = partsOf(date, { hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${day}${DATELINE_SEPARATOR}${parts.hour}:${parts.minute} ${parts.dayPeriod}`;
+};
+
+/** "DEC 2026", for a month (season ranges). Local time. */
+export const formatDatelineMonth = (value: DateInput, fallback = ''): string =>
+  formatUpper(value, 'MMM yyyy', fallback);
+
+/**
+ * "Thursday, December 10": the dateline day in words, for screen readers
+ * (a reader says "12.10.26" as numbers). League time.
+ */
+export const formatSpokenDay = (value: Date | string): string | null => {
+  const date = toDate(value);
+  if (!date) return null;
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: LEAGUE_TIME_ZONE,
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }).format(date);
+};
 
 /** "6:30" (league nights are in the evening, so no AM/PM). */
 export const formatDatelineTime = (value: string): string | null => {

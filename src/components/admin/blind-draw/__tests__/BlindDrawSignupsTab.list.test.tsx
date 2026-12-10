@@ -159,12 +159,12 @@ describe('Blind Draw signups list', () => {
       render(<BlindDrawSignupsTab />);
 
       await openRadixTrigger(screen.getByRole('combobox', { name: /night/i }));
-      await user.click(await screen.findByRole('option', { name: 'Sep 4, 2026' }));
+      await user.click(await screen.findByRole('option', { name: 'FRI 09.04.26' }));
 
       const rows = screen.getAllByRole('row').slice(1);
       // Twice per row: the desktop column, and the line under the name a phone
       // shows instead of the signed-up time.
-      expect(within(rows[0]).getAllByText('Sep 4, 2026')).toHaveLength(2);
+      expect(within(rows[0]).getAllByText('FRI 09.04.26')).toHaveLength(2);
     });
 
     it('opens on one night, not on every night at once', () => {
@@ -181,13 +181,13 @@ describe('Blind Draw signups list', () => {
       render(<BlindDrawSignupsTab />);
 
       await openRadixTrigger(screen.getByRole('combobox', { name: /night/i }));
-      await user.click(await screen.findByRole('option', { name: 'Sep 11, 2026' }));
+      await user.click(await screen.findByRole('option', { name: 'FRI 09.11.26' }));
 
       expect(screen.getByText('Robin K.')).toBeInTheDocument();
       expect(screen.queryByText('Casey W.')).not.toBeInTheDocument();
 
       await openRadixTrigger(screen.getByRole('combobox', { name: /night/i }));
-      await user.click(await screen.findByRole('option', { name: 'Sep 4, 2026' }));
+      await user.click(await screen.findByRole('option', { name: 'FRI 09.04.26' }));
 
       expect(screen.getByText('Casey W.')).toBeInTheDocument();
       expect(screen.queryByText('Robin K.')).not.toBeInTheDocument();
@@ -211,7 +211,7 @@ describe('Blind Draw signups list', () => {
       const { rerender } = render(<BlindDrawSignupsTab />);
 
       await openRadixTrigger(screen.getByRole('combobox', { name: /night/i }));
-      await user.click(await screen.findByRole('option', { name: 'Sep 4, 2026' }));
+      await user.click(await screen.findByRole('option', { name: 'FRI 09.04.26' }));
       expect(screen.getByText('Casey W.')).toBeInTheDocument();
 
       signupsQuery = { data: [nextWeek], isLoading: false, error: null };

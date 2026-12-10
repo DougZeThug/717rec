@@ -11,6 +11,7 @@ import {
 } from '@/hooks/useOpsHealth';
 import { cn } from '@/lib/utils';
 import { switchAdminTab } from '@/utils/adminTabs';
+import { formatLeagueDatelineStamp } from '@/utils/dateline';
 
 import CounterDriftCard from './CounterDriftCard';
 import MatchResultDriftCard from './MatchResultDriftCard';
@@ -65,12 +66,7 @@ const relativeAgo = (iso: string): string => {
   return `${days} day${days === 1 ? '' : 's'} ago`;
 };
 
-const formatEst = (iso: string): string =>
-  new Date(iso).toLocaleString('en-US', {
-    timeZone: 'America/New_York',
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
+const formatEst = (iso: string): string => formatLeagueDatelineStamp(iso) ?? '';
 
 interface QueueTileProps {
   label: string;

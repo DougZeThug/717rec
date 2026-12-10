@@ -1,14 +1,9 @@
+import { formatDatelineDate } from '@/utils/dateline';
+
 /**
- * Format date to display in Month Day, Year format
+ * Format a date as the dateline day ("THU 12.10.26")
  */
-export const formatDate = (dateString: string) => {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  });
-};
+export const formatDate = (dateString: string) => formatDatelineDate(new Date(dateString));
 
 /**
  * Format time to display in Hour:Minute AM/PM format

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Season } from '@/types/season';
-import { toLocalDateString } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 
 import SeasonActivationDialog from './SeasonActivationDialog';
 import SeasonArchivalDialog from './SeasonArchivalDialog';
@@ -102,8 +102,8 @@ const SeasonHeaderRow: React.FC<SeasonHeaderRowProps> = ({
       <div>
         <CardTitle className="text-lg">{season.name}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          {toLocalDateString(season.start_date)} -
-          {season.end_date ? toLocalDateString(season.end_date) : 'Ongoing'}
+          {formatDatelineDate(season.start_date)} -
+          {season.end_date ? formatDatelineDate(season.end_date) : 'Ongoing'}
         </p>
       </div>
     </div>
@@ -160,7 +160,7 @@ const SeasonHeaderRow: React.FC<SeasonHeaderRowProps> = ({
 const SeasonDetails: React.FC<{ season: Season }> = ({ season }) => (
   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
     <div>
-      <span className="font-medium">Created:</span> {toLocalDateString(season.created_at)}
+      <span className="font-medium">Created:</span> {formatDatelineDate(season.created_at)}
     </div>
     {season.is_archived && (
       <div>
