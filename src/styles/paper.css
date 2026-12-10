@@ -1095,6 +1095,47 @@
   background-color: var(--color-paper-orange);
   color: var(--color-paper-ink);
 }
+/* Phone menu: a full-width list under the bar, like a poster's line-up,
+   instead of a narrow column beside the logo. Each link is a bill line on a
+   thin ink rule. The bar is `relative`, so `top: 100%` is its bottom edge. */
+.paper-nav.paper-nav .paper-menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: #efe7d6;
+  border-bottom: 1px solid var(--color-paper-ink);
+  box-shadow: 0 4px 0 rgb(22 24 47 / 0.9);
+}
+.dark .paper-nav.paper-nav .paper-menu-panel {
+  background-color: #16182a;
+  border-bottom-color: var(--color-paper-cream);
+  box-shadow: 0 4px 0 rgb(244 241 234 / 0.6);
+}
+.paper-nav.paper-nav .paper-menu-panel > div {
+  padding: 0;
+}
+.paper-nav.paper-nav .paper-menu-panel > div > * + * {
+  margin-top: 0;
+}
+.paper-nav.paper-nav .paper-menu-panel a:not(:has(img)) {
+  border-bottom: 1px solid rgb(22 24 47 / 0.25);
+  font-family: var(--font-archivo);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  padding: 0.95rem 1.25rem;
+}
+.dark .paper-nav.paper-nav .paper-menu-panel a:not(:has(img)) {
+  border-bottom-color: rgb(244 241 234 / 0.25);
+}
+.paper-nav.paper-nav .paper-menu-panel a:not(:has(img)):last-child {
+  border-bottom: 0;
+}
+.paper-nav.paper-nav .paper-menu-panel a span {
+  font-size: inherit;
+}
 .paper-nav.paper-nav :is(a, button):focus-visible {
   outline: 2px solid #c2560b;
   outline-offset: 2px;
@@ -1346,4 +1387,98 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 .paper-ground .paper-note.paper-note {
   padding-left: 1rem;
   padding-right: 1rem;
+}
+
+/* ------------------------------------------------------------------------
+   Pop-ups: dialogs, alerts, bottom sheets, menus, selects, popovers and the
+   search palette. They portal to <body>, outside .paper-ground, so they key
+   on the paper top bar instead (`body:has(.paper-nav)`: every page outside
+   winter). Winter has no .paper-nav, so it keeps its own look.
+   Square corners, a 1px ink frame and a hard offset shadow, no blur.
+   ------------------------------------------------------------------------ */
+body:has(.paper-nav) .paper-backdrop {
+  background-color: rgb(22 24 47 / 0.6);
+  backdrop-filter: none;
+}
+body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+  background-image: none;
+  color: var(--color-paper-ink);
+  backdrop-filter: none;
+}
+/* Small pop-ups (menus, selects, popovers) get a smaller edge. */
+body:has(.paper-nav) .paper-overlay.paper-menu {
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+/* A bottom sheet has no edge below it: one ink rule on top. */
+body:has(.paper-nav) .paper-overlay.paper-drawer {
+  border-width: 1px 0 0;
+  box-shadow: 0 -4px 0 var(--color-paper-ink);
+}
+body:has(.paper-nav) .paper-drawer-grip {
+  border-radius: 0;
+  height: 4px;
+  width: 48px;
+  background-color: var(--color-paper-ink);
+}
+.dark body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
+  border-color: var(--color-paper-cream);
+  box-shadow: 6px 6px 0 rgb(244 241 234 / 0.85);
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-overlay.paper-menu {
+  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.85);
+}
+.dark body:has(.paper-nav) .paper-overlay.paper-drawer {
+  box-shadow: 0 -4px 0 rgb(244 241 234 / 0.85);
+}
+.dark body:has(.paper-nav) .paper-drawer-grip {
+  background-color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-backdrop {
+  background-color: rgb(0 0 0 / 0.7);
+}
+/* The command palette sits inside a dialog; the dialog draws the frame. */
+body:has(.paper-nav) .paper-overlay .paper-command {
+  border: 0;
+  box-shadow: none;
+}
+/* Titles print as poster heads; small labels as mono caps. */
+body:has(.paper-nav) .paper-overlay-title {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+body:has(.paper-nav) :is(.paper-overlay-label, .paper-command [cmdk-group-heading]) {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Rows: square, and the picked or focused row is a solid ink bar. */
+body:has(.paper-nav) .paper-overlay-item {
+  border-radius: 0;
+}
+body:has(.paper-nav) .paper-overlay-item:focus,
+body:has(.paper-nav) .paper-overlay-item[data-highlighted],
+body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-overlay-item:focus,
+.dark body:has(.paper-nav) .paper-overlay-item[data-highlighted],
+.dark body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+/* Buttons and fields inside a pop-up lose their round corners too. */
+body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
+  border-radius: 0;
 }

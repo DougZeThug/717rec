@@ -97,7 +97,9 @@ const MobileMenu: React.FC = React.memo(() => {
         {isOpen && (
           <m.div
             id={PANEL_ID}
-            className="lg:hidden overflow-hidden"
+            // paper-menu-panel: on the paper top bar this opens as a full-width
+            // poster list under the bar (paper.css); winter keeps the old panel.
+            className="paper-menu-panel lg:hidden overflow-hidden"
             // maxHeight, as before, not height: it is only a ceiling that lets
             // the panel grow into view. The real cap is the scroll box inside.
             initial={{ opacity: 0, maxHeight: 0 }}
