@@ -133,7 +133,9 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSent }) => {
 
         {topic.needsPlayers && !isSolo && (
           <div className="md:col-span-2">
-            <Label htmlFor="contact-players">Players / teammates</Label>
+            <Label htmlFor="contact-players" className="paper-caps">
+              Players / teammates
+            </Label>
             <Textarea
               id="contact-players"
               value={players}
@@ -147,7 +149,9 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSent }) => {
         )}
 
         <div className="md:col-span-2">
-          <Label htmlFor="contact-message">Message</Label>
+          <Label htmlFor="contact-message" className="paper-caps">
+            Message
+          </Label>
           <Textarea
             id="contact-message"
             value={message}

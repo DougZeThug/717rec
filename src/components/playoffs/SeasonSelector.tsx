@@ -35,7 +35,7 @@ const SeasonSelector: React.FC<SeasonSelectorProps> = ({ selectedSeasonId, onSea
     <div className="flex items-center gap-3">
       <label
         htmlFor={triggerId}
-        className="text-sm font-medium text-muted-foreground whitespace-nowrap"
+        className="paper-caps text-sm font-medium text-muted-foreground whitespace-nowrap"
       >
         Season:
       </label>

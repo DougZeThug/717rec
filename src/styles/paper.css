@@ -351,6 +351,11 @@ body:has(.paper-ground) {
   color: var(--color-paper-ink);
 }
 
+/* The Insights bulb is ink like its label, not yellow. */
+.paper-ground .paper-bulb {
+  color: inherit;
+}
+
 /* ---- Paper hooks for the Schedule page ---- */
 /* Date strip chips: square, no lift. The chosen night is logo orange with
    ink type (ink on orange is about 5.5:1), not a glowing pill. */
@@ -968,11 +973,34 @@ body:has(.paper-ground) {
 .dark .paper-ground .paper-note svg.paper-note-glyph {
   color: var(--color-paper-cream);
 }
+/* The small list note (InlineEmptyState) reads like the full one. */
+.paper-ground .paper-note .paper-note-title {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-note .paper-note-title {
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-note .paper-note-text {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
 /* A card that holds only a note (message board) loses its own frame, so the
    note is not boxed twice. */
 .paper-ground .paper-card:has(> :only-child > .paper-note:only-child) {
   border-color: transparent;
   background-color: transparent;
+}
+/* With the frame gone, the card's side padding only made the note narrower
+   than the page. */
+.paper-ground .paper-card:has(> :only-child > .paper-note:only-child) > :only-child {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 /* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
@@ -2361,8 +2389,10 @@ body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
    Only buttons that keep the stock colours change. `from-cornhole-navy` and
    `border-input` are the stock classes; a caller that paints its own button
    (Blind Draw orange, a green confirm, a red outline) loses them in cn(), so
-   it keeps its own look. */
-body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+   it keeps its own look. Small `.paper-button` buttons (playoff brackets,
+   sort pills) keep their own ink outline, so a live bracket stays the one
+   orange button. */
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)) {
   border: 1.5px solid var(--color-paper-ink);
   background-color: var(--color-paper-orange);
   background-image: none;
@@ -2370,17 +2400,19 @@ body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
   font-weight: 600;
   box-shadow: 3px 3px 0 var(--color-paper-ink);
 }
-body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
   background-color: var(--color-paper-orange);
   background-image: none;
   box-shadow: 1px 1px 0 var(--color-paper-ink);
   translate: 2px 2px;
 }
-.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)) {
   border-color: var(--color-paper-cream);
   box-shadow: 3px 3px 0 var(--color-paper-cream);
 }
-.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+.dark
+  body:has(.paper-nav)
+  .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
   box-shadow: 1px 1px 0 var(--color-paper-cream);
 }
 body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {

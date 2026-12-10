@@ -28,11 +28,15 @@ const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({
         className
       )}
     >
-      <div className="flex items-center justify-center size-12 rounded-full bg-muted/50 border border-border/50 mb-3">
+      {/* On paper the note matches the full empty state: the icon prints in
+          ink with no circle, the message in mono caps (src/styles/paper.css). */}
+      <div className="paper-note-icon flex items-center justify-center size-12 rounded-full bg-muted/50 border border-border/50 mb-3">
         <Icon className="size-6 text-muted-foreground" />
       </div>
-      <p className="text-sm font-medium text-muted-foreground">{message}</p>
-      {description && <p className="text-xs text-muted-foreground mt-1 max-w-xs">{description}</p>}
+      <p className="paper-note-title text-sm font-medium text-muted-foreground">{message}</p>
+      {description && (
+        <p className="paper-note-text text-xs text-muted-foreground mt-1 max-w-xs">{description}</p>
+      )}
     </div>
   );
 };

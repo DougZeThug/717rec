@@ -1,6 +1,7 @@
 import { Lightbulb } from 'lucide-react';
 import React, { lazy, Suspense } from 'react';
 
+import PageHeader from '@/components/layout/PageHeader';
 import { SectionHeader } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -71,17 +72,21 @@ const LeagueInsightsContainer: React.FC = () => {
 
   if (!overview) {
     return (
-      // `paper-note`: the printed-note empty state on paper (src/styles/paper.css).
-      <div className="paper-note text-center py-16">
-        {LOADING_HEADING}
-        <Lightbulb
-          className="paper-note-glyph mx-auto size-12 text-muted-foreground/50 mb-4"
-          aria-hidden="true"
-        />
-        <h2 className="text-xl font-semibold text-foreground mb-2">No Data Yet</h2>
-        <p className="text-muted-foreground">
-          League insights will appear once teams have played some matches.
-        </p>
+      // A visible page title and side margins, like the other pages' empty
+      // states. `paper-note`: the printed-note empty state on paper
+      // (src/styles/paper.css).
+      <div className="max-w-2xl mx-auto px-4 py-6">
+        <PageHeader title="League Insights" description="A look at the state of the league" />
+        <div className="paper-note text-center py-16 px-4">
+          <Lightbulb
+            className="paper-note-glyph mx-auto size-12 text-muted-foreground/50 mb-4"
+            aria-hidden="true"
+          />
+          <h2 className="text-xl font-semibold text-foreground mb-2">No Data Yet</h2>
+          <p className="text-muted-foreground">
+            League insights will appear once teams have played some matches.
+          </p>
+        </div>
       </div>
     );
   }

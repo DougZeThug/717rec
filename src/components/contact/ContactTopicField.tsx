@@ -29,7 +29,9 @@ interface ContactTopicFieldProps {
  */
 export const ContactTopicField: React.FC<ContactTopicFieldProps> = ({ topic, onChange }) => (
   <div className="md:col-span-2">
-    <Label htmlFor="contact-topic">What is this about?</Label>
+    <Label htmlFor="contact-topic" className="paper-caps">
+      What is this about?
+    </Label>
     <Select value={topic.value} onValueChange={(value) => onChange(value as ContactTopic)}>
       <SelectTrigger id="contact-topic" className="mt-1">
         <SelectValue />

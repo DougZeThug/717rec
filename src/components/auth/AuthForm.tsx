@@ -44,7 +44,9 @@ const AuthForm: React.FC<AuthFormProps> = ({
         </Alert>
       )}
       <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email" className="paper-caps">
+          Email
+        </Label>
         <Input
           id="email"
           type="email"
@@ -66,7 +68,9 @@ const AuthForm: React.FC<AuthFormProps> = ({
       </div>
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password" className="paper-caps">
+            Password
+          </Label>
           {type === 'login' && (
             <Link
               to="/forgot-password"

@@ -49,6 +49,12 @@ describe('LeagueInsightsContainer error state', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('gives the empty state a visible page title', () => {
+    render(<LeagueInsightsContainer />);
+    const title = screen.getByRole('heading', { level: 1, name: 'League Insights' });
+    expect(title).not.toHaveClass('sr-only');
+  });
+
   it('prefers the loading state over the error state', () => {
     mockUseLeagueInsights.mockReturnValue({ ...base, isLoading: true, error: new Error('boom') });
     render(<LeagueInsightsContainer />);

@@ -43,8 +43,10 @@ interface BracketTitleProps {
 
 /** Bracket name plus its status badges. Split out to keep the row's JSX shallow. */
 const BracketTitle: React.FC<BracketTitleProps> = ({ bracket, isCompleted }) => (
-  <div className="flex items-center gap-2">
-    <span className="paper-bill-name font-medium text-sm text-foreground truncate">
+  // Wraps instead of cutting the name: a long name ("Competitive Spring
+  // 2026") and two tags do not fit one phone line.
+  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <span className="paper-bill-name font-medium text-sm text-foreground break-words min-w-0">
       {bracket.name}
     </span>
     {isCompleted && (
@@ -86,8 +88,6 @@ const BracketRow: React.FC<BracketRowProps> = ({
 
   return (
     <div className="paper-bill flex flex-col gap-2.5 py-2 border-b border-border/30 last:border-0 last:pb-0">
-      {/* Merged with a single-child `flex items-start justify-between` wrapper that
-          had no layout effect; stretching to full width keeps `truncate` working. */}
       <div className="flex flex-col gap-0.5 min-w-0">
         <BracketTitle bracket={bracket} isCompleted={isCompleted} />
         <span className="text-xs text-muted-foreground">{bracket.format}</span>

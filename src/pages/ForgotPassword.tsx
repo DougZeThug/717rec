@@ -89,7 +89,9 @@ const ForgotPassword: React.FC = () => {
               </Alert>
             )}
             <div className="space-y-2">
-              <Label htmlFor="reset-email">Email</Label>
+              <Label htmlFor="reset-email" className="paper-caps">
+                Email
+              </Label>
               <Input
                 id="reset-email"
                 type="email"
