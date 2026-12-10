@@ -113,6 +113,33 @@ export const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
   );
 };
 
+const PLACEMENT_TEXT: Record<Placement, string> = {
+  champion: 'Champion',
+  runner_up: 'Runner-up',
+  third_place: '3rd Place',
+};
+
+/** "Champion", "Runner-up", "3rd Place", "5th Place", or '' with no place. */
+const placementTextOf = (data: SeasonPowerScoreData): string => {
+  const placement = placementOf(data);
+  if (placement) return PLACEMENT_TEXT[placement];
+  return data.playoffRank && data.playoffRank > 3 ? `${data.playoffRank}th Place` : '';
+};
+
+// Winter keeps the medal emoji in front; paper prints the seal instead.
+const WINTER_EMOJI: Record<Placement, string> = {
+  champion: '🏆 ',
+  runner_up: '🥈 ',
+  third_place: '🥉 ',
+};
+
+const TooltipPlaceMark = ({ placement, winter }: { placement: Placement; winter: boolean }) =>
+  winter ? (
+    <>{WINTER_EMOJI[placement]}</>
+  ) : (
+    <PaperPlacementSeal placement={placement} className="size-4" />
+  );
+
 type TeamTooltipPayload = TooltipContentProps<number, string>['payload'];
 
 export const CustomTooltip = ({
@@ -128,18 +155,7 @@ export const CustomTooltip = ({
   const data = payload[0].payload as SeasonPowerScoreData;
   const placement = placementOf(data);
 
-  let placementText = '';
-  if (data.isChampion) {
-    placementText = 'Champion';
-  } else if (data.isRunnerUp) {
-    placementText = 'Runner-up';
-  } else if (data.playoffRank === 3) {
-    placementText = '3rd Place';
-  } else if (data.playoffRank && data.playoffRank > 3) {
-    placementText = `${data.playoffRank}th Place`;
-  }
-  // Winter keeps the medal emoji in front; paper prints the seal instead.
-  const winterEmoji = { champion: '🏆 ', runner_up: '🥈 ', third_place: '🥉 ' };
+  const placementText = placementTextOf(data);
 
   return (
     <div className="bg-card border border-border rounded-lg p-3 shadow-lg">
@@ -154,10 +170,7 @@ export const CustomTooltip = ({
       )}
       {placementText && (
         <p className="text-xs font-medium mt-1 inline-flex items-center gap-1">
-          {placement && !isWinterTheme && (
-            <PaperPlacementSeal placement={placement} className="size-4" />
-          )}
-          {placement && isWinterTheme && winterEmoji[placement]}
+          {placement && <TooltipPlaceMark placement={placement} winter={isWinterTheme} />}
           {placementText}
         </p>
       )}

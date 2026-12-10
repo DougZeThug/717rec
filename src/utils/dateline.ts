@@ -100,6 +100,13 @@ export const formatLeagueDatelineStamp = (value: Date | string): string | null =
 export const formatDatelineMonth = (value: DateInput, fallback = ''): string =>
   formatUpper(value, 'MMM yyyy', fallback);
 
+const SPOKEN_DAY = new Intl.DateTimeFormat('en-US', {
+  timeZone: LEAGUE_TIME_ZONE,
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+});
+
 /**
  * "Thursday, December 10": the dateline day in words, for screen readers
  * (a reader says "12.10.26" as numbers). League time.
@@ -107,12 +114,7 @@ export const formatDatelineMonth = (value: DateInput, fallback = ''): string =>
 export const formatSpokenDay = (value: Date | string): string | null => {
   const date = toDate(value);
   if (!date) return null;
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: LEAGUE_TIME_ZONE,
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-  }).format(date);
+  return SPOKEN_DAY.format(date);
 };
 
 /** "6:30" (league nights are in the evening, so no AM/PM). */
