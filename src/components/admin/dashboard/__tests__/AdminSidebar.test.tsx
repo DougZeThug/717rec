@@ -249,22 +249,17 @@ describe('AdminSidebar', () => {
     expect(screen.getByPlaceholderText('Search...')).toBeInTheDocument();
   });
 
-  // The Hero section's previews must show saved cards as they are, so its
-  // content box opts out of the paper plain-page rules.
-  it('keeps the Hero section out of the paper look', () => {
+  // Every section, the Hero section included, takes the paper look. Only the
+  // live preview inside the Hero form opts out (see HeroCardPreview).
+  it('gives the Hero section the paper look', () => {
     renderSidebar('hero-cards');
-    expect(screen.getByTestId('section-hero-cards').closest('.paper-keep')).not.toBeNull();
+    expect(screen.getByTestId('section-hero-cards').closest('.paper-keep')).toBeNull();
   });
 
-  it('keeps the Hero section out of the paper look on a phone', () => {
+  it('gives the Hero section the paper look on a phone', () => {
     mockIsMobile.mockReturnValue(true);
     renderSidebar('hero-cards');
-    expect(screen.getByTestId('section-hero-cards').closest('.paper-keep')).not.toBeNull();
-  });
-
-  it('gives other sections the paper look', () => {
-    renderSidebar('timeslots');
-    expect(screen.getByTestId('section-timeslots').closest('.paper-keep')).toBeNull();
+    expect(screen.getByTestId('section-hero-cards').closest('.paper-keep')).toBeNull();
   });
 
   it('uses the grouped mobile navigation on a phone', () => {
