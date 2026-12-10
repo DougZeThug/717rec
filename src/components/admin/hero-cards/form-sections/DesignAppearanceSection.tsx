@@ -50,7 +50,7 @@ export const DesignAppearanceSection: React.FC<FormSectionProps> = ({ formData, 
       try {
         const publicUrl = await uploadHeroCardImage(file);
         onChange('image_url', publicUrl);
-        toast({ title: 'Uploaded!', description: 'Flyer image uploaded successfully.' });
+        toast({ title: 'Flyer uploaded' });
       } catch (err: unknown) {
         toast({
           title: 'Upload failed',

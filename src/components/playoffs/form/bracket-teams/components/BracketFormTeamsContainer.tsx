@@ -118,7 +118,7 @@ export const BracketFormTeamsContainer: React.FC<BracketFormTeamsContainerProps>
     if (isInvalidDivisionSelection && !hasToastedInvalidDivision.current) {
       toast({
         variant: 'destructive',
-        title: 'Invalid Division',
+        title: 'Pick a valid division',
         description: 'The selected division is not valid. Showing all teams.',
       });
       hasToastedInvalidDivision.current = true;

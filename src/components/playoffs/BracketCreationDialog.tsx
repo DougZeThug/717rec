@@ -94,7 +94,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         errorLog('Validation failed', validation.errors);
         setDialogError(`Validation failed: ${validationErrors}`);
         toast({
-          title: 'Validation Error',
+          title: 'Check the bracket setup',
           description: validationErrors,
           variant: 'destructive',
         });
@@ -105,7 +105,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         const error = 'No teams available for bracket creation';
         setDialogError(error);
         toast({
-          title: 'Teams Required',
+          title: 'Add teams first',
           description: 'Please add teams to your divisions before creating a bracket.',
           variant: 'destructive',
         });
@@ -117,7 +117,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         const error = `Invalid tournament format: ${data.format}`;
         setDialogError(error);
         toast({
-          title: 'Format Error',
+          title: 'Pick a format',
           description: error,
           variant: 'destructive',
         });
@@ -141,7 +141,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         const error = `At least ${MIN_BRACKET_TEAMS} teams are required for a bracket`;
         setDialogError(error);
         toast({
-          title: 'Insufficient Teams',
+          title: 'Not enough teams',
           description: error,
           variant: 'destructive',
         });
@@ -152,7 +152,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         const error = `Maximum ${MAX_BRACKET_TEAMS} teams allowed per bracket`;
         setDialogError(error);
         toast({
-          title: 'Too Many Teams',
+          title: 'Too many teams',
           description: error,
           variant: 'destructive',
         });
@@ -177,7 +177,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
       bracketLog('Bracket created successfully:', bracket);
 
       toast({
-        title: 'Bracket Created Successfully',
+        title: 'Bracket is up',
         description: `Tournament "${data.title}" has been created with ${selectedTeams.length} teams.`,
       });
 
@@ -207,7 +207,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
       } catch (refreshError) {
         errorLog('Data refresh failed:', refreshError);
         toast({
-          title: 'Refresh Warning',
+          title: 'Refresh the page',
           description:
             'Bracket created but data refresh failed. Please reload the page to see your new bracket.',
           variant: 'destructive',
@@ -243,7 +243,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
       setDialogError(errorMessage);
 
       toast({
-        title: 'Bracket Creation Failed',
+        title: "Couldn't create the bracket",
         description: errorMessage,
         variant: 'destructive',
       });

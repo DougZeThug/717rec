@@ -183,7 +183,10 @@ describe('MassScoreEntryTool delete flow', () => {
 
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: expect.stringMatching(/^Couldn't/),
+          variant: 'destructive',
+        })
       )
     );
     expect(mockRemoveMatch).not.toHaveBeenCalled();

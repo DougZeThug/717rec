@@ -105,12 +105,12 @@ export function usePendingMatches() {
     onSuccess: async (applied) => {
       if (applied) {
         toast({
-          title: 'Result Approved',
+          title: 'Result approved',
           description: 'Match result has been successfully approved.',
         });
       } else {
         toast({
-          title: 'Already Resolved',
+          title: 'Already sorted',
           description:
             'Another admin already recorded a result for this match, or it was removed. Nothing was changed.',
         });
@@ -121,8 +121,8 @@ export function usePendingMatches() {
     onError: (error) => {
       errorLog('Error approving result:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to approve result'),
+        title: "Couldn't approve result",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -144,15 +144,15 @@ export function usePendingMatches() {
     },
     onSuccess: () => {
       toast({
-        title: 'Tie Confirmed',
+        title: 'Tie confirmed',
         description: 'The match is recorded as a tie and has left the list.',
       });
     },
     onError: (error) => {
       errorLog('Error confirming tie:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to confirm the tie'),
+        title: "Couldn't confirm the tie",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },

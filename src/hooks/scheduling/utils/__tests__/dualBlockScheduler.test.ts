@@ -89,7 +89,7 @@ describe('scheduleDualBlockPairings', () => {
     );
 
     expect(toast).toHaveBeenCalledWith({
-      title: 'No Teams Found',
+      title: 'No teams found',
       description: 'Please load teams for a specific date first.',
       variant: 'destructive',
     });

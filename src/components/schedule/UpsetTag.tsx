@@ -25,7 +25,7 @@ export const UpsetTag: React.FC<UpsetTagProps> = ({ className }) => {
         'shadow-xs',
         className
       )}
-      title="The underdog won this match!"
+      title="The underdog won this one"
     >
       {/* Only the icon pulses: pulsing the whole tag fades the text to 50% and
           takes it below 4.5:1. */}

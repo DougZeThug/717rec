@@ -80,7 +80,7 @@ describe('Match Creation screen: Generate with the standard scheduler', () => {
     expect(generated?.Early).toHaveLength(4);
     expect(result.current.autoScheduleStep).toBe('pairings');
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Generated',
+      title: 'Schedule ready',
       description: '4 match pairings generated based on team compatibility.',
     });
   });
@@ -89,7 +89,7 @@ describe('Match Creation screen: Generate with the standard scheduler', () => {
     await previewThenGenerate({ Early: makeTeams('A', 4), Mid: makeTeams('L', 1) });
 
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Generated',
+      title: 'Schedule ready',
       description:
         '4 match pairings generated based on team compatibility. ' +
         '1 team was left unmatched. A team alone in its time block has nobody to play.',
@@ -108,7 +108,7 @@ describe('Match Creation screen: Generate with the standard scheduler', () => {
     });
 
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Generated',
+      title: 'Schedule ready',
       description:
         '4 match pairings generated based on team compatibility. ' +
         '2 teams were left unmatched. A team alone in its time block has nobody to play.',
@@ -127,9 +127,9 @@ describe('Match Creation screen: Generate with the standard scheduler', () => {
       // the message still reads right ("on the Auto Schedule screen").
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Error',
+          title: "Couldn't generate match pairings",
           description:
-            'Failed to generate match pairings: ' +
+            '' +
             `Block Early Pair (6:30-7:00 PM) has ${count} teams. ` +
             'Standard mode needs an even number of teams in a block. ' +
             'Move a team, or use Dual Match Mode on the Auto Schedule screen.',
@@ -137,7 +137,7 @@ describe('Match Creation screen: Generate with the standard scheduler', () => {
         })
       );
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Generated' })
+        expect.objectContaining({ title: 'Schedule ready' })
       );
     }
   );

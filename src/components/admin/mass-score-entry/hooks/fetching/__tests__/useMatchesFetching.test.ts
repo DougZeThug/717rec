@@ -58,9 +58,9 @@ describe('useMatchesFetching', () => {
     expect(matches).toEqual([]);
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Error',
+        title: "Couldn't fetch matches",
         // The raw reason is logged, not shown: it can name tables and policies.
-        description: 'Failed to fetch matches. Please try again.',
+        description: 'Something went wrong. Please try again.',
         variant: 'destructive',
       })
     );
@@ -74,7 +74,10 @@ describe('useMatchesFetching', () => {
 
     expect(matches).toEqual([]);
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Failed to fetch matches. Please try again.' })
+      expect.objectContaining({
+        title: "Couldn't fetch matches",
+        description: 'Something went wrong. Please try again.',
+      })
     );
   });
 });

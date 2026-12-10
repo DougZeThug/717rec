@@ -98,10 +98,10 @@ describe('TeamMembershipApprovalTab', () => {
     expect(screen.getByText('Failed to fetch')).toBeInTheDocument();
   });
 
-  it('renders "All caught up!" when no pending memberships', () => {
+  it('renders "All caught up" when no pending memberships', () => {
     render(<TeamMembershipApprovalTab />);
 
-    expect(screen.getByText('All caught up!')).toBeInTheDocument();
+    expect(screen.getByText('All caught up')).toBeInTheDocument();
     expect(screen.getByText('0 pending')).toBeInTheDocument();
   });
 

@@ -102,7 +102,7 @@ export const usePairingGenerator = () => {
         } catch (historyError) {
           errorLog('Rematch history could not be loaded:', historyError);
           toast({
-            title: 'Warning',
+            title: 'Heads up',
             description: 'Rematch history could not be loaded; pairings may repeat opponents',
           });
         }
@@ -154,8 +154,8 @@ export const usePairingGenerator = () => {
       } catch (error) {
         errorLog('Error generating match pairings:', error);
         toast({
-          title: 'Error',
-          description: getUIErrorMessage(error, 'Failed to generate match pairings'),
+          title: "Couldn't generate match pairings",
+          description: getUIErrorMessage(error),
           variant: 'destructive',
         });
         return null;

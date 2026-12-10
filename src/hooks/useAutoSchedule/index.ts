@@ -226,7 +226,7 @@ export function useAutoSchedule() {
 
     if (!matchesToSave || matchesToSave.length === 0) {
       toast({
-        title: 'No Matches to Save',
+        title: 'Nothing to save',
         description: 'Please generate and apply a schedule first',
         variant: 'destructive',
       });
@@ -249,7 +249,7 @@ export function useAutoSchedule() {
 
       if (madeForDay) {
         toast({
-          title: 'Schedule Stale',
+          title: 'Schedule is out of date',
           description: `These matches were made for ${madeForDay}. Pick that date again, or regenerate for the selected date before saving.`,
           variant: 'destructive',
         });
@@ -262,7 +262,7 @@ export function useAutoSchedule() {
       const currentValidation = await validateMatches();
       if (!currentValidation.isValid) {
         toast({
-          title: 'Cannot Save',
+          title: "Can't save yet",
           description: `Schedule has ${currentValidation.errors.length} error(s). Please fix them first.`,
           variant: 'destructive',
         });

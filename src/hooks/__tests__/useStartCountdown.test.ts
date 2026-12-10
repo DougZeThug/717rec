@@ -29,24 +29,24 @@ describe('getStartCountdown', () => {
     expect(getStartCountdown(startIn(HOUR), NOW).text).toBe('1h 0m until start');
   });
 
-  it('says Starting now! in the last minute', () => {
+  it('says Starting now in the last minute', () => {
     expect(getStartCountdown(startIn(59 * 1000), NOW)).toEqual({
-      text: 'Starting now!',
+      text: 'Starting now',
       percent: 100,
     });
   });
 
-  it('says Event started! at the start time and after it', () => {
-    expect(getStartCountdown(startIn(0), NOW)).toEqual({ text: 'Event started!', percent: 100 });
+  it('says Event started at the start time and after it', () => {
+    expect(getStartCountdown(startIn(0), NOW)).toEqual({ text: 'Event started', percent: 100 });
     expect(getStartCountdown(startIn(-HOUR), NOW)).toEqual({
-      text: 'Event started!',
+      text: 'Event started',
       percent: 100,
     });
   });
 
   it('treats an invalid start date as already started', () => {
     expect(getStartCountdown(new Date('not a date'), NOW)).toEqual({
-      text: 'Event started!',
+      text: 'Event started',
       percent: 100,
     });
   });
@@ -121,7 +121,7 @@ describe('useStartCountdown', () => {
   it('shows an invalid start date as started, not as starting now', () => {
     const { result } = renderHook(() => useStartCountdown('not a date'));
 
-    expect(result.current).toEqual({ text: 'Event started!', percent: 100 });
+    expect(result.current).toEqual({ text: 'Event started', percent: 100 });
   });
 
   it('stops the timer on unmount', () => {

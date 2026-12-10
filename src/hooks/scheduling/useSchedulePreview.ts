@@ -61,8 +61,8 @@ export const useSchedulePreview = () => {
     } catch (error) {
       errorLog('Error previewing schedule:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to preview schedule'),
+        title: "Couldn't preview schedule",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
       return null;
@@ -88,7 +88,7 @@ export const useSchedulePreview = () => {
   ) => {
     if (!date) {
       toast({
-        title: 'Select Date',
+        title: 'Pick a date first',
         description: 'Please select a date first.',
         variant: 'destructive',
       });
@@ -98,7 +98,7 @@ export const useSchedulePreview = () => {
     // Check if teams have been loaded
     if (!timeBlockTeams || Object.keys(timeBlockTeams).length === 0) {
       toast({
-        title: 'No Teams Loaded',
+        title: 'Load teams first',
         description: 'Please preview the schedule first to load teams.',
         variant: 'destructive',
       });
@@ -152,7 +152,7 @@ export const useSchedulePreview = () => {
       }
 
       toast({
-        title: 'Schedule Generated',
+        title: 'Schedule ready',
         description: toastMessage,
       });
 

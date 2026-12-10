@@ -154,7 +154,7 @@ describe('ManualTeamAssignment', () => {
     await user.click(screen.getByRole('button', { name: /assign teams/i }));
 
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Date Required', variant: 'destructive' })
+      expect.objectContaining({ title: 'Pick a date first', variant: 'destructive' })
     );
     expect(onTeamsAssigned).not.toHaveBeenCalled();
   });

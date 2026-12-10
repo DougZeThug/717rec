@@ -140,7 +140,7 @@ export const useScoreEntryData = () => {
 
     if (validMatches.length === 0) {
       toast({
-        title: 'No Changes',
+        title: 'Nothing changed',
         description: 'There are no valid matches to submit.',
       });
       return;
@@ -220,11 +220,14 @@ export const useScoreEntryData = () => {
 
       setLastBatchSummary({ saved: succeededIds.length, failed: failedIds.length });
       toast({
-        title: failedIds.length > 0 && succeededIds.length === 0 ? 'Error' : '✅ Matches Submitted',
+        title:
+          failedIds.length > 0 && succeededIds.length === 0
+            ? "Couldn't submit matches"
+            : 'Matches submitted',
         description:
           failedIds.length > 0
-            ? `${succeededIds.length} match(es) successfully submitted. ${failedIds.length} failed. (${succeededIds.length} saved, ${failedIds.length} failed.)`
-            : `${succeededIds.length} match(es) successfully submitted. (${succeededIds.length} saved, ${failedIds.length} failed.)`,
+            ? `${succeededIds.length} saved, ${failedIds.length} failed. Retry the failed ones.`
+            : `${succeededIds.length} saved.`,
         variant: failedIds.length > 0 ? 'destructive' : undefined,
       });
     } finally {

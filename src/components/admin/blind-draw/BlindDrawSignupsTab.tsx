@@ -172,7 +172,7 @@ const MessageEditorRow: React.FC<MessageEditorRowProps> = ({
       id="signup-confirmation-message"
       value={message}
       onChange={(e) => onMessageChange(e.target.value)}
-      placeholder="You're signed up! See you there!"
+      placeholder="You're in. See you Thursday."
       className="flex-1"
       maxLength={100}
     />

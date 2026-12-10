@@ -93,9 +93,9 @@ describe('useMatchDelete', () => {
     expect(setDeleteMatchId).toHaveBeenCalledWith(null);
     // Success is not an error: the toast falls back to the default variant.
     // Only the catch branch below is styled destructive.
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Match Deleted' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Match deleted' }));
     expect(mockToast).not.toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Match Deleted', variant: 'destructive' })
+      expect.objectContaining({ title: 'Match deleted', variant: 'destructive' })
     );
     expect(mockInvalidateAllDataQueries).toHaveBeenCalledTimes(1);
     // isDeleting toggled on then off

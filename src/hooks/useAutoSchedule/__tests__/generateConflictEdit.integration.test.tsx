@@ -632,9 +632,7 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
 
       expect(saved).toBe(false);
       expect(mockSaveMatches).not.toHaveBeenCalled();
-      expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'No Matches to Save' })
-      );
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Nothing to save' }));
 
       // The screen still differs from the database, so the tab keeps offering
       // Reset next to the refused Save rather than calling the night settled.
@@ -686,7 +684,7 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(await saveNow(result)).toBe(false);
       expect(mockSaveMatches).not.toHaveBeenCalled();
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Stale', variant: 'destructive' })
+        expect.objectContaining({ title: 'Schedule is out of date', variant: 'destructive' })
       );
     });
 
@@ -706,7 +704,7 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(await saveNow(result)).toBe(false);
       expect(mockSaveMatches).not.toHaveBeenCalled();
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Stale', variant: 'destructive' })
+        expect.objectContaining({ title: 'Schedule is out of date', variant: 'destructive' })
       );
     });
 
@@ -730,7 +728,7 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(await saveNow(result)).toBe(true);
       expect(mockSaveMatches).toHaveBeenCalledTimes(1);
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Stale' })
+        expect.objectContaining({ title: 'Schedule is out of date' })
       );
     });
   });

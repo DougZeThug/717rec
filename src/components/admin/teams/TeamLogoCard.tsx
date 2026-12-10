@@ -41,7 +41,7 @@ const TeamLogoCard: React.FC<TeamLogoCardProps> = ({ team, onUpdate }) => {
       await updateTeam(team.id, { ...team, imageUrl });
 
       toast({
-        title: 'Logo Updated',
+        title: 'Logo updated',
         description: `${team.name}'s logo has been optimized and uploaded.`,
       });
 

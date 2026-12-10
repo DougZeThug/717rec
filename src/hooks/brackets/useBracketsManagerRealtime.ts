@@ -106,7 +106,7 @@ export function useBracketsManagerRealtime(
               },
               notify: () => {
                 toastRef.current({
-                  title: 'Bracket Updated',
+                  title: 'Bracket updated',
                   description: 'Match scores have been updated.',
                   duration: 3000,
                 });

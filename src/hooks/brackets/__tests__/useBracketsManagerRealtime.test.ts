@@ -176,7 +176,7 @@ describe('useBracketsManagerRealtime', () => {
         expect.objectContaining({ queryKey: ['bracket-info', BRACKET_ID] })
       );
       expect(mockToast).toHaveBeenCalledTimes(1);
-      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bracket Updated' }));
+      expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bracket updated' }));
     } finally {
       vi.useRealTimers();
     }

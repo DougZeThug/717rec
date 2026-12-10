@@ -204,8 +204,8 @@ const TeamMembershipApprovalTab: React.FC = () => {
     } catch (error) {
       errorLog('Error updating membership:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to update membership status'),
+        title: "Couldn't update membership status",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -250,7 +250,7 @@ const TeamMembershipApprovalTab: React.FC = () => {
           <CardContent className="pt-6">
             <div className="text-center py-8">
               <CheckCircle className="size-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">All caught up!</h3>
+              <h3 className="text-lg font-medium mb-2">All caught up</h3>
               <p className="text-muted-foreground">
                 No pending team membership requests at this time.
               </p>

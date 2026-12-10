@@ -26,8 +26,8 @@ export const useMatchesFetching = () => {
     } catch (error) {
       errorLog('Error fetching matches:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to fetch matches'),
+        title: "Couldn't fetch matches",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
       return [];

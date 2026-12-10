@@ -108,8 +108,8 @@ const MassScoreEntryTool: React.FC = () => {
     } catch (error) {
       errorLog('Failed to delete match:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to delete match'),
+        title: "Couldn't delete match",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     } finally {

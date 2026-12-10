@@ -219,7 +219,7 @@ const TimeslotsTab = () => {
         // Handle bye week batch assignment separately
         await batchAssignByeWeeks(selectedDate, teamIds);
         toast({
-          title: 'Bye Weeks Assigned',
+          title: 'Bye weeks set',
           description: `${teamIds.length} team bye weeks have been set for ${formatDatelineDate(selectedDate)}`,
         });
       } else {
@@ -233,8 +233,8 @@ const TimeslotsTab = () => {
     } catch (error) {
       errorLog('Error during batch assignment:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to assign timeslots'),
+        title: "Couldn't assign timeslots",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -244,14 +244,14 @@ const TimeslotsTab = () => {
     try {
       await batchAssignDoubleHeaders(selectedDate, teamIds, slot1, slot2);
       toast({
-        title: 'Double Headers Assigned',
+        title: 'Double headers set',
         description: `${teamIds.length} team double headers (${slot1} & ${slot2}) have been set for ${formatDatelineDate(selectedDate)}`,
       });
     } catch (error) {
       errorLog('Error during double header assignment:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to assign double header timeslots'),
+        title: "Couldn't assign double header timeslots",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -278,22 +278,22 @@ const TimeslotsTab = () => {
         // Handle bye week deletion separately
         await removeByeWeek(id);
         toast({
-          title: 'Bye Week Removed',
+          title: 'Bye week removed',
           description: 'Bye week assignment has been removed.',
         });
       } else {
         // Use existing deletion service for regular timeslots
         await deleteTimeslot(id);
         toast({
-          title: 'Timeslot Removed',
+          title: 'Timeslot removed',
           description: 'Timeslot assignment has been removed.',
         });
       }
     } catch (error) {
       errorLog('Error removing timeslot:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to remove timeslot'),
+        title: "Couldn't remove timeslot",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }

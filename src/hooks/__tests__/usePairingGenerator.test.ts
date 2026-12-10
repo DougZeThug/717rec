@@ -197,8 +197,8 @@ describe('usePairingGenerator', () => {
 
     // Should show error toast
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'Failed to generate match pairings. Please try again.',
+      title: "Couldn't generate match pairings",
+      description: 'Something went wrong. Please try again.',
       variant: 'destructive',
     });
 
@@ -211,7 +211,7 @@ describe('usePairingGenerator', () => {
 
   describe('when the rematch history cannot be loaded', () => {
     const WARNING = {
-      title: 'Warning',
+      title: 'Heads up',
       description: 'Rematch history could not be loaded; pairings may repeat opponents',
     };
 
@@ -229,7 +229,9 @@ describe('usePairingGenerator', () => {
       // Exactly one toast, the default (not red) kind, with the approved wording.
       expect(mockToast).toHaveBeenCalledTimes(1);
       expect(mockToast).toHaveBeenCalledWith(WARNING);
-      expect(mockToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Error' }));
+      expect(mockToast).not.toHaveBeenCalledWith(
+        expect.objectContaining({ title: expect.stringMatching(/^Couldn't/) })
+      );
       // Generation goes on, with no history, same as before this warning existed.
       expect(pairings).not.toBeNull();
       expect(mockScheduleStandardPairings).toHaveBeenCalledTimes(1);
@@ -304,7 +306,10 @@ describe('usePairingGenerator', () => {
       expect(mockToast).toHaveBeenNthCalledWith(1, WARNING);
       expect(mockToast).toHaveBeenNthCalledWith(
         2,
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: expect.stringMatching(/^Couldn't/),
+          variant: 'destructive',
+        })
       );
     });
   });

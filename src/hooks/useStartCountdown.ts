@@ -15,8 +15,8 @@ export const getStartCountdown = (startTime: Date, now: Date): StartCountdown =>
   const startDiff = startTime.getTime() - now.getTime();
 
   // `!(x > 0)`, not `x <= 0`: an invalid start date gives NaN, which has always
-  // read as "Event started!" here, never as "Starting now!".
-  if (!(startDiff > 0)) return { text: 'Event started!', percent: 100 };
+  // read as "Event started" here, never as "Starting now".
+  if (!(startDiff > 0)) return { text: 'Event started', percent: 100 };
 
   const hours = Math.floor(startDiff / (1000 * 60 * 60));
   const minutes = Math.floor((startDiff % (1000 * 60 * 60)) / (1000 * 60));
@@ -24,7 +24,7 @@ export const getStartCountdown = (startTime: Date, now: Date): StartCountdown =>
 
   if (hours > 0) return { text: `${hours}h ${minutes}m until start`, percent };
   if (minutes > 0) return { text: `${minutes}m until start`, percent };
-  return { text: 'Starting now!', percent: 100 };
+  return { text: 'Starting now', percent: 100 };
 };
 
 /** Keeps a start countdown up to date once a minute. Idle when there is no start time. */

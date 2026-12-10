@@ -54,8 +54,8 @@ export const useAddBlindDrawSignup = () => {
     onError: (error) => {
       errorLog('Signup error:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to sign up'),
+        title: "Couldn't sign up",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -80,8 +80,8 @@ export const useDeleteBlindDrawSignup = () => {
     onError: (error) => {
       errorLog('Delete error:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to remove signup'),
+        title: "Couldn't remove signup",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -107,8 +107,8 @@ export const useClearBlindDrawSignups = () => {
     onError: (error) => {
       errorLog('Clear error:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to clear signups'),
+        title: "Couldn't clear signups",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },

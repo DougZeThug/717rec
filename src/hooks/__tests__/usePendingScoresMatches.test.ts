@@ -57,7 +57,7 @@ describe('usePendingScoresMatches', () => {
     // The toast used to live in queryFn's catch, so it fired on both.
     await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Error', variant: 'destructive' })
+      expect.objectContaining({ title: expect.stringMatching(/^Couldn't/), variant: 'destructive' })
     );
   });
 

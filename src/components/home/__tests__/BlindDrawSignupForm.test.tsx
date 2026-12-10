@@ -42,7 +42,7 @@ describe('BlindDrawSignupForm', () => {
     mockMutateAsync.mockResolvedValue(null);
     await signUp();
 
-    expect(await screen.findByText("You're signed up! See you there!")).toBeInTheDocument();
+    expect(await screen.findByText("You're in. See you Thursday.")).toBeInTheDocument();
     expect(screen.queryByText('Ticket No.')).not.toBeInTheDocument();
   });
 
@@ -51,7 +51,7 @@ describe('BlindDrawSignupForm', () => {
     mockMutateAsync.mockResolvedValue(14);
     await signUp();
 
-    expect(await screen.findByText("You're signed up! See you there!")).toBeInTheDocument();
+    expect(await screen.findByText("You're in. See you Thursday.")).toBeInTheDocument();
     expect(screen.queryByText('014')).not.toBeInTheDocument();
   });
 
@@ -91,7 +91,7 @@ describe('BlindDrawSignupForm', () => {
       firstName: 'Sam',
       lastInitial: 'K',
     });
-    expect(await screen.findByText("You're signed up! See you there!")).toBeInTheDocument();
+    expect(await screen.findByText("You're in. See you Thursday.")).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: 'First name' })).not.toBeInTheDocument();
   });
 

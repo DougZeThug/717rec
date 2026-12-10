@@ -44,7 +44,7 @@ describe('handleQueryError', () => {
 
     expect(mockCount).toHaveBeenCalledExactlyOnceWith('query_error', 1, { type: 'query' });
     expect(mockToast).toHaveBeenCalledExactlyOnceWith({
-      title: 'Error',
+      title: "Couldn't load that",
       description: expect.any(String),
       variant: 'destructive',
     });

@@ -360,7 +360,7 @@ describe('useMatchEditorState', () => {
       });
 
       expect(reported.toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', description: 'write failed' })
+        expect.objectContaining({ title: "Couldn't update match", description: 'write failed' })
       );
       expect(onClose).not.toHaveBeenCalled();
       expect(result.current.isSaving).toBe(false);
@@ -383,7 +383,7 @@ describe('useMatchEditorState', () => {
       });
 
       expect(reported.toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Toggle Failed', description: 'toggle refused' })
+        expect.objectContaining({ title: "Couldn't change that", description: 'toggle refused' })
       );
       expect(result.current.isTogglingStatus).toBe(false);
     });

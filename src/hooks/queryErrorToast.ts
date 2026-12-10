@@ -34,7 +34,7 @@ export const handleQueryError = (
 
   errorLog(`Query failed: ${JSON.stringify(query.queryKey)}`, error);
   toast({
-    title: 'Error',
+    title: "Couldn't load that",
     description: getUIErrorMessage(error, fallback),
     variant: 'destructive',
   });

@@ -28,8 +28,8 @@ export const useUpdateBlindDrawSettings = () => {
     onError: (error) => {
       errorLog('Settings update error:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to update settings'),
+        title: "Couldn't update settings",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },

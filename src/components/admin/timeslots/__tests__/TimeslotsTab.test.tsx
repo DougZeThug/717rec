@@ -233,7 +233,10 @@ describe('TimeslotsTab', () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: expect.stringMatching(/^Couldn't/),
+          variant: 'destructive',
+        })
       )
     );
     expect(errorLog).toHaveBeenCalledWith('Error during batch assignment:', expect.any(Error));
@@ -249,7 +252,10 @@ describe('TimeslotsTab', () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: expect.stringMatching(/^Couldn't/),
+          variant: 'destructive',
+        })
       )
     );
     expect(errorLog).toHaveBeenCalledWith(
@@ -257,7 +263,7 @@ describe('TimeslotsTab', () => {
       expect.any(Error)
     );
     expect(toast).not.toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Double Headers Assigned' })
+      expect.objectContaining({ title: 'Double headers set' })
     );
   });
 
@@ -270,11 +276,14 @@ describe('TimeslotsTab', () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: expect.stringMatching(/^Couldn't/),
+          variant: 'destructive',
+        })
       )
     );
     expect(errorLog).toHaveBeenCalledWith('Error removing timeslot:', expect.any(Error));
-    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Timeslot Removed' }));
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Timeslot removed' }));
   });
 
   it('splits batch assignment between regular and BYE paths', async () => {
@@ -306,9 +315,7 @@ describe('TimeslotsTab', () => {
         '7:00 PM'
       )
     );
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Double Headers Assigned' })
-    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Double headers set' }));
   });
 
   it('deletes regular timeslots via deleteTimeslot and BYE rows via removeByeWeek', async () => {
@@ -320,7 +327,7 @@ describe('TimeslotsTab', () => {
 
     await user.click(screen.getByText('delete-bye'));
     await waitFor(() => expect(removeByeWeek).toHaveBeenCalledWith('ts-bye'));
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bye Week Removed' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bye week removed' }));
   });
 
   // The rows on screen belong to the night before until the newly chosen one

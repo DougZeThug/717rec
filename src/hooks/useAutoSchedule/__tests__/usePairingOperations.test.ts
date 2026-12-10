@@ -140,9 +140,7 @@ describe('usePairingOperations', () => {
       );
     });
 
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Please select a date first.' })
-    );
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Pick a date first' }));
 
     mockValidateScheduleDate.mockReturnValue(false);
     await act(async () => {
@@ -158,7 +156,7 @@ describe('usePairingOperations', () => {
     });
 
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'Invalid date selected. Please choose a valid date.' })
+      expect.objectContaining({ description: 'Choose another league night.' })
     );
 
     mockValidateScheduleDate.mockReturnValue(true);
@@ -175,7 +173,7 @@ describe('usePairingOperations', () => {
     });
 
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: expect.stringContaining('No teams found') })
+      expect.objectContaining({ title: 'No teams for this night' })
     );
     expect(mockGenerateMatchPairings).not.toHaveBeenCalled();
   });
@@ -204,7 +202,7 @@ describe('usePairingOperations', () => {
       expect(mockGenerateMatchPairings).not.toHaveBeenCalled();
       expect(result.current.generationDate).toBeNull();
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Teams Out of Date', variant: 'destructive' })
+        expect.objectContaining({ title: 'Teams are out of date', variant: 'destructive' })
       );
     });
 
@@ -230,7 +228,7 @@ describe('usePairingOperations', () => {
 
       expect(mockGenerateMatchPairings).toHaveBeenCalled();
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Teams Out of Date' })
+        expect.objectContaining({ title: 'Teams are out of date' })
       );
     });
 
@@ -343,7 +341,7 @@ describe('usePairingOperations', () => {
     expect(lastGenerateCall?.[3]).toBeUndefined();
   });
 
-  describe('the unmatched part of the "Schedule Generated" toast', () => {
+  describe('the unmatched part of the "Schedule ready" toast', () => {
     const night = new Date('2026-04-20T00:00:00.000Z');
     const loadedTeams: TimeBlockTeamsMap = {
       Early: [buildTeam('1'), buildTeam('2'), buildTeam('3'), buildTeam('4')],
@@ -372,7 +370,7 @@ describe('usePairingOperations', () => {
 
       const generatedToast = mockToast.mock.calls
         .map(([toast]) => toast as { title: string; description: string })
-        .find((toast) => toast.title.startsWith('Schedule Generated'));
+        .find((toast) => toast.title.startsWith('Schedule ready'));
       return generatedToast?.description;
     };
 
@@ -442,8 +440,8 @@ describe('usePairingOperations', () => {
     expect(mockErrorLog).toHaveBeenCalled();
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        description:
-          'An unexpected error occurred while generating the schedule. Please try again.',
+        title: "Couldn't generate the schedule",
+        description: 'Something went wrong. Please try again.',
         variant: 'destructive',
       })
     );
@@ -474,11 +472,11 @@ describe('usePairingOperations', () => {
     expect(noPairings).toBeNull();
 
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ description: 'No date selected for schedule application.' })
+      expect.objectContaining({ description: 'Choose the league night to apply the schedule to.' })
     );
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        description: 'No generated schedule to apply. Please generate a schedule first.',
+        description: 'Generate a schedule first, then apply it.',
       })
     );
   });
@@ -595,8 +593,8 @@ describe('usePairingOperations', () => {
     expect(mockErrorLog).toHaveBeenCalledWith('Error applying schedule:', expect.any(Error));
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Error',
-        description: 'Failed to apply the generated schedule. Please try again.',
+        title: "Couldn't apply the generated schedule",
+        description: 'Something went wrong. Please try again.',
         variant: 'destructive',
       })
     );
@@ -744,7 +742,7 @@ describe('usePairingOperations', () => {
       expect(applied).not.toBeNull();
       expect(setGeneratedMatches).toHaveBeenCalled();
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Stale' })
+        expect.objectContaining({ title: 'Schedule is out of date' })
       );
     });
 
@@ -768,7 +766,7 @@ describe('usePairingOperations', () => {
       expect(applied).toBeNull();
       expect(setGeneratedMatches).not.toHaveBeenCalled();
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Stale', variant: 'destructive' })
+        expect.objectContaining({ title: 'Schedule is out of date', variant: 'destructive' })
       );
     });
 
@@ -835,7 +833,7 @@ describe('usePairingOperations', () => {
       expect(applied).not.toBeNull();
       expect(setGeneratedMatches).toHaveBeenCalled();
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Stale' })
+        expect.objectContaining({ title: 'Schedule is out of date' })
       );
     });
   });

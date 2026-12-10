@@ -202,9 +202,7 @@ describe('useTeamMembership', () => {
     });
 
     expect(sent).toBe(true);
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Team Request Submitted' })
-    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Request sent' }));
   });
 
   it('guards joinTeam when there is no user', async () => {

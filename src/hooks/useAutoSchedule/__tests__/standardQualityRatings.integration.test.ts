@@ -65,7 +65,7 @@ const night = new Date(2026, 10, 19, 12);
 
 /** What the admin reads when the ratings cannot be loaded. */
 const RATINGS_FAILED =
-  'Failed to generate match pairings: Could not load the team ratings that Prioritize Match Quality needs. Turn off Prioritize Match Quality and try again.';
+  'Could not load the team ratings that Prioritize Match Quality needs. Turn off Prioritize Match Quality and try again.';
 
 const SCREEN_WEIGHTS = {
   powerScoreWeight: 5,
@@ -127,7 +127,7 @@ describe('Prioritize Match Quality, from the button to the toast', () => {
       expect(vi.mocked(generatePairingsWithBlossom).mock.calls[0]?.[1].preferFullRounds).toBe(true);
       expect(result.current.generatedPairings.Early).toHaveLength(4);
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: expect.stringContaining('Schedule Generated') })
+        expect.objectContaining({ title: expect.stringContaining('Schedule ready') })
       );
     });
 
@@ -146,7 +146,7 @@ describe('Prioritize Match Quality, from the button to the toast', () => {
       // front of it. A plain database error would have been hidden behind "Please try again".
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Error',
+          title: "Couldn't generate match pairings",
           description: RATINGS_FAILED,
           variant: 'destructive',
         })
@@ -159,7 +159,7 @@ describe('Prioritize Match Quality, from the button to the toast', () => {
         mockToast.mock.calls.filter(([toast]) => toast.variant === 'destructive')
       ).toHaveLength(1);
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: expect.stringContaining('Schedule Generated') })
+        expect.objectContaining({ title: expect.stringContaining('Schedule ready') })
       );
     });
 
@@ -229,13 +229,13 @@ describe('Prioritize Match Quality, from the button to the toast', () => {
       expect(result.current.autoScheduleStep).toBe('teams');
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Error',
+          title: "Couldn't generate match pairings",
           description: RATINGS_FAILED,
           variant: 'destructive',
         })
       );
       expect(mockToast).not.toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Schedule Generated' })
+        expect.objectContaining({ title: 'Schedule ready' })
       );
     });
 
@@ -248,7 +248,7 @@ describe('Prioritize Match Quality, from the button to the toast', () => {
       expect(fetchTeamsByIds).toHaveBeenCalledWith(['A1', 'A2', 'A3', 'A4']);
       expect(result.current.autoScheduleStep).toBe('pairings');
       expect(mockToast).toHaveBeenCalledWith({
-        title: 'Schedule Generated',
+        title: 'Schedule ready',
         description: '4 match pairings generated based on team compatibility.',
       });
     });

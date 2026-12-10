@@ -57,8 +57,8 @@ export const useSubmitParticipation = () => {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to save'),
+        title: "Couldn't save",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },

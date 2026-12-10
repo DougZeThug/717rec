@@ -76,7 +76,7 @@ export function usePendingScoresMatches() {
     },
     onSuccess: () => {
       toast({
-        title: 'Score Submitted',
+        title: 'Score sent',
         description: 'Your score report has been submitted for admin review.',
       });
       // Optionally invalidate queries if needed

@@ -200,7 +200,7 @@ const TeamManagementTab = () => {
     try {
       await updateTeam(editingTeam.id, teamData);
       toast({
-        title: 'Team Updated',
+        title: 'Team updated',
         description: `${teamData.name} has been successfully updated.`,
       });
       setEditingTeam(null);
@@ -222,7 +222,7 @@ const TeamManagementTab = () => {
       if (!team) return;
       await updateTeam(teamId, { ...team, division_id: newDivisionId });
       toast({
-        title: 'Division Updated',
+        title: 'Division updated',
         description: 'Team division has been updated successfully.',
       });
       refetchTeams();

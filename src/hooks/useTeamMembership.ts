@@ -62,12 +62,12 @@ export function useTeamMembership() {
       // card, not the join form, so there is no team-switch path here.
       if (membership?.rejected_at) {
         toast({
-          title: 'Team Request Submitted',
+          title: 'Request sent',
           description: 'Your new request to join the team has been submitted for admin approval',
         });
       } else {
         toast({
-          title: 'Team Request Submitted',
+          title: 'Request sent',
           description: 'Your request to join the team has been submitted for admin approval',
         });
       }
@@ -100,7 +100,7 @@ export function useTeamMembership() {
       // Invalidate to clear membership data
       await queryClient.invalidateQueries({ queryKey: ['team-membership', user.id] });
       toast({
-        title: 'Left Team',
+        title: 'You left the team',
         description: "You've successfully left the team",
       });
     } catch (error) {

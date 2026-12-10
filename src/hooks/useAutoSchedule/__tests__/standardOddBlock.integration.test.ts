@@ -126,8 +126,8 @@ describe('standard mode: Generate, Apply and the Save check for one block', () =
         // a ValidationError and puts the screen's own lead-in in front of it.
         expect(mockToast).toHaveBeenCalledWith(
           expect.objectContaining({
-            title: 'Error',
-            description: `Failed to generate match pairings: ${oddBlockReason(count)}`,
+            title: "Couldn't generate match pairings",
+            description: `${oddBlockReason(count)}`,
             variant: 'destructive',
           })
         );
@@ -139,11 +139,11 @@ describe('standard mode: Generate, Apply and the Save check for one block', () =
         );
         expect(
           mockToast.mock.calls.filter(([toast]) =>
-            String(toast.description).startsWith('Failed to generate')
+            String(toast.title).startsWith("Couldn't generate")
           )
         ).toHaveLength(1);
         expect(mockToast).not.toHaveBeenCalledWith(
-          expect.objectContaining({ title: expect.stringContaining('Schedule Generated') })
+          expect.objectContaining({ title: expect.stringContaining('Schedule ready') })
         );
       }
     );
@@ -159,7 +159,6 @@ describe('standard mode: Generate, Apply and the Save check for one block', () =
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
           description:
-            'Failed to generate match pairings: ' +
             'Block Mid Pair (7:30-8:00 PM) has 3 teams. ' +
             'Standard mode needs an even number of teams in a block. ' +
             'Move a team, or use Dual Match Mode on the Auto Schedule screen.',

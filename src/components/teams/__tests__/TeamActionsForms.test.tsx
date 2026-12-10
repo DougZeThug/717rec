@@ -53,7 +53,7 @@ describe('Team destructive/edit actions', () => {
     await userEvent.upload(input as HTMLInputElement, file);
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Image Upload Failed' })
+        expect.objectContaining({ title: "Couldn't upload the image" })
       )
     );
   });

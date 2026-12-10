@@ -26,15 +26,15 @@ export function useTeamMutations() {
     onSuccess: (newTeam) => {
       invalidateTeamQueries();
       toast({
-        title: 'Team Created',
+        title: 'Team created',
         description: `${newTeam.name} has been successfully created.`,
       });
     },
     onError: (error) => {
       errorLog('Error creating team:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to create team'),
+        title: "Couldn't create team",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -46,24 +46,24 @@ export function useTeamMutations() {
     onSuccess: (updatedTeam, { teamId }) => {
       invalidateTeamQueries(teamId);
       toast({
-        title: 'Team Updated',
+        title: 'Team updated',
         description: `${updatedTeam.name} has been successfully updated.`,
       });
     },
     onError: (error) => {
       errorLog('Error updating team:', error);
-      let errorMessage = 'Failed to update team. Please try again.';
+      let errorMessage = 'Something went wrong. Please try again.';
 
       if (error instanceof Error && error.message) {
         if (error.message.includes('division_id')) {
-          errorMessage = 'Invalid division selected. Please choose a valid division.';
+          errorMessage = 'That division is not valid. Choose another one.';
         } else if (error.message.includes('not found')) {
           errorMessage = error.message;
         }
       }
 
       toast({
-        title: 'Error',
+        title: "Couldn't update team",
         description: errorMessage,
         variant: 'destructive',
       });

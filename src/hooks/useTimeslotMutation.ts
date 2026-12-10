@@ -40,8 +40,8 @@ export const useTimeslotMutation = () => {
       return true;
     } catch (err) {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(err, 'Failed to remove timeslot'),
+        title: "Couldn't remove timeslot",
+        description: getUIErrorMessage(err),
         variant: 'destructive',
       });
       throw err;
@@ -60,7 +60,7 @@ export const useTimeslotMutation = () => {
     const validation = TimeslotValidator.validateBatchAssignment(date, teamIds, timeslot);
     if (!validation.valid) {
       toast({
-        title: 'Validation Error',
+        title: 'Check the timeslot',
         description: validation.error,
         variant: 'destructive',
       });
@@ -79,8 +79,8 @@ export const useTimeslotMutation = () => {
       return data;
     } catch (err) {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(err, 'Failed to batch assign timeslots'),
+        title: "Couldn't batch assign timeslots",
+        description: getUIErrorMessage(err),
         variant: 'destructive',
       });
       throw err;
@@ -102,7 +102,7 @@ export const useTimeslotMutation = () => {
     const validation = TimeslotValidator.validateBatchAssignment(date, teamIds, slot1);
     if (!validation.valid) {
       toast({
-        title: 'Validation Error',
+        title: 'Check the timeslot',
         description: validation.error,
         variant: 'destructive',
       });
@@ -111,8 +111,8 @@ export const useTimeslotMutation = () => {
 
     if (!slot2) {
       toast({
-        title: 'Validation Error',
-        description: 'Please select two timeslots for double header',
+        title: 'Pick two timeslots',
+        description: 'A double header needs two timeslots.',
         variant: 'destructive',
       });
       return null;
@@ -120,8 +120,8 @@ export const useTimeslotMutation = () => {
 
     if (slot1 === slot2) {
       toast({
-        title: 'Validation Error',
-        description: 'Please select two different timeslots for double header',
+        title: 'Pick two different timeslots',
+        description: 'A double header needs two different timeslots.',
         variant: 'destructive',
       });
       return null;
@@ -139,8 +139,8 @@ export const useTimeslotMutation = () => {
       return data;
     } catch (err) {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(err, 'Failed to batch assign double header timeslots'),
+        title: "Couldn't batch assign double header timeslots",
+        description: getUIErrorMessage(err),
         variant: 'destructive',
       });
       throw err;
@@ -162,8 +162,8 @@ export const useTimeslotMutation = () => {
       return data;
     } catch (err) {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(err, 'Failed to batch assign bye weeks'),
+        title: "Couldn't batch assign bye weeks",
+        description: getUIErrorMessage(err),
         variant: 'destructive',
       });
       throw err;
@@ -181,8 +181,8 @@ export const useTimeslotMutation = () => {
       return true;
     } catch (err) {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(err, 'Failed to remove bye week'),
+        title: "Couldn't remove bye week",
+        description: getUIErrorMessage(err),
         variant: 'destructive',
       });
       throw err;
@@ -219,7 +219,7 @@ export const useTimeslotMutation = () => {
       const validation = TimeslotValidator.validateTimeslotAssignment(date, teamId, slot);
       if (!validation.valid) {
         toast({
-          title: 'Validation Error',
+          title: 'Check the timeslot',
           description: validation.error,
           variant: 'destructive',
         });
@@ -230,7 +230,7 @@ export const useTimeslotMutation = () => {
     const pairName = isBye ? null : getBackToBackPairName(slot);
     if (!isBye && !pairName) {
       toast({
-        title: 'Validation Error',
+        title: "That time isn't a block",
         description: `${slot} does not start a block, so it cannot be booked.`,
         variant: 'destructive',
       });
@@ -302,8 +302,8 @@ export const useTimeslotMutation = () => {
       return 'moved';
     } catch (err) {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(err, 'Failed to move the booking'),
+        title: "Couldn't move the booking",
+        description: getUIErrorMessage(err),
         variant: 'destructive',
       });
       throw err;

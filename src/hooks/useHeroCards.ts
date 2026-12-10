@@ -41,8 +41,8 @@ export const useHeroCardMutations = () => {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to create hero card'),
+        title: "Couldn't create hero card",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -60,8 +60,8 @@ export const useHeroCardMutations = () => {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to update hero card'),
+        title: "Couldn't update hero card",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -79,8 +79,8 @@ export const useHeroCardMutations = () => {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to delete hero card'),
+        title: "Couldn't delete hero card",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -99,8 +99,8 @@ export const useHeroCardMutations = () => {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to update visibility'),
+        title: "Couldn't update visibility",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },

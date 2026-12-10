@@ -40,7 +40,7 @@ const LiveScoring: React.FC = () => {
         icon={Construction}
         title="Live scoring is not enabled yet"
         titleAs="h1"
-        description="The database update for live scoring has not been applied. Check back soon!"
+        description="The database update for live scoring has not been applied. Check back soon."
       />
     );
   } else if (error instanceof NotFoundError) {

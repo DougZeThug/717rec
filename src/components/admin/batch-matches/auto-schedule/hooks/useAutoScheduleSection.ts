@@ -39,7 +39,7 @@ export const useAutoScheduleSection = ({
   const handlePreviewTeams = useCallback(async () => {
     if (!selectedDate) {
       toast({
-        title: 'Select Date',
+        title: 'Pick a date first',
         description: 'Please select a date first.',
         variant: 'destructive',
       });
@@ -57,7 +57,7 @@ export const useAutoScheduleSection = ({
 
     if (preview) {
       toast({
-        title: 'Teams Loaded',
+        title: 'Teams loaded',
         description: 'Teams for each time block have been loaded.',
       });
     }
@@ -67,7 +67,7 @@ export const useAutoScheduleSection = ({
   const handleGenerateScheduleClick = useCallback(async () => {
     if (!selectedDate) {
       toast({
-        title: 'Select Date',
+        title: 'Pick a date first',
         description: 'Please select a date first.',
         variant: 'destructive',
       });
@@ -95,8 +95,8 @@ export const useAutoScheduleSection = ({
   const handleApplySchedule = useCallback(() => {
     if (!generatedPairings || !selectedDate) {
       toast({
-        title: 'Error',
-        description: 'No schedule has been generated yet.',
+        title: 'No schedule yet',
+        description: 'Generate a schedule first, then apply it.',
         variant: 'destructive',
       });
       return;
@@ -106,8 +106,8 @@ export const useAutoScheduleSection = ({
 
     if (newMatchPairs.length === 0) {
       toast({
-        title: 'Error',
-        description: 'No valid match pairings were generated.',
+        title: 'No matches to apply',
+        description: 'The schedule made no valid pairings. Check the teams and try again.',
         variant: 'destructive',
       });
       return;
@@ -117,7 +117,7 @@ export const useAutoScheduleSection = ({
     setMatchPairs(newMatchPairs as MatchPair[]);
 
     toast({
-      title: 'Schedule Applied',
+      title: 'Schedule applied',
       description: `${newMatchPairs.length} matches have been added to the form.`,
     });
   }, [selectedDate, generatedPairings, convertPairingsToMatches, setMatchPairs, toast]);

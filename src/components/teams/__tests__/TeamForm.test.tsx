@@ -175,7 +175,7 @@ describe('TeamForm', () => {
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Image Upload Failed',
+          title: "Couldn't upload the image",
           variant: 'destructive',
         })
       );

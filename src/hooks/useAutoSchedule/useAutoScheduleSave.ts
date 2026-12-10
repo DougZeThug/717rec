@@ -29,8 +29,8 @@ export function useAutoScheduleSave() {
   ): Promise<boolean> => {
     if (!selectedDate || !matches || matches.length === 0) {
       toast({
-        title: 'Error',
-        description: 'No matches to save or date not selected',
+        title: 'Nothing to save',
+        description: 'Pick a date and generate matches first.',
         variant: 'destructive',
       });
       return false;
@@ -61,7 +61,7 @@ export function useAutoScheduleSave() {
         const rematchCount = validation.warnings.filter((w) => w.type === 'rematch').length;
         if (rematchCount > 0) {
           toast({
-            title: 'Rematch Warning',
+            title: 'Heads up: rematch',
             description: `${rematchCount} match${rematchCount !== 1 ? 'es' : ''} involve teams that have already played this season.`,
             variant: 'default',
           });
@@ -122,7 +122,7 @@ export function useAutoScheduleSave() {
     } catch (error) {
       errorLog('Error saving matches:', error);
       toast({
-        title: 'Error Saving Matches',
+        title: "Couldn't save matches",
         description: getUIErrorMessage(error, 'Failed to save matches to the database'),
         variant: 'destructive',
       });

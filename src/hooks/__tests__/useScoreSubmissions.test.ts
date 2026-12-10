@@ -138,7 +138,7 @@ describe('useScoreSubmissions', () => {
     );
     await waitFor(() => expect(result.current.submissions).toHaveLength(1));
     expect(result.current.submissions[0].id).toBe('sub-2');
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Result Recorded' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Result recorded' }));
   });
 
   it('sends the winning side as team 2 when team 2 won', async () => {

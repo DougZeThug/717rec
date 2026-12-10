@@ -322,17 +322,17 @@ describe('EventHeroCard', () => {
       expect(Number(countdowns()[0].dataset.percent)).toBeCloseTo(93.75, 3);
     });
 
-    it('says Starting now! in the last minute', () => {
+    it('says Starting now in the last minute', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(30 * 1000) })} />);
 
-      expect(countdowns()[0]).toHaveTextContent('Starting now!');
+      expect(countdowns()[0]).toHaveTextContent('Starting now');
       expect(countdowns()[0].dataset.percent).toBe('100');
     });
 
-    it('says Event started! once the start time has passed', () => {
+    it('says Event started once the start time has passed', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(-MINUTE) })} />);
 
-      expect(countdowns()[0]).toHaveTextContent('Event started!');
+      expect(countdowns()[0]).toHaveTextContent('Event started');
       expect(countdowns()[0].dataset.percent).toBe('100');
     });
 
@@ -381,7 +381,7 @@ describe('EventHeroCard', () => {
       expect(countdowns()[0]).toHaveTextContent('5h 30m until start');
     });
 
-    it('switches to Event started! when the start time arrives', () => {
+    it('switches to Event started when the start time arrives', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(2 * MINUTE) })} />);
       expect(countdowns()[0]).toHaveTextContent('2m until start');
 
@@ -389,7 +389,7 @@ describe('EventHeroCard', () => {
         vi.advanceTimersByTime(2 * MINUTE);
       });
 
-      expect(countdowns()[0]).toHaveTextContent('Event started!');
+      expect(countdowns()[0]).toHaveTextContent('Event started');
     });
 
     it('restarts the countdown when the start time changes', () => {

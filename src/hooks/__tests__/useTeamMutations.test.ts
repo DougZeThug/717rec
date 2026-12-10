@@ -87,7 +87,7 @@ describe('useTeamMutations', () => {
     expect(updateTeamApi).toHaveBeenCalledWith('t1', teamInput);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['teams'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['team-details', 't1'] });
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Team Updated' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Team updated' }));
   });
 
   it('updateTeam maps a division error to a friendly message and re-throws', async () => {
@@ -102,7 +102,7 @@ describe('useTeamMutations', () => {
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
         variant: 'destructive',
-        description: 'Invalid division selected. Please choose a valid division.',
+        description: 'That division is not valid. Choose another one.',
       })
     );
   });
@@ -116,7 +116,7 @@ describe('useTeamMutations', () => {
     });
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['teams'] });
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Team Created' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Team created' }));
   });
 
   it('createTeam shows a destructive toast and re-throws on failure', async () => {

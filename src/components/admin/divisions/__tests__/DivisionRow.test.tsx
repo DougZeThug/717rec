@@ -186,7 +186,7 @@ describe('DivisionRow', () => {
 
     expect(updateMutate).not.toHaveBeenCalled();
     expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Name Required', variant: 'destructive' })
+      expect.objectContaining({ title: 'Add a name', variant: 'destructive' })
     );
   });
 
@@ -202,7 +202,7 @@ describe('DivisionRow', () => {
 
     expect(updateMutate).not.toHaveBeenCalled();
     expect(toastMock).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Invalid Weight', variant: 'destructive' })
+      expect.objectContaining({ title: 'Check the weight', variant: 'destructive' })
     );
   });
 });

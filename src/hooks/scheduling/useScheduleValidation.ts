@@ -28,7 +28,7 @@ export const useScheduleValidation = () => {
     // Show warning for odd team blocks
     if (unmatchableBlocks.length > 0) {
       toast({
-        title: 'Warning',
+        title: 'Heads up',
         description: `Blocks with an odd number of teams: ${unmatchableBlocks.join(', ')}. Generate stops on a block of 3 or more teams until it is even. A team alone in its block is left unmatched.`,
         variant: 'default',
       });
@@ -37,7 +37,7 @@ export const useScheduleValidation = () => {
     // Show warning for insufficient blocks
     if (insufficientBlocks.length > 0) {
       toast({
-        title: 'Warning',
+        title: 'Heads up',
         description: `Blocks with insufficient teams: ${insufficientBlocks.join(', ')}. These blocks cannot create matches.`,
         variant: 'default',
       });

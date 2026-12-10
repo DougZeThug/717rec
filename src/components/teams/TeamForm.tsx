@@ -264,7 +264,7 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSubmit, onCancel }) => {
     try {
       setIsUploading(true);
       toast({
-        title: 'Processing Image',
+        title: 'Working on the image',
         description: 'Compressing, validating, and uploading your image...',
       });
 
@@ -272,13 +272,13 @@ const TeamForm: React.FC<TeamFormProps> = ({ team, onSubmit, onCancel }) => {
       setImageUrl(uploadedImageUrl);
 
       toast({
-        title: 'Image Uploaded',
+        title: 'Image uploaded',
         description: 'Image successfully processed and uploaded.',
       });
     } catch (error) {
       errorLog('Upload error:', error);
       toast({
-        title: 'Image Upload Failed',
+        title: "Couldn't upload the image",
         description: getUIErrorMessage(error, 'Could not upload the image'),
         variant: 'destructive',
       });

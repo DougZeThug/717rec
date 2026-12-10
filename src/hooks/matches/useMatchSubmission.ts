@@ -37,7 +37,7 @@ export const useMatchSubmission = () => {
       if (!validation.isValid) {
         if (!options.suppressToast) {
           toast({
-            title: 'Validation Error',
+            title: 'Check the scores',
             description: validation.errorMessage,
             variant: 'destructive',
           });
@@ -62,7 +62,7 @@ export const useMatchSubmission = () => {
 
       if (!options.suppressToast) {
         toast({
-          title: 'Scores Updated',
+          title: 'Scores updated',
           description: 'Match scores have been successfully updated.',
         });
       }

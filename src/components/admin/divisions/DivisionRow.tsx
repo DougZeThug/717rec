@@ -118,7 +118,7 @@ const DivisionRow: React.FC<Props> = ({ division, layout }) => {
 
     if (!trimmed) {
       toast({
-        title: 'Name Required',
+        title: 'Add a name',
         description: 'Enter a name for the division before saving.',
         variant: 'destructive',
       });
@@ -127,7 +127,7 @@ const DivisionRow: React.FC<Props> = ({ division, layout }) => {
 
     if (!Number.isFinite(numericWeight) || numericWeight <= 0) {
       toast({
-        title: 'Invalid Weight',
+        title: 'Check the weight',
         description: 'The division weight must be a number greater than zero.',
         variant: 'destructive',
       });

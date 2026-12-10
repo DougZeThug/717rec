@@ -36,7 +36,7 @@ describe('schedule validation', () => {
 
     expect(toast).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith({
-      title: 'Warning',
+      title: 'Heads up',
       description:
         'Blocks with an odd number of teams: Early, Late. Generate stops on a block of 3 or more teams until it is even. A team alone in its block is left unmatched.',
       variant: 'default',

@@ -244,7 +244,7 @@ export const useMatchUpdate = ({ matches, setMatches, editingMatch }: UseMatchUp
       if (!statsOk) return false;
 
       toast({
-        title: 'Match Updated',
+        title: 'Match updated',
         description: 'Match details have been successfully updated.',
       });
 
