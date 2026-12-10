@@ -27,17 +27,20 @@ const NotFound = () => {
     >
       <EmptyState
         icon={FileQuestion}
-        title="Page Not Found"
+        // Thursday-night voice: a bag that misses the board. The route is still
+        // announced as "Page Not Found" (utils/routeName.ts).
+        title="Missed the board"
         titleAs="h1"
-        description="Oops! The page you are looking for does not exist or has been moved."
+        description="That page isn't here. It may have moved, or the link is wrong."
+        className="mx-4"
         actions={[
           {
-            label: 'Go Home',
+            label: 'Go home',
             onClick: () => navigate('/'),
             icon: Home,
           },
           {
-            label: 'Go Back',
+            label: 'Go back',
             onClick: () => navigate(-1),
             variant: 'outline',
             icon: ArrowLeft,

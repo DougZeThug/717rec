@@ -59,9 +59,9 @@ describe('NotFound page', () => {
   it('renders the not-found message', () => {
     renderPage();
 
-    expect(screen.getByRole('heading', { name: 'Page Not Found' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Missed the board' })).toBeInTheDocument();
     expect(
-      screen.getByText(/The page you are looking for does not exist or has been moved/i)
+      screen.getByText("That page isn't here. It may have moved, or the link is wrong.")
     ).toBeInTheDocument();
   });
 
@@ -74,17 +74,17 @@ describe('NotFound page', () => {
     );
   });
 
-  it('navigates home when "Go Home" is clicked', () => {
+  it('navigates home when "Go home" is clicked', () => {
     renderPage();
 
-    screen.getByRole('button', { name: 'Go Home' }).click();
+    screen.getByRole('button', { name: 'Go home' }).click();
     expect(mockNavigate).toHaveBeenCalledWith('/');
   });
 
-  it('navigates back when "Go Back" is clicked', () => {
+  it('navigates back when "Go back" is clicked', () => {
     renderPage();
 
-    screen.getByRole('button', { name: 'Go Back' }).click();
+    screen.getByRole('button', { name: 'Go back' }).click();
     expect(mockNavigate).toHaveBeenCalledWith(-1);
   });
 });
