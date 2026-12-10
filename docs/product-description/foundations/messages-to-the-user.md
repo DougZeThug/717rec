@@ -233,4 +233,5 @@ does reaches anyone outside the browser.
   notifications delivered outside the app. There are none. The only outbound
   message the product sends is the contact form's email to the league.
 
-Verified against `717rec` commit `ea5c8f4`.
+Verified against `717rec` commit `ea5c8f4`. The Page Not Found wording was
+updated on 2026-12-10 (PR 1842) and is not yet re-verified by hand.

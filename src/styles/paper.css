@@ -2387,18 +2387,19 @@ body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) 
   border: 1.5px solid var(--color-paper-ink);
   border-radius: 0;
   background-color: transparent;
-  color: var(--color-paper-ink);
   font-weight: 600;
-}
-body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):hover {
-  background-color: rgb(22 24 47 / 0.06);
 }
 .dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
   border-color: var(--color-paper-cream);
-  color: var(--color-paper-cream);
 }
-.dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):hover {
-  background-color: rgb(244 241 234 / 0.08);
+/* The ink text colour has no weight (`:where`), so a caller's own text-*
+   utility (Approve green, Reject red) still wins. Hover keeps the stock
+   hover:bg-accent, or the caller's own hover colour. */
+:where(body:has(.paper-nav) .paper-btn-outline:not(.paper-keep *)) {
+  color: var(--color-paper-ink);
+}
+:where(.dark body:has(.paper-nav) .paper-btn-outline:not(.paper-keep *)) {
+  color: var(--color-paper-cream);
 }
 body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
   outline: 2px solid var(--color-paper-ink);
