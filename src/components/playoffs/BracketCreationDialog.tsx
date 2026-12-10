@@ -197,7 +197,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
 
         bracketLog('Data refresh completed');
 
-        // No toast here: it would land on top of "Bracket Created Successfully"
+        // No toast here: it would land on top of "Bracket is up"
         // a moment after it appears, and the dialog navigates away 1s later.
         if (isMounted.current) {
           navigationTimer.current = setTimeout(() => {

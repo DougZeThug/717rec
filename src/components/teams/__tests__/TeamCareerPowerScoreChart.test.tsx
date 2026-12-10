@@ -195,6 +195,20 @@ describe('TeamCareerPowerScoreChart', () => {
       expect(ringStroke(container)).toBe('#d95f00');
     });
 
+    it('names the playoff place in the spoken chart summary', () => {
+      query = {
+        data: [
+          season({ playoffRank: 1, isChampion: true, isTop3: true }),
+          season({ seasonName: 'Fall 2026', powerScore: 80 }),
+        ],
+        isLoading: false,
+      };
+      render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+      const chart = screen.getByRole('img', { name: /power score by season/i });
+      expect(chart.getAttribute('aria-label')).toMatch(/, Champion/);
+      expect(chart.getAttribute('aria-label')).toMatch(/Fall 2026 80\.0(?!, )/);
+    });
+
     it('draws a periwinkle line on dark paper', () => {
       isDarkSurface = true;
       const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);

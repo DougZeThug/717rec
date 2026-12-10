@@ -5,7 +5,10 @@
  *   WK 08 · THU 12.10.26 · CHECK-IN 6:30 · START 7:00
  *
  * Every part except the date is optional, so a page shows only what it knows.
- * Times and dates are read in league time (America/New_York).
+ * `formatDateline`, `formatDatelineDay`, `formatLeagueDatelineStamp` and
+ * `formatSpokenDay` read league time (America/New_York).
+ * `formatDatelineDate`, `formatDatelineStamp`, `formatDatelineMonth` and
+ * `formatLocalDatelineDay` read local time, like the old display formats did.
  */
 
 import { format } from 'date-fns';
@@ -61,6 +64,9 @@ export const formatDatelineDay = (value: Date | string): string | null => {
  */
 export const formatLocalDatelineDay = (date: Date): string =>
   format(date, DATELINE_DAY_PATTERN).toUpperCase();
+
+/** "Thursday, December 10, 2026" for screen readers, for a local date. */
+export const formatLocalSpokenDay = (date: Date): string => format(date, 'EEEE, MMMM d, yyyy');
 
 type DateInput = string | number | Date | null | undefined;
 

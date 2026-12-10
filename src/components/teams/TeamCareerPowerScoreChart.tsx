@@ -275,9 +275,13 @@ const TeamCareerPowerScoreChart = ({
         role="img"
         aria-label={describeChart(
           "Line chart of this team's power score by season.",
-          seasonData.map(
-            (s) => `${s.seasonName} ${s.powerScore === null ? 'no score' : s.powerScore.toFixed(1)}`
-          )
+          seasonData.map((s) => {
+            const score = s.powerScore === null ? 'no score' : s.powerScore.toFixed(1);
+            const place = placementOf(s);
+            return place
+              ? `${s.seasonName} ${score}, ${PLACEMENT_TEXT[place]}`
+              : `${s.seasonName} ${score}`;
+          })
         )}
       >
         <CareerChartPlot

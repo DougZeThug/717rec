@@ -333,7 +333,7 @@ const TimeslotsTab = () => {
       if (outcome !== 'moved') return;
 
       toast({
-        title: movePlan.target === 'BYE' ? 'Bye Week Assigned' : 'Block booked',
+        title: movePlan.target === 'BYE' ? 'Bye week set' : 'Block booked',
         description:
           movePlan.target === 'BYE'
             ? `${prefillTeamName} is not playing on ${formatDatelineDate(selectedDate)}`

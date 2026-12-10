@@ -107,6 +107,8 @@ describe('FinalStandings', () => {
       expect(await screen.findByText('Team 4')).toBeInTheDocument();
       expect(container.querySelector('[data-paper-badge="seal"]')).toBeNull();
       expect(screen.queryByText('Champion')).not.toBeInTheDocument();
+      // The heading trophy plus one icon for each of the three places.
+      expect(container.querySelectorAll('svg')).toHaveLength(4);
     });
   });
 });

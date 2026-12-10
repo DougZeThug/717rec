@@ -39,7 +39,7 @@ const getPaperChartColors = (isDarkSurface: boolean): ChartColors => ({
     background: isDarkSurface ? '#1b1e38' : PAPER_CREAM,
   },
   // Wins print in navy, losses in logo orange (Doug, Dec 2026: no stray
-  // green or purple on paper). The legend and tooltip name each bar.
+  // green or purple on paper). The tooltip names each bar.
   winLoss: {
     win: isDarkSurface ? PAPER_PERIWINKLE : PAPER_NAVY,
     loss: isDarkSurface ? PAPER_ORANGE : '#d95f00',

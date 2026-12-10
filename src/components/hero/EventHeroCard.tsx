@@ -119,7 +119,12 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
     !shouldApplyWinter && isActiveEvent && nightDate
       ? formatDateline({ date: nightDate, checkIn: checkInTimeStr, start: startTimeStr })
       : null;
-  const text = isActiveEvent ? dateline || subtitle || formatDate(checkInTimeStr, '') : subtitle;
+  // With no dateline and no subtitle, an active night prints its check-in day.
+  const fallbackDay = !dateline && isActiveEvent && !subtitle ? formatDate(checkInTimeStr, '') : '';
+  const printedDay = dateline || fallbackDay;
+  const spokenDay = printedDay
+    ? (formatSpokenDay((dateline ? nightDate : checkInTimeStr) || '') ?? '')
+    : '';
 
   return (
     <div
@@ -143,14 +148,14 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
         />
       )}
       <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
-        {dateline ? (
+        {printedDay ? (
           // Screen readers hear the full date, not the printed short form.
           <>
-            <span aria-hidden="true">{dateline}</span>
-            <span className="sr-only">{formatSpokenDay(nightDate) ?? ''}</span>
+            <span aria-hidden="true">{printedDay}</span>
+            <span className="sr-only">{spokenDay}</span>
           </>
         ) : (
-          text
+          subtitle
         )}
       </span>
     </div>

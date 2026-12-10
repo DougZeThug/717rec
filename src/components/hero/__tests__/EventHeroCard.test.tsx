@@ -325,14 +325,14 @@ describe('EventHeroCard', () => {
     it('says Starting now in the last minute', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(30 * 1000) })} />);
 
-      expect(countdowns()[0]).toHaveTextContent('Starting now');
+      expect(countdowns()[0]).toHaveTextContent(/Starting now(?!!)/);
       expect(countdowns()[0].dataset.percent).toBe('100');
     });
 
     it('says Event started once the start time has passed', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(-MINUTE) })} />);
 
-      expect(countdowns()[0]).toHaveTextContent('Event started');
+      expect(countdowns()[0]).toHaveTextContent(/Event started(?!!)/);
       expect(countdowns()[0].dataset.percent).toBe('100');
     });
 
@@ -389,7 +389,7 @@ describe('EventHeroCard', () => {
         vi.advanceTimersByTime(2 * MINUTE);
       });
 
-      expect(countdowns()[0]).toHaveTextContent('Event started');
+      expect(countdowns()[0]).toHaveTextContent(/Event started(?!!)/);
     });
 
     it('restarts the countdown when the start time changes', () => {

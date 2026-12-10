@@ -298,12 +298,12 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
     await waitFor(() =>
       expect(mockToast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: 'Matches submitted',
+          title: 'Some matches failed',
           description: expect.stringContaining('1 saved, 1 failed.'),
         })
       )
     );
-    const partialCall = mockToast.mock.calls.find(([arg]) => arg?.title === 'Matches submitted');
+    const partialCall = mockToast.mock.calls.find(([arg]) => arg?.title === 'Some matches failed');
     expect(partialCall?.[0].description).toContain('1 failed.');
 
     // Exactly one row shows the retry text (the failed m2).

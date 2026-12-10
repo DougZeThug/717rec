@@ -206,7 +206,7 @@ describe('TeamMembershipApprovalTab', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Membership Approved' })
+        expect.objectContaining({ title: 'Membership approved' })
       );
     });
   });
@@ -265,7 +265,7 @@ describe('TeamMembershipApprovalTab', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Membership Rejected' })
+        expect.objectContaining({ title: 'Membership rejected' })
       );
     });
   });

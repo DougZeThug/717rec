@@ -30,7 +30,7 @@ Edit button.
 The admin picks a different division from a row's dropdown. A prompt asks first,
 because the change is written the moment it is confirmed and there is no undo.
 Confirming keeps the prompt on screen reading "Changing..." until the write
-lands, then a toast says "Division Updated" and the table re-fetches. **There is
+lands, then a toast says "Division updated" and the table re-fetches. **There is
 no Save button** — the prompt is the save.
 
 In the **Divisions** section, each division is a row of name, display division,
@@ -112,13 +112,13 @@ The team form has one rule, checked on submit: the name must not be blank
 player rows are dropped when the form is submitted rather than flagged.
 
 Uploading a team image is its own action inside the form. It runs at once,
-raising "Processing Image", then "Image Uploaded" or "Image Upload Failed", and
+raising "Working on the image", then "Image uploaded" or "Couldn't upload the image", and
 disables the submit button while it runs. The upload happens **before** the form
 is saved, so an image uploaded and then cancelled has still been uploaded.
 
 The division editor says why it refuses. Pressing Save with a blank name raises
-**"Name Required"**; with a weight that is not a number greater than zero it
-raises **"Invalid Weight"**. The row stays open in both cases, so the mistake can
+**"Add a name"**; with a weight that is not a number greater than zero it
+raises **"Check the weight"**. The row stays open in both cases, so the mistake can
 be corrected in place.
 
 A division whose display grouping is "Hidden" has both Edit and delete disabled,
@@ -154,7 +154,7 @@ Confirming writes. The prompt **stays up** with a spinner reading "Changing...",
 and both its buttons are dead until the write lands. That is deliberate: its
 overlay is what keeps Edit on the same row out of reach, and an Edit saved
 mid-write could commit last and undo the division change. Success raises
-"Division Updated"; failure raises "Update Failed — Failed to update team
+"Division updated"; failure raises "Update Failed — Failed to update team
 division. Please try again." Either way the prompt closes. There is no undo: the
 previous division is not recorded anywhere the admin can reach.
 
@@ -219,7 +219,7 @@ The consequences are worth stating plainly:
 **Update Logos** lists every team including hidden ones as a card with its logo,
 a status of Optimized, Legacy or Missing, a percentage bar, a search box, a
 status filter and a sort. Choosing a file for a card uploads and saves it
-immediately, with no confirmation and no preview step, and raises "Logo Updated".
+immediately, with no confirmation and no preview step, and raises "Logo updated".
 There is no way to remove a logo from this tab. The preview box on each card (80 pixels) shows the whole logo; before, the logo was drawn at 144 pixels and only its middle 80 showed, with 32 pixels cut off on every side.
 
 **Member Approvals** carries a red count badge on its tab when people are
@@ -334,7 +334,7 @@ live season's power scores; archived seasons do not move.
 - Resolved: **team creation raised two toasts**, so the screen reported the same
   success twice. Fixed — see
   [B-27](../bug-triage.md#b-27-several-actions-raise-two-success-toasts).
-  One "Team Created" toast is raised now.
+  One "Team created" toast is raised now.
 - **A table `team_season_opt_out` exists in the schema and nothing in the app
   reads or writes it.** The Hidden division appears to have replaced it. Worth
   confirming before anyone relies on it.

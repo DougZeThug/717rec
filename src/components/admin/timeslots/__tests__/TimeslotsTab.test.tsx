@@ -159,7 +159,7 @@ describe('TimeslotsTab', () => {
 
     renderTab();
 
-    expect(screen.getByRole('button', { name: /THU 09.10.26/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.10\.26/ })).toBeInTheDocument();
   });
 
   it('says which block was booked, not just "timeslots assigned"', async () => {
@@ -234,7 +234,7 @@ describe('TimeslotsTab', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: expect.stringMatching(/^Couldn't/),
+          title: "Couldn't assign timeslots",
           variant: 'destructive',
         })
       )
@@ -253,7 +253,7 @@ describe('TimeslotsTab', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: expect.stringMatching(/^Couldn't/),
+          title: "Couldn't assign double header timeslots",
           variant: 'destructive',
         })
       )
@@ -277,7 +277,7 @@ describe('TimeslotsTab', () => {
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
         expect.objectContaining({
-          title: expect.stringMatching(/^Couldn't/),
+          title: "Couldn't remove timeslot",
           variant: 'destructive',
         })
       )
@@ -434,7 +434,7 @@ describe('TimeslotsTab, opened by an approved request', () => {
 
     renderTab(`/admin/timeslots?date=2026-09-17&team=${TEAM_ID}&slot=7%3A00+PM`);
 
-    expect(screen.getByRole('button', { name: /THU 09.17.26/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.17\.26/ })).toBeInTheDocument();
   });
 
   // A date in the address is only ever an instruction, so a bad one is ignored
@@ -446,7 +446,7 @@ describe('TimeslotsTab, opened by an approved request', () => {
 
     renderTab(`/admin/timeslots?date=2026-02-31&team=${TEAM_ID}&slot=7%3A00+PM`);
 
-    expect(screen.getByRole('button', { name: /THU 09.10.26/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.10\.26/ })).toBeInTheDocument();
   });
 
   it('states the move in words before it is made', () => {
@@ -675,10 +675,10 @@ describe('TimeslotsTab, when the admin has looked at another night', () => {
     renderTabWithApproval(FIRST, SECOND);
 
     await user.click(screen.getByRole('button', { name: 'pick-another-night' }));
-    expect(screen.getByRole('button', { name: /THU 09.24.26/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.24\.26/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'open-timeslots' }));
-    expect(screen.getByRole('button', { name: /THU 09.17.26/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.17\.26/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Move them' }));
 
@@ -709,7 +709,7 @@ describe('TimeslotsTab, when the admin has looked at another night', () => {
 
     await user.click(screen.getByRole('button', { name: 'pick-another-night' }));
 
-    expect(screen.getByRole('button', { name: /THU 09.24.26/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.24\.26/ })).toBeInTheDocument();
     expect(screen.getByText('Move Bag Ladies')).toBeInTheDocument();
   });
 });

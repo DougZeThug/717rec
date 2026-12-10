@@ -122,7 +122,7 @@ export const HeadToHeadSection: React.FC<HeadToHeadSectionProps> = ({
       {lastPlayed && (
         <div className="flex items-center justify-center gap-2 pt-3 border-t border-border text-sm text-muted-foreground">
           <Calendar className="size-4" />
-          <span>Last played: {formatDatelineDate(new Date(lastPlayed))}</span>
+          <span>Last played: {formatDatelineDate(lastPlayed)}</span>
         </div>
       )}
     </div>

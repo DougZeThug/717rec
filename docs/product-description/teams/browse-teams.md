@@ -201,7 +201,7 @@ browser on arrival even if nothing is touched. Nothing is sent to the league.
 - Resolved: **the empty state described filters that do not exist**, and its
   "View All Teams" button did a full browser load of the same address. Both fixed
   — see [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips). With no
-  teams the page now reads "No Teams Found — There are no teams to show yet. An
+  teams the page now reads "No teams found — There are no teams to show yet. An
   admin adds teams from the admin dashboard.", and there is no button.
 - **In By Division mode an empty league reads differently**: "No teams available
   in any division."

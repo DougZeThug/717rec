@@ -206,7 +206,7 @@ const PendingScoresCard = () => {
           {/* Paper look: no party emoji, the words carry it. Winter keeps it. */}
           {shouldApplyWinter && <div className="text-4xl mb-2">🎉</div>}
           <p className={shouldApplyWinter ? 'text-cyan-100/80' : 'text-muted-foreground'}>
-            All caught up. Every score is in.
+            All caught up.
           </p>
           <p
             className={cn(

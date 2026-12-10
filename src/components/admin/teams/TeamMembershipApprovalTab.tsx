@@ -196,7 +196,7 @@ const TeamMembershipApprovalTab: React.FC = () => {
       await approveMembership(membershipId, approved);
 
       toast({
-        title: approved ? 'Membership Approved' : 'Membership Rejected',
+        title: approved ? 'Membership approved' : 'Membership rejected',
         description: approved
           ? 'The user can now edit team details'
           : 'The person is shown that their request was declined',

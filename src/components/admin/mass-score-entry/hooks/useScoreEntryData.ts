@@ -221,9 +221,11 @@ export const useScoreEntryData = () => {
       setLastBatchSummary({ saved: succeededIds.length, failed: failedIds.length });
       toast({
         title:
-          failedIds.length > 0 && succeededIds.length === 0
-            ? "Couldn't submit matches"
-            : 'Matches submitted',
+          failedIds.length === 0
+            ? 'Matches submitted'
+            : succeededIds.length === 0
+              ? "Couldn't submit matches"
+              : 'Some matches failed',
         description:
           failedIds.length > 0
             ? `${succeededIds.length} saved, ${failedIds.length} failed. Retry the failed ones.`

@@ -147,7 +147,7 @@ write rather than an edit.
 
 **"Submit (N) Changes"** sends every row that is edited, valid, and complete.
 A row missing any of the three is skipped without comment. If none qualifies, a
-plain toast says "No Changes — There are no valid matches to submit." and
+plain toast says "Nothing changed — There are no valid matches to submit." and
 nothing is sent.
 
 Rows are submitted **strictly one at a time**, in list order, each waiting for

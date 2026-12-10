@@ -7,7 +7,7 @@ import { authLog } from '@/utils/logger';
 // Function to request admin access (can be used in future for admin request feature)
 const requestAdminAccess = () => {
   toast({
-    title: 'Admin access requested',
+    title: 'Admin access needed',
     description: 'Please contact an administrator to grant you admin privileges.',
   });
 };

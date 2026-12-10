@@ -129,10 +129,10 @@ Four refusals are worth knowing:
 
 - Generating with teams loaded for a **different calendar day** raises "Teams Out
   of Date" and does nothing.
-- Applying pairings generated for a **different day** raises "Schedule Stale" and
+- Applying pairings generated for a **different day** raises "Schedule is out of date" and
   does nothing.
 - Saving matches applied for a **different day**, after the date picker moved,
-  raises "Schedule Stale" too, names the day they were made for, and writes
+  raises "Schedule is out of date" too, names the day they were made for, and writes
   nothing. Both Save buttons refuse: Save Matches in edit mode, and "Save
   Schedule to Database" on the Export tab.
 - Applying a schedule that pairs teams from different time blocks raises
@@ -448,7 +448,7 @@ notification is sent to any team.
   is the only way back.
 - **Removing every match and saving no longer writes the original schedule back.**
   It used to fall back to the pre-edit set and report "Saved N matches"; it now
-  refuses with "No Matches to Save".
+  refuses with "Nothing to save".
 
 ## Open questions and verification
 

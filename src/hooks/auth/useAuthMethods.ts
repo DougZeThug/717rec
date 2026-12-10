@@ -158,7 +158,7 @@ export const useAuthMethods = (
         ensureThemeConsistency();
 
         toast({
-          title: 'Welcome in',
+          title: "You're signed in",
           description: 'You are signed in with Google.',
         });
 
