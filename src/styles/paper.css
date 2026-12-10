@@ -2410,7 +2410,9 @@ body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .pa
   border-color: var(--color-paper-cream);
   box-shadow: 3px 3px 0 var(--color-paper-cream);
 }
-.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
+.dark
+  body:has(.paper-nav)
+  .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
   box-shadow: 1px 1px 0 var(--color-paper-cream);
 }
 body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
