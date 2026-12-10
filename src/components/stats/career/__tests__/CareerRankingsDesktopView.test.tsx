@@ -90,7 +90,7 @@ describe('CareerRankingsDesktopView', () => {
       expect(screen.getByText('×2')).toBeInTheDocument();
       expect(screen.getByText('1 runner-up finish')).toBeInTheDocument();
       expect(container.querySelector('[data-placement="champion"]')).not.toBeNull();
-      expect(screen.queryByText(/🏆/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/🏆/u)).not.toBeInTheDocument();
     });
 
     it('keeps the trophy and medal emoji in winter', () => {

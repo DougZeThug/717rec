@@ -232,7 +232,7 @@ describe('CareerRankingsMobileView', () => {
 
       expect(screen.getAllByText('🏆')).toHaveLength(2);
       expect(screen.getByText('🥈×3')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /🏆 Titles/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /🏆 Titles/u })).toBeInTheDocument();
     });
 
     it('keeps the trophy and amber count on the compact card', () => {

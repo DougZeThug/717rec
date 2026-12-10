@@ -34,7 +34,7 @@ export const PlacementCount: React.FC<PlacementCountProps> = ({
   winter,
 }) => {
   const { isWinterTheme } = useSeasonalThemeBase();
-  if (isWinterTheme) return <>{winter}</>;
+  if (isWinterTheme) return winter;
 
   const times = count > 1 ? `×${count}` : '';
   const label = `${count} ${LABELS[placement][count === 1 ? 0 : 1]}`;

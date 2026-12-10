@@ -51,7 +51,7 @@ describe('dateline', () => {
     expect(formatDatelineDate(null, 'unknown date')).toBe('unknown date');
     expect(formatDatelineDate('', 'none')).toBe('none');
     expect(formatDatelineDate('not a date', 'none')).toBe('none');
-    expect(formatDatelineDate(undefined)).toBe('');
+    expect(formatDatelineDate(null)).toBe('');
   });
 
   it('prints a month for season ranges', () => {

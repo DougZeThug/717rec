@@ -135,7 +135,7 @@ const WINTER_EMOJI: Record<Placement, string> = {
 
 const TooltipPlaceMark = ({ placement, winter }: { placement: Placement; winter: boolean }) =>
   winter ? (
-    <>{WINTER_EMOJI[placement]}</>
+    WINTER_EMOJI[placement]
   ) : (
     <PaperPlacementSeal placement={placement} className="size-4" />
   );
