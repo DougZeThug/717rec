@@ -27,7 +27,8 @@ const PageHeader: React.FC<PageHeaderProps> = ({
   return (
     <div
       className={cn(
-        'flex flex-col',
+        // paper-page-title: poster title on paper pages (src/styles/paper.css).
+        'paper-page-title paper-fit flex flex-col',
         isMobile ? (compact ? 'mb-2' : 'mb-3') : 'mb-6',
         'animate-fade-in-slide-down',
         className

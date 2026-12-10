@@ -1755,3 +1755,156 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   font-size: 1.75rem;
   margin-bottom: 0.5rem;
 }
+
+/* ------------------------------------------------------------------------
+   Round 4: shared page title, breadcrumbs, and the plain pages (Message
+   board, Help, Contact, Compare, Insights, My Team, sign-in pages, 404).
+   `paper-plain` sits on the PageLayout root next to `.paper-ground`, so its
+   generic rules reach only those pages, and never winter.
+   ------------------------------------------------------------------------ */
+
+/* Icons that sit in front of page titles: the poster title stands alone. */
+.paper-ground .paper-hide {
+  display: none;
+}
+
+/* Breadcrumbs: small mono caps. */
+.paper-ground .paper-crumbs ol {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.paper-ground .paper-crumbs a {
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-crumbs a {
+  color: var(--color-paper-cream);
+}
+
+/* Square corners everywhere on a plain page, except round things (avatars,
+   pills, switches) which use rounded-full. */
+.paper-ground.paper-plain
+  :is(
+    .rounded,
+    .rounded-sm,
+    .rounded-md,
+    .rounded-lg,
+    .rounded-xl,
+    .rounded-2xl,
+    .rounded-card,
+    .rounded-input
+  ) {
+  border-radius: 0;
+}
+/* Cards: cream paper with an ink frame, no soft shadow or gradient. */
+.paper-ground.paper-plain :is(.bg-card, .paper-card) {
+  border-color: var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+  background-image: none;
+  box-shadow: none;
+}
+.dark .paper-ground.paper-plain :is(.bg-card, .paper-card) {
+  border-color: rgb(244 241 234 / 0.6);
+  background-color: #1b1e38;
+}
+.paper-ground.paper-plain .paper-card-title {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+/* Fields: ink border on the paper. */
+.paper-ground.paper-plain
+  :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']) {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+}
+.dark
+  .paper-ground.paper-plain
+  :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']) {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.paper-ground.paper-plain button:not(.rounded-full) {
+  border-radius: 0;
+}
+
+/* The main form on a page (sign in, contact): a sheet with a hard shadow. */
+.paper-ground .paper-sheet.paper-sheet {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-sheet.paper-sheet {
+  border-color: var(--color-paper-cream);
+  box-shadow: 6px 6px 0 rgb(244 241 234 / 0.6);
+}
+
+/* Message board: the sticky title bar is the paper ground, not a glass blur. */
+.paper-ground .paper-sticky.paper-sticky {
+  background-color: #efe7d6;
+  background-image: none;
+  backdrop-filter: none;
+  border-bottom: 1px solid var(--color-paper-ink);
+}
+.dark .paper-ground .paper-sticky.paper-sticky {
+  background-color: #16182a;
+  border-bottom-color: var(--color-paper-cream);
+}
+
+/* Help: each topic is a ruled poster row, not a rounded box. */
+.paper-ground .paper-help-item.paper-help-item {
+  border: 0;
+  border-top: 2px solid var(--color-paper-ink);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.dark .paper-ground .paper-help-item.paper-help-item {
+  border-top-color: var(--color-paper-cream);
+}
+.paper-ground .paper-help-title {
+  font-family: var(--font-archivo);
+  font-size: 1.375rem;
+  font-weight: 900;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+/* Offline banner (app chrome, outside the page): an ink strip in mono caps. */
+body:has(.paper-nav) .paper-offline {
+  border-bottom: 1px solid var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+body:has(.paper-nav) .paper-offline[data-state='offline'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+body:has(.paper-nav) .paper-offline[data-state='online'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+.dark body:has(.paper-nav) .paper-offline[data-state='offline'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+.dark body:has(.paper-nav) .paper-offline[data-state='online'] {
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+  border-bottom-color: var(--color-paper-cream);
+}
+/* An announcement keeps its orange edge (Doug's pick in the cleanup) on paper. */
+.paper-ground.paper-plain .paper-announce.paper-announce {
+  border-left: 6px solid var(--color-paper-orange);
+}
+/* Outline buttons and other input-coloured borders take the ink too. */
+.paper-ground.paper-plain .border-input {
+  border-color: var(--color-paper-ink);
+}
+.dark .paper-ground.paper-plain .border-input {
+  border-color: rgb(244 241 234 / 0.6);
+}
