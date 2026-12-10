@@ -21,9 +21,10 @@ interface StoryProps {
 const Story: React.FC<StoryProps> = ({ label, children }) => (
   <div
     style={{
-      backgroundColor: recapColors.navyDeep,
-      borderLeft: `6px solid ${recapColors.wood}`,
-      borderRadius: 10,
+      backgroundColor: recapColors.ground,
+      border: `2px solid ${recapColors.ink}`,
+      borderTop: `8px solid ${recapColors.orange}`,
+      boxShadow: `8px 8px 0 ${recapColors.ink}`,
       padding: '22px 28px',
       display: 'flex',
       flexDirection: 'column',
@@ -32,11 +33,12 @@ const Story: React.FC<StoryProps> = ({ label, children }) => (
   >
     <span
       style={{
-        fontFamily: recapFonts.heading,
+        fontFamily: recapFonts.numeric,
         fontSize: 20,
-        letterSpacing: '0.18em',
+        fontWeight: 600,
+        letterSpacing: '0.14em',
         textTransform: 'uppercase',
-        color: recapColors.wood,
+        color: recapColors.orangeText,
       }}
     >
       {label}
@@ -57,7 +59,8 @@ const teamLine = (
       <div
         style={{
           fontFamily: recapFonts.heading,
-          fontSize: 34,
+          fontSize: 38,
+          textTransform: 'uppercase',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
@@ -94,10 +97,11 @@ const RecapSummaryGraphic: React.FC<RecapSummaryGraphicProps> = ({
       {headline.trim() !== '' && (
         <div
           style={{
-            fontFamily: recapFonts.heading,
-            fontSize: 46,
-            lineHeight: 1.16,
-            color: recapColors.cream,
+            fontFamily: recapFonts.body,
+            fontSize: 44,
+            fontWeight: 700,
+            lineHeight: 1.18,
+            color: recapColors.ink,
           }}
         >
           {headline}

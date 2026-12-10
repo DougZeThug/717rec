@@ -34,9 +34,9 @@ const ViewHeader: React.FC<{
   officialUrl?: string | null;
   Heading: 'h1' | 'h2';
 }> = ({ title, officialUrl, Heading }) => (
-  <div className="flex flex-wrap items-center justify-between gap-3">
+  <div className="paper-page-title paper-fit flex flex-wrap items-center justify-between gap-3">
     <div>
-      <Heading className="font-bebas text-4xl text-foreground">{title}</Heading>
+      <Heading className="paper-live-title font-bebas text-4xl text-foreground">{title}</Heading>
       <p className="text-sm text-muted-foreground">Live scores from Scoreholio.</p>
     </div>
     {officialUrl && (
@@ -99,7 +99,7 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
         Heading={headingAs}
       />
       {/* key: open Live scores when the overlay key arrives after first render */}
-      <Tabs key={firstTab} defaultValue={firstTab}>
+      <Tabs key={firstTab} defaultValue={firstTab} className="paper-tabs">
         {tabCount > 1 && (
           <TabsList className="w-full justify-start overflow-x-auto">
             {native && <TabsTrigger value="live">Live scores</TabsTrigger>}

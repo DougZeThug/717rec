@@ -71,7 +71,7 @@ export const ScoreGrid: React.FC<ScoreGridProps> = ({
               onClick={() => onSelectScore(score)}
               aria-pressed={isSelected}
               className={cn(
-                'relative min-h-[52px] rounded-md border text-lg font-semibold tabular-nums transition-colors',
+                'paper-score-btn relative min-h-[52px] rounded-md border text-lg font-semibold tabular-nums transition-colors',
                 isSelected
                   ? accentClasses[accent]
                   : 'border-border bg-background hover:bg-muted active:scale-95',

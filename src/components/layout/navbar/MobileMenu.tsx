@@ -13,8 +13,9 @@ const PANEL_ID = 'mobile-navigation-panel';
 /**
  * The narrow-screen navigation menu.
  *
- * This is a disclosure, not a dialog: the panel expands in place under the top
- * bar rather than covering the page. It therefore uses `aria-expanded` and
+ * This is a disclosure, not a dialog: the panel opens under the top bar. In
+ * winter it expands in place; on the paper top bar it is a full-width panel
+ * that lies over the top of the page (`paper-menu-panel` in paper.css). It therefore uses `aria-expanded` and
  * `aria-controls` rather than a dialog role, and it does not trap focus. It
  * does move focus into the panel when it opens, close on Escape, and return
  * focus to the button afterwards.
@@ -97,7 +98,9 @@ const MobileMenu: React.FC = React.memo(() => {
         {isOpen && (
           <m.div
             id={PANEL_ID}
-            className="lg:hidden overflow-hidden"
+            // paper-menu-panel: on the paper top bar this opens as a full-width
+            // poster list under the bar (paper.css); winter keeps the old panel.
+            className="paper-menu-panel lg:hidden overflow-hidden"
             // maxHeight, as before, not height: it is only a ceiling that lets
             // the panel grow into view. The real cap is the scroll box inside.
             initial={{ opacity: 0, maxHeight: 0 }}

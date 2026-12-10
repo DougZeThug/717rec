@@ -43,7 +43,7 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
   const isLive = realtimeStatus === 'SUBSCRIBED';
 
   return (
-    <div className="rounded-lg border bg-card p-4">
+    <div className="paper-live-card rounded-lg border bg-card p-4">
       {!canScore && (
         <div className="mb-2 flex justify-end">
           <Badge variant="secondary" className="gap-1">
@@ -59,7 +59,10 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
         </div>
 
         <div className="flex flex-col items-center px-2">
-          <span className="font-display text-3xl font-bold tabular-nums" data-testid="game-wins">
+          <span
+            className="paper-live-number font-display text-3xl font-bold tabular-nums"
+            data-testid="game-wins"
+          >
             {gameWins.team1}–{gameWins.team2}
           </span>
           <span className="text-xs uppercase tracking-wide text-muted-foreground">Games</span>

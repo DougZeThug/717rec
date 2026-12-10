@@ -6,7 +6,7 @@
  * base64-encoded and handed to html-to-image as `fontEmbedCSS`, which also makes
  * it skip its own stylesheet walk.
  *
- * Only the four families the graphics use are embedded. The seasonal display
+ * Only the three families the graphics use are embedded. The seasonal display
  * faces (OhSnow, SnowtopCaps) are .ttf/.otf, unused here, and would add weight
  * for nothing.
  */
@@ -19,9 +19,13 @@ interface EmbeddedFont {
 }
 
 const FONTS: EmbeddedFont[] = [
-  { family: 'Bebas Neue', url: '/fonts/bebas-neue-400.woff2', weight: '400', style: 'normal' },
+  {
+    family: 'Archivo Condensed',
+    url: '/fonts/archivo-condensed-900.woff2',
+    weight: '900',
+    style: 'normal',
+  },
   { family: 'Inter', url: '/fonts/inter-var.woff2', weight: '100 900', style: 'normal' },
-  { family: 'Oswald', url: '/fonts/oswald-var.woff2', weight: '200 700', style: 'normal' },
   {
     family: 'IBM Plex Mono',
     url: '/fonts/ibm-plex-mono-400.woff2',

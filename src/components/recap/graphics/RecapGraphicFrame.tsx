@@ -36,8 +36,8 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
     style={{
       width: RECAP_GRAPHIC_WIDTH,
       height: RECAP_GRAPHIC_HEIGHT,
-      backgroundColor: recapColors.navy,
-      color: recapColors.cream,
+      backgroundColor: recapColors.ground,
+      color: recapColors.ink,
       fontFamily: recapFonts.body,
       display: 'flex',
       flexDirection: 'column',
@@ -60,15 +60,15 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
           style={{
             fontFamily: recapFonts.display,
             fontSize: 44,
-            letterSpacing: '0.12em',
-            color: recapColors.cream,
+            letterSpacing: 0,
+            color: recapColors.ink,
           }}
         >
           717REC
         </span>
         <span
           style={{
-            fontFamily: recapFonts.body,
+            fontFamily: recapFonts.numeric,
             fontSize: 22,
             letterSpacing: '0.08em',
             textTransform: 'uppercase',
@@ -82,21 +82,22 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
       <div
         style={{
           marginTop: 28,
-          height: 4,
-          backgroundColor: recapColors.wood,
+          height: 6,
+          backgroundColor: recapColors.orange,
           width: 120,
-          borderRadius: 2,
         }}
       />
 
       <div style={{ marginTop: 28 }}>
         <div
           style={{
-            fontFamily: recapFonts.heading,
+            fontFamily: recapFonts.numeric,
             fontSize: 26,
-            letterSpacing: '0.18em',
+            fontWeight: 600,
+            lineHeight: 1.2,
+            letterSpacing: '0.14em',
             textTransform: 'uppercase',
-            color: recapColors.wood,
+            color: recapColors.orangeText,
           }}
         >
           {kicker}
@@ -104,9 +105,10 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
         <div
           style={{
             fontFamily: recapFonts.display,
-            fontSize: 104,
-            lineHeight: 1,
-            letterSpacing: '0.02em',
+            fontSize: 110,
+            lineHeight: 0.95,
+            letterSpacing: 0,
+            textTransform: 'uppercase',
             marginTop: 6,
           }}
         >
@@ -133,7 +135,8 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
         flexShrink: 0,
         marginTop: 24,
         paddingTop: 20,
-        borderTop: `1px solid ${recapColors.hairline}`,
+        borderTop: `2px solid ${recapColors.ink}`,
+        fontFamily: recapFonts.numeric,
         display: 'flex',
         justifyContent: 'space-between',
         fontSize: 20,

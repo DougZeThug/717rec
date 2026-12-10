@@ -9,6 +9,8 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { useLiveMatch } from '@/hooks/live-scoring/useLiveMatch';
 import { useLiveMatchRealtime } from '@/hooks/live-scoring/useLiveMatchRealtime';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
+import { cn } from '@/lib/utils';
 import { NotFoundError } from '@/types/errors';
 
 const LiveScoring: React.FC = () => {
@@ -16,6 +18,7 @@ const LiveScoring: React.FC = () => {
   const { bundle, derived, isLoading, error, isNotEnabled } = useLiveMatch(matchId);
   const { status: realtimeStatus } = useLiveMatchRealtime(matchId);
   const { canScore, isAdmin, isLoading: isPermissionLoading } = useCanScoreMatch(bundle?.match);
+  const { isWinterTheme } = useSeasonalThemeBase();
 
   // Every branch below owns a level-1 heading, because every one of them is the
   // whole page: the success branch has its own inside LiveMatchView, the empty
@@ -88,21 +91,24 @@ const LiveScoring: React.FC = () => {
   }
 
   return (
-    <section className="container mx-auto max-w-lg px-4 pb-24 pt-4">
-      <SeoHead
-        title="Live Match Scoring | 717REC"
-        description="Follow and score a 717REC cornhole match live, game by game."
-        path={`/matches/${matchId ?? ''}/live`}
-      />
-      <Link
-        to="/schedule"
-        className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" aria-hidden />
-        Schedule
-      </Link>
-      {content}
-    </section>
+    // Paper ground outside winter (src/styles/paper.css, "Live scoring").
+    <div className={cn(!isWinterTheme && 'paper-ground paper-live')}>
+      <section className="container mx-auto max-w-lg px-4 pb-24 pt-4">
+        <SeoHead
+          title="Live Match Scoring | 717REC"
+          description="Follow and score a 717REC cornhole match live, game by game."
+          path={`/matches/${matchId ?? ''}/live`}
+        />
+        <Link
+          to="/schedule"
+          className="mb-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" aria-hidden />
+          Schedule
+        </Link>
+        {content}
+      </section>
+    </div>
   );
 };
 

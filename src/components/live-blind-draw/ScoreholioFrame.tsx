@@ -51,7 +51,7 @@ const FrameAttempt: React.FC<ScoreholioFrameProps & { onRetry: () => void }> = (
     variant === 'widget' ? 'aspect-video w-full' : 'h-[calc(100dvh-14rem)] min-h-[28rem] w-full';
 
   return (
-    <div className="relative overflow-hidden rounded-lg border border-border bg-card">
+    <div className="paper-frame relative overflow-hidden rounded-lg border border-border bg-card">
       {state === 'loading' && !offline && (
         <div className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
           Loading live scores…

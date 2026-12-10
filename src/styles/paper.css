@@ -1095,6 +1095,47 @@
   background-color: var(--color-paper-orange);
   color: var(--color-paper-ink);
 }
+/* Phone menu: a full-width list under the bar, like a poster's line-up,
+   instead of a narrow column beside the logo. Each link is a bill line on a
+   thin ink rule. The bar is `relative`, so `top: 100%` is its bottom edge. */
+.paper-nav.paper-nav .paper-menu-panel {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background-color: #efe7d6;
+  border-bottom: 1px solid var(--color-paper-ink);
+  box-shadow: 0 4px 0 rgb(22 24 47 / 0.9);
+}
+.dark .paper-nav.paper-nav .paper-menu-panel {
+  background-color: #16182a;
+  border-bottom-color: var(--color-paper-cream);
+  box-shadow: 0 4px 0 rgb(244 241 234 / 0.6);
+}
+.paper-nav.paper-nav .paper-menu-panel > div {
+  padding: 0;
+}
+.paper-nav.paper-nav .paper-menu-panel > div > * + * {
+  margin-top: 0;
+}
+.paper-nav.paper-nav .paper-menu-panel a:not(:has(img)) {
+  border-bottom: 1px solid rgb(22 24 47 / 0.25);
+  font-family: var(--font-archivo);
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  padding: 0.95rem 1.25rem;
+}
+.dark .paper-nav.paper-nav .paper-menu-panel a:not(:has(img)) {
+  border-bottom-color: rgb(244 241 234 / 0.25);
+}
+.paper-nav.paper-nav .paper-menu-panel a:not(:has(img)):last-child {
+  border-bottom: 0;
+}
+.paper-nav.paper-nav .paper-menu-panel a span {
+  font-size: inherit;
+}
 .paper-nav.paper-nav :is(a, button):focus-visible {
   outline: 2px solid #c2560b;
   outline-offset: 2px;
@@ -1346,4 +1387,371 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 .paper-ground .paper-note.paper-note {
   padding-left: 1rem;
   padding-right: 1rem;
+}
+
+/* ------------------------------------------------------------------------
+   Pop-ups: dialogs, alerts, bottom sheets, menus, selects, popovers and the
+   search palette. They portal to <body>, outside .paper-ground, so they key
+   on the paper top bar instead (`body:has(.paper-nav)`: every page outside
+   winter). Winter has no .paper-nav, so it keeps its own look.
+   Square corners, a 1px ink frame and a hard offset shadow, no blur.
+   ------------------------------------------------------------------------ */
+body:has(.paper-nav) .paper-backdrop {
+  background-color: rgb(22 24 47 / 0.6);
+  backdrop-filter: none;
+}
+body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  box-shadow: 6px 6px 0 var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+  background-image: none;
+  color: var(--color-paper-ink);
+  backdrop-filter: none;
+}
+/* Small pop-ups (menus, selects, popovers) get a smaller edge. */
+body:has(.paper-nav) .paper-overlay.paper-menu {
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+/* A bottom sheet has no edge below it: one ink rule on top. */
+body:has(.paper-nav) .paper-overlay.paper-drawer {
+  border-width: 1px 0 0;
+  box-shadow: 0 -4px 0 var(--color-paper-ink);
+}
+body:has(.paper-nav) .paper-drawer-grip {
+  border-radius: 0;
+  height: 4px;
+  width: 48px;
+  background-color: var(--color-paper-ink);
+}
+.dark body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
+  border-color: var(--color-paper-cream);
+  box-shadow: 6px 6px 0 rgb(244 241 234 / 0.85);
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-overlay.paper-menu {
+  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.85);
+}
+.dark body:has(.paper-nav) .paper-overlay.paper-drawer {
+  box-shadow: 0 -4px 0 rgb(244 241 234 / 0.85);
+}
+.dark body:has(.paper-nav) .paper-drawer-grip {
+  background-color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-backdrop {
+  background-color: rgb(0 0 0 / 0.7);
+}
+/* The command palette sits inside a dialog; the dialog draws the frame. */
+body:has(.paper-nav) .paper-overlay .paper-command {
+  border: 0;
+  box-shadow: none;
+}
+/* Titles print as poster heads; small labels as mono caps. */
+/* Font and casing only: the size stays with the caller's text-* classes. */
+body:has(.paper-nav) .paper-overlay-title {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+body:has(.paper-nav) :is(.paper-overlay-label, .paper-command [cmdk-group-heading]) {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Rows: square, and the picked or focused row is a solid ink bar. */
+body:has(.paper-nav) .paper-overlay-item {
+  border-radius: 0;
+}
+body:has(.paper-nav) .paper-overlay-item:focus,
+body:has(.paper-nav) .paper-overlay-item[data-highlighted],
+body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-overlay-item:focus,
+.dark body:has(.paper-nav) .paper-overlay-item[data-highlighted],
+.dark body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+/* Buttons and fields inside a pop-up lose their round corners too. */
+body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
+  border-radius: 0;
+}
+
+/* ------------------------------------------------------------------------
+   Playoffs bracket detail view (after "View Final Results"). The header is
+   a poster head on one ink rule, the final standings a numbered bill, the
+   bracket (brackets-manager's viewer) square ink boxes on the paper, and
+   the champion a plain orange-stamped line. Winter keeps its look: the
+   Playoffs page is only .paper-ground outside winter.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-bracket .paper-panel-head,
+.paper-ground .paper-standings .paper-panel-head {
+  background-image: none;
+}
+.paper-ground .paper-bracket h2.paper-title,
+.paper-ground .paper-bracket .paper-title:is(h1, h2, h3) {
+  font-family: var(--font-archivo);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.paper-ground .paper-standing.paper-standing {
+  border-width: 0 0 1px;
+  border-color: rgb(22 24 47 / 0.3);
+  border-radius: 0;
+  background: none;
+  margin-top: 0;
+}
+.dark .paper-ground .paper-standing.paper-standing {
+  border-color: rgb(244 241 234 / 0.3);
+}
+.paper-ground .paper-standings .space-y-2 > * + * {
+  margin-top: 0;
+}
+.paper-ground .paper-standing > div:first-child {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.paper-ground .paper-standing[data-place='1'] > div:first-child {
+  color: #c2560b;
+}
+.dark .paper-ground .paper-standing[data-place='1'] > div:first-child {
+  color: var(--color-paper-orange);
+}
+.paper-ground .paper-standing svg {
+  color: currentColor;
+}
+.paper-ground .paper-standing[data-place='1'] svg {
+  color: #c2560b;
+}
+.paper-ground .paper-standing img {
+  border-radius: 0;
+}
+.paper-ground .paper-record {
+  font-family: var(--font-mono);
+}
+
+/* The bracket itself: the library's theme variables, set for paper. */
+.paper-ground .brackets-viewer.brackets-viewer {
+  --primary-background: transparent;
+  --secondary-background: transparent;
+  --match-background: var(--color-paper-cream);
+  --font-color: var(--color-paper-ink);
+  --label-color: #4a4c63;
+  --hint-color: #4a4c63;
+  --connector-color: var(--color-paper-ink);
+  --border-color: var(--color-paper-ink);
+  --border-hover-color: #c2560b;
+  --match-border-radius: 0;
+  --connector-border-width: 1px;
+}
+.dark .paper-ground .brackets-viewer.brackets-viewer {
+  --match-background: #1b1e38;
+  --font-color: var(--color-paper-cream);
+  --label-color: #c9c6d8;
+  --hint-color: #c9c6d8;
+  --connector-color: rgb(244 241 234 / 0.6);
+  --border-color: var(--color-paper-cream);
+  --border-hover-color: var(--color-paper-orange);
+}
+.paper-ground .brackets-viewer.brackets-viewer,
+.paper-ground .brackets-viewer.brackets-viewer * {
+  font-family: var(--font-archivo) !important;
+}
+.paper-ground .brackets-viewer.brackets-viewer .match {
+  box-shadow: 3px 3px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .brackets-viewer.brackets-viewer .match {
+  box-shadow: 3px 3px 0 rgb(244 241 234 / 0.5);
+}
+.paper-ground .paper-bracket-scroll.paper-bracket-scroll,
+.paper-ground .brackets-viewer.brackets-viewer {
+  background-color: transparent;
+}
+/* Team names were caps in Bebas; keep them caps in Archivo. */
+.paper-ground .brackets-viewer.brackets-viewer .name {
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0 !important;
+}
+.paper-ground
+  .brackets-viewer.brackets-viewer
+  :is(.round-name, .round-title, .match-label, .round h3),
+.paper-ground
+  .brackets-viewer.brackets-viewer
+  :is(.round-name, .round-title, .match-label, .round h3)
+  * {
+  font-family: var(--font-mono) !important;
+  font-size: 0.75rem !important;
+  font-weight: 600;
+  letter-spacing: 0.06em !important;
+}
+.paper-ground .brackets-viewer.brackets-viewer :is(.round-name, .round-title, .round h3) {
+  text-transform: uppercase;
+  background: none;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  color: var(--font-color);
+}
+.paper-ground .brackets-viewer.brackets-viewer .bracket h2 {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--font-color);
+  text-transform: uppercase;
+}
+.paper-ground .brackets-viewer.brackets-viewer .participant img {
+  border-radius: 0 !important;
+}
+.paper-ground .brackets-viewer.brackets-viewer .score {
+  font-family: var(--font-mono) !important;
+}
+
+/* Champion: an orange stamp, a mono caps line and the team on an ink frame. */
+.paper-ground .paper-champion.paper-champion {
+  background-image: none;
+  background-color: transparent;
+  border-top: 2px solid var(--color-paper-ink);
+}
+.dark .paper-ground .paper-champion.paper-champion {
+  border-top-color: var(--color-paper-cream);
+}
+.paper-ground .paper-champion h3 {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: inherit;
+}
+.paper-ground .paper-champion-card.paper-champion-card {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: var(--color-paper-cream);
+  box-shadow: 4px 4px 0 var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-champion-card.paper-champion-card {
+  border-color: var(--color-paper-cream);
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-champion-card > div:first-child {
+  border-radius: 0;
+}
+.paper-ground .paper-champion-card h4 {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------------
+   Live scoring (/matches/:id/live) and Live Blind Draw (/live): the Thursday
+   night screens. Square ink cards with a hard edge and big poster numbers.
+   Tap targets and the blue/red team colours stay as they are.
+   ------------------------------------------------------------------------ */
+.paper-ground.paper-live {
+  min-height: 100dvh;
+}
+.paper-ground .paper-live-card.paper-live-card,
+.paper-ground .paper-frame.paper-frame {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: var(--color-paper-cream);
+  background-image: none;
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-live-card.paper-live-card,
+.dark .paper-ground .paper-frame.paper-frame {
+  border-color: var(--color-paper-cream);
+  background-color: #1b1e38;
+  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.6);
+}
+/* The other cards on the scoring screen (throwers, round entry, history):
+   the same square ink frame, without the hard shadow. */
+.paper-ground.paper-live .bg-card.border {
+  border-color: var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+}
+.dark .paper-ground.paper-live .bg-card.border {
+  border-color: rgb(244 241 234 / 0.6);
+  background-color: #1b1e38;
+}
+/* The frame's loading and error layers: same paper as the frame. */
+.paper-ground .paper-frame .bg-card {
+  background-color: inherit;
+}
+.paper-ground .paper-live-number {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  letter-spacing: 0;
+}
+.paper-ground.paper-live :is(.rounded-lg, .rounded-md, .rounded-card, .rounded-input) {
+  border-radius: 0;
+}
+.paper-ground .paper-score-btn.paper-score-btn {
+  border-radius: 0;
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.paper-ground .paper-score-btn:not([aria-pressed='true']) {
+  border-color: var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-score-btn:not([aria-pressed='true']) {
+  border-color: rgb(244 241 234 / 0.6);
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-score-btn:not([aria-pressed='true']):hover {
+  background-color: rgb(22 24 47 / 0.08);
+}
+.dark .paper-ground .paper-score-btn:not([aria-pressed='true']):hover {
+  background-color: rgb(244 241 234 / 0.1);
+}
+.paper-ground .paper-score-btn[aria-pressed='true'] {
+  box-shadow: 3px 3px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-score-btn[aria-pressed='true'] {
+  box-shadow: 3px 3px 0 rgb(244 241 234 / 0.6);
+}
+
+/* Live Blind Draw: the event title is a poster head, each court a framed
+   ticket with the score in big Archivo numbers. */
+.paper-ground .paper-live-title {
+  font-family: var(--font-archivo);
+  font-size: clamp(2.25rem, 9vw, 4rem);
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.paper-ground .paper-court.paper-court {
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-court.paper-court {
+  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.6);
+}
+.paper-ground .paper-court[data-live] {
+  border-top: 4px solid var(--color-paper-orange);
+}
+.paper-ground .paper-court-score {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+}
+
+/* ------------------------------------------------------------------------
+   Recap edition (/recap/:season/week-N): poster section heads over the
+   ruled tables. The rest uses the shared panel, kicker and thead hooks.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-recap-title.paper-recap-title {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
 }

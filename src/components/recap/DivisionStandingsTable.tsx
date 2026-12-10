@@ -24,7 +24,7 @@ const StandingsRow: React.FC<{ row: RecapStandingsRow }> = ({ row }) => (
 const StandingsGrid: React.FC<{ standings: RecapStandingsRow[] }> = ({ standings }) => (
   <table className="w-full text-sm">
     <thead>
-      <tr className="text-muted-foreground text-left">
+      <tr className="paper-thead text-muted-foreground text-left">
         <th className="pb-2 w-8">#</th>
         <th className="pb-2">Team</th>
         <th className="pb-2 text-right whitespace-nowrap">W–L</th>
@@ -46,8 +46,10 @@ const StandingsGrid: React.FC<{ standings: RecapStandingsRow[] }> = ({ standings
  */
 const DivisionStandingsTable: React.FC<{ division: RecapDivisionFact }> = ({ division }) => (
   <section className="mb-6">
-    <h2 className="text-xl font-semibold mb-2">{division.divisionName}</h2>
-    <Card>
+    <h2 className="paper-title paper-recap-title text-xl font-semibold mb-2">
+      {division.divisionName}
+    </h2>
+    <Card className="paper-panel">
       <CardContent className="pt-6">
         {/* Scrolls sideways if a phone is too narrow, so a keyboard user must be
             able to reach it (axe scrollable-region-focusable). */}

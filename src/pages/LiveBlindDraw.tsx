@@ -92,7 +92,7 @@ const LiveBlindDraw: React.FC = () => {
         description="Follow 717REC offseason blind draw courts, scores and brackets live."
         path="/live"
       />
-      <PageLayout className="pb-12">
+      <PageLayout paper className="pb-12">
         <div className="container mx-auto max-w-6xl px-4 pt-4 md:pt-8">
           <LiveContent />
         </div>

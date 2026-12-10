@@ -66,9 +66,9 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
   if (!standings || standings.length === 0) return null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+    <Card className="paper-panel paper-standings">
+      <CardHeader className="paper-panel-head">
+        <CardTitle className="paper-title flex items-center gap-2">
           <SeasonalIcon defaultIcon={Trophy} winterGlyph="frozen-trophy" size={20} />
           Final Standings
         </CardTitle>
@@ -81,7 +81,8 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
             return (
               <div
                 key={team.id}
-                className="flex items-center gap-3 p-3 rounded-lg border hover:bg-accent"
+                className="paper-standing flex items-center gap-3 p-3 rounded-lg border hover:bg-accent"
+                data-place={record.placement}
               >
                 <div className="w-6 shrink-0 text-center font-bold tabular-nums">
                   {record.placement}
@@ -102,7 +103,7 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
                   {team.name}
                 </span>
                 <div className="shrink-0 text-right">
-                  <div className="text-lg font-bold tabular-nums leading-none">
+                  <div className="paper-record text-lg font-bold tabular-nums leading-none">
                     {record.wins ?? 0}-{record.losses ?? 0}
                   </div>
                   <div className="mt-1 text-xs text-muted-foreground tabular-nums">
