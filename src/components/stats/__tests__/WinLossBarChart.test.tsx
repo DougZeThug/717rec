@@ -5,9 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WinLossBarChart from '../WinLossBarChart';
 
 let isDarkSurface = false;
+let isWinterTheme = false;
+/** The fill each Bar was given, by its dataKey, from the last render. */
+const barFill: Record<string, string> = {};
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({
   useIsDarkSurface: () => isDarkSurface,
+}));
+vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
+  useSeasonalThemeBase: () => ({ isWinterTheme }),
 }));
 
 /**
@@ -17,8 +24,13 @@ vi.mock('@/hooks/useIsDarkSurface', () => ({
  */
 vi.mock('recharts', async () => {
   const actual = await vi.importActual<typeof import('recharts')>('recharts');
+  const Bar = (props: React.ComponentProps<typeof actual.Bar>) => {
+    barFill[String(props.dataKey)] = String(props.fill);
+    return <actual.Bar {...props} />;
+  };
   return {
     ...actual,
+    Bar,
     ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
       <div style={{ width: 600, height: 220 }}>
         <actual.ResponsiveContainer width={600} height={220}>
@@ -39,6 +51,7 @@ const chartBox = (container: HTMLElement) => container.querySelector('.rounded-x
 describe('WinLossBarChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
+    isWinterTheme = false;
   });
 
   describe('when there is nothing to plot', () => {
@@ -81,17 +94,49 @@ describe('WinLossBarChart', () => {
   });
 
   describe('the surface it draws on', () => {
-    it('uses a white ground on a light page', () => {
+    it('uses the cream paper ground on a light page', () => {
+      const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
+      expect(chartBox(container)).toHaveStyle({ backgroundColor: '#f4f1ea' });
+    });
+
+    it('uses the dark paper ground on a dark page', () => {
+      isDarkSurface = true;
+      const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
+      expect(chartBox(container)).toHaveStyle({ backgroundColor: '#1b1e38' });
+    });
+
+    it('keeps the white ground in winter on a light surface', () => {
+      isWinterTheme = true;
       const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
       expect(chartBox(container)).toHaveStyle({ backgroundColor: '#ffffff' });
     });
 
-    it('uses a dark ground on a dark page', () => {
+    it('uses a dark ground on a dark winter page', () => {
       // The winter bug this guards: the chart used to ask whether the theme was
       // named "dark", so a winter page got a white chart.
+      isWinterTheme = true;
       isDarkSurface = true;
       const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
       expect(chartBox(container)).toHaveStyle({ backgroundColor: '#1f2937' });
+    });
+  });
+
+  describe('the bar colours', () => {
+    it('prints wins in navy and losses in orange on paper', () => {
+      render(<WinLossBarChart data={rows} isMobile={false} />);
+      expect(barFill).toEqual({ wins: '#232682', losses: '#d95f00' });
+    });
+
+    it('uses periwinkle and logo orange on the dark paper ground', () => {
+      isDarkSurface = true;
+      render(<WinLossBarChart data={rows} isMobile={false} />);
+      expect(barFill).toEqual({ wins: '#8a8eeb', losses: '#e56d12' });
+    });
+
+    it('keeps green and red bars in winter', () => {
+      isWinterTheme = true;
+      render(<WinLossBarChart data={rows} isMobile={false} />);
+      expect(barFill).toEqual({ wins: '#10b981', losses: '#ef4444' });
     });
   });
 

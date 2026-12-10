@@ -131,7 +131,8 @@ interface CareerChartPlotProps {
   seasonData: SeasonPowerScoreData[];
   chartHeight: number;
   isMobile: boolean;
-  isDark: boolean;
+  /** Grid colour from the chart palette (ink on paper, grey in winter). */
+  gridColor: string;
   /** Line colour: logo navy on quiet paper, violet in winter. */
   lineColor: string;
 }
@@ -142,7 +143,7 @@ const CareerChartPlot = ({
   seasonData,
   chartHeight,
   isMobile,
-  isDark,
+  gridColor,
   lineColor,
 }: CareerChartPlotProps) => (
   <ResponsiveContainer width="100%" height={chartHeight}>
@@ -150,7 +151,7 @@ const CareerChartPlot = ({
       data={seasonData}
       margin={{ top: 20, right: 30, left: isMobile ? 32 : 6, bottom: isMobile ? 60 : 20 }}
     >
-      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#374151' : '#e5e7eb'} opacity={0.5} />
+      <CartesianGrid strokeDasharray="3 3" stroke={gridColor} opacity={0.5} />
       <XAxis
         dataKey="seasonName"
         angle={isMobile ? -45 : 0}
@@ -232,7 +233,7 @@ const TeamCareerPowerScoreChart = ({
           seasonData={seasonData}
           chartHeight={chartHeight}
           isMobile={isMobile}
-          isDark={isDark}
+          gridColor={chartColors.gridColor}
           lineColor={lineColor}
         />
       </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
-import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
+import { useChartColors } from '@/hooks/useChartColors';
 import { describeChart } from '@/utils/charts/chartAccessibility';
 import { chartLog } from '@/utils/logger';
 
@@ -29,9 +29,9 @@ const CustomXAxisTick: React.FC<{
   x?: number;
   y?: number;
   payload?: { value: unknown };
-  isDark?: boolean;
+  textColor?: string;
   maxLabelLength?: number;
-}> = ({ x, y, payload, isDark, maxLabelLength = 10 }) => {
+}> = ({ x, y, payload, textColor, maxLabelLength = 10 }) => {
   if (!payload || typeof payload.value === 'undefined') return null;
   const label = typeof payload.value === 'string' ? payload.value : String(payload.value);
   const truncated = truncateLabel(label, maxLabelLength);
@@ -44,7 +44,7 @@ const CustomXAxisTick: React.FC<{
         x={0}
         dy={14}
         textAnchor="end"
-        fill={isDark ? '#e5e7eb' : '#334155'}
+        fill={textColor}
         // 12px on every screen: at 10px (phone) and 11px it was under the floor for
         // text a reader needs. The phone shows 5 teams, so the slanted names still clear.
         fontSize={12}
@@ -61,11 +61,12 @@ const CustomXAxisTick: React.FC<{
 };
 
 const WinLossBarChart: React.FC<BarChartProps> = ({ data, isMobile }) => {
-  const isDark = useIsDarkSurface();
-  const chartBgColor = isDark ? '#1f2937' : '#ffffff';
-  const chartGridColor = isDark ? '#374151' : '#e5e7eb';
-  const barColorWin = '#10b981';
-  const barColorLoss = '#ef4444';
+  // Paper: navy wins, orange losses on cream. Winter keeps the classic colours.
+  const colors = useChartColors();
+  const chartBgColor = colors.background;
+  const chartGridColor = colors.gridColor;
+  const barColorWin = colors.winLoss.win;
+  const barColorLoss = colors.winLoss.loss;
   const maxLabelLength = isMobile ? 7 : 12;
 
   chartLog('WinLossBarChart rendering with data length:', data?.length);
@@ -120,15 +121,15 @@ const WinLossBarChart: React.FC<BarChartProps> = ({ data, isMobile }) => {
             height={isMobile ? 30 : 34}
             tickLine={false}
             axisLine={{ stroke: chartGridColor }}
-            tick={<CustomXAxisTick isDark={isDark} maxLabelLength={maxLabelLength} />}
+            tick={<CustomXAxisTick textColor={colors.textColor} maxLabelLength={maxLabelLength} />}
             padding={{ left: 6, right: 6 }}
           />
           <YAxis
             axisLine={{ stroke: chartGridColor }}
             tickLine={false}
-            stroke="#64748b"
+            stroke={colors.mutedTextColor}
             tick={{
-              fill: isDark ? '#e5e7eb' : '#334155',
+              fill: colors.textColor,
               fontSize: 12,
               fontFamily: "'Inter', sans-serif",
             }}
