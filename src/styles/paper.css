@@ -1237,3 +1237,90 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+
+/* ------------------------------------------------------------------------
+   Join: a sign-up flyer. A navy block with the poster title and the orange
+   call to action, numbered fact sections, a big price, a dashed note.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-flyer {
+  position: relative;
+  isolation: isolate;
+  padding: 2rem 1.25rem 2.25rem;
+  background-color: var(--color-paper-navy);
+  border: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+/* The same soft screen-print ink as the homepage hero. */
+.paper-ground .paper-flyer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url('/images/paper/ink.webp');
+  background-size: 768px;
+  mix-blend-mode: multiply;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.paper-ground .paper-flyer img {
+  filter: none;
+  border: 1px solid var(--color-paper-cream);
+}
+.paper-ground .paper-flyer .paper-flyer-title {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-size: clamp(3rem, 14vw, 5.5rem);
+  line-height: 0.85;
+  text-transform: uppercase;
+  color: var(--color-paper-cream);
+  /* The orange off-register pass, like 717REC on the homepage. */
+  text-shadow: 0.03em 0.022em 0 var(--color-paper-orange);
+}
+.paper-ground .paper-flyer p {
+  color: var(--color-paper-cream);
+}
+/* Orange call to action: ink type and a hard ink edge, no rounded pill. */
+.paper-ground .paper-cta.paper-cta {
+  border: 1.5px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: var(--color-paper-orange);
+  background-image: none;
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.paper-ground .paper-cta.paper-cta:hover {
+  background-color: var(--color-paper-orange);
+  box-shadow: 2px 2px 0 var(--color-paper-ink);
+  transform: translate(2px, 2px);
+}
+.dark .paper-ground .paper-cta.paper-cta {
+  box-shadow: 4px 4px 0 var(--color-paper-cream);
+}
+.dark .paper-ground .paper-cta.paper-cta:hover {
+  box-shadow: 2px 2px 0 var(--color-paper-cream);
+}
+/* Inside the navy flyer the edge is cream, so it shows on the dark block. */
+.paper-ground .paper-flyer .paper-cta.paper-cta {
+  box-shadow: 4px 4px 0 var(--color-paper-cream);
+}
+.paper-ground section.paper-section {
+  border-top-color: var(--color-paper-ink);
+}
+.dark .paper-ground section.paper-section {
+  border-top-color: var(--color-paper-cream);
+}
+.paper-ground .paper-price {
+  font-family: var(--font-archivo);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.paper-ground .paper-note.paper-note {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
