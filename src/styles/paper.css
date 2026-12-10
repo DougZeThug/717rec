@@ -1650,3 +1650,90 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   font-weight: 900;
   text-transform: uppercase;
 }
+
+/* ------------------------------------------------------------------------
+   Live scoring (/matches/:id/live) and Live Blind Draw (/live): the Thursday
+   night screens. Square ink cards with a hard edge and big poster numbers.
+   Tap targets and the blue/red team colours stay as they are.
+   ------------------------------------------------------------------------ */
+.paper-ground.paper-live {
+  min-height: 100dvh;
+}
+.paper-ground .paper-live-card.paper-live-card,
+.paper-ground .paper-frame.paper-frame {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: var(--color-paper-cream);
+  background-image: none;
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-live-card.paper-live-card,
+.dark .paper-ground .paper-frame.paper-frame {
+  border-color: var(--color-paper-cream);
+  background-color: #1b1e38;
+  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.6);
+}
+/* The other cards on the scoring screen (throwers, round entry, history):
+   the same square ink frame, without the hard shadow. */
+.paper-ground.paper-live .bg-card.border {
+  border-color: var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+}
+.dark .paper-ground.paper-live .bg-card.border {
+  border-color: rgb(244 241 234 / 0.6);
+  background-color: #1b1e38;
+}
+.paper-ground .paper-live-number {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  letter-spacing: 0;
+}
+.paper-ground.paper-live :is(.rounded-lg, .rounded-md, .rounded-card, .rounded-input) {
+  border-radius: 0;
+}
+.paper-ground .paper-score-btn.paper-score-btn {
+  border-radius: 0;
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.paper-ground .paper-score-btn:not([aria-pressed='true']) {
+  border-color: var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-score-btn:not([aria-pressed='true']) {
+  border-color: rgb(244 241 234 / 0.6);
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-score-btn[aria-pressed='true'] {
+  box-shadow: 3px 3px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-score-btn[aria-pressed='true'] {
+  box-shadow: 3px 3px 0 rgb(244 241 234 / 0.6);
+}
+
+/* Live Blind Draw: the event title is a poster head, each court a framed
+   ticket with the score in big Archivo numbers. */
+.paper-ground .paper-live-title {
+  font-family: var(--font-archivo);
+  font-size: clamp(2.25rem, 9vw, 4rem);
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 0.95;
+  text-transform: uppercase;
+}
+.paper-ground .paper-court.paper-court {
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .paper-court.paper-court {
+  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.6);
+}
+.paper-ground .paper-court[data-live] {
+  border-top: 4px solid var(--color-paper-orange);
+}
+.paper-ground .paper-court-score {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+}

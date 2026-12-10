@@ -76,7 +76,9 @@ const TeamRow: React.FC<{ team: OverlayTeam | null; leading: boolean }> = ({ tea
     >
       {team?.name ?? '—'}
     </span>
-    <span className="font-bebas text-3xl tabular-nums text-foreground">{team?.score ?? ''}</span>
+    <span className="paper-court-score font-bebas text-3xl tabular-nums text-foreground">
+      {team?.score ?? ''}
+    </span>
   </div>
 );
 
@@ -156,9 +158,13 @@ export const LiveCourtScores: React.FC<Props> = ({ overlayKey, gameId, courts })
           const score1 = court?.team1?.score ?? 0;
           const score2 = court?.team2?.score ?? 0;
           return (
-            <Card key={courtNumber}>
+            <Card
+              key={courtNumber}
+              className="paper-panel paper-box paper-court"
+              data-live={live || undefined}
+            >
               <CardContent className="space-y-2 p-4">
-                <div className="flex items-center justify-between text-xs uppercase tracking-wide text-muted-foreground">
+                <div className="paper-caps flex items-center justify-between text-xs uppercase tracking-wide text-muted-foreground">
                   <span>{court?.label ?? `Court ${courtNumber}`}</span>
                   <span>
                     {!court

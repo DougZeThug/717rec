@@ -15,7 +15,7 @@ interface GameScoreboardProps {
 
 const scoreClass = (isLeading: boolean) =>
   cn(
-    'font-display text-5xl font-bold tabular-nums transition-colors',
+    'paper-live-number font-display text-5xl font-bold tabular-nums transition-colors',
     isLeading ? 'text-primary' : 'text-foreground'
   );
 
@@ -44,8 +44,8 @@ export const GameScoreboard: React.FC<GameScoreboardProps> = ({
   leaderSide,
   rulesLabel,
 }) => (
-  <div className="rounded-lg border bg-card p-4 text-center">
-    <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+  <div className="paper-live-card rounded-lg border bg-card p-4 text-center">
+    <div className="paper-caps mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
       Game {gameNumber} · {rulesLabel}
     </div>
     <div className="flex items-center justify-center gap-6">
