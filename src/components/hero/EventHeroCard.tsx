@@ -120,7 +120,7 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
   // ("THU 12.10.26 · CHECK-IN 6:30 · START 7:00"). It is built from the
   // check-in and start times, so it replaces the subtitle (which repeats the
   // date) whenever either time can be read.
-  const nightDate = startTimeStr || checkInTimeStr;
+  const nightDate = checkInTimeStr || startTimeStr;
   const dateline =
     !shouldApplyWinter && isActiveEvent && nightDate
       ? formatDateline({ date: nightDate, checkIn: checkInTimeStr, start: startTimeStr })

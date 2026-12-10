@@ -256,6 +256,19 @@ describe('EventHeroCard', () => {
       expect(screen.getByText('Thursday, January 15')).toHaveClass('sr-only');
     });
 
+    it('takes the date from check-in when the start time is after midnight', () => {
+      render(
+        <EventHeroCard
+          card={activeCard({
+            check_in_time: '2026-12-11T04:30:00Z',
+            start_time: '2026-12-11T05:30:00Z',
+          })}
+        />
+      );
+
+      expect(screen.getByText('THU 12.10.26 · CHECK-IN 11:30 · START 12:30')).toBeInTheDocument();
+    });
+
     it('falls back to the long check-in date in the winter theme', () => {
       mocks.shouldApplyWinter = true;
       try {
