@@ -1760,7 +1760,9 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
    Round 4: shared page title, breadcrumbs, and the plain pages (Message
    board, Help, Contact, Compare, Insights, My Team, sign-in pages, 404).
    `paper-plain` sits on the PageLayout root next to `.paper-ground`, so its
-   generic rules reach only those pages, and never winter.
+   generic rules reach only those pages, and never winter. A `.paper-keep`
+   box opts out (the admin Hero section: its previews show saved cards as
+   they are). `:where()` keeps that opt-out from raising specificity.
    ------------------------------------------------------------------------ */
 
 /* Icons that sit in front of page titles: the poster title stands alone. */
@@ -1794,21 +1796,21 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
     .rounded-2xl,
     .rounded-card,
     .rounded-input
-  ) {
+  ):where(:not(.paper-keep *)) {
   border-radius: 0;
 }
 /* Cards: cream paper with an ink frame, no soft shadow or gradient. */
-.paper-ground.paper-plain :is(.bg-card, .paper-card) {
+.paper-ground.paper-plain :is(.bg-card, .paper-card):where(:not(.paper-keep *)) {
   border-color: var(--color-paper-ink);
   background-color: var(--color-paper-cream);
   background-image: none;
   box-shadow: none;
 }
-.dark .paper-ground.paper-plain :is(.bg-card, .paper-card) {
+.dark .paper-ground.paper-plain :is(.bg-card, .paper-card):where(:not(.paper-keep *)) {
   border-color: rgb(244 241 234 / 0.6);
   background-color: #1b1e38;
 }
-.paper-ground.paper-plain .paper-card-title {
+.paper-ground.paper-plain .paper-card-title:where(:not(.paper-keep *)) {
   font-family: var(--font-archivo);
   font-weight: 900;
   letter-spacing: 0;
@@ -1817,25 +1819,33 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 /* Fields: ink border on the paper. */
 .paper-ground.paper-plain
-  :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']) {
+  :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']):where(
+    :not(.paper-keep *)
+  ) {
   border-color: var(--color-paper-ink);
   border-radius: 0;
 }
 .dark
   .paper-ground.paper-plain
-  :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']) {
+  :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']):where(
+    :not(.paper-keep *)
+  ) {
   border-color: rgb(244 241 234 / 0.6);
 }
 /* An invalid field keeps its red error border (the field rules above would
    paint it ink). */
 .paper-ground.paper-plain
-  :is(input, textarea, [role='combobox'])[aria-invalid='true'][aria-invalid='true'],
+  :is(input, textarea, [role='combobox'])[aria-invalid='true'][aria-invalid='true']:where(
+    :not(.paper-keep *)
+  ),
 .dark
   .paper-ground.paper-plain
-  :is(input, textarea, [role='combobox'])[aria-invalid='true'][aria-invalid='true'] {
+  :is(input, textarea, [role='combobox'])[aria-invalid='true'][aria-invalid='true']:where(
+    :not(.paper-keep *)
+  ) {
   border-color: #ef4444;
 }
-.paper-ground.paper-plain button:not(.rounded-full) {
+.paper-ground.paper-plain button:not(.rounded-full):where(:not(.paper-keep *)) {
   border-radius: 0;
 }
 
@@ -1911,9 +1921,67 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
   border-left: 6px solid var(--color-paper-orange);
 }
 /* Outline buttons and other input-coloured borders take the ink too. */
-.paper-ground.paper-plain .border-input {
+.paper-ground.paper-plain .border-input:where(:not(.paper-keep *)) {
   border-color: var(--color-paper-ink);
 }
-.dark .paper-ground.paper-plain .border-input {
+.dark .paper-ground.paper-plain .border-input:where(:not(.paper-keep *)) {
   border-color: rgb(244 241 234 / 0.6);
+}
+
+/* ------------------------------------------------------------------------
+   Round 5: the admin console (`paper-admin` on the AdminDashboard root,
+   next to `paper-ground paper-plain`). The generic plain-page rules above
+   do the cards, fields and buttons.
+   ------------------------------------------------------------------------ */
+
+/* The side menu: an ink frame; the open section is a solid ink bar. */
+.paper-ground .paper-admin-menu.paper-admin-menu {
+  align-self: flex-start; /* ends with its last item, not as an empty tall box */
+  border: 1px solid var(--color-paper-ink);
+  background-color: var(--color-paper-cream);
+}
+.paper-ground .paper-admin-menu > div {
+  border-color: var(--color-paper-ink);
+}
+.paper-ground .paper-admin-menu nav button {
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-admin-menu nav button[aria-current='page'] {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream) !important;
+}
+.dark .paper-ground .paper-admin-menu.paper-admin-menu {
+  border-color: rgb(244 241 234 / 0.6);
+  background-color: #1b1e38;
+}
+.dark .paper-ground .paper-admin-menu > div {
+  border-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-admin-menu nav button {
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-admin-menu nav button[aria-current='page'] {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink) !important;
+}
+
+/* Section titles: poster type on a 2px ink rule. */
+.paper-ground .paper-admin-head {
+  border-top: 2px solid var(--color-paper-ink);
+  padding-top: 0.5rem;
+}
+.paper-ground .paper-admin-head h2 {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.dark .paper-ground .paper-admin-head {
+  border-top-color: var(--color-paper-cream);
 }

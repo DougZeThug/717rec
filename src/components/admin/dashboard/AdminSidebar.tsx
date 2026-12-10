@@ -75,6 +75,9 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
   );
 
   const activeItem = useMemo(() => findAdminSection(activeTab), [activeTab]);
+  // The Hero section keeps its own look on paper: its previews and colour
+  // presets must show the cards exactly as they are saved.
+  const keepLook = activeTab === 'hero-cards' ? 'paper-keep' : undefined;
 
   // Mobile: Use grouped collapsible navigation
   if (isMobile) {
@@ -90,11 +93,13 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
 
         {/* Content - render only active tab to avoid mounting all components */}
         {ActiveComponent && (
-          <Suspense
-            fallback={<LoadingState variant="section" message="Loading admin section..." />}
-          >
-            <ActiveComponent />
-          </Suspense>
+          <div className={keepLook}>
+            <Suspense
+              fallback={<LoadingState variant="section" message="Loading admin section..." />}
+            >
+              <ActiveComponent />
+            </Suspense>
+          </div>
         )}
       </div>
     );
@@ -111,7 +116,8 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
         animate={isCollapsed ? sidebarAnimateProps.collapsed : sidebarAnimateProps.expanded}
         transition={sidebarTransition}
         className={cn(
-          'flex flex-col bg-card border border-border rounded-lg overflow-hidden',
+          // paper-admin-menu: ink menu on paper (src/styles/paper.css).
+          'paper-admin-menu flex flex-col bg-card border border-border rounded-lg overflow-hidden',
           'shrink-0'
         )}
       >
@@ -122,7 +128,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="font-semibold text-sm"
+              className="paper-caps font-semibold text-sm"
             >
               Admin Menu
             </m.span>
@@ -219,7 +225,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
       </m.aside>
 
       {/* Content area - render only active tab to improve performance */}
-      <div className="flex-1 min-w-0">
+      <div className={cn('flex-1 min-w-0', keepLook)}>
         {ActiveComponent && (
           <Suspense
             fallback={<LoadingState variant="section" message="Loading admin section..." />}

@@ -13,6 +13,10 @@ const mockUseAuth = vi.fn();
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockUseAuth() }));
 const mockUseAdminAccess = vi.fn();
 vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockUseAdminAccess() }));
+const mockWinter = vi.fn(() => false);
+vi.mock('@/hooks/useSeasonalTheme', () => ({
+  useSeasonalThemeBase: () => ({ isWinterTheme: mockWinter() }),
+}));
 const mockToast = vi.fn();
 vi.mock('@/hooks/useToast', () => ({ toast: (...args: unknown[]) => mockToast(...args) }));
 
@@ -86,6 +90,7 @@ const asAdmin = () => {
 describe('AdminDashboard page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockWinter.mockReturnValue(false);
     sessionStorage.clear();
   });
 
@@ -245,5 +250,29 @@ describe('AdminDashboard page', () => {
     expect(requestAdminAccess).toHaveBeenCalled();
     // It must not claim an admin was told: there is no request feature yet.
     expect(mockToast).not.toHaveBeenCalled();
+  });
+  it('puts the dashboard on paper outside winter', () => {
+    asAdmin();
+    renderDashboard();
+    // The same outer box that winter keeps plain.
+    expect(screen.getByTestId('admin-sidebar').parentElement?.parentElement).toHaveClass(
+      'paper-ground'
+    );
+    expect(screen.getByTestId('admin-sidebar').closest('.paper-ground')).toHaveClass(
+      'paper-plain',
+      'paper-admin'
+    );
+  });
+
+  it('keeps the winter dashboard off paper', () => {
+    asAdmin();
+    mockWinter.mockReturnValue(true);
+    renderDashboard();
+    expect(screen.getByTestId('admin-sidebar').closest('.paper-ground')).toBeNull();
+    // The outer box is still there (only its classes change), so a theme
+    // switch does not remount the open section.
+    const outer = screen.getByTestId('admin-sidebar').parentElement?.parentElement;
+    expect(outer?.tagName).toBe('DIV');
+    expect(outer).not.toHaveClass('paper-ground');
   });
 });
