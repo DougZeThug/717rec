@@ -151,13 +151,10 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = (props) => {
       {shouldApplyWinter ? (
         <Calendar className="size-4" aria-hidden />
       ) : (
-        // Stamped date: one of the few stamps in the paper look.
-        <PaperStamp
-          icon="schedule"
-          rotate={-3}
-          size={14}
-          className="bg-paper-cream text-paper-ink"
-        />
+        // Stamped date: one of the few stamps in the paper look. Cream ink on
+        // the orange card with no box: at this size a cream box read as a blank
+        // white square.
+        <PaperStamp icon="schedule" rotate={-3} size={16} className="text-paper-cream" />
       )}
       <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
         {printedDay ? (
