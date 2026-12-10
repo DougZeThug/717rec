@@ -3,19 +3,28 @@ import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { EmptyState } from '@/components/ui/empty-state';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
+import { cn } from '@/lib/utils';
 import { routeLog } from '@/utils/logger';
 
 const NotFound = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const pathname = location.pathname;
+  const { isWinterTheme } = useSeasonalThemeBase();
 
   useEffect(() => {
     routeLog('404 Error: User attempted to access non-existent route:', pathname);
   }, [pathname]);
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center bg-background">
+    // Paper ground outside winter; EmptyState prints as a paper note there.
+    <div
+      className={cn(
+        'min-h-[70vh] flex items-center justify-center',
+        isWinterTheme ? 'bg-background' : 'paper-ground'
+      )}
+    >
       <EmptyState
         icon={FileQuestion}
         title="Page Not Found"

@@ -51,7 +51,7 @@ const ForgotPassword: React.FC = () => {
   };
 
   return (
-    <PageLayout compact>
+    <PageLayout compact paper className="paper-plain">
       <AuthContainer
         title="Reset your password"
         description="We will email you a link to set a new one."
