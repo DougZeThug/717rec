@@ -640,6 +640,10 @@ describe('HistoricalStandingsTable', () => {
       const [champion, runnerUp] = screen.getAllByTestId('entity-card');
       expect(champion).toHaveClass('border-l-paper-orange');
       expect(runnerUp).toHaveClass('border-l-paper-navy');
+      // The paper frame (.paper-box) sets a full border, so these hooks keep
+      // the thick seal-colour edge in paper.css.
+      expect(champion).toHaveClass('paper-edge-champion');
+      expect(runnerUp).toHaveClass('paper-edge-runner-up');
     });
 
     it('keeps the yellow and grey edges in the winter theme', () => {

@@ -132,6 +132,17 @@
 .paper-ground .paper-panel.paper-box {
   border: 1px solid var(--color-paper-ink);
 }
+/* History phone cards: the champion and runner-up keep a thick left edge in
+   their seal colour (orange, navy) inside the thin frame. */
+.paper-ground .paper-panel.paper-box.paper-edge-champion {
+  border-left: 3px solid var(--color-paper-orange);
+}
+.paper-ground .paper-panel.paper-box.paper-edge-runner-up {
+  border-left: 3px solid var(--color-paper-navy);
+}
+.dark .paper-ground .paper-panel.paper-box.paper-edge-runner-up {
+  border-left-color: #b4b8ff;
+}
 
 .dark .paper-ground .paper-panel {
   border-color: var(--color-paper-cream);
@@ -1077,7 +1088,10 @@
 .dark .paper-nav.paper-nav a:not(:has(img)):hover {
   background-color: rgb(244 241 234 / 0.1);
 }
-.paper-nav.paper-nav a[aria-current='page']:not(:has(img)) {
+/* The current page stays orange on hover too (the dark hover rule above is
+   more specific, so this one repeats .dark). */
+.paper-nav.paper-nav a[aria-current='page']:not(:has(img)),
+.dark .paper-nav.paper-nav a[aria-current='page']:not(:has(img)):hover {
   background-color: var(--color-paper-orange);
   color: var(--color-paper-ink);
 }
@@ -1112,7 +1126,10 @@
   text-transform: none;
 }
 .paper-footer.paper-footer a:hover {
-  color: #c2560b;
+  /* Orange text on the light ground is under 4.5:1, so keep the ink and
+     underline it. */
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .dark .paper-footer.paper-footer a:hover {
   color: var(--color-paper-orange);
@@ -1126,7 +1143,7 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon {
   height: 52px !important;
   border-radius: 0 !important;
   background: var(--color-paper-orange) !important;
-  border: 1.5px solid var(--color-paper-ink);
+  border: 1.5px solid var(--color-paper-ink) !important;
   box-shadow: 3px 3px 0 var(--color-paper-ink) !important;
   -webkit-box-shadow: 3px 3px 0 var(--color-paper-ink) !important;
 }
@@ -1174,8 +1191,11 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 .dark .paper-ground .paper-fight .paper-bill {
   border-bottom-color: rgb(244 241 234 / 0.5);
 }
-.paper-ground .paper-fight .paper-bill:last-child {
+/* The last bracket row has no rule under it, also when the admin Create
+   Bracket button (a <button>) follows it. Rows are <div>s. */
+.paper-ground .paper-fight .paper-bill:last-of-type {
   border-bottom: 0;
+  padding-bottom: 0;
 }
 .paper-ground .paper-bill-name {
   font-family: var(--font-archivo);
@@ -1207,7 +1227,7 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 .paper-ground .paper-emoji {
   display: none;
 }
-.paper-ground h3.paper-title {
+.paper-ground h3.paper-season-title {
   font-size: 1.75rem;
 }
 .paper-ground .paper-recap {

@@ -81,11 +81,25 @@ describe('SeasonAccordionSummary champions card', () => {
   });
 
   it('marks the champions with a trophy stamp, and keeps the crown in winter', () => {
-    const { container, unmount } = renderSummary([row()]);
+    const { container, unmount } = renderSummary([
+      row(),
+      row({ team_id: 't2', team_name: 'Corn Stars', division_name: 'Recreational' }),
+    ]);
     expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).not.toBeNull();
     expect(container.querySelector('.lucide-crown')).toBeNull();
-    // Each champion's logo carries the orange champion seal on paper.
-    expect(container.querySelectorAll('[data-paper-badge="seal"]')).toHaveLength(1);
+    // Each champion's logo carries the orange champion seal on paper: one seal
+    // per champion, inside the wrapper that holds that champion's logo.
+    const seals = container.querySelectorAll('[data-paper-badge="seal"]');
+    expect(seals).toHaveLength(2);
+    const wrappers = new Set(Array.from(seals, (seal) => seal.closest('span.relative')));
+    expect(wrappers.size).toBe(2);
+    wrappers.forEach((wrapper) => {
+      // The logo first, then the seal on its corner.
+      expect(wrapper?.children).toHaveLength(2);
+      expect(
+        wrapper?.lastElementChild?.contains(wrapper.querySelector('[data-paper-badge="seal"]'))
+      ).toBe(true);
+    });
     unmount();
 
     const winter = renderSummary([row()], true);

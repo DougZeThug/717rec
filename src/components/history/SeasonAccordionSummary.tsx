@@ -1,8 +1,8 @@
 import { Crown, TrendingUp } from 'lucide-react';
 import React from 'react';
 
-import { TeamLogo } from '@/components/shared/TeamLogo';
 import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';

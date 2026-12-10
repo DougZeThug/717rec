@@ -84,7 +84,7 @@ const SeasonAccordionHeader: React.FC<SeasonAccordionHeaderProps> = ({
       <div className="flex flex-col gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0">
         <h3
           className={cn(
-            'paper-title text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight md:leading-7',
+            'paper-title paper-season-title text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight md:leading-7',
             isWinterTheme ? 'text-white' : 'text-foreground'
           )}
         >

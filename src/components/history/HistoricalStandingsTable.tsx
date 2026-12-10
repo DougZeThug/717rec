@@ -115,13 +115,6 @@ const MobileStatsArea: React.FC<{
 );
 
 /**
- * The playoff finish to write as "#N" on a phone card, or null when the crown or the medal
- * already says it (or when the team has no finish). It is the same number as the Rank column
- * on a wide screen. An admin edit can leave a champion with another rank, or rank 1 with no
- * champion flag, so the rule follows the number: only a crown with rank 1, or a medal with
- * rank 2, hides it.
- */
-/**
  * Champion and runner-up marks before the team name. Paper prints the round
  * seals (orange champion, navy runner-up); winter keeps the crown and medal.
  */
@@ -149,6 +142,13 @@ const PlacementMark: React.FC<{ team: SeasonData; isWinterTheme: boolean }> = ({
   );
 };
 
+/**
+ * The playoff finish to write as "#N" on a phone card, or null when the crown or the medal
+ * already says it (or when the team has no finish). It is the same number as the Rank column
+ * on a wide screen. An admin edit can leave a champion with another rank, or rank 1 with no
+ * champion flag, so the rule follows the number: only a crown with rank 1, or a medal with
+ * rank 2, hides it.
+ */
 const getPhoneRankLabel = (team: SeasonData): number | null => {
   const rank = team.playoff_rank;
   // No finish, or a finish of 0: the wide screen's Rank column shows a dash for both.
@@ -182,11 +182,11 @@ const MobileTeamRow: React.FC<{
           team.champion &&
             (isWinterTheme
               ? 'border-l-[3px] border-l-yellow-400'
-              : 'border-l-[3px] border-l-paper-orange'),
+              : 'paper-edge-champion border-l-[3px] border-l-paper-orange'),
           team.runner_up &&
             (isWinterTheme
               ? 'border-l-[3px] border-l-gray-400'
-              : 'border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]')
+              : 'paper-edge-runner-up border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]')
         )}
       >
         {/* Header row: badge + logo + name + record */}
