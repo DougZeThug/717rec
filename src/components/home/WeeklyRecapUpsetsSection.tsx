@@ -115,7 +115,7 @@ function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
         {upset.matchResult && (
           <span className="text-xs font-bold tabular-nums">{upset.matchResult}</span>
         )}
-        <span className="text-xs font-semibold text-yellow-800 dark:text-yellow-400 bg-yellow-500/15 px-1.5 py-0.5 rounded whitespace-nowrap">
+        <span className="paper-recap-pill text-xs font-semibold text-yellow-800 dark:text-yellow-400 bg-yellow-500/15 px-1.5 py-0.5 rounded whitespace-nowrap">
           {formatOdds(upset.winnerProbability)}
         </span>
       </div>
@@ -138,7 +138,7 @@ function UpsetsSection({ upsets, winter }: { upsets: WeeklyUpset[]; winter: bool
         </MobileSectionShell>
       </div>
       <section className="hidden md:block space-y-2">
-        <div className="flex items-center gap-1.5 mb-1">
+        <div className="paper-recap-head flex items-center gap-1.5 mb-1">
           <Zap size={13} className="text-yellow-500 fill-yellow-500/50" />
           <span
             className={cn(

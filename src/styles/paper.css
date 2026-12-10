@@ -1985,3 +1985,56 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 .dark .paper-ground .paper-admin-head {
   border-top-color: var(--color-paper-cream);
 }
+
+/* ------------------------------------------------------------------------
+   Round 6: Weekly recap parts (Upsets, Hot Streaks, Movers).
+   ------------------------------------------------------------------------ */
+
+/* Part labels: ink mono caps on a thin rule; the coloured icons go. */
+.paper-ground .paper-recap-head {
+  border-bottom: 1px solid var(--color-paper-ink);
+  padding-bottom: 0.25rem;
+}
+.paper-ground .paper-recap-head > svg {
+  display: none;
+}
+.paper-ground .paper-recap-head > span {
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+.dark .paper-ground .paper-recap-head {
+  border-bottom-color: rgb(244 241 234 / 0.6);
+}
+.dark .paper-ground .paper-recap-head > span {
+  color: var(--color-paper-cream);
+}
+/* Phone boxes: square, no frame; the label rule does the work. */
+.paper-ground .paper-recap-shell {
+  border: 0;
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Movers: the change in mono figures (green up / red down stays). */
+.paper-ground .paper-recap-num {
+  font-family: var(--font-mono);
+}
+/* Phone pills: square mono tags. Upset odds in orange, streaks in ink. */
+.paper-ground .paper-recap-pill {
+  border-radius: 0;
+  font-family: var(--font-mono);
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-recap-pill {
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-recap-pill.paper-recap-pill-ink {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-recap-pill.paper-recap-pill-ink {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
