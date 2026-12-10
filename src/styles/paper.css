@@ -1482,3 +1482,171 @@ body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
 body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
   border-radius: 0;
 }
+
+/* ------------------------------------------------------------------------
+   Playoffs bracket detail view (after "View Final Results"). The header is
+   a poster head on one ink rule, the final standings a numbered bill, the
+   bracket (brackets-manager's viewer) square ink boxes on the paper, and
+   the champion a plain orange-stamped line. Winter keeps its look: the
+   Playoffs page is only .paper-ground outside winter.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-bracket .paper-panel-head,
+.paper-ground .paper-standings .paper-panel-head {
+  background-image: none;
+}
+.paper-ground .paper-bracket h2.paper-title,
+.paper-ground .paper-bracket .paper-title:is(h1, h2, h3) {
+  font-family: var(--font-archivo);
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.paper-ground .paper-standing.paper-standing {
+  border-width: 0 0 1px;
+  border-color: rgb(22 24 47 / 0.3);
+  border-radius: 0;
+  background: none;
+  margin-top: 0;
+}
+.dark .paper-ground .paper-standing.paper-standing {
+  border-color: rgb(244 241 234 / 0.3);
+}
+.paper-ground .paper-standings .space-y-2 > * + * {
+  margin-top: 0;
+}
+.paper-ground .paper-standing > div:first-child {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+}
+.paper-ground .paper-standing[data-place='1'] > div:first-child {
+  color: #c2560b;
+}
+.dark .paper-ground .paper-standing[data-place='1'] > div:first-child {
+  color: var(--color-paper-orange);
+}
+.paper-ground .paper-standing svg {
+  color: currentColor;
+}
+.paper-ground .paper-standing[data-place='1'] svg {
+  color: #c2560b;
+}
+.paper-ground .paper-standing img {
+  border-radius: 0;
+}
+.paper-ground .paper-record {
+  font-family: var(--font-mono);
+}
+
+/* The bracket itself: the library's theme variables, set for paper. */
+.paper-ground .brackets-viewer.brackets-viewer {
+  --primary-background: transparent;
+  --secondary-background: transparent;
+  --match-background: var(--color-paper-cream);
+  --font-color: var(--color-paper-ink);
+  --label-color: #4a4c63;
+  --hint-color: #4a4c63;
+  --connector-color: var(--color-paper-ink);
+  --border-color: var(--color-paper-ink);
+  --border-hover-color: #c2560b;
+  --match-border-radius: 0;
+  --connector-border-width: 1px;
+}
+.dark .paper-ground .brackets-viewer.brackets-viewer {
+  --match-background: #1b1e38;
+  --font-color: var(--color-paper-cream);
+  --label-color: #c9c6d8;
+  --hint-color: #c9c6d8;
+  --connector-color: rgb(244 241 234 / 0.6);
+  --border-color: var(--color-paper-cream);
+  --border-hover-color: var(--color-paper-orange);
+}
+.paper-ground .brackets-viewer.brackets-viewer,
+.paper-ground .brackets-viewer.brackets-viewer * {
+  font-family: var(--font-archivo) !important;
+}
+.paper-ground .brackets-viewer.brackets-viewer .match {
+  box-shadow: 3px 3px 0 var(--color-paper-ink);
+}
+.dark .paper-ground .brackets-viewer.brackets-viewer .match {
+  box-shadow: 3px 3px 0 rgb(244 241 234 / 0.5);
+}
+.paper-ground .paper-bracket-scroll.paper-bracket-scroll,
+.paper-ground .brackets-viewer.brackets-viewer {
+  background-color: transparent;
+}
+/* Team names were caps in Bebas; keep them caps in Archivo. */
+.paper-ground .brackets-viewer.brackets-viewer .name {
+  text-transform: uppercase;
+  font-weight: 800;
+  letter-spacing: 0 !important;
+}
+.paper-ground
+  .brackets-viewer.brackets-viewer
+  :is(.round-name, .round-title, .match-label, .round h3),
+.paper-ground
+  .brackets-viewer.brackets-viewer
+  :is(.round-name, .round-title, .match-label, .round h3)
+  * {
+  font-family: var(--font-mono) !important;
+  font-size: 0.75rem !important;
+  font-weight: 600;
+  letter-spacing: 0.06em !important;
+}
+.paper-ground .brackets-viewer.brackets-viewer :is(.round-name, .round-title, .round h3) {
+  text-transform: uppercase;
+  background: none;
+  border-bottom: 1px solid currentColor;
+  border-radius: 0;
+  color: var(--font-color);
+}
+.paper-ground .brackets-viewer.brackets-viewer .bracket h2 {
+  font-size: 1.75rem;
+  font-weight: 900;
+  color: var(--font-color);
+  text-transform: uppercase;
+}
+.paper-ground .brackets-viewer.brackets-viewer .participant img {
+  border-radius: 0 !important;
+}
+.paper-ground .brackets-viewer.brackets-viewer .score {
+  font-family: var(--font-mono) !important;
+}
+
+/* Champion: an orange stamp, a mono caps line and the team on an ink frame. */
+.paper-ground .paper-champion.paper-champion {
+  background-image: none;
+  background-color: transparent;
+  border-top: 2px solid var(--color-paper-ink);
+}
+.dark .paper-ground .paper-champion.paper-champion {
+  border-top-color: var(--color-paper-cream);
+}
+.paper-ground .paper-champion h3 {
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: inherit;
+}
+.paper-ground .paper-champion-card.paper-champion-card {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: var(--color-paper-cream);
+  box-shadow: 4px 4px 0 var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-champion-card.paper-champion-card {
+  border-color: var(--color-paper-cream);
+  background-color: #1b1e38;
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-champion-card > div:first-child {
+  border-radius: 0;
+}
+.paper-ground .paper-champion-card h4 {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}

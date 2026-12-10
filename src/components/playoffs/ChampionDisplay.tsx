@@ -25,7 +25,7 @@ interface ChampionCardProps {
 const ChampionCard: React.FC<ChampionCardProps> = ({ champion, isLight }) => (
   <div
     className={cn(
-      'flex items-center justify-center gap-3 p-4 rounded-lg',
+      'paper-champion-card flex items-center justify-center gap-3 p-4 rounded-lg',
       isLight
         ? 'bg-white shadow-xs border border-amber-200'
         : 'bg-gray-800/50 border border-amber-900/30'
@@ -68,7 +68,7 @@ const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) 
   return (
     <div
       className={cn(
-        'py-6 px-4 text-center',
+        'paper-champion py-6 px-4 text-center',
         isLight
           ? 'bg-gradient-to-r from-blue-50 via-amber-50/50 to-blue-50'
           : 'bg-gradient-to-r from-gray-900 via-gray-800/50 to-gray-900'
@@ -104,7 +104,7 @@ const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) 
         )}
         <h3
           className={cn(
-            'text-xl font-bold mb-2',
+            'paper-caps text-xl font-bold mb-2',
             blueAmber.text.heading,
             'text-gradient-winter-glow'
           )}
