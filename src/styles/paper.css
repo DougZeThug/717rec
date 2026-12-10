@@ -2328,6 +2328,62 @@ body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
   outline-color: var(--color-paper-cream);
 }
 
+/* ── Round 7: one button system ─────────────────────────────────────────
+   Paper pages use three button styles:
+   - Primary: logo orange, ink type, an ink edge and a hard ink shadow (the
+     Join call to action). This is the default Button.
+   - Secondary: open paper with an ink edge (the outline Button).
+   - Quiet: no edge (the ghost Button, unchanged).
+   Only buttons that keep the stock colours change. `from-cornhole-navy` and
+   `border-input` are the stock classes; a caller that paints its own button
+   (Blind Draw orange, a green confirm, a red outline) loses them in cn(), so
+   it keeps its own look. */
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+  border: 1.5px solid var(--color-paper-ink);
+  background-color: var(--color-paper-orange);
+  background-image: none;
+  color: var(--color-paper-ink);
+  font-weight: 600;
+  box-shadow: 3px 3px 0 var(--color-paper-ink);
+}
+body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+  background-color: var(--color-paper-orange);
+  background-image: none;
+  box-shadow: 1px 1px 0 var(--color-paper-ink);
+  translate: 2px 2px;
+}
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)) {
+  border-color: var(--color-paper-cream);
+  box-shadow: 3px 3px 0 var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):hover {
+  box-shadow: 1px 1px 0 var(--color-paper-cream);
+}
+body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
+  border: 1.5px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-weight: 600;
+}
+body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):hover {
+  background-color: rgb(22 24 47 / 0.06);
+}
+.dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
+  border-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):hover {
+  background-color: rgb(244 241 234 / 0.08);
+}
+body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
+  outline: 2px solid var(--color-paper-ink);
+  outline-offset: 2px;
+}
+.dark body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
+  outline-color: var(--color-paper-cream);
+}
+
 /* Switch: a square ink slot. On is logo orange, off is open paper. */
 body:has(.paper-nav) .paper-switch.paper-switch {
   border-radius: 0;
