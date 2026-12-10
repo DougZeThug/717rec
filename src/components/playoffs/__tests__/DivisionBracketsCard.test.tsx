@@ -32,6 +32,20 @@ describe('DivisionBracketsCard', () => {
     expect(screen.queryByText('No brackets yet for this division')).not.toBeInTheDocument();
   });
 
+  it('lets a long bracket name wrap instead of cutting it off', () => {
+    render(
+      <DivisionBracketsCard
+        division="Competitive"
+        brackets={[bracket('done', 'completed')]}
+        onViewBracket={vi.fn()}
+      />
+    );
+
+    const name = screen.getByText('Bracket done');
+    expect(name).not.toHaveClass('truncate');
+    expect(name.parentElement).toHaveClass('flex-wrap');
+  });
+
   it('leaves an in-progress bracket unbadged', () => {
     render(
       <DivisionBracketsCard
