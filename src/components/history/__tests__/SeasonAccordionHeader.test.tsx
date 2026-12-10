@@ -40,7 +40,11 @@ describe('SeasonAccordionHeader', () => {
   it('marks a finished season with a trophy once it has champions', () => {
     renderHeader({ hasChampions: true });
 
-    expect(screen.getByText(/Completed/)).toBeInTheDocument();
+    const pill = screen.getByText(/Completed/);
+    expect(pill).toBeInTheDocument();
+    // Paper prints it as a square tag and hides the trophy emoji (paper.css).
+    expect(pill).toHaveClass('paper-tag');
+    expect(pill.querySelector('.paper-emoji')).toHaveTextContent('🏆');
     expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
 

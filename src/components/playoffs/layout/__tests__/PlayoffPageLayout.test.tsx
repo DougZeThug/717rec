@@ -152,10 +152,10 @@ describe('PlayoffPageLayout', () => {
       expect(container.firstChild).not.toHaveClass('cornhole-bg');
     });
 
-    it('uses the plain cornhole background otherwise', () => {
+    it('prints the page on quiet paper otherwise', () => {
       const { container } = renderLayout(makeData());
 
-      expect(container.firstChild).toHaveClass('cornhole-bg');
+      expect(container.firstChild).toHaveClass('paper-ground');
       expect(container.firstChild).not.toHaveClass('page-winter-bg');
     });
   });

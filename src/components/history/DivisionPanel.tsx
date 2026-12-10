@@ -41,7 +41,7 @@ const DivisionTitle: React.FC<{
 }> = ({ divisionName, teamCount, isWinterTheme }) => (
   <h4
     className={cn(
-      'text-base md:text-lg font-semibold',
+      'paper-division-name text-base md:text-lg font-semibold',
       isWinterTheme ? 'text-white' : 'text-foreground'
     )}
   >
@@ -106,7 +106,7 @@ const DivisionPanel: React.FC<DivisionPanelProps> = ({ seasonId, divisionName, t
     >
       <div
         className={cn(
-          'flex justify-between items-center cursor-pointer rounded-lg px-3 py-2 md:px-4 md:py-3 transition-colors',
+          'paper-panel-head flex justify-between items-center cursor-pointer rounded-lg px-3 py-2 md:px-4 md:py-3 transition-colors',
           isWinterTheme
             ? 'bg-white/5 hover:bg-white/10 border border-white/10'
             : 'bg-muted/50 hover:bg-accent'

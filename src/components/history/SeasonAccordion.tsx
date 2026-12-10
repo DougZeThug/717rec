@@ -42,7 +42,8 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
   return (
     <div
       className={cn(
-        'rounded-xl shadow-md overflow-hidden border',
+        // paper-panel: one ink rule on top on the paper page (src/styles/paper.css).
+        'paper-panel rounded-xl shadow-md overflow-hidden border',
         isWinterTheme
           ? 'frost-card winter-card-surface border-[hsla(199,60%,50%,0.2)]'
           : 'bg-card border-border'
@@ -72,7 +73,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
           writeOpen(openKey, next);
         }}
         className={cn(
-          'w-full min-h-11 md:min-h-0 px-3 py-2 md:px-6 md:py-3 flex items-center justify-center gap-1.5',
+          'paper-recap w-full min-h-11 md:min-h-0 px-3 py-2 md:px-6 md:py-3 flex items-center justify-center gap-1.5',
           'text-xs font-semibold uppercase tracking-wider transition-colors',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset',
           isWinterTheme

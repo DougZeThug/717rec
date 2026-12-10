@@ -132,6 +132,17 @@
 .paper-ground .paper-panel.paper-box {
   border: 1px solid var(--color-paper-ink);
 }
+/* History phone cards: the champion and runner-up keep a thick left edge in
+   their seal colour (orange, navy) inside the thin frame. */
+.paper-ground .paper-panel.paper-box.paper-edge-champion {
+  border-left: 3px solid var(--color-paper-orange);
+}
+.paper-ground .paper-panel.paper-box.paper-edge-runner-up {
+  border-left: 3px solid var(--color-paper-navy);
+}
+.dark .paper-ground .paper-panel.paper-box.paper-edge-runner-up {
+  border-left-color: #b4b8ff;
+}
 
 .dark .paper-ground .paper-panel {
   border-color: var(--color-paper-cream);
@@ -1009,4 +1020,330 @@
 .paper-ground ::selection {
   background-color: #ffc629;
   color: var(--color-paper-ink);
+}
+
+/* ------------------------------------------------------------------------
+   App chrome: top bar, footer and install button.
+   The header and footer sit outside the page, so they carry their own hook
+   (`paper-nav`, `paper-footer`), set by Navbar and Footer outside winter.
+   Poster header: page-colour bar, 1px ink rules, square cells, mono labels.
+   ------------------------------------------------------------------------ */
+.paper-nav.paper-nav {
+  background-color: #efe7d6;
+  background-image: none;
+  color: var(--color-paper-ink);
+  border-bottom: 1px solid var(--color-paper-ink);
+  box-shadow: none;
+}
+.dark .paper-nav.paper-nav {
+  background-color: #16182a;
+  color: var(--color-paper-cream);
+  border-bottom-color: var(--color-paper-cream);
+}
+/* Child links and buttons were written for a navy bar (white text). */
+.paper-nav.paper-nav .text-white {
+  color: inherit;
+}
+.paper-nav .font-bebas {
+  font-family: var(--font-archivo);
+  font-size: 1.5rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.paper-nav :is(a, button) {
+  border-radius: 0;
+}
+/* Sign in, the bell, the theme and menu buttons: square ink cells. */
+.paper-nav.paper-nav button {
+  background-color: transparent;
+  background-image: none;
+  border: 1px solid currentColor;
+  box-shadow: none;
+  color: inherit;
+}
+.paper-nav.paper-nav button:hover {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-nav.paper-nav button:has(> .lucide-log-in) {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Desktop links and the open phone menu: mono caps, orange for this page. */
+.paper-nav.paper-nav a:not(:has(img)) {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: inherit;
+}
+.paper-nav.paper-nav a:not(:has(img)):hover {
+  background-color: rgb(22 24 47 / 0.08);
+  color: inherit;
+}
+.dark .paper-nav.paper-nav a:not(:has(img)):hover {
+  background-color: rgb(244 241 234 / 0.1);
+}
+/* The current page stays orange on hover too (the dark hover rule above is
+   more specific, so this one repeats .dark). */
+.paper-nav.paper-nav a[aria-current='page']:not(:has(img)),
+.dark .paper-nav.paper-nav a[aria-current='page']:not(:has(img)):hover {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-nav.paper-nav :is(a, button):focus-visible {
+  outline: 2px solid #c2560b;
+  outline-offset: 2px;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-ring-offset-shadow: 0 0 #0000;
+}
+.dark .paper-nav.paper-nav :is(a, button):focus-visible {
+  outline-color: var(--color-paper-orange);
+}
+
+/* Footer: one ink rule on top and mono credits, like a poster's small print. */
+.paper-footer.paper-footer {
+  background-color: #efe7d6;
+  border-top: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-ink);
+}
+.dark .paper-footer.paper-footer {
+  background-color: #16182a;
+  border-top-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.paper-footer.paper-footer :is(p, a, div) {
+  color: inherit;
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.paper-footer.paper-footer a[href^='mailto:'] {
+  text-transform: none;
+}
+.paper-footer.paper-footer a:hover {
+  /* Orange text on the light ground is under 4.5:1, so keep the ink and
+     underline it. */
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dark .paper-footer.paper-footer a:hover {
+  color: var(--color-paper-orange);
+}
+
+/* Progressier install button (third-party, styled in base.css too): a square
+   orange stamp with a hard ink shadow instead of a round button with a glow.
+   Its inline style sets the colour, so these need !important. */
+body:has(.paper-nav) .progressier-widget .progressier-widget-icon {
+  width: 52px !important;
+  height: 52px !important;
+  border-radius: 0 !important;
+  background: var(--color-paper-orange) !important;
+  border: 1.5px solid var(--color-paper-ink) !important;
+  box-shadow: 3px 3px 0 var(--color-paper-ink) !important;
+  -webkit-box-shadow: 3px 3px 0 var(--color-paper-ink) !important;
+}
+body:has(.paper-nav) .progressier-widget .progressier-widget-icon:hover {
+  transform: none !important;
+}
+.dark body:has(.paper-nav) .progressier-widget .progressier-widget-icon {
+  box-shadow: 3px 3px 0 var(--color-paper-cream) !important;
+  -webkit-box-shadow: 3px 3px 0 var(--color-paper-cream) !important;
+}
+/* The widget's icon image carries its own background colour, so it is hidden
+   and an ink download mark is drawn on the orange square instead. */
+body:has(.paper-nav) .progressier-widget .progressier-widget-logo {
+  opacity: 0;
+}
+body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
+  content: '';
+  position: absolute;
+  inset: 13px;
+  background-color: var(--color-paper-ink);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='square'%3E%3Cpath d='M21 15v6H3v-6M7 10l5 5 5-5M12 15V3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='square'%3E%3Cpath d='M21 15v6H3v-6M7 10l5 5 5-5M12 15V3'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------------
+   Playoffs: each division is a fight card. Big poster title, the bracket
+   count in mono, and each bracket a bill line on a thin ink rule.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-fight h3.paper-title {
+  font-size: 1.75rem;
+}
+.paper-ground .paper-fight .paper-panel-head svg {
+  color: var(--color-paper-ink);
+}
+.dark .paper-ground .paper-fight .paper-panel-head svg {
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-fight .paper-bill {
+  border-bottom: 1px solid var(--color-paper-ink);
+  padding-bottom: 0.75rem;
+}
+.dark .paper-ground .paper-fight .paper-bill {
+  border-bottom-color: rgb(244 241 234 / 0.5);
+}
+/* The last bracket row has no rule under it, also when the admin Create
+   Bracket button (a <button>) follows it. Rows are <div>s. */
+.paper-ground .paper-fight .paper-bill:last-of-type {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.paper-ground .paper-bill-name {
+  font-family: var(--font-archivo);
+  font-size: 1.25rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+/* A live bracket is the one to open: the orange button. Ink on orange. */
+.paper-ground .paper-fight .paper-button[data-active='true'],
+.dark .paper-ground .paper-fight .paper-button[data-active='true'] {
+  background-color: var(--color-paper-orange);
+  border-color: var(--color-paper-ink);
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-fight .paper-button:hover {
+  background-color: var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-fight .paper-button:hover {
+  background-color: var(--color-paper-cream);
+  color: var(--color-paper-ink);
+}
+
+/* ------------------------------------------------------------------------
+   History: each season is a poster column (one ink rule, no card), with a
+   square tag for its status and the orange seal by each champion.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-emoji {
+  display: none;
+}
+.paper-ground h3.paper-season-title {
+  font-size: 1.75rem;
+}
+.paper-ground .paper-recap {
+  border-top-color: var(--color-paper-ink);
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+}
+.dark .paper-ground .paper-recap {
+  border-top-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-recap:hover {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-division-name {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Mono caps that apply only on the paper page (`.paper-mono` applies
+   everywhere, so shared components use this one). */
+.paper-ground .paper-caps {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ------------------------------------------------------------------------
+   Join: a sign-up flyer. A navy block with the poster title and the orange
+   call to action, numbered fact sections, a big price, a dashed note.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-flyer {
+  position: relative;
+  isolation: isolate;
+  padding: 2rem 1.25rem 2.25rem;
+  background-color: var(--color-paper-navy);
+  border: 1px solid var(--color-paper-ink);
+  color: var(--color-paper-cream);
+}
+/* The same soft screen-print ink as the homepage hero. */
+.paper-ground .paper-flyer::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: url('/images/paper/ink.webp');
+  background-size: 768px;
+  mix-blend-mode: multiply;
+  opacity: 0.75;
+  pointer-events: none;
+}
+.paper-ground .paper-flyer img {
+  filter: none;
+  border: 1px solid var(--color-paper-cream);
+}
+.paper-ground .paper-flyer .paper-flyer-title {
+  font-family: var(--font-archivo);
+  font-weight: 900;
+  font-size: clamp(3rem, 14vw, 5.5rem);
+  line-height: 0.85;
+  text-transform: uppercase;
+  color: var(--color-paper-cream);
+  /* The orange off-register pass, like 717REC on the homepage. */
+  text-shadow: 0.03em 0.022em 0 var(--color-paper-orange);
+}
+.paper-ground .paper-flyer p {
+  color: var(--color-paper-cream);
+}
+/* Orange call to action: ink type and a hard ink edge, no rounded pill. */
+.paper-ground .paper-cta.paper-cta {
+  border: 1.5px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: var(--color-paper-orange);
+  background-image: none;
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.paper-ground .paper-cta.paper-cta:hover {
+  background-color: var(--color-paper-orange);
+  box-shadow: 2px 2px 0 var(--color-paper-ink);
+  transform: translate(2px, 2px);
+}
+.dark .paper-ground .paper-cta.paper-cta {
+  box-shadow: 4px 4px 0 var(--color-paper-cream);
+}
+.dark .paper-ground .paper-cta.paper-cta:hover {
+  box-shadow: 2px 2px 0 var(--color-paper-cream);
+}
+/* Inside the navy flyer the edge is cream, so it shows on the dark block. */
+.paper-ground .paper-flyer .paper-cta.paper-cta {
+  box-shadow: 4px 4px 0 var(--color-paper-cream);
+}
+.paper-ground .paper-flyer .paper-cta.paper-cta:hover {
+  box-shadow: 2px 2px 0 var(--color-paper-cream);
+}
+.paper-ground section.paper-section {
+  border-top-color: var(--color-paper-ink);
+}
+.dark .paper-ground section.paper-section {
+  border-top-color: var(--color-paper-cream);
+}
+.paper-ground .paper-price {
+  font-family: var(--font-archivo);
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.paper-ground .paper-note.paper-note {
+  padding-left: 1rem;
+  padding-right: 1rem;
 }

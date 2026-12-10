@@ -25,7 +25,10 @@ describe('DivisionBracketsCard', () => {
     );
 
     expect(screen.getByText('Completed')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View Final Results' })).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'View Final Results' });
+    // Paper: a plain ink button; only a live bracket is marked orange.
+    expect(button).toHaveClass('paper-button');
+    expect(button).not.toHaveAttribute('data-active');
     expect(screen.queryByText('No brackets yet for this division')).not.toBeInTheDocument();
   });
 
@@ -39,7 +42,10 @@ describe('DivisionBracketsCard', () => {
     );
 
     expect(screen.queryByText('Completed')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View Live Bracket' })).toHaveAttribute(
+      'data-active',
+      'true'
+    );
   });
 
   it('offers Create Bracket when the division already has one', async () => {

@@ -11,17 +11,21 @@ import { cn } from '@/lib/utils';
 const SIGNUP_LINK = '/contact?type=join_league&source=join_page';
 
 const JoinHeader: React.FC = () => (
-  <div className="flex flex-col items-center text-center mb-8 md:mb-12">
+  // paper-flyer: on the paper page the header is a navy flyer block with a
+  // poster title (src/styles/paper.css). Winter keeps the plain header.
+  <div className="paper-flyer flex flex-col items-center text-center mb-8 md:mb-12">
     <img
       src="/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png"
       alt="717REC Logo"
       className="w-24 h-24 mb-6 md:w-32 md:h-32 drop-shadow-md"
     />
-    <h1 className="text-4xl md:text-5xl font-bebas mb-4 text-foreground">Join the League</h1>
+    <h1 className="paper-flyer-title text-4xl md:text-5xl font-bebas mb-4 text-foreground">
+      Join the League
+    </h1>
     <p className="text-lg md:text-xl text-muted-foreground max-w-2xl font-light italic">
       Experience Lancaster&apos;s premier recreational cornhole competition.
     </p>
-    <Button asChild size="lg" className="mt-6">
+    <Button asChild size="lg" className="paper-cta mt-6">
       <Link to={SIGNUP_LINK}>Sign up for the league</Link>
     </Button>
   </div>
@@ -35,10 +39,11 @@ interface InfoSectionProps {
 }
 
 const InfoSection: React.FC<InfoSectionProps> = ({ icon: Icon, title, subtitle, children }) => (
-  <section className="border-t border-border pt-6">
+  // paper-section: a numbered section (01, 02) on a heavy ink rule.
+  <section className="paper-section border-t border-border pt-6">
     <div className="mb-4">
-      <h2 className="flex items-center gap-2 text-xl font-semibold">
-        <Icon className="w-5 h-5 text-primary" />
+      <h2 className="paper-caps flex items-center gap-2 text-xl font-semibold">
+        <Icon className="paper-icon w-5 h-5 text-primary" />
         {title}
       </h2>
       <p className="text-sm text-muted-foreground">{subtitle}</p>
@@ -59,7 +64,7 @@ const DetailRow: React.FC<DetailRowProps> = ({ label, value, last = false, value
   <div
     className={cn('flex justify-between items-center', !last && 'border-b border-border/50 pb-2')}
   >
-    <span className="text-muted-foreground">{label}</span>
+    <span className="paper-caps text-muted-foreground text-sm">{label}</span>
     <span className={cn('font-semibold', valueClassName)}>{value}</span>
   </div>
 );
@@ -76,11 +81,15 @@ const SeasonDetails: React.FC = () => (
 const LocationAndCost: React.FC = () => (
   <InfoSection icon={MapPin} title="Location & Cost" subtitle="Where and how much">
     <div className="flex flex-col border-b border-border/50 pb-2">
-      <span className="text-muted-foreground mb-1">Location</span>
+      <span className="paper-caps text-muted-foreground text-sm mb-1">Location</span>
       <span className="font-semibold">Marion Court Room</span>
       <span className="text-sm text-muted-foreground">7 E Marion St, Lancaster PA 17602</span>
     </div>
-    <DetailRow label="Price" value="$50 per team" valueClassName="text-lg text-foreground" />
+    <DetailRow
+      label="Price"
+      value="$50 per team"
+      valueClassName="paper-price text-lg text-foreground"
+    />
     <DetailRow label="Team Size" value="2 players (Solo allowed)" last />
   </InfoSection>
 );
@@ -94,13 +103,18 @@ const JoinDetails: React.FC = () => (
 
 const JoinButtons: React.FC = () => (
   <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-    <Button asChild size="lg" className="h-14 px-8 text-lg font-semibold">
+    <Button asChild size="lg" className="paper-cta h-14 px-8 text-lg font-semibold">
       <Link to={SIGNUP_LINK}>
         <Users className="mr-2 h-5 w-5" />
         Join as a Team
       </Link>
     </Button>
-    <Button asChild size="lg" variant="outline" className="h-14 px-8 text-lg font-semibold">
+    <Button
+      asChild
+      size="lg"
+      variant="outline"
+      className="paper-button h-14 px-8 text-lg font-semibold"
+    >
       <Link to="/contact?type=join_league&solo=true&source=join_page">Join as a Solo Player</Link>
     </Button>
   </div>
@@ -108,8 +122,8 @@ const JoinButtons: React.FC = () => (
 
 const JoinFooter: React.FC = () => (
   <div className="mt-10 flex flex-col items-center gap-6">
-    <div className="border-t border-border py-4 flex gap-3 max-w-lg">
-      <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+    <div className="paper-note border-t border-border py-4 flex gap-3 max-w-lg">
+      <Info className="paper-icon w-5 h-5 text-primary shrink-0 mt-0.5" />
       <p className="text-sm text-muted-foreground">
         Registering a team? You&apos;ll need a team name and both players’ names. Joining solo? Let
         the league know you need a partner.
@@ -127,7 +141,11 @@ const Join: React.FC = () => {
         description="Register for the upcoming 717REC cornhole league season starting Jan 7, 2027 at Marion Court Room."
         path="/join"
       />
-      <PageLayout className="flex flex-col gap-6 md:gap-10 pb-12" gradientVariant="blueOrange">
+      <PageLayout
+        className="flex flex-col gap-6 md:gap-10 pb-12"
+        gradientVariant="blueOrange"
+        paper
+      >
         <div className="container mx-auto px-4 max-w-4xl pt-4 md:pt-8">
           <JoinHeader />
           <JoinDetails />

@@ -82,13 +82,14 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
   return (
     <div
       className={cn(
-        'rounded-xl p-4 border',
+        // paper-panel: a thin ink rule on the paper page, no grey box.
+        'paper-panel rounded-xl p-4 border',
         isWinterTheme ? 'bg-white/5 border-white/10' : 'bg-muted border-border'
       )}
     >
       <h5
         className={cn(
-          'text-sm font-semibold mb-3 flex items-center gap-2',
+          'paper-caps text-sm font-semibold mb-3 flex items-center gap-2',
           isWinterTheme ? 'text-white/80' : 'text-foreground'
         )}
       >

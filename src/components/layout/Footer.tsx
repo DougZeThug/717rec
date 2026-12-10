@@ -64,7 +64,10 @@ const Footer = () => {
       className={cn(
         // The bottom padding keeps the copyright line clear of the phone tab bar.
         'border-t pt-4 pb-[calc(1rem+var(--bottom-nav-h))] transition-colors duration-300',
-        isWinterTheme ? 'winter-card-surface border-frost-border/30' : 'bg-muted border-border'
+        isWinterTheme
+          ? 'winter-card-surface border-frost-border/30'
+          : // Quiet paper small print (src/styles/paper.css).
+            'paper-footer bg-muted border-border'
       )}
       // minHeight still reserves the space against layout shift; the fixed
       // height clipped the taller links on a narrow phone.
@@ -81,10 +84,12 @@ const Footer = () => {
 
         <div
           className={cn(
-            'mt-3 text-center text-[0.85rem] font-inter transition-colors duration-300',
-            isWinterTheme ? 'text-[hsl(var(--muted-foreground))]' : 'text-muted-foreground'
+            'mt-3 text-center font-inter transition-colors duration-300',
+            // Paper prints the line in mono caps, which needs the smaller size
+            // to fit a phone on one line.
+            isWinterTheme ? 'text-[hsl(var(--muted-foreground))]' : 'text-muted-foreground',
+            isWinterTheme ? 'text-[0.85rem]' : 'text-[0.7rem]'
           )}
-          style={{ fontSize: '0.85rem' }}
         >
           &copy; {currentYear} 717 Rec. All rights reserved.
         </div>

@@ -190,7 +190,36 @@ describe('HistoricalStandingsTable', () => {
       expect(screen.getAllByText('Runner-up')).toHaveLength(1);
     });
 
-    it('keeps the crown and the medal hidden from a screen reader', () => {
+    it('prints the paper seals outside winter, hidden from a screen reader', () => {
+      const { container } = render(podium());
+
+      // The orange champion seal and the navy runner-up seal; the sr-only words say it.
+      const seals = container.querySelectorAll('[data-paper-badge="seal"]');
+      expect(seals).toHaveLength(2);
+      seals.forEach((seal) => expect(seal).toHaveAttribute('aria-hidden', 'true'));
+      // Each row gets its own colour: orange for the champion, navy for the runner-up.
+      const sealIn = (name: string) =>
+        (screen.getByRole('link', { name }).parentElement as HTMLElement).querySelector(
+          '[data-paper-badge="seal"] circle'
+        );
+      expect(sealIn('Alphas')).toHaveClass('fill-paper-orange');
+      expect(sealIn('Bravos')).toHaveClass('fill-paper-navy');
+      expect(container.querySelector('.lucide-crown')).not.toBeInTheDocument();
+      expect(container.querySelector('.lucide-medal')).not.toBeInTheDocument();
+    });
+
+    it('shows both marks when an admin edit leaves a row champion and runner-up', () => {
+      render(
+        <HistoricalStandingsTable
+          teams={[team({ team_id: 'a', team_name: 'Alphas', champion: true, runner_up: true })]}
+        />
+      );
+      expect(screen.getByText('Champion')).toBeInTheDocument();
+      expect(screen.getByText('Runner-up')).toBeInTheDocument();
+    });
+
+    it('keeps the crown and the medal hidden from a screen reader in winter', () => {
+      state.isWinterTheme = true;
       const { container } = render(podium());
 
       // The text above says it, so the pictures must not say it a second time.
@@ -198,7 +227,8 @@ describe('HistoricalStandingsTable', () => {
       expect(container.querySelector('.lucide-medal')).toHaveAttribute('aria-hidden', 'true');
     });
 
-    it('draws the crown in a darker amber that reads on a light card', () => {
+    it('draws the winter crown in a darker amber that reads on a light card', () => {
+      state.isWinterTheme = true;
       const { container } = render(podium());
 
       expect(container.querySelector('.lucide-crown')).toHaveClass(
@@ -520,8 +550,9 @@ describe('HistoricalStandingsTable', () => {
         />
       );
 
-      expect(container.querySelectorAll('.border-l-yellow-400')).toHaveLength(1);
-      expect(container.querySelectorAll('.border-l-gray-400')).toHaveLength(1);
+      // Paper: the seal colours, orange for the champion and navy for the runner-up.
+      expect(container.querySelectorAll('.border-l-paper-orange')).toHaveLength(1);
+      expect(container.querySelectorAll('.border-l-paper-navy')).toHaveLength(1);
       expect(container.querySelectorAll('.border-l-transparent')).toHaveLength(1);
     });
 
@@ -615,6 +646,26 @@ describe('HistoricalStandingsTable', () => {
     });
 
     it('marks the champion and the runner-up with a coloured edge', () => {
+      render(
+        <HistoricalStandingsTable
+          teams={[
+            team({ team_id: 'a', team_name: 'A', champion: true }),
+            team({ team_id: 'b', team_name: 'B', runner_up: true }),
+          ]}
+        />
+      );
+
+      const [champion, runnerUp] = screen.getAllByTestId('entity-card');
+      expect(champion).toHaveClass('border-l-paper-orange');
+      expect(runnerUp).toHaveClass('border-l-paper-navy');
+      // The paper frame (.paper-box) sets a full border, so these hooks keep
+      // the thick seal-colour edge in paper.css.
+      expect(champion).toHaveClass('paper-edge-champion');
+      expect(runnerUp).toHaveClass('paper-edge-runner-up');
+    });
+
+    it('keeps the yellow and grey edges in the winter theme', () => {
+      state.isWinterTheme = true;
       render(
         <HistoricalStandingsTable
           teams={[

@@ -38,4 +38,25 @@ describe('Join Page', () => {
       '/contact?type=join_league&solo=true&source=join_page'
     );
   });
+
+  it('carries the sign-up flyer hooks for the paper page', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <Join />
+      </MemoryRouter>
+    );
+
+    // The navy flyer block with the poster title (src/styles/paper.css).
+    expect(screen.getByRole('heading', { level: 1, name: 'Join the League' })).toHaveClass(
+      'paper-flyer-title'
+    );
+    expect(container.querySelector('.paper-flyer')).not.toBeNull();
+    // Two numbered fact sections, the big price and the orange calls to action.
+    expect(container.querySelectorAll('section.paper-section')).toHaveLength(2);
+    expect(screen.getByText('$50 per team')).toHaveClass('paper-price');
+    expect(screen.getByRole('link', { name: /Join as a Team/i })).toHaveClass('paper-cta');
+    expect(screen.getByRole('link', { name: /Join as a Solo Player/i })).toHaveClass(
+      'paper-button'
+    );
+  });
 });
