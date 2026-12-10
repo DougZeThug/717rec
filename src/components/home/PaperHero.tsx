@@ -40,6 +40,16 @@ const CreditsStrip: React.FC<{ items: string[] }> = ({ items }) => (
   </div>
 );
 
+/** Printer's crop marks at the four corners of the parent (decoration only). */
+const CropMarks: React.FC = () => (
+  <span aria-hidden="true" className="paper-crop pointer-events-none absolute inset-0">
+    <span />
+    <span />
+    <span />
+    <span />
+  </span>
+);
+
 /** "Thursday nights" rubber stamp. Decorative: the strip already says it. */
 const Stamp: React.FC<{ className?: string }> = ({ className }) => (
   <div
@@ -90,16 +100,19 @@ export const PaperMobileHero: React.FC = () => (
   >
     <CreditsStrip items={['Cornhole league', 'Thursday nights', 'Central PA']} />
     <div className="px-4 pt-[18px]">
-      <img
-        src={LOGO_SRC}
-        alt={LOGO_ALT}
-        width={96}
-        height={96}
-        fetchPriority="high"
-        loading="eager"
-        decoding="sync"
-        className="block h-24 w-24"
-      />
+      <div className="relative inline-block">
+        <CropMarks />
+        <img
+          src={LOGO_SRC}
+          alt={LOGO_ALT}
+          width={96}
+          height={96}
+          fetchPriority="high"
+          loading="eager"
+          decoding="sync"
+          className="block h-24 w-24"
+        />
+      </div>
     </div>
     <Stamp className="absolute top-[52px] right-[18px] z-2 border-4 px-2.5 pt-1.5 pb-1 text-2xl" />
     {/* Only one real <h1> per page: the desktop hero owns it. This copy keeps
@@ -156,16 +169,19 @@ export const PaperDesktopHero: React.FC = () => (
         </div>
       </div>
       <div className="flex min-w-0 flex-col items-center justify-center gap-6 border-l border-paper-ink p-8">
-        <img
-          src={LOGO_SRC}
-          alt={LOGO_ALT}
-          width={300}
-          height={300}
-          fetchPriority="high"
-          loading="eager"
-          decoding="sync"
-          className="block aspect-square w-full max-w-[300px]"
-        />
+        <div className="relative w-full max-w-[300px]">
+          <CropMarks />
+          <img
+            src={LOGO_SRC}
+            alt={LOGO_ALT}
+            width={300}
+            height={300}
+            fetchPriority="high"
+            loading="eager"
+            decoding="sync"
+            className="block aspect-square w-full"
+          />
+        </div>
         {/* Under the logo, not on it: over the white logo frame it would not read. */}
         <Stamp className="border-[5px] px-3.5 pt-2 pb-1.5 text-4xl" />
       </div>

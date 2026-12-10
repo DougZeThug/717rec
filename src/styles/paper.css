@@ -796,3 +796,217 @@
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
+
+/*
+ * Print details ("Badges + small print" study, Dec 2026).
+ */
+
+/* Numbered section heads on the homepage: an orange "01", "02"... before
+   each section title (only sections that render are counted) and a 3px ink
+   rule on top. The number is decoration, so screen readers skip it. */
+.paper-ground {
+  counter-reset: paper-section;
+}
+.paper-ground .paper-section {
+  counter-increment: paper-section;
+  border-top-width: 3px;
+}
+.paper-ground .paper-section > div > h2::before {
+  content: counter(paper-section, decimal-leading-zero) '  ';
+  content: counter(paper-section, decimal-leading-zero) '  ' / '';
+  white-space: pre;
+  color: #c2560b;
+  font-weight: 700;
+}
+.dark .paper-ground .paper-section > div > h2::before {
+  color: var(--color-paper-orange);
+}
+
+/* Match card as a ticket stub: a dashed tear line under the teams, with a
+   round notch cut into each side. The notches are positioned against the
+   card frame (.paper-match), which clips their outer half. */
+.paper-tear {
+  display: none;
+}
+.paper-ground .paper-match {
+  overflow: hidden;
+}
+.paper-ground .paper-tear {
+  display: block;
+  height: 0;
+  margin: 8px -12px;
+  border-top: 1.5px dashed var(--color-paper-ink);
+}
+.paper-ground .paper-tear::before,
+.paper-ground .paper-tear::after {
+  content: '';
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin-top: -11px;
+  border: 1.5px solid var(--color-paper-ink);
+  border-radius: 50%;
+  background-color: #efe7d6;
+}
+.paper-ground .paper-tear::before {
+  left: -10px;
+}
+.paper-ground .paper-tear::after {
+  right: -10px;
+}
+.dark .paper-ground .paper-tear {
+  border-top-color: var(--color-paper-cream);
+}
+.dark .paper-ground .paper-tear::before,
+.dark .paper-ground .paper-tear::after {
+  border-color: var(--color-paper-cream);
+  background-color: #16182a;
+}
+
+/* Crop marks: short L-shaped corner lines in the current text colour. */
+.paper-crop > span {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: 0 solid currentColor;
+  opacity: 0.7;
+}
+.paper-crop > span:nth-child(1) {
+  top: -6px;
+  left: -6px;
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+.paper-crop > span:nth-child(2) {
+  top: -6px;
+  right: -6px;
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+.paper-crop > span:nth-child(3) {
+  bottom: -6px;
+  left: -6px;
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+.paper-crop > span:nth-child(4) {
+  right: -6px;
+  bottom: -6px;
+  border-right-width: 1px;
+  border-bottom-width: 1px;
+}
+
+/* Blind Draw ticket: a square cream stub. */
+.paper-ticket {
+  border: 1px solid var(--color-paper-ink);
+}
+
+/* Empty states: a printed note in a dashed frame, title in mono caps. */
+.paper-ground .paper-note.paper-note {
+  border: 1.5px dashed var(--color-paper-ink);
+  border-radius: 0;
+}
+.dark .paper-ground .paper-note.paper-note {
+  border-color: var(--color-paper-cream);
+}
+.paper-ground .paper-note :is(h1, h2, h3) {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.paper-ground .paper-note .paper-glow {
+  display: none;
+}
+
+/* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
+.paper-ground .paper-skel.paper-skel {
+  border-radius: 0;
+  background-color: transparent;
+  background-image: radial-gradient(circle, var(--color-paper-ink) 1px, transparent 1.4px);
+  background-size: 6px 8px;
+  background-position: 0 50%;
+  opacity: 0.35;
+  animation: paper-print 1.6s steps(12, end) infinite;
+}
+.paper-ground .paper-skel.paper-skel::before {
+  display: none;
+}
+.dark .paper-ground .paper-skel.paper-skel {
+  background-image: radial-gradient(circle, var(--color-paper-cream) 1px, transparent 1.4px);
+}
+@keyframes paper-print {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper-ground .paper-skel.paper-skel {
+    animation: none;
+  }
+}
+
+/* Toasts (outside the page, so not under .paper-ground): a square note with
+   a hard 4px ink shadow and an orange bar on the left, only while a paper page
+   is open. Error and success toasts keep their fill colour. */
+:root:has(.paper-ground) .paper-toast.paper-toast {
+  border-radius: 0;
+  border: 1.5px solid var(--color-paper-ink);
+  border-left: 6px solid var(--color-paper-orange);
+  box-shadow: 4px 4px 0 var(--color-paper-ink);
+}
+.dark:has(.paper-ground) .paper-toast.paper-toast {
+  border-color: var(--color-paper-cream);
+  border-left-color: var(--color-paper-orange);
+  box-shadow: 4px 4px 0 var(--color-paper-cream);
+}
+:root:has(.paper-ground) .paper-toast.paper-toast .text-sm.font-semibold {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Focus ring: orange on the paper. #c2560b on the light ground and #e56d12
+   on the dark ground are both above 3:1. Text selection is a yellow
+   highlighter with ink text (11:1). */
+.paper-ground {
+  --ring: 24 89% 40%;
+}
+.dark .paper-ground {
+  --ring: 25 85% 48%;
+}
+.paper-ground
+  :is(
+    .paper-toggle > [data-state],
+    .paper-button,
+    .paper-chip,
+    .paper-day,
+    .paper-tabbar [role='tab'],
+    .paper-tabs [role='tab'],
+    .paper-input,
+    .paper-seg > button,
+    .paper-section-head
+  ):focus-visible {
+  outline-color: #c2560b;
+}
+.dark
+  .paper-ground
+  :is(
+    .paper-toggle > [data-state],
+    .paper-button,
+    .paper-chip,
+    .paper-day,
+    .paper-tabbar [role='tab'],
+    .paper-tabs [role='tab'],
+    .paper-input,
+    .paper-seg > button,
+    .paper-section-head
+  ):focus-visible {
+  outline-color: var(--color-paper-orange);
+}
+.paper-ground ::selection {
+  background-color: #ffc629;
+  color: var(--color-paper-ink);
+}

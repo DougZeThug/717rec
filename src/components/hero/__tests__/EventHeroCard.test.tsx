@@ -220,10 +220,64 @@ describe('EventHeroCard', () => {
       expect(screen.getByText('Every Thursday')).toBeInTheDocument();
     });
 
-    it('falls back to the formatted check-in date for an active event with no subtitle', () => {
-      render(<EventHeroCard card={activeCard({ check_in_time: '2026-01-15T22:00:00Z' })} />);
+    it('prints the dateline in place of the subtitle once the check-in time is known', () => {
+      render(
+        <EventHeroCard
+          card={activeCard(
+            { check_in_time: '2026-01-15T23:30:00Z' },
+            { subtitle: 'Thursday, January 15th' }
+          )}
+        />
+      );
 
-      expect(screen.getByText('Thursday, January 15')).toBeInTheDocument();
+      expect(screen.getByText('THU 01.15.26 · CHECK-IN 6:30')).toBeInTheDocument();
+      expect(screen.queryByText('Thursday, January 15th')).not.toBeInTheDocument();
+    });
+
+    it('prints the dateline from the start time when no check-in time is set', () => {
+      render(<EventHeroCard card={activeCard({ start_time: '2026-01-16T00:00:00Z' })} />);
+
+      expect(screen.getByText('THU 01.15.26 · START 7:00')).toBeInTheDocument();
+    });
+
+    it('prints a mono dateline for an active event with no subtitle', () => {
+      render(
+        <EventHeroCard
+          card={activeCard({
+            check_in_time: '2026-01-15T23:30:00Z',
+            start_time: '2026-01-16T00:00:00Z',
+          })}
+        />
+      );
+
+      const dateline = screen.getByText('THU 01.15.26 · CHECK-IN 6:30 · START 7:00');
+      expect(dateline).toHaveAttribute('aria-hidden', 'true');
+      // Screen readers get the full date instead of the short printed form.
+      expect(screen.getByText('Thursday, January 15')).toHaveClass('sr-only');
+    });
+
+    it('takes the date from check-in when the start time is after midnight', () => {
+      render(
+        <EventHeroCard
+          card={activeCard({
+            check_in_time: '2026-12-11T04:30:00Z',
+            start_time: '2026-12-11T05:30:00Z',
+          })}
+        />
+      );
+
+      expect(screen.getByText('THU 12.10.26 · CHECK-IN 11:30 · START 12:30')).toBeInTheDocument();
+    });
+
+    it('falls back to the long check-in date in the winter theme', () => {
+      mocks.shouldApplyWinter = true;
+      try {
+        render(<EventHeroCard card={activeCard({ check_in_time: '2026-01-15T22:00:00Z' })} />);
+
+        expect(screen.getByText('Thursday, January 15')).toBeInTheDocument();
+      } finally {
+        mocks.shouldApplyWinter = false;
+      }
     });
 
     it('shows an empty pill for an active event with no subtitle and no check-in time', () => {

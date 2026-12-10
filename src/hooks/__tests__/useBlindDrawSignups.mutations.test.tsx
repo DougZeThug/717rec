@@ -65,6 +65,51 @@ describe('blind draw signup mutations', () => {
     );
   });
 
+  it('resolves a sign-up with its place in the sign-up order', async () => {
+    mockService.fetchBlindDrawSignupCount.mockResolvedValue(14);
+    const { result } = renderHook(() => useAddBlindDrawSignup(), { wrapper });
+
+    let ticket: number | null = null;
+    await act(async () => {
+      ticket = await result.current.mutateAsync({
+        eventDate: '2026-10-08',
+        firstName: 'Sam',
+        lastInitial: 'K',
+      });
+    });
+
+    expect(ticket).toBe(14);
+    expect(mockService.fetchBlindDrawSignupCount).toHaveBeenCalledWith('2026-10-08');
+  });
+
+  it.each([
+    [
+      'a failed count',
+      () => mockService.fetchBlindDrawSignupCount.mockRejectedValue(new Error('x')),
+    ],
+    ['a zero count', () => mockService.fetchBlindDrawSignupCount.mockResolvedValue(0)],
+  ])('still saves the sign-up, with no ticket number, after %s', async (_label, arrange) => {
+    arrange();
+    const { result } = renderHook(() => useAddBlindDrawSignup(), { wrapper });
+
+    let ticket: number | null = 1;
+    await act(async () => {
+      ticket = await result.current.mutateAsync({
+        eventDate: '2026-10-08',
+        firstName: 'Sam',
+        lastInitial: 'K',
+      });
+    });
+
+    expect(ticket).toBeNull();
+    expect(mockService.createSignup).toHaveBeenCalledWith({
+      eventDate: '2026-10-08',
+      firstName: 'Sam',
+      lastInitial: 'K',
+    });
+    expect(mockToast).not.toHaveBeenCalled();
+  });
+
   it.each([
     ['sign up', useAddBlindDrawSignup, 'createSignup'],
     ['remove', useDeleteBlindDrawSignup, 'deleteSignup'],

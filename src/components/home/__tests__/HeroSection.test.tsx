@@ -57,6 +57,25 @@ describe('Paper hero', () => {
     expect(container.querySelector('[class*="bg-gradient"], [class*="bg-linear"]')).toBeNull();
     expect(container.querySelectorAll('section.hero-winter')).toHaveLength(0);
   });
+
+  it('frames the logo with hidden crop marks on phone and desktop', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <HeroSection />
+      </MemoryRouter>
+    );
+    const marks = container.querySelectorAll('.paper-crop');
+    expect(marks).toHaveLength(2);
+    const [phone, desktop] = marks;
+    expect(phone.closest('section')).toHaveClass('md:hidden');
+    expect(desktop.closest('section')).toHaveClass('hidden', 'md:block');
+    for (const mark of marks) {
+      expect(mark.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(mark.children).toHaveLength(4);
+      // The marks sit in the same frame as the logo they surround.
+      expect(mark.closest('div.relative')?.querySelector('img')).not.toBeNull();
+    }
+  });
 });
 
 describe('Paper quick links', () => {

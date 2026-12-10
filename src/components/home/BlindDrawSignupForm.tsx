@@ -88,11 +88,38 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
   </div>
 );
 
+/**
+ * Quiet paper confirmation: a raffle-ticket stub. The number is the sign-up
+ * order for the night; with no number, the stub shows the message alone.
+ */
+const PaperTicket: React.FC<{ message: string; ticketNumber: number | null }> = ({
+  message,
+  ticketNumber,
+}) => (
+  <div className="border-t border-paper-cream/40 py-4">
+    <div className="paper-ticket flex items-stretch bg-paper-cream text-paper-ink">
+      {ticketNumber !== null && (
+        <div className="paper-mono flex shrink-0 flex-col justify-center border-r border-dashed border-paper-ink px-3 py-2 text-center">
+          <span className="text-xs leading-none">Ticket No.</span>
+          <span className="paper-num text-3xl leading-none tabular-nums">
+            {String(ticketNumber).padStart(3, '0')}
+          </span>
+        </div>
+      )}
+      <div className="flex min-w-0 items-center gap-2 px-3 py-3">
+        <Check className="size-5 shrink-0" aria-hidden />
+        <span className="font-semibold">{message}</span>
+      </div>
+    </div>
+  </div>
+);
+
 const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) => {
   const [firstName, setFirstName] = useState('');
   const [lastInitial, setLastInitial] = useState('');
   const [errors, setErrors] = useState<{ firstName?: string; lastInitial?: string }>({});
   const [isSignedUp, setIsSignedUp] = useState(false);
+  const [ticketNumber, setTicketNumber] = useState<number | null>(null);
 
   const addSignup = useAddBlindDrawSignup();
   const { data: settings } = useBlindDrawSettings();
@@ -118,11 +145,12 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
     }
 
     try {
-      await addSignup.mutateAsync({
+      const ticket = await addSignup.mutateAsync({
         eventDate,
         firstName: result.data.firstName,
         lastInitial: result.data.lastInitial,
       });
+      setTicketNumber(typeof ticket === 'number' ? ticket : null);
       setIsSignedUp(true);
       setFirstName('');
       setLastInitial('');
@@ -136,15 +164,14 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
     }
   };
 
+  if (isSignedUp && paper) {
+    return <PaperTicket message={confirmationMessage} ticketNumber={ticketNumber} />;
+  }
+
+  // Winter keeps the old confirmation.
   if (isSignedUp) {
     return (
-      <div
-        className={cn(
-          paper
-            ? 'border-t border-paper-cream/40 py-4'
-            : 'p-4 bg-white/10 backdrop-blur-xs rounded-xl'
-        )}
-      >
+      <div className="p-4 bg-white/10 backdrop-blur-xs rounded-xl">
         <div className="flex items-center justify-center gap-2 text-white">
           <div className="bg-green-500/30 rounded-full p-1">
             <Check className="size-5 text-green-300" />

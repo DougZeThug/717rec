@@ -134,6 +134,15 @@ describe('MatchCard', () => {
     expect(screen.getByTestId('match-interactions')).toHaveTextContent('interactions:match-1');
   });
 
+  it('has a hidden ticket-stub tear line for the paper look', () => {
+    const { container } = render(<MatchCard match={baseMatch} />);
+
+    expect(container.querySelector('.paper-match .paper-tear')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+  });
+
   it('marks the winner with a word, not colour alone', () => {
     const { rerender } = render(
       <MatchCard
