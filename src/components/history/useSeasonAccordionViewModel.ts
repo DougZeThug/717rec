@@ -1,6 +1,6 @@
-import { format } from 'date-fns';
 import React from 'react';
 
+import { formatDatelineMonth } from '@/utils/dateline';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
 interface Season {
@@ -80,9 +80,9 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
 
   const formatDateRange = () => {
     if (!season.start_date) return null;
-    const startMonth = format(new Date(season.start_date), 'MMM yyyy');
+    const startMonth = formatDatelineMonth(season.start_date);
     if (season.end_date) {
-      const endMonth = format(new Date(season.end_date), 'MMM yyyy');
+      const endMonth = formatDatelineMonth(season.end_date);
       return startMonth === endMonth ? startMonth : `${startMonth} – ${endMonth}`;
     }
     return startMonth;

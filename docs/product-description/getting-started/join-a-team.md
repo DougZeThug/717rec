@@ -27,7 +27,7 @@ admin before approval".
 
 They open the dropdown, which lists every team with its badge, and pick one. The
 button comes to life. They press it. It reads "Submitting Request..." with a
-spinner. A toast says "Team Request Submitted — Your request to join the team has
+spinner. A toast says "Request sent — Your request to join the team has
 been submitted for admin approval".
 
 The dropdown and button vanish and are replaced by a yellow card with the team's
@@ -165,7 +165,7 @@ Approving is described in
 **Leave Team** opens a confirmation: "Leave team? — Are you sure you want to leave
 _team_? You will lose your association with this team and any editing privileges."
 Cancel closes it. Leave Team removes the membership, approved or not, and a toast
-says "Left Team — You've successfully left the team". The panel goes back to the
+says "You left the team — You've successfully left the team". The panel goes back to the
 dropdown.
 
 Leaving is the **only** way to change teams. There is no "switch team" control

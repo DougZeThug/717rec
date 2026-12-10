@@ -41,10 +41,33 @@ describe('PastWinnersDisplay', () => {
     expect(screen.getByText('Past Winners')).toBeInTheDocument();
     expect(screen.getByText('Week 3')).toBeInTheDocument();
     expect(screen.getByText('Alex & Sam')).toBeInTheDocument();
+    // Paper prints placement seals, not medal emoji.
+    expect(screen.getByText('1st place')).toHaveClass('sr-only');
+    expect(screen.getByText('2nd place')).toHaveClass('sr-only');
+    expect(screen.queryByText('🥇')).not.toBeInTheDocument();
+    // Fourth place has no seal, so it shows its number.
+    expect(screen.getByText('#4')).toBeInTheDocument();
+  });
+
+  it('prints a seal for third place too', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <PastWinnersDisplay
+          pastWinners={[{ week: 1, winners: [{ place: 3, names: 'Bo & Cy' }] }]}
+          shouldApplyWinter={false}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('3rd place')).toBeInTheDocument();
+    expect(container.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
+  });
+
+  it('keeps the medal emoji in winter', () => {
+    renderDisplay(true);
+
     expect(screen.getByText('🥇')).toBeInTheDocument();
     expect(screen.getByText('🥈')).toBeInTheDocument();
-    // Fourth place has no medal, so it shows its number.
-    expect(screen.getByText('#4')).toBeInTheDocument();
   });
 
   it('says TBD for a week with no winners yet', () => {

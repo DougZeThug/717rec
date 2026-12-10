@@ -73,7 +73,7 @@ wording:
 
 | What is wrong                                       | What the screen says                                                                                                                                                |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Live scoring is not switched on for this league yet | "Live scoring is not enabled yet — The database update for live scoring has not been applied. Check back soon!"                                                     |
+| Live scoring is not switched on for this league yet | "Live scoring is not enabled yet — The database update for live scoring has not been applied. Check back soon."                                                     |
 | No match with that id                               | "Match not found — This match does not exist or was removed from the schedule."                                                                                     |
 | The match could not be loaded for any other reason  | "Could not load the match — Something went wrong loading live scoring. Please try again."                                                                           |
 | The match exists but one or both teams are not set  | "Teams not set — Live scoring opens once both teams are assigned to this match."                                                                                    |

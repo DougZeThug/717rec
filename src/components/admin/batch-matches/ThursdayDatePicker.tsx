@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 import React from 'react';
 
@@ -6,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import { formatDatelineDate, formatLocalSpokenDay } from '@/utils/dateline';
 import { normalizeDate } from '@/utils/dateNormalization';
 import { timezoneLog } from '@/utils/logger';
 
@@ -39,7 +39,8 @@ const ThursdayPopover = ({ selected, onSelect }: ThursdayPopoverProps) => (
         <CalendarIcon className="mr-2 size-4" />
         {selected ? (
           <span>
-            {format(selected, 'PPP')}
+            <span aria-hidden="true">{formatDatelineDate(selected)}</span>
+            <span className="sr-only">{formatLocalSpokenDay(selected)}</span>
             <span className="ml-1 hidden text-xs opacity-50 min-[440px]:inline">
               ({normalizeDate(selected, 'display')})
             </span>

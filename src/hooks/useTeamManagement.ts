@@ -41,13 +41,13 @@ export function useTeamManagement() {
       await deleteTeam(deletingId);
       setDeleteTeamId((current) => (current === deletingId ? null : current));
       toast({
-        title: 'Team Deleted',
+        title: 'Team deleted',
         description: 'The team has been successfully deleted.',
       });
     } catch (error) {
       errorLog('Error deleting team:', error);
       toast({
-        title: 'Deletion Failed',
+        title: "Couldn't delete team",
         description: getUIErrorMessage(error, 'There was a problem deleting the team'),
         variant: 'destructive',
       });

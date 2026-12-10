@@ -147,7 +147,7 @@ once and puts it back in its old position if the write fails.
 
 **Offline.** The list cannot load and no decision can be sent. Nothing is queued.
 
-**Toasts and notifications.** One toast per decision — "Result Recorded — The
+**Toasts and notifications.** One toast per decision — "Result recorded — The
 match result is saved and the submission is approved." or "Score submission
 rejected successfully." **Nobody outside the admin screen is told anything**: not
 the reporter, not either team.

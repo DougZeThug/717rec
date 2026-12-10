@@ -100,7 +100,7 @@ const ManualTeamAssignment: React.FC<ManualTeamAssignmentProps> = ({
   const handleAssignTeams = () => {
     if (!selectedDate) {
       toast({
-        title: 'Date Required',
+        title: 'Pick a date first',
         description: 'Please select a date before assigning teams.',
         variant: 'destructive',
       });
@@ -109,7 +109,7 @@ const ManualTeamAssignment: React.FC<ManualTeamAssignmentProps> = ({
 
     if (!selectedTimeBlock) {
       toast({
-        title: 'Time Block Required',
+        title: 'Pick a time block',
         description: 'Please select a time block for the teams.',
         variant: 'destructive',
       });
@@ -118,7 +118,7 @@ const ManualTeamAssignment: React.FC<ManualTeamAssignmentProps> = ({
 
     if (selectedTeamIds.length === 0) {
       toast({
-        title: 'No Teams Selected',
+        title: 'Pick some teams',
         description: 'Please select at least one team to assign.',
         variant: 'destructive',
       });
@@ -141,7 +141,7 @@ const ManualTeamAssignment: React.FC<ManualTeamAssignmentProps> = ({
       onTeamsAssigned(assignedTeams);
 
       toast({
-        title: 'Teams Assigned',
+        title: 'Teams assigned',
         description: `${selectedTeamIds.length} teams assigned to ${selectedTimeBlock} time block.`,
       });
 
@@ -150,7 +150,7 @@ const ManualTeamAssignment: React.FC<ManualTeamAssignmentProps> = ({
     } catch (error) {
       errorLog('Error assigning teams manually:', error);
       toast({
-        title: 'Assignment Error',
+        title: "Couldn't assign teams",
         description: getUIErrorMessage(error, 'There was an error assigning teams'),
         variant: 'destructive',
       });

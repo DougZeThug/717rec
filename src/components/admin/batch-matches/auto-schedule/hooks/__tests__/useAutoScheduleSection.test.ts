@@ -106,7 +106,7 @@ describe('useAutoScheduleSection: Preview Teams', () => {
     expect(mockPreviewSchedule).toHaveBeenCalledWith(night);
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Teams Loaded',
+      title: 'Teams loaded',
       description: 'Teams for each time block have been loaded.',
     });
   });
@@ -136,7 +136,7 @@ describe('useAutoScheduleSection: Preview Teams', () => {
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Select Date',
+      title: 'Pick a date first',
       description: 'Please select a date first.',
       variant: 'destructive',
     });
@@ -156,7 +156,7 @@ describe('useAutoScheduleSection: Generate with no date picked', () => {
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Select Date',
+      title: 'Pick a date first',
       description: 'Please select a date first.',
       variant: 'destructive',
     });
@@ -184,7 +184,7 @@ describe('useAutoScheduleSection: Apply Schedule', () => {
     expect(setMatchPairs).toHaveBeenCalledWith(madeMatches);
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Applied',
+      title: 'Schedule applied',
       description: '2 matches have been added to the form.',
     });
   });
@@ -200,8 +200,8 @@ describe('useAutoScheduleSection: Apply Schedule', () => {
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'No schedule has been generated yet.',
+      title: 'No schedule yet',
+      description: 'Pick a date and generate a schedule first, then apply it.',
       variant: 'destructive',
     });
     expect(mockConvertPairingsToMatches).not.toHaveBeenCalled();
@@ -219,8 +219,8 @@ describe('useAutoScheduleSection: Apply Schedule', () => {
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'No schedule has been generated yet.',
+      title: 'No schedule yet',
+      description: 'Pick a date and generate a schedule first, then apply it.',
       variant: 'destructive',
     });
     expect(mockConvertPairingsToMatches).not.toHaveBeenCalled();
@@ -239,8 +239,8 @@ describe('useAutoScheduleSection: Apply Schedule', () => {
 
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'No valid match pairings were generated.',
+      title: 'No matches to apply',
+      description: 'The schedule made no valid pairings. Check the teams and try again.',
       variant: 'destructive',
     });
     expect(setMatchPairs).not.toHaveBeenCalled();

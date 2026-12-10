@@ -224,7 +224,7 @@ message form is submitted, which creates a request an admin will see.
 - **A team with no power score sorts as zero**, so unrated teams sit at the
   bottom rather than being left out.
 - **The Pending Scores card only appears when there is something in it.** Its
-  own "All caught up! 🎉" state and its own loading skeleton exist in the code
+  own "All caught up." (🎉 in winter only) state and its own loading skeleton exist in the code
   and cannot be reached from the home page.
 - **The Pending Scores card is shown to visitors**, Report button included. What
   happens when a visitor presses it belongs to

@@ -21,7 +21,7 @@ export const MessageSentCard: React.FC<MessageSentCardProps> = ({ onSendAnother 
   <Card className="paper-sheet">
     <CardContent className="pt-12 pb-8 text-center">
       <SentIcon />
-      <h1 className="paper-title text-2xl font-bold mb-2">Message Sent!</h1>
+      <h1 className="paper-title text-2xl font-bold mb-2">Message sent</h1>
       <p className="text-muted-foreground mb-6">
         Thank you for contacting us. We&apos;ll get back to you within 24-48 hours.
       </p>

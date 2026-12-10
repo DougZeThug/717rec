@@ -186,7 +186,7 @@ export async function createBracket(options: BracketCreationOptions): Promise<Br
       })),
     };
 
-    onProgress?.('Complete!');
+    onProgress?.('Done');
     successLog('Bracket created successfully', `ID: ${bracket.id}`);
     return bracket;
   } catch (error) {

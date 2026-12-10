@@ -21,7 +21,7 @@ type BadgeIcon = keyof typeof ICON_PATHS;
 // cream logo tiles too, so outlined marks get this solid backing.
 const PAPER_BACKING = 'fill-[#efe7d6] dark:fill-[#16182a]';
 
-type Placement = 'champion' | 'runner_up' | 'third_place';
+export type Placement = 'champion' | 'runner_up' | 'third_place';
 type WordTone = 'ink' | 'orange' | 'navy';
 
 const PLACEMENTS: ReadonlyArray<readonly [Placement, string]> = [
@@ -265,7 +265,7 @@ interface PaperBadgeMarkProps {
  * the caller gives the words (for example an sr-only "Champion").
  */
 export const PaperPlacementSeal: React.FC<{
-  placement: 'champion' | 'runner_up';
+  placement: Placement;
   className?: string;
 }> = ({ placement, className }) => (
   <span className={cn('inline-block shrink-0', className)}>

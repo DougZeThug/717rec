@@ -192,7 +192,7 @@ describe('MassScoreEntryTool', () => {
 
       renderTool();
 
-      expect(screen.getByRole('button', { name: 'Jan 4, 2025' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'SAT 01.04.25' })).toBeInTheDocument();
       expect(screen.getByRole('combobox', { name: 'Filter by bracket' })).toHaveTextContent(
         'Spring Playoffs'
       );

@@ -11,7 +11,7 @@ import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { type StartCountdown, useStartCountdown } from '@/hooks/useStartCountdown';
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
-import { formatDateline } from '@/utils/dateline';
+import { formatDateline, formatDatelineDay, formatSpokenDay } from '@/utils/dateline';
 
 import EventCountdown from './EventCountdown';
 import EventDetails from './EventDetails';
@@ -33,13 +33,7 @@ interface WeekWinners {
 
 const formatDate = (isoString: string, fallback: string) => {
   if (!isoString) return fallback;
-  const date = new Date(isoString);
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'America/New_York',
-  });
+  return formatDatelineDay(isoString) ?? fallback;
 };
 
 const getEventDateEST = (isoString: string): string | null => {
@@ -107,25 +101,42 @@ interface EventSubtitleBadgeProps {
   shouldApplyWinter: boolean;
 }
 
-const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
+/**
+ * The printed day of the subtitle badge and its spoken form.
+ *
+ * Quiet paper prints an active night as one mono dateline
+ * ("THU 12.10.26 · CHECK-IN 6:30 · START 7:00"). It is built from the
+ * check-in and start times, so it replaces the subtitle (which repeats the
+ * date) whenever either time can be read. With no dateline and no subtitle,
+ * an active night prints its check-in day.
+ */
+const getSubtitleDay = ({
   subtitle,
   isActiveEvent,
   checkInTimeStr,
   startTimeStr,
   shouldApplyWinter,
-}) => {
-  if (!isActiveEvent && !subtitle) return null;
-
-  // Quiet paper prints an active night as one mono dateline
-  // ("THU 12.10.26 · CHECK-IN 6:30 · START 7:00"). It is built from the
-  // check-in and start times, so it replaces the subtitle (which repeats the
-  // date) whenever either time can be read.
+}: EventSubtitleBadgeProps): { printed: string; spoken: string } => {
+  if (!isActiveEvent) return { printed: '', spoken: '' };
   const nightDate = checkInTimeStr || startTimeStr;
-  const dateline =
-    !shouldApplyWinter && isActiveEvent && nightDate
-      ? formatDateline({ date: nightDate, checkIn: checkInTimeStr, start: startTimeStr })
-      : null;
-  const text = isActiveEvent ? dateline || subtitle || formatDate(checkInTimeStr, '') : subtitle;
+  if (!shouldApplyWinter && nightDate) {
+    return {
+      printed:
+        formatDateline({ date: nightDate, checkIn: checkInTimeStr, start: startTimeStr }) ?? '',
+      spoken: formatSpokenDay(nightDate) ?? '',
+    };
+  }
+  if (subtitle || !checkInTimeStr) return { printed: '', spoken: '' };
+  return {
+    printed: formatDate(checkInTimeStr, ''),
+    spoken: formatSpokenDay(checkInTimeStr) ?? '',
+  };
+};
+
+const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = (props) => {
+  const { subtitle, isActiveEvent, shouldApplyWinter } = props;
+  if (!isActiveEvent && !subtitle) return null;
+  const { printed: printedDay, spoken: spokenDay } = getSubtitleDay(props);
 
   return (
     <div
@@ -149,14 +160,14 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
         />
       )}
       <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
-        {dateline ? (
+        {printedDay ? (
           // Screen readers hear the full date, not the printed short form.
           <>
-            <span aria-hidden="true">{dateline}</span>
-            <span className="sr-only">{formatDate(nightDate, '')}</span>
+            <span aria-hidden="true">{printedDay}</span>
+            <span className="sr-only">{spokenDay}</span>
           </>
         ) : (
-          text
+          subtitle
         )}
       </span>
     </div>

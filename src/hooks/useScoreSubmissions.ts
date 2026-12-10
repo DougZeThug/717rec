@@ -126,7 +126,7 @@ export function useScoreSubmissions() {
     onMutate: ({ submissionId }) => removeOptimistically(submissionId),
     onSuccess: () => {
       toast({
-        title: 'Result Recorded',
+        title: 'Result recorded',
         description: 'The match result is saved and the submission is approved.',
       });
     },
@@ -134,8 +134,8 @@ export function useScoreSubmissions() {
       restoreOptimistic(context);
       errorLog('Error approving submission:', error);
       toast({
-        title: 'Error',
-        description: `${getUIErrorMessage(error, 'Failed to record the result')} The submission is still pending.`,
+        title: "Couldn't record the result",
+        description: `${getUIErrorMessage(error)} The submission is still pending.`,
         variant: 'destructive',
       });
     },
@@ -157,8 +157,8 @@ export function useScoreSubmissions() {
       restoreOptimistic(context);
       errorLog('Error rejecting submission:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to reject submission'),
+        title: "Couldn't reject submission",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     },
@@ -169,8 +169,8 @@ export function useScoreSubmissions() {
     if (!submissionsQuery.error) return;
     errorLog('Error fetching score submissions:', submissionsQuery.error);
     toast({
-      title: 'Error',
-      description: 'Failed to load score submissions. Please try again.',
+      title: "Couldn't load score submissions",
+      description: 'Try again in a moment.',
       variant: 'destructive',
     });
   }, [submissionsQuery.error, toast]);

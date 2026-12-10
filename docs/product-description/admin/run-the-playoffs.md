@@ -38,7 +38,7 @@ picker with a Select tab and a Seeds tab. They tick twelve teams. A green line
 says "Ready to create bracket with 12 teams (BYEs will be added)" and the button
 reads **"Create Bracket (12 teams)"**.
 
-Pressing it builds the tournament. A toast says "Bracket Created Successfully",
+Pressing it builds the tournament. A toast says "Bracket is up",
 and a second later the page navigates itself to the new bracket.
 
 ## The interaction, event by event
@@ -346,7 +346,7 @@ seeding order, and an unsaved Challonge row are all lost on close.
 all wait; a failed creation tries to delete its own half-made bracket row.
 **Saving a match score waits too.** The Save button shows a spinner and is
 disabled, and the editor stays open until the write lands. The editor then
-re-reads the bracket, raises a "Match Updated" toast and closes. If the write fails, the editor stays open with
+re-reads the bracket, raises a "Match updated" toast and closes. If the write fails, the editor stays open with
 the typed score and a red toast gives the reason, so the admin can fix it and
 save again. A tied score is refused before anything is written: the toast reads
 "Playoff matches cannot end tied. Please enter a decisive score." The bracket

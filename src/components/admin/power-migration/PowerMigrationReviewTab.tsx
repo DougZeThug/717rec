@@ -23,6 +23,7 @@ import {
 } from '@/hooks/admin/usePowerMigrationReview';
 import { toast } from '@/hooks/useToast';
 import type { PowerMigrationStatus } from '@/services/admin/PowerMigrationService';
+import { formatDatelineDate } from '@/utils/dateline';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
 import ComparisonTable from './ComparisonTable';
@@ -31,8 +32,7 @@ import ComparisonTable from './ComparisonTable';
 type FlipAction = 'revert' | 'reapply' | null;
 
 /** Render a backup timestamp as a local date, tolerating a missing value. */
-const formatDate = (iso: string | null): string =>
-  iso ? new Date(iso).toLocaleDateString() : 'unknown date';
+const formatDate = (iso: string | null): string => formatDatelineDate(iso, 'unknown date');
 
 /** Compact error state with a retry button, shared by the two queries. */
 const RetryCard: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (

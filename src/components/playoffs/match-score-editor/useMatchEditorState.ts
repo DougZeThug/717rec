@@ -165,7 +165,7 @@ export const useMatchEditorState = ({
       // match status. See PR-06.
       if (!isBye && opponent1Score === opponent2Score) {
         toast({
-          title: 'Invalid Score',
+          title: 'Check the score',
           description: 'Playoff matches cannot end tied. Please enter a decisive score.',
           variant: 'destructive',
         });
@@ -208,7 +208,7 @@ export const useMatchEditorState = ({
       await invalidateQueries();
 
       toast({
-        title: 'Match Updated',
+        title: 'Match updated',
         description: 'Match score saved successfully with auto-progression',
       });
 
@@ -217,8 +217,8 @@ export const useMatchEditorState = ({
     } catch (err) {
       errorLog('Error updating match:', err);
       toast({
-        title: 'Error',
-        description: err instanceof Error ? err.message : 'Failed to update match',
+        title: "Couldn't update match",
+        description: err instanceof Error ? err.message : 'Something went wrong. Please try again.',
         variant: 'destructive',
       });
     } finally {
@@ -243,7 +243,7 @@ export const useMatchEditorState = ({
       );
 
       toast({
-        title: 'Status Updated',
+        title: 'Status updated',
         description: result.message,
       });
 
@@ -257,8 +257,8 @@ export const useMatchEditorState = ({
     } catch (err) {
       errorLog('Error toggling BYE status:', err);
       toast({
-        title: 'Toggle Failed',
-        description: err instanceof Error ? err.message : 'Failed to toggle match status',
+        title: "Couldn't change the BYE status",
+        description: err instanceof Error ? err.message : 'Something went wrong. Please try again.',
         variant: 'destructive',
       });
     } finally {

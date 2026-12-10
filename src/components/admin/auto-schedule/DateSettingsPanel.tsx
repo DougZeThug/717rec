@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { CalendarIcon, ChevronRight, RefreshCw } from 'lucide-react';
 import React from 'react';
 
@@ -9,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
+import { formatDatelineDate } from '@/utils/dateline';
 
 interface DateSettingsPanelProps {
   selectedDate: Date | null;
@@ -37,7 +37,7 @@ const DatePickerLabel: React.FC<{ selectedDate: Date | null }> = ({ selectedDate
   <span className="flex items-center">
     <CalendarIcon className="mr-2 size-4 text-muted-foreground" />
     {selectedDate ? (
-      format(selectedDate, 'PPP')
+      formatDatelineDate(selectedDate)
     ) : (
       <span className="text-muted-foreground">Select a date</span>
     )}

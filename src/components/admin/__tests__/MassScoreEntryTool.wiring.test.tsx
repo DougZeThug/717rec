@@ -134,8 +134,6 @@ describe('MassScoreEntryTool wiring', () => {
         expect.objectContaining({ suppressToast: true, suppressInvalidation: true })
       );
     });
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: '✅ Matches Submitted' })
-    );
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Matches submitted' }));
   });
 });

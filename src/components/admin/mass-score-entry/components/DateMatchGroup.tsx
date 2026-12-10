@@ -1,10 +1,10 @@
-import { format } from 'date-fns';
 import { m } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { cn } from '@/lib/utils';
+import { formatDatelineDate, formatLocalSpokenDay } from '@/utils/dateline';
 
 import { MatchWithTeams } from '../types';
 import { groupMatchesByTimeSlot, sortTimeSlots } from '../utils/timeGrouping';
@@ -53,7 +53,7 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
     if (defaultExpanded) setIsOpen(true);
   }
 
-  const formattedDate = format(date, 'EEEE, MMMM d, yyyy');
+  const formattedDate = formatDatelineDate(date);
 
   // Group matches by time slot for this date - memoized to avoid recalculation on every render
   const matchesByTimeSlot = useMemo(() => groupMatchesByTimeSlot(matches), [matches]);
@@ -71,7 +71,11 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
           'border-b text-sm font-semibold'
         )}
       >
-        <span>{formattedDate}</span>
+        {/* Screen readers hear the full date, not the printed short form. */}
+        <span>
+          <span aria-hidden="true">{formattedDate}</span>
+          <span className="sr-only">{formatLocalSpokenDay(date)}</span>
+        </span>
         <ChevronDown
           className={cn(
             'size-4 shrink-0 text-muted-foreground transition-transform duration-200',

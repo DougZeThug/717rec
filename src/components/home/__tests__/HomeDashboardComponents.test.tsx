@@ -94,7 +94,7 @@ describe('home dashboard cards', () => {
         <PendingScoresCard />
       </MemoryRouter>
     );
-    expect(screen.getByText('All caught up!')).toBeInTheDocument();
+    expect(screen.getByText('All caught up.')).toBeInTheDocument();
     pendingState = {
       isLoading: false,
       matches: [

@@ -23,6 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { SpokenDate } from '@/components/ui/spoken-date';
 import { useBlindDrawSettings, useUpdateBlindDrawSettings } from '@/hooks/useBlindDrawSettings';
 import {
   useBlindDrawSignups,
@@ -30,9 +31,9 @@ import {
   useDeleteBlindDrawSignup,
 } from '@/hooks/useBlindDrawSignups';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
-import { formatWithPattern } from '@/utils/formatDateSafe';
+import { formatDatelineStamp, formatLocalSpokenStamp } from '@/utils/dateline';
 
-// `formatLeagueNight` turns a YYYY-MM-DD key into "Sep 18, 2026". It lives with
+// `formatLeagueNight` turns a YYYY-MM-DD key into "FRI 09.18.26". It lives with
 // the corrections section because that is where league nights were first named,
 // but it knows nothing about corrections. Same shape as `useCorrectionsFilters`
 // borrowing `pickDefaultEntryDate` from mass score entry.
@@ -172,7 +173,7 @@ const MessageEditorRow: React.FC<MessageEditorRowProps> = ({
       id="signup-confirmation-message"
       value={message}
       onChange={(e) => onMessageChange(e.target.value)}
-      placeholder="You're signed up! See you there!"
+      placeholder="You're in. See you Thursday."
       className="flex-1"
       maxLength={100}
     />
@@ -340,7 +341,10 @@ const BlindDrawSignupsTab: React.FC = () => {
                     className={`${SIGNUPS_CELL} text-sm text-muted-foreground hidden sm:table-cell`}
                     suppressHydrationWarning
                   >
-                    {formatWithPattern(signup.created_at, 'MMM d, h:mm a')}
+                    <SpokenDate
+                      printed={formatDatelineStamp(signup.created_at)}
+                      spoken={formatLocalSpokenStamp(signup.created_at)}
+                    />
                   </td>
                   <td className={`${SIGNUPS_CELL} text-right`}>
                     <DestructiveIconButton

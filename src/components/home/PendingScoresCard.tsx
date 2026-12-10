@@ -203,9 +203,10 @@ const PendingScoresCard = () => {
           <PendingScoresTitle shouldApplyWinter={shouldApplyWinter} />
         </CardHeader>
         <CardContent className="text-center py-8">
-          <div className="text-4xl mb-2">🎉</div>
+          {/* Paper look: no party emoji, the words carry it. Winter keeps it. */}
+          {shouldApplyWinter && <div className="text-4xl mb-2">🎉</div>}
           <p className={shouldApplyWinter ? 'text-cyan-100/80' : 'text-muted-foreground'}>
-            All caught up!
+            All caught up.
           </p>
           <p
             className={cn(

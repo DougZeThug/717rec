@@ -24,6 +24,7 @@ import {
 } from '@/hooks/admin/usePowerWeightSandbox';
 import { toast } from '@/hooks/useToast';
 import { PowerWeightState, toPowerScoreWeights } from '@/services/admin/PowerWeightSandboxService';
+import { formatDatelineDate } from '@/utils/dateline';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { isValidWeights, PowerScoreWeights, weightsEqual } from '@/utils/powerScore/weights';
 
@@ -35,7 +36,7 @@ import WeightControls from './WeightControls';
 type SandboxAction = 'save' | 'revert' | null;
 
 const formatDate = (iso: string | null | undefined): string =>
-  iso ? new Date(iso).toLocaleDateString() : 'unknown date';
+  formatDatelineDate(iso, 'unknown date');
 
 /** Compact error state with a retry button. */
 const RetryCard: React.FC<{ message: string; onRetry: () => void }> = ({ message, onRetry }) => (

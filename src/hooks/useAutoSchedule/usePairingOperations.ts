@@ -27,7 +27,7 @@ import { errorLog, scheduleLog } from '@/utils/logger';
 import { loadAutoScheduleState, saveAutoScheduleState } from './storage';
 
 /**
- * The unmatched part of the "Schedule Generated" toast: "0 teams unmatched.",
+ * The unmatched part of the "Schedule ready" toast: "0 teams unmatched.",
  * "1 team unmatched: Alpha." or "2 teams unmatched: Alpha, Bravo." A team whose name is not
  * in the loaded blocks is shown by its id, so the admin still sees who it is.
  */
@@ -116,8 +116,8 @@ export const usePairingOperations = (
       // Validate inputs
       if (!selectedDate) {
         toast({
-          title: 'Error',
-          description: 'Please select a date first.',
+          title: 'Pick a date first',
+          description: 'Choose the league night to schedule.',
           variant: 'destructive',
         });
         return;
@@ -125,8 +125,8 @@ export const usePairingOperations = (
 
       if (!validateScheduleDate(selectedDate, 'handleGenerateClick')) {
         toast({
-          title: 'Error',
-          description: 'Invalid date selected. Please choose a valid date.',
+          title: "That date doesn't work",
+          description: 'Choose another league night.',
           variant: 'destructive',
         });
         return;
@@ -139,9 +139,8 @@ export const usePairingOperations = (
       );
       if (totalTeams === 0) {
         toast({
-          title: 'Error',
-          description:
-            'No teams found for the selected date. Please load teams first or check if teams are assigned to time slots for this date.',
+          title: 'No teams for this night',
+          description: 'Load teams first, or check their time slots for this date.',
           variant: 'destructive',
         });
         return;
@@ -155,7 +154,7 @@ export const usePairingOperations = (
         normalizeScheduleDate(teamsLoadedDate) !== normalizeScheduleDate(selectedDate)
       ) {
         toast({
-          title: 'Teams Out of Date',
+          title: 'Teams are out of date',
           description: `These teams were loaded for ${normalizeScheduleDate(teamsLoadedDate)}. Please load teams for the selected date before generating.`,
           variant: 'destructive',
         });
@@ -226,8 +225,8 @@ export const usePairingOperations = (
           );
 
           toast({
-            title: `Schedule Generated ${metrics.qualityRating === 'Excellent' ? '🏆' : metrics.qualityRating === 'Good' ? '✅' : metrics.qualityRating === 'Fair' ? '⚠️' : '❌'}`,
-            description: `Generated ${metrics.totalMatches} ${metrics.qualityRating.toLowerCase()} quality matches. ${describeUnmatchedTeams(result.unmatchedTeamIds, timeBlockTeams)} Diversity: ${metrics.opponentDiversity.diversityScore}%`,
+            title: `Schedule ready: ${metrics.qualityRating.toLowerCase()} match quality`,
+            description: `Generated ${metrics.totalMatches} matches. ${describeUnmatchedTeams(result.unmatchedTeamIds, timeBlockTeams)} Diversity: ${metrics.opponentDiversity.diversityScore}%`,
           });
 
           // Move to matches tab to show results
@@ -238,9 +237,8 @@ export const usePairingOperations = (
       } catch (error) {
         errorLog('Error during pairing generation:', error);
         toast({
-          title: 'Error',
-          description:
-            'An unexpected error occurred while generating the schedule. Please try again.',
+          title: "Couldn't generate the schedule",
+          description: 'Something went wrong. Please try again.',
           variant: 'destructive',
         });
       } finally {
@@ -264,8 +262,8 @@ export const usePairingOperations = (
     ) => {
       if (!selectedDate) {
         toast({
-          title: 'Error',
-          description: 'No date selected for schedule application.',
+          title: 'Pick a date first',
+          description: 'Choose the league night to apply the schedule to.',
           variant: 'destructive',
         });
         return null;
@@ -273,8 +271,8 @@ export const usePairingOperations = (
 
       if (!generatedPairings || Object.keys(generatedPairings).length === 0) {
         toast({
-          title: 'Error',
-          description: 'No generated schedule to apply. Please generate a schedule first.',
+          title: 'No schedule yet',
+          description: 'Generate a schedule first, then apply it.',
           variant: 'destructive',
         });
         return null;
@@ -287,7 +285,7 @@ export const usePairingOperations = (
         normalizeScheduleDate(generationDate) !== normalizeScheduleDate(selectedDate)
       ) {
         toast({
-          title: 'Schedule Stale',
+          title: 'Schedule is out of date',
           description:
             'Pairings were generated for a different date. Please regenerate before applying.',
           variant: 'destructive',
@@ -405,8 +403,8 @@ export const usePairingOperations = (
       } catch (error) {
         errorLog('Error applying schedule:', error);
         toast({
-          title: 'Error',
-          description: getUIErrorMessage(error, 'Failed to apply the generated schedule'),
+          title: "Couldn't apply the generated schedule",
+          description: getUIErrorMessage(error),
           variant: 'destructive',
         });
         return null;

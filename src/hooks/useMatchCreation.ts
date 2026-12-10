@@ -58,7 +58,7 @@ export const useMatchCreation = (matches: Match[], setMatches: (matches: Match[]
       setIsFormOpen(false);
 
       toast({
-        title: 'Match Created',
+        title: 'Match added',
         description: 'Match has been successfully scheduled.',
       });
 
@@ -69,8 +69,8 @@ export const useMatchCreation = (matches: Match[], setMatches: (matches: Match[]
     } catch (error) {
       errorLog('Error creating match:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to create match'),
+        title: "Couldn't create match",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
       return false;

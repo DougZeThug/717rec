@@ -52,7 +52,7 @@ export const scheduleDualBlockPairings = (
 
   if (pairsWithTeams.length === 0) {
     toast({
-      title: 'No Teams Found',
+      title: 'No teams found',
       description: 'Please load teams for a specific date first.',
       variant: 'destructive',
     });

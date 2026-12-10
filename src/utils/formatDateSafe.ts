@@ -19,14 +19,6 @@ const parseSafe = (value: string | number | Date): Date => {
   return new Date(value);
 };
 
-export const toLocalDateString = (
-  value: string | number | Date | null | undefined,
-  fallback = ''
-): string => {
-  if (value === null || value === undefined || value === '') return fallback;
-  return parseSafe(value).toLocaleDateString();
-};
-
 export const formatWithPattern = (
   value: string | number | Date | null | undefined,
   pattern: string,

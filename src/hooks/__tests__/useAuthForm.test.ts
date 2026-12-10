@@ -166,7 +166,7 @@ describe('useAuthForm', () => {
 
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Login Error',
+        title: "Couldn't sign you in",
         description: 'An unexpected error occurred during login. Please try again.',
         variant: 'destructive',
       })

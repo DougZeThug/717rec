@@ -18,8 +18,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { usePendingMemberships } from '@/hooks/usePendingMemberships';
 import { useToast } from '@/hooks/useToast';
+import { formatDatelineDate } from '@/utils/dateline';
 import { getUIErrorMessage } from '@/utils/errorHandler';
-import { toLocalDateString } from '@/utils/formatDateSafe';
 import { errorLog } from '@/utils/logger';
 
 type PendingMembership = ReturnType<typeof usePendingMemberships>['pendingMemberships'][number];
@@ -74,7 +74,7 @@ const MembershipSummary: React.FC<MembershipSummaryProps> = ({ membership }) => 
     </div>
     <Badge variant="outline">
       <Clock className="size-3 mr-1" />
-      {toLocalDateString(membership.joined_at)}
+      {formatDatelineDate(membership.joined_at)}
     </Badge>
   </div>
 );
@@ -196,7 +196,7 @@ const TeamMembershipApprovalTab: React.FC = () => {
       await approveMembership(membershipId, approved);
 
       toast({
-        title: approved ? 'Membership Approved' : 'Membership Rejected',
+        title: approved ? 'Membership approved' : 'Membership rejected',
         description: approved
           ? 'The user can now edit team details'
           : 'The person is shown that their request was declined',
@@ -204,8 +204,8 @@ const TeamMembershipApprovalTab: React.FC = () => {
     } catch (error) {
       errorLog('Error updating membership:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to update membership status'),
+        title: "Couldn't update membership status",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -250,7 +250,7 @@ const TeamMembershipApprovalTab: React.FC = () => {
           <CardContent className="pt-6">
             <div className="text-center py-8">
               <CheckCircle className="size-12 text-green-500 mx-auto mb-4" />
-              <h3 className="text-lg font-medium mb-2">All caught up!</h3>
+              <h3 className="text-lg font-medium mb-2">All caught up</h3>
               <p className="text-muted-foreground">
                 No pending team membership requests at this time.
               </p>

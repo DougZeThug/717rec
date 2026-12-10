@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import type { Props as DotProps } from 'recharts/types/shape/Dot';
 
+import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChartColors } from '@/hooks/useChartColors';
@@ -21,6 +22,7 @@ import { useTeamCareerPowerScore } from '@/hooks/useTeamCareerPowerScore';
 import { SeasonPowerScoreData } from '@/types/teamCareerPowerScore';
 import { describeChart } from '@/utils/charts/chartAccessibility';
 import { getDivisionHexColor } from '@/utils/colors/divisionHexColors';
+import { formatOrdinal } from '@/utils/percentileUtils';
 
 interface TeamCareerPowerScoreChartProps {
   teamId: string;
@@ -66,9 +68,29 @@ interface TeamLabelProps {
   payload?: SeasonPowerScoreData;
 }
 
-const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
+/** The top-3 seal for a season: champion, runner-up or third. */
+const placementOf = (data: SeasonPowerScoreData): Placement | null => {
+  if (data.isChampion) return 'champion';
+  if (data.isRunnerUp) return 'runner_up';
+  if (data.playoffRank === 3) return 'third_place';
+  return null;
+};
+
+export const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
+  const { isWinterTheme } = useSeasonalThemeBase();
   if (!payload || payload.playoffRank === null) {
     return null;
+  }
+
+  const placement = placementOf(payload);
+  // Quiet paper: a small seal above the dot instead of a medal emoji.
+  if (!isWinterTheme && placement) {
+    return (
+      // Kept inside the plot: a top score would push the seal off the svg.
+      <foreignObject x={(x ?? 0) - 9} y={Math.max(0, (y ?? 0) - 30)} width={18} height={18}>
+        <PaperPlacementSeal placement={placement} className="size-[18px]" />
+      </foreignObject>
+    );
   }
 
   let icon: string | null = null;
@@ -93,23 +115,49 @@ const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
   );
 };
 
+const PLACEMENT_TEXT: Record<Placement, string> = {
+  champion: 'Champion',
+  runner_up: 'Runner-up',
+  third_place: '3rd Place',
+};
+
+/** "Champion", "Runner-up", "3rd Place", "5th Place", or '' with no place. */
+const placementTextOf = (data: SeasonPowerScoreData): string => {
+  const placement = placementOf(data);
+  if (placement) return PLACEMENT_TEXT[placement];
+  return data.playoffRank && data.playoffRank > 3 ? `${formatOrdinal(data.playoffRank)} Place` : '';
+};
+
+// Winter keeps the medal emoji in front; paper prints the seal instead.
+const WINTER_EMOJI: Record<Placement, string> = {
+  champion: '🏆 ',
+  runner_up: '🥈 ',
+  third_place: '🥉 ',
+};
+
+const TooltipPlaceMark = ({ placement, winter }: { placement: Placement; winter: boolean }) =>
+  winter ? (
+    WINTER_EMOJI[placement]
+  ) : (
+    <PaperPlacementSeal placement={placement} className="size-4" />
+  );
+
 type TeamTooltipPayload = TooltipContentProps<number, string>['payload'];
 
-const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: TeamTooltipPayload }) => {
+export const CustomTooltip = ({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: TeamTooltipPayload;
+}) => {
+  const { isWinterTheme } = useSeasonalThemeBase();
   if (!active || !payload || !payload[0]) return null;
 
   const data = payload[0].payload as SeasonPowerScoreData;
+  const placement = placementOf(data);
 
-  let placementText = '';
-  if (data.isChampion) {
-    placementText = '🏆 Champion';
-  } else if (data.isRunnerUp) {
-    placementText = '🥈 Runner-up';
-  } else if (data.playoffRank === 3) {
-    placementText = '🥉 3rd Place';
-  } else if (data.playoffRank && data.playoffRank > 3) {
-    placementText = `${data.playoffRank}th Place`;
-  }
+  const placementText = placementTextOf(data);
 
   return (
     <div className="bg-card border border-border rounded-lg p-3 shadow-lg">
@@ -122,7 +170,12 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: TeamTo
       {data.divisionName && (
         <p className="text-xs text-muted-foreground">Division: {data.divisionName}</p>
       )}
-      {placementText && <p className="text-xs font-medium mt-1">{placementText}</p>}
+      {placementText && (
+        <p className="text-xs font-medium mt-1 inline-flex items-center gap-1">
+          {placement && <TooltipPlaceMark placement={placement} winter={isWinterTheme} />}
+          {placementText}
+        </p>
+      )}
     </div>
   );
 };
@@ -131,7 +184,8 @@ interface CareerChartPlotProps {
   seasonData: SeasonPowerScoreData[];
   chartHeight: number;
   isMobile: boolean;
-  isDark: boolean;
+  /** Grid colour from the chart palette (ink on paper, grey in winter). */
+  gridColor: string;
   /** Line colour: logo navy on quiet paper, violet in winter. */
   lineColor: string;
 }
@@ -142,7 +196,7 @@ const CareerChartPlot = ({
   seasonData,
   chartHeight,
   isMobile,
-  isDark,
+  gridColor,
   lineColor,
 }: CareerChartPlotProps) => (
   <ResponsiveContainer width="100%" height={chartHeight}>
@@ -150,7 +204,7 @@ const CareerChartPlot = ({
       data={seasonData}
       margin={{ top: 20, right: 30, left: isMobile ? 32 : 6, bottom: isMobile ? 60 : 20 }}
     >
-      <CartesianGrid strokeDasharray="3 3" stroke={isDark ? '#374151' : '#e5e7eb'} opacity={0.5} />
+      <CartesianGrid strokeDasharray="3 3" stroke={gridColor} opacity={0.5} />
       <XAxis
         dataKey="seasonName"
         angle={isMobile ? -45 : 0}
@@ -223,16 +277,20 @@ const TeamCareerPowerScoreChart = ({
         role="img"
         aria-label={describeChart(
           "Line chart of this team's power score by season.",
-          seasonData.map(
-            (s) => `${s.seasonName} ${s.powerScore === null ? 'no score' : s.powerScore.toFixed(1)}`
-          )
+          seasonData.map((s) => {
+            const score = s.powerScore === null ? 'no score' : s.powerScore.toFixed(1);
+            const place = placementOf(s);
+            return place
+              ? `${s.seasonName} ${score}, ${PLACEMENT_TEXT[place]}`
+              : `${s.seasonName} ${score}`;
+          })
         )}
       >
         <CareerChartPlot
           seasonData={seasonData}
           chartHeight={chartHeight}
           isMobile={isMobile}
-          isDark={isDark}
+          gridColor={chartColors.gridColor}
           lineColor={lineColor}
         />
       </div>

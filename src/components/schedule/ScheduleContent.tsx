@@ -18,6 +18,7 @@ import WinterSection from '@/components/winter/WinterSection';
 import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchIds';
 import { useIsMobile } from '@/hooks/useMobile';
 import { Match, Team, TeamTimeslot } from '@/types';
+import { formatDatelineDate } from '@/utils/dateline';
 import { isMatchCompleted } from '@/utils/matchStatus';
 
 import DateMatchGroup from './DateMatchGroup';
@@ -289,7 +290,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
 
   const nothingScheduledActions = [
     lastPlayedDate && {
-      label: `See results from ${format(lastPlayedDate, 'EEE MMM d')}`,
+      label: `See results from ${formatDatelineDate(lastPlayedDate)}`,
       onClick: () => {
         onDateSelect?.(lastPlayedDate);
         setActiveTab('completed');
@@ -298,7 +299,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       icon: CheckCircle,
     },
     nextScheduledDate && {
-      label: `Go to ${format(nextScheduledDate, 'EEE MMM d')}`,
+      label: `Go to ${formatDatelineDate(nextScheduledDate)}`,
       onClick: () => {
         onDateSelect?.(nextScheduledDate);
         setActiveTab('timeslots');
@@ -433,10 +434,10 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           {showNothingScheduled ? (
             <EmptyState
               icon={CalendarDays}
-              title={`Nothing scheduled for ${format(selectedDate, 'EEE MMM d')}`}
+              title={`Nothing scheduled for ${formatDatelineDate(selectedDate)}`}
               description={
                 nextScheduledDate
-                  ? `The next league night is ${format(nextScheduledDate, 'EEE MMM d')}.`
+                  ? `The next league night is ${formatDatelineDate(nextScheduledDate)}.`
                   : 'No more league nights are on the schedule yet.'
               }
               actions={nothingScheduledActions}

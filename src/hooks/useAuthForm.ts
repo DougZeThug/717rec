@@ -125,7 +125,7 @@ export const useAuthForm = () => {
     } catch (error) {
       errorLog('Exception during native Google login:', error);
       toast({
-        title: 'Login Error',
+        title: "Couldn't sign you in",
         description: getUIErrorMessage(error, 'An unexpected error occurred during login'),
         variant: 'destructive',
       });

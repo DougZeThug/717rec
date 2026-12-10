@@ -157,7 +157,7 @@ describe('RecapEdition', () => {
   it('shows only the original date when nothing was corrected', () => {
     renderAt('/recap/fall-2026/week-6');
 
-    expect(screen.getByText(/Published October 16, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Published FRI 10.16.26/)).toBeInTheDocument();
     expect(screen.queryByText(/Corrected/)).not.toBeInTheDocument();
   });
 
@@ -174,8 +174,8 @@ describe('RecapEdition', () => {
 
     renderAt('/recap/fall-2026/week-6');
 
-    expect(screen.getByText(/Published October 16, 2026/)).toBeInTheDocument();
-    expect(screen.getByText(/Corrected October 20, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Published FRI 10.16.26/)).toBeInTheDocument();
+    expect(screen.getByText(/Corrected TUE 10.20.26/)).toBeInTheDocument();
   });
 
   it('shows Not Found when nothing is published at that address', () => {

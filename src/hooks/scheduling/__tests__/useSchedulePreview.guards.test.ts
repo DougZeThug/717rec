@@ -99,7 +99,7 @@ describe('Match Creation screen: Generate stops before it generates', () => {
     expect(outcomes).toEqual([null]);
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Select Date',
+      title: 'Pick a date first',
       description: 'Please select a date first.',
       variant: 'destructive',
     });
@@ -117,7 +117,7 @@ describe('Match Creation screen: Generate stops before it generates', () => {
     expect(outcomes).toEqual([null]);
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'No Teams Loaded',
+      title: 'Load teams first',
       description: 'Please preview the schedule first to load teams.',
       variant: 'destructive',
     });
@@ -138,7 +138,7 @@ describe('Match Creation screen: the rematch sentence in the Generate toast', ()
     expect(generated?.Early).toHaveLength(4);
     expect(result.current.autoScheduleStep).toBe('pairings');
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Generated',
+      title: 'Schedule ready',
       description: `4 match pairings generated based on team compatibility. ${rematches} pairings are rematches.`,
     });
   });
@@ -152,7 +152,7 @@ describe('Match Creation screen: the rematch sentence in the Generate toast', ()
     await previewThenGenerate({ Early: makeTeams('A', 8) });
 
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Generated',
+      title: 'Schedule ready',
       description:
         '4 match pairings generated based on team compatibility. 1 team was left unmatched. A team alone in its time block has nobody to play. 1 pairings are rematches.',
     });
@@ -167,7 +167,7 @@ describe('Match Creation screen: the rematch sentence in the Generate toast', ()
     await previewThenGenerate({ Early: makeTeams('A', 8) });
 
     expect(mockToast).toHaveBeenCalledWith({
-      title: 'Schedule Generated',
+      title: 'Schedule ready',
       description: '4 match pairings generated based on team compatibility.',
     });
     expect(mockToast).not.toHaveBeenCalledWith(

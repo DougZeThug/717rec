@@ -3,7 +3,7 @@ import React from 'react';
 
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
-import { toLocalDateString } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 
 interface Season {
   id: string;
@@ -125,7 +125,7 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
           className={cn('mt-3 pt-3 border-t', isWinterTheme ? 'border-white/10' : 'border-border')}
         >
           <p className="text-xs text-muted-foreground">
-            Season completed on {toLocalDateString(season.end_date)}
+            Season completed on {formatDatelineDate(season.end_date)}
           </p>
         </div>
       )}

@@ -22,7 +22,7 @@ a section headed **Team Membership** explaining that admin approval is required.
 
 Below it, one dropdown listing every team by name with its logo, and a button
 reading **Request to Join Team**. The player picks a team and presses it. A toast
-says "Team Request Submitted — Your request to join the team has been submitted
+says "Request sent — Your request to join the team has been submitted
 for admin approval", and the dropdown is replaced by a yellow card showing the
 team, a **Pending Approval** badge, and the date they asked.
 
@@ -110,7 +110,7 @@ the dropdown clears, and the membership is re-read so the yellow waiting card
 appears. On failure a red toast carries the reason through.
 
 **Save Changes** sends the new name and picture and disables the button, which
-reads "Saving...". On success a toast says "Team Updated — Team details have been
+reads "Saving...". On success a toast says "Team updated — Team details have been
 successfully updated", the form closes back to the card, and the team lists and
 the team's own page are marked stale so they show the new name next time they are
 looked at. On failure a red toast headed "Couldn't update team" gives the reason
@@ -124,7 +124,7 @@ and asks them to refresh the page.
 leave _team_? You will lose your association with this team and any editing
 privileges." with **Cancel** and **Leave Team**. Confirming deletes the
 membership outright — not a request, not a withdrawal, a deletion — and a toast
-says "Left Team". The page returns to the join dropdown.
+says "You left the team". The page returns to the join dropdown.
 
 ## Modifiers
 

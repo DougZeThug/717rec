@@ -53,7 +53,7 @@ const TeamEditSection: React.FC = () => {
       );
 
       toast({
-        title: 'Team Updated',
+        title: 'Team updated',
         description: 'Team details have been successfully updated',
       });
 

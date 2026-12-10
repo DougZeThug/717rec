@@ -141,7 +141,7 @@ describe('TeamEditSection', () => {
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => expect(mockUpdateTeam).toHaveBeenCalledWith('team-1', 'Cornholio', null));
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Team Updated' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Team updated' }));
     expect(mockRefresh).toHaveBeenCalledTimes(1);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['teams'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['team-details', 'team-1'] });

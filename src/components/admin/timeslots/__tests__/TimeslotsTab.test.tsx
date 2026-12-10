@@ -159,7 +159,7 @@ describe('TimeslotsTab', () => {
 
     renderTab();
 
-    expect(screen.getByRole('button', { name: /September 10th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.10\.26/ })).toBeInTheDocument();
   });
 
   it('says which block was booked, not just "timeslots assigned"', async () => {
@@ -233,7 +233,10 @@ describe('TimeslotsTab', () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: "Couldn't assign timeslots",
+          variant: 'destructive',
+        })
       )
     );
     expect(errorLog).toHaveBeenCalledWith('Error during batch assignment:', expect.any(Error));
@@ -249,7 +252,10 @@ describe('TimeslotsTab', () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: "Couldn't assign double header timeslots",
+          variant: 'destructive',
+        })
       )
     );
     expect(errorLog).toHaveBeenCalledWith(
@@ -257,7 +263,7 @@ describe('TimeslotsTab', () => {
       expect.any(Error)
     );
     expect(toast).not.toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Double Headers Assigned' })
+      expect.objectContaining({ title: 'Double headers set' })
     );
   });
 
@@ -270,11 +276,14 @@ describe('TimeslotsTab', () => {
 
     await waitFor(() =>
       expect(toast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Error', variant: 'destructive' })
+        expect.objectContaining({
+          title: "Couldn't remove timeslot",
+          variant: 'destructive',
+        })
       )
     );
     expect(errorLog).toHaveBeenCalledWith('Error removing timeslot:', expect.any(Error));
-    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Timeslot Removed' }));
+    expect(toast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Timeslot removed' }));
   });
 
   it('splits batch assignment between regular and BYE paths', async () => {
@@ -306,9 +315,7 @@ describe('TimeslotsTab', () => {
         '7:00 PM'
       )
     );
-    expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Double Headers Assigned' })
-    );
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Double headers set' }));
   });
 
   it('deletes regular timeslots via deleteTimeslot and BYE rows via removeByeWeek', async () => {
@@ -320,7 +327,7 @@ describe('TimeslotsTab', () => {
 
     await user.click(screen.getByText('delete-bye'));
     await waitFor(() => expect(removeByeWeek).toHaveBeenCalledWith('ts-bye'));
-    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bye Week Removed' }));
+    expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bye week removed' }));
   });
 
   // The rows on screen belong to the night before until the newly chosen one
@@ -427,7 +434,7 @@ describe('TimeslotsTab, opened by an approved request', () => {
 
     renderTab(`/admin/timeslots?date=2026-09-17&team=${TEAM_ID}&slot=7%3A00+PM`);
 
-    expect(screen.getByRole('button', { name: /September 17th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.17\.26/ })).toBeInTheDocument();
   });
 
   // A date in the address is only ever an instruction, so a bad one is ignored
@@ -439,7 +446,7 @@ describe('TimeslotsTab, opened by an approved request', () => {
 
     renderTab(`/admin/timeslots?date=2026-02-31&team=${TEAM_ID}&slot=7%3A00+PM`);
 
-    expect(screen.getByRole('button', { name: /September 10th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.10\.26/ })).toBeInTheDocument();
   });
 
   it('states the move in words before it is made', () => {
@@ -668,10 +675,10 @@ describe('TimeslotsTab, when the admin has looked at another night', () => {
     renderTabWithApproval(FIRST, SECOND);
 
     await user.click(screen.getByRole('button', { name: 'pick-another-night' }));
-    expect(screen.getByRole('button', { name: /September 24th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.24\.26/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'open-timeslots' }));
-    expect(screen.getByRole('button', { name: /September 17th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.17\.26/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Move them' }));
 
@@ -702,7 +709,7 @@ describe('TimeslotsTab, when the admin has looked at another night', () => {
 
     await user.click(screen.getByRole('button', { name: 'pick-another-night' }));
 
-    expect(screen.getByRole('button', { name: /September 24th, 2026/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /THU 09\.24\.26/ })).toBeInTheDocument();
     expect(screen.getByText('Move Bag Ladies')).toBeInTheDocument();
   });
 });

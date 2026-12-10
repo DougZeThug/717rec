@@ -49,8 +49,8 @@ export function useBracketCompletion(bracketId: string | undefined) {
             ) {
               notifiedRef.current = true;
               toast({
-                title: 'Tournament Complete!',
-                description: 'Final standings have been calculated.',
+                title: "That's a wrap",
+                description: 'Final standings are in.',
               });
             }
           }

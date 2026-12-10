@@ -147,7 +147,7 @@ test.describe('admin mass score submission workflow', () => {
 
     await page.getByRole('button', { name: 'Submit (1) Changes' }).click();
 
-    await expect(page.getByText('✅ Matches Submitted', { exact: true })).toBeVisible();
+    await expect(page.getByText('Matches submitted', { exact: true })).toBeVisible();
     expect(resultSubmissions).toEqual([
       expect.objectContaining({
         p_match_id: match.id,

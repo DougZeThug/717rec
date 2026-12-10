@@ -98,10 +98,10 @@ describe('TeamMembershipApprovalTab', () => {
     expect(screen.getByText('Failed to fetch')).toBeInTheDocument();
   });
 
-  it('renders "All caught up!" when no pending memberships', () => {
+  it('renders "All caught up" when no pending memberships', () => {
     render(<TeamMembershipApprovalTab />);
 
-    expect(screen.getByText('All caught up!')).toBeInTheDocument();
+    expect(screen.getByText('All caught up')).toBeInTheDocument();
     expect(screen.getByText('0 pending')).toBeInTheDocument();
   });
 
@@ -177,8 +177,8 @@ describe('TeamMembershipApprovalTab', () => {
 
     render(<TeamMembershipApprovalTab />);
 
-    // Date formatted via toLocaleDateString — just check it's present
-    expect(screen.getByText(/1\/15\/2025/)).toBeInTheDocument();
+    // The joined date, as a dateline day.
+    expect(screen.getByText('WED 01.15.25')).toBeInTheDocument();
   });
 
   it('calls approveMembership with (id, true) when Approve is clicked', async () => {
@@ -206,7 +206,7 @@ describe('TeamMembershipApprovalTab', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Membership Approved' })
+        expect.objectContaining({ title: 'Membership approved' })
       );
     });
   });
@@ -265,7 +265,7 @@ describe('TeamMembershipApprovalTab', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        expect.objectContaining({ title: 'Membership Rejected' })
+        expect.objectContaining({ title: 'Membership rejected' })
       );
     });
   });

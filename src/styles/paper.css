@@ -1526,10 +1526,11 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 .dark .paper-ground .paper-standing[data-place='1'] > div:first-child {
   color: var(--color-paper-orange);
 }
-.paper-ground .paper-standing svg {
+/* Seals keep their own placement colours. */
+.paper-ground .paper-standing svg:not([data-paper-badge], [data-paper-badge] svg) {
   color: currentColor;
 }
-.paper-ground .paper-standing[data-place='1'] svg {
+.paper-ground .paper-standing[data-place='1'] svg:not([data-paper-badge], [data-paper-badge] svg) {
   color: #c2560b;
 }
 .paper-ground .paper-standing img {

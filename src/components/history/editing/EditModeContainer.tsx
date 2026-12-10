@@ -255,7 +255,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
 
     if (changes.length === 0) {
       toast({
-        title: 'No Changes',
+        title: 'Nothing changed',
         description: 'There are no changes to save.',
       });
       return;
@@ -272,7 +272,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
 
     if (success) {
       toast({
-        title: 'Changes Saved',
+        title: 'Changes saved',
         description: `Successfully updated ${changes.length} team${changes.length !== 1 ? 's' : ''}.`,
       });
       onSave();
@@ -297,7 +297,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     const success = removeDivision(name);
     if (!success) {
       toast({
-        title: 'Cannot Remove Division',
+        title: "Can't remove this division",
         description: 'Move all teams out of this division first.',
         variant: 'destructive',
       });

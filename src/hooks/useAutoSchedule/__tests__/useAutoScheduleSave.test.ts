@@ -94,7 +94,7 @@ describe('useAutoScheduleSave', () => {
     expect(typeof result.current.saveMatches).toBe('function');
   });
 
-  it('returns false and toasts Error when selectedDate is null (no validation)', async () => {
+  it('returns false and says there is nothing to save when selectedDate is null (no validation)', async () => {
     const { result } = renderSaveHook();
     let outcome: boolean | undefined;
 
@@ -105,15 +105,15 @@ describe('useAutoScheduleSave', () => {
     expect(outcome).toBe(false);
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Error',
-        description: 'No matches to save or date not selected',
+        title: 'Nothing to save',
+        description: 'Pick a date and generate matches first.',
         variant: 'destructive',
       })
     );
     expect(validateMatchSchedule).not.toHaveBeenCalled();
   });
 
-  it('returns false and toasts Error when matches is empty', async () => {
+  it('returns false and says there is nothing to save when matches is empty', async () => {
     const { result } = renderSaveHook();
     let outcome: boolean | undefined;
 
@@ -123,7 +123,7 @@ describe('useAutoScheduleSave', () => {
 
     expect(outcome).toBe(false);
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Error', variant: 'destructive' })
+      expect.objectContaining({ title: 'Nothing to save', variant: 'destructive' })
     );
     expect(validateMatchSchedule).not.toHaveBeenCalled();
   });
@@ -146,7 +146,7 @@ describe('useAutoScheduleSave', () => {
     expect(saveAutoScheduleMatches).not.toHaveBeenCalled();
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Error Saving Matches',
+        title: "Couldn't save matches",
         variant: 'destructive',
         description: expect.stringContaining('Schedule validation failed'),
       })
@@ -181,7 +181,7 @@ describe('useAutoScheduleSave', () => {
     });
 
     expect(clearAutoScheduleState).toHaveBeenCalledTimes(1);
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Rematch Warning' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Heads up: rematch' }));
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Matches saved', variant: 'success' })
     );
@@ -225,7 +225,7 @@ describe('useAutoScheduleSave', () => {
     expect(clearAutoScheduleState).not.toHaveBeenCalled();
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
-        title: 'Error Saving Matches',
+        title: "Couldn't save matches",
         variant: 'destructive',
         // A bare Error from the service carries nothing safe to show.
         description: 'Failed to save matches to the database. Please try again.',

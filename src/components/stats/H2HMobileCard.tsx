@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { TeamLogo } from '@/components/ui/team/TeamLogo';
 import { cn } from '@/lib/utils';
 import type { HeadToHeadRecord } from '@/types/headToHead';
-import { formatWithPattern } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 import {
   getRivalryType,
   rivalryBadgeConfig,
@@ -68,7 +68,7 @@ const H2HCardDetails: React.FC<H2HCardDetailsProps> = ({ record, badge }) => (
       {record.last_played_at && (
         <>
           {' · Last: '}
-          {formatWithPattern(record.last_played_at, 'MMM d, yyyy')}
+          {formatDatelineDate(record.last_played_at)}
         </>
       )}
     </div>

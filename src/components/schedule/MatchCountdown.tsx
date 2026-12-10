@@ -27,7 +27,7 @@ const MatchCountdown: React.FC<MatchCountdownProps> = memo(({ matchDate }) => {
       const diff = targetDate.getTime() - now.getTime();
 
       if (diff <= 0) {
-        setCountdownText('Starting now!');
+        setCountdownText('Starting now');
         setCountdownPercent(0);
         return;
       }

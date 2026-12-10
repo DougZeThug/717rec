@@ -152,7 +152,7 @@ remove a division that has no teams left in it.
 
 Every drop renumbers the ranks in both the division the team left and the
 division it joined, so ranks stay 1, 2, 3 with no gaps. Removing a division that
-still holds teams is refused with a red toast reading "Cannot Remove Division —
+still holds teams is refused with a red toast reading "Can't remove this division —
 Move all teams out of this division first."
 
 A **Reset** button appears next to Cancel as soon as there is a change. It
@@ -169,7 +169,7 @@ Edit mode is not remembered at all.
 loaded. They go in groups of ten, and each team is written twice: once to the
 season's standings and once to the archived team record behind them.
 
-On success a toast says "Changes Saved — Successfully updated N teams", the
+On success a toast says "Changes saved — Successfully updated N teams", the
 season's standings are fetched again, and the board returns to the read-only
 panels.
 
@@ -236,7 +236,7 @@ never rolled back.
 
 **Offline.** The page cannot load and a save cannot be sent. Nothing is queued.
 
-**Toasts and notifications.** Four: "Changes Saved", "No Changes", "Cannot Remove
+**Toasts and notifications.** Four: "Changes saved", "Nothing changed", "Cannot Remove
 Division", and "Update Failed". Up to three at a time, as everywhere. See
 [`../foundations/messages-to-the-user.md`](../foundations/messages-to-the-user.md#toasts).
 
@@ -353,7 +353,7 @@ moves; power scores and records are untouched.
   written separately. If the fourth group fails, the first three are already
   saved. The toolbar still shows every change as unsaved and the toast reports one
   failure.
-- **Adding an empty division and pressing Save reports "No Changes"**, because an
+- **Adding an empty division and pressing Save reports "Nothing changed"**, because an
   empty division has no team to write. The division vanishes on the next load.
 - **Power score is shown as a number out of 100** here, converted from the stored
   fraction. Two seasons' figures are not necessarily comparable; see

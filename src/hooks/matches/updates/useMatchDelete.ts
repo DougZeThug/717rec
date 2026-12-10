@@ -48,7 +48,7 @@ export const useMatchDelete = ({
       setDeleteMatchId(null);
 
       toast({
-        title: 'Match Deleted',
+        title: 'Match deleted',
         description: 'Match has been successfully deleted.',
       });
 

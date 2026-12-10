@@ -127,7 +127,7 @@ const BlindDrawSignupForm: React.FC<BlindDrawSignupFormProps> = ({ eventDate }) 
   const paper = !useSeasonalThemeBase().isWinterTheme;
 
   const confirmationMessage =
-    settings?.signup_confirmation_message || "You're signed up! See you there!";
+    settings?.signup_confirmation_message || "You're in. See you Thursday.";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

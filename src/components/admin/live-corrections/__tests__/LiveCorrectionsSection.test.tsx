@@ -119,7 +119,7 @@ describe('LiveCorrectionsSection', () => {
     // A-11: league night is the job, so the season being played is the default.
     expect(useAdminLiveScoredMatchesMock).toHaveBeenCalledWith('season-1');
     expect(screen.getByRole('combobox', { name: 'Season' })).toHaveTextContent('Summer 1');
-    expect(screen.getByRole('combobox', { name: 'Night' })).toHaveTextContent('Jul 31, 2026');
+    expect(screen.getByRole('combobox', { name: 'Night' })).toHaveTextContent('FRI 07.31.26');
     expect(screen.getByText('Select a match to view and correct its rounds.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /clear selection|back to list/i })).toBeNull();
   });
@@ -159,9 +159,9 @@ describe('LiveCorrectionsSection', () => {
     render(<LiveCorrectionsSection />);
 
     await openRadixTrigger(screen.getByRole('combobox', { name: 'Night' }));
-    await user.click(await screen.findByRole('option', { name: 'Jun 3, 2026' }));
+    await user.click(await screen.findByRole('option', { name: 'WED 06.03.26' }));
     await openRadixTrigger(screen.getByRole('combobox', { name: 'Night' }));
-    await user.click(await screen.findByRole('option', { name: 'Jul 31, 2026' }));
+    await user.click(await screen.findByRole('option', { name: 'FRI 07.31.26' }));
 
     expect(screen.queryByText('No live-scored matches yet.')).not.toBeInTheDocument();
   });
@@ -182,7 +182,7 @@ describe('LiveCorrectionsSection', () => {
     // is in the league's own timezone. An 8 PM game is stored on the next UTC
     // day; '2026-08-01' at UTC midnight is the night of Jul 31 in league time.
     expect(screen.getByText('Team A vs Team B')).toBeInTheDocument();
-    expect(screen.getAllByText('Jul 31, 2026').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('FRI 07.31.26').length).toBeGreaterThan(0);
     expect(screen.getByText('2 games · 9 rounds · final')).toBeInTheDocument();
 
     // A match with no date belongs to no night, so it needs the wider view.

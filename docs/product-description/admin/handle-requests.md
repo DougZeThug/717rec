@@ -30,14 +30,14 @@ name, and the date they asked.
 
 Two buttons: a green **Approve** and an outlined **Reject**.
 
-Approve writes immediately — no dialog — and a toast says "Membership Approved —
+Approve writes immediately — no dialog — and a toast says "Membership approved —
 The user can now edit team details". The card disappears and the badge count
 drops.
 
 Reject asks first: "Reject membership request? Are you sure you want to reject
 this request to join? The person is shown that it was declined, and can ask
 again." Confirming **marks the row refused** and leaves the queue. A toast says
-"Membership Rejected — The person is shown that their request was declined". The
+"Membership rejected — The person is shown that their request was declined". The
 person's own screen then shows a red "Request declined" card in place of the
 yellow pending one, on the next refetch.
 
@@ -114,7 +114,7 @@ The dialog's buttons are Cancel and Approve, or Cancel and a red Reject.
 ### Submit
 
 **Approving a membership** flips it to approved and stamps who approved it and
-when. On success: "Membership Approved — The user can now edit team details". On
+when. On success: "Membership approved — The user can now edit team details". On
 failure the card stays and a red toast says "Error — Failed to update membership
 status". One failure has its own sentence: if the person already has an approved
 membership on another team, the message reads "This user already has an approved

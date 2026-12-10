@@ -43,7 +43,7 @@ export const useTeamSeedMutation = () => {
     onError: (error) => {
       errorLog('Failed to update team seed:', error);
       toast({
-        title: 'Error',
+        title: "Couldn't update the seed",
         description: formatUserError(error, 'Seed update'),
         variant: 'destructive',
       });
@@ -67,7 +67,7 @@ export const useTeamSeedMutation = () => {
     onError: (error) => {
       errorLog('Failed to bulk update seeds:', error);
       toast({
-        title: 'Error',
+        title: "Couldn't update the seeds",
         description: formatUserError(error, 'Bulk seed update'),
         variant: 'destructive',
       });
@@ -95,7 +95,7 @@ export const useTeamSeedMutation = () => {
     onError: (error) => {
       errorLog('Failed to reset seeds:', error);
       toast({
-        title: 'Error',
+        title: "Couldn't reset the seeds",
         description: formatUserError(error, 'Seed reset'),
         variant: 'destructive',
       });

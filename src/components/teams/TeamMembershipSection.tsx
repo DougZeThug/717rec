@@ -25,7 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
-import { toLocalDateString } from '@/utils/formatDateSafe';
+import { formatDatelineDate } from '@/utils/dateline';
 
 type Membership = NonNullable<ReturnType<typeof useTeamMembership>['membership']>;
 
@@ -60,8 +60,8 @@ const MembershipIdentity: React.FC<{ membership: Membership }> = ({ membership }
       </div>
       <p className="text-xs text-muted-foreground" suppressHydrationWarning>
         {membership.is_approved && membership.approved_at
-          ? `Approved ${toLocalDateString(membership.approved_at)}`
-          : `Requested ${toLocalDateString(membership.joined_at)}`}
+          ? `Approved ${formatDatelineDate(membership.approved_at)}`
+          : `Requested ${formatDatelineDate(membership.joined_at)}`}
       </p>
       {membership.is_approved && (
         <p className="text-xs text-green-700 dark:text-green-400 mt-1">
@@ -130,7 +130,7 @@ const DeclinedRequestCard: React.FC<{ membership: Membership | null | undefined 
       <DeclinedHeading teamName={membership?.team?.name} />
       <p className="text-xs text-muted-foreground mt-2" suppressHydrationWarning>
         {membership?.rejected_at
-          ? `An admin declined this request on ${toLocalDateString(membership.rejected_at)}.`
+          ? `An admin declined this request on ${formatDatelineDate(membership.rejected_at)}.`
           : 'An admin declined this request.'}{' '}
         You can ask to join a team again below.
       </p>

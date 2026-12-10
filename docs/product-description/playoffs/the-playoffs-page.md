@@ -186,7 +186,7 @@ covers far less of the bracket than the pill did. A tap on the dot goes through
 to whatever is under it. A screen reader still hears the words.
 
 A score entered by an admin anywhere else arrives within a second or two: the
-bracket redraws and a toast says "Bracket Updated — Match scores have been
+bracket redraws and a toast says "Bracket updated — Match scores have been
 updated." One admin save writes several rows; the page collapses that burst into
 a single refresh and a single toast.
 
@@ -254,14 +254,14 @@ waits for the league and is not optimistic; see
 **Realtime.** Present, and the only place outside live scoring where it is. Two
 subscriptions open once a bracket is chosen: one watches that bracket's matches
 and refreshes the drawing, one watches the bracket itself and announces
-"Tournament Complete! Final standings have been calculated." when it finishes.
+"That's a wrap — Final standings are in." when it finishes.
 Both reconnect by themselves and refetch on reconnecting.
 
 **Offline.** The page cannot load and shows its failure banners. Nothing is
 cached for offline use and nothing is queued.
 
 **Toasts and notifications.** Three toasts can appear here without any action
-from the user: "Bracket Updated", "Tournament Complete!", and — for an admin —
+from the user: "Bracket updated", "That's a wrap", and — for an admin —
 the result of a save. Nothing about the playoffs is pushed outside the app.
 
 **URL state.** `?bracket=<id>` and `?season=<id>`. The scroll position is lost on

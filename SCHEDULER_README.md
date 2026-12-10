@@ -254,11 +254,11 @@ Team lists are specific to the selected date, so three checks stop a schedule
 from being built or saved against the wrong day:
 
 - **Generate** refuses to run when the date picker moved after teams were
-  loaded ("Teams Out of Date") — reload teams for the new date first.
+  loaded ("Teams are out of date") — reload teams for the new date first.
 - **Apply** refuses to run when the pairings on screen were generated for a
-  different date ("Schedule Stale") — regenerate first.
+  different date ("Schedule is out of date") — regenerate first.
 - **Save** (edit mode and the Export tab) refuses to write matches that were
-  applied for a different date ("Schedule Stale"). Each match carries the date
+  applied for a different date ("Schedule is out of date"). Each match carries the date
   it was applied for, while the save writes on the date picker's day — pick
   that date again, or regenerate first.
 

@@ -33,7 +33,7 @@ describe('RequestHistoryList', () => {
 
     expect(screen.getByText('Time Change')).toBeInTheDocument();
     expect(screen.getByText('Pending')).toBeInTheDocument();
-    expect(screen.getByText('Sep 17, 2026')).toBeInTheDocument();
+    expect(screen.getByText('THU 09.17.26')).toBeInTheDocument();
   });
 
   it('marks a refused request as refused rather than merely waiting', () => {

@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 import React, { useState } from 'react';
 
@@ -13,6 +12,7 @@ import { useTeamsQuery } from '@/hooks/teams';
 import { useTimeslotPrefill } from '@/hooks/timeslots/useTimeslotPrefill';
 import { useTimeslots } from '@/hooks/useTimeslots';
 import { useToast } from '@/hooks/useToast';
+import { formatDatelineDate } from '@/utils/dateline';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { nextThursday } from '@/utils/leagueNight';
 import { errorLog } from '@/utils/logger';
@@ -75,7 +75,7 @@ const DatePickerPopover = ({
     <PopoverTrigger asChild>
       <Button variant="outline" className="w-full pl-3 text-left font-normal sm:w-[240px]">
         <CalendarIcon className="mr-2 size-4" />
-        {format(selectedDate, 'PPP')}
+        {formatDatelineDate(selectedDate)}
       </Button>
     </PopoverTrigger>
     <PopoverContent className="w-auto p-0" align="end">
@@ -219,22 +219,22 @@ const TimeslotsTab = () => {
         // Handle bye week batch assignment separately
         await batchAssignByeWeeks(selectedDate, teamIds);
         toast({
-          title: 'Bye Weeks Assigned',
-          description: `${teamIds.length} team bye weeks have been set for ${format(selectedDate, 'MMMM d, yyyy')}`,
+          title: 'Bye weeks set',
+          description: `${teamIds.length} team bye weeks have been set for ${formatDatelineDate(selectedDate)}`,
         });
       } else {
         // Use existing batch assignment function for regular timeslots
         await batchAssignTimeslots(selectedDate, teamIds, timeslot);
         toast({
           title: 'Block booked',
-          description: `${describeTeams(teamIds)} booked for the ${describeBlock(timeslot)} block on ${format(selectedDate, 'MMMM d, yyyy')}`,
+          description: `${describeTeams(teamIds)} booked for the ${describeBlock(timeslot)} block on ${formatDatelineDate(selectedDate)}`,
         });
       }
     } catch (error) {
       errorLog('Error during batch assignment:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to assign timeslots'),
+        title: "Couldn't assign timeslots",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -244,14 +244,14 @@ const TimeslotsTab = () => {
     try {
       await batchAssignDoubleHeaders(selectedDate, teamIds, slot1, slot2);
       toast({
-        title: 'Double Headers Assigned',
-        description: `${teamIds.length} team double headers (${slot1} & ${slot2}) have been set for ${format(selectedDate, 'MMMM d, yyyy')}`,
+        title: 'Double headers set',
+        description: `${teamIds.length} team double headers (${slot1} & ${slot2}) have been set for ${formatDatelineDate(selectedDate)}`,
       });
     } catch (error) {
       errorLog('Error during double header assignment:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to assign double header timeslots'),
+        title: "Couldn't assign double header timeslots",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -278,22 +278,22 @@ const TimeslotsTab = () => {
         // Handle bye week deletion separately
         await removeByeWeek(id);
         toast({
-          title: 'Bye Week Removed',
+          title: 'Bye week removed',
           description: 'Bye week assignment has been removed.',
         });
       } else {
         // Use existing deletion service for regular timeslots
         await deleteTimeslot(id);
         toast({
-          title: 'Timeslot Removed',
+          title: 'Timeslot removed',
           description: 'Timeslot assignment has been removed.',
         });
       }
     } catch (error) {
       errorLog('Error removing timeslot:', error);
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to remove timeslot'),
+        title: "Couldn't remove timeslot",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
     }
@@ -333,11 +333,11 @@ const TimeslotsTab = () => {
       if (outcome !== 'moved') return;
 
       toast({
-        title: movePlan.target === 'BYE' ? 'Bye Week Assigned' : 'Block booked',
+        title: movePlan.target === 'BYE' ? 'Bye week set' : 'Block booked',
         description:
           movePlan.target === 'BYE'
-            ? `${prefillTeamName} is not playing on ${format(selectedDate, 'MMMM d, yyyy')}`
-            : `${prefillTeamName} booked for the ${describeBlock(movePlan.target)} block on ${format(selectedDate, 'MMMM d, yyyy')}`,
+            ? `${prefillTeamName} is not playing on ${formatDatelineDate(selectedDate)}`
+            : `${prefillTeamName} booked for the ${describeBlock(movePlan.target)} block on ${formatDatelineDate(selectedDate)}`,
       });
       prefill.clear();
     } catch (error) {
@@ -361,7 +361,7 @@ const TimeslotsTab = () => {
           <TimeslotMoveCard
             plan={movePlan}
             teamName={prefillTeamName}
-            dateLabel={format(selectedDate, 'EEEE, d MMMM')}
+            dateLabel={formatDatelineDate(selectedDate)}
             requestedText={prefill.askedFor}
             isSubmitting={isSubmitting}
             onMove={handleMove}

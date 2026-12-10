@@ -377,7 +377,7 @@ describe('useScoreEntryData - submission flow', () => {
     });
 
     expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: expect.stringContaining('No Changes') })
+      expect.objectContaining({ title: expect.stringContaining('Nothing changed') })
     );
     expect(mockHandleSubmitScore).not.toHaveBeenCalled();
   });
@@ -408,9 +408,7 @@ describe('useScoreEntryData - submission flow', () => {
       }),
       expect.objectContaining({ suppressToast: true, suppressInvalidation: true })
     );
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: expect.stringContaining('Submitted') })
-    );
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Matches submitted' }));
     expect(invalidateMatchRelatedQueries).toHaveBeenCalled();
   });
 
@@ -490,9 +488,7 @@ describe('useScoreEntryData - submission flow', () => {
     });
 
     expect(mockHandleSubmitScore).toHaveBeenCalledTimes(2);
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: expect.stringContaining('Submitted') })
-    );
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Matches submitted' }));
   });
 
   it('shows a destructive error toast and keeps the match edited when submission fails', async () => {

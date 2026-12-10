@@ -122,8 +122,8 @@ describe('useTimeslotMutation', () => {
     await rejection;
     await waitFor(() => expect(result.current.isSubmitting).toBe(false));
     expect(toast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'Failed to remove timeslot. Please try again.',
+      title: "Couldn't remove timeslot",
+      description: 'Something went wrong. Please try again.',
       variant: 'destructive',
     });
   });
@@ -140,7 +140,7 @@ describe('useTimeslotMutation', () => {
     ).resolves.toBeNull();
     expect(batchAssignTimeslotsMock).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
-      title: 'Validation Error',
+      title: 'Check the timeslot',
       description: 'Invalid batch',
       variant: 'destructive',
     });
@@ -182,8 +182,8 @@ describe('useTimeslotMutation', () => {
     await rejection;
     await waitFor(() => expect(result.current.isSubmitting).toBe(false));
     expect(toast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'Failed to batch assign timeslots. Please try again.',
+      title: "Couldn't batch assign timeslots",
+      description: 'Something went wrong. Please try again.',
       variant: 'destructive',
     });
   });
@@ -200,7 +200,7 @@ describe('useTimeslotMutation', () => {
     ).resolves.toBeNull();
     expect(batchAssignDoubleHeadersMock).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
-      title: 'Validation Error',
+      title: 'Check the timeslot',
       description: 'Please select at least one team',
       variant: 'destructive',
     });
@@ -214,8 +214,8 @@ describe('useTimeslotMutation', () => {
     ).resolves.toBeNull();
     expect(batchAssignDoubleHeadersMock).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
-      title: 'Validation Error',
-      description: 'Please select two timeslots for double header',
+      title: 'Pick two timeslots',
+      description: 'A double header needs two timeslots.',
       variant: 'destructive',
     });
   });
@@ -228,8 +228,8 @@ describe('useTimeslotMutation', () => {
     ).resolves.toBeNull();
     expect(batchAssignDoubleHeadersMock).not.toHaveBeenCalled();
     expect(toast).toHaveBeenCalledWith({
-      title: 'Validation Error',
-      description: 'Please select two different timeslots for double header',
+      title: 'Pick two different timeslots',
+      description: 'A double header needs two different timeslots.',
       variant: 'destructive',
     });
   });
@@ -278,8 +278,8 @@ describe('useTimeslotMutation', () => {
     await rejection;
     await waitFor(() => expect(result.current.isSubmitting).toBe(false));
     expect(toast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'Failed to batch assign double header timeslots. Please try again.',
+      title: "Couldn't batch assign double header timeslots",
+      description: 'Something went wrong. Please try again.',
       variant: 'destructive',
     });
   });
@@ -314,8 +314,8 @@ describe('useTimeslotMutation', () => {
     await errorRejection;
     await waitFor(() => expect(result.current.isSubmitting).toBe(false));
     expect(toast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'Failed to batch assign bye weeks. Please try again.',
+      title: "Couldn't batch assign bye weeks",
+      description: 'Something went wrong. Please try again.',
       variant: 'destructive',
     });
   });
@@ -346,8 +346,8 @@ describe('useTimeslotMutation', () => {
     await errorRejection;
     await waitFor(() => expect(result.current.isSubmitting).toBe(false));
     expect(toast).toHaveBeenCalledWith({
-      title: 'Error',
-      description: 'Failed to remove bye week. Please try again.',
+      title: "Couldn't remove bye week",
+      description: 'Something went wrong. Please try again.',
       variant: 'destructive',
     });
   });

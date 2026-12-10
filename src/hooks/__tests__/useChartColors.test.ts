@@ -50,10 +50,14 @@ describe('getChartColors', () => {
     expect(dark.powerScore.bar).toBe('#8a8eeb');
   });
 
-  it('keeps green and red for wins and losses on quiet paper', () => {
-    // The colour carries the meaning, so paper does not change it.
-    expect(getChartColors(false, true).winLoss.win).toBe(getChartColors(false).winLoss.win);
-    expect(getChartColors(true, true).winLoss.loss).toBe(getChartColors(true).winLoss.loss);
+  it('prints wins in navy and losses in orange on quiet paper', () => {
+    // No stray green on paper. The tooltip names each bar.
+    expect(getChartColors(false, true).winLoss).toMatchObject({ win: '#232682', loss: '#d95f00' });
+    expect(getChartColors(true, true).winLoss).toMatchObject({ win: '#8a8eeb', loss: '#e56d12' });
+  });
+
+  it('keeps green and red wins and losses in winter', () => {
+    expect(getChartColors(false).winLoss).toMatchObject({ win: '#10b981', loss: '#ef4444' });
   });
 });
 
@@ -76,5 +80,7 @@ describe('useChartColors', () => {
     expect(result.current.background).toBe('#1f2937');
     // Winter is not paper: it keeps the classic violet bars.
     expect(result.current.powerScore.bar).toBe('#a288f5');
+    // And green and red wins and losses.
+    expect(result.current.winLoss).toMatchObject({ win: '#10b981', loss: '#ef4444' });
   });
 });

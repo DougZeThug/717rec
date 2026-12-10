@@ -192,7 +192,7 @@ holds.
 
 A BYE row is removed on its own.
 
-On success a toast says "Timeslot Removed" or "Bye Week Removed". On failure a
+On success a toast says "Timeslot removed" or "Bye week removed". On failure a
 red toast says the removal failed and the row stays.
 
 ### Arriving from an approved request

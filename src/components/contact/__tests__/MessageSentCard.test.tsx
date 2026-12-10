@@ -8,7 +8,7 @@ describe('MessageSentCard', () => {
     const onSendAnother = vi.fn();
     render(<MessageSentCard onSendAnother={onSendAnother} />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Message Sent!' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Message sent' })).toBeInTheDocument();
     expect(screen.getByText(/get back to you within 24-48 hours/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Send Another Message' }));

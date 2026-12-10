@@ -5,7 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SeasonPowerScoreData } from '@/types/teamCareerPowerScore';
 
-import TeamCareerPowerScoreChart from '../TeamCareerPowerScoreChart';
+import TeamCareerPowerScoreChart, {
+  CustomLabel,
+  CustomTooltip,
+} from '../TeamCareerPowerScoreChart';
 
 let isDarkSurface = false;
 let isMobile = false;
@@ -192,6 +195,20 @@ describe('TeamCareerPowerScoreChart', () => {
       expect(ringStroke(container)).toBe('#d95f00');
     });
 
+    it('names the playoff place in the spoken chart summary', () => {
+      query = {
+        data: [
+          season({ playoffRank: 1, isChampion: true, isTop3: true }),
+          season({ seasonName: 'Fall 2026', powerScore: 80 }),
+        ],
+        isLoading: false,
+      };
+      render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+      const chart = screen.getByRole('img', { name: /power score by season/i });
+      expect(chart.getAttribute('aria-label')).toMatch(/, Champion/);
+      expect(chart.getAttribute('aria-label')).toMatch(/Fall 2026 80\.0(?!, )/);
+    });
+
     it('draws a periwinkle line on dark paper', () => {
       isDarkSurface = true;
       const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
@@ -203,6 +220,79 @@ describe('TeamCareerPowerScoreChart', () => {
       const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
       expect(lineStroke(container)).toBe('#8b5cf6');
       expect(ringStroke(container)).toBe('#fbbf24');
+    });
+  });
+
+  describe('playoff placements', () => {
+    const tooltipFor = (data: SeasonPowerScoreData) =>
+      render(
+        <CustomTooltip
+          active
+          payload={[
+            { payload: data } as unknown as NonNullable<
+              React.ComponentProps<typeof CustomTooltip>['payload']
+            >[number],
+          ]}
+        />
+      );
+    const labelFor = (data: SeasonPowerScoreData) =>
+      render(
+        <svg>
+          <CustomLabel x={50} y={50} payload={data} />
+        </svg>
+      );
+
+    it('prints a seal over a top-3 season on paper', () => {
+      const { container } = labelFor(season({ playoffRank: 1, isChampion: true }));
+      expect(container.querySelector('foreignObject [data-paper-badge="seal"]')).not.toBeNull();
+      expect(container).not.toHaveTextContent('🏆');
+    });
+
+    it('prints the place for a season outside the top 3', () => {
+      const { container } = labelFor(season({ playoffRank: 5 }));
+      expect(container).toHaveTextContent('5th');
+    });
+
+    it('prints nothing above a season with no playoff place', () => {
+      const { container } = labelFor(season());
+      expect(container.querySelector('text, foreignObject')).toBeNull();
+    });
+
+    it('keeps the medal emoji above the dot in winter', () => {
+      isWinterTheme = true;
+      expect(labelFor(season({ playoffRank: 2, isRunnerUp: true })).container).toHaveTextContent(
+        '🥈'
+      );
+      expect(labelFor(season({ playoffRank: 3 })).container).toHaveTextContent('🥉');
+      expect(labelFor(season({ playoffRank: 1, isChampion: true })).container).toHaveTextContent(
+        '🏆'
+      );
+    });
+
+    it('names the place with a seal in the tooltip on paper', () => {
+      const { container } = tooltipFor(season({ playoffRank: 2, isRunnerUp: true }));
+      expect(screen.getByText('Runner-up')).toBeInTheDocument();
+      expect(container.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
+      expect(container).not.toHaveTextContent('🥈');
+    });
+
+    it('names third and lower places in the tooltip', () => {
+      tooltipFor(season({ playoffRank: 3 }));
+      expect(screen.getByText('3rd Place')).toBeInTheDocument();
+      tooltipFor(season({ playoffRank: 6 }));
+      expect(screen.getByText('6th Place')).toBeInTheDocument();
+    });
+
+    it('keeps the trophy emoji in the winter tooltip', () => {
+      isWinterTheme = true;
+      const { container } = tooltipFor(season({ playoffRank: 1, isChampion: true }));
+      expect(container).toHaveTextContent('🏆 Champion');
+      expect(container.querySelector('[data-paper-badge="seal"]')).toBeNull();
+    });
+
+    it('shows nothing when the tooltip is not active', () => {
+      const { container } = render(<CustomTooltip active={false} />);
+      expect(container).toBeEmptyDOMElement();
     });
   });
 });

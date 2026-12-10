@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { matchDateParts } from '@/components/home/matchRowStyles';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent } from '@/components/ui/card';
+import { SpokenDate } from '@/components/ui/spoken-date';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { Match } from '@/types';
 
@@ -17,7 +18,7 @@ interface NextMatchStripProps {
 
 type Opponent = Match['team1Details'];
 
-const MatchWhen: React.FC<{ formattedDate: string; formattedTime?: string | null }> = ({
+const MatchWhen: React.FC<{ formattedDate: React.ReactNode; formattedTime?: string | null }> = ({
   formattedDate,
   formattedTime,
 }) => (
@@ -54,7 +55,7 @@ interface NextMatchLinkProps {
   href: string;
   opponent: Opponent;
   opponentName: string;
-  formattedDate: string;
+  formattedDate: React.ReactNode;
   formattedTime?: string | null;
 }
 
@@ -100,7 +101,8 @@ const NextMatchStrip: React.FC<NextMatchStripProps> = ({ match, teamId }) => {
   const isTeam1 = match.team1Id === teamId;
   const opponent = isTeam1 ? match.team2Details : match.team1Details;
   const opponentName = opponent?.name || 'To be decided';
-  const { formattedDate, formattedTime } = matchDateParts(match.date);
+  const { formattedDate: printedDate, spokenDate, formattedTime } = matchDateParts(match.date);
+  const formattedDate = <SpokenDate printed={printedDate} spoken={spokenDate} />;
 
   // The night and the card itself, as the home "My matches" rows do.
   const dayKey = getMatchDateKey(match);

@@ -34,8 +34,8 @@ export const useChallongeFallbackMutations = () => {
 
   const onError = (action: string) => (error: Error) =>
     toast({
-      title: 'Error',
-      description: getUIErrorMessage(error, `Failed to ${action}`),
+      title: `Couldn't ${action}`,
+      description: getUIErrorMessage(error),
       variant: 'destructive',
     });
 

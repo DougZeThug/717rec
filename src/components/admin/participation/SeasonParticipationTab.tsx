@@ -16,8 +16,8 @@ import { useSeasonParticipations } from '@/hooks/useSeasonParticipation';
 import { useSeasons } from '@/hooks/useSeasons';
 import { useTeams } from '@/hooks/useTeams';
 import { cn } from '@/lib/utils';
+import { formatDatelineStamp } from '@/utils/dateline';
 import { exportParticipationToCSV } from '@/utils/exportUtils';
-import { formatWithPattern } from '@/utils/formatDateSafe';
 
 type StatusFilter = 'all' | 'PLAYING' | 'NOT_PLAYING' | 'NO_RESPONSE';
 
@@ -84,7 +84,7 @@ const participationColumns: ResponsiveTableColumn<ParticipationRow>[] = [
     id: 'updated',
     header: 'Updated',
     className: 'text-muted-foreground',
-    cell: (team) => formatWithPattern(team.updatedAt, 'MMM d, h:mm a', '-'),
+    cell: (team) => formatDatelineStamp(team.updatedAt, '-'),
   },
   {
     id: 'submittedBy',

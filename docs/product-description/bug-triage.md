@@ -953,7 +953,7 @@ iscompleted`). The admin must edit a score first and then press Submit, and
 
 - **Where the user meets it:** anywhere two messages are raised close together.
 - **What happens / what was expected:** the second replaces the first
-  immediately. Creating a bracket shows "Bracket Created Successfully" and then
+  immediately. Creating a bracket shows "Bracket is up" and then
   "Data Refreshed" within a second, so the success message is never read
   (`src/components/playoffs/BracketCreationDialog.tsx`). Expected: messages
   queue, or a second message does not fire.

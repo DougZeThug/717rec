@@ -65,14 +65,14 @@ export const useSubmitRequest = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['team-requests'] });
       toast({
-        title: 'Request Submitted',
+        title: 'Request sent',
         description: 'Your request has been submitted and is pending review.',
       });
     },
     onError: (error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to submit request'),
+        title: "Couldn't submit request",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
       errorLog('Submit request error:', error);
@@ -112,7 +112,7 @@ export const useUpdateRequestStatus = () => {
       queryClient.invalidateQueries({ queryKey: ['team-requests'] });
       if (variables.suppressSuccessToast) return;
       toast({
-        title: `Request ${variables.status === 'APPROVED' ? 'Approved' : 'Rejected'}`,
+        title: `Request ${variables.status === 'APPROVED' ? 'approved' : 'rejected'}`,
         description: `The request has been ${
           variables.status === 'APPROVED' ? 'approved' : 'rejected'
         }.`,
@@ -120,8 +120,8 @@ export const useUpdateRequestStatus = () => {
     },
     onError: (error) => {
       toast({
-        title: 'Error',
-        description: getUIErrorMessage(error, 'Failed to update request'),
+        title: "Couldn't update request",
+        description: getUIErrorMessage(error),
         variant: 'destructive',
       });
       errorLog('Update request error:', error);

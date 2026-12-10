@@ -40,7 +40,7 @@ The reporter types a name and a sentence like "Team Alpha beat Team Beta 2-1.
 Great match!" and presses **Submit Report**. The button reads "Submitting…" and
 goes dead.
 
-The dialog closes and a toast says **"Score Submitted — Your score report has been
+The dialog closes and a toast says **"Score sent — Your score report has been
 submitted for admin review."** The match stays in the Pending Scores list, and
 nothing anywhere shows that a report was sent.
 

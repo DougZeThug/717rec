@@ -129,7 +129,7 @@ describe('usePendingMatches', () => {
       await result.current.handleApproveResult(mockMatch, 1);
     });
 
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Result Approved' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Result approved' }));
   });
 
   // The RPC returns false when its guard matched no row: another admin already
@@ -148,9 +148,9 @@ describe('usePendingMatches', () => {
     });
 
     expect(mockToast).not.toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Result Approved' })
+      expect.objectContaining({ title: 'Result approved' })
     );
-    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Already Resolved' }));
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Already sorted' }));
   });
 
   it('should call confirmMatchTie with match id', async () => {

@@ -251,7 +251,7 @@ describe('ScheduleContent', () => {
         hasMatchesOnSelectedDate: false,
       });
 
-      expect(screen.getByText('Nothing scheduled for Wed Jul 15')).toBeInTheDocument();
+      expect(screen.getByText('Nothing scheduled for WED 07.15.26')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
       expect(screen.queryByText('No matches')).not.toBeInTheDocument();
     });
@@ -490,15 +490,15 @@ describe('ScheduleContent', () => {
         onDateSelect,
       });
 
-      expect(screen.getByText('Nothing scheduled for Wed Jul 15')).toBeInTheDocument();
-      expect(screen.getByText('The next league night is Thu Jul 23.')).toBeInTheDocument();
+      expect(screen.getByText('Nothing scheduled for WED 07.15.26')).toBeInTheDocument();
+      expect(screen.getByText('The next league night is THU 07.23.26.')).toBeInTheDocument();
       expect(screen.queryByText('No timeslots scheduled for this date.')).not.toBeInTheDocument();
 
-      await user.click(screen.getByRole('button', { name: /see results from thu jul 9/i }));
+      await user.click(screen.getByRole('button', { name: /see results from thu 07\.09\.26/i }));
       expect(onDateSelect).toHaveBeenCalledWith(lastPlayedDate);
       expect(setActiveTab).toHaveBeenCalledWith('completed');
 
-      await user.click(screen.getByRole('button', { name: /go to thu jul 23/i }));
+      await user.click(screen.getByRole('button', { name: /go to thu 07\.23\.26/i }));
       expect(onDateSelect).toHaveBeenCalledWith(nextScheduledDate);
       expect(setActiveTab).toHaveBeenCalledWith('timeslots');
     });

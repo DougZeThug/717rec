@@ -260,7 +260,7 @@ describe('MatchFormRHF (edit mode)', () => {
   it('refuses to complete a match on equal scores instead of reporting success', async () => {
     // The completion used to evaporate: no writer can store completed-with-no-
     // winner, so the save wrote the date and the teams and still said
-    // "Match Updated".
+    // "Match updated".
     const onSubmit = vi.fn();
     render(<MatchFormRHF match={upcoming} teams={teams} onSubmit={onSubmit} onCancel={vi.fn()} />);
 

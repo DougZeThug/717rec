@@ -1,4 +1,3 @@
-import { format } from 'date-fns';
 import { m } from 'framer-motion';
 import { CalendarIcon, Info, X } from 'lucide-react';
 import React from 'react';
@@ -13,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { formatDatelineDate } from '@/utils/dateline';
 
 import { FilterState } from './types';
 
@@ -37,7 +37,7 @@ const DateFilter: React.FC<DateFilterProps> = ({ date, onDateChange }) => (
         className="w-full justify-start min-h-[44px] transition-colors duration-200 hover:bg-accent"
       >
         <CalendarIcon className="mr-2 size-4" />
-        {date ? format(date, 'MMM d, yyyy') : 'Filter by Date'}
+        {date ? formatDatelineDate(date) : 'Filter by Date'}
       </Button>
     </PopoverTrigger>
     <PopoverContent className="w-auto p-0" align="start">
