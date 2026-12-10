@@ -122,22 +122,25 @@ const PlacementMark: React.FC<{ team: SeasonData; isWinterTheme: boolean }> = ({
   team,
   isWinterTheme,
 }) => {
-  if (!team.champion && !team.runner_up) return null;
-  const label = team.champion ? 'Champion' : 'Runner-up';
-  let mark: React.ReactNode;
-  if (!isWinterTheme) {
-    mark = (
-      <PaperPlacementSeal placement={team.champion ? 'champion' : 'runner_up'} className="size-5" />
-    );
-  } else if (team.champion) {
-    mark = <Crown className="size-4 text-amber-700 dark:text-yellow-500 shrink-0" />;
-  } else {
-    mark = <Medal className="size-4 text-muted-foreground shrink-0" />;
-  }
+  const marks: { key: 'champion' | 'runner_up'; label: string }[] = [];
+  // An admin edit can leave both flags on one row: show both, not just one.
+  if (team.champion) marks.push({ key: 'champion', label: 'Champion' });
+  if (team.runner_up) marks.push({ key: 'runner_up', label: 'Runner-up' });
+  if (marks.length === 0) return null;
   return (
     <>
-      {mark}
-      <span className="sr-only">{label}</span>
+      {marks.map(({ key, label }) => (
+        <React.Fragment key={key}>
+          {!isWinterTheme ? (
+            <PaperPlacementSeal placement={key} className="size-5" />
+          ) : key === 'champion' ? (
+            <Crown className="size-4 text-amber-700 dark:text-yellow-500 shrink-0" />
+          ) : (
+            <Medal className="size-4 text-muted-foreground shrink-0" />
+          )}
+          <span className="sr-only">{label}</span>
+        </React.Fragment>
+      ))}
     </>
   );
 };

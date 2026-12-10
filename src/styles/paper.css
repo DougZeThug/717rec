@@ -1327,6 +1327,9 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 .paper-ground .paper-flyer .paper-cta.paper-cta {
   box-shadow: 4px 4px 0 var(--color-paper-cream);
 }
+.paper-ground .paper-flyer .paper-cta.paper-cta:hover {
+  box-shadow: 2px 2px 0 var(--color-paper-cream);
+}
 .paper-ground section.paper-section {
   border-top-color: var(--color-paper-ink);
 }

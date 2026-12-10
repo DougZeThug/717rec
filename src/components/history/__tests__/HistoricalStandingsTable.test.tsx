@@ -197,7 +197,25 @@ describe('HistoricalStandingsTable', () => {
       const seals = container.querySelectorAll('[data-paper-badge="seal"]');
       expect(seals).toHaveLength(2);
       seals.forEach((seal) => expect(seal).toHaveAttribute('aria-hidden', 'true'));
+      // Each row gets its own colour: orange for the champion, navy for the runner-up.
+      const sealIn = (name: string) =>
+        (screen.getByRole('link', { name }).parentElement as HTMLElement).querySelector(
+          '[data-paper-badge="seal"] circle'
+        );
+      expect(sealIn('Alphas')).toHaveClass('fill-paper-orange');
+      expect(sealIn('Bravos')).toHaveClass('fill-paper-navy');
       expect(container.querySelector('.lucide-crown')).not.toBeInTheDocument();
+      expect(container.querySelector('.lucide-medal')).not.toBeInTheDocument();
+    });
+
+    it('shows both marks when an admin edit leaves a row champion and runner-up', () => {
+      render(
+        <HistoricalStandingsTable
+          teams={[team({ team_id: 'a', team_name: 'Alphas', champion: true, runner_up: true })]}
+        />
+      );
+      expect(screen.getByText('Champion')).toBeInTheDocument();
+      expect(screen.getByText('Runner-up')).toBeInTheDocument();
     });
 
     it('keeps the crown and the medal hidden from a screen reader in winter', () => {

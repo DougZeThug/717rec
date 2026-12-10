@@ -54,7 +54,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
         {championTeams.map((champ) => (
           <div key={champ.team_id} className="flex items-center gap-2">
             {/* Paper: the orange champion seal sits on the logo's corner. */}
-            <span className="relative shrink-0">
+            <div className="relative shrink-0">
               <TeamLogo
                 imageUrl={champ.team_logo_url || champ.team_image_url}
                 teamName={champ.team_name}
@@ -67,7 +67,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
                   className="absolute -right-1.5 -bottom-1.5 size-3.5"
                 />
               )}
-            </span>
+            </div>
             <div className="min-w-0">
               <p
                 className={cn(

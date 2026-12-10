@@ -91,7 +91,7 @@ describe('SeasonAccordionSummary champions card', () => {
     // per champion, inside the wrapper that holds that champion's logo.
     const seals = container.querySelectorAll('[data-paper-badge="seal"]');
     expect(seals).toHaveLength(2);
-    const wrappers = new Set(Array.from(seals, (seal) => seal.closest('span.relative')));
+    const wrappers = new Set(Array.from(seals, (seal) => seal.closest('div.relative')));
     expect(wrappers.size).toBe(2);
     wrappers.forEach((wrapper) => {
       // The logo first, then the seal on its corner.
