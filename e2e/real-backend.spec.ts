@@ -83,7 +83,7 @@ test.describe('@real-backend golden paths', () => {
       await expect(page.getByRole('dialog', { name: 'Report Match Score' })).toBeHidden({
         timeout: 15_000,
       });
-      await expect(page.getByText('Score Submitted', { exact: true })).toBeVisible();
+      await expect(page.getByText('Score sent', { exact: true })).toBeVisible();
 
       // Verify the row actually landed in the database
       const { data: rows, error } = await admin
