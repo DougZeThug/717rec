@@ -2386,8 +2386,12 @@ body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *)):ho
 body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
   border: 1.5px solid var(--color-paper-ink);
   border-radius: 0;
-  background-color: transparent;
   font-weight: 600;
+}
+/* Open paper at rest. On hover the stock hover:bg-accent, or the caller's
+   own hover:bg-*, shows. */
+body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):not(:hover) {
+  background-color: transparent;
 }
 .dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
   border-color: var(--color-paper-cream);
