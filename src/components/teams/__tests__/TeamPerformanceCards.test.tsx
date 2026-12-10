@@ -7,7 +7,7 @@ describe('TeamPerformanceCards', () => {
   it('shows dashes, not a red 0.0 and a place, before the first game', () => {
     render(
       <TeamPerformanceCards
-        powerScore={0}
+        powerScore={null}
         rank={2}
         totalTeams={27}
         rankChange={1}
@@ -21,6 +21,13 @@ describe('TeamPerformanceCards', () => {
     expect(screen.queryByText('2')).not.toBeInTheDocument();
     expect(screen.queryByText('/ 27')).not.toBeInTheDocument();
     expect(screen.getByText('0-0 Record')).toBeInTheDocument();
+  });
+
+  it('keeps the score and the place for a team with only ties', () => {
+    render(<TeamPerformanceCards powerScore={41} rank={9} totalTeams={27} wins={0} losses={0} />);
+
+    expect(screen.queryByText('No Power Score yet')).not.toBeInTheDocument();
+    expect(screen.getByText('9')).toBeInTheDocument();
   });
 
   it('shows the score and the place once the team has played', () => {

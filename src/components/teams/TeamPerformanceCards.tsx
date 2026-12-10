@@ -6,7 +6,9 @@ import { PowerScoreDisplay } from '@/components/ui/PowerScoreDisplay';
 import { cn } from '@/lib/utils';
 
 interface TeamPerformanceCardsProps {
-  powerScore: number;
+  /** null until the team has a completed match (v_team_details returns NULL
+   *  when matches_played is 0). A tie counts as played. */
+  powerScore: number | null;
   rank?: number;
   totalTeams?: number;
   rankChange?: number;
@@ -22,9 +24,10 @@ const TeamPerformanceCards: React.FC<TeamPerformanceCardsProps> = ({
   wins,
   losses,
 }) => {
-  // Before the first game the score and rank mean nothing yet (every team is
-  // 0-0), so both show a dash instead of a red "0.0" and an arbitrary place.
-  const hasGames = wins + losses > 0;
+  // Before the first completed match the score and rank mean nothing yet, so
+  // both show a dash instead of a red "0.0" and an arbitrary place. The view
+  // gives no score then. A team with only ties has played: it keeps both.
+  const hasGames = powerScore !== null;
   const shownRank = hasGames ? rank : undefined;
 
   return (
