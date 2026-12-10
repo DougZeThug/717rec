@@ -1,6 +1,7 @@
 import { Crown, Medal, Trophy } from 'lucide-react';
 import React, { CSSProperties, useCallback } from 'react';
 
+import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { EntityCard } from '@/components/ui/entity-card';
 import { InlineEmptyState } from '@/components/ui/inline-empty-state';
@@ -120,6 +121,34 @@ const MobileStatsArea: React.FC<{
  * champion flag, so the rule follows the number: only a crown with rank 1, or a medal with
  * rank 2, hides it.
  */
+/**
+ * Champion and runner-up marks before the team name. Paper prints the round
+ * seals (orange champion, navy runner-up); winter keeps the crown and medal.
+ */
+const PlacementMark: React.FC<{ team: SeasonData; isWinterTheme: boolean }> = ({
+  team,
+  isWinterTheme,
+}) => {
+  if (!team.champion && !team.runner_up) return null;
+  const label = team.champion ? 'Champion' : 'Runner-up';
+  let mark: React.ReactNode;
+  if (!isWinterTheme) {
+    mark = (
+      <PaperPlacementSeal placement={team.champion ? 'champion' : 'runner_up'} className="size-5" />
+    );
+  } else if (team.champion) {
+    mark = <Crown className="size-4 text-amber-700 dark:text-yellow-500 shrink-0" />;
+  } else {
+    mark = <Medal className="size-4 text-muted-foreground shrink-0" />;
+  }
+  return (
+    <>
+      {mark}
+      <span className="sr-only">{label}</span>
+    </>
+  );
+};
+
 const getPhoneRankLabel = (team: SeasonData): number | null => {
   const rank = team.playoff_rank;
   // No finish, or a finish of 0: the wide screen's Rank column shows a dash for both.
@@ -147,25 +176,22 @@ const MobileTeamRow: React.FC<{
         isInteractive={false}
         withGradient={!isWinterTheme}
         className={cn(
-          'p-3',
-          team.champion && 'border-l-[3px] border-l-yellow-400',
-          team.runner_up && 'border-l-[3px] border-l-gray-400'
+          // paper-box: a thin ink frame on the paper page, no white card.
+          'paper-panel paper-box p-3',
+          // Paper: the seal colours (orange champion, navy runner-up).
+          team.champion &&
+            (isWinterTheme
+              ? 'border-l-[3px] border-l-yellow-400'
+              : 'border-l-[3px] border-l-paper-orange'),
+          team.runner_up &&
+            (isWinterTheme
+              ? 'border-l-[3px] border-l-gray-400'
+              : 'border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]')
         )}
       >
         {/* Header row: badge + logo + name + record */}
         <div className="flex items-center gap-2">
-          {team.champion && (
-            <>
-              <Crown className="size-4 text-amber-700 dark:text-yellow-500 shrink-0" />
-              <span className="sr-only">Champion</span>
-            </>
-          )}
-          {team.runner_up && (
-            <>
-              <Medal className="size-4 text-muted-foreground shrink-0" />
-              <span className="sr-only">Runner-up</span>
-            </>
-          )}
+          <PlacementMark team={team} isWinterTheme={isWinterTheme} />
           {phoneRank !== null && (
             <span
               className={cn(
@@ -237,9 +263,11 @@ const DesktopTeamRow: React.FC<{
             )
           : cn(
               'hover:bg-accent/50',
+              // Paper: the seal colours (orange champion, navy runner-up).
               team.champion &&
-                'bg-yellow-50 dark:bg-yellow-900/20 hover:bg-yellow-100 dark:hover:bg-yellow-900/30 border-l-[3px] border-l-yellow-400',
-              team.runner_up && 'bg-muted/50 hover:bg-muted border-l-[3px] border-l-gray-400',
+                'bg-paper-orange/10 hover:bg-paper-orange/15 border-l-[3px] border-l-paper-orange',
+              team.runner_up &&
+                'bg-muted/50 hover:bg-muted border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]',
               !team.champion && !team.runner_up && 'border-l-[3px] border-l-transparent'
             )
       )}
@@ -254,18 +282,7 @@ const DesktopTeamRow: React.FC<{
       </div>
       <div className="py-2 px-2 flex-1 min-w-[120px]">
         <div className="flex items-center gap-2">
-          {team.champion && (
-            <>
-              <Crown className="size-4 text-amber-700 dark:text-yellow-500 shrink-0" />
-              <span className="sr-only">Champion</span>
-            </>
-          )}
-          {team.runner_up && (
-            <>
-              <Medal className="size-4 text-muted-foreground shrink-0" />
-              <span className="sr-only">Runner-up</span>
-            </>
-          )}
+          <PlacementMark team={team} isWinterTheme={isWinterTheme} />
           <TeamLogo
             imageUrl={team.team_image_url || team.team_logo_url}
             teamName={team.team_name}

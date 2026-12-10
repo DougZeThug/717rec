@@ -259,6 +259,20 @@ interface PaperBadgeMarkProps {
   large?: boolean;
 }
 
+/**
+ * A small placement seal on its own, for places that know the placement but
+ * have no badge row (the History standings and champion lists). Decorative:
+ * the caller gives the words (for example an sr-only "Champion").
+ */
+export const PaperPlacementSeal: React.FC<{
+  placement: 'champion' | 'runner_up';
+  className?: string;
+}> = ({ placement, className }) => (
+  <span className={cn('inline-block shrink-0', className)}>
+    <MiniSeal placement={placement} rotate={placement === 'champion' ? -4 : 3} />
+  </span>
+);
+
 /** The paper drawing of one badge: a seal or a word stamp, small or large. */
 export const PaperBadgeMark: React.FC<PaperBadgeMarkProps> = ({ badge, large = false }) => {
   const rotate = tiltFor(badge.id);

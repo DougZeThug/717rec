@@ -2,6 +2,7 @@ import { Crown, TrendingUp } from 'lucide-react';
 import React from 'react';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
+import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -22,7 +23,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
 }) => (
   <div
     className={cn(
-      'rounded-lg p-2.5 md:p-3',
+      'paper-panel rounded-lg p-2.5 md:p-3',
       isWinterTheme ? 'bg-white/5 border border-white/10' : 'bg-muted/50 border border-border'
     )}
   >
@@ -52,12 +53,21 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
       <div className="space-y-1.5">
         {championTeams.map((champ) => (
           <div key={champ.team_id} className="flex items-center gap-2">
-            <TeamLogo
-              imageUrl={champ.team_logo_url || champ.team_image_url}
-              teamName={champ.team_name}
-              size="xs"
-              rounded
-            />
+            {/* Paper: the orange champion seal sits on the logo's corner. */}
+            <span className="relative shrink-0">
+              <TeamLogo
+                imageUrl={champ.team_logo_url || champ.team_image_url}
+                teamName={champ.team_name}
+                size="xs"
+                rounded
+              />
+              {!isWinterTheme && (
+                <PaperPlacementSeal
+                  placement="champion"
+                  className="absolute -right-1.5 -bottom-1.5 size-3.5"
+                />
+              )}
+            </span>
             <div className="min-w-0">
               <p
                 className={cn(
@@ -171,7 +181,7 @@ const HighlightsSummaryCard: React.FC<HighlightsSummaryCardProps> = ({
 }) => (
   <div
     className={cn(
-      'rounded-lg p-2.5 md:p-3',
+      'paper-panel rounded-lg p-2.5 md:p-3',
       isWinterTheme ? 'bg-white/5 border border-white/10' : 'bg-muted/50 border border-border'
     )}
   >

@@ -18,6 +18,7 @@ const History: React.FC = () => {
       className="flex flex-col gap-4 md:gap-8"
       compact={isMobile}
       gradientVariant="blueOrange"
+      paper
     >
       <SeoHead
         title="Season History | 717REC"
@@ -30,6 +31,7 @@ const History: React.FC = () => {
         <div className="container mx-auto px-4">
           <AnimatedBreadcrumbs className="mb-2" />
           <PageHeader
+            className="paper-page-title"
             title="Season History"
             description={isMobile ? undefined : 'Explore past seasons, champions, and standings'}
           />

@@ -22,7 +22,7 @@ const SeasonStatusPill: React.FC<{
 }> = ({ season, hasChampions, isWinterTheme }) => {
   if (season.is_active) {
     return (
-      <span className="px-2 py-0.5 bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-full text-xs font-medium shrink-0">
+      <span className="paper-tag paper-tag-solid px-2 py-0.5 bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300 rounded-full text-xs font-medium shrink-0">
         Active
       </span>
     );
@@ -33,13 +33,14 @@ const SeasonStatusPill: React.FC<{
   return (
     <span
       className={cn(
-        'px-2 py-0.5 rounded-full text-xs font-medium shrink-0',
+        // paper-tag: a square mono tag on the paper page (the trophy is dropped).
+        'paper-tag px-2 py-0.5 rounded-full text-xs font-medium shrink-0',
         isWinterTheme
           ? 'bg-amber-500/20 text-amber-300'
           : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'
       )}
     >
-      🏆 Completed
+      <span className="paper-emoji">🏆 </span>Completed
     </span>
   );
 };
@@ -83,7 +84,7 @@ const SeasonAccordionHeader: React.FC<SeasonAccordionHeaderProps> = ({
       <div className="flex flex-col gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0">
         <h3
           className={cn(
-            'text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight md:leading-7',
+            'paper-title text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight md:leading-7',
             isWinterTheme ? 'text-white' : 'text-foreground'
           )}
         >

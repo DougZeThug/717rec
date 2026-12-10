@@ -149,7 +149,7 @@ const DivisionBracketsCard: React.FC<DivisionBracketsCardProps> = ({
         <h3 className={cn('paper-title font-semibold text-base', getDivisionTextColor(division))}>
           {division} Division
         </h3>
-        <span className="paper-mono ml-auto text-xs text-muted-foreground">
+        <span className="paper-caps ml-auto text-xs text-muted-foreground">
           {brackets.length
             ? `${brackets.length} bracket${brackets.length > 1 ? 's' : ''}`
             : 'No brackets'}

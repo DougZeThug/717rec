@@ -84,9 +84,12 @@ describe('SeasonAccordionSummary champions card', () => {
     const { container, unmount } = renderSummary([row()]);
     expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).not.toBeNull();
     expect(container.querySelector('.lucide-crown')).toBeNull();
+    // Each champion's logo carries the orange champion seal on paper.
+    expect(container.querySelectorAll('[data-paper-badge="seal"]')).toHaveLength(1);
     unmount();
 
     const winter = renderSummary([row()], true);
+    expect(winter.container.querySelector('[data-paper-badge="seal"]')).toBeNull();
     expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).toBeNull();
     expect(winter.container.querySelector('.lucide-crown')).not.toBeNull();
   });

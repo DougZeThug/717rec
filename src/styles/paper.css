@@ -1199,3 +1199,41 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
+
+/* ------------------------------------------------------------------------
+   History: each season is a poster column (one ink rule, no card), with a
+   square tag for its status and the orange seal by each champion.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-emoji {
+  display: none;
+}
+.paper-ground h3.paper-title {
+  font-size: 1.75rem;
+}
+.paper-ground .paper-recap {
+  border-top-color: var(--color-paper-ink);
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+}
+.dark .paper-ground .paper-recap {
+  border-top-color: var(--color-paper-cream);
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-recap:hover {
+  background-color: var(--color-paper-orange);
+  color: var(--color-paper-ink);
+}
+.paper-ground .paper-division-name {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Mono caps that apply only on the paper page (`.paper-mono` applies
+   everywhere, so shared components use this one). */
+.paper-ground .paper-caps {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
