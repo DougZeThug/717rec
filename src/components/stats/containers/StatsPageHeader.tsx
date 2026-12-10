@@ -43,7 +43,7 @@ const StatsPageHeader = ({
             <Lightbulb
               size={ICON_SIZES.md}
               strokeWidth={ICON_STROKE.normal}
-              className="mr-1.5 text-yellow-500"
+              className="paper-bulb mr-1.5 text-yellow-500"
             />
             Insights
           </Button>
@@ -69,7 +69,7 @@ const StatsPageHeader = ({
             <Lightbulb
               size={ICON_SIZES.md}
               strokeWidth={ICON_STROKE.normal}
-              className="mr-1.5 text-yellow-500"
+              className="paper-bulb mr-1.5 text-yellow-500"
             />
             Insights
           </Button>

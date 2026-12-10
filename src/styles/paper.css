@@ -351,6 +351,11 @@ body:has(.paper-ground) {
   color: var(--color-paper-ink);
 }
 
+/* The Insights bulb is ink like its label, not yellow. */
+.paper-ground .paper-bulb {
+  color: inherit;
+}
+
 /* ---- Paper hooks for the Schedule page ---- */
 /* Date strip chips: square, no lift. The chosen night is logo orange with
    ink type (ink on orange is about 5.5:1), not a glowing pill. */
