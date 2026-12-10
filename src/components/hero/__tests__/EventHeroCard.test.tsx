@@ -250,7 +250,10 @@ describe('EventHeroCard', () => {
         />
       );
 
-      expect(screen.getByText('THU 01.15.26 · CHECK-IN 6:30 · START 7:00')).toBeInTheDocument();
+      const dateline = screen.getByText('THU 01.15.26 · CHECK-IN 6:30 · START 7:00');
+      expect(dateline).toHaveAttribute('aria-hidden', 'true');
+      // Screen readers get the full date instead of the short printed form.
+      expect(screen.getByText('Thursday, January 15')).toHaveClass('sr-only');
     });
 
     it('falls back to the long check-in date in the winter theme', () => {

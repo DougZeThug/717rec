@@ -168,20 +168,20 @@ export const PaperDesktopHero: React.FC = () => (
           />
         </div>
       </div>
-      <div className="relative flex min-w-0 flex-col items-center justify-center gap-6 border-l border-paper-ink p-8">
-        <span aria-hidden="true" className="pointer-events-none absolute inset-5">
+      <div className="flex min-w-0 flex-col items-center justify-center gap-6 border-l border-paper-ink p-8">
+        <div className="relative w-full max-w-[300px]">
           <CropMarks />
-        </span>
-        <img
-          src={LOGO_SRC}
-          alt={LOGO_ALT}
-          width={300}
-          height={300}
-          fetchPriority="high"
-          loading="eager"
-          decoding="sync"
-          className="block aspect-square w-full max-w-[300px]"
-        />
+          <img
+            src={LOGO_SRC}
+            alt={LOGO_ALT}
+            width={300}
+            height={300}
+            fetchPriority="high"
+            loading="eager"
+            decoding="sync"
+            className="block aspect-square w-full"
+          />
+        </div>
         {/* Under the logo, not on it: over the white logo frame it would not read. */}
         <Stamp className="border-[5px] px-3.5 pt-2 pb-1.5 text-4xl" />
       </div>

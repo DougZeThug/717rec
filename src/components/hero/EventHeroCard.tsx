@@ -148,7 +148,17 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = ({
           className="bg-paper-cream text-paper-ink"
         />
       )}
-      <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>{text}</span>
+      <span className={cn('text-sm', shouldApplyWinter && 'font-inter font-semibold')}>
+        {dateline ? (
+          // Screen readers hear the full date, not the printed short form.
+          <>
+            <span aria-hidden="true">{dateline}</span>
+            <span className="sr-only">{formatDate(nightDate, '')}</span>
+          </>
+        ) : (
+          text
+        )}
+      </span>
     </div>
   );
 };

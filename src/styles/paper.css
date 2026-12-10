@@ -949,20 +949,20 @@
 }
 
 /* Toasts (outside the page, so not under .paper-ground): a square note with
-   a hard 4px ink shadow and an orange bar on the left. Error and success
-   toasts keep their fill colour. */
-.paper-toast.paper-toast {
+   a hard 4px ink shadow and an orange bar on the left, only while a paper page
+   is open. Error and success toasts keep their fill colour. */
+:root:has(.paper-ground) .paper-toast.paper-toast {
   border-radius: 0;
   border: 1.5px solid var(--color-paper-ink);
   border-left: 6px solid var(--color-paper-orange);
   box-shadow: 4px 4px 0 var(--color-paper-ink);
 }
-.dark .paper-toast.paper-toast {
+.dark:has(.paper-ground) .paper-toast.paper-toast {
   border-color: var(--color-paper-cream);
   border-left-color: var(--color-paper-orange);
   box-shadow: 4px 4px 0 var(--color-paper-cream);
 }
-.paper-toast.paper-toast .text-sm.font-semibold {
+:root:has(.paper-ground) .paper-toast.paper-toast .text-sm.font-semibold {
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
