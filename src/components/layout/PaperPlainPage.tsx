@@ -10,7 +10,7 @@ import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
  */
 const PaperPlainPage: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { isWinterTheme } = useSeasonalThemeBase();
-  if (isWinterTheme) return <>{children}</>;
+  if (isWinterTheme) return children;
   return (
     <PageLayout paper className="paper-plain">
       {children}
