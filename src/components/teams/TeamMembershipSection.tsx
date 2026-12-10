@@ -193,7 +193,8 @@ const TeamMembershipSection: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h3 className="text-lg font-medium">Team Membership</h3>
+        {/* paper-title: Archivo poster type on paper, like the other card titles. */}
+        <h3 className="paper-title text-lg font-medium">Team Membership</h3>
         <p className="text-sm text-muted-foreground">
           Join a team to participate in matches and track your stats. Admin approval is required.
         </p>
