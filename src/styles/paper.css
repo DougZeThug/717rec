@@ -996,6 +996,12 @@ body:has(.paper-ground) {
   border-color: transparent;
   background-color: transparent;
 }
+/* With the frame gone, the card's side padding only made the note narrower
+   than the page. */
+.paper-ground .paper-card:has(> :only-child > .paper-note:only-child) > :only-child {
+  padding-left: 0;
+  padding-right: 0;
+}
 
 /* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
 .paper-ground .paper-skel.paper-skel {
