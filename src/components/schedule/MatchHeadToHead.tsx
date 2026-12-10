@@ -114,7 +114,14 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
       )}
       <span>{content.text}</span>
       {rivalryTag && (
-        <span className={cn('text-xs font-bold px-1.5 py-0.5 rounded-full', rivalryTag.className)}>
+        <span
+          className={cn(
+            // paper-rival-tag: square mono tag on quiet paper (Nemesis orange).
+            'paper-rival-tag text-xs font-bold px-1.5 py-0.5 rounded-full',
+            rivalryTag.label === 'Nemesis' && 'paper-rival-tag-alert',
+            rivalryTag.className
+          )}
+        >
           {rivalryTag.label}
         </span>
       )}

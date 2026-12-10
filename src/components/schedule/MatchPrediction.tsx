@@ -14,7 +14,12 @@ const colorClasses = {
 /** Small pill labeling prediction confidence, color-coded for Low/Medium/High. */
 const ConfidenceBadge: React.FC<{ level: ConfidenceLevel }> = ({ level }) => {
   return (
-    <span className={cn('text-xs font-semibold px-1.5 py-0.5 rounded-full', colorClasses[level])}>
+    <span
+      className={cn(
+        'paper-odds-tag text-xs font-semibold px-1.5 py-0.5 rounded-full',
+        colorClasses[level]
+      )}
+    >
       {level}
     </span>
   );
@@ -46,7 +51,7 @@ export const MatchPrediction: React.FC<MatchPredictionProps> = ({
       <div className="flex items-center gap-1.5 mb-1">
         <span
           className={cn(
-            'text-xs font-bold tabular-nums w-9 text-right',
+            'paper-odds-num paper-odds-num-a text-xs font-bold tabular-nums w-9 text-right',
             !isCoinFlip && probA > probB
               ? 'text-blue-600 dark:text-blue-400'
               : 'text-muted-foreground'
@@ -54,19 +59,20 @@ export const MatchPrediction: React.FC<MatchPredictionProps> = ({
         >
           {team1Pct}%
         </span>
-        <div className="flex-1 h-2 rounded-full overflow-hidden bg-muted/50 flex">
+        {/* paper-odds*: flat navy / orange bar on quiet paper (src/styles/paper.css). */}
+        <div className="paper-odds flex-1 h-2 rounded-full overflow-hidden bg-muted/50 flex">
           <div
-            className="h-full bg-gradient-to-r from-blue-500 to-blue-600 dark:from-blue-400 dark:to-blue-500 transition-all duration-500 rounded-l-full"
+            className="paper-odds-a h-full bg-gradient-to-r from-blue-500 to-blue-600 dark:from-blue-400 dark:to-blue-500 transition-all duration-500 rounded-l-full"
             style={{ width: `${team1Pct}%` }}
           />
           <div
-            className="h-full bg-gradient-to-r from-orange-500 to-orange-600 dark:from-orange-400 dark:to-orange-500 transition-all duration-500 rounded-r-full"
+            className="paper-odds-b h-full bg-gradient-to-r from-orange-500 to-orange-600 dark:from-orange-400 dark:to-orange-500 transition-all duration-500 rounded-r-full"
             style={{ width: `${team2Pct}%` }}
           />
         </div>
         <span
           className={cn(
-            'text-xs font-bold tabular-nums w-9',
+            'paper-odds-num paper-odds-num-b text-xs font-bold tabular-nums w-9',
             !isCoinFlip && probB > probA
               ? 'text-orange-700 dark:text-orange-400'
               : 'text-muted-foreground'
@@ -95,7 +101,7 @@ export const MatchPrediction: React.FC<MatchPredictionProps> = ({
 
       {/* Expandable breakdown */}
       {isExpanded && (
-        <div className="mt-1.5 px-2 py-1.5 bg-muted/30 rounded-lg">
+        <div className="paper-odds-note mt-1.5 px-2 py-1.5 bg-muted/30 rounded-lg">
           <p className="text-xs text-muted-foreground text-center leading-relaxed">
             {formatBreakdown(breakdown)}
           </p>

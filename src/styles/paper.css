@@ -2113,7 +2113,7 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 }
 /* Rivalry tags in the opponents table: ink outline mono; Nemesis orange. */
 .paper-ground .paper-rival-tag.paper-rival-tag {
-  border-color: var(--color-paper-ink);
+  border: 1px solid var(--color-paper-ink);
   border-radius: 0;
   background-color: transparent;
   color: var(--color-paper-ink);
@@ -2153,4 +2153,73 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 }
 .dark .paper-ground .paper-bar-a {
   background-color: #8a8eeb;
+}
+
+/* ------------------------------------------------------------------------
+   Round 6: match extras (head-to-head line, prediction, opponent history).
+   ------------------------------------------------------------------------ */
+
+/* Prediction bar: flat and square, navy for the first team, orange for the
+   second (no gradients). */
+.paper-ground .paper-odds,
+.paper-ground .paper-odds > div {
+  border-radius: 0;
+}
+.paper-ground .paper-odds-a {
+  background-image: none;
+  background-color: var(--color-paper-navy);
+}
+.paper-ground .paper-odds-b {
+  background-image: none;
+  background-color: var(--color-paper-orange);
+}
+.dark .paper-ground .paper-odds-a {
+  background-color: #8a8eeb;
+}
+.paper-ground .paper-odds-num {
+  font-family: var(--font-mono);
+}
+.paper-ground .paper-odds-num-a.text-blue-600 {
+  color: var(--color-paper-navy);
+}
+.dark .paper-ground .paper-odds-num-a.text-blue-600 {
+  color: #b4b8ff;
+}
+/* Confidence tag and the breakdown note: square, ink, mono. */
+.paper-ground .paper-odds-tag.paper-odds-tag {
+  border: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--color-paper-ink);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+}
+.dark .paper-ground .paper-odds-tag.paper-odds-tag {
+  border-color: rgb(244 241 234 / 0.6);
+  color: var(--color-paper-cream);
+}
+.paper-ground .paper-odds-note {
+  border-top: 1px solid var(--color-paper-ink);
+  border-radius: 0;
+  background-color: transparent;
+}
+.dark .paper-ground .paper-odds-note {
+  border-top-color: rgb(244 241 234 / 0.6);
+}
+
+/* Opponent history pop-up (a portal, so keyed on the paper app chrome):
+   square ink tiles, poster numbers. */
+body:has(.paper-nav) .paper-h2h .paper-card {
+  border-color: var(--color-paper-ink);
+  border-radius: 0;
+  background-image: none;
+  background-color: transparent;
+  box-shadow: none;
+}
+.dark body:has(.paper-nav) .paper-h2h .paper-card {
+  border-color: rgb(244 241 234 / 0.6);
+}
+body:has(.paper-nav) .paper-h2h .paper-card .text-2xl,
+body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
+  font-family: var(--font-mono);
 }
