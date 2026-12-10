@@ -9,6 +9,7 @@ import TeamCareerPowerScoreChart from '../TeamCareerPowerScoreChart';
 
 let isDarkSurface = false;
 let isMobile = false;
+let isWinterTheme = false;
 let query: { data: SeasonPowerScoreData[] | undefined; isLoading: boolean } = {
   data: undefined,
   isLoading: false,
@@ -16,6 +17,10 @@ let query: { data: SeasonPowerScoreData[] | undefined; isLoading: boolean } = {
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({ useIsDarkSurface: () => isDarkSurface }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => isMobile }));
+vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
+  useSeasonalThemeBase: () => ({ isWinterTheme }),
+}));
 vi.mock('@/hooks/useTeamCareerPowerScore', () => ({
   useTeamCareerPowerScore: () => query,
 }));
@@ -48,6 +53,7 @@ describe('TeamCareerPowerScoreChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
     isMobile = false;
+    isWinterTheme = false;
     query = { data: [season()], isLoading: false };
   });
 
@@ -165,5 +171,38 @@ describe('TeamCareerPowerScoreChart', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('Career Power Score Trend')).toBeInTheDocument();
+  });
+
+  describe('line and top-3 ring colours', () => {
+    const lineStroke = (container: HTMLElement) =>
+      container.querySelector('.recharts-line-curve')?.getAttribute('stroke');
+    const ringStroke = (container: HTMLElement) =>
+      container.querySelector('circle[r="10"]')?.getAttribute('stroke');
+
+    beforeEach(() => {
+      query = {
+        data: [season({ isTop3: true }), season({ seasonName: 'Fall 2026', powerScore: 80 })],
+        isLoading: false,
+      };
+    });
+
+    it('draws a navy line and an orange top-3 ring on light paper', () => {
+      const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+      expect(lineStroke(container)).toBe('#232682');
+      expect(ringStroke(container)).toBe('#e56d12');
+    });
+
+    it('draws a periwinkle line on dark paper', () => {
+      isDarkSurface = true;
+      const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+      expect(lineStroke(container)).toBe('#8a8eeb');
+    });
+
+    it('keeps the violet line and gold ring in winter', () => {
+      isWinterTheme = true;
+      const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+      expect(lineStroke(container)).toBe('#8b5cf6');
+      expect(ringStroke(container)).toBe('#fbbf24');
+    });
   });
 });

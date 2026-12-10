@@ -8,9 +8,11 @@ vi.mock('next-themes', () => ({ useTheme: vi.fn() }));
 
 const mockedUseTheme = vi.mocked(useTheme);
 
-/** Minimal next-themes shape — only `resolvedTheme` is read. */
-const withTheme = (resolvedTheme: string) =>
-  mockedUseTheme.mockReturnValue({ resolvedTheme } as unknown as ReturnType<typeof useTheme>);
+/** Minimal next-themes shape: `theme` picks winter, `resolvedTheme` picks dark. */
+const withTheme = (theme: string) =>
+  mockedUseTheme.mockReturnValue({ theme, resolvedTheme: theme } as unknown as ReturnType<
+    typeof useTheme
+  >);
 
 describe('getChartColors', () => {
   it('draws on a white ground for a light page', () => {
@@ -33,23 +35,46 @@ describe('getChartColors', () => {
     expect(getChartColors(true).winLoss.loss).toBe(getChartColors(false).winLoss.loss);
     expect(getChartColors(true).powerScore.bar).toBe(getChartColors(false).powerScore.bar);
   });
+
+  it('prints in ink, navy and orange on quiet paper', () => {
+    const light = getChartColors(false, true);
+    expect(light.background).toBe('#f4f1ea');
+    expect(light.textColor).toBe('#16182f');
+    expect(light.powerScore.bar).toBe('#232682');
+    expect(light.powerScore.highlight).toBe('#e56d12');
+    expect(light.series.slice(0, 3)).toEqual(['#232682', '#e56d12', '#16182f']);
+
+    const dark = getChartColors(true, true);
+    expect(dark.background).toBe('#1b1e38');
+    expect(dark.textColor).toBe('#f4f1ea');
+    expect(dark.powerScore.bar).toBe('#8a8eeb');
+  });
+
+  it('keeps green and red for wins and losses on quiet paper', () => {
+    // The colour carries the meaning, so paper does not change it.
+    expect(getChartColors(false, true).winLoss.win).toBe(getChartColors(false).winLoss.win);
+    expect(getChartColors(true, true).winLoss.loss).toBe(getChartColors(true).winLoss.loss);
+  });
 });
 
 describe('useChartColors', () => {
-  it('uses the light colours for the light theme', () => {
+  it('uses the light paper colours for the light theme', () => {
     withTheme('light');
-    expect(renderHook(() => useChartColors()).result.current.background).toBe('#ffffff');
+    expect(renderHook(() => useChartColors()).result.current.background).toBe('#f4f1ea');
   });
 
-  it('uses the dark colours for the dark theme', () => {
+  it('uses the dark paper colours for the dark theme', () => {
     withTheme('dark');
-    expect(renderHook(() => useChartColors()).result.current.background).toBe('#1f2937');
+    expect(renderHook(() => useChartColors()).result.current.background).toBe('#1b1e38');
   });
 
   it('uses the dark colours for the winter theme, which is also a dark page', () => {
     // The bug this replaces: `resolvedTheme === 'dark'` is false under
     // `winter-frozen`, so every chart drew a white ground on a dark page.
     withTheme('winter-frozen');
-    expect(renderHook(() => useChartColors()).result.current.background).toBe('#1f2937');
+    const { result } = renderHook(() => useChartColors());
+    expect(result.current.background).toBe('#1f2937');
+    // Winter is not paper: it keeps the classic violet bars.
+    expect(result.current.powerScore.bar).toBe('#a288f5');
   });
 });

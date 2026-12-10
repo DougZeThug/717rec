@@ -16,7 +16,7 @@ const ParityStat: React.FC<{
   icon: React.ElementType;
 }> = ({ label, value, description, icon: Icon }) => (
   <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
-    <div className="flex items-center justify-center rounded-full size-8 bg-primary/10 shrink-0">
+    <div className="paper-parity-icon flex items-center justify-center rounded-full size-8 bg-primary/10 shrink-0">
       <Icon size={16} className="text-primary" />
     </div>
     <div>
@@ -62,9 +62,9 @@ const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams 
 
       {/* Parity bar visual */}
       <div className="mb-4">
-        <div className="h-3 rounded-full bg-muted overflow-hidden">
+        <div className="paper-parity-track h-3 rounded-full bg-muted overflow-hidden">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-red-500 via-amber-500 to-emerald-500 transition-all duration-500"
+            className="paper-parity-bar h-full rounded-full bg-gradient-to-r from-red-500 via-amber-500 to-emerald-500 transition-all duration-500"
             style={{ width: `${parity.parityIndex}%` }}
           />
         </div>

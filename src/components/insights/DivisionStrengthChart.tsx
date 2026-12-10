@@ -19,8 +19,6 @@ interface DivisionStrengthChartProps {
   divisions: DivisionStrength[];
 }
 
-const DIVISION_COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
-
 type DivisionTooltipPayload = TooltipContentProps<number, string>['payload'];
 
 const CustomTooltip = ({
@@ -67,7 +65,7 @@ const DivisionBars: React.FC<{
         {divisions.map((division, index) => (
           <Cell
             key={division.division ?? `division-cell-${index}`}
-            fill={DIVISION_COLORS[index % DIVISION_COLORS.length]}
+            fill={colors.series[index % colors.series.length]}
           />
         ))}
       </Bar>
