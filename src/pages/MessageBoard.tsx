@@ -28,14 +28,14 @@ const MessageBoardHeader: React.FC<
 > = ({ filterOptions, onFilterChange, onRefresh, isRefreshing, showFilters }) => (
   <div
     className={cn(
-      'sticky top-0 z-10 bg-background/80 backdrop-blur-md pb-3 pt-1',
+      'paper-sticky sticky top-0 z-10 bg-background/80 backdrop-blur-md pb-3 pt-1',
       gradients.section.subtle
     )}
   >
     <PageHeader
       title={
         <div className="flex items-center space-x-2">
-          <MessageSquare className="size-6 text-primary" />
+          <MessageSquare className="paper-hide size-6 text-primary" />
           <span>Message Board</span>
         </div>
       }
@@ -104,7 +104,8 @@ const MessageBoard: React.FC = () => {
     }
   }, [refreshMessages]);
   return (
-    <PageLayout>
+    // paper-plain: generic cards and fields on this page get the paper look.
+    <PageLayout paper className="paper-plain">
       <SeoHead
         title="Message Board | 717REC Cornhole League"
         description="Talk with other 717REC teams: league night chatter, match talk, and announcements from Lancaster's cornhole community."
