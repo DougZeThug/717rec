@@ -49,6 +49,28 @@
   opacity: 0.28;
 }
 
+/* A short page (404, Compare, Insights, My Team) can end above the bottom of
+   the screen. The body then shows below it, white in light mode and black in
+   dark mode, as a band around the footer. Paint the body with the same paper
+   stock while a paper page is on screen, so the band is gone. Winter never
+   renders .paper-ground, so the winter body is unchanged. */
+body:has(.paper-ground) {
+  background-color: #efe7d6;
+  background-image: url('/images/paper/stock.webp');
+  background-size: 768px;
+}
+
+.dark body:has(.paper-ground) {
+  background-color: #16182a;
+  background-image: url('/images/paper/stock-dark.webp');
+}
+
+@media (min-width: 1024px) {
+  body:has(.paper-ground) {
+    background-size: 1200px;
+  }
+}
+
 /* Gentle screen-print ink on a flat colour block (navy, orange). The ink
    tile is mostly white, so `multiply` only darkens it a little, in soft
    patches. The block's own children sit above the ink. */
