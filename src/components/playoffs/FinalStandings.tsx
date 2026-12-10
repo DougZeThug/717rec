@@ -1,9 +1,11 @@
 import { Award, Medal, Trophy } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
+import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { SeasonalIcon } from '@/components/ui/seasonal-icon';
 import { useFinalStandings } from '@/hooks/brackets/useFinalStandings';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { log } from '@/utils/logger';
 
 import FinalStandingsSkeleton from './FinalStandingsSkeleton';
@@ -11,6 +13,24 @@ interface FinalStandingsProps {
   bracketId: string;
   show?: boolean;
 }
+
+const PAPER_SEALS: Record<number, { seal: Placement; label: string }> = {
+  1: { seal: 'champion', label: 'Champion' },
+  2: { seal: 'runner_up', label: 'Runner-up' },
+  3: { seal: 'third_place', label: 'Third place' },
+};
+
+/** Quiet paper: the placement seal (orange, navy, ink) for places 1 to 3. */
+const getPaperPlacementSeal = (placement: number) => {
+  const mark = PAPER_SEALS[placement];
+  if (!mark) return null;
+  return (
+    <>
+      <PaperPlacementSeal placement={mark.seal} className="size-5" />
+      <span className="sr-only">{mark.label}</span>
+    </>
+  );
+};
 
 const getPlacementIcon = (placement: number) => {
   if (placement === 1)
@@ -60,6 +80,7 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
   }, [bracketId]);
 
   const { data: standings, isLoading } = useFinalStandings(bracketId, show && Boolean(bracketId));
+  const { isWinterTheme } = useSeasonalThemeBase();
 
   if (!show) return null;
   if (isLoading) return <FinalStandingsSkeleton />;
@@ -89,7 +110,11 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
                 </div>
                 {/* size-5 (20px) is the icon's size, so places 4 and up, which have no
                     icon, keep the same empty column and their logos line up with 1-3. */}
-                <div className="size-5 shrink-0">{getPlacementIcon(record.placement)}</div>
+                <div className="size-5 shrink-0">
+                  {isWinterTheme
+                    ? getPlacementIcon(record.placement)
+                    : getPaperPlacementSeal(record.placement)}
+                </div>
                 {(team.image_url || team.logo_url) && (
                   <img
                     src={team.image_url || team.logo_url || undefined}

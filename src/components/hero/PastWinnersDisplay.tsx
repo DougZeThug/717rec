@@ -1,6 +1,7 @@
 import { Medal } from 'lucide-react';
 import React from 'react';
 
+import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { SeasonalIcon } from '@/components/ui/seasonal-icon';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,24 @@ interface PastWinnersDisplayProps {
 
 const placeEmojis = ['🥇', '🥈', '🥉'];
 
+const PAPER_PLACES: { seal: Placement; label: string }[] = [
+  { seal: 'champion', label: '1st place' },
+  { seal: 'runner_up', label: '2nd place' },
+  { seal: 'third_place', label: '3rd place' },
+];
+
+/** Paper: the placement seal (orange, navy, ink) instead of a medal emoji. */
+const PaperPlace: React.FC<{ place: number }> = ({ place }) => {
+  const mark = PAPER_PLACES[place - 1];
+  if (!mark) return <span className="paper-mono text-xs">#{place}</span>;
+  return (
+    <span className="inline-flex pt-0.5">
+      <PaperPlacementSeal placement={mark.seal} className="size-4" />
+      <span className="sr-only">{mark.label}</span>
+    </span>
+  );
+};
+
 /** Quiet paper look: ruled rows, a mono week label, plain names. */
 const PaperPastWinners: React.FC<{ pastWinners: WeekWinners[] }> = ({ pastWinners }) => (
   <div className="w-full">
@@ -36,7 +55,7 @@ const PaperPastWinners: React.FC<{ pastWinners: WeekWinners[] }> = ({ pastWinner
             <ol className="flex min-w-0 flex-col gap-0.5">
               {weekData.winners.map((winner) => (
                 <li key={winner.place} className="flex min-w-0 gap-2">
-                  <span>{placeEmojis[winner.place - 1] || `#${winner.place}`}</span>
+                  <PaperPlace place={winner.place} />
                   <span className="min-w-0 break-words">{winner.names}</span>
                 </li>
               ))}

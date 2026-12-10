@@ -2,11 +2,18 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import CareerRankingsMobileView from '@/components/stats/career/CareerRankingsMobileView';
 import type { CareerSortOptions } from '@/components/stats/career/types';
 import type { CareerRanking } from '@/types/career';
+
+let isWinterTheme = false;
+vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
+  useSeasonalThemeBase: () => ({ isWinterTheme }),
+  useSeasonalTheme: () => ({ isWinterTheme }),
+}));
 
 vi.mock('@/components/shared/TeamLogo', () => ({
   TeamLogo: ({ teamName, decorative }: { teamName: string; decorative?: boolean }) => (
@@ -171,13 +178,72 @@ describe('CareerRankingsMobileView', () => {
     expect(ascPill.querySelector('svg.lucide-arrow-up')).not.toBeNull();
   });
 
-  it('renders a runner-up marker for a team that never won', () => {
+  it('prints a navy runner-up seal for a team that never won', () => {
     localStorage.setItem('careerRankingsDetailedView', 'true');
-    renderView({
+    const { container } = renderView({
       rankings: [ranking({ teamId: 'team-3', teamName: 'Corn Stars', runnerUps: 3 })],
     });
 
-    expect(screen.getByText('🥈×3')).toBeInTheDocument();
+    expect(screen.getByText('3 runner-up finishes')).toBeInTheDocument();
+    expect(screen.getByText('×3')).toBeInTheDocument();
+    expect(container.querySelector('[data-placement="runner_up"]')).not.toBeNull();
+    expect(screen.queryByText('🥈×3')).not.toBeInTheDocument();
+  });
+
+  it('prints title and runner-up seals with counts on the detailed card', () => {
+    localStorage.setItem('careerRankingsDetailedView', 'true');
+    renderView({
+      rankings: [
+        ranking({ teamId: 'team-4', teamName: 'Sack Lunch', championships: 2, runnerUps: 1 }),
+      ],
+    });
+
+    expect(screen.getByText('2 titles')).toBeInTheDocument();
+    expect(screen.getByText('1 runner-up finish')).toBeInTheDocument();
+    expect(screen.queryByText('🏆')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Titles' })).toBeInTheDocument();
+  });
+
+  it('prints one title seal with a count on the compact card', () => {
+    localStorage.setItem('careerRankingsDetailedView', 'false');
+    renderView({
+      rankings: [ranking({ teamId: 'team-5', teamName: 'Bag Daddies', championships: 3 })],
+    });
+
+    expect(screen.getByText('3 titles')).toBeInTheDocument();
+    expect(screen.getByText('×3')).toBeInTheDocument();
+  });
+
+  describe('in winter', () => {
+    beforeEach(() => {
+      isWinterTheme = true;
+    });
+    afterEach(() => {
+      isWinterTheme = false;
+    });
+
+    it('keeps the medal emoji on the detailed card', () => {
+      localStorage.setItem('careerRankingsDetailedView', 'true');
+      renderView({
+        rankings: [
+          ranking({ teamId: 'team-3', teamName: 'Corn Stars', championships: 2, runnerUps: 3 }),
+        ],
+      });
+
+      expect(screen.getAllByText('🏆')).toHaveLength(2);
+      expect(screen.getByText('🥈×3')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /🏆 Titles/ })).toBeInTheDocument();
+    });
+
+    it('keeps the trophy and amber count on the compact card', () => {
+      localStorage.setItem('careerRankingsDetailedView', 'false');
+      renderView({
+        rankings: [ranking({ teamId: 'team-5', teamName: 'Bag Daddies', championships: 3 })],
+      });
+
+      expect(screen.getByText('🏆')).toBeInTheDocument();
+      expect(screen.getByText('×3')).toHaveClass('text-amber-600');
+    });
   });
 
   it('links each team to its details page', () => {

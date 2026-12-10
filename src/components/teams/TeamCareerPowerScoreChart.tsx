@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import type { Props as DotProps } from 'recharts/types/shape/Dot';
 
+import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChartColors } from '@/hooks/useChartColors';
@@ -66,9 +67,28 @@ interface TeamLabelProps {
   payload?: SeasonPowerScoreData;
 }
 
-const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
+/** The top-3 seal for a season: champion, runner-up or third. */
+const placementOf = (data: SeasonPowerScoreData): Placement | null => {
+  if (data.isChampion) return 'champion';
+  if (data.isRunnerUp) return 'runner_up';
+  if (data.playoffRank === 3) return 'third_place';
+  return null;
+};
+
+export const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
+  const { isWinterTheme } = useSeasonalThemeBase();
   if (!payload || payload.playoffRank === null) {
     return null;
+  }
+
+  const placement = placementOf(payload);
+  // Quiet paper: a small seal above the dot instead of a medal emoji.
+  if (!isWinterTheme && placement) {
+    return (
+      <foreignObject x={(x ?? 0) - 9} y={(y ?? 0) - 30} width={18} height={18}>
+        <PaperPlacementSeal placement={placement} className="size-[18px]" />
+      </foreignObject>
+    );
   }
 
   let icon: string | null = null;
@@ -95,21 +115,31 @@ const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
 
 type TeamTooltipPayload = TooltipContentProps<number, string>['payload'];
 
-const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: TeamTooltipPayload }) => {
+export const CustomTooltip = ({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: TeamTooltipPayload;
+}) => {
+  const { isWinterTheme } = useSeasonalThemeBase();
   if (!active || !payload || !payload[0]) return null;
 
   const data = payload[0].payload as SeasonPowerScoreData;
+  const placement = placementOf(data);
 
   let placementText = '';
   if (data.isChampion) {
-    placementText = '🏆 Champion';
+    placementText = 'Champion';
   } else if (data.isRunnerUp) {
-    placementText = '🥈 Runner-up';
+    placementText = 'Runner-up';
   } else if (data.playoffRank === 3) {
-    placementText = '🥉 3rd Place';
+    placementText = '3rd Place';
   } else if (data.playoffRank && data.playoffRank > 3) {
     placementText = `${data.playoffRank}th Place`;
   }
+  // Winter keeps the medal emoji in front; paper prints the seal instead.
+  const winterEmoji = { champion: '🏆 ', runner_up: '🥈 ', third_place: '🥉 ' };
 
   return (
     <div className="bg-card border border-border rounded-lg p-3 shadow-lg">
@@ -122,7 +152,15 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: TeamTo
       {data.divisionName && (
         <p className="text-xs text-muted-foreground">Division: {data.divisionName}</p>
       )}
-      {placementText && <p className="text-xs font-medium mt-1">{placementText}</p>}
+      {placementText && (
+        <p className="text-xs font-medium mt-1 inline-flex items-center gap-1">
+          {placement && !isWinterTheme && (
+            <PaperPlacementSeal placement={placement} className="size-4" />
+          )}
+          {placement && isWinterTheme && winterEmoji[placement]}
+          {placementText}
+        </p>
+      )}
     </div>
   );
 };

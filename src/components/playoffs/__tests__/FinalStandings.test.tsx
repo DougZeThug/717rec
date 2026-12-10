@@ -9,6 +9,12 @@ const mocks = vi.hoisted(() => ({
   fetchFinalStandings: vi.fn(),
 }));
 
+let isWinterTheme = false;
+vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
+  useSeasonalThemeBase: () => ({ isWinterTheme }),
+}));
+
 vi.mock('@/services/brackets/BracketReadService', () => ({
   fetchFinalStandings: mocks.fetchFinalStandings,
 }));
@@ -37,6 +43,7 @@ const renderStandings = (bracketId: string, show?: boolean) => {
 
 describe('FinalStandings', () => {
   beforeEach(() => {
+    isWinterTheme = false;
     mocks.fetchFinalStandings.mockResolvedValue(standings);
   });
 
@@ -67,5 +74,39 @@ describe('FinalStandings', () => {
 
     await waitFor(() => expect(container).toBeEmptyDOMElement());
     expect(mocks.fetchFinalStandings).not.toHaveBeenCalled();
+  });
+
+  describe('the place marks', () => {
+    const team = (n: number) => ({
+      placement: n,
+      wins: 1,
+      losses: 1,
+      game_wins: 2,
+      game_losses: 2,
+      teams: { id: `team-${n}`, name: `Team ${n}`, logo_url: null, image_url: null },
+    });
+
+    beforeEach(() => {
+      mocks.fetchFinalStandings.mockResolvedValue([1, 2, 3, 4].map(team));
+    });
+
+    it('prints a seal for each of the top three places on paper', async () => {
+      const { container } = renderStandings('bracket-1', true);
+
+      expect(await screen.findByText('Team 4')).toBeInTheDocument();
+      expect(screen.getByText('Champion')).toHaveClass('sr-only');
+      expect(screen.getByText('Runner-up')).toBeInTheDocument();
+      expect(screen.getByText('Third place')).toBeInTheDocument();
+      expect(container.querySelectorAll('[data-paper-badge="seal"]')).toHaveLength(3);
+    });
+
+    it('keeps the trophy icons in winter', async () => {
+      isWinterTheme = true;
+      const { container } = renderStandings('bracket-1', true);
+
+      expect(await screen.findByText('Team 4')).toBeInTheDocument();
+      expect(container.querySelector('[data-paper-badge="seal"]')).toBeNull();
+      expect(screen.queryByText('Champion')).not.toBeInTheDocument();
+    });
   });
 });

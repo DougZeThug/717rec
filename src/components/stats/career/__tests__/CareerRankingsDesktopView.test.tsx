@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import CareerRankingsDesktopView from '@/components/stats/career/CareerRankingsDesktopView';
 import type { CareerSortOptions } from '@/components/stats/career/types';
 import type { CareerRanking } from '@/types/career';
+
+let isWinterTheme = false;
+vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
+  useSeasonalThemeBase: () => ({ isWinterTheme }),
+}));
 
 vi.mock('@/components/shared/TeamLogo', () => ({
   TeamLogo: ({ teamName }: { teamName: string }) => <img alt={teamName} src="" />,
@@ -59,5 +65,40 @@ describe('CareerRankingsDesktopView', () => {
     expect(rankCell('2')).toHaveClass('text-primary-text');
     expect(rankCell('3')).toHaveClass('text-primary-text');
     expect(rankCell('4')).toHaveClass('text-muted-foreground');
+  });
+
+  describe('the titles column', () => {
+    afterEach(() => {
+      isWinterTheme = false;
+    });
+
+    const renderWithTitles = () =>
+      render(
+        <MemoryRouter>
+          <CareerRankingsDesktopView
+            rankings={[{ ...ranking('t1', 'Rail Riders'), championships: 2, runnerUps: 1 }]}
+            sortOptions={sortOptions}
+            onSortChange={vi.fn()}
+          />
+        </MemoryRouter>
+      );
+
+    it('prints title and runner-up seals on paper', () => {
+      const { container } = renderWithTitles();
+
+      expect(screen.getByText('2 titles')).toBeInTheDocument();
+      expect(screen.getByText('×2')).toBeInTheDocument();
+      expect(screen.getByText('1 runner-up finish')).toBeInTheDocument();
+      expect(container.querySelector('[data-placement="champion"]')).not.toBeNull();
+      expect(screen.queryByText(/🏆/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the trophy and medal emoji in winter', () => {
+      isWinterTheme = true;
+      renderWithTitles();
+
+      expect(screen.getByText('🏆×2')).toBeInTheDocument();
+      expect(screen.getByText('🥈')).toBeInTheDocument();
+    });
   });
 });

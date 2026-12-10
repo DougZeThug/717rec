@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Bolt, Scale } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
+import { PlacementCount } from '@/components/badges/PlacementCount';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { EntityCard } from '@/components/ui/entity-card';
@@ -163,12 +164,20 @@ const CareerCompactCard: React.FC<{
         {/* Championship trophies */}
         {ranking.championships > 0 && (
           <div className="shrink-0 text-xs">
-            <span>🏆</span>
-            {ranking.championships > 1 && (
-              <span className="text-amber-600 dark:text-amber-400 font-bold ml-0.5">
-                ×{ranking.championships}
-              </span>
-            )}
+            <PlacementCount
+              placement="champion"
+              count={ranking.championships}
+              winter={
+                <>
+                  <span>🏆</span>
+                  {ranking.championships > 1 && (
+                    <span className="text-amber-600 dark:text-amber-400 font-bold ml-0.5">
+                      ×{ranking.championships}
+                    </span>
+                  )}
+                </>
+              }
+            />
           </div>
         )}
 
@@ -207,18 +216,34 @@ const CareerDetailedCard: React.FC<{
         </div>
         {ranking.championships > 0 && (
           <div className="flex items-center gap-1 text-sm">
-            {Array.from({ length: ranking.championships }).map((_, i) => (
-              // skipcq: JS-0437
-              <span key={i}>🏆</span>
-            ))}
+            <PlacementCount
+              placement="champion"
+              count={ranking.championships}
+              sealClassName="size-5"
+              winter={Array.from({ length: ranking.championships }).map((_, i) => (
+                // skipcq: JS-0437
+                <span key={i}>🏆</span>
+              ))}
+            />
             {ranking.runnerUps > 0 && (
-              <span className="text-muted-foreground ml-1 text-xs">🥈×{ranking.runnerUps}</span>
+              <PlacementCount
+                placement="runner_up"
+                count={ranking.runnerUps}
+                className="ml-1"
+                winter={
+                  <span className="text-muted-foreground ml-1 text-xs">🥈×{ranking.runnerUps}</span>
+                }
+              />
             )}
           </div>
         )}
         {ranking.championships === 0 && ranking.runnerUps > 0 && (
           <div className="text-sm">
-            <span className="text-muted-foreground text-xs">🥈×{ranking.runnerUps}</span>
+            <PlacementCount
+              placement="runner_up"
+              count={ranking.runnerUps}
+              winter={<span className="text-muted-foreground text-xs">🥈×{ranking.runnerUps}</span>}
+            />
           </div>
         )}
       </div>
@@ -288,9 +313,9 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
           </>
         ),
       },
-      { id: 'championships', label: '🏆 Titles' },
+      { id: 'championships', label: isWinterTheme ? '🏆 Titles' : 'Titles' },
     ],
-    []
+    [isWinterTheme]
   );
 
   return (
