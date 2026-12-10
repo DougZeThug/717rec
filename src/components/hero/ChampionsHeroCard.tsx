@@ -44,8 +44,9 @@ const ChampionCardCompact = React.forwardRef<
       tabIndex={-1}
       whileTap={{ scale: 0.97 }}
       className={cn(
-        'flex flex-col items-center backdrop-blur-xs rounded-xl p-3 w-[130px]',
-        isWinter ? 'bg-amber-900/30' : 'bg-white/10'
+        'flex flex-col items-center p-3 w-[130px]',
+        // Quiet paper: a square tile, no glass blur.
+        isWinter ? 'bg-amber-900/30 backdrop-blur-xs rounded-xl' : 'bg-white/10'
       )}
     >
       <p
@@ -193,10 +194,15 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
 
   const { data, isLoading, error } = useChampionTeams(championsMap);
 
-  const baseShellClasses =
-    'rounded-2xl shadow-2xl hover:shadow-3xl p-4 md:p-6 transition-shadow duration-200';
+  const baseShellClasses = cn(
+    'p-4 md:p-6 transition-shadow duration-200',
+    // Quiet paper: a flat, square logo-navy panel (no amber gradient or glow).
+    shouldApplyWinter
+      ? 'rounded-2xl shadow-2xl hover:shadow-3xl'
+      : 'rounded-none shadow-none border-paper-ink'
+  );
   const winterShellClass = 'champions-card';
-  const defaultShellClass = 'bg-gradient-to-br from-amber-600 via-amber-500 to-yellow-500';
+  const defaultShellClass = 'bg-paper-navy';
 
   // Plain section used for loading/error states (no motion wrapper needed)
   const plainSectionClasses = cn(
@@ -265,8 +271,10 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
         <Trophy className={cn('size-6', shouldApplyWinter ? 'text-amber-200' : 'text-white')} />
         <h2
           className={cn(
-            'text-xl md:text-2xl font-bebas uppercase tracking-wide',
-            shouldApplyWinter ? 'text-amber-50' : 'text-white'
+            'text-xl md:text-2xl uppercase',
+            shouldApplyWinter
+              ? 'font-bebas tracking-wide text-amber-50'
+              : '[font-family:var(--font-archivo)] font-black text-paper-cream'
           )}
         >
           {card.title.replace(/🏆\s*/gu, '')}
@@ -318,8 +326,8 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
             <div
               key={divisionName}
               className={cn(
-                'backdrop-blur-xs rounded-xl p-3 md:p-4',
-                shouldApplyWinter ? 'bg-amber-900/30' : 'bg-white/10'
+                'p-3 md:p-4',
+                shouldApplyWinter ? 'bg-amber-900/30 backdrop-blur-xs rounded-xl' : 'bg-white/10'
               )}
             >
               <h3

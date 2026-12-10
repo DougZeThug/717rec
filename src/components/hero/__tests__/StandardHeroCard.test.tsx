@@ -64,11 +64,14 @@ describe('StandardHeroCard', () => {
       expect(container.firstElementChild).toHaveAttribute('tabindex', '-1');
     });
 
-    it('uses the card colours', () => {
+    // Quiet paper prints a flat navy block; the saved preset colours are
+    // kept in the database but not drawn.
+    it('prints the paper navy block instead of the saved preset colours', () => {
       renderCard();
 
       const card = screen.getByText('Join the League').closest('.group');
-      expect(card).toHaveClass('bg-blue-900', 'text-white', 'overflow-hidden');
+      expect(card).toHaveClass('bg-paper-navy', 'text-paper-cream', 'overflow-hidden');
+      expect(card).not.toHaveClass('bg-blue-900');
       expect(card).not.toHaveClass('winter-card-full');
     });
   });

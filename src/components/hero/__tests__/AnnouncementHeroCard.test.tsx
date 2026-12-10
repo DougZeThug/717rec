@@ -19,9 +19,10 @@ vi.mock('framer-motion', () => ({
   },
 }));
 
+const theme = vi.hoisted(() => ({ winter: false }));
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
+  useSeasonalTheme: () => ({ shouldApplyWinter: theme.winter }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: theme.winter }),
 }));
 
 describe('AnnouncementHeroCard', () => {
@@ -47,6 +48,25 @@ describe('AnnouncementHeroCard', () => {
     created_at: '',
     updated_at: '',
   };
+
+  it('prints a cream paper notice, not the saved preset, outside winter', () => {
+    theme.winter = false;
+    const { container } = render(<AnnouncementHeroCard card={baseCard} />);
+    const shell = container.querySelector('.bg-paper-cream');
+    expect(shell).toHaveClass('border-t-4', 'border-t-paper-orange');
+    expect(shell).not.toHaveClass('bg-blue-500');
+    expect(container.querySelector('.bg-gradient-to-br')).toBeNull();
+  });
+
+  it('keeps the winter look and its glow in winter', () => {
+    theme.winter = true;
+    const { container } = render(<AnnouncementHeroCard card={baseCard} />);
+    expect(container.querySelector('.winter-card-full')).not.toBeNull();
+    expect(container.querySelector('.bg-paper-cream')).toBeNull();
+    expect(container.querySelector('.bg-gradient-to-br')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'Spring Finals' })).toHaveClass('font-bebas');
+    theme.winter = false;
+  });
 
   it('renders internal CTA route links and visible text', () => {
     render(

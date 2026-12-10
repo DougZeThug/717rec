@@ -24,7 +24,17 @@ const AnnouncementText: React.FC<{ card: HeroCard; shouldApplyWinter: boolean }>
   shouldApplyWinter,
 }) => (
   <div className="text-center">
-    <h3 className="text-xl md:text-2xl font-bebas uppercase tracking-wide">{card.title}</h3>
+    <h3
+      className={cn(
+        'text-xl md:text-2xl uppercase',
+        // Quiet paper: poster type instead of Bebas.
+        shouldApplyWinter
+          ? 'font-bebas tracking-wide'
+          : '[font-family:var(--font-archivo)] font-black'
+      )}
+    >
+      {card.title}
+    </h3>
     {card.subtitle && (
       <p
         className={cn(
@@ -61,16 +71,19 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
                 'border-t-violet-400',
                 'border border-violet-500/20'
               )
-            : cn(
-                'overflow-hidden',
-                'border-t-amber-500 dark:border-t-amber-400',
-                'border border-white/20',
-                card.background_color
+            : // Quiet paper: a cream notice with an ink frame and an orange
+              // top rule. The saved preset colours stay in the database.
+              cn(
+                'overflow-hidden rounded-none shadow-none hover:shadow-none',
+                'border border-paper-ink border-t-4 border-t-paper-orange',
+                'bg-paper-cream dark:bg-[#1b1e38] dark:border-paper-cream/60 dark:border-t-paper-orange'
               )
         )}
       >
-        {/* Static inner glow */}
-        <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5 pointer-events-none" />
+        {/* Static inner glow (not on quiet paper: no glows) */}
+        {shouldApplyWinter && (
+          <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5 pointer-events-none" />
+        )}
 
         {/* Decorative elements - static */}
         <div className="absolute top-2 left-4 opacity-30">
@@ -83,7 +96,7 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
         <div
           className={cn(
             'relative z-10 flex items-center justify-center gap-3 px-6 py-5',
-            shouldApplyWinter ? 'text-violet-50' : card.text_color
+            shouldApplyWinter ? 'text-violet-50' : 'text-paper-ink dark:text-paper-cream'
           )}
         >
           {Icon && (
