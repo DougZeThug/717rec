@@ -98,7 +98,7 @@ const RankingsGrid: React.FC<PowerRankingsTableProps> = ({ teams, blurbs = NO_BL
       Every team in the league, ranked across all divisions for this week
     </caption>
     <thead>
-      <tr className="text-muted-foreground text-left">
+      <tr className="paper-thead text-muted-foreground text-left">
         <th className="pb-2 w-8">#</th>
         <th className="pb-2 w-10" aria-label="Movement since last week">
           +/-
@@ -132,8 +132,8 @@ const PowerRankingsTable: React.FC<PowerRankingsTableProps> = ({ teams, blurbs =
 
   return (
     <section className="mb-6">
-      <h2 className="text-xl font-semibold mb-2">Power rankings</h2>
-      <Card>
+      <h2 className="paper-title paper-recap-title text-xl font-semibold mb-2">Power rankings</h2>
+      <Card className="paper-panel">
         <CardContent className="pt-6">
           {/* Scrolls sideways on a narrow phone, so a keyboard user must be able
               to reach it (axe scrollable-region-focusable). Same pattern as the

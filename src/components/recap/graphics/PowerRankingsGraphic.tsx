@@ -55,7 +55,7 @@ const RankingRow: React.FC<{
             width: 56,
             fontFamily: recapFonts.display,
             fontSize: 38,
-            color: team.rank <= 3 ? recapColors.wood : recapColors.cream,
+            color: team.rank <= 3 ? recapColors.orangeText : recapColors.ink,
           }}
         >
           {team.rank}
@@ -74,7 +74,8 @@ const RankingRow: React.FC<{
             flex: 1,
             minWidth: 0,
             fontFamily: recapFonts.heading,
-            fontSize: 30,
+            fontSize: 32,
+            textTransform: 'uppercase',
             // A long name must not push the grade and numbers off the image.
             overflow: 'hidden',
             textOverflow: 'ellipsis',
@@ -91,10 +92,10 @@ const RankingRow: React.FC<{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            borderRadius: 8,
+            border: `1px solid ${recapColors.ink}`,
             fontFamily: recapFonts.display,
             fontSize: 28,
-            color: recapColors.navyDeep,
+            color: recapColors.ink,
             // An unrated team gets a muted dash, never a letter it has not earned.
             backgroundColor: team.grade ? getGradeChartColor(team.grade) : recapColors.hairline,
           }}

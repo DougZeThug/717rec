@@ -1737,3 +1737,12 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   font-family: var(--font-archivo);
   font-weight: 900;
 }
+
+/* ------------------------------------------------------------------------
+   Recap edition (/recap/:season/week-N): poster section heads over the
+   ruled tables. The rest uses the shared panel, kicker and thead hooks.
+   ------------------------------------------------------------------------ */
+.paper-ground .paper-recap-title.paper-recap-title {
+  font-size: 1.75rem;
+  margin-bottom: 0.5rem;
+}

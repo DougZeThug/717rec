@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import React from 'react';
 import { Link, useParams } from 'react-router';
 
+import PageLayout from '@/components/layout/PageLayout';
 import DivisionStandingsTable from '@/components/recap/DivisionStandingsTable';
 import PowerRankingsTable from '@/components/recap/PowerRankingsTable';
 import SeoHead from '@/components/seo/SeoHead';
@@ -62,10 +63,12 @@ const RecapEdition: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-3xl flex flex-col gap-4">
-        <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="h-64 w-full" />
-      </div>
+      <PageLayout paper>
+        <div className="container mx-auto px-4 py-8 max-w-3xl flex flex-col gap-4">
+          <Skeleton className="h-10 w-2/3" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </PageLayout>
     );
   }
 
@@ -78,65 +81,69 @@ const RecapEdition: React.FC = () => {
     edition.first_published_at !== edition.published_at;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-3xl">
-      <SeoHead
-        title={`717REC — ${facts.seasonName} Week ${facts.weekNumber} Recap`}
-        description={(version.caption ?? '').slice(0, 155) || `Week ${facts.weekNumber} results.`}
-        path={`/recap/${facts.seasonSlug}/week-${facts.weekNumber}`}
-        type="article"
-        image={version.graphic_url ?? undefined}
-        jsonLd={{
-          '@context': 'https://schema.org',
-          '@type': 'Article',
-          headline: version.headline || `Week ${facts.weekNumber} Recap`,
-          datePublished: edition.first_published_at,
-          dateModified: edition.published_at,
-        }}
-      />
+    <PageLayout paper>
+      <div className="container mx-auto px-4 py-8 max-w-3xl">
+        <SeoHead
+          title={`717REC — ${facts.seasonName} Week ${facts.weekNumber} Recap`}
+          description={(version.caption ?? '').slice(0, 155) || `Week ${facts.weekNumber} results.`}
+          path={`/recap/${facts.seasonSlug}/week-${facts.weekNumber}`}
+          type="article"
+          image={version.graphic_url ?? undefined}
+          jsonLd={{
+            '@context': 'https://schema.org',
+            '@type': 'Article',
+            headline: version.headline || `Week ${facts.weekNumber} Recap`,
+            datePublished: edition.first_published_at,
+            dateModified: edition.published_at,
+          }}
+        />
 
-      {/* min-h-6: a text link needs at least a 24px tap target. */}
-      <Link
-        to="/"
-        className="inline-flex min-h-6 items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
-      >
-        <ArrowLeft className="size-4" />
-        Home
-      </Link>
+        {/* min-h-6: a text link needs at least a 24px tap target. */}
+        <Link
+          to="/"
+          className="inline-flex min-h-6 items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4"
+        >
+          <ArrowLeft className="size-4" />
+          Home
+        </Link>
 
-      <header className="mb-6">
-        <p className="text-sm uppercase tracking-wider text-muted-foreground">{facts.seasonName}</p>
-        <h1 className={cn(typeScale.h1, 'text-foreground')}>Week {facts.weekNumber}</h1>
-        {version.headline && <p className="text-lg mt-2">{version.headline}</p>}
-        <p className="text-xs text-muted-foreground mt-3">
-          Published {formatDate(edition.first_published_at)}
-          {wasCorrected && ` · Corrected ${formatDate(edition.published_at)}`}
-        </p>
-      </header>
+        <header className="paper-page-title mb-6">
+          <p className="paper-kicker text-sm uppercase tracking-wider text-muted-foreground">
+            {facts.seasonName}
+          </p>
+          <h1 className={cn(typeScale.h1, 'text-foreground')}>Week {facts.weekNumber}</h1>
+          {version.headline && <p className="text-lg mt-2">{version.headline}</p>}
+          <p className="text-xs text-muted-foreground mt-3">
+            Published {formatDate(edition.first_published_at)}
+            {wasCorrected && ` · Corrected ${formatDate(edition.published_at)}`}
+          </p>
+        </header>
 
-      {version.caption && (
-        <Card className="mb-6">
-          <CardContent className="pt-6 whitespace-pre-line leading-relaxed">
-            {version.caption}
-          </CardContent>
-        </Card>
-      )}
+        {version.caption && (
+          <Card className="paper-panel mb-6">
+            <CardContent className="pt-6 whitespace-pre-line leading-relaxed">
+              {version.caption}
+            </CardContent>
+          </Card>
+        )}
 
-      {/*
+        {/*
         Above the division tables: the rankings cover every team, so a reader
         finds theirs here whichever division it is in. Editions published before
         power rankings existed simply have no powerRankings and show nothing.
       */}
-      <PowerRankingsTable teams={facts.powerRankings ?? []} blurbs={readBlurbs(version.blurbs)} />
+        <PowerRankingsTable teams={facts.powerRankings ?? []} blurbs={readBlurbs(version.blurbs)} />
 
-      {facts.divisions.map((division) => (
-        <DivisionStandingsTable key={division.divisionId} division={division} />
-      ))}
+        {facts.divisions.map((division) => (
+          <DivisionStandingsTable key={division.divisionId} division={division} />
+        ))}
 
-      <p className="text-xs text-muted-foreground">
-        These are the results as they stood at the end of week {facts.weekNumber}. Later corrections
-        appear as a new version of this page.
-      </p>
-    </div>
+        <p className="text-xs text-muted-foreground">
+          These are the results as they stood at the end of week {facts.weekNumber}. Later
+          corrections appear as a new version of this page.
+        </p>
+      </div>
+    </PageLayout>
   );
 };
 

@@ -52,7 +52,8 @@ const DivisionStandingsGraphic: React.FC<DivisionStandingsGraphicProps> = ({
             alignItems: 'center',
             gap: 20,
             paddingBottom: 14,
-            borderBottom: `1px solid ${recapColors.hairline}`,
+            borderBottom: `2px solid ${recapColors.ink}`,
+            fontFamily: recapFonts.numeric,
             fontSize: 19,
             letterSpacing: '0.14em',
             textTransform: 'uppercase',
@@ -75,7 +76,9 @@ const DivisionStandingsGraphic: React.FC<DivisionStandingsGraphicProps> = ({
                 display: 'flex',
                 alignItems: 'center',
                 gap: 20,
-                padding: '17px 0',
+                // 10 rows of 73px fit under the header. At 17px padding and a 52px
+                // logo the last two rows ran over the footer.
+                padding: '12px 0',
                 borderBottom: `1px solid ${recapColors.hairline}`,
               }}
             >
@@ -84,7 +87,8 @@ const DivisionStandingsGraphic: React.FC<DivisionStandingsGraphicProps> = ({
                   width: 44,
                   fontFamily: recapFonts.display,
                   fontSize: 38,
-                  color: row.rank <= 3 ? recapColors.wood : recapColors.muted,
+                  lineHeight: 1,
+                  color: row.rank <= 3 ? recapColors.orangeText : recapColors.ink,
                 }}
               >
                 {row.rank}
@@ -94,12 +98,14 @@ const DivisionStandingsGraphic: React.FC<DivisionStandingsGraphicProps> = ({
                 <GraphicTeamMark
                   teamName={row.teamName}
                   logoSrc={resolveLogo(row.logoUrl)}
-                  size={52}
+                  size={48}
                 />
                 <span
                   style={{
                     fontFamily: recapFonts.heading,
-                    fontSize: 32,
+                    fontSize: 34,
+                    lineHeight: 1.1,
+                    textTransform: 'uppercase',
                     // A long name must not push the numbers off the image.
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',

@@ -28,7 +28,6 @@ const GraphicTeamMark: React.FC<GraphicTeamMarkProps> = ({ teamName, logoSrc, si
   const shared: React.CSSProperties = {
     width: size,
     height: size,
-    borderRadius: size / 2,
     flexShrink: 0,
     objectFit: 'cover',
   };
@@ -41,14 +40,14 @@ const GraphicTeamMark: React.FC<GraphicTeamMarkProps> = ({ teamName, logoSrc, si
     <div
       style={{
         ...shared,
-        backgroundColor: recapColors.wood,
-        color: recapColors.navyDeep,
+        backgroundColor: recapColors.navy,
+        color: recapColors.cream,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         fontFamily: recapFonts.display,
         fontSize: size * 0.44,
-        letterSpacing: '0.04em',
+        letterSpacing: 0,
       }}
     >
       {initialsOf(teamName)}
