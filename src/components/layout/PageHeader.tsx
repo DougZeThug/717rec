@@ -28,6 +28,9 @@ const PageHeader: React.FC<PageHeaderProps> = ({
     <div
       className={cn(
         // paper-page-title: poster title on paper pages (src/styles/paper.css).
+        // paper-fit on purpose for every page title: titles such as "Help &
+        // Getting Started" are long, and 4rem wraps them into many lines on a
+        // phone. The clamp reaches the full 4rem from about 710px wide.
         'paper-page-title paper-fit flex flex-col',
         isMobile ? (compact ? 'mb-2' : 'mb-3') : 'mb-6',
         'animate-fade-in-slide-down',

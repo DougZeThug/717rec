@@ -1826,6 +1826,15 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   :is(input, textarea, [role='combobox']):not([type='checkbox'], [type='radio']) {
   border-color: rgb(244 241 234 / 0.6);
 }
+/* An invalid field keeps its red error border (the field rules above would
+   paint it ink). */
+.paper-ground.paper-plain
+  :is(input, textarea, [role='combobox'])[aria-invalid='true'][aria-invalid='true'],
+.dark
+  .paper-ground.paper-plain
+  :is(input, textarea, [role='combobox'])[aria-invalid='true'][aria-invalid='true'] {
+  border-color: #ef4444;
+}
 .paper-ground.paper-plain button:not(.rounded-full) {
   border-radius: 0;
 }

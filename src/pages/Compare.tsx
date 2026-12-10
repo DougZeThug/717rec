@@ -4,7 +4,7 @@ import { Helmet } from 'react-helmet-async';
 
 import { CompareOutcome } from '@/components/compare/CompareOutcome';
 import { TeamCompareSelector } from '@/components/compare/TeamCompareSelector';
-import PageLayout from '@/components/layout/PageLayout';
+import PaperPlainPage from '@/components/layout/PaperPlainPage';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useCompareUrlState } from '@/hooks/compare/useCompareUrlState';
@@ -96,11 +96,11 @@ const CompareContent: React.FC = () => {
   );
 };
 
-// paper-plain: generic cards and fields on this page get the paper look.
+// Paper look outside winter; winter keeps the page as it was.
 const Compare: React.FC = () => (
-  <PageLayout paper className="paper-plain">
+  <PaperPlainPage>
     <CompareContent />
-  </PageLayout>
+  </PaperPlainPage>
 );
 
 export default Compare;
