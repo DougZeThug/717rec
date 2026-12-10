@@ -81,7 +81,12 @@ const AdminDashboard = () => {
   // Paper look outside winter (src/styles/paper.css). The outer box stays in
   // every theme, so a theme switch does not remount the open section.
   return (
-    <div className={cn(!isWinterTheme && 'paper-ground paper-plain paper-admin')}>
+    <div
+      className={cn(
+        !isWinterTheme &&
+          'min-h-screen supports-[height:100dvh]:min-h-dvh paper-ground paper-plain paper-admin'
+      )}
+    >
       <m.div
         className="container mx-auto py-4 md:py-8 px-4"
         initial={{ opacity: 0 }}

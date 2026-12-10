@@ -254,6 +254,10 @@ describe('AdminDashboard page', () => {
   it('puts the dashboard on paper outside winter', () => {
     asAdmin();
     renderDashboard();
+    // The same outer box that winter keeps plain.
+    expect(screen.getByTestId('admin-sidebar').parentElement?.parentElement).toHaveClass(
+      'paper-ground'
+    );
     expect(screen.getByTestId('admin-sidebar').closest('.paper-ground')).toHaveClass(
       'paper-plain',
       'paper-admin'
@@ -265,5 +269,10 @@ describe('AdminDashboard page', () => {
     mockWinter.mockReturnValue(true);
     renderDashboard();
     expect(screen.getByTestId('admin-sidebar').closest('.paper-ground')).toBeNull();
+    // The outer box is still there (only its classes change), so a theme
+    // switch does not remount the open section.
+    const outer = screen.getByTestId('admin-sidebar').parentElement?.parentElement;
+    expect(outer?.tagName).toBe('DIV');
+    expect(outer).not.toHaveClass('paper-ground');
   });
 });
