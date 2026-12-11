@@ -142,7 +142,8 @@ export const useMatchEditorState = ({
   const invalidateQueries = async () => {
     await Promise.all([
       invalidateMatchRelatedQueries(queryClient),
-      queryClient.invalidateQueries({ queryKey: ['brackets-manager-match', matchId] }),
+      // Whole root: the winner moves into the next match, whose editor is cached too.
+      queryClient.invalidateQueries({ queryKey: ['brackets-manager-match'] }),
       queryClient.invalidateQueries({ queryKey: ['brackets'] }),
       ...(bracketId
         ? [

@@ -245,6 +245,30 @@ describe('useMatchEditorState', () => {
     );
   });
 
+  it('refreshes the next match editor after a score save', async () => {
+    // The winner of match 1 moves into match 2. Its cached editor must refetch,
+    // or it shows an empty side and takes the BYE path.
+    client.setQueryData(['brackets-manager-match', 2], { id: 2 });
+    const spy = vi.spyOn(client, 'invalidateQueries');
+    const { result } = renderHook(
+      () =>
+        useMatchEditorState({ matchId: 1, bracketId: 'bracket-1', isOpen: true, onClose: vi.fn() }),
+      { wrapper }
+    );
+    act(() => {
+      result.current.setOpponent1Score(3);
+      result.current.setOpponent2Score(1);
+    });
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    expect(invalidatedKeys(spy)).toContainEqual(['brackets-manager-match']);
+    expect(
+      client.getQueryCache().find({ queryKey: ['brackets-manager-match', 2] })?.state.isInvalidated
+    ).toBe(true);
+  });
+
   it('refreshes the team and Power Score screens after a playoff score save', async () => {
     // This season's playoff results feed the live Power Score and team pages.
     client.setQueryData(['team-power-scores', 'season-1'], []);
