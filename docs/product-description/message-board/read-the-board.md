@@ -276,7 +276,9 @@ against the message and is visible to everyone; nobody is notified of it.
   edit and delete controls.
 - **The team badge is coloured by that team's current power score**, not by
   anything about the message, so the colour on an old message changes as the
-  season goes on.
+  season goes on. A team with no power score yet (no matches) gets a plain grey
+  badge and no score on hover (changed 2026-12-11). Before, it got the red
+  lowest band and a stray "0" after the name.
 - **A long team badge still takes most of the header row on a 320-pixel
   phone**, so the username beside it is cut short with "…". Known and kept
   (2026-11-11): the time now wraps to its own line, which gives the names the

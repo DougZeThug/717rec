@@ -73,6 +73,25 @@ describe('fetchTeamPowerScores', () => {
     });
   });
 
+  it('leaves a team with no Power Score out of powerScores, and keeps a real 0', async () => {
+    // A team with no matches yet has a null score in v_team_details.
+    setupResult({
+      data: [
+        { team_id: 't1', name: 'Alpha', power_score: 85 },
+        { team_id: 't2', name: 'New Team', power_score: null },
+        { team_id: 't3', name: 'Zero', power_score: 0 },
+      ],
+      error: null,
+    });
+
+    const result = await fetchTeamPowerScores();
+
+    expect(result).toEqual({
+      powerScores: { t1: 85, t3: 0 },
+      teamNames: { t1: 'Alpha', t2: 'New Team', t3: 'Zero' },
+    });
+  });
+
   it('returns empty maps when data is an empty array', async () => {
     setupResult({ data: [], error: null });
 

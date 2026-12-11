@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -47,6 +47,28 @@ describe('MessageHeader', () => {
     await userEvent.hover(screen.getByText('cornhole_fan'));
 
     expect((await screen.findAllByText('Team Power Score: 72.5')).length).toBeGreaterThan(0);
+  });
+
+  it('shows a score of 0 only in the tooltip, never as a stray "0" in the post', async () => {
+    const { container } = render(<MessageHeader {...baseProps} powerScore={0} />);
+
+    expect(container).not.toHaveTextContent('0');
+
+    await userEvent.hover(screen.getByText('cornhole_fan'));
+
+    expect((await screen.findAllByText('Team Power Score: 0.0')).length).toBeGreaterThan(0);
+  });
+
+  it('shows no score tooltip for a team with no Power Score', async () => {
+    const { container } = render(<MessageHeader {...baseProps} />);
+
+    await userEvent.hover(screen.getByText('cornhole_fan'));
+
+    // The tooltip opens on hover; with no score it has nothing to show.
+    const trigger = screen.getByText('cornhole_fan').closest('[data-state]');
+    await waitFor(() => expect(trigger).toHaveAttribute('data-state', 'delayed-open'));
+    expect(screen.queryByText(/Team Power Score/)).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent('0');
   });
 
   // On a phone a long username or team name must end in "..." and never push
