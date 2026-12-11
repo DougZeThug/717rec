@@ -188,9 +188,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
       try {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-          queryClient.invalidateQueries({ queryKey: ['playoff-data'] }),
           queryClient.refetchQueries({ queryKey: ['brackets'] }),
-          queryClient.refetchQueries({ queryKey: ['playoff-data'] }),
         ]);
 
         bracketLog('Data refresh completed');

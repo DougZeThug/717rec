@@ -230,7 +230,6 @@ export const SeedingUpdateDialog: React.FC<SeedingUpdateDialogProps> = ({
         description: `Successfully updated seeding for ${bracketName}`,
       });
 
-      queryClient.invalidateQueries({ queryKey: ['bracket', bracketId] });
       queryClient.invalidateQueries({ queryKey: ['brackets'] });
       queryClient.invalidateQueries({ queryKey: ['bracket-participants', bracketId] });
 

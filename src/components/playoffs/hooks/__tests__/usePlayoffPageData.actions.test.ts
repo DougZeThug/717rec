@@ -484,7 +484,6 @@ describe('usePlayoffPageData refetchBrackets', () => {
 
     expect(originalRefetchBrackets).toHaveBeenCalledTimes(1);
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['brackets'] });
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['playoff-data'] });
     expect(queryClient.invalidateQueries).not.toHaveBeenCalledWith({
       queryKey: ['bracket-data', expect.anything()],
     });

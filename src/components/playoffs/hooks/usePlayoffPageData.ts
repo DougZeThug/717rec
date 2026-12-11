@@ -399,7 +399,6 @@ export function usePlayoffPageData(): PlayoffPageData {
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoff-data'] }),
         queryClient.invalidateQueries({ queryKey: ['divisions'] }),
         originalRefetchBrackets(),
       ]);
@@ -424,7 +423,6 @@ export function usePlayoffPageData(): PlayoffPageData {
       const cacheInvalidationPromises = [
         originalRefetchBrackets(),
         queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoff-data'] }),
       ];
 
       if (selectedBracketId) {

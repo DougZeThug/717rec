@@ -43,7 +43,7 @@ describe('eslint-suppressions.json', () => {
     const suppressions = JSON.parse(readFileSync(SUPPRESSIONS_PATH, 'utf8')) as Suppressions;
 
     expect(totalsPerRule(suppressions)).toEqual({
-      '@typescript-eslint/no-floating-promises': 157,
+      '@typescript-eslint/no-floating-promises': 154,
       '@typescript-eslint/no-misused-promises': 15,
       '@typescript-eslint/no-unnecessary-type-assertion': 4,
       '@typescript-eslint/no-unused-vars': 1,
