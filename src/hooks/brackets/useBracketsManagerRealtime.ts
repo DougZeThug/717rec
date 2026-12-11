@@ -21,7 +21,9 @@ export function useBracketsManagerRealtime(
 ) {
   const [realtimeEnabled, setRealtimeEnabled] = useState(false);
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
-  const [stageId, setStageId] = useState<number | null>(providedStageId ?? null);
+  const [fetchedStageId, setFetchedStageId] = useState<number | null>(null);
+  // A stage id from the caller wins; otherwise use the one fetched below.
+  const stageId = providedStageId ?? fetchedStageId;
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -39,11 +41,7 @@ export function useBracketsManagerRealtime(
 
   // Fetch stageId if not provided
   useEffect(() => {
-    if (providedStageId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
-      setStageId(providedStageId);
-      return;
-    }
+    if (providedStageId) return;
 
     if (!bracketId) return;
 
@@ -51,14 +49,14 @@ export function useBracketsManagerRealtime(
       bracketLog('useBracketsManagerRealtime: Fetching stageId for bracket', { bracketId });
 
       try {
-        const fetchedStageId = await fetchStageIdByTournament(bracketId);
+        const foundStageId = await fetchStageIdByTournament(bracketId);
 
-        if (fetchedStageId !== null) {
+        if (foundStageId !== null) {
           bracketLog('useBracketsManagerRealtime: Found stageId', {
             bracketId,
-            stageId: fetchedStageId,
+            stageId: foundStageId,
           });
-          setStageId(fetchedStageId);
+          setFetchedStageId(foundStageId);
         }
       } catch (error) {
         errorLog('Failed to fetch stageId for realtime subscription', { bracketId, error });

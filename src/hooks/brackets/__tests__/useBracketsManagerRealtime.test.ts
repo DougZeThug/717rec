@@ -207,4 +207,41 @@ describe('useBracketsManagerRealtime', () => {
 
     await waitFor(() => expect(result.current.lastUpdate).toBeInstanceOf(Date));
   });
+
+  it('subscribes with the fetched stage id when none is provided', async () => {
+    mockFromSingle.mockResolvedValue({ data: { id: 77 }, error: null });
+    const { wrapper } = createWrapper();
+    const { result } = renderHook(() => useBracketsManagerRealtime(BRACKET_ID), { wrapper });
+
+    expect(result.current.stageId).toBeNull();
+    await waitFor(() => expect(result.current.stageId).toBe(77));
+    await waitFor(() =>
+      expect(mockChannel.on).toHaveBeenCalledWith(
+        'postgres_changes',
+        expect.objectContaining({ filter: 'stage_id=eq.77' }),
+        expect.any(Function)
+      )
+    );
+  });
+
+  it('follows a new provided stage id and subscribes to it', async () => {
+    const { wrapper } = createWrapper();
+    const { result, rerender } = renderHook(
+      ({ stage }: { stage: number }) => useBracketsManagerRealtime(BRACKET_ID, stage),
+      { wrapper, initialProps: { stage: STAGE_ID } }
+    );
+    expect(result.current.stageId).toBe(STAGE_ID);
+
+    rerender({ stage: 43 });
+
+    expect(result.current.stageId).toBe(43);
+    await waitFor(() =>
+      expect(mockChannel.on).toHaveBeenCalledWith(
+        'postgres_changes',
+        expect.objectContaining({ filter: 'stage_id=eq.43' }),
+        expect.any(Function)
+      )
+    );
+    expect(mockFrom).not.toHaveBeenCalled();
+  });
 });
