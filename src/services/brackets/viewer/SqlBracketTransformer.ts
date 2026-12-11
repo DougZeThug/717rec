@@ -293,8 +293,8 @@ export async function transformFromSql(bracketId: string): Promise<ViewerDataWit
   return {
     data: {
       stages: castToViewer<ViewerStage[]>(stages),
-      groups: groups as BracketGroupRow[],
-      rounds: rounds as BracketRoundRow[],
+      groups: groups,
+      rounds: rounds,
       matches: matchesWithSources,
       matchGames: castToViewer<ViewerMatchGame[]>(transformedMatchGames),
       participants: castToViewer<ViewerParticipant[]>(transformedParticipants),

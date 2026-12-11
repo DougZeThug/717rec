@@ -26,7 +26,7 @@ function getResponseContext(error: unknown): EdgeFunctionErrorContext | null {
   const context = (error as { context?: unknown }).context;
   if (typeof context !== 'object' || context === null) return null;
   if (typeof (context as { clone?: unknown }).clone !== 'function') return null;
-  return context as EdgeFunctionErrorContext;
+  return context;
 }
 
 /**

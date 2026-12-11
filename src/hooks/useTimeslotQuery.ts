@@ -3,14 +3,13 @@ import { format } from 'date-fns';
 
 import { TimeslotService } from '@/services/timeslots/TimeslotService';
 import { TimeslotTransformer } from '@/services/timeslots/TimeslotTransformer';
-import { TimeslotGroup } from '@/types/timeslots';
 
 export const useTimeslotQuery = (date: Date | null) => {
   const query = useQuery({
     queryKey: ['timeslots', date ? format(date, 'yyyy-MM-dd') : null],
     queryFn: async () => {
       if (!date) {
-        return { timeslots: [], groupedTimeslots: {} as TimeslotGroup };
+        return { timeslots: [], groupedTimeslots: {} };
       }
 
       const formattedData = await TimeslotService.fetchByDate(date);

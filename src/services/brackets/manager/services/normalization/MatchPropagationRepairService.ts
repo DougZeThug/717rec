@@ -29,7 +29,7 @@ async function getNextMatch(
   if (error) handleDatabaseError(error, 'Failed to read the next match for propagation');
   if (!nextMatches || !nextMatches.length) return null;
 
-  return nextMatches[0] as PersistedMatchSlotState;
+  return nextMatches[0];
 }
 
 /** A slot can receive a winner only if it is empty AND not a stored BYE. */

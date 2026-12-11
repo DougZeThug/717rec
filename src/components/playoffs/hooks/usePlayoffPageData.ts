@@ -11,7 +11,7 @@ import { useDivisions } from '@/hooks/useDivisions';
 import { usePlayoffData } from '@/hooks/usePlayoffViewModel.compat';
 import { useActiveSeason, usePlayoffActiveSeason } from '@/hooks/useSeasons';
 import { deleteBracket as deleteBracketService } from '@/services/brackets/BracketWriteService';
-import { BracketFormat, BracketState, PlayoffBracket, Team } from '@/types/playoffTypes';
+import { BracketFormat, PlayoffBracket, Team } from '@/types/playoffTypes';
 import { convertErrorToString, getUIErrorMessage, logError } from '@/utils/errorHandler';
 import { bracketLog, cacheLog, errorLog, playoffLog } from '@/utils/logger';
 
@@ -310,7 +310,7 @@ export function usePlayoffPageData(): PlayoffPageData {
               ...b,
               matches: Array.isArray(b.matches) ? b.matches : [],
               id: b.id || crypto.randomUUID(),
-              state: (b.state || BRACKET_STATES.PENDING) as BracketState,
+              state: b.state || BRACKET_STATES.PENDING,
               format: (b.format || BRACKET_FORMATS.DOUBLE) as BracketFormat,
             }));
           } else {

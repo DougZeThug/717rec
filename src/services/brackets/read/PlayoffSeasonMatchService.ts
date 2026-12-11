@@ -72,9 +72,9 @@ export const fetchCompletedPlayoffMatchesForSeason = async (
   return (data ?? []).map((row) => ({
     id: row.id,
     bracketId: row.bracket_id as string,
-    team1Id: row.team1_id as string,
-    team2Id: row.team2_id as string,
-    winnerId: row.winner_id as string,
+    team1Id: row.team1_id,
+    team2Id: row.team2_id,
+    winnerId: row.winner_id,
     loserId: row.loser_id,
     team1GameWins: row.team1_score,
     team2GameWins: row.team2_score,

@@ -3,7 +3,6 @@ import type {
   RecapGradeCategoryKey,
   RecapTeamGrade,
 } from '@/types/recapEdition';
-import type { LetterGrade } from '@/types/reportCard';
 import type { GradeableSeasonTeam } from '@/utils/reportCardPopulations';
 import { collectSeasonPopulations, isGradeable } from '@/utils/reportCardPopulations';
 import { calculateGPA, GRADE_WEIGHTS, gradeCategoryAgainst } from '@/utils/reportCardUtils';
@@ -137,7 +136,7 @@ export const gradeTeamsForWeek = ({
       // then see a missing key instead of "this team has no logo".
       logoUrl: row.logoUrl ?? null,
       division: row.divisionName ?? '',
-      grade: (byKey.get('overall') ?? null) as LetterGrade | null,
+      grade: byKey.get('overall') ?? null,
       gpa: calculateGPA(categories.map((c) => ({ grade: c.grade, weight: weightOf(c.key) }))),
       categories,
       wins: row.wins ?? 0,

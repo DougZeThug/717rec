@@ -19,7 +19,7 @@ export const ThemeSettingsService = {
       .order('sort_order');
 
     if (error) handleDatabaseError(error, 'Failed to fetch theme settings');
-    return (data as ThemeSetting[]) ?? [];
+    return data ?? [];
   },
 
   /**

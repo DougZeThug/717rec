@@ -12,7 +12,6 @@ import {
 import { MAX_BRACKET_TEAMS, MIN_BRACKET_TEAMS } from '@/constants/brackets';
 import { useCreateBracket } from '@/hooks/playoffs/useCreateBracket';
 import { useToast } from '@/hooks/useToast';
-import type { BracketFormData } from '@/services/brackets/types/BracketFormData';
 import { BracketValidationService } from '@/services/brackets/validation/BracketValidationService';
 import { Team } from '@/types';
 import type { BracketRecord } from '@/types/bracketRecord';
@@ -88,7 +87,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
 
       bracketLog('Starting bracket creation with data:', data);
 
-      const validation = BracketValidationService.validateFormData(data as BracketFormData);
+      const validation = BracketValidationService.validateFormData(data);
       if (!validation.isValid) {
         const validationErrors = validation.errors.join(', ');
         errorLog('Validation failed', validation.errors);
@@ -112,7 +111,7 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         return;
       }
 
-      const internalFormat = FORMAT_MAP[data.format as keyof typeof FORMAT_MAP];
+      const internalFormat = FORMAT_MAP[data.format];
       if (!internalFormat) {
         const error = `Invalid tournament format: ${data.format}`;
         setDialogError(error);

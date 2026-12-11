@@ -288,8 +288,8 @@ export const AdminCorrectionsService = {
       iscompleted: m.iscompleted,
       winner_id: m.winner_id,
       season_id: m.season_id,
-      team1: m.team1 as { id: string; name: string } | null,
-      team2: m.team2 as { id: string; name: string } | null,
+      team1: m.team1,
+      team2: m.team2,
       gameCount: gameCounts.get(m.id) ?? 0,
       roundCount: roundCounts.get(m.id) ?? 0,
     }));

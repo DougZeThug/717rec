@@ -99,7 +99,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
           >
             <SeasonAccordionExpandedContent
               isLoading={isLoading}
-              error={error as Error | null}
+              error={error}
               season={season}
               seasonData={seasonData}
               isEditMode={isEditMode}

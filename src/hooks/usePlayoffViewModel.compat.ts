@@ -39,11 +39,12 @@ export const usePlayoffData = (isAdmin = false, seasonId?: string | null) => {
         format: br.format ?? 'Double Elimination',
         matches: [],
         champion: undefined,
-        state: (br.state === 'underway'
-          ? 'in_progress'
-          : br.state === 'completed'
-            ? 'completed'
-            : 'pending') as PlayoffBracket['state'],
+        state:
+          br.state === 'underway'
+            ? 'in_progress'
+            : br.state === 'completed'
+              ? 'completed'
+              : 'pending',
         created_at: br.created_at ?? undefined,
         challonge_tournament_id: br.challonge_tournament_id ?? undefined,
         uses_brackets_manager: br.uses_brackets_manager ?? false,
@@ -107,7 +108,7 @@ export const usePlayoffData = (isAdmin = false, seasonId?: string | null) => {
 
   return useMemo(
     () => ({
-      brackets: brackets as PlayoffBracket[],
+      brackets: brackets,
       bracketsLoading,
       divisions: divisions || [],
       divisionsLoading,

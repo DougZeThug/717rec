@@ -144,7 +144,7 @@ export const fetchScoreSubmissions = async (): Promise<ScoreSubmissionWithMatch[
     .order('created_at', { ascending: false });
 
   if (error) handleDatabaseError(error, 'Failed to fetch score submissions');
-  return (data ?? []) as ScoreSubmissionWithMatch[];
+  return data ?? [];
 };
 
 /**

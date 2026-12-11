@@ -22,7 +22,7 @@ export const NotificationService = {
       .limit(limit);
 
     if (error) handleDatabaseError(error, 'Failed to fetch notifications');
-    return (data ?? []) as NotificationRow[];
+    return data ?? [];
   },
 
   createNotification: async (input: CreateNotificationInput): Promise<NotificationRow> => {

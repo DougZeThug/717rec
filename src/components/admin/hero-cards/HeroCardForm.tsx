@@ -4,13 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useHeroCardMutations } from '@/hooks/useHeroCards';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
-import {
-  HeroCard,
-  HeroCardFormData,
-  HeroCardMetadata,
-  HeroCardTargetType,
-  HeroCardType,
-} from '@/types/heroCard';
+import { HeroCard, HeroCardFormData, HeroCardMetadata } from '@/types/heroCard';
 import { tryParseHeroCardMetadata } from '@/utils/parseMetadata';
 
 import {
@@ -45,9 +39,9 @@ const defaultFormData: HeroCardFormData = {
   icon_name: '',
   is_visible: false,
   sort_order: 0,
-  target_type: 'none' as HeroCardTargetType,
+  target_type: 'none',
   target_id: '',
-  card_type: 'standard' as HeroCardType,
+  card_type: 'standard',
   metadata: '{}',
 };
 

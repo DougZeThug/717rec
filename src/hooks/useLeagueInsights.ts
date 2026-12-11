@@ -81,8 +81,7 @@ export function useLeagueInsights(): LeagueInsightsData {
 
   // Combine fetch errors from every data source so the UI can render a single
   // retryable error state.
-  const error =
-    rankingsError ?? (risersError as Error | null) ?? (fallersError as Error | null) ?? null;
+  const error = rankingsError ?? risersError ?? fallersError ?? null;
 
   const refetch = useCallback(() => {
     refetchRankings?.();

@@ -26,7 +26,7 @@ export const BlindDrawService = {
       .limit(1)
       .single();
     if (error) handleDatabaseError(error, 'Failed to fetch blind draw settings');
-    return data as BlindDrawSettings;
+    return data;
   },
 
   /**

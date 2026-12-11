@@ -347,8 +347,8 @@ export const fetchAllTeamsCareerData = async (
 
   // 2. Build shared lookup maps (computed once, shared across all teams)
   const { teamDivisionWeights, teamDivisionMap } = buildTeamDivisionMaps(
-    allTeamDivisionsResult.data as { id: string; divisions: unknown }[] | null,
-    allTeamDetailsArchiveResult.data as TeamDetailsArchive[] | null,
+    allTeamDivisionsResult.data,
+    allTeamDetailsArchiveResult.data,
     realDivisions
   );
 
@@ -358,7 +358,7 @@ export const fetchAllTeamsCareerData = async (
     handleDatabaseError(activeSeasonResult.error, 'Failed to fetch active season');
   }
 
-  const currentSeasonId = (activeSeasonResult.data as { id: string } | null)?.id || null;
+  const currentSeasonId = activeSeasonResult.data?.id || null;
 
   // 3. Group per-team data from bulk results
   const seasonStatsByTeam = groupSeasonStats(allSeasonStatsResult.data, teamIdSet);
