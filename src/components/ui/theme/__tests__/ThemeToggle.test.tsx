@@ -1,8 +1,11 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { useLayoutEffect } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const themeState = vi.hoisted(() => ({ theme: 'light', resolvedTheme: 'light' }));
 
 vi.mock('next-themes', () => ({
-  useTheme: () => ({ theme: 'light', setTheme: vi.fn(), resolvedTheme: 'light' }),
+  useTheme: () => ({ ...themeState, setTheme: vi.fn() }),
 }));
 vi.mock('@/hooks/useThemeSettings', () => ({
   useEnabledThemeKeys: () => ({
@@ -12,6 +15,11 @@ vi.mock('@/hooks/useThemeSettings', () => ({
 }));
 
 import ThemeToggle from '../ThemeToggle';
+
+afterEach(() => {
+  themeState.theme = 'light';
+  themeState.resolvedTheme = 'light';
+});
 
 describe('ThemeToggle', () => {
   it('is a button named Toggle theme', () => {
@@ -27,5 +35,40 @@ describe('ThemeToggle', () => {
     render(<ThemeToggle size="default" />);
 
     expect(screen.getByRole('button', { name: 'Toggle theme' })).toHaveClass('min-w-[44px]');
+  });
+
+  it.each([
+    ['light', 'light', 'lucide-sun'],
+    ['dark', 'dark', 'lucide-moon'],
+    ['system', 'dark', 'lucide-moon'],
+    ['winter-frozen', 'dark', 'text-cyan-400'],
+  ])('shows the right icon for theme %s (resolved %s)', (theme, resolvedTheme, iconClass) => {
+    themeState.theme = theme;
+    themeState.resolvedTheme = resolvedTheme;
+    render(<ThemeToggle />);
+
+    const icon = screen.getByRole('button', { name: 'Toggle theme' }).querySelector('svg');
+    expect(icon).toHaveClass(iconClass);
+  });
+
+  // The app renders only in the browser and next-themes knows the theme before the
+  // first render, so the button is there in the first commit, with no blank frame.
+  it('is on the page in the very first render', () => {
+    const seenInFirstCommit: boolean[] = [];
+    const Probe = () => {
+      useLayoutEffect(() => {
+        seenInFirstCommit.push(Boolean(document.querySelector('[aria-label="Toggle theme"]')));
+      }, []);
+      return null;
+    };
+
+    render(
+      <>
+        <ThemeToggle />
+        <Probe />
+      </>
+    );
+
+    expect(seenInFirstCommit).toEqual([true]);
   });
 });
