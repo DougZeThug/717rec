@@ -77,7 +77,7 @@ export interface PlayoffTeam {
 }
 
 type PlayoffMatchType = 'winners' | 'losers' | 'finals' | 'play-in' | 'play-in-2';
-export type BracketState = 'pending' | 'in_progress' | 'completed';
+type BracketState = 'pending' | 'in_progress' | 'completed';
 export type BracketFormat = 'Single Elimination' | 'Double Elimination';
 
 // Legacy type aliases for backward compatibility

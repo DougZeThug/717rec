@@ -1,6 +1,6 @@
 import { ArchivedMatchData, MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 
-export interface TeamData {
+interface TeamData {
   divisions: { division_weight: number | null } | null;
 }
 
