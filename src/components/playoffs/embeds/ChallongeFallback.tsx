@@ -13,7 +13,9 @@ const ChallongeEmbedWithToggle: React.FC<{
   title: string;
   forceExpanded: boolean;
 }> = ({ slug, title, forceExpanded }) => {
-  const [isOpen, setIsOpen] = useState(false);
+  // A bracket that appears while "Expand All" is on starts open. Later Expand /
+  // Collapse All clicks reach every bracket through the window event below.
+  const [isOpen, setIsOpen] = useState(forceExpanded);
 
   React.useEffect(() => {
     const handleToggleAll = (event: CustomEvent) => {
@@ -25,11 +27,6 @@ const ChallongeEmbedWithToggle: React.FC<{
       window.removeEventListener('toggleAllBrackets', handleToggleAll as EventListener);
     };
   }, []);
-
-  React.useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot mount flag
-    setIsOpen(forceExpanded);
-  }, [forceExpanded]);
 
   return (
     <div className="rounded-2xl shadow-lg overflow-hidden bg-card">
