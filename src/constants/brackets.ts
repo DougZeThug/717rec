@@ -32,3 +32,5 @@ export const BRACKET_STATES = {
   IN_PROGRESS: 'in_progress',
   COMPLETED: 'completed',
 } as const;
+
+export type BracketState = (typeof BRACKET_STATES)[keyof typeof BRACKET_STATES];

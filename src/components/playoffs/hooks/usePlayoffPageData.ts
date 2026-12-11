@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
-import { BRACKET_FORMATS, BRACKET_STATES } from '@/constants/brackets';
+import { BRACKET_FORMATS, BRACKET_STATES, BracketFormat } from '@/constants/brackets';
 import type { SimpleBracketData } from '@/hooks/brackets/transformBracketData';
 import { useBracketData } from '@/hooks/brackets/useBracketData';
 import { usePlayoffTeams } from '@/hooks/playoffs/usePlayoffTeams';
@@ -11,7 +11,7 @@ import { useDivisions } from '@/hooks/useDivisions';
 import { usePlayoffData } from '@/hooks/usePlayoffViewModel.compat';
 import { useActiveSeason, usePlayoffActiveSeason } from '@/hooks/useSeasons';
 import { deleteBracket as deleteBracketService } from '@/services/brackets/BracketWriteService';
-import { BracketFormat, PlayoffBracket, Team } from '@/types/playoffTypes';
+import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { convertErrorToString, getUIErrorMessage, logError } from '@/utils/errorHandler';
 import { bracketLog, cacheLog, errorLog, playoffLog } from '@/utils/logger';
 

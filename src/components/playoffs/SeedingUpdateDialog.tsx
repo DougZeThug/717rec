@@ -30,6 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import type { BracketState } from '@/constants/brackets';
 import { useUpdateSeeding } from '@/hooks/playoffs/useUpdateSeeding';
 import { useToast } from '@/hooks/useToast';
 import type { PlayoffMatch } from '@/types/playoffTypes';
@@ -51,7 +52,7 @@ interface SeedingUpdateDialogProps {
   bracketId: string;
   bracketName: string;
   currentParticipants: Participant[];
-  bracketState: 'pending' | 'in_progress' | 'completed';
+  bracketState: BracketState;
   /**
    * The bracket's matches, so the dialog can tell whether play has started.
    * `bracketState` alone cannot: it never reads 'in_progress' in practice.

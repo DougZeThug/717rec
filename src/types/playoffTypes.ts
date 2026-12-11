@@ -1,3 +1,5 @@
+import type { BracketState } from '@/constants/brackets';
+
 // Core domain types ---------------------------------------------
 export interface PlayoffBracket {
   id: string;
@@ -77,8 +79,6 @@ export interface PlayoffTeam {
 }
 
 type PlayoffMatchType = 'winners' | 'losers' | 'finals' | 'play-in' | 'play-in-2';
-type BracketState = 'pending' | 'in_progress' | 'completed';
-export type BracketFormat = 'Single Elimination' | 'Double Elimination';
 
 // Legacy type aliases for backward compatibility
 export type Team = PlayoffTeam;

@@ -1,28 +1,9 @@
 import { LucideIcon } from 'lucide-react';
 
-import { Json } from '@/integrations/supabase/types';
+import { Enums, Json } from '@/integrations/supabase/types';
 
-export type BadgeType =
-  | 'recreational_champion'
-  | 'intermediate_champion'
-  | 'competitive_champion'
-  | 'recreational_runner_up'
-  | 'intermediate_runner_up'
-  | 'competitive_runner_up'
-  | 'recreational_third_place'
-  | 'intermediate_third_place'
-  | 'competitive_third_place'
-  | 'king_slayer'
-  | 'clutch_performer'
-  | 'consistent_performer'
-  | 'hot_streak'
-  | 'cold_streak'
-  | 'cool_fun_team'
-  | 'ice_cold'
-  | 'broom_crew'
-  | 'gatekeeper'
-  | 'chaos_agent'
-  | 'bully';
+/** The `badge_type` enum from the database. One source: the generated types. */
+export type BadgeType = Enums<'badge_type'>;
 
 export interface TeamBadgeEvent {
   id: string;
