@@ -245,6 +245,34 @@ describe('useMatchEditorState', () => {
     );
   });
 
+  it('refreshes the team and Power Score screens after a playoff score save', async () => {
+    // This season's playoff results feed the live Power Score and team pages.
+    client.setQueryData(['team-power-scores', 'season-1'], []);
+    client.setQueryData(['teams', 'season-1'], []);
+    client.setQueryData(['matches', 'rankings'], []);
+    client.setQueryData(['hero-cards'], []);
+    const { result } = renderHook(
+      () =>
+        useMatchEditorState({ matchId: 1, bracketId: 'bracket-1', isOpen: true, onClose: vi.fn() }),
+      { wrapper }
+    );
+    act(() => {
+      result.current.setOpponent1Score(3);
+      result.current.setOpponent2Score(1);
+    });
+    await act(async () => {
+      await result.current.handleSave();
+    });
+
+    const isStale = (queryKey: unknown[]) =>
+      client.getQueryCache().find({ queryKey })?.state.isInvalidated;
+    expect(isStale(['team-power-scores', 'season-1'])).toBe(true);
+    expect(isStale(['teams', 'season-1'])).toBe(true);
+    expect(isStale(['matches', 'rankings'])).toBe(true);
+    // Not match-derived, so left alone.
+    expect(isStale(['hero-cards'])).toBe(false);
+  });
+
   it('refreshes the bracket grid after a BYE status change', async () => {
     const { bracketManagerService } = await import('@/services/brackets/manager');
     vi.mocked(bracketManagerService.checkByeEligibility).mockResolvedValue({
