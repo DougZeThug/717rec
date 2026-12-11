@@ -272,17 +272,17 @@ export function calculateSourceNodeIds(
   }
   bracketLog('IDENTITY TAGS APPLIED to', matches.length, 'matches');
 
-  // Detect dangling source_node_id references
-  const ids = new Set(matches.map((m) => m.id));
+  // Detect dangling source_node_id references (ids compared as strings)
+  const ids = new Set(matches.map((m) => String(m.id)));
   let dangling = 0;
   for (const m of matches) {
     const s1 = m.opponent1?.source_node_id;
     const s2 = m.opponent2?.source_node_id;
-    if (s1 && !ids.has(String(s1) as unknown as number)) {
+    if (s1 && !ids.has(String(s1))) {
       warnLog('Dangling source_node_id (o1)', m.id, '→', s1);
       dangling++;
     }
-    if (s2 && !ids.has(String(s2) as unknown as number)) {
+    if (s2 && !ids.has(String(s2))) {
       warnLog('Dangling source_node_id (o2)', m.id, '→', s2);
       dangling++;
     }

@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('@/utils/logger', () => ({
+  bracketLog: vi.fn(),
+  debugLog: vi.fn(),
+  errorLog: vi.fn(),
+  warnLog: vi.fn(),
+}));
+
+import { errorLog, warnLog } from '@/utils/logger';
+
 import {
   calculateSourceNodeIds,
   SlotPositionMarkers,
@@ -148,5 +157,29 @@ describe('calculateSourceNodeIds', () => {
     expect(sourceOf(matches, 10, 'opponent2')).toBe('8:winner');
     // LB Final still receives the WB Final loser.
     expect(sourceOf(matches, 12, 'opponent1')).toBe('6:loser');
+  });
+
+  // The ids arrive as numbers and the sources are strings; the check compares
+  // them as strings, so a whole real bracket reports nothing.
+  it('finds no dangling source in a complete bracket', () => {
+    calculateSourceNodeIds(makeMatches(), groups, rounds, markers);
+
+    expect(warnLog).not.toHaveBeenCalled();
+    expect(errorLog).not.toHaveBeenCalled();
+  });
+
+  it('warns about a source that points at a match outside the bracket', () => {
+    const stray: ViewerMatch = {
+      ...makeMatch(15, 99, 1), // a round the bracket does not have, so it is left alone
+      opponent1: { id: null, source_node_id: '42', source_type: 'winner' },
+    };
+
+    calculateSourceNodeIds([...makeMatches(), stray], groups, rounds, markers);
+
+    expect(warnLog).toHaveBeenCalledTimes(1);
+    expect(warnLog).toHaveBeenCalledWith('Dangling source_node_id (o1)', '15', '→', '42');
+    expect(errorLog).toHaveBeenCalledWith(
+      'Found 1 dangling source_node_id(s) - connectors will fail!'
+    );
   });
 });
