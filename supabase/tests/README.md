@@ -268,6 +268,25 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   expected `WARNING:  audit_live_scoring_correction failed on ...` lines (case 9
   fails the audit on purpose).
 - `match_delete_audit.sql` — asserts the match delete log (`20261121120000`). An admin delete through `delete_match_with_stats_reversal` (an open match, and a completed match that is not archived) and a delete with no signed-in person each write one `match_delete` row in `security_audit_log` with the whole old row (`user_id` empty for the no-person case). `archive_season` and `partial_archive_season` move completed matches into `matches_archive` and write 0 rows; a refused non-admin delete writes 0 rows. A `CHECK (false)` on `security_audit_log` shows the delete still lands when the audit fails (one expected `WARNING:  audit_match_delete failed on matches DELETE: ...` line). It pins the function (SECURITY DEFINER, pinned search path, no EXECUTE for anon or signed-in users) and the trigger (AFTER, row-level, DELETE only, no WHEN, enabled).
+- `match_delete_badges.sql` — asserts that deleting a match re-checks the badges
+  of both teams (`20261211120000`). Deleting the
+  4th straight win takes away Hot Streak (winner) and Cold Streak (loser).
+  Deleting the upset takes away King Slayer; that delete runs as a signed-in
+  admin (role `authenticated`), as the app does. The delete returns
+  `badge_checks_run`: 18 for a played match (the same as
+  `process_all_match_badges` on a match of the same two teams), 18 for a tie and
+  for a game against a team in Hidden, 9 when one team is missing, 0 for an
+  unplayed match, with an empty `badge_errors`. Anon cannot run the delete;
+  nobody but the database can run the Broom Crew, Bully, Chaos Agent, Gatekeeper
+  and Ice Cold checks; the badge rows of an archived season do not change.
+  Last, a broken `award_bully_badge` (swapped in until the
+  ROLLBACK) shows in `badge_errors` while the delete and the counter reversal
+  still land. Every fixture match gets its own `created_at` and `date`: `now()`
+  does not move inside one transaction, so "the last 3 matches" would be random.
+  The King Slayer case runs before any other delete: a database rebuilt from the
+  repo also has the statement-level `trigger_cleanup_orphaned_stats`
+  (`20260108005302`, not live: `docs/audits/open-follow-ups.md` row c), which
+  drops the archived season's stats rows on any match delete.
 - `username_availability.sql` — asserts `is_username_taken(text)`, the profile
   form's name check, answers past RLS: as an ordinary player a plain read of
   another player's profile finds nothing, while the function reports that name

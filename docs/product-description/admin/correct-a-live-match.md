@@ -368,9 +368,11 @@ is not announced.
 **Side effects the user can notice.** Editing rounds changes what the live
 review screen, the recap, and the per-player statistics show for that match.
 Reopening, resubmitting, and deleting each move standings, records, badges, and
-power scores. **Editing a round on a finalised match moves none of them**, so the
-two disagree until someone re-saves — which the admin dashboard now lists and
-**Reopen & re-save result** now does in one press.
+power scores. (A delete re-checks the badges of both teams once migration
+`20261211120000` is hand-applied, `docs/OPERATIONS.md` §6k; until then it moves
+the rest and leaves badges as they were.) **Editing a round on a finalised match
+moves none of them**, so the two disagree until someone re-saves — which the
+admin dashboard now lists and **Reopen & re-save result** now does in one press.
 
 ## Edge cases
 
