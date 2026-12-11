@@ -420,7 +420,7 @@ from the 2026-08-11 run (511 test files / 3840 tests):
 **Services (89% lines):** the data-access layer is the best-covered area.
 Suites exist for `ProfileService`, `HeadToHeadService`, team fetch/create/
 update, match read/write, the ranking services (career, persistence, current,
-trends), `SeasonService`, `DivisionService`, `BlindDrawService`,
+trends), the season services, `DivisionService`, `BlindDrawService`,
 `RankingsCalculationService`, plus the brackets
 subtree — `brackets/manager` (SQL storage, admin/rearrange services, utils),
 `brackets/read`, `brackets/validation`, and `brackets/viewer` (86% lines:
@@ -481,7 +481,7 @@ tests hold the behavior in place: a same-round refetch keeps in-progress
 edits, a different round still resets the form, and reopening the dialog
 reloads stored values so an abandoned edit does not persist.
 
-**Season workflow:** `SeasonService` (incl. `partial_archive`, `finalize_playoffs`,
+**Season workflow:** the season services in `src/services/seasons/` (incl. `partial_archive`, `finalize_playoffs`,
 `activate_season_with_partial_archive`, `fetchPlayoffActiveSeason`),
 `useSeasonMutations` (cache invalidation + error surfacing for the new RPCs),
 `SeasonActivationDialog` (the "keep playoffs active" branch),
@@ -577,8 +577,8 @@ rather than assumed.
 
 The three new Postgres RPCs and the `ensure_single_playoffs_active_season`
 trigger run inside the database and aren't covered by the JS test suite. After
-any change touching `supabase/migrations/*playoffs_active*` or the SeasonService
-RPC wrappers, run this 4-step smoke check in a staging environment:
+any change touching `supabase/migrations/*playoffs_active*` or the season
+RPC wrappers in `src/services/seasons/`, run this 4-step smoke check in a staging environment:
 
 1. **Plain activation**: activate a season normally (checkbox unchecked). Old
    season flips to `is_active=false`; new season flips to `is_active=true`. No

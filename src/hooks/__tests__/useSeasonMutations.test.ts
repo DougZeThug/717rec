@@ -3,8 +3,8 @@ import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/services/SeasonService', () => ({
-  SeasonService: {
+vi.mock('@/services/seasons/SeasonLifecycleService', () => ({
+  SeasonLifecycleService: {
     createSeason: vi.fn(),
     updateSeason: vi.fn(),
     activateSeason: vi.fn(),
@@ -14,7 +14,7 @@ vi.mock('@/services/SeasonService', () => ({
   },
 }));
 
-import { SeasonService } from '@/services/SeasonService';
+import { SeasonLifecycleService } from '@/services/seasons/SeasonLifecycleService';
 
 import { useSeasonMutations } from '../useSeasonMutations';
 
@@ -53,9 +53,9 @@ describe('useSeasonMutations.activateSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('invalidates the full set of related query keys on success', async () => {
-    vi.mocked(SeasonService.activateSeason).mockResolvedValue({
+    vi.mocked(SeasonLifecycleService.activateSeason).mockResolvedValue({
       id: 's-1',
-    } as Awaited<ReturnType<typeof SeasonService.activateSeason>>);
+    } as Awaited<ReturnType<typeof SeasonLifecycleService.activateSeason>>);
     const { result, invalidateSpy } = setup();
 
     await result.current.activateSeason.mutateAsync('s-1');
@@ -65,11 +65,11 @@ describe('useSeasonMutations.activateSeason', () => {
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: key });
       }
     });
-    expect(vi.mocked(SeasonService.activateSeason).mock.calls[0][0]).toBe('s-1');
+    expect(vi.mocked(SeasonLifecycleService.activateSeason).mock.calls[0][0]).toBe('s-1');
   });
 
   it('surfaces service errors so callers can toast', async () => {
-    vi.mocked(SeasonService.activateSeason).mockRejectedValue(new Error('boom'));
+    vi.mocked(SeasonLifecycleService.activateSeason).mockRejectedValue(new Error('boom'));
     const { result } = setup();
     await expect(result.current.activateSeason.mutateAsync('s-1')).rejects.toThrow('boom');
   });
@@ -79,9 +79,9 @@ describe('useSeasonMutations.activateSeasonWithPartialArchive', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('invalidates the full set of related query keys on success', async () => {
-    vi.mocked(SeasonService.activateSeasonWithPartialArchive).mockResolvedValue({
+    vi.mocked(SeasonLifecycleService.activateSeasonWithPartialArchive).mockResolvedValue({
       id: 's-1',
-    } as Awaited<ReturnType<typeof SeasonService.activateSeasonWithPartialArchive>>);
+    } as Awaited<ReturnType<typeof SeasonLifecycleService.activateSeasonWithPartialArchive>>);
     const { result, invalidateSpy } = setup();
 
     await result.current.activateSeasonWithPartialArchive.mutateAsync('s-1');
@@ -91,12 +91,16 @@ describe('useSeasonMutations.activateSeasonWithPartialArchive', () => {
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: key });
       }
     });
-    expect(SeasonService.activateSeasonWithPartialArchive).toHaveBeenCalled();
-    expect(vi.mocked(SeasonService.activateSeasonWithPartialArchive).mock.calls[0][0]).toBe('s-1');
+    expect(SeasonLifecycleService.activateSeasonWithPartialArchive).toHaveBeenCalled();
+    expect(
+      vi.mocked(SeasonLifecycleService.activateSeasonWithPartialArchive).mock.calls[0][0]
+    ).toBe('s-1');
   });
 
   it('surfaces service errors so callers can toast', async () => {
-    vi.mocked(SeasonService.activateSeasonWithPartialArchive).mockRejectedValue(new Error('boom'));
+    vi.mocked(SeasonLifecycleService.activateSeasonWithPartialArchive).mockRejectedValue(
+      new Error('boom')
+    );
     const { result } = setup();
     await expect(
       result.current.activateSeasonWithPartialArchive.mutateAsync('s-1')
@@ -108,10 +112,10 @@ describe('useSeasonMutations.finalizePlayoffs', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('invalidates the full set of related query keys on success', async () => {
-    vi.mocked(SeasonService.finalizePlayoffs).mockResolvedValue({
+    vi.mocked(SeasonLifecycleService.finalizePlayoffs).mockResolvedValue({
       id: 's-1',
       is_archived: true,
-    } as Awaited<ReturnType<typeof SeasonService.finalizePlayoffs>>);
+    } as Awaited<ReturnType<typeof SeasonLifecycleService.finalizePlayoffs>>);
     const { result, invalidateSpy } = setup();
 
     await result.current.finalizePlayoffs.mutateAsync({
@@ -126,7 +130,7 @@ describe('useSeasonMutations.finalizePlayoffs', () => {
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: key });
       }
     });
-    expect(vi.mocked(SeasonService.finalizePlayoffs).mock.calls[0][0]).toEqual({
+    expect(vi.mocked(SeasonLifecycleService.finalizePlayoffs).mock.calls[0][0]).toEqual({
       seasonId: 's-1',
       championTeamId: null,
       runnerUpTeamId: null,
@@ -135,7 +139,7 @@ describe('useSeasonMutations.finalizePlayoffs', () => {
   });
 
   it('surfaces service errors so callers can toast', async () => {
-    vi.mocked(SeasonService.finalizePlayoffs).mockRejectedValue(new Error('nope'));
+    vi.mocked(SeasonLifecycleService.finalizePlayoffs).mockRejectedValue(new Error('nope'));
     const { result } = setup();
     await expect(result.current.finalizePlayoffs.mutateAsync({ seasonId: 's-1' })).rejects.toThrow(
       'nope'
@@ -147,10 +151,10 @@ describe('useSeasonMutations.archiveSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('invalidates every key in SEASON_WIDE_QUERY_KEYS on success', async () => {
-    vi.mocked(SeasonService.archiveSeason).mockResolvedValue({
+    vi.mocked(SeasonLifecycleService.archiveSeason).mockResolvedValue({
       id: 's-1',
       is_archived: true,
-    } as Awaited<ReturnType<typeof SeasonService.archiveSeason>>);
+    } as Awaited<ReturnType<typeof SeasonLifecycleService.archiveSeason>>);
     const { result, invalidateSpy } = setup();
 
     await result.current.archiveSeason.mutateAsync({ id: 's-1' });
@@ -160,11 +164,11 @@ describe('useSeasonMutations.archiveSeason', () => {
         expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: key });
       }
     });
-    expect(vi.mocked(SeasonService.archiveSeason).mock.calls[0][0]).toBe('s-1');
+    expect(vi.mocked(SeasonLifecycleService.archiveSeason).mock.calls[0][0]).toBe('s-1');
   });
 
   it('surfaces service errors so callers can toast', async () => {
-    vi.mocked(SeasonService.archiveSeason).mockRejectedValue(new Error('archive failed'));
+    vi.mocked(SeasonLifecycleService.archiveSeason).mockRejectedValue(new Error('archive failed'));
     const { result } = setup();
     await expect(result.current.archiveSeason.mutateAsync({ id: 's-1' })).rejects.toThrow(
       'archive failed'

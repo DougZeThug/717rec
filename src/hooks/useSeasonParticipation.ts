@@ -1,7 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useToast } from '@/hooks/useToast';
-import { ParticipationStatus, SeasonService } from '@/services/SeasonService';
+import {
+  ParticipationStatus,
+  SeasonParticipationService,
+} from '@/services/seasons/SeasonParticipationService';
+import { SeasonQueryService } from '@/services/seasons/SeasonQueryService';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
 export type { ParticipationStatus };
@@ -10,7 +14,7 @@ export type { ParticipationStatus };
 export const useConfirmationSeason = () => {
   return useQuery({
     queryKey: ['seasons', 'confirmation'],
-    queryFn: SeasonService.fetchConfirmationSeason,
+    queryFn: SeasonQueryService.fetchConfirmationSeason,
   });
 };
 
@@ -20,7 +24,7 @@ export const useTeamParticipation = (seasonId: string | undefined, teamId: strin
     queryKey: ['season-participation', seasonId, teamId],
     queryFn: () => {
       if (!seasonId || !teamId) return null;
-      return SeasonService.fetchTeamParticipation(seasonId, teamId);
+      return SeasonParticipationService.fetchTeamParticipation(seasonId, teamId);
     },
     enabled: Boolean(seasonId) && Boolean(teamId),
   });
@@ -32,7 +36,7 @@ export const useSeasonParticipations = (seasonId: string | undefined) => {
     queryKey: ['season-participations', seasonId],
     queryFn: () => {
       if (!seasonId) return [];
-      return SeasonService.fetchSeasonParticipations(seasonId);
+      return SeasonParticipationService.fetchSeasonParticipations(seasonId);
     },
     enabled: Boolean(seasonId),
   });
@@ -44,7 +48,7 @@ export const useSubmitParticipation = () => {
   const { toast } = useToast();
 
   return useMutation({
-    mutationFn: SeasonService.submitParticipation,
+    mutationFn: SeasonParticipationService.submitParticipation,
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({
         queryKey: ['season-participation', variables.seasonId, variables.teamId],

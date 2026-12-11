@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { SeasonService } from '@/services/SeasonService';
+import { SeasonQueryService } from '@/services/seasons/SeasonQueryService';
 
 export const useSeasons = () => {
   return useQuery({
     queryKey: ['seasons'],
-    queryFn: SeasonService.fetchSeasons,
+    queryFn: SeasonQueryService.fetchSeasons,
     staleTime: 1000 * 60 * 10, // Cache for 10 minutes
   });
 };
@@ -13,7 +13,7 @@ export const useSeasons = () => {
 export const useActiveSeason = () => {
   return useQuery({
     queryKey: ['seasons', 'active'],
-    queryFn: SeasonService.fetchActiveSeason,
+    queryFn: SeasonQueryService.fetchActiveSeason,
     staleTime: 1000 * 60 * 10, // Cache for 10 minutes
   });
 };
@@ -21,7 +21,7 @@ export const useActiveSeason = () => {
 export const usePlayoffActiveSeason = () => {
   return useQuery({
     queryKey: ['seasons', 'playoff-active'],
-    queryFn: SeasonService.fetchPlayoffActiveSeason,
+    queryFn: SeasonQueryService.fetchPlayoffActiveSeason,
     staleTime: 1000 * 60 * 10, // Cache for 10 minutes
   });
 };
@@ -29,7 +29,7 @@ export const usePlayoffActiveSeason = () => {
 export const useHistoricalSeasons = () => {
   return useQuery({
     queryKey: ['seasons', 'historical'],
-    queryFn: SeasonService.fetchHistoricalSeasons,
+    queryFn: SeasonQueryService.fetchHistoricalSeasons,
     staleTime: 1000 * 60 * 10, // Cache for 10 minutes
   });
 };

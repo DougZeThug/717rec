@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { SeasonService } from '@/services/SeasonService';
+import { SeasonStatsService } from '@/services/seasons/SeasonStatsService';
 import { dbLog } from '@/utils/logger';
 
 import { SeasonData } from './useSeasonAccordionViewModel';
@@ -10,7 +10,7 @@ export const useSeasonData = (seasonId: string, enabled: boolean) =>
     queryKey: ['season-data', seasonId],
     queryFn: async () => {
       dbLog(`Season ${seasonId}: Starting season data query...`);
-      const transformedData = (await SeasonService.fetchSeasonStatsForAccordion(
+      const transformedData = (await SeasonStatsService.fetchSeasonStatsForAccordion(
         seasonId
       )) as SeasonData[];
       dbLog(`Season ${seasonId}: Transformed ${transformedData.length} team records`);

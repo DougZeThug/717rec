@@ -10,8 +10,8 @@ import {
   useSeasons,
 } from '../useSeasons';
 
-vi.mock('@/services/SeasonService', () => ({
-  SeasonService: {
+vi.mock('@/services/seasons/SeasonQueryService', () => ({
+  SeasonQueryService: {
     fetchSeasons: vi.fn(),
     fetchActiveSeason: vi.fn(),
     fetchPlayoffActiveSeason: vi.fn(),
@@ -19,7 +19,7 @@ vi.mock('@/services/SeasonService', () => ({
   },
 }));
 
-import { SeasonService } from '@/services/SeasonService';
+import { SeasonQueryService } from '@/services/seasons/SeasonQueryService';
 
 const createWrapper = () => {
   const queryClient = new QueryClient({
@@ -39,7 +39,7 @@ describe('useSeasons hooks', () => {
 
   describe('useSeasons', () => {
     it('shows loading state while fetching', () => {
-      (SeasonService.fetchSeasons as ReturnType<typeof vi.fn>).mockReturnValue(
+      (SeasonQueryService.fetchSeasons as ReturnType<typeof vi.fn>).mockReturnValue(
         new Promise(vi.fn())
       );
       const { result } = renderHook(() => useSeasons(), { wrapper: createWrapper() });
@@ -49,15 +49,15 @@ describe('useSeasons hooks', () => {
 
     it('returns all seasons on success', async () => {
       const seasons = [activeSeason, inactiveSeason];
-      (SeasonService.fetchSeasons as ReturnType<typeof vi.fn>).mockResolvedValue(seasons);
+      (SeasonQueryService.fetchSeasons as ReturnType<typeof vi.fn>).mockResolvedValue(seasons);
       const { result } = renderHook(() => useSeasons(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual(seasons);
-      expect(SeasonService.fetchSeasons).toHaveBeenCalledTimes(1);
+      expect(SeasonQueryService.fetchSeasons).toHaveBeenCalledTimes(1);
     });
 
     it('exposes error state when the service rejects', async () => {
-      (SeasonService.fetchSeasons as ReturnType<typeof vi.fn>).mockRejectedValue(
+      (SeasonQueryService.fetchSeasons as ReturnType<typeof vi.fn>).mockRejectedValue(
         new Error('Failed to fetch seasons')
       );
       const { result } = renderHook(() => useSeasons(), { wrapper: createWrapper() });
@@ -69,7 +69,7 @@ describe('useSeasons hooks', () => {
 
   describe('useActiveSeason', () => {
     it('shows loading state while fetching', () => {
-      (SeasonService.fetchActiveSeason as ReturnType<typeof vi.fn>).mockReturnValue(
+      (SeasonQueryService.fetchActiveSeason as ReturnType<typeof vi.fn>).mockReturnValue(
         new Promise(vi.fn())
       );
       const { result } = renderHook(() => useActiveSeason(), { wrapper: createWrapper() });
@@ -78,15 +78,17 @@ describe('useSeasons hooks', () => {
     });
 
     it('returns the active season on success', async () => {
-      (SeasonService.fetchActiveSeason as ReturnType<typeof vi.fn>).mockResolvedValue(activeSeason);
+      (SeasonQueryService.fetchActiveSeason as ReturnType<typeof vi.fn>).mockResolvedValue(
+        activeSeason
+      );
       const { result } = renderHook(() => useActiveSeason(), { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual(activeSeason);
-      expect(SeasonService.fetchActiveSeason).toHaveBeenCalledTimes(1);
+      expect(SeasonQueryService.fetchActiveSeason).toHaveBeenCalledTimes(1);
     });
 
     it('exposes error state when the service rejects', async () => {
-      (SeasonService.fetchActiveSeason as ReturnType<typeof vi.fn>).mockRejectedValue(
+      (SeasonQueryService.fetchActiveSeason as ReturnType<typeof vi.fn>).mockRejectedValue(
         new Error('Failed to fetch active season')
       );
       const { result } = renderHook(() => useActiveSeason(), { wrapper: createWrapper() });
@@ -98,7 +100,7 @@ describe('useSeasons hooks', () => {
 
   describe('usePlayoffActiveSeason', () => {
     it('shows loading state while fetching', () => {
-      (SeasonService.fetchPlayoffActiveSeason as ReturnType<typeof vi.fn>).mockReturnValue(
+      (SeasonQueryService.fetchPlayoffActiveSeason as ReturnType<typeof vi.fn>).mockReturnValue(
         new Promise(vi.fn())
       );
       const { result } = renderHook(() => usePlayoffActiveSeason(), {
@@ -109,7 +111,7 @@ describe('useSeasons hooks', () => {
     });
 
     it('returns the playoff-active season on success', async () => {
-      (SeasonService.fetchPlayoffActiveSeason as ReturnType<typeof vi.fn>).mockResolvedValue(
+      (SeasonQueryService.fetchPlayoffActiveSeason as ReturnType<typeof vi.fn>).mockResolvedValue(
         activeSeason
       );
       const { result } = renderHook(() => usePlayoffActiveSeason(), {
@@ -117,11 +119,11 @@ describe('useSeasons hooks', () => {
       });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual(activeSeason);
-      expect(SeasonService.fetchPlayoffActiveSeason).toHaveBeenCalledTimes(1);
+      expect(SeasonQueryService.fetchPlayoffActiveSeason).toHaveBeenCalledTimes(1);
     });
 
     it('exposes error state when the service rejects', async () => {
-      (SeasonService.fetchPlayoffActiveSeason as ReturnType<typeof vi.fn>).mockRejectedValue(
+      (SeasonQueryService.fetchPlayoffActiveSeason as ReturnType<typeof vi.fn>).mockRejectedValue(
         new Error('Failed to fetch playoff active season')
       );
       const { result } = renderHook(() => usePlayoffActiveSeason(), {
@@ -135,7 +137,7 @@ describe('useSeasons hooks', () => {
 
   describe('useHistoricalSeasons', () => {
     it('shows loading state while fetching', () => {
-      (SeasonService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockReturnValue(
+      (SeasonQueryService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockReturnValue(
         new Promise(vi.fn())
       );
       const { result } = renderHook(() => useHistoricalSeasons(), {
@@ -147,7 +149,7 @@ describe('useSeasons hooks', () => {
 
     it('returns historical seasons on success', async () => {
       const historical = [inactiveSeason];
-      (SeasonService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockResolvedValue(
+      (SeasonQueryService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockResolvedValue(
         historical
       );
       const { result } = renderHook(() => useHistoricalSeasons(), {
@@ -155,11 +157,11 @@ describe('useSeasons hooks', () => {
       });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual(historical);
-      expect(SeasonService.fetchHistoricalSeasons).toHaveBeenCalledTimes(1);
+      expect(SeasonQueryService.fetchHistoricalSeasons).toHaveBeenCalledTimes(1);
     });
 
     it('exposes error state when the service rejects', async () => {
-      (SeasonService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockRejectedValue(
+      (SeasonQueryService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockRejectedValue(
         new Error('Failed to fetch historical seasons')
       );
       const { result } = renderHook(() => useHistoricalSeasons(), {

@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { batchInvalidateQueries } from '@/hooks/matches/utils/queryCacheUtils';
-import { SeasonService } from '@/services/SeasonService';
+import { SeasonLifecycleService } from '@/services/seasons/SeasonLifecycleService';
 
 interface CreateSeasonData {
   name: string;
@@ -43,14 +43,15 @@ export const useSeasonMutations = () => {
   const queryClient = useQueryClient();
 
   const createSeason = useMutation({
-    mutationFn: SeasonService.createSeason,
+    mutationFn: SeasonLifecycleService.createSeason,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['seasons'] });
     },
   });
 
   const updateSeason = useMutation({
-    mutationFn: ({ id, ...data }: UpdateSeasonData) => SeasonService.updateSeason(id, data),
+    mutationFn: ({ id, ...data }: UpdateSeasonData) =>
+      SeasonLifecycleService.updateSeason(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['seasons'] });
     },
@@ -60,7 +61,7 @@ export const useSeasonMutations = () => {
   // confirmation query has its own key, so invalidate that as well.
   const setSeasonConfirmationOpen = useMutation({
     mutationFn: ({ id, open }: { id: string; open: boolean }) =>
-      SeasonService.setSeasonConfirmationOpen(id, open),
+      SeasonLifecycleService.setSeasonConfirmationOpen(id, open),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['seasons'] });
       queryClient.invalidateQueries({ queryKey: ['seasons', 'confirmation'] });
@@ -73,7 +74,7 @@ export const useSeasonMutations = () => {
   // as they stayed fresh — the playoffs page showed them as the new season's
   // projected seeds.
   const activateSeason = useMutation({
-    mutationFn: SeasonService.activateSeason,
+    mutationFn: SeasonLifecycleService.activateSeason,
     onSuccess: () => {
       batchInvalidateQueries(queryClient, SEASON_WIDE_QUERY_KEYS);
     },
@@ -83,21 +84,21 @@ export const useSeasonMutations = () => {
   // regular-season matches and resets team counters, so all match/stats caches
   // need invalidation too.
   const activateSeasonWithPartialArchive = useMutation({
-    mutationFn: SeasonService.activateSeasonWithPartialArchive,
+    mutationFn: SeasonLifecycleService.activateSeasonWithPartialArchive,
     onSuccess: () => {
       batchInvalidateQueries(queryClient, SEASON_WIDE_QUERY_KEYS);
     },
   });
 
   const finalizePlayoffs = useMutation({
-    mutationFn: SeasonService.finalizePlayoffs,
+    mutationFn: SeasonLifecycleService.finalizePlayoffs,
     onSuccess: () => {
       batchInvalidateQueries(queryClient, SEASON_WIDE_QUERY_KEYS);
     },
   });
 
   const archiveSeason = useMutation({
-    mutationFn: ({ id }: ArchiveSeasonData) => SeasonService.archiveSeason(id),
+    mutationFn: ({ id }: ArchiveSeasonData) => SeasonLifecycleService.archiveSeason(id),
     onSuccess: () => {
       // Broad invalidation since archival touches matches, stats, rankings, etc.
       batchInvalidateQueries(queryClient, SEASON_WIDE_QUERY_KEYS);
@@ -105,7 +106,7 @@ export const useSeasonMutations = () => {
   });
 
   const partialArchiveSeason = useMutation({
-    mutationFn: ({ id }: ArchiveSeasonData) => SeasonService.partialArchiveSeason(id),
+    mutationFn: ({ id }: ArchiveSeasonData) => SeasonLifecycleService.partialArchiveSeason(id),
     onSuccess: () => {
       batchInvalidateQueries(queryClient, SEASON_WIDE_QUERY_KEYS);
     },
