@@ -274,7 +274,6 @@ describe('useMatchEditorState', () => {
       expect.arrayContaining([
         ['bracket-data', 'bracket-1'],
         ['bracket-info', 'bracket-1'],
-        ['playoff-matches'],
       ])
     );
   });

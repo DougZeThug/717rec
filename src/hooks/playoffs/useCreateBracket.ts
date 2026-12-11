@@ -20,7 +20,6 @@ export const useCreateBracket = () => {
       // Keep cached bracket/playoff data in sync after the mutation.
       queryClient.invalidateQueries({ queryKey: ['brackets'] });
       queryClient.invalidateQueries({ queryKey: ['playoff-data'] });
-      queryClient.invalidateQueries({ queryKey: ['playoff-matches'] });
     },
     onError: (error) => {
       errorLog('Failed to create bracket:', error);

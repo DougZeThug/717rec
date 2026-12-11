@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useDeleteMatchWithReversal } from '@/hooks/matches/updates/useDeleteMatchWithReversal';
-import { invalidateAllDataQueries } from '@/hooks/matches/updates/utils/queryInvalidation';
+import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
 import { useToast } from '@/hooks/useToast';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { getUIErrorMessage } from '@/utils/errorHandler';
@@ -100,7 +100,7 @@ const MassScoreEntryTool: React.FC = () => {
       // refetch alone would clobber those edits.
       removeMatch(deleteMatchId);
       toast({ title: 'Match deleted', description: 'The match has been removed successfully.' });
-      invalidateAllDataQueries(queryClient);
+      void invalidateMatchRelatedQueries(queryClient);
 
       // Close on success only. Closing in finally dismissed the dialog on a
       // failure too, so the admin lost the prompt they would retry from.

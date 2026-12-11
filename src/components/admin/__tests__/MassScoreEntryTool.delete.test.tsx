@@ -5,17 +5,17 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // vi.hoisted keeps these initialised before the hoisted vi.mock factories run.
-// Two factories below (MatchWriteService, queryInvalidation) read their mock fn
+// Two factories below (MatchWriteService, queryCacheUtils) read their mock fn
 // eagerly, so a plain `const mock… = vi.fn()` would hit the temporal dead zone
 // when MassScoreEntryTool imports those modules.
 const {
   mockDeleteMatchWithStatsReversal,
-  mockInvalidateAllDataQueries,
+  mockInvalidateMatchRelatedQueries,
   mockToast,
   mockRemoveMatch,
 } = vi.hoisted(() => ({
   mockDeleteMatchWithStatsReversal: vi.fn(),
-  mockInvalidateAllDataQueries: vi.fn(),
+  mockInvalidateMatchRelatedQueries: vi.fn(),
   mockToast: vi.fn(),
   mockRemoveMatch: vi.fn(),
 }));
@@ -59,8 +59,8 @@ vi.mock('@/services/matches/MatchWriteService', () => ({
   deleteMatchWithStatsReversal: mockDeleteMatchWithStatsReversal,
 }));
 
-vi.mock('@/hooks/matches/updates/utils/queryInvalidation', () => ({
-  invalidateAllDataQueries: mockInvalidateAllDataQueries,
+vi.mock('@/hooks/matches/utils/queryCacheUtils', () => ({
+  invalidateMatchRelatedQueries: mockInvalidateMatchRelatedQueries,
 }));
 
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mockToast }) }));
@@ -140,7 +140,7 @@ describe('MassScoreEntryTool delete flow', () => {
       expect(mockDeleteMatchWithStatsReversal).toHaveBeenCalledExactlyOnceWith('m1')
     );
     expect(mockRemoveMatch).toHaveBeenCalledExactlyOnceWith('m1');
-    expect(mockInvalidateAllDataQueries).toHaveBeenCalledTimes(1);
+    expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalledTimes(1);
     expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Match deleted' }));
     await waitFor(() => expect(screen.queryByText('Are you sure?')).not.toBeInTheDocument());
   });
@@ -153,10 +153,10 @@ describe('MassScoreEntryTool delete flow', () => {
     await user.click(screen.getByRole('button', { name: /delete match/i }));
     await user.click(await screen.findByRole('button', { name: /^delete$/i }));
 
-    await waitFor(() => expect(mockInvalidateAllDataQueries).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalledTimes(1));
     const removeOrder = mockRemoveMatch.mock.invocationCallOrder[0];
     const toastOrder = mockToast.mock.invocationCallOrder[0];
-    const invalidateOrder = mockInvalidateAllDataQueries.mock.invocationCallOrder[0];
+    const invalidateOrder = mockInvalidateMatchRelatedQueries.mock.invocationCallOrder[0];
     expect(removeOrder).toBeLessThan(toastOrder);
     expect(toastOrder).toBeLessThan(invalidateOrder);
   });
@@ -190,7 +190,7 @@ describe('MassScoreEntryTool delete flow', () => {
       )
     );
     expect(mockRemoveMatch).not.toHaveBeenCalled();
-    expect(mockInvalidateAllDataQueries).not.toHaveBeenCalled();
+    expect(mockInvalidateMatchRelatedQueries).not.toHaveBeenCalled();
 
     // The dialog used to close in `finally`, so a failed delete left the admin
     // with only a toast and no prompt to retry from.

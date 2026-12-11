@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
 import { useToast } from '@/hooks/useToast';
 import type { MatchNonResultUpdate } from '@/services/matches/MatchWriteService';
 import {
@@ -12,8 +13,6 @@ import { Match, Team } from '@/types';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 import { isMatchCompleted } from '@/utils/matchStatus';
-
-import { invalidateAllDataQueries } from './utils/queryInvalidation';
 
 // Game wins a given team earned in a match (0 if unknown).
 const gameWinsFor = (match: Match, teamId: string | undefined): number =>
@@ -249,7 +248,7 @@ export const useMatchUpdate = ({ matches, setMatches, editingMatch }: UseMatchUp
       });
 
       // Invalidate relevant queries to refresh data across the app
-      invalidateAllDataQueries(queryClient);
+      void invalidateMatchRelatedQueries(queryClient);
 
       return true;
     } catch (error) {
@@ -258,7 +257,7 @@ export const useMatchUpdate = ({ matches, setMatches, editingMatch }: UseMatchUp
       if (didUpdateMatches) {
         setMatches(previousMatches);
       }
-      invalidateAllDataQueries(queryClient);
+      void invalidateMatchRelatedQueries(queryClient);
       errorLog('Error updating match:', error);
       toast({
         title: "Couldn't update match",

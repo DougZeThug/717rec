@@ -140,7 +140,6 @@ export const useMatchEditorState = ({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['brackets-manager-match', matchId] }),
       queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-      queryClient.invalidateQueries({ queryKey: ['playoff-matches'] }),
       ...(bracketId
         ? [
             queryClient.invalidateQueries({ queryKey: ['bracket-info', bracketId] }),

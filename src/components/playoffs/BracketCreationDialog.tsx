@@ -189,7 +189,6 @@ const BracketCreationDialog: React.FC<BracketCreationDialogProps> = ({
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['brackets'] }),
           queryClient.invalidateQueries({ queryKey: ['playoff-data'] }),
-          queryClient.invalidateQueries({ queryKey: ['playoff-matches'] }),
           queryClient.refetchQueries({ queryKey: ['brackets'] }),
           queryClient.refetchQueries({ queryKey: ['playoff-data'] }),
         ]);

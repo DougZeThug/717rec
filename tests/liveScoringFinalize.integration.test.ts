@@ -138,12 +138,7 @@ describe('standings refresh wiring', () => {
     const flatKeys = spy.mock.calls
       .map(([arg]) => (arg as { queryKey?: unknown[] })?.queryKey?.[0])
       .filter(Boolean);
-    expect(flatKeys).toEqual(expect.arrayContaining(['matches', 'standings', 'schedule']));
-
-    // Team-record queries are covered by the predicate-based invalidation.
-    const predicates = spy.mock.calls
-      .map(([arg]) => (arg as { predicate?: (q: { queryKey: unknown[] }) => boolean })?.predicate)
-      .filter((p): p is (q: { queryKey: unknown[] }) => boolean => typeof p === 'function');
-    expect(predicates.some((p) => p({ queryKey: ['teams'] }))).toBe(true);
+    // Standings and the schedule read ['matches', …]; team records read ['teams', …].
+    expect(flatKeys).toEqual(expect.arrayContaining(['matches', 'teams', 'team-details']));
   });
 });

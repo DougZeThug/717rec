@@ -368,7 +368,6 @@ export function usePlayoffPageData(): PlayoffPageData {
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: ['brackets'] }),
           queryClient.invalidateQueries({ queryKey: ['bracket-data', bracketId] }),
-          queryClient.invalidateQueries({ queryKey: ['playoff-matches', bracketId] }),
           queryClient.removeQueries({ queryKey: ['bracket-data', bracketId] }),
         ]);
 

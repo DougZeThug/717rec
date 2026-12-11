@@ -35,13 +35,8 @@ const SEASON_WIDE_QUERY_KEYS = [
   // A prefix match, so 'weekly-power-score-trends' covers every direction/limit.
   'weekly-recap',
   'weekly-power-score-trends',
-  'rankings',
-  'v_team_details',
-  'teamStats',
-  'standings',
   'careerRankings',
   'bracket-data',
-  'playoff-matches',
 ];
 
 export const useSeasonMutations = () => {

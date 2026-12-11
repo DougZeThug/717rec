@@ -6,13 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match, Team } from '@/types';
 
-const { mockDeleteMatchWithStatsReversal, mockToast, mockInvalidateAllDataQueries } = vi.hoisted(
-  () => ({
+const { mockDeleteMatchWithStatsReversal, mockToast, mockInvalidateMatchRelatedQueries } =
+  vi.hoisted(() => ({
     mockDeleteMatchWithStatsReversal: vi.fn(),
     mockToast: vi.fn(),
-    mockInvalidateAllDataQueries: vi.fn(),
-  })
-);
+    mockInvalidateMatchRelatedQueries: vi.fn(),
+  }));
 
 vi.mock('@/services/matches/MatchWriteService', () => ({
   deleteMatchWithStatsReversal: mockDeleteMatchWithStatsReversal,
@@ -22,8 +21,8 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
-vi.mock('../utils/queryInvalidation', () => ({
-  invalidateAllDataQueries: mockInvalidateAllDataQueries,
+vi.mock('@/hooks/matches/utils/queryCacheUtils', () => ({
+  invalidateMatchRelatedQueries: mockInvalidateMatchRelatedQueries,
 }));
 
 vi.mock('@/utils/logger', () => ({
@@ -97,7 +96,7 @@ describe('useMatchDelete', () => {
     expect(mockToast).not.toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Match deleted', variant: 'destructive' })
     );
-    expect(mockInvalidateAllDataQueries).toHaveBeenCalledTimes(1);
+    expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalledTimes(1);
     // isDeleting toggled on then off
     expect(setIsDeleting).toHaveBeenNthCalledWith(1, true);
     expect(setIsDeleting).toHaveBeenLastCalledWith(false);
@@ -136,7 +135,7 @@ describe('useMatchDelete', () => {
     expect(outcome).toBe(false);
     expect(setMatches).not.toHaveBeenCalled();
     expect(setDeleteMatchId).not.toHaveBeenCalled();
-    expect(mockInvalidateAllDataQueries).not.toHaveBeenCalled();
+    expect(mockInvalidateMatchRelatedQueries).not.toHaveBeenCalled();
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({
         title: "Couldn't delete match",

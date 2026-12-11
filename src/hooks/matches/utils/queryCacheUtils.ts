@@ -10,21 +10,14 @@ import { cacheLog } from '@/utils/logger';
 export const invalidateMatchRelatedQueries = async (queryClient: QueryClient) => {
   cacheLog('Invalidating all match and team related queries...');
 
-  // Use predicate to catch all variations of team queries
-  await queryClient.invalidateQueries({
-    predicate: (q) =>
-      ['teams', 'team', 'rankings', 'v_team_details', 'all-teams', 'team-details'].includes(
-        String(q.queryKey[0])
-      ),
-  });
-
+  // Each name is the first element of a query key. invalidateQueries matches
+  // by prefix, so 'teams' also covers ['teams', seasonId].
   const queriesToInvalidate = [
+    // Team records
+    'teams',
+    'team-details',
     'matches',
-    'rankings',
-    'teamStats',
     'team-matches',
-    'standings',
-    'v_team_details',
     // Career data
     'careerRankings',
     'all-teams-career-power-scores',
@@ -38,10 +31,7 @@ export const invalidateMatchRelatedQueries = async (queryClient: QueryClient) =>
     'opponent-history',
     'match-head-to-head',
     'batch-head-to-head',
-    'schedule',
-    'upcoming-matches',
     // Playoff data
-    'playoff-matches',
     'bracket-data',
     // Live scoring
     'player-season-stats',

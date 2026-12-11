@@ -1,11 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Match } from '@/types';
 
 import { useMatchDelete } from './useMatchDelete';
 import { useMatchUpdate } from './useMatchUpdate';
-import { invalidateAllDataQueries } from './utils/queryInvalidation';
 
 /**
  * Manages match updates and deletions
@@ -21,7 +19,6 @@ export const useMatchUpdates = (matches: Match[], setMatches: (matches: Match[])
   const [editingMatch, setEditingMatch] = useState<Match | undefined>();
   const [deleteMatchId, setDeleteMatchId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
-  const queryClient = useQueryClient();
 
   const { handleUpdateMatch, isUpdating } = useMatchUpdate({
     matches,
@@ -46,6 +43,5 @@ export const useMatchUpdates = (matches: Match[], setMatches: (matches: Match[])
     setDeleteMatchId,
     handleUpdateMatch,
     handleDeleteMatch,
-    invalidateAllDataQueries: () => invalidateAllDataQueries(queryClient),
   };
 };

@@ -68,8 +68,7 @@ describe('useCreateBracket', () => {
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brackets'] });
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['playoff-data'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['playoff-matches'] });
-    expect(invalidate).toHaveBeenCalledTimes(3);
+    expect(invalidate).toHaveBeenCalledTimes(2);
     expect(bracketLog).toHaveBeenCalledWith('Bracket created successfully:', bracket);
   });
 
@@ -104,8 +103,8 @@ describe('useCreateBracket', () => {
       await waitFor(() => expect(settled).toBe(true));
       await pending;
 
-      expect(invalidate).toHaveBeenCalledTimes(3);
-      expect(releaseRefresh).toHaveLength(3);
+      expect(invalidate).toHaveBeenCalledTimes(2);
+      expect(releaseRefresh).toHaveLength(2);
     } finally {
       releaseRefresh.forEach((release) => release());
     }

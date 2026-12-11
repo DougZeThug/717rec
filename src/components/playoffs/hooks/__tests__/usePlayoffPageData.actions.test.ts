@@ -286,9 +286,6 @@ describe('usePlayoffPageData deleteBracket', () => {
     expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
       queryKey: ['bracket-data', 'b-1'],
     });
-    expect(queryClient.invalidateQueries).toHaveBeenCalledWith({
-      queryKey: ['playoff-matches', 'b-1'],
-    });
     expect(queryClient.removeQueries).toHaveBeenCalledWith({ queryKey: ['bracket-data', 'b-1'] });
     expect(result.current.selectedBracketId).toBeNull();
     expect(searchParams.has('bracket')).toBe(false);

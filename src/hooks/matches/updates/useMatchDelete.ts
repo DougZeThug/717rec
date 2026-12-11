@@ -1,13 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 
+import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
 import { useToast } from '@/hooks/useToast';
 import { deleteMatchWithStatsReversal } from '@/services/matches/MatchWriteService';
 import { Match, Team } from '@/types';
 import { NotFoundError } from '@/types/errors';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
-
-import { invalidateAllDataQueries } from './utils/queryInvalidation';
 
 interface UseMatchDeleteProps {
   matches: Match[];
@@ -53,7 +52,7 @@ export const useMatchDelete = ({
       });
 
       // Invalidate all queries to ensure data consistency
-      invalidateAllDataQueries(queryClient);
+      void invalidateMatchRelatedQueries(queryClient);
 
       return true;
     } catch (error) {

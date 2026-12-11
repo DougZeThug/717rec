@@ -15,8 +15,8 @@ vi.mock('@/services/matches/MatchWriteService', () => ({
   resubmitMatchResult: (...args: unknown[]) => mockResubmitMatchResult(...args),
 }));
 
-vi.mock('../utils/queryInvalidation', () => ({
-  invalidateAllDataQueries: vi.fn(),
+vi.mock('@/hooks/matches/utils/queryCacheUtils', () => ({
+  invalidateMatchRelatedQueries: vi.fn(),
 }));
 
 vi.mock('@/hooks/useToast', () => ({

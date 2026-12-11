@@ -28,7 +28,6 @@ export const usePlayoffEditMatchParticipants = (bracketId: string | null) => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['brackets'] }),
         queryClient.invalidateQueries({ queryKey: ['playoffs-brackets-overview'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoff-matches'] }),
         queryClient.invalidateQueries({ queryKey: ['brackets-manager-match'] }),
         queryClient.invalidateQueries({ queryKey: ['loser-swap-eligibility'] }),
         queryClient.invalidateQueries({ queryKey: ['loser-rearrange-board', bracketId] }),

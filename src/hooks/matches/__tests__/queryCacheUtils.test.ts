@@ -17,27 +17,17 @@ describe('match query cache utilities', () => {
     vi.clearAllMocks();
   });
 
-  it('invalidates team-shaped queries with the broad predicate before specific match keys', async () => {
+  it('marks team queries stale by prefix and leaves unrelated queries alone', async () => {
     queryClient.setQueryData(['teams', 'season-1'], [{ id: 'team-1' }]);
     queryClient.setQueryData(['team-details', 'team-1'], { id: 'team-1' });
     queryClient.setQueryData(['messages'], [{ id: 'message-1' }]);
 
-    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
-
     await invalidateMatchRelatedQueries(queryClient);
 
-    const predicateCall = invalidateSpy.mock.calls.find(([arg]) => {
-      return typeof arg === 'object' && arg !== null && 'predicate' in arg;
-    });
-
-    expect(predicateCall).toBeDefined();
-    const predicate = (
-      predicateCall?.[0] as unknown as { predicate: (query: { queryKey: unknown[] }) => boolean }
-    ).predicate;
-
-    expect(predicate({ queryKey: ['teams', 'season-1'] })).toBe(true);
-    expect(predicate({ queryKey: ['team-details', 'team-1'] })).toBe(true);
-    expect(predicate({ queryKey: ['messages'] })).toBe(false);
+    const cache = queryClient.getQueryCache();
+    expect(cache.find({ queryKey: ['teams', 'season-1'] })?.state.isInvalidated).toBe(true);
+    expect(cache.find({ queryKey: ['team-details', 'team-1'] })?.state.isInvalidated).toBe(true);
+    expect(cache.find({ queryKey: ['messages'] })?.state.isInvalidated).toBe(false);
   });
 
   it('invalidates all match, rankings, career, schedule, head-to-head, and playoff caches', async () => {
@@ -46,8 +36,8 @@ describe('match query cache utilities', () => {
     await invalidateMatchRelatedQueries(queryClient);
 
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['matches'] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['rankings'] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['teamStats'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['teams'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['team-details'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['team-matches'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['careerRankings'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['team-totals'] });
@@ -55,8 +45,6 @@ describe('match query cache utilities', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['season-data'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['match-head-to-head'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['batch-head-to-head'] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['upcoming-matches'] });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['playoff-matches'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['bracket-data'] });
   });
 

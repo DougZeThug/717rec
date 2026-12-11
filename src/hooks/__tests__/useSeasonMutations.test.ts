@@ -30,13 +30,8 @@ const INVALIDATED_KEYS = [
   // Home-page recap and movers read the active season too.
   ['weekly-recap'],
   ['weekly-power-score-trends'],
-  ['rankings'],
-  ['v_team_details'],
-  ['teamStats'],
-  ['standings'],
   ['careerRankings'],
   ['bracket-data'],
-  ['playoff-matches'],
 ];
 
 const setup = () => {
