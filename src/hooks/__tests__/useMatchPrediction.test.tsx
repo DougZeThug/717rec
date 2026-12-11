@@ -10,25 +10,18 @@ import type { PredictionResult } from '@/utils/predictions';
 // and how it reports loading, missing data and the upset flag. The math has its
 // own tests (src/utils/predictions/__tests__), so every number below is a
 // fixture value and none comes from the real prediction code.
-const {
-  mockFetchDivisionWeights,
-  mockUseCareerRankings,
-  mockUseMatchHeadToHead,
-  mockPredictMatch,
-  mockIsUpset,
-} = vi.hoisted(() => ({
-  mockFetchDivisionWeights: vi.fn(),
-  mockUseCareerRankings: vi.fn(),
-  mockUseMatchHeadToHead: vi.fn(),
-  mockPredictMatch: vi.fn(),
-  mockIsUpset: vi.fn(),
-}));
+const { mockFetchDivisionWeights, mockUseCareerRankings, mockPredictMatch, mockIsUpset } =
+  vi.hoisted(() => ({
+    mockFetchDivisionWeights: vi.fn(),
+    mockUseCareerRankings: vi.fn(),
+    mockPredictMatch: vi.fn(),
+    mockIsUpset: vi.fn(),
+  }));
 
 vi.mock('@/services/divisionWeightsCache', () => ({
   fetchDivisionWeights: mockFetchDivisionWeights,
 }));
 vi.mock('@/hooks/useCareerRankings', () => ({ useCareerRankings: mockUseCareerRankings }));
-vi.mock('@/hooks/useMatchHeadToHead', () => ({ useMatchHeadToHead: mockUseMatchHeadToHead }));
 vi.mock('@/utils/predictions', () => ({
   predictMatch: mockPredictMatch,
   isUpset: mockIsUpset,
@@ -109,14 +102,6 @@ const careerRow = (
 const career1 = careerRow('team-1', 0.71, 0.52, 0.66);
 const career2 = careerRow('team-2', 0.44, 0.47, 0.38);
 
-const perCardH2H = {
-  team1Wins: 3,
-  team2Wins: 1,
-  totalMatches: 4,
-  team1GameWins: 7,
-  team2GameWins: 3,
-};
-
 const prefetchedH2H: HeadToHeadData = {
   team1Wins: 5,
   team2Wins: 2,
@@ -142,6 +127,7 @@ const renderPrediction = (overrides: Partial<HookParams> = {}) =>
         team1Details: team1,
         team2Details: team2,
         isCompleted: false,
+        prefetchedH2H: null,
         ...overrides,
       }),
     { wrapper: createWrapper() }
@@ -151,7 +137,6 @@ describe('useMatchPrediction', () => {
   beforeEach(() => {
     mockFetchDivisionWeights.mockResolvedValue(divisionWeights);
     mockUseCareerRankings.mockReturnValue({ data: [career1, career2], isLoading: false });
-    mockUseMatchHeadToHead.mockReturnValue({ data: null, isLoading: false, isFirstMeeting: false });
     mockPredictMatch.mockReturnValue(prediction);
     mockIsUpset.mockReturnValue(false);
   });
@@ -279,36 +264,10 @@ describe('useMatchPrediction', () => {
       expect(stats2).toMatchObject(noCareer);
     });
 
-    it("looks up head-to-head for the two teams and passes only the three win counts (today's behaviour)", async () => {
-      mockUseMatchHeadToHead.mockReturnValue({
-        data: perCardH2H,
-        isLoading: false,
-        isFirstMeeting: false,
-      });
-
-      const { result } = renderPrediction();
-      await waitFor(() => expect(result.current.prediction).toBe(prediction));
-
-      expect(mockUseMatchHeadToHead).toHaveBeenLastCalledWith('team-1', 'team-2');
-      expect(mockPredictMatch.mock.lastCall?.[5]).toEqual({
-        team1Wins: 3,
-        team2Wins: 1,
-        totalMatches: 4,
-      });
-    });
-
-    it("uses prefetched head-to-head and skips the per-card lookup (today's behaviour)", async () => {
-      // The per-card hook would answer with other numbers, so a mix-up shows up.
-      mockUseMatchHeadToHead.mockReturnValue({
-        data: { ...perCardH2H, team1Wins: 9, team2Wins: 9, totalMatches: 18 },
-        isLoading: false,
-        isFirstMeeting: false,
-      });
-
+    it("passes only the three win counts of the prefetched head-to-head (today's behaviour)", async () => {
       const { result } = renderPrediction({ prefetchedH2H });
       await waitFor(() => expect(result.current.prediction).toBe(prediction));
 
-      expect(mockUseMatchHeadToHead).toHaveBeenLastCalledWith(undefined, undefined); // skipcq: JS-W1042
       expect(mockPredictMatch.mock.lastCall?.[5]).toEqual({
         team1Wins: 5,
         team2Wins: 2,
@@ -319,34 +278,14 @@ describe('useMatchPrediction', () => {
 
   describe('isLoading', () => {
     it.each([
-      [
-        true,
-        'the career rankings are loading',
-        { data: undefined, isLoading: true },
-        { data: null, isLoading: false, isFirstMeeting: false },
-        undefined,
-      ],
-      [
-        true,
-        'the per-card head-to-head is loading',
-        { data: [career1, career2], isLoading: false },
-        { data: null, isLoading: true, isFirstMeeting: false },
-        undefined,
-      ],
-      [
-        false,
-        'only the per-card head-to-head is loading but prefetched data was given',
-        { data: [career1, career2], isLoading: false },
-        { data: null, isLoading: true, isFirstMeeting: false },
-        prefetchedH2H,
-      ],
-    ] satisfies Array<[boolean, string, unknown, unknown, HeadToHeadData | undefined]>)(
+      [true, 'the career rankings are loading', { data: undefined, isLoading: true }],
+      [false, 'the career rankings have arrived', { data: [career1, career2], isLoading: false }],
+    ] satisfies Array<[boolean, string, unknown]>)(
       "reports isLoading %s when %s (today's behaviour)",
-      async (expected, _label, career, h2h, prefetched) => {
+      async (expected, _label, career) => {
         mockUseCareerRankings.mockReturnValue(career);
-        mockUseMatchHeadToHead.mockReturnValue(h2h);
 
-        const { result } = renderPrediction({ prefetchedH2H: prefetched });
+        const { result } = renderPrediction();
         // The predictor runs once the weights are in, so the flag below is not about them.
         await waitFor(() => expect(mockPredictMatch).toHaveBeenCalled());
 

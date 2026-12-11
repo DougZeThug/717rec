@@ -22,8 +22,9 @@ interface MatchCardProps {
   match: Match;
   onEdit?: (match: Match) => void;
   onDelete?: (matchId: string) => void;
-  prefetchedH2H?: HeadToHeadData | null;
-  isBatchH2HLoading?: boolean;
+  /** The time-slot group's batch read for this pair. Null: no record to show. */
+  prefetchedH2H: HeadToHeadData | null;
+  isBatchH2HLoading: boolean;
   /**
    * Set of match IDs known to have live-scoring data. When provided, the
    * "View match recap" CTA is only shown for matches contained in the set.
@@ -58,7 +59,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
   onEdit,
   onDelete,
   prefetchedH2H,
-  isBatchH2HLoading = false,
+  isBatchH2HLoading,
   liveScoredMatchIds,
 }) => {
   const { isAdminAccessGranted } = useAdminAccess();
@@ -120,8 +121,6 @@ const MatchCard: React.FC<MatchCardProps> = ({
 
           {/* H2H Record */}
           <MatchCardHeadToHeadRow
-            team1Id={match.team1Id}
-            team2Id={match.team2Id}
             team1Name={team1Name}
             team2Name={team2Name}
             prefetchedData={prefetchedH2H}

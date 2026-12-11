@@ -2,36 +2,23 @@ import React from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
-import { useMatchHeadToHead } from '@/hooks/useMatchHeadToHead';
 import { cn } from '@/lib/utils';
 
 interface MatchHeadToHeadProps {
-  team1Id: string | null;
-  team2Id: string | null;
   team1Name: string;
   team2Name: string;
-  prefetchedData?: HeadToHeadData | null;
-  isBatchLoading?: boolean;
+  /** From the time-slot group's one batch read. Null: no record to show. */
+  prefetchedData: HeadToHeadData | null;
+  isBatchLoading: boolean;
 }
 
 export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
-  team1Id,
-  team2Id,
   team1Name,
   team2Name,
-  prefetchedData,
-  isBatchLoading = false,
+  prefetchedData: data,
+  isBatchLoading,
 }) => {
-  const shouldFetchIndividually = prefetchedData === undefined && !isBatchLoading;
-  const { data: individualData, isLoading: individualLoading } = useMatchHeadToHead(
-    shouldFetchIndividually ? team1Id : null,
-    shouldFetchIndividually ? team2Id : null
-  );
-
-  const data = prefetchedData !== undefined ? prefetchedData : individualData;
-  const isLoading = isBatchLoading || (shouldFetchIndividually && individualLoading);
-
-  if (isLoading) {
+  if (isBatchLoading) {
     return <Skeleton className="h-4 w-32 mx-auto" />;
   }
 
@@ -39,8 +26,7 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
     return null;
   }
 
-  const isFirstMeeting = 'isFirstMeeting' in data ? data.isFirstMeeting : data.totalMatches === 0;
-  const { team1Wins, team2Wins, totalMatches } = data;
+  const { isFirstMeeting, team1Wins, team2Wins, totalMatches } = data;
 
   const getRivalryTag = (): { label: string; className: string; alert?: boolean } | null => {
     if (isFirstMeeting || totalMatches < 3) return null;

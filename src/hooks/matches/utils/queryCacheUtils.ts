@@ -34,7 +34,6 @@ export const MATCH_RELATED_QUERY_ROOTS = [
   // Head-to-head data
   'head-to-head',
   'opponent-history',
-  'match-head-to-head',
   'batch-head-to-head',
   // Playoff data
   'bracket-data',

@@ -1,22 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
-
-const mockUseMatchHeadToHead = vi.hoisted(() => vi.fn());
-
-vi.mock('@/hooks/useMatchHeadToHead', () => ({
-  useMatchHeadToHead: (team1Id: string | null, team2Id: string | null) =>
-    mockUseMatchHeadToHead(team1Id, team2Id),
-}));
 
 import { MatchHeadToHead } from '../MatchHeadToHead';
 
 const baseProps = {
-  team1Id: 'team-1',
-  team2Id: 'team-2',
   team1Name: 'Thunder Cats',
   team2Name: 'Storm Hawks',
+  isBatchLoading: false,
 };
 
 const makeH2H = (overrides: Partial<HeadToHeadData> = {}): HeadToHeadData => ({
@@ -30,13 +22,10 @@ const makeH2H = (overrides: Partial<HeadToHeadData> = {}): HeadToHeadData => ({
 });
 
 describe('MatchHeadToHead', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockUseMatchHeadToHead.mockReturnValue({ data: null, isLoading: false, isFirstMeeting: false });
-  });
-
   it('renders the skeleton loading state while batch data is loading', () => {
-    const { container } = render(<MatchHeadToHead {...baseProps} isBatchLoading />);
+    const { container } = render(
+      <MatchHeadToHead {...baseProps} prefetchedData={null} isBatchLoading />
+    );
 
     // Skeleton uses the h-4 w-32 classes the component passes in.
     expect(container.querySelector('.h-4.w-32')).not.toBeNull();

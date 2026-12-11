@@ -83,6 +83,10 @@ const baseMatch: Match = {
   team2Details: teamDetails('t2', 'Team Beta'),
 };
 
+// MatchCard takes head-to-head from its time-slot group. These tests are not
+// about that row (it is mocked), so every card gets "no record, not loading".
+const noH2H = { prefetchedH2H: null, isBatchH2HLoading: false };
+
 const prediction = {
   probA: 0.7,
   probB: 0.3,
@@ -112,6 +116,7 @@ describe('MatchCard', () => {
 
     render(
       <MatchCard
+        {...noH2H}
         match={{
           ...baseMatch,
           iscompleted: true,
@@ -135,7 +140,7 @@ describe('MatchCard', () => {
   });
 
   it('has a hidden ticket-stub tear line for the paper look', () => {
-    const { container } = render(<MatchCard match={baseMatch} />);
+    const { container } = render(<MatchCard {...noH2H} match={baseMatch} />);
 
     expect(container.querySelector('.paper-match .paper-tear')).toHaveAttribute(
       'aria-hidden',
@@ -146,6 +151,7 @@ describe('MatchCard', () => {
   it('marks the winner with a word, not colour alone', () => {
     const { rerender } = render(
       <MatchCard
+        {...noH2H}
         match={{
           ...baseMatch,
           iscompleted: true,
@@ -162,7 +168,7 @@ describe('MatchCard', () => {
     expect(wonTags[0].parentElement).toHaveTextContent('Team Alpha');
 
     // An unfinished match marks nobody.
-    rerender(<MatchCard match={{ ...baseMatch, iscompleted: false }} />);
+    rerender(<MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: false }} />);
     expect(screen.queryByText('Won')).not.toBeInTheDocument();
   });
 
@@ -171,7 +177,7 @@ describe('MatchCard', () => {
     const onDelete = vi.fn();
     const match: Match = { ...baseMatch, iscompleted: false };
 
-    render(<MatchCard match={match} onEdit={onEdit} onDelete={onDelete} />);
+    render(<MatchCard {...noH2H} match={match} onEdit={onEdit} onDelete={onDelete} />);
 
     // Upcoming match shows countdown, not the Final badge.
     expect(screen.queryByText('Final')).not.toBeInTheDocument();
@@ -190,7 +196,12 @@ describe('MatchCard', () => {
     mockUseAdminAccess.mockReturnValue({ isAdminAccessGranted: false });
 
     render(
-      <MatchCard match={{ ...baseMatch, iscompleted: false }} onEdit={vi.fn()} onDelete={vi.fn()} />
+      <MatchCard
+        {...noH2H}
+        match={{ ...baseMatch, iscompleted: false }}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />
     );
 
     expect(screen.queryByRole('button', { name: 'Edit match' })).not.toBeInTheDocument();
@@ -200,7 +211,7 @@ describe('MatchCard', () => {
   it('links authorized scorers to live scoring for upcoming matches', () => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true, isAdmin: false, isLoading: false });
 
-    render(<MatchCard match={{ ...baseMatch, iscompleted: false }} />);
+    render(<MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: false }} />);
 
     const link = screen.getByRole('link', { name: 'Live score Team Alpha vs Team Beta' });
     expect(link).toHaveTextContent('Live score this match');
@@ -210,7 +221,7 @@ describe('MatchCard', () => {
   });
 
   it('hides the live scoring link from users who cannot score', () => {
-    render(<MatchCard match={{ ...baseMatch, iscompleted: false }} />);
+    render(<MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: false }} />);
 
     expect(screen.queryByText('Live score this match')).not.toBeInTheDocument();
   });
@@ -218,10 +229,14 @@ describe('MatchCard', () => {
   it('hides the live scoring link for completed and postponed matches', () => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true, isAdmin: true, isLoading: false });
 
-    const { rerender } = render(<MatchCard match={{ ...baseMatch, iscompleted: true }} />);
+    const { rerender } = render(
+      <MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: true }} />
+    );
     expect(screen.queryByText('Live score this match')).not.toBeInTheDocument();
 
-    rerender(<MatchCard match={{ ...baseMatch, status: 'postponed', iscompleted: false }} />);
+    rerender(
+      <MatchCard {...noH2H} match={{ ...baseMatch, status: 'postponed', iscompleted: false }} />
+    );
     expect(screen.queryByText('Live score this match')).not.toBeInTheDocument();
   });
 
@@ -245,7 +260,7 @@ describe('MatchCard', () => {
     });
 
     it('offers a non-scorer a full-width link to the live page on match day', () => {
-      render(<MatchCard match={matchDay} />);
+      render(<MatchCard {...noH2H} match={matchDay} />);
 
       const link = screen.getByRole('link', { name: 'Watch Team Alpha vs Team Beta live' });
       expect(link).toHaveTextContent('Watch live');
@@ -256,7 +271,7 @@ describe('MatchCard', () => {
 
     it('gives a scorer only the live scoring link', () => {
       mockUseCanScoreMatch.mockReturnValue({ canScore: true, isAdmin: false, isLoading: false });
-      render(<MatchCard match={matchDay} />);
+      render(<MatchCard {...noH2H} match={matchDay} />);
 
       expect(screen.getByText('Live score this match')).toBeInTheDocument();
       expect(screen.queryByText('Watch live')).not.toBeInTheDocument();
@@ -264,7 +279,7 @@ describe('MatchCard', () => {
 
     it('offers nothing while the scorer check is still loading', () => {
       mockUseCanScoreMatch.mockReturnValue({ canScore: false, isAdmin: false, isLoading: true });
-      render(<MatchCard match={matchDay} />);
+      render(<MatchCard {...noH2H} match={matchDay} />);
 
       expect(screen.queryByText('Watch live')).not.toBeInTheDocument();
       expect(screen.queryByText('Live score this match')).not.toBeInTheDocument();
@@ -272,7 +287,10 @@ describe('MatchCard', () => {
 
     it('offers nothing on another day', () => {
       render(
-        <MatchCard match={{ ...matchDay, date: new Date(2026, 7, 2, 18, 30).toISOString() }} />
+        <MatchCard
+          {...noH2H}
+          match={{ ...matchDay, date: new Date(2026, 7, 2, 18, 30).toISOString() }}
+        />
       );
 
       expect(screen.queryByText('Watch live')).not.toBeInTheDocument();
@@ -284,7 +302,7 @@ describe('MatchCard', () => {
       ['postponed', { status: 'postponed' as const }],
       ['canceled', { status: 'canceled' as const }],
     ])('offers nothing for a %s match', (_state, overrides) => {
-      render(<MatchCard match={{ ...matchDay, ...overrides }} />);
+      render(<MatchCard {...noH2H} match={{ ...matchDay, ...overrides }} />);
 
       expect(screen.queryByText('Watch live')).not.toBeInTheDocument();
       expect(screen.queryByText('Live score this match')).not.toBeInTheDocument();
@@ -292,7 +310,9 @@ describe('MatchCard', () => {
 
     // matchTransformers maps a missing team to an empty id.
     it('offers nothing while a team is still missing', () => {
-      render(<MatchCard match={{ ...matchDay, team2Id: '', team2Details: undefined }} />);
+      render(
+        <MatchCard {...noH2H} match={{ ...matchDay, team2Id: '', team2Details: undefined }} />
+      );
 
       expect(screen.queryByText('Watch live')).not.toBeInTheDocument();
     });
@@ -301,14 +321,16 @@ describe('MatchCard', () => {
   // `iscompleted` is nullable. A null row used to fall out of both Schedule
   // tabs and be visible to nobody (UX audit X-13 / L1).
   it('treats a match with no recorded result as upcoming, not finished', () => {
-    render(<MatchCard match={{ ...baseMatch, iscompleted: null }} />);
+    render(<MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: null }} />);
 
     expect(screen.queryByText('Final')).not.toBeInTheDocument();
     expect(screen.getByTestId('countdown')).toBeInTheDocument();
   });
 
   it('renders the postponed status badge for a postponed match', () => {
-    render(<MatchCard match={{ ...baseMatch, status: 'postponed', iscompleted: false }} />);
+    render(
+      <MatchCard {...noH2H} match={{ ...baseMatch, status: 'postponed', iscompleted: false }} />
+    );
 
     expect(screen.getByText('Postponed')).toBeInTheDocument();
     expect(screen.queryByText('Final')).not.toBeInTheDocument();
@@ -317,7 +339,9 @@ describe('MatchCard', () => {
   // Both exceptional states read their word from MATCH_STATUS_LABELS, so this
   // covers the second half of that map (UX audit X-13).
   it('renders the canceled status badge for a canceled match', () => {
-    render(<MatchCard match={{ ...baseMatch, status: 'canceled', iscompleted: false }} />);
+    render(
+      <MatchCard {...noH2H} match={{ ...baseMatch, status: 'canceled', iscompleted: false }} />
+    );
 
     expect(screen.getByText('Canceled')).toBeInTheDocument();
     expect(screen.queryByText('Postponed')).not.toBeInTheDocument();
@@ -331,13 +355,13 @@ describe('MatchCard', () => {
       team2_game_wins: 1,
     };
 
-    const { rerender } = render(<MatchCard match={completed} />);
+    const { rerender } = render(<MatchCard {...noH2H} match={completed} />);
     expect(screen.queryByText('View match recap')).not.toBeInTheDocument();
 
-    rerender(<MatchCard match={completed} liveScoredMatchIds={new Set(['other-id'])} />);
+    rerender(<MatchCard {...noH2H} match={completed} liveScoredMatchIds={new Set(['other-id'])} />);
     expect(screen.queryByText('View match recap')).not.toBeInTheDocument();
 
-    rerender(<MatchCard match={completed} liveScoredMatchIds={new Set(['match-1'])} />);
+    rerender(<MatchCard {...noH2H} match={completed} liveScoredMatchIds={new Set(['match-1'])} />);
     // Now rendered as a dialog trigger button, not a link.
     const trigger = screen.getByRole('button', { name: /view match recap/i });
     expect(trigger).toBeInTheDocument();
@@ -348,7 +372,7 @@ describe('MatchCard', () => {
 
   // A link may name one match — Home's "my match" row does. UX audit SC-04.
   it('carries an id a link can point at', () => {
-    const { container } = render(<MatchCard match={baseMatch} />);
+    const { container } = render(<MatchCard {...noH2H} match={baseMatch} />);
 
     expect(container.querySelector(`#match-${baseMatch.id}`)).not.toBeNull();
   });
