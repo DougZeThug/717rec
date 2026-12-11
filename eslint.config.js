@@ -376,6 +376,17 @@ export default tseslint.config(
       'default-case': 'off',
     },
   },
+  // Dual Match Mode files are frozen (Doug). lint:fix must not edit them.
+  {
+    files: [
+      'src/services/timeslots/teamLoaderUtils.ts',
+      'src/components/admin/batch-matches/auto-schedule/hooks/useAutoScheduleSection.ts',
+      'src/utils/test/autoSchedule/testHelpers.ts',
+    ],
+    rules: {
+      '@typescript-eslint/no-unnecessary-type-assertion': 'off',
+    },
+  },
   // Stricter rules for test files
   {
     files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],

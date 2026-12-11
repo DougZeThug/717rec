@@ -45,7 +45,7 @@ describe('eslint-suppressions.json', () => {
     expect(totalsPerRule(suppressions)).toEqual({
       '@typescript-eslint/no-floating-promises': 159,
       '@typescript-eslint/no-misused-promises': 15,
-      '@typescript-eslint/no-unnecessary-type-assertion': 11,
+      '@typescript-eslint/no-unnecessary-type-assertion': 4,
       '@typescript-eslint/no-unused-vars': 1,
       '@typescript-eslint/switch-exhaustiveness-check': 7,
       'no-console': 1,
