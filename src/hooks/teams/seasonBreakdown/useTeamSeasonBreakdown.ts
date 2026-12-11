@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { fetchSeasonBreakdown } from '@/services/TeamSeasonStatsService';
+import { fetchSeasonBreakdown } from '@/services/teamSeasonStats/fetchSeasonBreakdown';
 
 export const useTeamSeasonBreakdown = (teamId: string | undefined) => {
   const {

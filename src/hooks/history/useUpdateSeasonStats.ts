@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { toast } from '@/hooks/useToast';
-import { batchUpdateSeasonStats, type TeamUpdate } from '@/services/TeamSeasonStatsService';
+import type { TeamUpdate } from '@/services/teamSeasonStats/types';
+import { batchUpdateSeasonStats } from '@/services/teamSeasonStats/updates';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { dbLog, errorLog } from '@/utils/logger';
 
