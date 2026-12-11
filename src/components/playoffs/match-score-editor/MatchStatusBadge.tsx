@@ -89,6 +89,7 @@ const getStatusDisplay = (status: number | undefined): StatusDisplay => {
         variant: 'destructive',
         editable: true,
       };
+    case undefined:
     default:
       return {
         label: 'Unknown',

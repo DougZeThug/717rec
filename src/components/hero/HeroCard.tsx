@@ -28,6 +28,8 @@ const HeroCard: React.FC<HeroCardProps> = ({ card }) => {
       return <RequestHeroCard card={card} />;
     case 'flyer':
       return <FlyerHeroCard card={card} />;
+    // card_type comes from the database: an unknown type shows the standard card.
+    case 'standard':
     default:
       return <StandardHeroCard card={card} />;
   }

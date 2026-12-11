@@ -97,6 +97,12 @@ export function parseHeroCardMetadata(input: unknown, cardType: HeroCardType): H
       return parseChampionsMetadata(input);
     case 'event':
       return parseEventMetadata(input);
+    // The card type comes from the database: an unknown type passes through unchecked.
+    case 'announcement':
+    case 'flyer':
+    case 'participation':
+    case 'request':
+    case 'standard':
     default:
       return input;
   }

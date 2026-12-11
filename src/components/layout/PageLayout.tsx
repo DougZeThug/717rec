@@ -6,6 +6,7 @@ import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useThemeConsistency } from '@/hooks/useThemeConsistency';
 import { cn } from '@/lib/utils';
 import { animations, gradients } from '@/styles/design-system';
+import { assertNever } from '@/utils/assertNever';
 
 interface PageLayoutProps {
   children: ReactNode;
@@ -47,8 +48,10 @@ const PageLayout: React.FC<PageLayoutProps> = ({
     switch (gradientVariant) {
       case 'blueOrange':
         return gradients.section.blueOrangeSubtle;
-      default:
+      case 'default':
         return 'cornhole-bg';
+      default:
+        return assertNever(gradientVariant, 'gradient variant');
     }
   };
 

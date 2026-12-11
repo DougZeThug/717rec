@@ -177,11 +177,6 @@
       "count": 2
     }
   },
-  "src/components/hero/HeroCard.tsx": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
-      "count": 1
-    }
-  },
   "src/components/history/HistoricalStandingsTable.tsx": {
     "no-nested-ternary": {
       "count": 1
@@ -242,11 +237,6 @@
   },
   "src/components/layout/PageHeader.tsx": {
     "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/components/layout/PageLayout.tsx": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
     }
   },
@@ -313,11 +303,6 @@
       "count": 3
     }
   },
-  "src/components/playoffs/BracketView.tsx": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
-      "count": 1
-    }
-  },
   "src/components/playoffs/DeleteBracketDialog.tsx": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -363,21 +348,11 @@
       "count": 6
     }
   },
-  "src/components/playoffs/form/bracket-teams/utils/mutationErrorHandling.ts": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
-      "count": 1
-    }
-  },
   "src/components/playoffs/hooks/usePlayoffPageData.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 2
     },
     "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    }
-  },
-  "src/components/playoffs/match-score-editor/MatchStatusBadge.tsx": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
     }
   },
@@ -547,11 +522,6 @@
   },
   "src/components/timeslots/TimeslotBlockPicker.tsx": {
     "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/components/transitions/TransitionLink.tsx": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
     }
   },
@@ -927,11 +897,6 @@
   },
   "src/utils/liveScoring/matchRecap.ts": {
     "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/utils/parseMetadata.ts": {
-    "@typescript-eslint/switch-exhaustiveness-check": {
       "count": 1
     }
   },

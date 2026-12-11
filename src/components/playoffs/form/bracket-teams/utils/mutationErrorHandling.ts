@@ -1,5 +1,7 @@
 import { PostgrestError } from '@supabase/supabase-js';
 
+import { assertNever } from '@/utils/assertNever';
+
 interface ErrorCategory {
   type: 'network' | 'validation' | 'permission' | 'conflict' | 'server' | 'unknown';
   severity: 'low' | 'medium' | 'high' | 'critical';
@@ -298,7 +300,9 @@ function getUserAction(category: ErrorCategory): string | undefined {
       return 'Refresh the page and try again';
     case 'server':
       return 'Wait a moment and try again';
-    default:
+    case 'unknown':
       return undefined;
+    default:
+      return assertNever(category.type, 'error category');
   }
 }
