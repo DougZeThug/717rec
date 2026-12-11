@@ -25,7 +25,7 @@ vi.mock('@/utils/logger', () => ({
 import { BusinessLogicError } from '@/types/errors';
 
 import type { SupabaseSqlStorage } from '../../SupabaseSqlStorage';
-import { BracketAdminService } from '../BracketAdmin';
+import { adminToggleByeReady } from '../BracketAdmin/lifecycle';
 
 const updateEqChain = (result: { error: unknown }) => ({
   update: vi.fn(() => ({
@@ -33,7 +33,7 @@ const updateEqChain = (result: { error: unknown }) => ({
   })),
 });
 
-describe('BracketAdminService', () => {
+describe('BracketAdmin adminToggleByeReady', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -60,8 +60,8 @@ describe('BracketAdminService', () => {
       return updateEqChain({ error: null });
     });
 
-    const service = new BracketAdminService(storage as unknown as SupabaseSqlStorage);
-    const result = await service.adminToggleByeReady(99, true);
+    const deps = { storage: storage as unknown as SupabaseSqlStorage };
+    const result = await adminToggleByeReady(deps, 99, true);
 
     expect(result).toEqual(
       expect.objectContaining({
@@ -88,8 +88,8 @@ describe('BracketAdminService', () => {
         .mockResolvedValueOnce(null),
     };
 
-    const service = new BracketAdminService(storage as unknown as SupabaseSqlStorage);
-    const action = service.adminToggleByeReady(42, true);
+    const deps = { storage: storage as unknown as SupabaseSqlStorage };
+    const action = adminToggleByeReady(deps, 42, true);
     await expect(action).rejects.toThrow(BusinessLogicError);
     await expect(action).rejects.toThrow(/Cannot set to Ready/i);
   });
@@ -144,8 +144,8 @@ describe('BracketAdminService', () => {
     const matchTable = updateEqChain({ error: null });
     mockFrom.mockImplementation(() => matchTable);
 
-    const service = new BracketAdminService(storage as unknown as SupabaseSqlStorage);
-    await service.adminToggleByeReady(500, false, true);
+    const deps = { storage: storage as unknown as SupabaseSqlStorage };
+    await adminToggleByeReady(deps, 500, false, true);
 
     const [downstreamPayload, reopenPayload] = matchTable.update.mock.calls.map(
       (call) => (call as unknown as [Record<string, unknown>])[0]

@@ -62,16 +62,6 @@ vi.mock('../services/BracketNormalizationService', () => ({
   }),
 }));
 
-vi.mock('../services/BracketAdmin', () => ({
-  BracketAdminService: vi.fn(function MockBracketAdminService() {
-    return {
-      checkByeEligibility: vi.fn(),
-      adminToggleByeReady: vi.fn(),
-      editMatchParticipants: vi.fn(),
-    };
-  }),
-}));
-
 vi.mock('../services/BracketStandingsService', () => ({
   BracketStandingsService: vi.fn(function MockBracketStandingsService() {
     return {

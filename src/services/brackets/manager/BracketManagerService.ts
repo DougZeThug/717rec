@@ -1,10 +1,24 @@
 import { BracketsManager } from 'brackets-manager';
 
 import { matchUpdateQueue } from './MatchUpdateQueue';
-import { BracketAdminService } from './services/BracketAdmin';
+import { adminCompleteByeMatch } from './services/BracketAdmin/byeCompletion';
+import { editMatchTeams } from './services/BracketAdmin/editTeams/apply';
+import {
+  checkEditTeamsEligibility,
+  getEditTeamsOptions,
+} from './services/BracketAdmin/editTeams/options';
+import { previewEditMatchTeams } from './services/BracketAdmin/editTeams/preview';
 import type { EditMatchTeamsParams } from './services/BracketAdmin/editTeams/types';
+import { isLosersByeMatch } from './services/BracketAdmin/eligibility';
+import { adminToggleByeReady } from './services/BracketAdmin/lifecycle';
+import { applyLoserBracketRearrange } from './services/BracketAdmin/rearrange/apply';
+import { loadRearrangeBoard } from './services/BracketAdmin/rearrange/board';
 import type { SlotAssignment } from './services/BracketAdmin/rearrange/types';
 import type { SwapLoserSlotsParams } from './services/BracketAdmin/swap';
+import {
+  adminSwapLoserBracketSlots,
+  checkLoserSwapEligibility,
+} from './services/BracketAdmin/swap';
 import { BracketCreationService } from './services/BracketCreationService';
 import { BracketNormalizationService } from './services/BracketNormalizationService';
 import type { BracketRepairSummary } from './services/BracketRepairService';
@@ -49,7 +63,6 @@ export class BracketManagerService {
   private storage: SupabaseSqlStorage;
   private manager: BracketsManager;
   private normalizationService: BracketNormalizationService;
-  private adminService: BracketAdminService;
   private standingsService: BracketStandingsService;
   private seedingService: BracketSeedingService;
   private creationService: BracketCreationService;
@@ -62,7 +75,6 @@ export class BracketManagerService {
     const VERBOSE = true;
     this.manager = new BracketsManager(this.storage, VERBOSE);
     this.normalizationService = new BracketNormalizationService(this.storage);
-    this.adminService = new BracketAdminService(this.storage);
     this.standingsService = new BracketStandingsService(this.storage);
     this.seedingService = new BracketSeedingService(this.storage, this.manager);
     this.creationService = new BracketCreationService(this.storage, this.manager);
@@ -237,19 +249,6 @@ export class BracketManagerService {
   }
 
   /**
-   * Get the storage instance for direct access if needed
-   *
-   * @returns The SupabaseSqlStorage instance used by this service
-   *
-   * @example
-   * const storage = bracketManagerService.getStorage();
-   * // Use storage for direct SQL queries if needed
-   */
-  getStorage(): SupabaseSqlStorage {
-    return this.storage;
-  }
-
-  /**
    * Check if a match is eligible for BYE status toggle
    *
    * Checks if match is in Losers Bracket (group number === 2), has exactly one real team
@@ -272,7 +271,7 @@ export class BracketManagerService {
    * }
    */
   checkByeEligibility(matchId: number) {
-    return this.adminService.checkByeEligibility(matchId);
+    return isLosersByeMatch({ storage: this.storage }, matchId);
   }
 
   /**
@@ -320,7 +319,7 @@ export class BracketManagerService {
    * console.log(result.message); // "Match 42 reopened to Ready (downstream cleared)"
    */
   adminToggleByeReady(matchId: number, makeReady: boolean, clearDownstream = false) {
-    return this.adminService.adminToggleByeReady(matchId, makeReady, clearDownstream);
+    return adminToggleByeReady({ storage: this.storage }, matchId, makeReady, clearDownstream);
   }
 
   /**
@@ -338,7 +337,7 @@ export class BracketManagerService {
    * await bracketManagerService.adminCompleteByeMatch(42, 21);
    */
   adminCompleteByeMatch(matchId: number, score = 0) {
-    return this.adminService.adminCompleteByeMatch(matchId, score);
+    return adminCompleteByeMatch({ storage: this.storage }, matchId, score);
   }
 
   /**
@@ -367,7 +366,7 @@ export class BracketManagerService {
    * });
    */
   editMatchParticipants(params: EditMatchTeamsParams) {
-    return matchUpdateQueue.enqueue(() => this.adminService.editMatchParticipants(params));
+    return matchUpdateQueue.enqueue(() => editMatchTeams({ storage: this.storage }, params));
   }
 
   /**
@@ -375,7 +374,7 @@ export class BracketManagerService {
    * Read-only; drives whether the Edit teams button is enabled.
    */
   checkEditTeamsEligibility(matchId: number) {
-    return this.adminService.checkEditTeamsEligibility(matchId);
+    return checkEditTeamsEligibility({ storage: this.storage }, matchId);
   }
 
   /**
@@ -384,7 +383,7 @@ export class BracketManagerService {
    * the save sends back. Read-only.
    */
   getEditTeamsOptions(matchId: number) {
-    return this.adminService.getEditTeamsOptions(matchId);
+    return getEditTeamsOptions({ storage: this.storage }, matchId);
   }
 
   /**
@@ -392,7 +391,7 @@ export class BracketManagerService {
    * the save, with nothing written. A refused edit returns its reason.
    */
   previewEditMatchTeams(params: EditMatchTeamsParams) {
-    return this.adminService.previewEditMatchTeams(params);
+    return previewEditMatchTeams({ storage: this.storage }, params);
   }
 
   /**
@@ -411,7 +410,7 @@ export class BracketManagerService {
    * if (result.ok) console.log(result.candidates);
    */
   checkLoserSwapEligibility(matchId: number) {
-    return this.adminService.checkLoserSwapEligibility(matchId);
+    return checkLoserSwapEligibility({ storage: this.storage }, matchId);
   }
 
   /**
@@ -437,7 +436,9 @@ export class BracketManagerService {
    * });
    */
   adminSwapLoserBracketSlots(params: SwapLoserSlotsParams) {
-    return matchUpdateQueue.enqueue(() => this.adminService.adminSwapLoserBracketSlots(params));
+    return matchUpdateQueue.enqueue(() =>
+      adminSwapLoserBracketSlots({ storage: this.storage }, params)
+    );
   }
 
   /**
@@ -456,7 +457,7 @@ export class BracketManagerService {
    * const board = await bracketManagerService.getLoserRearrangeBoard('bracket-uuid');
    */
   getLoserRearrangeBoard(bracketId: string) {
-    return this.adminService.getLoserRearrangeBoard(bracketId);
+    return loadRearrangeBoard({ storage: this.storage }, bracketId);
   }
 
   /**
@@ -489,7 +490,12 @@ export class BracketManagerService {
     expectedBaseline?: SlotAssignment[]
   ) {
     return matchUpdateQueue.enqueue(() =>
-      this.adminService.applyLoserBracketRearrange(bracketId, assignments, expectedBaseline)
+      applyLoserBracketRearrange(
+        { storage: this.storage },
+        bracketId,
+        assignments,
+        expectedBaseline
+      )
     );
   }
 }
