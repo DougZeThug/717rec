@@ -46,7 +46,7 @@ class BracketErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     errorLog('BracketErrorBoundary componentDidCatch:', {
       error,
       errorInfo,
@@ -64,7 +64,7 @@ class BracketErrorBoundary extends Component<Props, State> {
     this.setState({ hasError: false, error: undefined });
   };
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       return (
         <div className="space-y-4">

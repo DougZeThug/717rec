@@ -97,7 +97,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
     return { shownFor: signature, hasError: false, error: null };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // A page that could not be downloaded is a lost connection or a fresh
     // deploy, not a defect in the page. Reporting it buries real crashes.
     if (isChunkLoadError(error)) return;
@@ -112,7 +112,7 @@ export class RouteErrorBoundary extends Component<Props, State> {
     this.setState({ hasError: false, error: null });
   };
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       // The page's code never arrived, so there is nothing to try again here.
       // ChunkLoadRecovery owns that case, because it needs a reload.

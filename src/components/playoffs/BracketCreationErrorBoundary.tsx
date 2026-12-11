@@ -52,7 +52,7 @@ export class BracketCreationErrorBoundary extends React.Component<
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     errorLog('BracketCreationErrorBoundary error details:', error, errorInfo);
     this.setState({ errorInfo });
   }
@@ -114,7 +114,7 @@ export class BracketCreationErrorBoundary extends React.Component<
     return suggestions;
   };
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       const errorMessage = this.getErrorMessage();
       const suggestions = this.getErrorSuggestions();
