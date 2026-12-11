@@ -1986,3 +1986,210 @@ Run the two saved definitions from step 1. The grants are in the `grants` column
 2026-11-23 is in the header of the migration file. The saved text wins over that copy.
 
 `supabase/tests/extra_update_team_stats_dropped.sql` covers the result in CI.
+
+## 6k. Apply: match delete re-checks badges
+
+Built 2026-12-11 (`supabase/migrations/20261211120000_delete_match_recomputes_badges.sql` and
+`supabase/migrations/20261211120100_badges_reaward_after_switch_off.sql`). **Not applied
+yet.** A merged migration does not reach production: Doug runs the steps below by hand. No
+app change goes with it.
+
+**What it changes on league night.**
+
+- When you delete a match (`/admin` → **Scores**, the bin on a row), the database now
+  re-checks the match badges of **both** teams at once. A badge the deleted match earned goes
+  (for example Hot Streak or King Slayer). A badge it broke can come back. Before, badges
+  stayed as they were until each team played again.
+- **Broom Crew, Bully, Chaos Agent, Gatekeeper and Ice Cold can come back in the same
+  season.** Before, once one of these five went off, it stayed off all season, with no
+  message. After the apply, a team that qualifies again gets it back at its next result.
+- Nothing else changes. Standings, records, the Power Score and history do not read badges.
+  No badge rule changes. Placing badges and Cool Fun Team are not touched. A delete runs the
+  same checks that a score save already runs.
+
+**Safe to apply.** The two files only replace 6 functions. Applying them writes no rows and
+locks no table. Nobody can safely test a real delete on live data, so the proof is the
+function checks below, not a test delete. The repo test `supabase/tests/match_delete_badges.sql`
+covers the behaviour in CI.
+
+**When:** a quiet time, when nobody is entering or deleting scores. Do steps 1 to 4 in one
+sitting.
+
+**Where:** Supabase dashboard → **SQL Editor**. It runs as the database owner, so no app
+login is needed.
+
+### Step 1. Save the rollback (do not skip)
+
+Run this ONE read-only query. It returns one row. `functions_saved` must say **6**. Copy the
+whole `rollback_sql` cell into a file and keep it. The copy must hold 6 lines that start with
+`CREATE OR REPLACE FUNCTION`. If it looks cut off, stop and tell Claude.
+
+```sql
+select count(*) as functions_saved,
+       string_agg(pg_get_functiondef(p.oid) || ';', E'\n\n' order by p.proname) as rollback_sql
+from pg_proc p
+where p.oid in (
+  'public.delete_match_with_stats_reversal(uuid)'::regprocedure,
+  'public.award_broom_crew_badge(uuid)'::regprocedure,
+  'public.award_bully_badge(uuid)'::regprocedure,
+  'public.award_chaos_agent_badge(uuid)'::regprocedure,
+  'public.award_gatekeeper_badge(uuid)'::regprocedure,
+  'public.award_ice_cold_badge(uuid)'::regprocedure
+);
+```
+
+### Step 2. Pre-check (read only)
+
+Run this. **Every row must say `ok` = `true`.** If any row says `false`, **stop**. Do not
+apply. Send Claude the output of this step and the file from step 1.
+
+```sql
+with fn(sig, repo_md5) as (
+  values
+    ('public.delete_match_with_stats_reversal(uuid)', 'c08bbf11e4911da0770721a1e9495674'),
+    ('public.award_broom_crew_badge(uuid)',           'c264388a0e26c602befb44e9ca4648b1'),
+    ('public.award_bully_badge(uuid)',                '5ba6345a77a2db0534a1777d509e851f'),
+    ('public.award_chaos_agent_badge(uuid)',          '16484570d8706d4315d713a52c1d778f'),
+    ('public.award_gatekeeper_badge(uuid)',           '6f7628120b9181d89ea8abed6169af2f'),
+    ('public.award_ice_cold_badge(uuid)',             '7415103fed44883eafb01d03883be791')
+), p as (
+  select f.sig, f.repo_md5, pr.prosrc, pr.prosecdef, pr.proowner
+  from fn f join pg_proc pr on pr.oid = to_regprocedure(f.sig)
+)
+select '(a) all 6 functions found' as item, (select count(*) from p) = 6 as ok
+union all
+select '(a) body matches the repo: ' || sig, md5(prosrc) = repo_md5 from p
+union all
+select '(b) owner ' || pg_get_userbyid(proowner) || ', security definer: ' || sig,
+       prosecdef and pg_has_role(current_user, proowner, 'USAGE') from p
+union all
+select '(c) badge table has the unique key (team, badge, season)', exists (
+  select 1 from pg_constraint c
+  where c.conrelid = 'public.team_badge_events'::regclass and c.contype = 'u'
+    and pg_get_constraintdef(c.oid) = 'UNIQUE (team_id, badge_type, season_id)')
+union all
+select '(d) anon cannot run the delete',
+       not has_function_privilege('anon', 'public.delete_match_with_stats_reversal(uuid)', 'EXECUTE')
+union all
+select '(d) signed-in users can run the delete',
+       has_function_privilege('authenticated', 'public.delete_match_with_stats_reversal(uuid)', 'EXECUTE')
+union all
+select '(d) signed-in users cannot run: ' || sig, not has_function_privilege('authenticated', sig, 'EXECUTE')
+from p where sig <> 'public.delete_match_with_stats_reversal(uuid)'
+union all
+select '(d) all 9 badge checks exist', (
+  select count(*) from unnest(array[
+    'award_streak_badges', 'award_ice_cold_badge', 'award_broom_crew_badge',
+    'award_gatekeeper_badge', 'award_chaos_agent_badge', 'award_bully_badge',
+    'award_clutch_performer_badge', 'award_consistent_performer_badge',
+    'recompute_kingslayer_badge']) n
+  where to_regprocedure('public.' || n || '(uuid)') is not null) = 9;
+```
+
+What the rows mean:
+
+- **(a)** The 6 live functions are exactly the repo's latest versions (an md5 fingerprint of
+  each body). A `false` means someone changed one on live only, and the apply would overwrite
+  that change.
+- **(b)** You own each function, and it runs with the database's rights ("security definer"),
+  as today.
+- **(c)** The badge table keeps one row per team, badge and season. The fix depends on it.
+- **(d)** Who may run what: a visitor who is not signed in cannot delete a match; a signed-in
+  user can call the delete (the delete itself still refuses anyone who is not an admin);
+  signed-in users cannot run the five badge checks. All 9 badge checks exist.
+
+Then run these two information queries. They do not stop you.
+
+**(e)** How many teams have one of the five badges switched off in the active season. Each of
+them can get it back at its next result after the apply. No rows means none.
+
+```sql
+select b.badge_type, count(*) as switched_off
+from public.team_badge_events b
+join public.seasons s on s.id = b.season_id and s.is_active
+where not b.is_active
+  and b.badge_type in ('broom_crew', 'bully', 'chaos_agent', 'gatekeeper', 'ice_cold')
+group by b.badge_type
+order by 1;
+```
+
+**(f)** A fingerprint of every badge row outside the active season. **Write down both
+numbers.** Step 4 compares them.
+
+```sql
+select count(*) as past_rows,
+       md5(coalesce(string_agg(b.id::text || '|' || b.is_active || '|' || extract(epoch from b.awarded_at),
+                               ',' order by b.id), '')) as past_fingerprint
+from public.team_badge_events b
+where b.season_id is distinct from (select id from public.seasons where is_active limit 1);
+```
+
+### Step 3. Apply the two files
+
+Paste the **whole** file into the SQL Editor and run it. One file at a time, in this order:
+
+1. `supabase/migrations/20261211120000_delete_match_recomputes_badges.sql`
+2. `supabase/migrations/20261211120100_badges_reaward_after_switch_off.sql`
+
+Each should report success with no rows. If a file fails, **stop**: do not run the next one.
+Copy the error and send it to Claude. Step 5 puts the old functions back.
+
+### Step 4. Post-check (read only)
+
+Run this. **Every row must say `ok` = `true`.** It checks that each body is now the new repo
+version, that the delete now calls the badge checks (it names `recompute_kingslayer_badge`),
+that the five checks have the "give it back" clause (`ON CONFLICT`), and that the grants are
+unchanged.
+
+```sql
+with fn(sig, new_md5) as (
+  values
+    ('public.delete_match_with_stats_reversal(uuid)', 'dafe184226e06bdca6f259f8b0c24ee7'),
+    ('public.award_broom_crew_badge(uuid)',           'cfa4fe7509cfb801a2b744923554c833'),
+    ('public.award_bully_badge(uuid)',                '0561818ea026591a2c0d0b78a32c3e1c'),
+    ('public.award_chaos_agent_badge(uuid)',          '089174c1531295dafea10270f1283b1a'),
+    ('public.award_gatekeeper_badge(uuid)',           'ad976b93801c3288f2a65f68bad52d69'),
+    ('public.award_ice_cold_badge(uuid)',             '8c1cb0e47162d683944e6eec349402bd')
+), p as (
+  select f.sig, f.new_md5, pr.prosrc, pr.prosecdef, pr.proowner
+  from fn f join pg_proc pr on pr.oid = to_regprocedure(f.sig)
+)
+select '(4) all 6 functions found' as item, (select count(*) from p) = 6 as ok
+union all
+select '(4) body is the new repo body: ' || sig, md5(prosrc) = new_md5 from p
+union all
+select '(4) the delete now re-checks badges', position('recompute_kingslayer_badge' in prosrc) > 0
+from p where sig = 'public.delete_match_with_stats_reversal(uuid)'
+union all
+select '(4) can give the badge back (ON CONFLICT): ' || sig, position('ON CONFLICT' in prosrc) > 0
+from p where sig <> 'public.delete_match_with_stats_reversal(uuid)'
+union all
+select '(4) still security definer: ' || sig, prosecdef from p
+union all
+select '(4) anon cannot run the delete',
+       not has_function_privilege('anon', 'public.delete_match_with_stats_reversal(uuid)', 'EXECUTE')
+union all
+select '(4) signed-in users can run the delete',
+       has_function_privilege('authenticated', 'public.delete_match_with_stats_reversal(uuid)', 'EXECUTE')
+union all
+select '(4) signed-in users cannot run: ' || sig, not has_function_privilege('authenticated', sig, 'EXECUTE')
+from p where sig <> 'public.delete_match_with_stats_reversal(uuid)';
+```
+
+Then run query **(f)** from step 2 again. **Both numbers must be the same** as before. They
+can differ only if someone saved or deleted a score in between: every score save switches off
+old-season Hot and Cold Streak rows, as it already does today. In that case run (f) twice at a
+quiet moment and compare those.
+
+After the next real delete, open both teams' pages: their badges match their results.
+
+### Step 5. Rollback (only if needed)
+
+1. Paste the file you saved in step 1 into the SQL Editor and run it. It puts back the 6 old
+   functions. It writes no rows. The grants stay as they are.
+2. Run step 2 again. Every row must say `true`.
+3. Tell Claude. The repo then needs a **new** migration that puts back the old bodies, so the
+   repo matches live again (migrations are never edited, only added).
+
+Badge rows written while the new version ran stay as they are. They match the results at that
+time.
