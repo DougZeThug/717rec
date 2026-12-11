@@ -4,6 +4,7 @@ import { useLocation } from 'react-router';
 
 import { Badge } from '@/components/ui/badge';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { ErrorDisplay } from '@/components/ui/error-display';
 import { useBatchHeadToHead } from '@/hooks/useBatchHeadToHead';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
@@ -50,7 +51,12 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   );
 
   // Only fetch H2H data when this time-slot group is expanded
-  const { getHeadToHead, isLoading: isH2HLoading } = useBatchHeadToHead(teamPairs, isOpen);
+  const {
+    getHeadToHead,
+    isLoading: isH2HLoading,
+    isError: isH2HError,
+    refetch: refetchH2H,
+  } = useBatchHeadToHead(teamPairs, isOpen);
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-2 overflow-hidden">
@@ -74,6 +80,16 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
+        {/* One row for the group: without it a failed read just drops every
+            card's H2H line, which reads like "no record". */}
+        {isH2HError && (
+          <ErrorDisplay
+            variant="inline"
+            error="We couldn't load head-to-head records."
+            onRetry={() => void refetchH2H()}
+            className="mt-2"
+          />
+        )}
         <div className="pt-2 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           {matches.map((match) => (
             <MatchCard

@@ -39,6 +39,8 @@ describe('TimeSlotMatchGroup', () => {
     mockUseBatchHeadToHead.mockReturnValue({
       getHeadToHead: vi.fn(() => null),
       isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
     });
   });
 
@@ -101,5 +103,50 @@ describe('TimeSlotMatchGroup', () => {
 
     expect(lastEnabledArg()).toBe(false);
     expect(screen.queryByTestId('match-card')).not.toBeInTheDocument();
+  });
+
+  // A failed read used to drop every card's H2H line with no message, which
+  // reads like "no record". One row per group says so and offers a retry.
+  describe('when the head-to-head read fails', () => {
+    it('shows one error row above the cards, and Retry reads again', () => {
+      const refetch = vi.fn().mockResolvedValue(undefined);
+      mockUseBatchHeadToHead.mockReturnValue({
+        getHeadToHead: vi.fn(() => null),
+        isLoading: false,
+        isError: true,
+        refetch,
+      });
+
+      renderAt(<TimeSlotMatchGroup timeSlot="10:00 AM" matches={matches} isFirstTimeSlot />);
+
+      const alerts = screen.getAllByRole('alert');
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toHaveTextContent("We couldn't load head-to-head records.");
+      // The cards still draw; only their H2H line is missing.
+      expect(screen.getAllByTestId('match-card')).toHaveLength(2);
+
+      fireEvent.click(screen.getByRole('button', { name: /retry/i }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows no error row when the read did not fail', () => {
+      renderAt(<TimeSlotMatchGroup timeSlot="10:00 AM" matches={matches} isFirstTimeSlot />);
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText(/head-to-head records/)).not.toBeInTheDocument();
+    });
+
+    it('shows no error row while the group is closed', () => {
+      mockUseBatchHeadToHead.mockReturnValue({
+        getHeadToHead: vi.fn(() => null),
+        isLoading: false,
+        isError: true,
+        refetch: vi.fn(),
+      });
+
+      renderAt(<TimeSlotMatchGroup timeSlot="2:00 PM" matches={matches} />);
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
   });
 });
