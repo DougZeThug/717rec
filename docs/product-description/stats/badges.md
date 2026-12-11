@@ -136,6 +136,14 @@ or "low" is renamed and recoloured — "Intermediate High Champion" in cyan,
 | **Bully**                | Winning four or more matches this season against teams whose division weight is more than 0.20 below yours.                   | The count drops below four.                                                              |
 | **Cool Fun Team**        | Nothing. It is granted by hand and never revoked.                                                                             | Never. It also survives a season being archived.                                         |
 
+**A badge that went off can come back in the same season.** A revoked badge is
+switched off, not deleted. When the team qualifies again, its next check
+switches the badge back on, with the new details and today's date, so it sorts
+as newly awarded. For **Broom Crew, Bully, Chaos Agent, Gatekeeper and Ice
+Cold** this needs migration `20261211120100`, once it is hand-applied
+(`docs/OPERATIONS.md` §6k). Until then, once one of these five goes off it
+stays off for the rest of the season, with no message.
+
 ### Streaks — two badges, revocable
 
 | Badge           | Awarded for                           | Revoked when                                      |
@@ -294,6 +302,13 @@ used to be.
   `20261211120000`). Before, a delete reversed the statistics but left every
   badge of both teams as it was until each played again.
   `supabase/tests/match_delete_badges.sql` covers it.
+- **Fixed in the repo (needs the hand-apply, `docs/OPERATIONS.md` §6k):** Broom
+  Crew, Bully, Chaos Agent, Gatekeeper and Ice Cold can be earned again in the
+  same season after they went off (migration `20261211120100`). Before, the
+  check tried to add a second row for the season, the database refused it, the
+  error was caught, and the badge stayed off. This hit every result path, and it
+  would have stopped a delete from giving back a badge that the deleted loss had
+  broken. `supabase/tests/match_delete_badges.sql` covers it.
 - **Badges are unreachable by keyboard and unreadable by a screen reader.**
   **May be worth treating as a bug rather than documenting.**
 - Not confirmed by hand: whether Cool Fun Team is still on the team it was

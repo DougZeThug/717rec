@@ -1,6 +1,7 @@
 \set ON_ERROR_STOP on
 
--- A match delete re-checks badges (20261211120000).
+-- A match delete re-checks badges (20261211120000), and five badges can be
+-- earned again after they were switched off (20261211120100).
 --
 -- Kept in its own file, not in match_badge_processing.sql: that file swaps in a
 -- broken award_bully_badge until its ROLLBACK, and these cases need the real one.
@@ -22,6 +23,9 @@
 --      badges) do not change. Hot/cold streak rows are left out of that
 --      fixture on purpose: the streak check switches off a team's old-season
 --      streak rows, as every score save already does.
+--   Part 3 (block 2): a team earns Broom Crew, loses it, then earns it again
+--      in the same season (active, one row, no error); and deleting the loss
+--      that broke Broom Crew gives it back.
 --   6. LAST (block 3): a check that fails is reported in badge_errors, and the
 --      delete and the counter reversal still land. It swaps in a broken
 --      award_bully_badge until the ROLLBACK, so nothing may run after it.
@@ -315,7 +319,107 @@ END;
 $$;
 
 -- ---------------------------------------------------------------------------
--- Block 2 (LAST): case 6. A failing check must not undo the delete or the
+-- Block 2: Part 3. Broom Crew (three 2-0 sweeps in a row) is earned, lost,
+-- and earned again in the same season, through play and through a delete.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  v_admin  uuid := '00000000-0000-0000-0000-0000009d0a01';
+  v_season uuid := '00000000-0000-0000-0000-0000009d0b02';
+  v_e      uuid := '00000000-0000-0000-0000-0000009d0e05';
+  v_f      uuid := '00000000-0000-0000-0000-0000009d0e06';
+  v_fp_before text;
+  v_result jsonb;
+  v_rows   integer;
+  v_meta   jsonb;
+  v_fn     text;
+BEGIN
+  PERFORM auth.set_test_claims(v_admin);
+  v_fp_before := pg_temp.mdb_archived_fingerprint();
+
+  -- Three sweeps: Broom Crew on.
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1011', v_e, v_f, v_e, 2, 0, 11);
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1012', v_f, v_e, v_e, 0, 2, 12);
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1013', v_e, v_f, v_e, 2, 0, 13);
+  PERFORM public.process_all_match_badges('00000000-0000-0000-0000-0000009d1013');
+  IF NOT pg_temp.mdb_on(v_e, 'broom_crew') THEN
+    RAISE EXCEPTION 'fixture: three sweeps did not give Broom Crew';
+  END IF;
+
+  -- A loss: Broom Crew off (the row stays, switched off).
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1014', v_e, v_f, v_f, 1, 2, 14);
+  PERFORM public.process_all_match_badges('00000000-0000-0000-0000-0000009d1014');
+  IF pg_temp.mdb_on(v_e, 'broom_crew') THEN
+    RAISE EXCEPTION 'fixture: a loss did not switch Broom Crew off';
+  END IF;
+
+  -- Three more sweeps: Broom Crew must come back. Before 20261211120100 the
+  -- plain INSERT hit the switched-off row's unique key (23505), the error was
+  -- trapped, and the badge stayed off all season.
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1015', v_e, v_f, v_e, 2, 0, 15);
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1016', v_e, v_f, v_e, 2, 0, 16);
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1017', v_f, v_e, v_e, 0, 2, 17);
+  v_result := public.process_all_match_badges('00000000-0000-0000-0000-0000009d1017');
+  IF v_result->'errors' IS DISTINCT FROM '[]'::jsonb THEN
+    RAISE EXCEPTION 'part 3: earning Broom Crew again reported errors: %', v_result->'errors';
+  END IF;
+  IF NOT pg_temp.mdb_on(v_e, 'broom_crew') THEN
+    RAISE EXCEPTION 'part 3: Broom Crew was not given back after three new sweeps';
+  END IF;
+  SELECT count(*) INTO v_rows FROM public.team_badge_events
+   WHERE team_id = v_e AND badge_type = 'broom_crew' AND season_id = v_season;
+  IF v_rows IS DISTINCT FROM 1 THEN
+    RAISE EXCEPTION 'part 3: expected one Broom Crew row for the season, found %', v_rows;
+  END IF;
+
+  -- A new loss switches it off again. Deleting that loss (it was entered by
+  -- mistake) must give the badge back: the last three are sweeps again.
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1018', v_e, v_f, v_f, 0, 2, 18);
+  PERFORM public.process_all_match_badges('00000000-0000-0000-0000-0000009d1018');
+  IF pg_temp.mdb_on(v_e, 'broom_crew') THEN
+    RAISE EXCEPTION 'fixture: the second loss did not switch Broom Crew off';
+  END IF;
+
+  v_result := public.delete_match_with_stats_reversal('00000000-0000-0000-0000-0000009d1018');
+  IF (v_result->>'badge_checks_run')::integer IS DISTINCT FROM 18
+     OR v_result->'badge_errors' IS DISTINCT FROM '[]'::jsonb THEN
+    RAISE EXCEPTION 'part 3: deleting the loss should run 18 checks with no error, got %', v_result;
+  END IF;
+  IF NOT pg_temp.mdb_on(v_e, 'broom_crew') THEN
+    RAISE EXCEPTION 'part 3: deleting the loss that broke Broom Crew did not give it back -- %', v_result;
+  END IF;
+  SELECT count(*), max(metadata::text)::jsonb INTO v_rows, v_meta FROM public.team_badge_events
+   WHERE team_id = v_e AND badge_type = 'broom_crew' AND season_id = v_season;
+  IF v_rows IS DISTINCT FROM 1 OR v_meta IS DISTINCT FROM '{"consecutive_sweeps": 3}'::jsonb THEN
+    RAISE EXCEPTION 'part 3: expected one Broom Crew row with 3 sweeps, found % row(s), metadata %', v_rows, v_meta;
+  END IF;
+
+  -- All five changed checks carry the re-award clause (guards copy drift).
+  FOREACH v_fn IN ARRAY ARRAY['award_broom_crew_badge', 'award_bully_badge', 'award_chaos_agent_badge',
+                              'award_gatekeeper_badge', 'award_ice_cold_badge'] LOOP
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_proc
+      WHERE oid = format('public.%I(uuid)', v_fn)::regprocedure
+        AND prosrc LIKE '%ON CONFLICT (team_id, badge_type, season_id) DO UPDATE%'
+        AND prosrc LIKE '%SET is_active = true, awarded_at = now(), metadata = EXCLUDED.metadata;%')
+    THEN
+      RAISE EXCEPTION 'part 3: % has no re-award (ON CONFLICT) clause', v_fn;
+    END IF;
+  END LOOP;
+
+  -- Case 5 again: nothing here touched the archived season (team E's old,
+  -- switched-off Broom Crew stays off).
+  IF pg_temp.mdb_archived_fingerprint() IS DISTINCT FROM v_fp_before THEN
+    RAISE EXCEPTION 'case 5: archived-season badge rows changed in part 3: % -> %',
+      v_fp_before, pg_temp.mdb_archived_fingerprint();
+  END IF;
+
+  RAISE NOTICE 'match delete badges: part 3 (earn again) passed';
+END;
+$$;
+
+-- ---------------------------------------------------------------------------
+-- Block 3 (LAST): case 6. A failing check must not undo the delete or the
 -- counter reversal, and must show in badge_errors. The broken award_bully_badge
 -- stays until the ROLLBACK below, so no case may run after this block.
 -- ---------------------------------------------------------------------------

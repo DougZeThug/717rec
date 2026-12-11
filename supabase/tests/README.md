@@ -269,7 +269,8 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   fails the audit on purpose).
 - `match_delete_audit.sql` — asserts the match delete log (`20261121120000`). An admin delete through `delete_match_with_stats_reversal` (an open match, and a completed match that is not archived) and a delete with no signed-in person each write one `match_delete` row in `security_audit_log` with the whole old row (`user_id` empty for the no-person case). `archive_season` and `partial_archive_season` move completed matches into `matches_archive` and write 0 rows; a refused non-admin delete writes 0 rows. A `CHECK (false)` on `security_audit_log` shows the delete still lands when the audit fails (one expected `WARNING:  audit_match_delete failed on matches DELETE: ...` line). It pins the function (SECURITY DEFINER, pinned search path, no EXECUTE for anon or signed-in users) and the trigger (AFTER, row-level, DELETE only, no WHEN, enabled).
 - `match_delete_badges.sql` — asserts that deleting a match re-checks the badges
-  of both teams (`20261211120000`). Deleting the
+  of both teams (`20261211120000`), and that five badges can be earned again in
+  the same season after they were switched off (`20261211120100`). Deleting the
   4th straight win takes away Hot Streak (winner) and Cold Streak (loser).
   Deleting the upset takes away King Slayer; that delete runs as a signed-in
   admin (role `authenticated`), as the app does. The delete returns
@@ -279,7 +280,10 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   unplayed match, with an empty `badge_errors`. Anon cannot run the delete;
   nobody but the database can run the Broom Crew, Bully, Chaos Agent, Gatekeeper
   and Ice Cold checks; the badge rows of an archived season do not change.
-  Last, a broken `award_bully_badge` (swapped in until the
+  Broom Crew is earned, lost and earned again in the same season (one row, no
+  error; before `20261211120100` the INSERT hit the unique key, `23505`, the
+  error was trapped and the badge stayed off), and deleting the loss that broke
+  it gives it back. Last, a broken `award_bully_badge` (swapped in until the
   ROLLBACK) shows in `badge_errors` while the delete and the counter reversal
   still land. Every fixture match gets its own `created_at` and `date`: `now()`
   does not move inside one transaction, so "the last 3 matches" would be random.
