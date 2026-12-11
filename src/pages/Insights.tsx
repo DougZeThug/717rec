@@ -1,5 +1,3 @@
-import React from 'react';
-
 import LeagueInsightsContainer from '@/components/insights/LeagueInsightsContainer';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';

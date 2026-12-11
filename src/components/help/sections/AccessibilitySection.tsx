@@ -1,5 +1,4 @@
 import { Keyboard } from 'lucide-react';
-import React from 'react';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 

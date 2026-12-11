@@ -1,5 +1,5 @@
 import { m } from 'framer-motion';
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 
 import { AdminAccessModal } from '@/components/admin/AdminAccessModal';

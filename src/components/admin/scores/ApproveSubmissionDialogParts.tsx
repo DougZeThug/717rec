@@ -1,5 +1,4 @@
 import { MessageSquare } from 'lucide-react';
-import React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { formatWithPattern } from '@/utils/formatDateSafe';

@@ -1,5 +1,5 @@
 import { format, parseISO } from 'date-fns';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';

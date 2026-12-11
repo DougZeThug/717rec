@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 
 import PageLayout from '@/components/layout/PageLayout';
 import { BASE_URL } from '@/components/seo/seoDefaults';
