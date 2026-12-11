@@ -5,7 +5,8 @@ import { cacheLog } from '@/utils/logger';
 /**
  * The first element of every query key whose data changes when a match result
  * changes. invalidateQueries matches by prefix, so 'teams' also covers
- * ['teams', seasonId].
+ * ['teams', seasonId]. A new query root must be added here or to the
+ * NOT_MATCH_DERIVED list in __tests__/queryRootsClassified.test.ts.
  */
 export const MATCH_RELATED_QUERY_ROOTS = [
   // Team records
