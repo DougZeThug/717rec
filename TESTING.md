@@ -414,7 +414,7 @@ per-area numbers matter for a decision, recompute them from a fresh
 
 ## What's tested today
 
-892 test files / 8,574 tests (15 of them expected-fail cases) as of 2026-11-21. The highlights by layer below are
+920 test files / 8,843 tests (15 of them expected-fail cases) as of 2026-12-11. The highlights by layer below are
 from the 2026-08-11 run (511 test files / 3840 tests):
 
 **Services (89% lines):** the data-access layer is the best-covered area.
