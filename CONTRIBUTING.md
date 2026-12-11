@@ -265,6 +265,46 @@ export const useMyFeature = (id: string) => {
 - Use `React.FC<Props>` for component typing
 - Destructure props in function signature
 
+### Lint ratchet
+
+`npm run lint` uses the TypeScript types on app code in `src/`. Test files do
+not get these rules. The rules find:
+
+- a promise that nothing waits for and nothing catches (`no-floating-promises`)
+- an async function where the code expects a plain callback (`no-misused-promises`)
+- a `switch` that does not handle every member of a union
+  (`switch-exhaustiveness-check`; in these files it replaces `default-case`)
+- a `throw` of a value that is not an `Error` (`only-throw-error`)
+- a type cast that changes nothing (`no-unnecessary-type-assertion`)
+
+Lint also stops a ternary inside a ternary (`no-nested-ternary`) and
+`console.*` in `src/` (`no-console`). The logging files listed in
+`eslint.config.js` may use the console.
+
+Old problems:
+
+- `eslint-suppressions.json` lists the old problems. ESLint does not report them.
+  New code must obey every rule.
+- `tests/lintSuppressions.test.ts` holds the total for each rule. A total can
+  only go down.
+- When you fix an old problem, run `npm run lint:prune`. Then lower the total in
+  `tests/lintSuppressions.test.ts`. Lint fails until you prune.
+- Never run `eslint --suppress-all`. It hides every problem of every rule.
+- Do not add a new rule to the suppression file without the Lead's approval.
+
+Strict settings:
+
+- Lint runs with `--max-warnings 0`. One warning fails the run.
+- An `eslint-disable` comment that hides nothing is an error. Remove it.
+
+Rules that stay off on purpose:
+
+- `no-unnecessary-condition`: it would tell you to remove real run-time guards.
+  Wait until `noUncheckedIndexedAccess` is on.
+- `require-await`: its fix changes a rejected promise into a sync throw.
+- `prefer-nullish-coalescing`: the scoring code uses `||` or `??` on purpose.
+- `strict-boolean-expressions`: it gives too many reports.
+
 ## Related Documentation
 
 - [Definition of Done](./src/docs/DEFINITION_OF_DONE.md)

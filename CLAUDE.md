@@ -279,6 +279,11 @@ export const ExampleService = {
   `require('typescript')` to the alias. Lint with `npm run lint` — a bare
   `npx eslint .` skips the hook and fails. Bump both versions together.
 
+- **Lint ratchet** (`CONTRIBUTING.md` → Lint ratchet). Lint has type-aware rules
+  for app code. A warning or an unused `eslint-disable` fails it. Old problems
+  sit in `eslint-suppressions.json`. After a fix, run `npm run lint:prune` and
+  lower the total in `tests/lintSuppressions.test.ts`. Never `--suppress-all`.
+
 - **Supabase env vars are not required for tests.** `src/setupTests.ts` injects
   safe placeholder values when `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY`
   are missing, so you do **not** need to prefix test commands with them in

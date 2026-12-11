@@ -120,11 +120,18 @@ npm run typecheck:full
 - `typescript-6` is an alias of **typescript@6.0.3**, used **only by ESLint**.
   typescript-eslint still needs the JavaScript compiler API, which TypeScript 7
   no longer ships.
-- The `lint` / `lint:fix` scripts load `tools/lint-typescript-6.cjs` with
+- The `lint` / `lint:fix` / `lint:prune` scripts load `tools/lint-typescript-6.cjs` with
   `node --require`. That hook redirects `require('typescript')` inside the lint
   process to `typescript-6`. Always lint through `npm run lint`; a bare
   `npx eslint .` skips the hook and fails.
 - Bump both versions together.
+
+### Lint ratchet
+
+- See `CONTRIBUTING.md` → Lint ratchet. Lint has type-aware rules for app code.
+  A warning or an unused `eslint-disable` fails it. Old problems sit in
+  `eslint-suppressions.json`. After a fix, run `npm run lint:prune` and lower the
+  total in `tests/lintSuppressions.test.ts`. Never `--suppress-all`.
 
 ## Coverage
 
