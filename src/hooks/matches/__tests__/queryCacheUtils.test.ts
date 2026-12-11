@@ -48,6 +48,24 @@ describe('match query cache utilities', () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['bracket-data'] });
   });
 
+  it.each([
+    'league-division-matchups',
+    'team-season-breakdown',
+    'team-badges',
+    'all-team-badges',
+    'power-score-trends',
+    'team-power-scores',
+    'weekly-recap',
+  ])('refreshes %s after a score change', async (root) => {
+    queryClient.setQueryData([root, 'season-1'], { cached: true });
+
+    await invalidateMatchRelatedQueries(queryClient);
+
+    expect(
+      queryClient.getQueryCache().find({ queryKey: [root, 'season-1'] })?.state.isInvalidated
+    ).toBe(true);
+  });
+
   it('does not read rankings snapshots from React Query cache for persistence', async () => {
     const getQueryDataSpy = vi.spyOn(queryClient, 'getQueryData');
     const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
