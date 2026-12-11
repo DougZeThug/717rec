@@ -17,6 +17,5 @@ export const usePlayoffTeams = () => {
   return useQuery({
     queryKey: PLAYOFF_TEAMS_QUERY_KEY,
     queryFn: (): Promise<Team[]> => fetchPlayoffTeams(),
-    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 };

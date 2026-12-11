@@ -10,7 +10,6 @@ export const useHeroCards = () => {
   return useQuery({
     queryKey: ['hero-cards', 'visible'],
     queryFn: HeroCardService.fetchVisibleHeroCards,
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
 };
 
@@ -19,7 +18,6 @@ export const useAllHeroCards = () => {
   return useQuery({
     queryKey: ['hero-cards', 'all'],
     queryFn: HeroCardService.fetchAllHeroCards,
-    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
   });
 };
 

@@ -16,7 +16,6 @@ export function usePowerScoreWeights(): PowerScoreWeights {
   const { data } = useQuery({
     queryKey: ['power-score-weights'],
     queryFn: () => PowerWeightSandboxService.fetchWeightState(),
-    staleTime: 5 * 60_000,
   });
   return data?.current ? toPowerScoreWeights(data.current) : DEFAULT_POWER_SCORE_WEIGHTS;
 }

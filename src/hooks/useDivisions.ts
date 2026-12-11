@@ -34,7 +34,6 @@ export const useDivisions = () => {
         created_at: d.created_at ?? '',
       }));
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 
   return {

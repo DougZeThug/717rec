@@ -8,7 +8,6 @@ export const useThemeSettings = () => {
   return useQuery({
     queryKey: THEME_SETTINGS_KEY,
     queryFn: ThemeSettingsService.fetchAll,
-    staleTime: 5 * 60 * 1000, // 5 minutes
   });
 };
 

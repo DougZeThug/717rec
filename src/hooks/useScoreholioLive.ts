@@ -24,7 +24,6 @@ export const useScoreholioPublicOverlayKey = (enabled: boolean) =>
     queryKey: [...ROOT, 'public-overlay-key'],
     queryFn: ScoreholioLiveService.fetchPublicOverlayKey,
     enabled,
-    staleTime: 1000 * 60 * 5,
   });
 
 export const useScoreholioOverlayKey = (enabled: boolean) =>

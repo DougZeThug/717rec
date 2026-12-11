@@ -73,7 +73,6 @@ export const usePowerWeightPreview = (
       return { bulkData, currentComponents, seasonComponents };
     },
     enabled: enabled && Boolean(teams),
-    staleTime: 5 * 60_000,
   });
 
   const previewInputs = dataQuery.data;
@@ -108,7 +107,6 @@ export const usePowerWeightPreview = (
     },
     enabled: Boolean(previewInputs) && Boolean(teams) && isValidWeights(candidate),
     placeholderData: keepPreviousData,
-    staleTime: 5 * 60_000,
   });
 
   // The compute query stays idle when the data read fails, so the screen

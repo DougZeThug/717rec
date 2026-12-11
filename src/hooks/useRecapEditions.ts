@@ -26,7 +26,6 @@ export const usePublishedRecapEdition = () =>
   useQuery({
     queryKey: LATEST_PUBLISHED_KEY,
     queryFn: () => RecapEditionService.fetchLatestPublished(),
-    staleTime: 1000 * 60 * 5,
   });
 
 /** One published edition by its public address. */
@@ -43,7 +42,6 @@ export const useRecapEditionBySlug = (seasonSlug?: string, weekNumber?: number) 
     // trigger -- no refocus, no remount -- so a recap the league unpublished
     // stayed on their screen indefinitely (B-61). The interval is what bounds
     // it. Paired at the same five minutes as useDailyTraffic.
-    staleTime: 1000 * 60 * 5,
     refetchInterval: 1000 * 60 * 5,
   });
 

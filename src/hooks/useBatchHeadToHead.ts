@@ -63,7 +63,6 @@ export const useBatchHeadToHead = (
       return fetchBatchHeadToHead(pairsJson);
     },
     enabled: enabled && validPairs.length > 0,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   const getHeadToHead = useMemo(() => {

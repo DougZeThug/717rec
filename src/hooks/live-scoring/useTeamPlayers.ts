@@ -16,7 +16,6 @@ export function useTeamPlayers(teamId: string | undefined) {
       return TeamPlayersService.fetchTeamPlayers(teamId);
     },
     enabled: Boolean(teamId),
-    staleTime: 5 * 60 * 1000,
   });
 
   const addPlayer = useMutation({

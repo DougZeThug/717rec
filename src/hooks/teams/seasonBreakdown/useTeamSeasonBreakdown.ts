@@ -12,7 +12,6 @@ export const useTeamSeasonBreakdown = (teamId: string | undefined) => {
     queryKey: ['team-season-breakdown', teamId],
     queryFn: () => (teamId ? fetchSeasonBreakdown(teamId) : Promise.resolve(null)),
     enabled: Boolean(teamId),
-    staleTime: 5 * 60 * 1000,
   });
 
   return { advancedStats, isLoading, error, refetch };
