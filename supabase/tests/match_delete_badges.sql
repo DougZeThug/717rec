@@ -25,7 +25,8 @@
 --      streak rows, as every score save already does.
 --   Part 3 (block 2): a team earns Broom Crew, loses it, then earns it again
 --      in the same season (active, one row, no error); and deleting the loss
---      that broke Broom Crew gives it back.
+--      that broke Broom Crew gives it back. Block 2 also pins the md5 of the 6
+--      new function bodies to the values in docs/OPERATIONS.md 6k, step 4.
 --   6. LAST (block 3): a check that fails is reported in badge_errors, and the
 --      delete and the counter reversal still land. It swaps in a broken
 --      award_bully_badge until the ROLLBACK, so nothing may run after it.
@@ -333,6 +334,7 @@ DECLARE
   v_rows   integer;
   v_meta   jsonb;
   v_fn     text;
+  v_drift  text;
 BEGIN
   PERFORM auth.set_test_claims(v_admin);
   v_fp_before := pg_temp.mdb_archived_fingerprint();
@@ -406,6 +408,26 @@ BEGIN
       RAISE EXCEPTION 'part 3: % has no re-award (ON CONFLICT) clause', v_fn;
     END IF;
   END LOOP;
+
+  -- The 6 bodies are exactly the ones docs/OPERATIONS.md section 6k, step 4,
+  -- names (md5 of the text between the $function$ markers). Doug's post-check
+  -- on production compares against these values, so a later change to any of
+  -- these functions must update section 6k and this list together.
+  SELECT string_agg(format('%s: %s, expected %s', e.sig, md5(p.prosrc), e.md5), '; ')
+    INTO v_drift
+  FROM (VALUES
+    ('public.delete_match_with_stats_reversal(uuid)', 'dafe184226e06bdca6f259f8b0c24ee7'),
+    ('public.award_broom_crew_badge(uuid)',           'cfa4fe7509cfb801a2b744923554c833'),
+    ('public.award_bully_badge(uuid)',                '0561818ea026591a2c0d0b78a32c3e1c'),
+    ('public.award_chaos_agent_badge(uuid)',          '089174c1531295dafea10270f1283b1a'),
+    ('public.award_gatekeeper_badge(uuid)',           'ad976b93801c3288f2a65f68bad52d69'),
+    ('public.award_ice_cold_badge(uuid)',             '8c1cb0e47162d683944e6eec349402bd')
+  ) AS e(sig, md5)
+  LEFT JOIN pg_proc p ON p.oid = to_regprocedure(e.sig)
+  WHERE md5(p.prosrc) IS DISTINCT FROM e.md5;
+  IF v_drift IS NOT NULL THEN
+    RAISE EXCEPTION 'a function body differs from docs/OPERATIONS.md 6k step 4: %', v_drift;
+  END IF;
 
   -- Case 5 again: nothing here touched the archived season (team E's old,
   -- switched-off Broom Crew stays off).

@@ -1996,7 +1996,8 @@ app change goes with it.
 
 **What it changes on league night.**
 
-- When you delete a match (`/admin` → **Scores**, the bin on a row), the database now
+- When you delete a match (`/admin` → **Scores**, the bin on a row; or **Delete** on a match
+  card on the **Schedule** page; both use the same database function), the database now
   re-checks the match badges of **both** teams at once. A badge the deleted match earned goes
   (for example Hot Streak or King Slayer). A badge it broke can come back. Before, badges
   stayed as they were until each team played again.
@@ -2020,13 +2021,20 @@ login is needed.
 
 ### Step 1. Save the rollback (do not skip)
 
-Run this ONE read-only query. It returns one row. `functions_saved` must say **6**. Copy the
-whole `rollback_sql` cell into a file and keep it. The copy must hold 6 lines that start with
-`CREATE OR REPLACE FUNCTION`. If it looks cut off, stop and tell Claude.
+Run this ONE read-only query. It returns one row. `functions_saved` must say **6**.
+
+How to save the `rollback_sql` cell:
+
+1. Click the cell and copy its value. Do **not** use a CSV export: it adds quotes.
+2. Paste it into a plain-text editor (for example Notepad or TextEdit in plain-text mode).
+   Save the file and keep it.
+3. Check the saved text. It must hold 6 lines that start with `CREATE OR REPLACE FUNCTION`.
+   It must **end** with `$function$;`. If either check fails, the copy was cut off: **stop**
+   and tell Claude.
 
 ```sql
 select count(*) as functions_saved,
-       string_agg(pg_get_functiondef(p.oid) || ';', E'\n\n' order by p.proname) as rollback_sql
+       string_agg(rtrim(pg_get_functiondef(p.oid), E'\n') || ';', E'\n\n' order by p.proname) as rollback_sql
 from pg_proc p
 where p.oid in (
   'public.delete_match_with_stats_reversal(uuid)'::regprocedure,
@@ -2053,7 +2061,7 @@ with fn(sig, repo_md5) as (
     ('public.award_gatekeeper_badge(uuid)',           '6f7628120b9181d89ea8abed6169af2f'),
     ('public.award_ice_cold_badge(uuid)',             '7415103fed44883eafb01d03883be791')
 ), p as (
-  select f.sig, f.repo_md5, pr.prosrc, pr.prosecdef, pr.proowner
+  select f.sig, f.repo_md5, pr.prosrc, pr.prosecdef, pr.proowner, pr.proconfig
   from fn f join pg_proc pr on pr.oid = to_regprocedure(f.sig)
 )
 select '(a) all 6 functions found' as item, (select count(*) from p) = 6 as ok
@@ -2062,6 +2070,9 @@ select '(a) body matches the repo: ' || sig, md5(prosrc) = repo_md5 from p
 union all
 select '(b) owner ' || pg_get_userbyid(proowner) || ', security definer: ' || sig,
        prosecdef and pg_has_role(current_user, proowner, 'USAGE') from p
+union all
+select '(b) search path is pg_catalog, public: ' || sig,
+       proconfig is not distinct from array['search_path=pg_catalog, public'] from p
 union all
 select '(c) badge table has the unique key (team, badge, season)', exists (
   select 1 from pg_constraint c
@@ -2092,7 +2103,8 @@ What the rows mean:
   each body). A `false` means someone changed one on live only, and the apply would overwrite
   that change.
 - **(b)** You own each function, and it runs with the database's rights ("security definer"),
-  as today.
+  as today. Its search path setting is the one the repo sets (`pg_catalog, public`). A
+  `false` here means someone changed the setting on live only.
 - **(c)** The badge table keeps one row per team, badge and season. The fix depends on it.
 - **(d)** Who may run what: a visitor who is not signed in cannot delete a match; a signed-in
   user can call the delete (the delete itself still refuses anyone who is not an admin);
@@ -2131,6 +2143,10 @@ Paste the **whole** file into the SQL Editor and run it. One file at a time, in 
 1. `supabase/migrations/20261211120000_delete_match_recomputes_badges.sql`
 2. `supabase/migrations/20261211120100_badges_reaward_after_switch_off.sql`
 
+The editor may warn about a "destructive operation". The word DELETE is inside the function
+text (`DELETE FROM public.matches`, the delete itself). This is expected: the files only
+replace functions. Confirm and run.
+
 Each should report success with no rows. If a file fails, **stop**: do not run the next one.
 Copy the error and send it to Claude. Step 5 puts the old functions back.
 
@@ -2138,8 +2154,14 @@ Copy the error and send it to Claude. Step 5 puts the old functions back.
 
 Run this. **Every row must say `ok` = `true`.** It checks that each body is now the new repo
 version, that the delete now calls the badge checks (it names `recompute_kingslayer_badge`),
-that the five checks have the "give it back" clause (`ON CONFLICT`), and that the grants are
-unchanged.
+that the five checks have the "give it back" clause (`ON CONFLICT`), and that the security
+setting, the search path and the grants are unchanged.
+
+If a row says `false`:
+
+- **Only "body is the new repo body" rows are false:** **stop**. Do nothing else. Send Claude
+  the output of this step first.
+- **Any other row is false:** do step 5 (rollback) now, then tell Claude.
 
 ```sql
 with fn(sig, new_md5) as (
@@ -2151,7 +2173,7 @@ with fn(sig, new_md5) as (
     ('public.award_gatekeeper_badge(uuid)',           'ad976b93801c3288f2a65f68bad52d69'),
     ('public.award_ice_cold_badge(uuid)',             '8c1cb0e47162d683944e6eec349402bd')
 ), p as (
-  select f.sig, f.new_md5, pr.prosrc, pr.prosecdef, pr.proowner
+  select f.sig, f.new_md5, pr.prosrc, pr.prosecdef, pr.proowner, pr.proconfig
   from fn f join pg_proc pr on pr.oid = to_regprocedure(f.sig)
 )
 select '(4) all 6 functions found' as item, (select count(*) from p) = 6 as ok
@@ -2165,6 +2187,9 @@ select '(4) can give the badge back (ON CONFLICT): ' || sig, position('ON CONFLI
 from p where sig <> 'public.delete_match_with_stats_reversal(uuid)'
 union all
 select '(4) still security definer: ' || sig, prosecdef from p
+union all
+select '(4) search path is still pg_catalog, public: ' || sig,
+       proconfig is not distinct from array['search_path=pg_catalog, public'] from p
 union all
 select '(4) anon cannot run the delete',
        not has_function_privilege('anon', 'public.delete_match_with_stats_reversal(uuid)', 'EXECUTE')
@@ -2186,10 +2211,22 @@ After the next real delete, open both teams' pages: their badges match their res
 ### Step 5. Rollback (only if needed)
 
 1. Paste the file you saved in step 1 into the SQL Editor and run it. It puts back the 6 old
-   functions. It writes no rows. The grants stay as they are.
+   functions. It writes no rows. The grants stay as they are. The editor may warn about a
+   "destructive operation": the word DELETE is inside the saved function text
+   (`DELETE FROM public.matches`). This is expected. Confirm and run.
 2. Run step 2 again. Every row must say `true`.
 3. Tell Claude. The repo then needs a **new** migration that puts back the old bodies, so the
    repo matches live again (migrations are never edited, only added).
 
 Badge rows written while the new version ran stay as they are. They match the results at that
 time.
+
+**Developer note (repo revert).** A revert migration restores the old bodies in this order:
+first the four bodies from `20260126123418_99c95c24-8c5a-4569-9d87-cccd555c3025.sql` (Broom
+Crew, Chaos Agent, Gatekeeper, Ice Cold), then Bully from
+`20260728170334_433bcc17-7c39-457b-83aa-c31dfe2257ae.sql`, then the delete from
+`20260608142313_e388a21e-e7ec-473b-a920-7928c8404e71.sql`. `20260126123418` also holds an older
+Bully body: it counts game wins and needs a division-weight gap above 20, but weights are on a
+0-1 scale, so it never awards. If that body runs after the `20260728170334` one, the broken
+Bully check comes back. Then update the md5 values in steps 2 and 4 and in
+`supabase/tests/match_delete_badges.sql`.

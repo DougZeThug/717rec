@@ -283,7 +283,10 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   Broom Crew is earned, lost and earned again in the same season (one row, no
   error; before `20261211120100` the INSERT hit the unique key, `23505`, the
   error was trapped and the badge stayed off), and deleting the loss that broke
-  it gives it back. Last, a broken `award_bully_badge` (swapped in until the
+  it gives it back. It pins the md5 of the 6 new function bodies to the values
+  in `docs/OPERATIONS.md` section 6k, step 4 (Doug's production post-check), so
+  a later change to one of these functions must update both. Last, a broken
+  `award_bully_badge` (swapped in until the
   ROLLBACK) shows in `badge_errors` while the delete and the counter reversal
   still land. Every fixture match gets its own `created_at` and `date`: `now()`
   does not move inside one transaction, so "the last 3 matches" would be random.
