@@ -129,7 +129,8 @@ describe('uncovered playoff hooks', () => {
     expect(mocks.edit).toHaveBeenCalledWith(params);
     // The open score editor must re-read its match, or it keeps the old teams.
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brackets-manager-match'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['bracket-data', 'b1'] });
+    // The match refresh marks ['bracket-data', …] stale; the open bracket is refetched.
+    expect(mocks.invalidateRelated).toHaveBeenCalledWith(client);
     expect(refetch).toHaveBeenCalledWith({ queryKey: ['bracket-data', 'b1'] });
     expect(mocks.toast).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -171,7 +172,8 @@ describe('uncovered playoff hooks', () => {
       await result.current.mutateAsync(params as never);
     });
     expect(mocks.swap).toHaveBeenCalledWith(params);
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brackets-manager-match', 1] });
+    // Every match can move, so the whole score-editor cache is refreshed.
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brackets-manager-match'] });
     expect(mocks.toast).toHaveBeenCalledWith({ title: 'Teams moved', description: 'Done' });
   });
   it("refreshes the open bracket after a loser swap when a bracket id is given (today's behaviour)", async () => {
@@ -184,7 +186,7 @@ describe('uncovered playoff hooks', () => {
     await act(async () => {
       await result.current.mutateAsync(params as never);
     });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['bracket-data', 'b1'] });
+    expect(mocks.invalidateRelated).toHaveBeenCalledWith(client);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['bracket-info', 'b1'] });
     expect(refetch).toHaveBeenCalledWith({ queryKey: ['bracket-data', 'b1'] });
     expect(mocks.toast).toHaveBeenCalledWith({ title: 'Teams moved', description: 'Done' });

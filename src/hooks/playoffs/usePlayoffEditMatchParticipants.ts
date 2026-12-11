@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
+import { refreshBracketAfterEdit } from '@/hooks/playoffs/refreshBracketAfterEdit';
 import { useToast } from '@/hooks/useToast';
 import { bracketManagerService } from '@/services/brackets/manager';
 import type { EditMatchTeamsParams } from '@/services/brackets/manager/services/BracketAdmin';
@@ -21,24 +21,7 @@ export const usePlayoffEditMatchParticipants = (bracketId: string | null) => {
       return bracketManagerService.editMatchParticipants(params);
     },
     onSuccess: async (result) => {
-      await invalidateMatchRelatedQueries(queryClient);
-      // The open score editor reads ['brackets-manager-match', id]. Left stale,
-      // it keeps showing the old teams, so a score typed there would be saved
-      // against the wrong team. Other matches can change too, so refresh all.
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoffs-brackets-overview'] }),
-        queryClient.invalidateQueries({ queryKey: ['brackets-manager-match'] }),
-        queryClient.invalidateQueries({ queryKey: ['loser-swap-eligibility'] }),
-        queryClient.invalidateQueries({ queryKey: ['loser-rearrange-board', bracketId] }),
-        queryClient.invalidateQueries({ queryKey: ['edit-teams-eligibility'] }),
-      ]);
-
-      if (bracketId) {
-        await queryClient.invalidateQueries({ queryKey: ['bracket-data', bracketId] });
-        await queryClient.invalidateQueries({ queryKey: ['bracket-info', bracketId] });
-        await queryClient.refetchQueries({ queryKey: ['bracket-data', bracketId] });
-      }
+      await refreshBracketAfterEdit(queryClient, bracketId);
 
       toast({
         title: 'Teams updated',

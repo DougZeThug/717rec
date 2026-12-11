@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
+import { refreshBracketAfterEdit } from '@/hooks/playoffs/refreshBracketAfterEdit';
 import { useToast } from '@/hooks/useToast';
 import { bracketManagerService } from '@/services/brackets/manager';
 import type { SlotAssignment } from '@/services/brackets/manager/services/BracketAdmin';
@@ -39,8 +39,7 @@ export interface ApplyRearrangeInput {
 /**
  * Admin mutation hook: apply a whole losers-bracket rearrangement in one
  * batch. Many matches can change (walkovers recomputed, automatic
- * advancements moved), so the brackets-manager match cache is invalidated
- * wholesale rather than per match.
+ * advancements moved), so refreshBracketAfterEdit refreshes whole roots.
  */
 export const usePlayoffApplyRearrange = (bracketId: string | null) => {
   const queryClient = useQueryClient();
@@ -59,22 +58,7 @@ export const usePlayoffApplyRearrange = (bracketId: string | null) => {
       );
     },
     onSuccess: async (result) => {
-      await invalidateMatchRelatedQueries(queryClient);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-        // A rearrangement can complete a bracket, and the overview list
-        // filters by completed state — its key doesn't start with 'brackets'.
-        queryClient.invalidateQueries({ queryKey: ['playoffs-brackets-overview'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoff-matches'] }),
-        queryClient.invalidateQueries({ queryKey: ['brackets-manager-match'] }),
-        queryClient.invalidateQueries({ queryKey: ['loser-swap-eligibility'] }),
-        queryClient.invalidateQueries({ queryKey: ['loser-rearrange-board', bracketId] }),
-      ]);
-      if (bracketId) {
-        await queryClient.invalidateQueries({ queryKey: ['bracket-data', bracketId] });
-        await queryClient.invalidateQueries({ queryKey: ['bracket-info', bracketId] });
-        await queryClient.refetchQueries({ queryKey: ['bracket-data', bracketId] });
-      }
+      await refreshBracketAfterEdit(queryClient, bracketId);
 
       toast({
         title: 'Teams rearranged',

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
+import { refreshBracketAfterEdit } from '@/hooks/playoffs/refreshBracketAfterEdit';
 import { useToast } from '@/hooks/useToast';
 import { bracketManagerService } from '@/services/brackets/manager';
 import type { SwapLoserSlotsParams } from '@/services/brackets/manager/services/BracketAdmin';
@@ -31,24 +31,8 @@ export const usePlayoffSwapLoserSlots = (bracketId: string | null) => {
       bracketLog('usePlayoffSwapLoserSlots - calling service', { ...params });
       return bracketManagerService.adminSwapLoserBracketSlots(params);
     },
-    onSuccess: async (result, params) => {
-      await invalidateMatchRelatedQueries(queryClient);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoff-matches'] }),
-        queryClient.invalidateQueries({
-          queryKey: ['brackets-manager-match', params.sourceMatchId],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ['brackets-manager-match', params.targetMatchId],
-        }),
-        queryClient.invalidateQueries({ queryKey: ['loser-swap-eligibility'] }),
-      ]);
-      if (bracketId) {
-        await queryClient.invalidateQueries({ queryKey: ['bracket-data', bracketId] });
-        await queryClient.invalidateQueries({ queryKey: ['bracket-info', bracketId] });
-        await queryClient.refetchQueries({ queryKey: ['bracket-data', bracketId] });
-      }
+    onSuccess: async (result) => {
+      await refreshBracketAfterEdit(queryClient, bracketId);
 
       toast({
         title: 'Teams moved',
