@@ -107,7 +107,7 @@ const ErrorAlert: React.FC<ErrorAlertProps> = ({
               type="button"
               variant="link"
               size="sm"
-              className="h-auto p-0 text-destructive-foreground underline"
+              className="h-auto p-0 text-destructive-text underline"
               onClick={() => setShowDetails((current) => !current)}
             >
               <ChevronDown className={`mr-1 size-3 ${showDetails ? 'rotate-180' : ''}`} />

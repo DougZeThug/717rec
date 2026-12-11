@@ -81,7 +81,7 @@ export function ErrorDisplay({
             variant="ghost"
             size="sm"
             onClick={onRetry}
-            className="h-auto p-1 text-destructive-foreground hover:text-destructive-foreground/80"
+            className="h-auto p-1 text-destructive-text hover:text-destructive-text/80"
           >
             <RefreshCw className="size-3 mr-1" />
             Retry
