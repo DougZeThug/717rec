@@ -100,6 +100,14 @@ const COMPONENT_SERVICE_EXCEPTIONS = [
   // buildSlotHints (pure label helper)
   'src/components/playoffs/viewer/bracketDecorations.ts',
 ];
+// Files that are the logging layer: they may call console.* directly.
+const LOGGING_LAYER = [
+  'src/utils/logger.ts',
+  'src/utils/sentry.ts',
+  'src/utils/analytics.ts',
+  // Logs an error at start-up when the Supabase env vars are missing.
+  'src/integrations/supabase/client.ts',
+];
 const imports = (...patterns) => ({ rules: { 'no-restricted-imports': ['error', { patterns }] } });
 const inZone = (zone) => `src/${zone}/**/*.{ts,tsx}`;
 
@@ -117,6 +125,10 @@ export default tseslint.config(
       'supabase/functions/mcp-public/**',
     ],
   },
+  // An eslint-disable comment that silences nothing is an error, so stale ones get removed.
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+  },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],
@@ -131,11 +143,15 @@ export default tseslint.config(
       'simple-import-sort': simpleImportSort,
     },
     rules: {
-      // React Hooks
+      // React Hooks. The recommended set marks three rules as warnings; lint
+      // runs with --max-warnings 0, so they are errors here.
       ...reactHooks.configs.recommended.rules,
+      'react-hooks/exhaustive-deps': 'error',
+      'react-hooks/incompatible-library': 'error',
+      'react-hooks/unsupported-syntax': 'error',
 
       // React Refresh
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+      'react-refresh/only-export-components': ['error', { allowConstantExport: true }],
 
       // Prefer Boolean()/Number()/String() over !!x, +x, "" + x (DeepSource JS-0066).
       'no-implicit-coercion': 'error',
@@ -145,7 +161,7 @@ export default tseslint.config(
 
       // TypeScript
       '@typescript-eslint/no-unused-vars': [
-        'warn',
+        'error',
         {
           argsIgnorePattern: '^_',
           varsIgnorePattern: '^_',
@@ -154,7 +170,7 @@ export default tseslint.config(
         },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-non-null-assertion': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'error',
       // Forbid silencing the type-checker with @ts-ignore / @ts-nocheck.
       // @ts-expect-error is allowed but must carry a short explanation.
       '@typescript-eslint/ban-ts-comment': [
@@ -225,6 +241,9 @@ export default tseslint.config(
       // General Quality - AUTO-FIXABLE
       'prefer-const': 'error',
       'no-var': 'error',
+
+      // A ternary inside a ternary is hard to read. Use if/else or a lookup.
+      'no-nested-ternary': 'error',
 
       // Every switch needs a default — for finite unions use
       // assertNever() from @/utils/assertNever so TS catches new members too.
@@ -299,6 +318,64 @@ export default tseslint.config(
       'no-restricted-imports': 'off',
     },
   },
+  // App code logs through src/utils/logger.ts, not console.* directly.
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-console': 'error',
+    },
+  },
+  // The logging layer itself writes to the console.
+  {
+    files: LOGGING_LAYER,
+    rules: {
+      'no-console': 'off',
+    },
+  },
+  // Type-aware rules for app code. They read the TypeScript types, so they
+  // catch a promise nobody waits for or catches, an async function passed where
+  // a plain callback is expected, a switch that misses a case of a union, a
+  // thrown value that is not an Error, and a cast that changes nothing.
+  // switch-exhaustiveness-check replaces default-case here; files outside this
+  // block keep default-case.
+  // Left off on purpose:
+  // - no-unnecessary-condition: would delete real runtime guards until
+  //   noUncheckedIndexedAccess is on.
+  // - require-await: its fix turns a rejected promise into a sync throw.
+  // - prefer-nullish-coalescing: `||` versus `??` is a deliberate choice in
+  //   scoring code.
+  // - strict-boolean-expressions: too noisy for this codebase.
+  // Old hits are listed in eslint-suppressions.json (see CONTRIBUTING.md → Lint ratchet).
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      '**/__tests__/**',
+      '**/*.test.{ts,tsx}',
+      '**/*.spec.{ts,tsx}',
+      'src/setupTests.ts',
+      'src/test/**',
+    ],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/switch-exhaustiveness-check': [
+        'error',
+        { considerDefaultExhaustiveForUnions: false, requireDefaultForNonUnion: true },
+      ],
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
+      '@typescript-eslint/only-throw-error': 'error',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
+      'default-case': 'off',
+    },
+  },
   // Stricter rules for test files
   {
     files: ['**/__tests__/**/*.{ts,tsx}', '**/*.test.{ts,tsx}', '**/*.spec.{ts,tsx}'],
@@ -307,10 +384,10 @@ export default tseslint.config(
     },
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/no-non-null-assertion': 'warn',
-      '@typescript-eslint/no-unused-vars': 'warn',
+      '@typescript-eslint/no-non-null-assertion': 'error',
+      '@typescript-eslint/no-unused-vars': 'error',
       'vitest/no-focused-tests': 'error',
-      'vitest/no-disabled-tests': 'warn',
+      'vitest/no-disabled-tests': 'error',
     },
   },
   // Apply Prettier config last (disables conflicting ESLint rules)

@@ -1,0 +1,993 @@
+{
+  "src/components/ChunkLoadRecovery.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/AdminAccessModal.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/admin/auto-schedule/AutoScheduleTab.tsx": {
+    "@typescript-eslint/no-unused-vars": {
+      "count": 1
+    }
+  },
+  "src/components/admin/auto-schedule/DiagnosticPanel.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/admin/auto-schedule/EditableMatchCard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/auto-schedule/EditableMatchList.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/admin/auto-schedule/tabs/ExportTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/auto-schedule/tabs/MatchesTab.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/admin/auto-schedule/tabs/TeamsTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/batch-matches/auto-schedule/MatchPairingItem.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/components/admin/batch-matches/auto-schedule/TimeBlockTeamsList.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/batch-matches/auto-schedule/hooks/useAutoScheduleSection.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/admin/batch-matches/useBatchMatchForm.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/admin/blind-draw/BlindDrawSignupsTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/challonge-fallback/ChallongeFallbackSection.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/contact/ContactInboxSection.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/admin/dashboard/AdminSidebar.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/admin/divisions/DivisionsTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/hero-cards/form-sections/DesignAppearanceSection.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/hero-cards/form-sections/FormActions.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/live-corrections/GameCorrectionCard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/mass-score-entry/MatchRow.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/mass-score-entry/components/ScoreButton.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/mass-score-entry/hooks/fetching/useMatchesFetching.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    }
+  },
+  "src/components/admin/mass-score-entry/hooks/useScoreEntryData.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/notifications/NotificationsTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/power-migration/PowerMigrationReviewTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/power-sandbox/PowerScoreSandboxTab.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/requests/RequestsTab.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/admin/seasons/SeasonActivationDialog.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/admin/seasons/SeasonFinalizePlayoffsDialog.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/admin/seasons/SeasonForm.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/teams/TeamLogoCard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/admin/teams/TeamManagementTab.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/components/auth/UserMenu.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/components/badges/TeamBadgeCollection.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/hero/HeroCard.tsx": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/components/history/HistoricalStandingsTable.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/history/HistoryPageContent.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/components/history/SeasonAccordionExpandedContent.tsx": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/components/history/SeasonAccordionSummary.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/history/editing/DraggableTeamRow.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/history/editing/TeamDragOverlay.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/home/IndexSections.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/components/home/MyMatchesSection.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/home/WeeklyRecapCard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/home/WeeklyRecapHeader.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/home/matchRowStyles.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/layout/PageHeader.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/layout/PageLayout.tsx": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/components/live-blind-draw/LiveCourtScores.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/live-scoring/MatchRecapDialog.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/live-scoring/RoundScoreInput.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/matches/reactions/MatchReactions.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/message-board/MessageFeed.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/message-board/message-item/MessageControls.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/message-board/message-item/MessageEditForm.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/message-board/reactions/MessageReactions.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/navigation/CommandPalette.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/BracketCreationDialog.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/BracketDetail.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/BracketForm.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/components/playoffs/BracketView.tsx": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/DeleteBracketDialog.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/SeedingUpdateDialog.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/components/playoffs/admin/BracketAdminToolbar.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/components/playoffs/admin/EditMatchParticipantsDialog.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/playoffs/admin/SwapLoserSlotsDialog.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/admin/rearrange/RearrangeBoard.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/form/bracket-teams/components/SeedStatusBadge.tsx": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/components/playoffs/form/bracket-teams/components/TeamSelectionEmpty.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/components/playoffs/form/bracket-teams/hooks/useTeamSeedMutation.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 6
+    }
+  },
+  "src/components/playoffs/form/bracket-teams/utils/mutationErrorHandling.ts": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/hooks/usePlayoffPageData.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/match-score-editor/MatchStatusBadge.tsx": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/match-score-editor/useMatchEditorState.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/viewer/useBracketsViewerRenderer.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/playoffs/viewer/useBracketsViewerScript.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/profile/ProfileForm.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/schedule/DateMatchGroup.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/schedule/ScheduleContent.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/schedule/timeslot-grouping/TimeslotGroupBits.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/seo/SeoHead.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/stats/HeadToHeadRecords.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/stats/OpponentHistoryModal.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/stats/PowerScoreTrendsCard.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/stats/RankingsMobileView.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/stats/SortableColumnHeader.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/stats/StatsCharts.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/stats/ViewToggle.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/stats/desktop/DivisionRankingsSection.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/stats/hooks/useSortedWinLossData.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/teams/ReportCardLeaderboard.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/teams/SeasonRow.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/teams/StatBreakdown.tsx": {
+    "no-nested-ternary": {
+      "count": 4
+    }
+  },
+  "src/components/teams/TeamAdvancedStatsInsightsTab.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/teams/TeamAdvancedStatsSummaryCards.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/teams/TeamEditSection.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/components/teams/TeamForm.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/teams/TeamMembershipSection.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/teams/TeamPerformanceCards.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/teams/TeamPlayerStatsSection.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/teams/TeamsContainer.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/teams/__tests__/TeamsContainer.integration.test.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/teams/list/TeamCardList.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/teams/shared/TeamImage.tsx": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/components/timeslots/TimeslotBlockPicker.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/components/transitions/TransitionLink.tsx": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/components/ui/ConfirmDialog.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/components/ui/seasonal-icon.tsx": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/hooks/admin/useCounterDrift.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/hooks/admin/usePowerMigrationReview.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/admin/usePowerWeightSandbox.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/auth/index.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/auth/useAuthMethods.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/auth/useAuthProfile.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/brackets/useBracketsManagerRealtime.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 6
+    }
+  },
+  "src/hooks/contact/useContactRequests.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/live-scoring/useLiveMatchRealtime.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/live-scoring/useTeamPlayers.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/matches/updates/utils/queryInvalidation.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/message-board/useMessageBoard.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/hooks/notifications/useNotificationsRealtime.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/playoffs/useCreateBracket.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/hooks/realtime/subscribeWithRetry.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/hooks/support/useSupportTickets.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "@typescript-eslint/no-misused-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/teams/useTeamsQuery.ts": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useAllTeamReportCards.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useAutoSchedule/useAutoScheduleSave.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/hooks/useAutoSchedule/useEditableMatches.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useAutoSchedule/usePairingOperations.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/hooks/useBlindDrawSettings.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useBlindDrawSignups.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    }
+  },
+  "src/hooks/useChallongeFallback.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useDivisionMutations.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useHeroCards.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    }
+  },
+  "src/hooks/useLeagueInsights.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useMatchCreation.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/usePendingMemberships.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/usePendingScoresMatches.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/usePlayoffViewModel.compat.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/hooks/useRecapEditions.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/hooks/useScoreholioLive.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 4
+    }
+  },
+  "src/hooks/useSeasonMutations.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 9
+    }
+  },
+  "src/hooks/useSeasonParticipation.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useTeamComparison.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useTeamMatches.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/hooks/useTeamMembership.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useTeamMutations.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useTeamRankings.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTeamReportCard.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTeamRequests.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/hooks/useThemeSettings.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/hooks/useTimeslotMutation.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 12
+    }
+  },
+  "src/hooks/useUpdateTeam.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 2
+    }
+  },
+  "src/pages/AdminDashboard.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/pages/Auth.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/pages/NotFound.tsx": {
+    "@typescript-eslint/no-misused-promises": {
+      "count": 2
+    }
+  },
+  "src/pages/OAuthConsent.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/pages/ProfileSetup.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 3
+    }
+  },
+  "src/pages/ResetPassword.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/pages/Schedule.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    },
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/pages/TeamDetails.tsx": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 5
+    }
+  },
+  "src/services/auth/AuthService.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/services/bracket-creator.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/services/brackets/manager/SupabaseSqlStorage/matchTransforms.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 4
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/editTeams/context.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/placement.ts": {
+    "no-nested-ternary": {
+      "count": 5
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/queries.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/rearrange/board.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/rearrange/simulate.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/shapes.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/services/brackets/manager/services/BracketAdmin/swap.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/services/brackets/manager/services/BracketRepairService.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/services/brackets/manager/services/normalization/LbFeederMarkerRepairService.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/services/brackets/manager/services/normalization/MatchPropagationRepairService.ts": {
+    "no-nested-ternary": {
+      "count": 3
+    }
+  },
+  "src/services/brackets/read/BracketInfoService.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    }
+  },
+  "src/services/career/__tests__/CareerFetchService.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/services/notifications/NotificationService.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 2
+    }
+  },
+  "src/services/timeslots/teamLoaderUtils.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    }
+  },
+  "src/utils/autoSchedule/__tests__/compatibilityUtils.quality.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/utils/autoSchedule/qualityAnalysis.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/utils/confetti.ts": {
+    "@typescript-eslint/no-floating-promises": {
+      "count": 1
+    }
+  },
+  "src/utils/liveScoring/matchRecap.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/utils/parseMetadata.ts": {
+    "@typescript-eslint/switch-exhaustiveness-check": {
+      "count": 1
+    }
+  },
+  "src/utils/scheduling/__tests__/greedyBackToBackScheduler.test.ts": {
+    "no-console": {
+      "count": 1
+    }
+  },
+  "src/utils/scheduling/greedy/__tests__/feasibility.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/utils/scheduling/greedy/__tests__/rematchRepair.test.ts": {
+    "no-nested-ternary": {
+      "count": 1
+    }
+  },
+  "src/utils/scheduling/greedy/__tests__/testHelpers.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  },
+  "src/utils/test/autoSchedule/testHelpers.ts": {
+    "@typescript-eslint/no-unnecessary-type-assertion": {
+      "count": 1
+    }
+  },
+  "vitest.config.ts": {
+    "no-nested-ternary": {
+      "count": 2
+    }
+  }
+}
