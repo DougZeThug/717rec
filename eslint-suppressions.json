@@ -850,11 +850,6 @@
       "count": 1
     }
   },
-  "src/services/brackets/manager/services/BracketAdmin/editTeams/context.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/services/brackets/manager/services/BracketAdmin/placement.ts": {
     "no-nested-ternary": {
       "count": 5
@@ -867,7 +862,7 @@
   },
   "src/services/brackets/manager/services/BracketAdmin/rearrange/board.ts": {
     "no-nested-ternary": {
-      "count": 3
+      "count": 2
     }
   },
   "src/services/brackets/manager/services/BracketAdmin/rearrange/simulate.ts": {

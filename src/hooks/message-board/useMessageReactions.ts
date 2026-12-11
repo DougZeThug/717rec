@@ -6,7 +6,8 @@ import { subscribeWithRetry } from '@/hooks/realtime/subscribeWithRetry';
 import { toast } from '@/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import { MessageReactionsService } from '@/services/messages/MessageReactionsService';
-import { MessageReaction, ReactionCount } from '@/types/reactions';
+import { MessageReaction } from '@/types/reactions';
+import { countReactions } from '@/utils/countReactions';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 
@@ -16,26 +17,6 @@ const EMPTY_MESSAGE_REACTIONS: MessageReaction[] = [];
 
 /** Build a stable key for canceling an optimistic reaction by user and emoji. */
 const optimisticRemovalKey = (userId: string, emoji: string) => `${userId}:${emoji}`;
-
-/** Build sorted message reaction counts and current-user reaction flags. */
-const countReactions = (reactions: MessageReaction[], userId?: string): ReactionCount[] => {
-  const counts: ReactionCount[] = [];
-  reactions.forEach((reaction) => {
-    const existing = counts.find((item) => item.emoji === reaction.emoji);
-    if (existing) {
-      existing.count += 1;
-      existing.users.push(reaction.user_id);
-      if (reaction.user_id === userId) existing.hasReacted = true;
-    } else
-      counts.push({
-        emoji: reaction.emoji,
-        count: 1,
-        users: [reaction.user_id],
-        hasReacted: reaction.user_id === userId,
-      });
-  });
-  return counts.sort((a, b) => b.count - a.count);
-};
 
 /** Ignore queued mutation promise errors already handled by mutation callbacks. */
 function ignoreQueuedMessageMutationError() {

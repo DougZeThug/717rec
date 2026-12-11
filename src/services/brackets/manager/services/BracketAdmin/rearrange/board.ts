@@ -9,6 +9,7 @@ import type {
   StorageStage,
 } from '../../../types/BracketServiceTypes';
 import { computeLbFeederMarkers } from '../../../utils/lbFeederMarkers';
+import { asArray } from '../asArray';
 import type { OpponentSide } from '../shapes';
 import {
   destinationBlockReason,
@@ -28,9 +29,6 @@ import type {
 } from './types';
 
 const SIDES: OpponentSide[] = ['opponent1', 'opponent2'];
-
-const asArray = <T>(value: T | T[] | null): T[] =>
-  Array.isArray(value) ? value : value ? [value] : [];
 
 /** Where a match's automatic result lands, or why that cannot be determined. */
 type Landing = SlotRef | null | 'ambiguous';

@@ -7,10 +7,8 @@ import type {
   StorageRound,
   StorageStage,
 } from '../../../types/BracketServiceTypes';
+import { asArray } from '../asArray';
 import type { BracketAdminDeps } from '../types';
-
-const asArray = <T>(value: T | T[] | null): T[] =>
-  Array.isArray(value) ? value : value ? [value] : [];
 
 /** Everything Edit teams reads, loaded once through the storage adapter. */
 export interface EditTeamsContext {
