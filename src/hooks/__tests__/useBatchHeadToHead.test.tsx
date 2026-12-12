@@ -165,7 +165,7 @@ describe('useBatchHeadToHead', () => {
       await waitFor(() => expect(result.current.getHeadToHead('team-a', 'team-b')).toEqual(record));
 
       expect(result.current.getHeadToHead(null, 'team-b')).toBeNull();
-      expect(result.current.getHeadToHead('team-a', undefined)).toBeNull();
+      expect(result.current.getHeadToHead('team-a', undefined)).toBeNull(); // skipcq: JS-W1042
       expect(result.current.getHeadToHead('', 'team-b')).toBeNull();
       expect(result.current.getHeadToHead('team-a', 'team-a')).toBeNull();
     });
