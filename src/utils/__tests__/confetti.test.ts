@@ -4,7 +4,7 @@ const confettiMock = vi.hoisted(() => vi.fn());
 
 vi.mock('canvas-confetti', () => ({ default: confettiMock }));
 
-import { fireChampionConfetti, fireChampionConfettiOnce } from '../confetti';
+import { fireChampionConfetti } from '../confetti';
 
 const mockReducedMotion = (matches: boolean) => {
   vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -14,7 +14,6 @@ const mockReducedMotion = (matches: boolean) => {
 
 describe('confetti', () => {
   beforeEach(() => {
-    window.sessionStorage.clear();
     mockReducedMotion(false);
   });
 
@@ -46,32 +45,6 @@ describe('confetti', () => {
       });
 
       await expect(fireChampionConfetti()).resolves.toBeUndefined();
-    });
-  });
-
-  describe('fireChampionConfettiOnce', () => {
-    it('fires only once for the same key in one session', async () => {
-      await fireChampionConfettiOnce('team-1');
-      await fireChampionConfettiOnce('team-1');
-
-      expect(confettiMock).toHaveBeenCalledTimes(1);
-    });
-
-    it('fires again for a different key', async () => {
-      await fireChampionConfettiOnce('team-1');
-      await fireChampionConfettiOnce('team-2');
-
-      expect(confettiMock).toHaveBeenCalledTimes(2);
-    });
-
-    it('still fires when session storage is blocked', async () => {
-      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-        throw new Error('blocked');
-      });
-
-      await fireChampionConfettiOnce('team-1');
-
-      expect(confettiMock).toHaveBeenCalledTimes(1);
     });
   });
 });

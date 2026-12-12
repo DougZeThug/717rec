@@ -43,7 +43,9 @@ WB 1.1", "Loser of WB Semi 1". A slot that will never be filled reads "BYE".
 When the bracket is finished, a "Final Standings" card appears above it listing
 every team in placement order with a trophy, a medal and an award badge for the
 first three, and each team's match and game record. Below the bracket, a
-"Tournament Champion" panel names the winner.
+"Tournament Champion" panel names the winner. Opening it throws no confetti:
+confetti fires once, on the admin's screen, when the admin finalizes the
+season's playoffs.
 
 ## The interaction, event by event
 

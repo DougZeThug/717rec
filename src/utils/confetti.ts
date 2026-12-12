@@ -1,5 +1,4 @@
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-const SEEN_KEY_PREFIX = 'confetti-seen:';
 
 // Blue and amber match the app's championship colours.
 const CONFETTI_COLORS = ['#f59e0b', '#fbbf24', '#3b82f6', '#60a5fa', '#ffffff'];
@@ -30,19 +29,4 @@ export const fireChampionConfetti = async (): Promise<void> => {
   } catch {
     // Decoration only. A failed load must never break the page.
   }
-};
-
-/**
- * Fires confetti once per browser tab session for a given key, so a champion
- * banner does not throw confetti on every re-render or page revisit.
- */
-export const fireChampionConfettiOnce = async (key: string): Promise<void> => {
-  const storageKey = `${SEEN_KEY_PREFIX}${key}`;
-  try {
-    if (window.sessionStorage.getItem(storageKey)) return;
-    window.sessionStorage.setItem(storageKey, '1');
-  } catch {
-    // Storage can be blocked (private mode). Fire anyway.
-  }
-  await fireChampionConfetti();
 };
