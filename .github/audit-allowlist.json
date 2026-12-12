@@ -55,6 +55,12 @@
       "expires": "2027-03-08"
     },
     {
+      "id": "1252759",
+      "package": "unzipper",
+      "reason": "Zip Slip via sibling-prefix path validation bypass (GHSA-2756-j7rr-9464). exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting 1252759 on 2026-12-12 (PR #1844). Re-check when exceljs releases a fix.",
+      "expires": "2027-03-08"
+    },
+    {
       "id": "1250742",
       "package": "glob",
       "reason": "exceljs 4.4.0 (latest) pins unzipper ^0.10 and archiver 5, which pull these in. The app only writes .xlsx files in the browser (src/utils/exportMatchupsToExcel.ts); it never reads, unzips or globs files, so this path is not reachable. Doug approved allowlisting on 2026-12-08 (PR #1814). Re-check when exceljs releases a fix.",
