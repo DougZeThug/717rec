@@ -184,7 +184,8 @@ When the subscription is live, a green signal sits in the bottom-right corner. O
 a screen 768 pixels wide or more it is a small pill reading "Live updates
 enabled". On a phone it is only a pulsing green dot, above the tab bar. The dot
 covers far less of the bracket than the pill did. A tap on the dot goes through
-to whatever is under it. A screen reader still hears the words.
+to whatever is under it. A screen reader still hears the words. A finished
+bracket shows no signal: nothing on it changes any more.
 
 A score entered by an admin anywhere else arrives within a second or two: the
 bracket redraws and a toast says "Bracket updated — Match scores have been
