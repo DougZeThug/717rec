@@ -27,6 +27,7 @@ export const TransitionLink: React.FC<TransitionLinkProps> = ({
       case 'default':
         return interactive.link.default;
       default:
+        // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
         return assertNever(variant, 'link variant');
     }
   };

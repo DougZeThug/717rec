@@ -200,6 +200,7 @@ const BracketView: React.FC<BracketViewProps> = ({
       );
 
     default:
+      // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
       return assertNever(state, 'bracket view state');
   }
 };

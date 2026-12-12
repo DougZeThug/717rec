@@ -303,6 +303,7 @@ function getUserAction(category: ErrorCategory): string | undefined {
     case 'unknown':
       return undefined;
     default:
+      // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
       return assertNever(category.type, 'error category');
   }
 }

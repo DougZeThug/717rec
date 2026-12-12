@@ -51,6 +51,7 @@ const PageLayout: React.FC<PageLayoutProps> = ({
       case 'default':
         return 'cornhole-bg';
       default:
+        // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
         return assertNever(gradientVariant, 'gradient variant');
     }
   };
