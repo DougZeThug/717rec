@@ -248,6 +248,7 @@ export const useMatchUpdate = ({ matches, setMatches, editingMatch }: UseMatchUp
       });
 
       // Invalidate relevant queries to refresh data across the app
+      // skipcq: JS-0098 -- `void` marks the promise as deliberately not awaited.
       void invalidateMatchRelatedQueries(queryClient);
 
       return true;
@@ -257,6 +258,7 @@ export const useMatchUpdate = ({ matches, setMatches, editingMatch }: UseMatchUp
       if (didUpdateMatches) {
         setMatches(previousMatches);
       }
+      // skipcq: JS-0098 -- `void` marks the promise as deliberately not awaited.
       void invalidateMatchRelatedQueries(queryClient);
       errorLog('Error updating match:', error);
       toast({

@@ -108,7 +108,7 @@ export const usePlayoffData = (isAdmin = false, seasonId?: string | null) => {
 
   return useMemo(
     () => ({
-      brackets: brackets,
+      brackets,
       bracketsLoading,
       divisions: divisions || [],
       divisionsLoading,

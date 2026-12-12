@@ -109,7 +109,7 @@ describe('TimeSlotMatchGroup', () => {
   // reads like "no record". One row per group says so and offers a retry.
   describe('when the head-to-head read fails', () => {
     it('shows one error row above the cards, and Retry reads again', () => {
-      const refetch = vi.fn().mockResolvedValue(undefined);
+      const refetch = vi.fn().mockImplementation(() => Promise.resolve());
       mockUseBatchHeadToHead.mockReturnValue({
         getHeadToHead: vi.fn(() => null),
         isLoading: false,

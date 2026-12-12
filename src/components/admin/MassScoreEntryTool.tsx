@@ -100,6 +100,7 @@ const MassScoreEntryTool: React.FC = () => {
       // refetch alone would clobber those edits.
       removeMatch(deleteMatchId);
       toast({ title: 'Match deleted', description: 'The match has been removed successfully.' });
+      // skipcq: JS-0098 -- `void` marks the promise as deliberately not awaited.
       void invalidateMatchRelatedQueries(queryClient);
 
       // Close on success only. Closing in finally dismissed the dialog on a

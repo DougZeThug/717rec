@@ -17,7 +17,7 @@ describe('refreshBracketAfterEdit', () => {
 
   beforeEach(() => {
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    mockInvalidateRelated.mockResolvedValue(undefined);
+    mockInvalidateRelated.mockImplementation(() => Promise.resolve());
   });
 
   it('refreshes the match screens, every bracket root and the open bracket', async () => {

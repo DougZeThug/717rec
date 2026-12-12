@@ -52,6 +52,7 @@ export const useMatchDelete = ({
       });
 
       // Invalidate all queries to ensure data consistency
+      // skipcq: JS-0098 -- `void` marks the promise as deliberately not awaited.
       void invalidateMatchRelatedQueries(queryClient);
 
       return true;

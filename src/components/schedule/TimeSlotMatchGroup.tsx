@@ -86,7 +86,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
           <ErrorDisplay
             variant="inline"
             error="We couldn't load head-to-head records."
-            onRetry={() => void refetchH2H()}
+            onRetry={() => refetchH2H()}
             className="mt-2"
           />
         )}
