@@ -27,8 +27,9 @@ dropdown sits under that line. It is in the same place on every screen size.
 
 Below that is one card per division, strongest division first. Each card names
 the division, says how many brackets it has, and lists them. Each bracket shows
-its name, its format, and one button: "View Live Bracket", or "View Final
-Results" once the bracket is finished.
+its name and one button: "View Live Bracket", or "View Final Results" once the
+bracket is finished. The format shows under the name only when it is not
+Double Elimination, the default.
 
 Pressing the button replaces the list with the drawn bracket and adds
 `?bracket=<id>` to the address. Pressing browser back returns to the list.
@@ -197,13 +198,13 @@ admin writes.
 
 ## Modifiers
 
-| Modifier              | Set at arrival                                                                                                                                                                                                                                                                                                                                                                        | Changed while editing                                                                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role       | A visitor and a player see the same page. An admin sees the Brackets/Teams tabs, the create/delete controls, and the bracket's admin toolbar. The page shows the loading spinner until the admin check resolves, so the controls never flash in and out.                                                                                                                              | Admin granted or revoked elsewhere does not reach this page until it refetches. The controls stay as they were and the database quietly starts or stops accepting the writes behind them. |
-| The record's state    | A bracket's state decides its button and its badge: pending and in-progress read "View Live Bracket", completed reads "View Final Results" and carries a grey "Completed" badge. A bracket not built with the current engine carries a "Legacy" badge and, where the button would be, the note "This bracket was made with an older tool and cannot be drawn. Its results are saved." | A bracket completing while the page is open changes the drawn bracket over realtime, but the list behind it keeps the old button until the page refetches.                                |
-| The season's state    | The page prefers a season named in the address, then the open bracket's own season, then the season with playoffs active, then the active season. When the last two differ, a banner says so by name. An archived season is selectable and shows its brackets frozen.                                                                                                                 | Changing the season in the dropdown reloads the list and closes any open bracket, because that bracket belongs to the season being left.                                                  |
-| Viewport              | The season picker sits under the heading on every screen size. On a wide screen the admin toolbar buttons are a row. On a phone they collapse into one **⋯** menu.                                                                                                                                                                                                                    | No effect beyond re-flowing on rotation.                                                                                                                                                  |
-| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches the season dropdown, then each bracket button in turn. With a bracket open, it reaches "Back to brackets" right after the dropdown.                                                                                                                                                                             | Escape closes the season dropdown. Arrow keys move within it. Nothing else.                                                                                                               |
+| Modifier              | Set at arrival                                                                                                                                                                                                                                                                                                                                                                                                               | Changed while editing                                                                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role       | A visitor and a player see the same page. An admin sees the Brackets/Teams tabs, the create/delete controls, and the bracket's admin toolbar. The page shows the loading spinner until the admin check resolves, so the controls never flash in and out.                                                                                                                                                                     | Admin granted or revoked elsewhere does not reach this page until it refetches. The controls stay as they were and the database quietly starts or stops accepting the writes behind them. |
+| The record's state    | A bracket's state decides its button: pending and in-progress read "View Live Bracket", completed reads "View Final Results". There is no "Completed" badge; the button says it. A bracket not built with the current engine carries a "Legacy" badge and no button. Under the division's rows, once per division, a note reads "Legacy brackets were made with an older tool and cannot be drawn. Their results are saved." | A bracket completing while the page is open changes the drawn bracket over realtime, but the list behind it keeps the old button until the page refetches.                                |
+| The season's state    | The page prefers a season named in the address, then the open bracket's own season, then the season with playoffs active, then the active season. When the last two differ, a banner says so by name. An archived season is selectable and shows its brackets frozen.                                                                                                                                                        | Changing the season in the dropdown reloads the list and closes any open bracket, because that bracket belongs to the season being left.                                                  |
+| Viewport              | The season picker sits under the heading on every screen size. On a wide screen the admin toolbar buttons are a row. On a phone they collapse into one **⋯** menu.                                                                                                                                                                                                                                                           | No effect beyond re-flowing on rotation.                                                                                                                                                  |
+| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches the season dropdown, then each bracket button in turn. With a bracket open, it reaches "Back to brackets" right after the dropdown.                                                                                                                                                                                                                    | Escape closes the season dropdown. Arrow keys move within it. Nothing else.                                                                                                               |
 
 The season picker is **absent, not disabled**, when the league has one season or
 none. A league in its first season therefore never sees it.
@@ -288,10 +289,10 @@ last five minutes opens again instantly.
 ## Edge cases
 
 - **A bracket that predates the current engine cannot be opened, and the list
-  says so.** Its row shows a "Legacy" badge and the note "This bracket was made
-  with an older tool and cannot be drawn. Its results are saved." where the
-  button would be. There is no "View Live Bracket" or "View Final Results"
-  button on that row. An admin still sees Delete. **A typed or bookmarked link,
+  says so.** Its row shows a "Legacy" badge. Under the division's rows, once per
+  division, a note reads "Legacy brackets were made with an older tool and
+  cannot be drawn. Their results are saved." There is no "View Live Bracket" or
+  "View Final Results" button on that row. An admin still sees Delete. **A typed or bookmarked link,
   `?bracket=<id>`, to such a bracket still behaves as before:** the page shows
   "Loading bracket..." for a moment, then shows the list again, with
   `?bracket=<id>` in the address and no message. See
@@ -321,8 +322,8 @@ last five minutes opens again instantly.
 ## Open questions and verification
 
 - **A typed link to a legacy bracket still goes silently to the list.** The row
-  in the list no longer offers a button for a legacy bracket: it shows a note
-  instead. The loader still returns null for any bracket not built with the
+  in the list no longer offers a button for a legacy bracket: a note under the
+  division's rows says why. The loader still returns null for any bracket not built with the
   current engine, so a typed or bookmarked `?bracket=<id>` for one shows
   "Loading bracket..." for a moment. Then it shows the list again at the top, with
   no message at all. This is a known leftover and is not built. It was read from
