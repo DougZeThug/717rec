@@ -300,10 +300,12 @@
 /* Radius scale. The values live in styles/theme.css (--radius-card, --radius-input,
    --radius-pill). `reference` stops Tailwind from printing its own
    `--radius-card: var(--radius-card)`, which would point at itself.
-   Bare `rounded` keeps Tailwind's 0.25rem, as in v3. */
+   Bare `rounded` keeps Tailwind's 0.25rem, as in v3.
+   Card and input radii are 0px (square, Quiet Paper base). The winter theme
+   restores 12px / 10px in styles/themes/winter-homepage.css. */
 @theme inline reference {
-  --radius-card: var(--radius-card); /* 12px - cards, dialogs, alerts */
-  --radius-input: var(--radius-input); /* 10px - buttons, inputs, selects */
+  --radius-card: var(--radius-card); /* 0px square (winter 12px) - cards, dialogs, alerts */
+  --radius-input: var(--radius-input); /* 0px square (winter 10px) - buttons, inputs, selects */
   --radius-pill: var(--radius-pill); /* pills, badges */
   /* Legacy (mapped to new system) */
   --radius-lg: var(--radius-card);
