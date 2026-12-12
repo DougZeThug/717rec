@@ -1,5 +1,7 @@
+import { CalendarClock } from 'lucide-react';
 import React, { useMemo } from 'react';
 
+import { InlineEmptyState } from '@/components/ui/inline-empty-state';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
@@ -7,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
+import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import RankingTableRow from '../RankingTableRow';
 import { SortableColumnHeader } from '../SortableColumnHeader';
@@ -172,6 +175,8 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
 
   // Use the rankings as-is since divisionRank is already calculated correctly in RankingsTable.tsx
   const rankedDivisionTeams = rankings;
+  // Before this division's first game every row reads 0-0: say so instead.
+  const noGamesYet = hasNoGamesYet(rankings);
 
   // Add debug logging for each team's rank change
   React.useEffect(() => {
@@ -214,42 +219,46 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
             : 'border-border dark:bg-muted/50'
         )}
       >
-        <Table>
-          <DivisionTableHeader
-            sortOptions={sortOptions}
-            onSortChange={onSortChange}
-            showUnified={showUnified}
-            isWinterTheme={isWinterTheme}
-            headerTextColor={headerTextColor}
-          />
-          <TableBody
-            className={
-              isWinterTheme
-                ? ''
-                : isLight
-                  ? 'paper-flat bg-gradient-to-br from-white to-gray-50/50'
-                  : ''
-            }
-          >
-            {rankedDivisionTeams.map((ranking, index) => {
-              // Always use the global ranking index from allRankings, regardless of view mode
-              const globalIndex = allRankings.findIndex((r) => r.teamId === ranking.teamId);
+        {noGamesYet ? (
+          <InlineEmptyState icon={CalendarClock} message="No games yet" />
+        ) : (
+          <Table>
+            <DivisionTableHeader
+              sortOptions={sortOptions}
+              onSortChange={onSortChange}
+              showUnified={showUnified}
+              isWinterTheme={isWinterTheme}
+              headerTextColor={headerTextColor}
+            />
+            <TableBody
+              className={
+                isWinterTheme
+                  ? ''
+                  : isLight
+                    ? 'paper-flat bg-gradient-to-br from-white to-gray-50/50'
+                    : ''
+              }
+            >
+              {rankedDivisionTeams.map((ranking, index) => {
+                // Always use the global ranking index from allRankings, regardless of view mode
+                const globalIndex = allRankings.findIndex((r) => r.teamId === ranking.teamId);
 
-              return (
-                <RankingTableRow
-                  key={ranking.teamId}
-                  ranking={ranking}
-                  index={globalIndex}
-                  isExpanded={expandedTeam === ranking.teamId}
-                  onToggleExpand={() => toggleExpand(ranking.teamId)}
-                  showDivision={showUnified}
-                  rowIndex={index}
-                  prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
-                />
-              );
-            })}
-          </TableBody>
-        </Table>
+                return (
+                  <RankingTableRow
+                    key={ranking.teamId}
+                    ranking={ranking}
+                    index={globalIndex}
+                    isExpanded={expandedTeam === ranking.teamId}
+                    onToggleExpand={() => toggleExpand(ranking.teamId)}
+                    showDivision={showUnified}
+                    rowIndex={index}
+                    prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
+                  />
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
       </div>
     </div>
   );

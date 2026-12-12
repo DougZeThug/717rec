@@ -23,6 +23,7 @@ import { useWeeklyRecap } from '@/hooks/useWeeklyRecap';
 import type { WeeklyRecapData } from '@/services/weeklyRecap/WeeklyRecapService';
 import type { WeeklyPowerScoreTrend } from '@/types/powerScoreSnapshot';
 import { pickTeamOfTheWeek } from '@/utils/powerScore/pickTeamOfTheWeek';
+import { teamHasNoGames } from '@/utils/standings/noGamesYet';
 
 /*
  * The home page sections, one component each. They used to sit in the page
@@ -227,7 +228,10 @@ export const TopTeamsSection: React.FC = () => {
   const { teams, isLoading, error, fetchTeams } = useTeams();
 
   const topTeams = React.useMemo(() => {
-    if (!teams?.length) return [];
+    // Before the season's first game no team has a score, so the card shows
+    // its "No Teams Ranked Yet" state instead of ten teams at 0-0. Once any
+    // team has played, every team is listed as before.
+    if (!teams?.length || teams.every(teamHasNoGames)) return [];
     return [...teams].sort((a, b) => (b.power_score ?? 0) - (a.power_score ?? 0)).slice(0, 10);
   }, [teams]);
 

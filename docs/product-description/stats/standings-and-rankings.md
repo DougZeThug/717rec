@@ -32,6 +32,13 @@ shows the team's rank inside its division with its overall rank in brackets, its
 logo, its name, any badges it has earned, then Power, W-L, Win %, Games, Game %,
 SOS, Streak, and a trend arrow.
 
+**Before a division's first game** its table is replaced by a short note, "No
+games yet", under the division heading. It shows while every team in that
+division is 0-0 with no games and no power score. As soon as one team in the
+division has played (a tie counts), the whole table shows, zeros included. On a
+phone, while no team in the league has played, the "League Leaderboard" strip is
+hidden too. Nothing about the ranking changes; only what is drawn.
+
 Below the standings are three more cards, all collapsed: "Performance Charts",
 an all-teams career power score chart, and "Career Statistics".
 
@@ -273,7 +280,11 @@ nothing, records nothing, and writes no snapshot.
 - **A division named anything unexpected still gets a table**, headed
   "Unassigned" when a team has no division at all.
 - **The leaderboard strip counts every team**, including teams with no matches,
-  in its "N teams" label.
+  in its "N teams" label. Before any team in the league has played, the strip is
+  not shown at all.
+- **"No games yet" goes per division.** On the first league night one division
+  can show its table while another still shows the note, until its first game
+  is entered.
 - **The Trend column is blank for a team that has never been ranked and for a
   team that has not moved.** On purpose: a "0" on every unmoved row was noise.
   The **#** column still tells them apart: it shows "0" for a team that has not

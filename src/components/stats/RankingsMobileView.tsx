@@ -1,8 +1,9 @@
 import { AnimatePresence, m } from 'framer-motion';
-import { ArrowDown, ArrowUp, Bolt, Scale } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bolt, CalendarClock, Scale } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { InlineEmptyState } from '@/components/ui/inline-empty-state';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLazyRef } from '@/hooks/useLazyRef';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
@@ -13,6 +14,7 @@ import { TeamBadgeEvent } from '@/types/badges';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
 import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
+import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import LeagueLeaderboardCarousel from './LeagueLeaderboardCarousel';
 import RankingCard from './RankingCard';
@@ -136,7 +138,8 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
 
   return (
     <div className="font-inter">
-      <LeagueLeaderboardCarousel rankings={rankings} />
+      {/* Before the first game of the season there is no leader to show. */}
+      {!hasNoGamesYet(rankings) && <LeagueLeaderboardCarousel rankings={rankings} />}
 
       {/* Controls row: ViewToggle + Compact/Detailed toggle */}
       {/* flex-wrap: at 320px the two toggles did not fit and "Detailed" was cut off. */}
@@ -237,47 +240,52 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                   </span>
                 </h3>
               )}
-              <div className="space-y-1">
-                <AnimatePresence mode="popLayout">
-                  {divisionRankings.map((ranking, idx) => {
-                    const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);
-                    return (
-                      <m.div
-                        key={ranking.teamId}
-                        ref={(el) => {
-                          if (el) teamRefs.current.set(ranking.teamId, el);
-                        }}
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -20 }}
-                        transition={{
-                          duration: 0.2,
-                          delay: idx * 0.03,
-                          type: 'spring',
-                          stiffness: 500,
-                          damping: 30,
-                        }}
-                        layout
-                        className={cn(
-                          'transition-all duration-300',
-                          highlightedTeamId === ranking.teamId &&
-                            'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
-                        )}
-                      >
-                        <RankingCard
-                          ranking={ranking}
-                          index={globalIndex}
-                          expandedTeam={expandedTeam}
-                          onToggleExpand={toggleExpand}
-                          compactView={!detailedView}
-                          showDivision={showUnified}
-                          prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
-                        />
-                      </m.div>
-                    );
-                  })}
-                </AnimatePresence>
-              </div>
+              {/* Before this division's first game every card reads 0-0: say so instead. */}
+              {hasNoGamesYet(divisionRankings) ? (
+                <InlineEmptyState icon={CalendarClock} message="No games yet" />
+              ) : (
+                <div className="space-y-1">
+                  <AnimatePresence mode="popLayout">
+                    {divisionRankings.map((ranking, idx) => {
+                      const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);
+                      return (
+                        <m.div
+                          key={ranking.teamId}
+                          ref={(el) => {
+                            if (el) teamRefs.current.set(ranking.teamId, el);
+                          }}
+                          initial={{ opacity: 0, y: 20 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -20 }}
+                          transition={{
+                            duration: 0.2,
+                            delay: idx * 0.03,
+                            type: 'spring',
+                            stiffness: 500,
+                            damping: 30,
+                          }}
+                          layout
+                          className={cn(
+                            'transition-all duration-300',
+                            highlightedTeamId === ranking.teamId &&
+                              'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
+                          )}
+                        >
+                          <RankingCard
+                            ranking={ranking}
+                            index={globalIndex}
+                            expandedTeam={expandedTeam}
+                            onToggleExpand={toggleExpand}
+                            compactView={!detailedView}
+                            showDivision={showUnified}
+                            prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
+                          />
+                        </m.div>
+                      );
+                    })}
+                  </AnimatePresence>
+                </div>
+              )}
             </div>
           )
         )}

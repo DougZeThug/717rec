@@ -198,6 +198,54 @@ describe('DivisionRankingsSection', () => {
     expect(defaultProps.toggleExpand).toHaveBeenCalledWith('b');
   });
 
+  // Preseason: every team in the division is 0-0 with no Power Score.
+  describe('before the first game', () => {
+    const fresh = (teamId: string): Ranking => ({
+      ...makeRanking(teamId),
+      wins: 0,
+      losses: 0,
+      gamesWon: 0,
+      gamesLost: 0,
+      winPercentage: 0,
+      gameWinPercentage: 0,
+      powerScore: null,
+    });
+
+    it('keeps the heading and says "No games yet" instead of rows of zeros', () => {
+      render(
+        <DivisionRankingsSection
+          {...defaultProps}
+          rankings={[fresh('b'), fresh('c')]}
+          allRankings={[fresh('a'), fresh('b'), fresh('c')]}
+        />
+      );
+
+      expect(screen.getByRole('heading', { name: 'Competitive' })).toBeInTheDocument();
+      expect(screen.getByText('No games yet')).toBeInTheDocument();
+      expect(screen.queryByTestId('row-b')).not.toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    });
+
+    it('shows every row, zeros included, once one team in the division has played', () => {
+      render(
+        <DivisionRankingsSection {...defaultProps} rankings={[makeRanking('b'), fresh('c')]} />
+      );
+
+      expect(screen.queryByText('No games yet')).not.toBeInTheDocument();
+      expect(screen.getByTestId('row-b')).toBeInTheDocument();
+      expect(screen.getByTestId('row-c')).toBeInTheDocument();
+    });
+
+    // A tie leaves W-L at 0-0, but the team played and has a Power Score.
+    it('shows the rows when the only match so far was a tie', () => {
+      const tie = { ...fresh('b'), gamesWon: 1, gamesLost: 1, powerScore: 40 };
+      render(<DivisionRankingsSection {...defaultProps} rankings={[tie, fresh('c')]} />);
+
+      expect(screen.queryByText('No games yet')).not.toBeInTheDocument();
+      expect(screen.getByTestId('row-b')).toBeInTheDocument();
+    });
+  });
+
   it('hands each row its prefetched badges', () => {
     mockAllBadges = [
       { team_id: 'b', id: 'badge-1' },

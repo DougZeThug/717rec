@@ -211,6 +211,58 @@ describe('RankingsMobileView', () => {
     expect(screen.getByTestId('card-c')).toHaveAttribute('data-badge-count', '1');
   });
 
+  // Preseason: teams that are 0-0 with no Power Score.
+  describe('before the first game', () => {
+    const fresh = (teamId: string, divisionName: string): Ranking => ({
+      ...makeRanking(teamId, divisionName, 0),
+      wins: 0,
+      losses: 0,
+      gamesWon: 0,
+      gamesLost: 0,
+      winPercentage: 0,
+      gameWinPercentage: 0,
+      powerScore: null,
+    });
+
+    it('says "No games yet" under each division heading and hides the leaderboard', () => {
+      const preseason = [
+        fresh('a', 'Competitive'),
+        fresh('b', 'Competitive'),
+        fresh('c', 'Recreational'),
+      ];
+      render(<RankingsMobileView {...defaultProps} rankings={preseason} />);
+
+      expect(screen.getByText('Competitive')).toBeInTheDocument();
+      expect(screen.getByText('Recreational')).toBeInTheDocument();
+      expect(screen.getAllByText('No games yet')).toHaveLength(2);
+      expect(screen.queryByTestId('card-a')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('leaderboard-carousel')).not.toBeInTheDocument();
+    });
+
+    it('says it once in the all-teams view', () => {
+      const preseason = [fresh('a', 'Competitive'), fresh('c', 'Recreational')];
+      render(<RankingsMobileView {...defaultProps} rankings={preseason} showUnified />);
+
+      expect(screen.getAllByText('No games yet')).toHaveLength(1);
+    });
+
+    it('shows a division that has played and keeps the note on one that has not', () => {
+      const mixed = [
+        makeRanking('a', 'Competitive', 90),
+        fresh('b', 'Competitive'),
+        fresh('c', 'Recreational'),
+      ];
+      render(<RankingsMobileView {...defaultProps} rankings={mixed} />);
+
+      // The leaderboard and every Competitive card show, zeros included.
+      expect(screen.getByTestId('leaderboard-carousel')).toBeInTheDocument();
+      expect(screen.getByTestId('card-a')).toBeInTheDocument();
+      expect(screen.getByTestId('card-b')).toBeInTheDocument();
+      expect(screen.queryByTestId('card-c')).not.toBeInTheDocument();
+      expect(screen.getAllByText('No games yet')).toHaveLength(1);
+    });
+  });
+
   // Nothing on screen changes here: the view writes a debug note about the teams
   // that moved, so a rank bug can be traced from the console on a phone.
   describe('debug note about teams that moved', () => {
