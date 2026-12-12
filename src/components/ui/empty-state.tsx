@@ -60,25 +60,25 @@ const EmptyState: React.FC<EmptyStateProps> = ({
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: 'easeOut' }}
-      // `paper-note`: on the quiet paper pages an empty state is a printed note
-      // in a dashed frame (src/styles/paper.css).
+      // `paper-note`: on the quiet paper pages an empty state is a plain
+      // printed note, with no frame and no picture (src/styles/paper.css).
       className={cn(
         'paper-note flex flex-col items-center justify-center py-12 px-4 text-center',
         className
       )}
     >
-      {/* Animated icon container with subtle pulse */}
+      {/* Animated icon container with subtle pulse. Paper hides it whole
+          (`paper-note-art`), so its bottom margin leaves no gap. */}
       <m.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ duration: 0.3, delay: 0.1 }}
-        className="relative mb-6"
+        className="paper-note-art relative mb-6"
       >
         {/* Background glow effect */}
         <div className="paper-glow absolute inset-0 bg-primary/10 rounded-full blur-xl scale-150" />
 
-        {/* Icon circle. On paper (`paper-note-icon`) the circle goes and the
-            icon prints in ink, like the rest of the note. */}
+        {/* Icon circle. */}
         <div
           className={cn(
             'paper-note-icon relative flex items-center justify-center size-20 rounded-full',
