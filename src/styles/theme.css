@@ -38,11 +38,15 @@
   /* Form-field outlines need 3:1 against the page (WCAG 1.4.11). */
   --input: 235 10% 48%; /* 3.9:1 on the ground, 4.3:1 on the card */
   --ring: 21 88% 40%;
-  --radius: 0.75rem;
+  /* Paper is square. Write `0px`, not a bare `0`: index.css works out
+     --radius-sm as calc(var(--radius-input) - 4px), and a unitless 0 makes
+     that calc invalid. The winter theme puts its round corners back
+     (themes/winter-homepage.css). */
+  --radius: 0px;
   
   /* Unified radius system */
-  --radius-card: 0.75rem;    /* 12px - cards, dialogs, alerts */
-  --radius-input: 0.625rem;  /* 10px - buttons, inputs, selects */
+  --radius-card: 0px;        /* cards, dialogs, alerts (winter: 12px) */
+  --radius-input: 0px;       /* buttons, inputs, selects (winter: 10px) */
   --radius-pill: 9999px;     /* pills, badges */
   
   /* Custom color values for status indicators */

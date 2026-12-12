@@ -63,6 +63,12 @@
   --border: 220 30% 22%;
   --input: 222 20% 45%; /* 3.5:1 on the winter page */
   --ring: 199 89% 62%;
+
+  /* Round corners. The base theme is square paper (0px in theme.css); winter
+     keeps the old 12px cards and 10px fields. */
+  --radius: 0.75rem;
+  --radius-card: 0.75rem;
+  --radius-input: 0.625rem;
   
   /* Winter-specific tokens - STRONGER */
   --frost-glow: 199 89% 62%;

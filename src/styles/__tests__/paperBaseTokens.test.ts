@@ -67,6 +67,23 @@ const color = (mode: keyof typeof modes, name: string): Rgb => {
   return hslToRgb(value);
 };
 
+describe('paper corners are the base radius', () => {
+  const winter = block(css('themes/winter-homepage.css'), '.winter-frozen');
+
+  it('is square, written as 0px so calc(var(--radius-input) - 4px) stays valid', () => {
+    expect(token(modes.light, '--radius')).toBe('0px');
+    expect(token(modes.light, '--radius-card')).toBe('0px');
+    expect(token(modes.light, '--radius-input')).toBe('0px');
+    expect(token(modes.dark, '--radius')).toBeUndefined();
+  });
+
+  it('keeps the winter theme round, as before', () => {
+    expect(token(winter, '--radius')).toBe('0.75rem');
+    expect(token(winter, '--radius-card')).toBe('0.75rem');
+    expect(token(winter, '--radius-input')).toBe('0.625rem');
+  });
+});
+
 describe('paper colours are the base theme tokens', () => {
   // jsdom does no styling, so this reads the CSS text. The base tokens are the
   // colours paper.css paints, so the phone tab bar, skeletons and pop-ups that
