@@ -25,7 +25,9 @@ import { MatchPropagationRepairService } from '../MatchPropagationRepairService'
 
 // These tests pin what the admin Repair Bracket propagation pass does today.
 // They do not state a league rule. Status numbers are brackets-manager's:
-// 0 Locked, 1 Waiting, 2 Ready, 3 Running, 4 Completed.
+// 0 Locked, 1 Waiting, 2 Ready, 3 Running, 4 Completed, 5 Archived.
+// The pass acts only on status 4, so an Archived match with a winner is
+// skipped too (not tested here).
 
 const STAGE_ID = 400;
 
@@ -218,6 +220,9 @@ describe("MatchPropagationRepairService.propagateCompletedMatches (pins today's 
         lbFinalRound: LB_FINAL,
         matchesByRound: {
           [WB_FINAL.id]: [won(130, 1, 7, 3)],
+          // Sides simplified: brackets-manager puts the WB loser (3) in
+          // opponent1 here. The code reads the winner from either side, so
+          // the result is the same.
           [LB_FINAL.id]: [won(240, 1, 11, 3)],
         },
         persisted: [slotRow(GF_R1.id, 1, 70)],
@@ -256,6 +261,8 @@ describe("MatchPropagationRepairService.propagateCompletedMatches (pins today's 
           lbFinalRound: LB_FINAL,
           matchesByRound: {
             [WB_FINAL.id]: [won(130, 1, 7, 3)],
+            // Sides simplified versus brackets-manager (WB loser 3 would be
+            // opponent1); the winner is read from either side.
             [LB_FINAL.id]: [won(240, 1, 11, 3)],
           },
           persisted: [slotRow(GF_R1.id, 1, 70, { opponent1_id: 7, status })],
@@ -463,6 +470,10 @@ describe("MatchPropagationRepairService.propagateCompletedMatches (pins today's 
           ],
           [LB_R3.id]: [{ id: 231, number: 1, status: 0 }],
         },
+        // Sides simplified: brackets-manager would hold the round 1 winners
+        // (18, 19) in opponent2, with the WB losers in opponent1. The code
+        // checks both slots for a winner already in place, so the result is
+        // the same.
         persisted: [
           slotRow(LB_R2.id, 1, 221, { opponent1_id: 18, opponent2_id: 25, status: 4 }),
           slotRow(LB_R2.id, 2, 222, { opponent1_id: 19, opponent2_id: 26, status: 4 }),
@@ -528,8 +539,11 @@ describe("MatchPropagationRepairService.propagateCompletedMatches (pins today's 
     );
 
     it('throws a DatabaseError when the LB write fails, before the grand final step', async () => {
-      // Winner 18 should go to the empty next match, but the write fails.
-      // The pass throws loudly and never reaches the grand final step.
+      // Today the pass puts winner 18 in the first empty slot of the next
+      // match (opponent1). brackets-manager itself would use opponent2 after
+      // an odd LB round, because opponent1 is kept for the WB loser. This
+      // test pins today's behaviour, not the library rule. The write fails,
+      // so the pass throws loudly and never reaches the grand final step.
       const { service, writes, lbStructure } = setup({
         lbGroup: LB_GROUP,
         lbRounds: [LB_R1, LB_R2],
