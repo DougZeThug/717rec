@@ -35,8 +35,9 @@ button, "What is Power Score?"**, on every width. It opens a panel carrying the 
 gives — the live weights for match win rate, strength of schedule and game win
 rate — followed by a legend naming the eight colour bands, so the colour of a
 number is not the only thing saying whether it is good. On a wide screen the
-card also carries one sentence under the "i", "Based on opponent-weighted win
-percentage, strength of schedule (SOS), and game-level performance".
+card also carries one sentence on the same line, just before the "i", "Based on
+opponent-weighted win percentage, strength of schedule (SOS), and game-level
+performance".
 
 The panel and the help page render the **same component**, so the wording and
 the weights cannot drift apart. Each power score also carries its band as text —

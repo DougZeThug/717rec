@@ -31,6 +31,20 @@ describe('StandingsCardHeader', () => {
     expect(screen.getByText(/Based on opponent-weighted win percentage/)).toBeInTheDocument();
   });
 
+  // Without the title, the "i" button must not sit alone on a line above the description.
+  it('puts the explainer button on the same row as the description, after it, on a desktop', () => {
+    renderHeader(false);
+
+    const description = screen.getByText(/Based on opponent-weighted win percentage/);
+    const infoButton = screen.getByRole('button', { name: 'What is Power Score?' });
+
+    expect(infoButton.parentElement).toBe(description.parentElement);
+    expect(infoButton.parentElement).toHaveClass('flex', 'items-center');
+    expect(
+      description.compareDocumentPosition(infoButton) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   // On a phone the page heading is visually hidden, so the card names itself.
   it('keeps the "Current Standings" title on a phone', () => {
     renderHeader(true);
