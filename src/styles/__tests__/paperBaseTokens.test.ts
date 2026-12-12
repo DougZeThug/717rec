@@ -1,0 +1,144 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+const css = (file: string) => readFileSync(resolve(__dirname, '..', file), 'utf8');
+
+/** The text between `selector {` and its closing brace (the blocks here do not nest). */
+const block = (text: string, selector: string): string => {
+  const start = text.indexOf(`${selector} {`);
+  if (start === -1) return '';
+  return text.slice(start, text.indexOf('}', start));
+};
+
+const token = (text: string, name: string): string | undefined =>
+  new RegExp(`${name}:\\s*([^;]+);`).exec(text)?.[1]?.trim();
+
+type Rgb = [number, number, number];
+
+/** An `H S% L%` triplet (as theme.css writes it) to 0-255 sRGB. */
+const hslToRgb = (triplet: string): Rgb => {
+  const [hue, saturation, lightness] = triplet.split(/\s+/).map((part) => Number.parseFloat(part));
+  const sat = saturation / 100;
+  const light = lightness / 100;
+  const chroma = (1 - Math.abs(2 * light - 1)) * sat;
+  const sector = (((hue % 360) + 360) % 360) / 60;
+  const secondary = chroma * (1 - Math.abs((sector % 2) - 1));
+  const sectors: Rgb[] = [
+    [chroma, secondary, 0],
+    [secondary, chroma, 0],
+    [0, chroma, secondary],
+    [0, secondary, chroma],
+    [secondary, 0, chroma],
+    [chroma, 0, secondary],
+  ];
+  const [red, green, blue] = sectors[Math.min(Math.floor(sector), 5)];
+  const offset = light - chroma / 2;
+  return [red + offset, green + offset, blue + offset].map((value) =>
+    Math.round(value * 255)
+  ) as Rgb;
+};
+
+const hex = (rgb: Rgb) => `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+
+/** A colour at `alpha` laid over `base`, as the browser paints `bg-x/10`. */
+const tint = (fill: Rgb, alpha: number, base: Rgb): Rgb =>
+  fill.map((value, index) => Math.round(value * alpha + base[index] * (1 - alpha))) as Rgb;
+
+const luminance = (rgb: Rgb) => {
+  const [red, green, blue] = rgb.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+/** WCAG contrast ratio. */
+const contrast = (one: Rgb, other: Rgb) => {
+  const [higher, lower] = [luminance(one), luminance(other)].sort(
+    (first, second) => second - first
+  );
+  return (higher + 0.05) / (lower + 0.05);
+};
+
+const theme = css('theme.css');
+const modes = { light: block(theme, ':root'), dark: block(theme, '.dark') };
+
+const color = (mode: keyof typeof modes, name: string): Rgb => {
+  const value = token(modes[mode], name);
+  if (!value) throw new Error(`${name} is missing in ${mode}`);
+  return hslToRgb(value);
+};
+
+describe('paper corners are the base radius', () => {
+  const winter = block(css('themes/winter-homepage.css'), '.winter-frozen');
+
+  it('is square, written as 0px so calc(var(--radius-input) - 4px) stays valid', () => {
+    expect(token(modes.light, '--radius')).toBe('0px');
+    expect(token(modes.light, '--radius-card')).toBe('0px');
+    expect(token(modes.light, '--radius-input')).toBe('0px');
+    expect(token(modes.dark, '--radius')).toBeUndefined();
+  });
+
+  it('keeps the winter theme round, as before', () => {
+    expect(token(winter, '--radius')).toBe('0.75rem');
+    expect(token(winter, '--radius-card')).toBe('0.75rem');
+    expect(token(winter, '--radius-input')).toBe('0.625rem');
+  });
+});
+
+describe('paper colours are the base theme tokens', () => {
+  // jsdom does no styling, so this reads the CSS text. The base tokens are the
+  // colours paper.css paints, so the phone tab bar, skeletons and pop-ups that
+  // paper.css does not reach match the paper pages.
+  it('uses the paper ground, cream card and ink', () => {
+    expect(hex(color('light', '--background'))).toBe('#efe7d6');
+    expect(hex(color('light', '--card'))).toBe('#f4f1ea');
+    expect(hex(color('light', '--popover'))).toBe('#f4f1ea');
+    expect(hex(color('light', '--foreground'))).toBe('#16182f');
+    expect(hex(color('dark', '--background'))).toBe('#16182a');
+    expect(hex(color('dark', '--card'))).toBe('#1b1e38');
+    expect(hex(color('dark', '--popover'))).toBe('#1b1e38');
+    expect(hex(color('dark', '--foreground'))).toBe('#f4f1ea');
+  });
+
+  describe.each(['light', 'dark'] as const)('%s', (mode) => {
+    const surfaces = ['--background', '--card', '--muted'] as const;
+    const tokenColor = (name: string) => color(mode, name);
+
+    it.each(surfaces)('text and muted text read at 4.5:1 or better on %s', (surface) => {
+      expect(contrast(tokenColor('--foreground'), tokenColor(surface))).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(tokenColor('--muted-foreground'), tokenColor(surface))
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it.each(['--background', '--card'])('field outlines reach 3:1 on %s', (surface) => {
+      expect(contrast(tokenColor('--input'), tokenColor(surface))).toBeGreaterThanOrEqual(3);
+    });
+
+    it.each(['--background', '--card'])('tinted text reads at 4.5:1 over %s', (surface) => {
+      const base = tokenColor(surface);
+      for (const alpha of [0.1, 0.2]) {
+        expect(
+          contrast(tokenColor('--primary-text'), tint(tokenColor('--primary'), alpha, base))
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(
+        contrast(tokenColor('--destructive-text'), tint(tokenColor('--destructive'), 0.1, base))
+      ).toBeGreaterThanOrEqual(4.5);
+      // Division badges: a 15% tint, 25% on hover.
+      for (const division of ['competitive', 'intermediate', 'recreational']) {
+        for (const alpha of [0.15, 0.25]) {
+          expect(
+            contrast(
+              tokenColor(`--${division}-soft-text`),
+              tint(tokenColor(`--${division}-soft`), alpha, base)
+            )
+          ).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+  });
+});

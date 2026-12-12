@@ -1,42 +1,52 @@
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222.2 84% 4.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 222.2 84% 4.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 222.2 84% 4.9%;
+  /* Quiet Paper is the base theme: the same colours paper.css paints, so the
+     surfaces it does not reach (phone tab bar, skeletons, pop-ups, new
+     components) are paper too. Ground #efe7d6, cream card #f4f1ea, ink #16182f. */
+  --background: 40.8 43.9% 88.8%;
+  --foreground: 235.2 36.2% 13.5%;
+  --card: 42 31.3% 93.7%;
+  --card-foreground: 235.2 36.2% 13.5%;
+  --popover: 42 31.3% 93.7%;
+  --popover-foreground: 235.2 36.2% 13.5%;
   /* Logo orange, deepened for light mode. White text on it is 4.9:1. */
   --primary: 21 88% 40%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 210 40% 96.1%;
-  --secondary-foreground: 222.2 47.4% 11.2%;
-  --muted: 210 40% 96.1%;
-  /* slate-600, not slate-500: at slate-500 this measured 4.34-4.48:1 on the
-     card and page backgrounds, under the 4.5:1 minimum. */
-  --muted-foreground: 215.3 19.3% 34.5%;
-  --accent: 210 40% 96.1%;
-  --accent-foreground: 222.2 47.4% 11.2%;
+  /* A faint ink tint, a little darker than the ground (row stripes, hovers). */
+  --secondary: 41 27% 84%;
+  --secondary-foreground: 235.2 36.2% 13.5%;
+  --muted: 41 27% 84%;
+  /* #4a4c63, the paper label grey: 6.8:1 on the ground, 7.4:1 on the card and
+     6.0:1 on --muted. */
+  --muted-foreground: 235.2 14.5% 33.9%;
+  --accent: 41 27% 84%;
+  --accent-foreground: 235.2 36.2% 13.5%;
   --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
   /* For red TEXT and icons. --destructive is a fill colour: as text it is only
-     3.8:1 on white here, and in the dark themes it is about 2:1. It also has to
-     read on the 5-10% red tint of error boxes (bg-destructive/10), hence 45%. */
-  --destructive-text: 0 72% 45%; /* 5.8:1 on white, 4.9:1 on the pink error-box tint */
+     3.1:1 on the paper ground, and in the dark themes it is about 2:1. It also
+     has to read on the 10% red tint of error boxes (bg-destructive/10). At 45%
+     that tint over the ground measured 4.2:1, hence 42%. */
+  --destructive-text: 0 72% 42%; /* 5.3:1 on the ground, 4.7:1 on the error-box tint (5.1:1 over the card) */
   /* For primary-coloured TEXT on a primary tint (bg-primary/10 or /20). --primary
-     is a fill colour: as text on its own 10% tint it measures 4.3:1 here, under
-     the 4.5:1 text needs. Same hue, a little deeper. Fills keep --primary. */
-  --primary-text: 21 90% 34%; /* 5.5:1 on the /10 tint, 4.8:1 on the /20 tint */
-  --border: 214.3 31.8% 91.4%;
-  /* Form-field outlines need 3:1 against the page (WCAG 1.4.11). The old value
-     matched --border and measured 1.2:1. */
-  --input: 214 15% 55%; /* 3.5:1 on white */
+     is a fill colour: as text on its own 10% tint it measures 3.5 to 3.8:1.
+     Same hue, deeper. At 34% the /20 tint over the ground measured 4.0:1,
+     hence 31%. Fills keep --primary. */
+  --primary-text: 21 90% 31%; /* over the ground 5.2:1 on /10 and 4.6:1 on /20; over the card 5.6:1 and 4.9:1 */
+  /* A warm rule a little darker than the ground. Decorative, not a field edge. */
+  --border: 39 21% 81%;
+  /* Form-field outlines need 3:1 against the page (WCAG 1.4.11). */
+  --input: 235 10% 48%; /* 3.9:1 on the ground, 4.3:1 on the card */
   --ring: 21 88% 40%;
-  --radius: 0.75rem;
+  /* Paper is square. Write `0px`, not a bare `0`: index.css works out
+     --radius-sm as calc(var(--radius-input) - 4px), and a unitless 0 makes
+     that calc invalid. The winter theme puts its round corners back
+     (themes/winter-homepage.css). */
+  --radius: 0px;
   
   /* Unified radius system */
-  --radius-card: 0.75rem;    /* 12px - cards, dialogs, alerts */
-  --radius-input: 0.625rem;  /* 10px - buttons, inputs, selects */
+  --radius-card: 0px;        /* cards, dialogs, alerts (winter: 12px) */
+  --radius-input: 0px;       /* buttons, inputs, selects (winter: 10px) */
   --radius-pill: 9999px;     /* pills, badges */
   
   /* Custom color values for status indicators */
@@ -72,36 +82,42 @@
 
   /* Division badge TEXT. The soft tones above are fine as fills and borders, but
      as 12px text on their own 15% tint they measured 3.3 to 4.5:1. These are the
-     same hues, darker, for 4.5:1 or better in light mode. */
-  --competitive-soft-text: 0 55% 40%;
-  --intermediate-soft-text: 38 70% 28%;
+     same hues, darker. On the paper ground the /25 hover tint measured 4.2:1
+     (competitive at 40%) and 4.3:1 (intermediate at 28%), so both went darker.
+     Now 4.6:1 or better on the /15 and /25 tints over the ground and the card. */
+  --competitive-soft-text: 0 55% 37%;
+  --intermediate-soft-text: 38 70% 26%;
   --recreational-soft-text: 150 40% 26%;
 }
 
 .dark {
-  --background: 240 10% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 240 10% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --popover: 240 10% 3.9%;
-  --popover-foreground: 0 0% 98%;
+  /* Dark paper: navy ground #16182a, card #1b1e38, cream text #f4f1ea (the
+     same colours paper.css paints). */
+  --background: 234 31.3% 12.5%;
+  --foreground: 42 31.3% 93.7%;
+  --card: 233.8 34.9% 16.3%;
+  --card-foreground: 42 31.3% 93.7%;
+  --popover: 233.8 34.9% 16.3%;
+  --popover-foreground: 42 31.3% 93.7%;
   /* Logo orange. Dark text on it is 5.5:1 (white on it would be only 3.4:1). */
   --primary: 25 87% 47%;
   --primary-foreground: 0 0% 7%;
-  --secondary: 240 3.7% 15.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 240 3.7% 15.9%;
+  --secondary: 236 18% 19%;
+  --secondary-foreground: 42 31.3% 93.7%;
+  --muted: 236 18% 19%;
+  /* 6.8:1 on the ground, 6.4:1 on the card, 5.6:1 on --muted. */
   --muted-foreground: 240 5% 64.9%;
-  --accent: 240 3.7% 15.9%;
-  --accent-foreground: 0 0% 98%;
+  --accent: 236 18% 19%;
+  --accent-foreground: 42 31.3% 93.7%;
   --destructive: 0 62.8% 30.6%;
   --destructive-foreground: 0 0% 98%;
-  --destructive-text: 0 84% 68%; /* 6.6:1 on the dark page */
-  /* A lighter logo orange for text on the dark primary tint: 8.2:1 on the /10
-     tint and 7.2:1 on the /20 tint over the dark page. */
+  --destructive-text: 0 84% 68%; /* 5.8:1 on the dark ground, 5.3:1 on the error-box tint over the card */
+  /* A lighter logo orange for text on the dark primary tint: over the dark
+     ground 7.1:1 on the /10 tint and 6.2:1 on the /20 tint (6.6:1 and 5.7:1
+     over the card). */
   --primary-text: 27 95% 62%;
-  --border: 240 3.7% 15.9%;
-  --input: 240 4% 40%; /* 3.3:1 on the dark page */
+  --border: 236 18% 19%;
+  --input: 235 12% 52%; /* 4.1:1 on the dark ground, 3.8:1 on the card */
   --ring: 240 4.9% 83.9%;
   
   /* Custom color values for status indicators - dark mode */
@@ -122,8 +138,12 @@
   --intermediate-soft: 38 60% 62%;
   --recreational-soft: 150 36% 56%;
 
-  /* On a dark page the soft tones are already light enough to read. */
-  --competitive-soft-text: 0 52% 64%;
+  /* Badge text on the dark paper. The navy ground is lighter than the old
+     near-black: at the soft tone, competitive measured 4.1:1 on its /15 tint
+     over the card, and recreational 4.3:1 on its /25 hover tint. Those two are
+     a little lighter. Now 4.5:1 or better on the /15 and /25 tints over the
+     ground and the card. */
+  --competitive-soft-text: 0 52% 71%;
   --intermediate-soft-text: 38 60% 62%;
-  --recreational-soft-text: 150 36% 56%;
+  --recreational-soft-text: 150 36% 59%;
 }

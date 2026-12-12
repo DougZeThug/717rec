@@ -49,7 +49,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
           'min-h-[44px] min-w-[44px] px-3 py-2',
           !isWinterTheme &&
             (isActive
-              ? 'text-primary dark:text-white'
+              ? 'text-primary-text dark:text-white'
               : 'text-muted-foreground hover:text-foreground'),
           isWinterTheme &&
             (isActive ? 'nav-item-winter-active' : 'text-slate-400 hover:text-cyan-200'),
