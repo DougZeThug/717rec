@@ -16,6 +16,10 @@ can perform.
 card, and only while the league has that card switched on. There is no page for
 it, no link to it, and no way to reach it once the card is off.
 
+**Online sign-up closes at the card's start time.** From then on the form and the
+"signed up" pill are gone, and the card's own button (for example "View Live
+Blind Draw") is the one main action.
+
 ## The simple case
 
 A player opens the home page during blind-draw week. Near the top is a green card
@@ -41,6 +45,8 @@ up, and no confirmation anywhere else.
 stateDiagram-v2
     [*] --> hidden : no active blind-draw card
     hidden --> empty : the league switches the card on
+    empty --> hidden : the start time passes
+    editing --> hidden : the start time passes
     empty --> editing : first keystroke in either box
     empty --> empty : press Sign Up (validation blocks, nothing sent)
     editing --> editing : press Sign Up (validation blocks, nothing sent)
@@ -54,9 +60,16 @@ stateDiagram-v2
 
 The card is drawn from the league's hero cards, which are cached for five
 minutes. The signup panel appears only when **all** of these are true: the card
-is an event card, its slug is `blind-draw`, it is marked as an active event, and
-it carries a start time. Miss any one and the card renders without a signup
-panel, or does not render at all.
+is an event card, its slug is `blind-draw`, it is marked as an active event, it
+carries a start time, and that start time has not passed yet. Miss any one and
+the card renders without a signup panel, or does not render at all.
+
+The start-time check is made on the card's first draw, so a player who opens the
+page after the start never sees the form appear and vanish. On an open page the
+countdown checks once a minute, so the panel goes within a minute of the start,
+even mid-typing. A start time that cannot be read does not close the sign-up.
+The card adds no button of its own: with no button set on the card, the card
+simply has no action after the start.
 
 The event's date is worked out from that start time **in Eastern time**, not the
 viewer's. A player in another time zone still signs up for the league's night.
@@ -230,6 +243,9 @@ list and the public count goes up by one. Nothing else in the app changes.
 - **Switching the hero card off hides the form immediately** on the next
   refetch, mid-typing if necessary. Existing signups are untouched and stay
   visible to the admin.
+- **The start time passing hides the form too**, within a minute, mid-typing if
+  necessary. A request already sent still lands. The start time also sets the
+  night a signup is for, so a wrong start time can close the sign-up early.
 - **The confirmation message is set by the league** and can be anything up to 100
   characters. If the settings row is missing, the default "You're signed up! See
   you there!" is used instead, and nobody is told.

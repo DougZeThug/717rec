@@ -104,11 +104,12 @@ interface EventSubtitleBadgeProps {
 /**
  * The printed day of the subtitle badge and its spoken form.
  *
- * Quiet paper prints an active night as one mono dateline
- * ("THU 12.10.26 · CHECK-IN 6:30 · START 7:00"). It is built from the
- * check-in and start times, so it replaces the subtitle (which repeats the
- * date) whenever either time can be read. With no dateline and no subtitle,
- * an active night prints its check-in day.
+ * Quiet paper prints an active night as one mono dateline ("THU 12.10.26").
+ * It is the day of the check-in time (or the start time), so it replaces the
+ * subtitle (which repeats the date) whenever either time can be read. The
+ * times themselves sit in the Check-in and Start cells below, so the dateline
+ * does not repeat them. With no dateline and no subtitle, an active night
+ * prints its check-in day.
  */
 const getSubtitleDay = ({
   subtitle,
@@ -121,8 +122,7 @@ const getSubtitleDay = ({
   const nightDate = checkInTimeStr || startTimeStr;
   if (!shouldApplyWinter && nightDate) {
     return {
-      printed:
-        formatDateline({ date: nightDate, checkIn: checkInTimeStr, start: startTimeStr }) ?? '',
+      printed: formatDateline({ date: nightDate }) ?? '',
       spoken: formatSpokenDay(nightDate) ?? '',
     };
   }
@@ -381,7 +381,9 @@ const EventRightColumn: React.FC<EventRightColumnProps> = ({
       />
     )}
 
-    {isActiveEvent && card.slug === 'blind-draw' && eventDate && (
+    {/* Online sign-up closes at the start time. The card's own button (for
+        example "View Live Blind Draw") is then the one main action. */}
+    {isActiveEvent && card.slug === 'blind-draw' && eventDate && !startCountdown.started && (
       <BlindDrawSignupSection
         eventDate={eventDate}
         signupCount={signupCount}

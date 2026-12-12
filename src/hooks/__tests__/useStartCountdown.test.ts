@@ -33,21 +33,36 @@ describe('getStartCountdown', () => {
     expect(getStartCountdown(startIn(59 * 1000), NOW)).toEqual({
       text: 'Starting now',
       percent: 100,
+      started: false,
     });
   });
 
   it('says Event started at the start time and after it', () => {
-    expect(getStartCountdown(startIn(0), NOW)).toEqual({ text: 'Event started', percent: 100 });
+    expect(getStartCountdown(startIn(0), NOW)).toEqual({
+      text: 'Event started',
+      percent: 100,
+      started: true,
+    });
     expect(getStartCountdown(startIn(-HOUR), NOW)).toEqual({
       text: 'Event started',
       percent: 100,
+      started: true,
     });
   });
 
-  it('treats an invalid start date as already started', () => {
+  it('is not started while the start is still ahead', () => {
+    expect(getStartCountdown(startIn(5 * HOUR), NOW).started).toBe(false);
+    expect(getStartCountdown(startIn(MINUTE), NOW).started).toBe(false);
+    expect(getStartCountdown(startIn(1000), NOW).started).toBe(false);
+  });
+
+  // The text has always read "Event started" for an unreadable date. It must
+  // not count as started: that would close the sign-up on a typo.
+  it('reads an invalid start date as Event started, but not as started', () => {
     expect(getStartCountdown(new Date('not a date'), NOW)).toEqual({
       text: 'Event started',
       percent: 100,
+      started: false,
     });
   });
 
@@ -72,7 +87,7 @@ describe('useStartCountdown', () => {
   it('starts empty and stays idle without a start time', () => {
     const { result } = renderHook(() => useStartCountdown());
 
-    expect(result.current).toEqual({ text: '', percent: 0 });
+    expect(result.current).toEqual({ text: '', percent: 0, started: false });
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -114,14 +129,56 @@ describe('useStartCountdown', () => {
 
     rerender({ start: undefined });
 
-    expect(result.current).toEqual({ text: '', percent: 0 });
+    expect(result.current).toEqual({ text: '', percent: 0, started: false });
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it('shows an invalid start date as started, not as starting now', () => {
+  it('shows an invalid start date as Event started, but never counts it as started', () => {
     const { result } = renderHook(() => useStartCountdown('not a date'));
 
-    expect(result.current).toEqual({ text: 'Event started', percent: 100 });
+    expect(result.current).toEqual({ text: 'Event started', percent: 100, started: false });
+  });
+
+  // No flash: the very first render already knows, before any effect runs.
+  it('knows on the first render that a past start time has started', () => {
+    const renders: boolean[] = [];
+    renderHook(() => {
+      const countdown = useStartCountdown(startIn(-MINUTE).toISOString());
+      renders.push(countdown.started);
+      return countdown;
+    });
+
+    expect(renders[0]).toBe(true);
+    expect(renders.every(Boolean)).toBe(true);
+  });
+
+  it('knows on the first render after a change that the new start time has passed', () => {
+    const renders: boolean[] = [];
+    const { rerender } = renderHook(
+      ({ start }) => {
+        const countdown = useStartCountdown(start);
+        renders.push(countdown.started);
+        return countdown;
+      },
+      { initialProps: { start: startIn(HOUR).toISOString() } }
+    );
+    const before = renders.length;
+
+    rerender({ start: startIn(-HOUR).toISOString() });
+
+    expect(renders.slice(0, before).every((started) => !started)).toBe(true);
+    expect(renders[before]).toBe(true);
+  });
+
+  it('turns started on when the start time arrives', () => {
+    const { result } = renderHook(() => useStartCountdown(startIn(MINUTE).toISOString()));
+    expect(result.current.started).toBe(false);
+
+    act(() => {
+      vi.advanceTimersByTime(MINUTE);
+    });
+
+    expect(result.current).toEqual({ text: 'Event started', percent: 100, started: true });
   });
 
   it('stops the timer on unmount', () => {
