@@ -25,7 +25,9 @@ vi.mock('@/utils/logger', () => ({
 }));
 
 // Import after mocks
-import { SeasonService } from '../SeasonService';
+import { SeasonLifecycleService } from '../SeasonLifecycleService';
+import { SeasonParticipationService } from '../SeasonParticipationService';
+import { SeasonQueryService } from '../SeasonQueryService';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -53,14 +55,14 @@ const makeSeason = (overrides: Record<string, unknown> = {}) => ({
 
 // ─── fetchSeasons ─────────────────────────────────────────────────────────────
 
-describe('SeasonService.fetchSeasons', () => {
+describe('SeasonQueryService.fetchSeasons', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns seasons list on success', async () => {
     mockFrom.mockReturnValue({
       select: () => ({ order: () => Promise.resolve({ data: [makeSeason()], error: null }) }),
     });
-    const result = await SeasonService.fetchSeasons();
+    const result = await SeasonQueryService.fetchSeasons();
     expect(result).toHaveLength(1);
     expect(mockFrom).toHaveBeenCalledWith('seasons');
   });
@@ -69,20 +71,20 @@ describe('SeasonService.fetchSeasons', () => {
     mockFrom.mockReturnValue({
       select: () => ({ order: () => Promise.resolve({ data: null, error: pgError() }) }),
     });
-    await expect(SeasonService.fetchSeasons()).rejects.toThrow(DatabaseError);
+    await expect(SeasonQueryService.fetchSeasons()).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── fetchActiveSeason ────────────────────────────────────────────────────────
 
-describe('SeasonService.fetchActiveSeason', () => {
+describe('SeasonQueryService.fetchActiveSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns the active season when exactly one exists', async () => {
     mockFrom.mockReturnValue({
       select: () => ({ eq: () => Promise.resolve({ data: [makeSeason()], error: null }) }),
     });
-    const result = await SeasonService.fetchActiveSeason();
+    const result = await SeasonQueryService.fetchActiveSeason();
     expect(result).toMatchObject({ id: 's-1' });
   });
 
@@ -90,7 +92,7 @@ describe('SeasonService.fetchActiveSeason', () => {
     mockFrom.mockReturnValue({
       select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }),
     });
-    expect(await SeasonService.fetchActiveSeason()).toBeNull();
+    expect(await SeasonQueryService.fetchActiveSeason()).toBeNull();
   });
 
   it('throws BusinessLogicError when multiple active seasons found', async () => {
@@ -103,20 +105,20 @@ describe('SeasonService.fetchActiveSeason', () => {
           }),
       }),
     });
-    await expect(SeasonService.fetchActiveSeason()).rejects.toThrow(BusinessLogicError);
+    await expect(SeasonQueryService.fetchActiveSeason()).rejects.toThrow(BusinessLogicError);
   });
 
   it('throws DatabaseError on DB error', async () => {
     mockFrom.mockReturnValue({
       select: () => ({ eq: () => Promise.resolve({ data: null, error: pgError() }) }),
     });
-    await expect(SeasonService.fetchActiveSeason()).rejects.toThrow(DatabaseError);
+    await expect(SeasonQueryService.fetchActiveSeason()).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── fetchConfirmationSeason ──────────────────────────────────────────────────
 
-describe('SeasonService.fetchConfirmationSeason', () => {
+describe('SeasonQueryService.fetchConfirmationSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   const chain = (result: { data: unknown; error: unknown }) => ({
@@ -125,24 +127,24 @@ describe('SeasonService.fetchConfirmationSeason', () => {
 
   it('returns season when confirmation is open', async () => {
     mockFrom.mockReturnValue(chain({ data: makeSeason({ confirmation_open: true }), error: null }));
-    const result = await SeasonService.fetchConfirmationSeason();
+    const result = await SeasonQueryService.fetchConfirmationSeason();
     expect(result).toMatchObject({ confirmation_open: true });
   });
 
   it('returns null when PGRST116 (no rows)', async () => {
     mockFrom.mockReturnValue(chain({ data: null, error: pgError('no rows', 'PGRST116') }));
-    expect(await SeasonService.fetchConfirmationSeason()).toBeNull();
+    expect(await SeasonQueryService.fetchConfirmationSeason()).toBeNull();
   });
 
   it('throws DatabaseError on other errors', async () => {
     mockFrom.mockReturnValue(chain({ data: null, error: pgError() }));
-    await expect(SeasonService.fetchConfirmationSeason()).rejects.toThrow(DatabaseError);
+    await expect(SeasonQueryService.fetchConfirmationSeason()).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── fetchTeamParticipation ───────────────────────────────────────────────────
 
-describe('SeasonService.fetchTeamParticipation', () => {
+describe('SeasonParticipationService.fetchTeamParticipation', () => {
   beforeEach(() => vi.clearAllMocks());
 
   const chain = (result: { data: unknown; error: unknown }) => ({
@@ -161,24 +163,26 @@ describe('SeasonService.fetchTeamParticipation', () => {
       updated_at: '2026-01-01',
     };
     mockFrom.mockReturnValue(chain({ data: row, error: null }));
-    const result = await SeasonService.fetchTeamParticipation('s-1', 't-1');
+    const result = await SeasonParticipationService.fetchTeamParticipation('s-1', 't-1');
     expect(result).toMatchObject({ status: 'PLAYING' });
   });
 
   it('returns null when not found', async () => {
     mockFrom.mockReturnValue(chain({ data: null, error: null }));
-    expect(await SeasonService.fetchTeamParticipation('s-1', 't-1')).toBeNull();
+    expect(await SeasonParticipationService.fetchTeamParticipation('s-1', 't-1')).toBeNull();
   });
 
   it('throws DatabaseError on error', async () => {
     mockFrom.mockReturnValue(chain({ data: null, error: pgError() }));
-    await expect(SeasonService.fetchTeamParticipation('s-1', 't-1')).rejects.toThrow(DatabaseError);
+    await expect(SeasonParticipationService.fetchTeamParticipation('s-1', 't-1')).rejects.toThrow(
+      DatabaseError
+    );
   });
 });
 
 // ─── fetchSeasonParticipations ────────────────────────────────────────────────
 
-describe('SeasonService.fetchSeasonParticipations', () => {
+describe('SeasonParticipationService.fetchSeasonParticipations', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns participations array on success', async () => {
@@ -187,7 +191,7 @@ describe('SeasonService.fetchSeasonParticipations', () => {
         eq: () => Promise.resolve({ data: [{ id: 'p-1', status: 'PLAYING' }], error: null }),
       }),
     });
-    const result = await SeasonService.fetchSeasonParticipations('s-1');
+    const result = await SeasonParticipationService.fetchSeasonParticipations('s-1');
     expect(result).toHaveLength(1);
   });
 
@@ -195,13 +199,15 @@ describe('SeasonService.fetchSeasonParticipations', () => {
     mockFrom.mockReturnValue({
       select: () => ({ eq: () => Promise.resolve({ data: null, error: pgError() }) }),
     });
-    await expect(SeasonService.fetchSeasonParticipations('s-1')).rejects.toThrow(DatabaseError);
+    await expect(SeasonParticipationService.fetchSeasonParticipations('s-1')).rejects.toThrow(
+      DatabaseError
+    );
   });
 });
 
 // ─── submitParticipation ──────────────────────────────────────────────────────
 
-describe('SeasonService.submitParticipation', () => {
+describe('SeasonParticipationService.submitParticipation', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns upserted record on success', async () => {
@@ -213,7 +219,7 @@ describe('SeasonService.submitParticipation', () => {
         }),
       }),
     });
-    const result = await SeasonService.submitParticipation({
+    const result = await SeasonParticipationService.submitParticipation({
       seasonId: 's-1',
       teamId: 't-1',
       status: 'PLAYING',
@@ -229,21 +235,25 @@ describe('SeasonService.submitParticipation', () => {
       }),
     });
     await expect(
-      SeasonService.submitParticipation({ seasonId: 's-1', teamId: 't-1', status: 'PLAYING' })
+      SeasonParticipationService.submitParticipation({
+        seasonId: 's-1',
+        teamId: 't-1',
+        status: 'PLAYING',
+      })
     ).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── fetchHistoricalSeasons ───────────────────────────────────────────────────
 
-describe('SeasonService.fetchHistoricalSeasons', () => {
+describe('SeasonQueryService.fetchHistoricalSeasons', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns seasons on success', async () => {
     mockFrom.mockReturnValue({
       select: () => ({ order: () => Promise.resolve({ data: [makeSeason()], error: null }) }),
     });
-    const result = await SeasonService.fetchHistoricalSeasons();
+    const result = await SeasonQueryService.fetchHistoricalSeasons();
     expect(result).toHaveLength(1);
   });
 
@@ -251,20 +261,20 @@ describe('SeasonService.fetchHistoricalSeasons', () => {
     mockFrom.mockReturnValue({
       select: () => ({ order: () => Promise.resolve({ data: null, error: null }) }),
     });
-    expect(await SeasonService.fetchHistoricalSeasons()).toEqual([]);
+    expect(await SeasonQueryService.fetchHistoricalSeasons()).toEqual([]);
   });
 
   it('throws DatabaseError on error', async () => {
     mockFrom.mockReturnValue({
       select: () => ({ order: () => Promise.resolve({ data: null, error: pgError() }) }),
     });
-    await expect(SeasonService.fetchHistoricalSeasons()).rejects.toThrow(DatabaseError);
+    await expect(SeasonQueryService.fetchHistoricalSeasons()).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── createSeason ─────────────────────────────────────────────────────────────
 
-describe('SeasonService.createSeason', () => {
+describe('SeasonLifecycleService.createSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns new season on success', async () => {
@@ -273,7 +283,10 @@ describe('SeasonService.createSeason', () => {
         select: () => ({ single: () => Promise.resolve({ data: makeSeason(), error: null }) }),
       }),
     });
-    const result = await SeasonService.createSeason({ name: 'Season 1', start_date: '2026-01-01' });
+    const result = await SeasonLifecycleService.createSeason({
+      name: 'Season 1',
+      start_date: '2026-01-01',
+    });
     expect(result).toMatchObject({ id: 's-1' });
   });
 
@@ -284,7 +297,7 @@ describe('SeasonService.createSeason', () => {
       }),
     });
     await expect(
-      SeasonService.createSeason({ name: 'Season 1', start_date: '2026-01-01' })
+      SeasonLifecycleService.createSeason({ name: 'Season 1', start_date: '2026-01-01' })
     ).rejects.toThrow(DatabaseError);
   });
 
@@ -297,7 +310,7 @@ describe('SeasonService.createSeason', () => {
     }));
     mockFrom.mockReturnValue({ insert: insertSpy });
 
-    await SeasonService.createSeason({
+    await SeasonLifecycleService.createSeason({
       name: 'Season 1',
       start_date: '2026-01-01',
       end_date: '2026-06-01',
@@ -316,7 +329,7 @@ describe('SeasonService.createSeason', () => {
 
 // ─── updateSeason ─────────────────────────────────────────────────────────────
 
-describe('SeasonService.updateSeason', () => {
+describe('SeasonLifecycleService.updateSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns updated season on success', async () => {
@@ -329,7 +342,7 @@ describe('SeasonService.updateSeason', () => {
         }),
       }),
     });
-    const result = await SeasonService.updateSeason('s-1', {
+    const result = await SeasonLifecycleService.updateSeason('s-1', {
       name: 'Updated',
       start_date: '2026-01-01',
     });
@@ -345,14 +358,14 @@ describe('SeasonService.updateSeason', () => {
       }),
     });
     await expect(
-      SeasonService.updateSeason('s-1', { name: 'X', start_date: '2026-01-01' })
+      SeasonLifecycleService.updateSeason('s-1', { name: 'X', start_date: '2026-01-01' })
     ).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── setSeasonConfirmationOpen ────────────────────────────────────────────────
 
-describe('SeasonService.setSeasonConfirmationOpen', () => {
+describe('SeasonLifecycleService.setSeasonConfirmationOpen', () => {
   beforeEach(() => vi.clearAllMocks());
 
   const chain = (result: { data: unknown; error: unknown }) => {
@@ -369,7 +382,7 @@ describe('SeasonService.setSeasonConfirmationOpen', () => {
     });
     mockFrom.mockReturnValue(chainMock);
 
-    const result = await SeasonService.setSeasonConfirmationOpen('s-1', true);
+    const result = await SeasonLifecycleService.setSeasonConfirmationOpen('s-1', true);
 
     expect(update).toHaveBeenCalledWith({ confirmation_open: true });
     expect(result).toMatchObject({ confirmation_open: true });
@@ -382,7 +395,7 @@ describe('SeasonService.setSeasonConfirmationOpen', () => {
     });
     mockFrom.mockReturnValue(chainMock);
 
-    await SeasonService.setSeasonConfirmationOpen('s-1', false);
+    await SeasonLifecycleService.setSeasonConfirmationOpen('s-1', false);
 
     expect(update).toHaveBeenCalledWith({ confirmation_open: false });
   });
@@ -391,7 +404,7 @@ describe('SeasonService.setSeasonConfirmationOpen', () => {
     const { chainMock } = chain({ data: null, error: pgError() });
     mockFrom.mockReturnValue(chainMock);
 
-    await expect(SeasonService.setSeasonConfirmationOpen('s-1', true)).rejects.toThrow(
+    await expect(SeasonLifecycleService.setSeasonConfirmationOpen('s-1', true)).rejects.toThrow(
       DatabaseError
     );
   });
@@ -399,30 +412,30 @@ describe('SeasonService.setSeasonConfirmationOpen', () => {
 
 // ─── activateSeason ───────────────────────────────────────────────────────────
 
-describe('SeasonService.activateSeason', () => {
+describe('SeasonLifecycleService.activateSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns season data on success', async () => {
     mockRpc.mockResolvedValue({ data: makeSeason(), error: null });
-    const result = await SeasonService.activateSeason('s-1');
+    const result = await SeasonLifecycleService.activateSeason('s-1');
     expect(mockRpc).toHaveBeenCalledWith('activate_season', { season_id: 's-1' });
     expect(result).toMatchObject({ id: 's-1' });
   });
 
   it('throws DatabaseError on error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: pgError() });
-    await expect(SeasonService.activateSeason('s-1')).rejects.toThrow(DatabaseError);
+    await expect(SeasonLifecycleService.activateSeason('s-1')).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── archiveSeason ────────────────────────────────────────────────────────────
 
-describe('SeasonService.archiveSeason', () => {
+describe('SeasonLifecycleService.archiveSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('resolves on success', async () => {
     mockRpc.mockResolvedValue({ data: makeSeason(), error: null });
-    const result = await SeasonService.archiveSeason('s-1');
+    const result = await SeasonLifecycleService.archiveSeason('s-1');
     expect(mockRpc).toHaveBeenCalledWith(
       'archive_season',
       expect.objectContaining({ p_season_id: 's-1' })
@@ -432,18 +445,18 @@ describe('SeasonService.archiveSeason', () => {
 
   it('throws DatabaseError on error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: pgError() });
-    await expect(SeasonService.archiveSeason('s-1')).rejects.toThrow(DatabaseError);
+    await expect(SeasonLifecycleService.archiveSeason('s-1')).rejects.toThrow(DatabaseError);
   });
 });
 
 // ─── partialArchive / playoffs RPCs ───────────────────────────────────────────
 
-describe('SeasonService.activateSeasonWithPartialArchive', () => {
+describe('SeasonLifecycleService.activateSeasonWithPartialArchive', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('calls the RPC with p_new_season_id and returns the season', async () => {
     mockRpc.mockResolvedValue({ data: makeSeason(), error: null });
-    const result = await SeasonService.activateSeasonWithPartialArchive('s-1');
+    const result = await SeasonLifecycleService.activateSeasonWithPartialArchive('s-1');
     expect(mockRpc).toHaveBeenCalledWith('activate_season_with_partial_archive', {
       p_new_season_id: 's-1',
     });
@@ -452,18 +465,18 @@ describe('SeasonService.activateSeasonWithPartialArchive', () => {
 
   it('throws DatabaseError on RPC error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: pgError() });
-    await expect(SeasonService.activateSeasonWithPartialArchive('s-1')).rejects.toThrow(
+    await expect(SeasonLifecycleService.activateSeasonWithPartialArchive('s-1')).rejects.toThrow(
       DatabaseError
     );
   });
 });
 
-describe('SeasonService.finalizePlayoffs', () => {
+describe('SeasonLifecycleService.finalizePlayoffs', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('passes all four params to the RPC mapped to p_* keys', async () => {
     mockRpc.mockResolvedValue({ data: makeSeason({ is_archived: true }), error: null });
-    const result = await SeasonService.finalizePlayoffs({
+    const result = await SeasonLifecycleService.finalizePlayoffs({
       seasonId: 's-1',
       championTeamId: 't-c',
       runnerUpTeamId: 't-r',
@@ -480,7 +493,7 @@ describe('SeasonService.finalizePlayoffs', () => {
 
   it('coalesces missing optional team ids to null', async () => {
     mockRpc.mockResolvedValue({ data: makeSeason(), error: null });
-    await SeasonService.finalizePlayoffs({ seasonId: 's-1' });
+    await SeasonLifecycleService.finalizePlayoffs({ seasonId: 's-1' });
     expect(mockRpc).toHaveBeenCalledWith('finalize_playoffs', {
       p_season_id: 's-1',
       p_champion_team_id: null,
@@ -491,13 +504,13 @@ describe('SeasonService.finalizePlayoffs', () => {
 
   it('throws DatabaseError on RPC error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: pgError() });
-    await expect(SeasonService.finalizePlayoffs({ seasonId: 's-1' })).rejects.toThrow(
+    await expect(SeasonLifecycleService.finalizePlayoffs({ seasonId: 's-1' })).rejects.toThrow(
       DatabaseError
     );
   });
 });
 
-describe('SeasonService.fetchPlayoffActiveSeason', () => {
+describe('SeasonQueryService.fetchPlayoffActiveSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns the playoffs-active season when exactly one exists', async () => {
@@ -506,7 +519,7 @@ describe('SeasonService.fetchPlayoffActiveSeason', () => {
         eq: () => Promise.resolve({ data: [makeSeason({ playoffs_active: true })], error: null }),
       }),
     });
-    const result = await SeasonService.fetchPlayoffActiveSeason();
+    const result = await SeasonQueryService.fetchPlayoffActiveSeason();
     expect(result).toMatchObject({ id: 's-1' });
   });
 
@@ -514,7 +527,7 @@ describe('SeasonService.fetchPlayoffActiveSeason', () => {
     mockFrom.mockReturnValue({
       select: () => ({ eq: () => Promise.resolve({ data: [], error: null }) }),
     });
-    expect(await SeasonService.fetchPlayoffActiveSeason()).toBeNull();
+    expect(await SeasonQueryService.fetchPlayoffActiveSeason()).toBeNull();
   });
 
   it('throws BusinessLogicError when more than one playoffs-active season', async () => {
@@ -527,13 +540,13 @@ describe('SeasonService.fetchPlayoffActiveSeason', () => {
           }),
       }),
     });
-    await expect(SeasonService.fetchPlayoffActiveSeason()).rejects.toThrow(BusinessLogicError);
+    await expect(SeasonQueryService.fetchPlayoffActiveSeason()).rejects.toThrow(BusinessLogicError);
   });
 
   it('throws DatabaseError on DB error', async () => {
     mockFrom.mockReturnValue({
       select: () => ({ eq: () => Promise.resolve({ data: null, error: pgError() }) }),
     });
-    await expect(SeasonService.fetchPlayoffActiveSeason()).rejects.toThrow(DatabaseError);
+    await expect(SeasonQueryService.fetchPlayoffActiveSeason()).rejects.toThrow(DatabaseError);
   });
 });

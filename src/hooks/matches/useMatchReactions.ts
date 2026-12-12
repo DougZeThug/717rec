@@ -7,19 +7,13 @@ import { toast } from '@/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import type { MatchReaction as ServiceMatchReaction } from '@/services/matches/MatchReactionsService';
 import { MatchReactionsService } from '@/services/matches/MatchReactionsService';
+import { countReactions } from '@/utils/countReactions';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 
 import { matchInteractionKeys } from './matchInteractionKeys';
 
 export type MatchReaction = ServiceMatchReaction;
-
-interface ReactionCount {
-  emoji: string;
-  count: number;
-  users: string[];
-  hasReacted: boolean;
-}
 
 const EMPTY_MATCH_REACTIONS: MatchReaction[] = [];
 
@@ -39,27 +33,6 @@ const makeOptimisticReaction = (
   emoji,
   created_at: new Date().toISOString(),
 });
-
-/** Build sorted reaction counts for display, marking whether the current user reacted. */
-const countReactions = (reactions: MatchReaction[], userId?: string): ReactionCount[] => {
-  const counts: ReactionCount[] = [];
-  reactions.forEach((reaction) => {
-    const existing = counts.find((item) => item.emoji === reaction.emoji);
-    if (existing) {
-      existing.count += 1;
-      existing.users.push(reaction.user_id);
-      if (reaction.user_id === userId) existing.hasReacted = true;
-    } else {
-      counts.push({
-        emoji: reaction.emoji,
-        count: 1,
-        users: [reaction.user_id],
-        hasReacted: reaction.user_id === userId,
-      });
-    }
-  });
-  return counts.sort((a, b) => b.count - a.count);
-};
 
 /** Ignore queued mutation promise errors already handled by mutation callbacks. */
 function ignoreQueuedMutationError() {

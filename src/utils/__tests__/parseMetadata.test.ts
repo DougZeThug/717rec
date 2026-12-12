@@ -68,6 +68,16 @@ describe('parseHeroCardMetadata', () => {
       ValidationError
     );
   });
+
+  // Only champions and event cards have a checked shape. The other types, and a
+  // type an old database row might hold, pass the object through unchanged.
+  it.each(['announcement', 'flyer', 'participation', 'request', 'standard', 'retired_type'])(
+    'passes %s metadata through unchecked',
+    (cardType) => {
+      const input = { champions: 42, anything: ['goes'] };
+      expect(parseHeroCardMetadata(input, cardType as never)).toBe(input);
+    }
+  );
 });
 
 // The admin form re-parses its JSON box on every keystroke, so it needs the same

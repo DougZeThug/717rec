@@ -107,9 +107,7 @@ export class BracketCreationService {
         seeding,
         settings: {
           seedOrdering,
-          grandFinal: (format === 'double_elimination'
-            ? options.grandFinalType || 'simple'
-            : 'none') as 'simple' | 'double' | 'none',
+          grandFinal: format === 'double_elimination' ? options.grandFinalType || 'simple' : 'none',
         },
       };
 

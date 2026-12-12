@@ -6,6 +6,5 @@ export const useWeeklyRecap = () => {
   return useQuery({
     queryKey: ['weekly-recap'],
     queryFn: () => WeeklyRecapService.fetchWeeklyRecap(),
-    staleTime: 1000 * 60 * 5, // 5 minutes
   });
 };

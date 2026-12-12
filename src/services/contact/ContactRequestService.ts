@@ -39,7 +39,7 @@ export const ContactRequestService = {
       .order('created_at', { ascending: false })
       .limit(limit);
     if (error) handleDatabaseError(error, 'Failed to fetch contact requests');
-    return (data ?? []) as ContactRequestRow[];
+    return data ?? [];
   },
 
   /**

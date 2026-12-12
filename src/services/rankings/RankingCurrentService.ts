@@ -21,7 +21,8 @@ export async function fetchTeamPowerScores(): Promise<{
 
   data?.forEach((team) => {
     if (!team.team_id) return;
-    scoreMap[team.team_id] = team.power_score ?? 0;
+    // No score (no matches yet) stays out of the map, so it reads as "no score", not 0.
+    if (team.power_score !== null) scoreMap[team.team_id] = team.power_score;
     nameMap[team.team_id] = team.name ?? '';
   });
 

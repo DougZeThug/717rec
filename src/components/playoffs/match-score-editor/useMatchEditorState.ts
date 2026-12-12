@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
 import { useBracketsManagerMatch } from '@/hooks/playoffs/useBracketsManagerMatch';
 import { useToast } from '@/hooks/useToast';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
@@ -136,11 +137,14 @@ export const useMatchEditorState = ({
   // The bracket grid renders ['bracket-data', bracketId] and does not refetch
   // on its own, so it stays stale after a save unless this invalidates it.
   // Realtime usually refreshes it too, but not while realtime is down.
+  // This season's playoff results also feed the live Power Score and the team
+  // pages, so the match-related screens refresh too.
   const invalidateQueries = async () => {
     await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ['brackets-manager-match', matchId] }),
+      invalidateMatchRelatedQueries(queryClient),
+      // Whole root: the winner moves into the next match, whose editor is cached too.
+      queryClient.invalidateQueries({ queryKey: ['brackets-manager-match'] }),
       queryClient.invalidateQueries({ queryKey: ['brackets'] }),
-      queryClient.invalidateQueries({ queryKey: ['playoff-matches'] }),
       ...(bracketId
         ? [
             queryClient.invalidateQueries({ queryKey: ['bracket-info', bracketId] }),

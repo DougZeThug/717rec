@@ -778,16 +778,4 @@ describe('BracketManagerService - Phase 0 Public API Tests', () => {
       );
     });
   });
-
-  describe('7. getStorage() - Public Method', () => {
-    it('should return SupabaseSqlStorage instance', () => {
-      const storage = service.getStorage();
-
-      expect(storage).toBeDefined();
-      // The mock returns an object with select, insert, update, delete methods
-      expect(storage.select).toBeDefined();
-      expect(storage.insert).toBeDefined();
-      expect(storage.update).toBeDefined();
-    });
-  });
 });

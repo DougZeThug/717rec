@@ -26,14 +26,12 @@ export function useTeamMembership() {
     queryKey: ['team-membership', user?.id],
     queryFn: () => (user ? fetchTeamMembership(user.id) : Promise.resolve(null)),
     enabled: Boolean(user),
-    staleTime: 5 * 60 * 1000,
   });
 
   const { data: availableTeams = [] as Team[] } = useQuery({
     queryKey: ['available-teams'],
     queryFn: fetchAvailableTeams,
     enabled: Boolean(user),
-    staleTime: 5 * 60 * 1000,
   });
 
   const error = membershipError ? 'Failed to load team membership' : null;

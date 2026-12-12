@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { Ranking } from '@/types';
 
 import FullRankings from '../FullRankings';

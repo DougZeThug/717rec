@@ -1,5 +1,4 @@
 import { Lightbulb } from 'lucide-react';
-import React from 'react';
 import { useNavigate } from 'react-router';
 
 import PageHeader from '@/components/layout/PageHeader';

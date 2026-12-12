@@ -21,7 +21,6 @@ export const useUpdateBracket = (bracketId: string | null) => {
         queryClient.invalidateQueries({ queryKey: ['brackets'] }),
         // The overview list's key does not start with 'brackets'.
         queryClient.invalidateQueries({ queryKey: ['playoffs-brackets-overview'] }),
-        queryClient.invalidateQueries({ queryKey: ['playoff-data'] }),
       ]);
       if (bracketId) {
         await queryClient.invalidateQueries({ queryKey: ['bracket-info', bracketId] });

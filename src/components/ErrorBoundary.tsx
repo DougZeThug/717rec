@@ -63,7 +63,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   // skipcq: JS-0105 -- React calls this lifecycle hook on the instance, so it cannot be static.
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  override componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     // A page whose code could not be downloaded is a lost connection or a
     // fresh deploy, not a defect. ChunkLoadRecovery handles it below.
     if (isChunkLoadError(error)) return;
@@ -73,7 +73,7 @@ export class ErrorBoundary extends Component<Props, State> {
     });
   }
 
-  render() {
+  override render() {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;

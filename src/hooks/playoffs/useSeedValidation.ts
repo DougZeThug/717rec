@@ -14,7 +14,7 @@ export const useSeedValidation = (divisionId?: string) => {
     queryKey: ['seed-validation', divisionId],
     queryFn: (): Promise<SeedValidationResult[]> => {
       if (!divisionId) return Promise.resolve([]);
-      return validateSeeds(divisionId) as Promise<SeedValidationResult[]>;
+      return validateSeeds(divisionId);
     },
     enabled: Boolean(divisionId),
     staleTime: 30000, // Cache for 30 seconds

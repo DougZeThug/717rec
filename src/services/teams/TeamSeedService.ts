@@ -31,7 +31,7 @@ export const updateTeamSeed = async (
     handleDatabaseError(error, 'Failed to update team seed');
   }
 
-  return data as TeamSeedUpdateResult;
+  return data;
 };
 
 /**

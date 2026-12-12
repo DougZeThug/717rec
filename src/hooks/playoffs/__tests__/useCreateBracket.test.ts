@@ -60,16 +60,14 @@ describe('useCreateBracket', () => {
     expect(asMock(createBracket).mock.calls[0][0]).toBe(payload);
   });
 
-  it('refreshes the bracket and playoff lists after a bracket is created', async () => {
+  it('refreshes the bracket list after a bracket is created', async () => {
     asMock(createBracket).mockResolvedValue(bracket);
     const { result, invalidate } = renderCreateBracket();
 
     await result.current.mutateAsync(payload);
 
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['brackets'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['playoff-data'] });
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['playoff-matches'] });
-    expect(invalidate).toHaveBeenCalledTimes(3);
+    expect(invalidate).toHaveBeenCalledTimes(1);
     expect(bracketLog).toHaveBeenCalledWith('Bracket created successfully:', bracket);
   });
 
@@ -104,8 +102,8 @@ describe('useCreateBracket', () => {
       await waitFor(() => expect(settled).toBe(true));
       await pending;
 
-      expect(invalidate).toHaveBeenCalledTimes(3);
-      expect(releaseRefresh).toHaveLength(3);
+      expect(invalidate).toHaveBeenCalledTimes(1);
+      expect(releaseRefresh).toHaveLength(1);
     } finally {
       releaseRefresh.forEach((release) => release());
     }

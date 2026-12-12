@@ -1,4 +1,4 @@
-import React, { CSSProperties, ReactElement, useMemo } from 'react';
+import { CSSProperties, ReactElement, useMemo } from 'react';
 import { List, RowComponentProps } from 'react-window';
 
 import { cn } from '@/lib/utils';

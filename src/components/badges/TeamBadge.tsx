@@ -110,8 +110,7 @@ const describeChampionship = (badge: TeamBadgeEvent): string => {
   // `season`, and `division`), else the award year and the badge type. The
   // paper seal prints the same facts on its ring, so this is its text version.
   const meta = (badge.metadata ?? {}) as Record<string, unknown>;
-  const text = (key: string): string =>
-    typeof meta[key] === 'string' ? (meta[key] as string) : '';
+  const text = (key: string): string => (typeof meta[key] === 'string' ? meta[key] : '');
   const seasonName =
     text('season_name') || text('season') || `${new Date(badge.awarded_at).getFullYear()}`;
   const division =

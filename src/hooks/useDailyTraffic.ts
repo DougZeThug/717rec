@@ -6,6 +6,5 @@ export const useDailyTraffic = (days = 30) =>
   useQuery({
     queryKey: ['ops-health', 'daily-traffic', days],
     queryFn: () => TrafficService.fetchDailyTraffic(days),
-    staleTime: 5 * 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
   });

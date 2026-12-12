@@ -16,7 +16,9 @@ vi.mock('@/hooks/useAdminAccess', () => ({
 const { fetchSeasonStatsForAccordion } = vi.hoisted(() => ({
   fetchSeasonStatsForAccordion: vi.fn(),
 }));
-vi.mock('@/services/SeasonService', () => ({ SeasonService: { fetchSeasonStatsForAccordion } }));
+vi.mock('@/services/seasons/SeasonStatsService', () => ({
+  SeasonStatsService: { fetchSeasonStatsForAccordion },
+}));
 vi.mock('../SeasonMetaBar', () => ({ default: () => <div>meta bar</div> }));
 vi.mock('../DivisionPanel', () => ({
   default: ({ divisionName }: { divisionName: string }) => <div>{divisionName}</div>,

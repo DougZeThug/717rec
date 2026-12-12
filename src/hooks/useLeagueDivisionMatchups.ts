@@ -100,6 +100,5 @@ export function useLeagueDivisionMatchups() {
       ]);
       return computeDivisionMatchups({ ...data, realDivisions });
     },
-    staleTime: 5 * 60 * 1000,
   });
 }

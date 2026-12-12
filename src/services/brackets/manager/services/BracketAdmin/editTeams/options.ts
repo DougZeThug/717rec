@@ -94,7 +94,7 @@ async function loadBracketDivision(bracketId: string): Promise<string | null> {
     .eq('id', bracketId)
     .maybeSingle();
   if (error) handleDatabaseError(error, 'Failed to read the bracket');
-  return (data as { division_id: string | null } | null)?.division_id ?? null;
+  return data?.division_id ?? null;
 }
 
 /**

@@ -19,7 +19,7 @@ interface CardTypeButtonProps {
 
 const CardTypeButton: React.FC<CardTypeButtonProps> = ({ type, isSelected, onSelect }) => {
   const handleClick = useCallback(() => {
-    onSelect(type.id as HeroCardType);
+    onSelect(type.id);
   }, [onSelect, type.id]);
 
   return (

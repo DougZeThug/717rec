@@ -1,5 +1,4 @@
 import { Users } from 'lucide-react';
-import React from 'react';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 

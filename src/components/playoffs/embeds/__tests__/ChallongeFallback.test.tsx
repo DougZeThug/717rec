@@ -70,4 +70,47 @@ describe('ChallongeFallback', () => {
     const iframe = screen.getByTitle('Competitive Bracket') as HTMLIFrameElement;
     expect(iframe.src).toContain('challonge.com/abc123/module');
   });
+
+  const iframes = () => screen.queryAllByTitle(/ Bracket$/);
+
+  it('opens every bracket on Expand All and closes them on Collapse All', async () => {
+    const user = userEvent.setup();
+    render(<ChallongeFallback />);
+    expect(iframes()).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: /expand all/i }));
+    expect(iframes()).toHaveLength(2);
+
+    await user.click(screen.getByRole('button', { name: /collapse all/i }));
+    expect(iframes()).toHaveLength(0);
+  });
+
+  it('keeps a bracket closed by hand until the next Expand All', async () => {
+    const user = userEvent.setup();
+    render(<ChallongeFallback />);
+
+    await user.click(screen.getByRole('button', { name: /expand all/i }));
+    await user.click(screen.getByRole('heading', { name: 'Competitive' }));
+    expect(screen.queryByTitle('Competitive Bracket')).not.toBeInTheDocument();
+    expect(screen.getByTitle('Recreational Bracket')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /collapse all/i }));
+    await user.click(screen.getByRole('button', { name: /expand all/i }));
+    expect(iframes()).toHaveLength(2);
+  });
+
+  it('opens a bracket that appears while Expand All is on', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ChallongeFallback />);
+    await user.click(screen.getByRole('button', { name: /expand all/i }));
+
+    hookMocks.brackets.data = [
+      ...hookMocks.brackets.data,
+      { id: 'b-3', title: 'Intermediate', slug: 'mid456', sort_order: 2 },
+    ];
+    rerender(<ChallongeFallback />);
+
+    expect(screen.getByTitle('Intermediate Bracket')).toBeInTheDocument();
+    expect(iframes()).toHaveLength(3);
+  });
 });

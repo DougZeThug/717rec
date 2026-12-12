@@ -30,6 +30,7 @@ vi.mock('@/utils/logger', async (importOriginal) => {
 import { BracketManagerService } from '@/services/brackets/manager/BracketManagerService';
 import type { BracketUpdateContext } from '@/services/brackets/manager/services/BracketUpdate';
 import { markBracketCompleteIfDone } from '@/services/brackets/manager/services/BracketUpdate';
+import { SupabaseSqlStorage } from '@/services/brackets/manager/SupabaseSqlStorage';
 
 const db = (): FakeSupabaseBracketDb =>
   (globalThis as Record<string, unknown>).__fakeBracketDb as FakeSupabaseBracketDb;
@@ -731,9 +732,8 @@ describe('bracket service characterization (real service + real library over fak
         },
       ]);
 
-      const service = new BracketManagerService();
       const ctx = {
-        storage: service.getStorage(),
+        storage: new SupabaseSqlStorage(),
         manager: undefined,
         normalizationService: undefined,
       } as unknown as BracketUpdateContext;
@@ -800,10 +800,11 @@ describe('bracket service characterization (real service + real library over fak
       // and never runs.
       //
       // Let the first write through (that is the match itself), then fail — the
-      // exact shape of a mid-propagation storage error.
-      const storage = service.getStorage() as unknown as {
-        update: (...args: unknown[]) => Promise<boolean>;
-      };
+      // exact shape of a mid-propagation storage error. The service keeps its
+      // storage private, so the test reads the field directly.
+      const storage = (
+        service as unknown as { storage: { update: (...args: unknown[]) => Promise<boolean> } }
+      ).storage;
       const originalUpdate = storage.update.bind(storage);
       let writes = 0;
       const updateSpy = vi.spyOn(storage, 'update').mockImplementation(async (...args) => {

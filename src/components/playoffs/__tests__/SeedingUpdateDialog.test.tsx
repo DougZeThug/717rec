@@ -285,7 +285,7 @@ describe('SeedingUpdateDialog after a successful save', () => {
     updateSeeding.mockImplementation(() => Promise.resolve());
   });
 
-  it('shows the success toast before it refreshes the three bracket lists', async () => {
+  it('shows the success toast before it refreshes the two bracket lists', async () => {
     const user = userEvent.setup();
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -309,10 +309,9 @@ describe('SeedingUpdateDialog after a successful save', () => {
     );
 
     await user.click(submitButton());
-    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(invalidate).toHaveBeenCalledTimes(2));
 
     expect(invalidate.mock.calls.map(([filters]) => filters)).toEqual([
-      { queryKey: ['bracket', 'b-1'] },
       { queryKey: ['brackets'] },
       { queryKey: ['bracket-participants', 'b-1'] },
     ]);

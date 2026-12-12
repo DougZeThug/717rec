@@ -6,6 +6,7 @@ import {
 } from '@/hooks/brackets/useBracketViewData';
 import type { BracketViewData } from '@/types/playoff';
 import type { PlayoffTeam } from '@/types/playoffTypes';
+import { assertNever } from '@/utils/assertNever';
 import { bracketLog, debugLog, errorLog, log } from '@/utils/logger';
 
 import BracketErrorBoundary from './BracketErrorBoundary';
@@ -179,7 +180,7 @@ const BracketView: React.FC<BracketViewProps> = ({
       });
       return <BracketCorruptState />;
 
-    default: // 'ready'
+    case 'ready':
       bracketLog('About to render BracketsViewerComponent:', {
         isJsonbBracket,
         bracketId: displayBracket?.id,
@@ -197,6 +198,10 @@ const BracketView: React.FC<BracketViewProps> = ({
           realtimeEnabled={realtimeEnabled}
         />
       );
+
+    default:
+      // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
+      return assertNever(state, 'bracket view state');
   }
 };
 

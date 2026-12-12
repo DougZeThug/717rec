@@ -14,8 +14,6 @@ export interface UnsavedLiveMatch {
 
 const UNKNOWN_TEAM = 'Unknown team';
 
-type JoinedTeam = { id: string; name: string } | null;
-
 export const UnsavedLiveMatchesService = {
   /**
    * Matches that live scoring already decided but whose official result was
@@ -89,8 +87,8 @@ export const UnsavedLiveMatchesService = {
         id: m.id,
         date: m.date,
         seasonId: m.season_id,
-        team1Name: (m.team1 as JoinedTeam)?.name ?? UNKNOWN_TEAM,
-        team2Name: (m.team2 as JoinedTeam)?.name ?? UNKNOWN_TEAM,
+        team1Name: m.team1?.name ?? UNKNOWN_TEAM,
+        team2Name: m.team2?.name ?? UNKNOWN_TEAM,
         team1GameWins,
         team2GameWins,
       });

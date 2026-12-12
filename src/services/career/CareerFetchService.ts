@@ -1,12 +1,12 @@
 import { supabase } from '@/integrations/supabase/client';
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
-import { ArchivedMatchData, MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
+import { MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { DEFAULT_DIVISION_WEIGHT } from '@/utils/rankingUtils/defaultDivisionWeight';
 import { assertValidUuid } from '@/utils/validation';
 
-import { CareerData, TeamData, TeamDetailsArchive } from './CareerTypes';
+import { CareerData, TeamDetailsArchive } from './CareerTypes';
 
 /** Runs the seven independent career queries in parallel. */
 const runCareerQueries = (teamId: string) =>
@@ -224,13 +224,13 @@ export const fetchCareerData = async (teamId: string): Promise<CareerData | null
     activeSeasonResult,
   ] = results;
 
-  const teamData = teamDataResult.data as TeamData | null;
+  const teamData = teamDataResult.data;
   const seasonStats = seasonStatsResult.data as SeasonStats[] | null;
   const currentMatches = currentMatchesResult.data as unknown as MatchData[] | null;
-  const archivedMatches = archivedMatchesResult.data as ArchivedMatchData[] | null;
-  const allTeamDetailsArchive = allTeamSeasonStatsResult.data as TeamDetailsArchive[] | null;
-  const playoffMatches = playoffMatchesResult.data as PlayoffMatchData[] | null;
-  const activeSeason = activeSeasonResult.data as { id: string } | null;
+  const archivedMatches = archivedMatchesResult.data;
+  const allTeamDetailsArchive = allTeamSeasonStatsResult.data;
+  const playoffMatches = playoffMatchesResult.data;
+  const activeSeason = activeSeasonResult.data;
 
   // No default here: a team with no division or no weight is unrated (null). A stored 0 stays 0.
   const teamDivisionWeight = teamData?.divisions?.division_weight ?? null;

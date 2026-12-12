@@ -2,11 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { TeamTimeslot } from '@/types';
 
-interface TimeslotSection {
-  timeslot: string;
-  teams: TeamTimeslot[];
-}
-
 const sortTimeslotKeys = (a: string, b: string): number => {
   if (a === 'BYE' && b !== 'BYE') return 1;
   if (a !== 'BYE' && b === 'BYE') return -1;
@@ -66,8 +61,8 @@ export const useTimeslotGrouping = (groupedTimeslots: Record<string, TeamTimeslo
     }));
 
     return {
-      regularTimeslots: processed.filter((entry) => entry.timeslot !== 'BYE') as TimeslotSection[],
-      byeWeekTimeslots: processed.filter((entry) => entry.timeslot === 'BYE') as TimeslotSection[],
+      regularTimeslots: processed.filter((entry) => entry.timeslot !== 'BYE'),
+      byeWeekTimeslots: processed.filter((entry) => entry.timeslot === 'BYE'),
       doubleHeaderInfo: doubleHeaderTeams,
     };
   }, [groupedTimeslots]);

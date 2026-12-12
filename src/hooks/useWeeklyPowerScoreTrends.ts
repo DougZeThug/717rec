@@ -7,6 +7,5 @@ export const useWeeklyPowerScoreTrends = (direction: TrendDirection = 'up', limi
   return useQuery({
     queryKey: ['weekly-power-score-trends', direction, limit],
     queryFn: () => fetchWeeklyPowerScoreTrends(direction, limit),
-    staleTime: 1000 * 60 * 5, // 5 minutes - trends don't change frequently
   });
 };

@@ -10,7 +10,6 @@ export const useBlindDrawSettings = () => {
   return useQuery({
     queryKey: ['blind-draw-settings'],
     queryFn: BlindDrawService.fetchBlindDrawSettings,
-    staleTime: 1000 * 60 * 5,
   });
 };
 

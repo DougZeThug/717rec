@@ -61,10 +61,7 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
   // the card shows Offense F and Clutch "–" for everyone as though it had
   // loaded. Career mode needs the same treatment: its own fetch can fail too.
   // Raised in review of the B-36 fix.
-  const error =
-    mode === 'season'
-      ? (matchesError ?? rankingsError ?? null)
-      : ((careerError as Error | null) ?? null);
+  const error = mode === 'season' ? (matchesError ?? rankingsError ?? null) : (careerError ?? null);
 
   const grades = useMemo((): TeamGrades | null => {
     if (!teamId) return null;
@@ -145,7 +142,7 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
       overall: gradeAgainst(
         'Overall',
         'Combined power score ranking',
-        teamRanking.powerScore as number,
+        teamRanking.powerScore,
         populations.powerScores
       ),
       offense: gradeAgainst(

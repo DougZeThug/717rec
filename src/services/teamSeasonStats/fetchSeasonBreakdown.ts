@@ -90,10 +90,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
   const { data: brackets, error: bracketsError } =
     bracketIds.length > 0 ? await fetchBracketsByIds(bracketIds) : { data: [], error: null };
   if (bracketsError) {
-    handleDatabaseError(
-      bracketsError as PostgrestError,
-      'Failed to fetch bracket info for season breakdown'
-    );
+    handleDatabaseError(bracketsError, 'Failed to fetch bracket info for season breakdown');
   }
 
   const bracketInfoMap = buildBracketInfoMap(

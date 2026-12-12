@@ -1,6 +1,6 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useEnabledThemeKeys } from '@/hooks/useThemeSettings';
@@ -21,14 +21,10 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
   variant = 'outline',
   size = 'icon',
 }) => {
+  // No "mounted" gate: this app renders only in the browser, and next-themes
+  // reads the saved theme before the first render, so the icon is right at once.
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
   const { enabledKeys, isLoading } = useEnabledThemeKeys();
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot mount detection for SSR-safe icon swap
-    setMounted(true);
-  }, []);
 
   // Filter to only enabled themes, excluding 'system'
   // eslint-disable-next-line react-hooks/exhaustive-deps -- enabledThemes stable within hook scope
@@ -50,10 +46,6 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
     setTheme(next);
     localStorage.setItem('theme', next);
   }, [enabledThemes, theme, setTheme]);
-
-  if (!mounted) {
-    return null;
-  }
 
   /** Picks the button icon — snowflake, moon, or sun — to match the active theme. */
   const getCurrentIcon = () => {

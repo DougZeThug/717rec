@@ -8,7 +8,7 @@ import { handleDatabaseError } from '@/utils/errorHandler';
 interface RawBadgeData {
   id: string;
   team_id: string;
-  badge_type: string;
+  badge_type: BadgeType;
   season_id: string | null;
   awarded_at: string;
   metadata: Json;
@@ -20,7 +20,7 @@ function transformBadge(badge: RawBadgeData): TeamBadgeEvent {
   return {
     id: badge.id,
     team_id: badge.team_id,
-    badge_type: badge.badge_type as BadgeType,
+    badge_type: badge.badge_type,
     season_id: badge.season_id,
     awarded_at: badge.awarded_at,
     metadata: badge.metadata || {},
@@ -41,7 +41,7 @@ export const fetchTeamBadges = async (teamId: string): Promise<TeamBadgeEvent[]>
 
   if (error) handleDatabaseError(error, 'Failed to fetch team badges');
 
-  return (data || []).map((badge) => transformBadge(badge as RawBadgeData));
+  return (data || []).map((badge) => transformBadge(badge));
 };
 
 // ─── fetchAllTeamBadges ───────────────────────────────────────────────────────
@@ -55,5 +55,5 @@ export const fetchAllTeamBadges = async (): Promise<TeamBadgeEvent[]> => {
 
   if (error) handleDatabaseError(error, 'Failed to fetch all team badges');
 
-  return (data || []).map((badge) => transformBadge(badge as RawBadgeData));
+  return (data || []).map((badge) => transformBadge(badge));
 };

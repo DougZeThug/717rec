@@ -36,7 +36,7 @@ const TeamNameTooltip: React.FC<
   <TooltipProvider>
     <Tooltip delayDuration={300}>
       <TeamNameTrigger username={username} teamName={teamName} powerScore={powerScore} />
-      {powerScore && (
+      {powerScore !== undefined && (
         <TooltipContent side="top" className="px-3 py-1.5">
           <p className="text-xs font-medium">Team Power Score: {powerScore.toFixed(1)}</p>
         </TooltipContent>

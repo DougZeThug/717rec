@@ -18,7 +18,6 @@ export const useReconcileCounters = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: DRIFT_KEY });
       qc.invalidateQueries({ queryKey: ['teams'] });
-      qc.invalidateQueries({ queryKey: ['team-season-stats'] });
     },
   });
 };

@@ -72,7 +72,8 @@ vi.mock('@/services/teamSeasonStats/calculations', () => ({
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
 import { processSeasonMatches } from '@/services/teamSeasonStats/calculations';
 
-import { batchUpdateSeasonStats, fetchSeasonBreakdown } from '../TeamSeasonStatsService';
+import { fetchSeasonBreakdown } from '../fetchSeasonBreakdown';
+import { batchUpdateSeasonStats } from '../updates';
 
 const createSeasonStatsQuery = <TData>(result: QueryResult<TData>, selects: string[]) => ({
   select: (columns: string) => {

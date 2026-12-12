@@ -40,7 +40,7 @@ export function useScoreSubmissions() {
 
   const submissionsQuery = useQuery({
     queryKey: scoreSubmissionKeys.all,
-    queryFn: async () => (await fetchScoreSubmissionsData()) as ScoreSubmission[],
+    queryFn: async () => await fetchScoreSubmissionsData(),
     refetchOnMount: 'always',
   });
 

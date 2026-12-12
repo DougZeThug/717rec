@@ -21,8 +21,8 @@ vi.mock('@/hooks/useSeasonalTheme', () => ({
 vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: false }),
 }));
-vi.mock('@/services/SeasonService', () => ({
-  SeasonService: { fetchSeasonStatsForAccordion: vi.fn().mockResolvedValue([]) },
+vi.mock('@/services/seasons/SeasonStatsService', () => ({
+  SeasonStatsService: { fetchSeasonStatsForAccordion: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock('../SeasonAccordionExpandedContent', () => ({
   default: () => <div>expanded content</div>,

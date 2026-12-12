@@ -18,7 +18,7 @@ export async function lookupTeam(teamId: string): Promise<TeamSummary> {
     .eq('id', teamId)
     .maybeSingle();
   if (error) handleDatabaseError(error, 'Failed to read the team');
-  return ensureFound(data as TeamSummary | null, 'Team', teamId);
+  return ensureFound(data, 'Team', teamId);
 }
 
 /**
@@ -61,7 +61,7 @@ export async function ensureParticipantRow(
         throw new DatabaseError(
           'Failed to resolve participant after unique-violation race: no row found'
         );
-      const existingId = (existingRow as { id: number }).id;
+      const existingId = existingRow.id;
       participants.push({
         id: existingId,
         tournament_id: tournamentId,
@@ -75,7 +75,7 @@ export async function ensureParticipantRow(
   if (!inserted)
     throw new DatabaseError('Failed to create participant for team: insert returned no row');
 
-  const newId = (inserted as { id: number }).id;
+  const newId = inserted.id;
   participants.push({ id: newId, tournament_id: tournamentId, name: team.name, team_id: team.id });
   return newId;
 }

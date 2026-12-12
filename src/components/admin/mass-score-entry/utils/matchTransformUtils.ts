@@ -37,7 +37,7 @@ export const transformDatabaseMatchToMatchWithTeams = (
     ...match,
     team1_game_wins: team1GameWins,
     team2_game_wins: team2GameWins,
-  } as DatabaseMatchTransformInput);
+  });
 
   // The team join may arrive as a single object or an array; normalize to one object
   const team1 = Array.isArray(match.team1) ? match.team1[0] : match.team1;

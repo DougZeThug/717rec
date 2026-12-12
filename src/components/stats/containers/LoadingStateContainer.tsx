@@ -1,5 +1,3 @@
-import React from 'react';
-
 import { TeamListSkeleton } from '@/components/teams/TeamListSkeleton';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';

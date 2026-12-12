@@ -77,7 +77,14 @@ recomputes from that team's whole season history, so none depends on which match
 triggered it.
 
 The same routine runs when a result is **taken away** — a match reopened, or
-marked a tie — so a badge that a voided win earned is removed.
+marked a tie — so a badge that a voided win earned is removed. A match
+**deleted** by an admin — from `/admin` → **Scores**, or with **Delete** on a
+match card on the Schedule page; both call the same database function — re-runs
+the same nine checks for both teams too, so a badge the deleted match earned
+goes, and one it broke can come back. The delete runs them itself, after the match row is gone, because the
+shared routine needs that row. This needs migration `20261211120000`, once it
+is hand-applied (`docs/OPERATIONS.md` §6k); until then a delete leaves every
+badge as it was until each team plays again.
 
 They run **inside the same transaction as the result**, on the server. Nothing
 depends on a browser staying open, and a check that fails cannot undo the result
@@ -130,6 +137,14 @@ or "low" is renamed and recoloured — "Intermediate High Champion" in cyan,
 | **Bully**                | Winning four or more matches this season against teams whose division weight is more than 0.20 below yours.                   | The count drops below four.                                                              |
 | **Cool Fun Team**        | Nothing. It is granted by hand and never revoked.                                                                             | Never. It also survives a season being archived.                                         |
 
+**A badge that went off can come back in the same season.** A revoked badge is
+switched off, not deleted. When the team qualifies again, its next check
+switches the badge back on, with the new details and today's date, so it sorts
+as newly awarded. For **Broom Crew, Bully, Chaos Agent, Gatekeeper and Ice
+Cold** this needs migration `20261211120100`, once it is hand-applied
+(`docs/OPERATIONS.md` §6k). Until then, once one of these five goes off it
+stays off for the rest of the season, with no message.
+
 ### Streaks — two badges, revocable
 
 | Badge           | Awarded for                           | Revoked when                                      |
@@ -166,13 +181,13 @@ year in the season's name.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                                                                                      | Changed while editing                                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | No effect. A visitor, a player, and an admin see identical badges. No role can grant, revoke, or hide one from inside the app.                                                                                                                                      | No effect.                                                                                                                                   |
-| The record's state   | Only completed matches count. A pending score submission earns nothing until it is approved — approving it now runs the checks. Reopening a match, or marking one a tie, does not re-run them.                                                                      | A result completed elsewhere changes badges on the next refetch, up to five minutes later.                                                   |
-| The season's state   | Every revocable badge is scoped to the active season and counts only that season's matches. Closing a season switches off **that season's** revocable badges and writes its placing badges. Other seasons are untouched, and placing badges are never switched off. | A season activated elsewhere leaves a team's badges apparently intact until the close of the old one runs, which is a separate admin action. |
-| Viewport             | Badges are 24px on a desktop and 32px on a phone at the smallest size, and up to 48px on a phone in the largest. A desktop gets a hover tooltip; a phone gets a tap dialog.                                                                                         | No effect.                                                                                                                                   |
-| Keys the app honours | **None.** A badge is a `<div>`, not a button or a link. It is not in the tab order and cannot be opened from a keyboard.                                                                                                                                            | None.                                                                                                                                        |
+| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                                                                 | Changed while editing                                                                                                                        |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role      | No effect. A visitor, a player, and an admin see identical badges. No role can grant, revoke, or hide one from inside the app.                                                                                                                                                                                                                                 | No effect.                                                                                                                                   |
+| The record's state   | Only completed matches count. A pending score submission earns nothing until it is approved — approving it now runs the checks. Reopening a match, marking one a tie, or deleting one re-runs them for both teams (a delete: once migration `20261211120000` is hand-applied).                                                                                 | A result completed elsewhere changes badges on the next refetch, up to five minutes later.                                                   |
+| The season's state   | Every revocable badge except Hot and Cold Streak is scoped to the active season and counts only that season's matches; the two streaks read the team's latest results from any season. Closing a season switches off **that season's** revocable badges and writes its placing badges. Other seasons are untouched, and placing badges are never switched off. | A season activated elsewhere leaves a team's badges apparently intact until the close of the old one runs, which is a separate admin action. |
+| Viewport             | Badges are 24px on a desktop and 32px on a phone at the smallest size, and up to 48px on a phone in the largest. A desktop gets a hover tooltip; a phone gets a tap dialog.                                                                                                                                                                                    | No effect.                                                                                                                                   |
+| Keys the app honours | **None.** A badge is a `<div>`, not a button or a link. It is not in the tab order and cannot be opened from a keyboard.                                                                                                                                                                                                                                       | None.                                                                                                                                        |
 
 ## Cancel and interrupt
 
@@ -197,9 +212,14 @@ match writes badges for both teams. No client can call the badge routine
 directly. See
 [`cross-cutting/permissions.md`](../cross-cutting/permissions.md).
 
-**Season scoping.** Every revocable badge counts only the active season's
-matches, and every badge check gives up immediately when there is no active
-season. Placing badges are stamped with the season they were won in. See
+**Season scoping.** Every revocable badge except Hot and Cold Streak counts only
+the active season's matches. The streak check reads the team's last completed
+matches whatever their season. Each run switches off the team's streak badges of
+every season, then awards one if the run is long enough. When no season is active, six checks (King
+Slayer, Ice Cold, Broom Crew, Gatekeeper, Chaos Agent, Bully) give up at once;
+Clutch Performer and Consistent Performer find no match and change nothing; the
+streak check still runs and can write a streak badge with no season. Placing
+badges are stamped with the season they were won in. See
 [`foundations/seasons.md`](../foundations/seasons.md).
 
 **Validation and error display.** Nothing to validate. A badge check that fails
@@ -283,6 +303,18 @@ used to be.
   King Slayer to become a history recompute like every other check — until then
   nothing could tell that a King Slayer was stale, because the badge records no
   match.
+- **Fixed in the repo (needs the hand-apply, `docs/OPERATIONS.md` §6k):**
+  deleting a match now re-runs the badge checks for both teams (migration
+  `20261211120000`). Before, a delete reversed the statistics but left every
+  badge of both teams as it was until each played again.
+  `supabase/tests/match_delete_badges.sql` covers it.
+- **Fixed in the repo (needs the hand-apply, `docs/OPERATIONS.md` §6k):** Broom
+  Crew, Bully, Chaos Agent, Gatekeeper and Ice Cold can be earned again in the
+  same season after they went off (migration `20261211120100`). Before, the
+  check tried to add a second row for the season, the database refused it, the
+  error was caught, and the badge stayed off. This hit every result path, and it
+  would have stopped a delete from giving back a badge that the deleted loss had
+  broken. `supabase/tests/match_delete_badges.sql` covers it.
 - **Badges are unreachable by keyboard and unreadable by a screen reader.**
   **May be worth treating as a bug rather than documenting.**
 - Not confirmed by hand: whether Cool Fun Team is still on the team it was

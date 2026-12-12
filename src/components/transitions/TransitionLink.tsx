@@ -3,6 +3,7 @@ import { Link, LinkProps } from 'react-router';
 
 import { cn } from '@/lib/utils';
 import { interactive } from '@/styles/design-system';
+import { assertNever } from '@/utils/assertNever';
 
 export interface TransitionLinkProps extends Omit<LinkProps, 'onClick'> {
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
@@ -23,8 +24,11 @@ export const TransitionLink: React.FC<TransitionLinkProps> = ({
         return interactive.link.subtle;
       case 'underline':
         return interactive.link.underline;
-      default:
+      case 'default':
         return interactive.link.default;
+      default:
+        // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
+        return assertNever(variant, 'link variant');
     }
   };
 

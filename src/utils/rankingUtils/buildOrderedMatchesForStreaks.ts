@@ -60,17 +60,16 @@ export const buildOrderedMatchesForStreaks = (
     return a.round - b.round || a.position - b.position;
   });
 
-  const asMatch = (p: PlayoffMatchForOrdering): Match =>
-    ({
-      id: p.id,
-      team1Id: p.team1Id,
-      team2Id: p.team2Id,
-      winnerId: p.winnerId,
-      loserId: p.loserId ?? undefined,
-      iscompleted: true,
-      team1_game_wins: p.team1GameWins ?? undefined,
-      team2_game_wins: p.team2GameWins ?? undefined,
-    }) as Match;
+  const asMatch = (p: PlayoffMatchForOrdering): Match => ({
+    id: p.id,
+    team1Id: p.team1Id,
+    team2Id: p.team2Id,
+    winnerId: p.winnerId,
+    loserId: p.loserId ?? undefined,
+    iscompleted: true,
+    team1_game_wins: p.team1GameWins ?? undefined,
+    team2_game_wins: p.team2GameWins ?? undefined,
+  });
 
   return [...regular, ...playoff.map(asMatch)].map((match, index) => ({
     ...match,

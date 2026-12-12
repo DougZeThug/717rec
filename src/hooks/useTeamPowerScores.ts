@@ -12,7 +12,6 @@ export const useTeamPowerScores = () => {
   const { data, isLoading, error } = useQuery<PowerScoreResult, Error>({
     queryKey: ['team-power-scores'],
     queryFn: fetchTeamPowerScores,
-    staleTime: 1000 * 60 * 5, // 5 minutes - power scores don't change frequently
   });
 
   const powerScores = data?.powerScores ?? {};

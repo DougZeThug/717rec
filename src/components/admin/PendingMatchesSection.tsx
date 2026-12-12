@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 
 import ApproveSubmissionDialog from '@/components/admin/scores/ApproveSubmissionDialog';
 import ScoreSubmissionsList from '@/components/admin/scores/ScoreSubmissionsList';

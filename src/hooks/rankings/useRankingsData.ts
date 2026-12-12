@@ -21,7 +21,7 @@ export const useRankingsData = () => {
   return {
     latestMatches,
     matchesLoading,
-    matchesError: error as Error | null,
+    matchesError: error,
     refetchMatches: refetch,
     matchesUpdatedAt: dataUpdatedAt,
     matchesFetching: isFetching,

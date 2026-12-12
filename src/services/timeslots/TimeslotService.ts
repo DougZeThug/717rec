@@ -12,22 +12,20 @@ import { TimeslotQueryService } from './TimeslotQueryService';
 
 export const TimeslotService = {
   // ── Query ──────────────────────────────────────────────────────────────────
-  fetchByDate: TimeslotQueryService.fetchByDate.bind(TimeslotQueryService),
-  fetchWeekTimeslotsByTeam:
-    TimeslotQueryService.fetchWeekTimeslotsByTeam.bind(TimeslotQueryService),
-  fetchTimeslotsForPair: TimeslotQueryService.fetchTimeslotsForPair.bind(TimeslotQueryService),
-  fetchTimeslotDates: TimeslotQueryService.fetchTimeslotDates.bind(TimeslotQueryService),
+  fetchByDate: TimeslotQueryService.fetchByDate,
+  fetchWeekTimeslotsByTeam: TimeslotQueryService.fetchWeekTimeslotsByTeam,
+  fetchTimeslotsForPair: TimeslotQueryService.fetchTimeslotsForPair,
+  fetchTimeslotDates: TimeslotQueryService.fetchTimeslotDates,
 
   // ── Back-to-back ───────────────────────────────────────────────────────────
-  deleteTimeslot: BackToBackTimeslotService.deleteTimeslot.bind(BackToBackTimeslotService),
+  deleteTimeslot: BackToBackTimeslotService.deleteTimeslot,
 
   // ── Double header ──────────────────────────────────────────────────────────
-  batchAssignDoubleHeaders: DoubleHeaderService.batchAssignDoubleHeaders.bind(DoubleHeaderService),
+  batchAssignDoubleHeaders: DoubleHeaderService.batchAssignDoubleHeaders,
 
   // ── Batch ──────────────────────────────────────────────────────────────────
-  batchAssignBackToBackTimeslots:
-    TimeslotBatchService.batchAssignBackToBackTimeslots.bind(TimeslotBatchService),
+  batchAssignBackToBackTimeslots: TimeslotBatchService.batchAssignBackToBackTimeslots,
   /** @deprecated Use batchAssignBackToBackTimeslots instead */
-  batchAssignTimeslots: TimeslotBatchService.batchAssignTimeslots.bind(TimeslotBatchService),
-  deleteTimeslotsByIds: TimeslotBatchService.deleteTimeslotsByIds.bind(TimeslotBatchService),
+  batchAssignTimeslots: TimeslotBatchService.batchAssignTimeslots,
+  deleteTimeslotsByIds: TimeslotBatchService.deleteTimeslotsByIds,
 };

@@ -69,7 +69,6 @@ export const usePowerMigrationComparison = (status: PowerMigrationStatus | undef
       });
     },
     enabled: enabled && Boolean(teams),
-    staleTime: 5 * 60_000,
   });
 };
 

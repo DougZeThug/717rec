@@ -47,10 +47,7 @@ export function useAllTeamReportCards(mode: ReportCardMode) {
   // A failed fetch is not an empty league — without this the leaderboard would
   // rank every team on sweep rates of 0, and a failed career fetch would fall
   // through to "No data available yet." Raised in review of the B-36 fix.
-  const error =
-    mode === 'season'
-      ? (matchesError ?? rankingsError ?? null)
-      : ((careerError as Error | null) ?? null);
+  const error = mode === 'season' ? (matchesError ?? rankingsError ?? null) : (careerError ?? null);
 
   const leaderboard = useMemo((): LeaderboardEntry[] => {
     if (error) return [];

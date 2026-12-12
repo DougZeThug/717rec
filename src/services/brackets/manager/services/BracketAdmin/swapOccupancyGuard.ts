@@ -2,7 +2,7 @@ import { ValidationError } from '@/types/errors';
 
 import type { SupabaseSqlStorage } from '../../SupabaseSqlStorage';
 import { transformMatchFromDb, transformMatchToDb } from '../../SupabaseSqlStorage/matchTransforms';
-import type { BmMatch, DbMatch } from '../../SupabaseSqlStorage/types';
+import type { BmMatch } from '../../SupabaseSqlStorage/types';
 import type { StorageMatch } from '../../types/BracketServiceTypes';
 import { resolveWinnerPlacement } from './placement';
 import { loadRearrangeBoard } from './rearrange/board';
@@ -23,7 +23,7 @@ const withWrites = (match: StorageMatch, fields: MatchUpdateFields): StorageMatc
   transformMatchFromDb({
     ...transformMatchToDb(match as unknown as BmMatch),
     ...fields,
-  } as DbMatch) as unknown as StorageMatch;
+  }) as unknown as StorageMatch;
 
 /**
  * A read-only view of storage with the pending writes laid over every match it

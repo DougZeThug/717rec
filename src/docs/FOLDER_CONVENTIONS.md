@@ -11,7 +11,7 @@ Quick reference for folder and file naming conventions in this project.
 | Hook folders    | kebab-case (no "use" prefix) | `hooks/message-board/`      |
 | Component files | PascalCase                   | `TeamCard.tsx`              |
 | Hook files      | camelCase + use              | `useTeamsQuery.ts`          |
-| Service files   | PascalCase + Service         | `TeamSeasonStatsService.ts` |
+| Service files   | PascalCase + Service         | `TeamCareerStatsService.ts` |
 | Type files      | camelCase                    | `matchStatus.ts`            |
 | Util files      | camelCase                    | `dateUtils.ts`              |
 

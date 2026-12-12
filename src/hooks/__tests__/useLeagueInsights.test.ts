@@ -191,3 +191,56 @@ describe('useLeagueInsights', () => {
     expect(refetchTrends).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("useLeagueInsights pins today's behaviour", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (useWeeklyPowerScoreTrends as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
+  });
+
+  it('returns nulls/empty when no team has both a played match and a power score', () => {
+    (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({
+      rankings: [
+        // Not played yet.
+        makeRanking('a', 80, 0, 0),
+        // Played, but no power score computed yet.
+        { ...makeRanking('b', 0, 3, 1), powerScore: null } as unknown as Ranking,
+      ],
+      isLoading: false,
+    });
+    const { result } = renderHook(() => useLeagueInsights());
+    expect(result.current.overview).toBeNull();
+    expect(result.current.parity).toBeNull();
+    expect(result.current.divisionStrength).toEqual([]);
+    expect(result.current.topPerformers).toEqual([]);
+  });
+
+  it('lists the first faller from the "down" trend as Biggest Drop', () => {
+    (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({
+      rankings: [makeRanking('a', 90, 3, 1), makeRanking('b', 60, 1, 3)],
+      isLoading: false,
+    });
+    (useWeeklyPowerScoreTrends as ReturnType<typeof vi.fn>).mockImplementation(
+      (direction: string) => ({
+        data:
+          direction === 'down'
+            ? { trends: [{ teamId: 'b', teamName: 'Team b', delta: -3.2, logoUrl: null }] }
+            : undefined,
+        isLoading: false,
+      })
+    );
+    const { result } = renderHook(() => useLeagueInsights());
+    const biggestDrop = result.current.topPerformers.find((p) => p.category === 'Biggest Drop');
+    expect(biggestDrop).toEqual({
+      category: 'Biggest Drop',
+      teamName: 'Team b',
+      teamId: 'b',
+      logoUrl: null,
+      value: '-3.2',
+      description: 'Power score change this week',
+    });
+  });
+});

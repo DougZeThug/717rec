@@ -19,7 +19,6 @@ export function useLiveScoredMatchIds(matchIds: string[]): {
     queryKey: ['live-scored-match-ids', sortedIds],
     queryFn: () => LiveScoredMatchesService.fetchLiveScoredMatchIds(sortedIds),
     enabled: sortedIds.length > 0,
-    staleTime: 5 * 60 * 1000,
   });
 
   return {

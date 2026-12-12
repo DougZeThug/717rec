@@ -116,7 +116,7 @@ export const HeroCardService = {
       .in('id', championIds);
 
     if (error) handleDatabaseError(error, 'Failed to fetch champion teams');
-    return (data ?? []) as TeamData[];
+    return data ?? [];
   },
 
   fetchTeamsForChampions: async (hiddenDivisionIds: string[]): Promise<TeamBasic[]> => {

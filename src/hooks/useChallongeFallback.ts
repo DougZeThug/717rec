@@ -14,14 +14,12 @@ export const useChallongeFallbackConfig = () =>
   useQuery({
     queryKey: CONFIG_KEY,
     queryFn: ChallongeFallbackService.fetchConfig,
-    staleTime: 1000 * 60 * 5,
   });
 
 export const useChallongeFallbackBrackets = () =>
   useQuery({
     queryKey: BRACKETS_KEY,
     queryFn: ChallongeFallbackService.fetchBrackets,
-    staleTime: 1000 * 60 * 5,
   });
 
 export const useChallongeFallbackMutations = () => {

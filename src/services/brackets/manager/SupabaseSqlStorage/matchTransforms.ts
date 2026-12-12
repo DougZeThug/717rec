@@ -24,10 +24,12 @@ function flattenOpponentSlot(
   side: 'opponent1' | 'opponent2',
   slot: BmOpponentSlot | null | undefined
 ): void {
+  /* eslint-disable @typescript-eslint/no-unnecessary-type-assertion -- TypeScript 7 (npm run typecheck) needs these casts; TypeScript 6 (lint) does not */
   const idColumn = `${side}_id` as 'opponent1_id' | 'opponent2_id';
   const scoreColumn = `${side}_score` as 'opponent1_score' | 'opponent2_score';
   const resultColumn = `${side}_result` as 'opponent1_result' | 'opponent2_result';
   const positionColumn = `${side}_position` as 'opponent1_position' | 'opponent2_position';
+  /* eslint-enable @typescript-eslint/no-unnecessary-type-assertion */
 
   if (slot && typeof slot === 'object') {
     transformed[idColumn] = slot.id ?? null;

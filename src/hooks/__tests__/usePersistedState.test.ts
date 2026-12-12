@@ -87,13 +87,23 @@ describe('usePersistedState', () => {
     );
   });
 
+  it('returns a stored raw string (not JSON) as-is for a string default', () => {
+    localStorage.setItem('raw-key', 'list');
+
+    const { result } = renderHook(() => usePersistedState<string>('raw-key', 'grid'));
+
+    expect(result.current[0]).toBe('list');
+  });
+
   describe('when the browser blocks storage', () => {
     it('returns the default value instead of throwing on read', () => {
       vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
         throw new DOMException('blocked', 'SecurityError');
       });
 
-      const { result } = renderHook(() => usePersistedState('blocked-key', 'default-value'));
+      const { result } = renderHook(() =>
+        usePersistedState<string>('blocked-key', 'default-value')
+      );
 
       expect(result.current[0]).toBe('default-value');
     });
@@ -103,7 +113,9 @@ describe('usePersistedState', () => {
         throw new DOMException('blocked', 'SecurityError');
       });
 
-      const { result } = renderHook(() => usePersistedState('blocked-key', 'default-value'));
+      const { result } = renderHook(() =>
+        usePersistedState<string>('blocked-key', 'default-value')
+      );
       act(() => result.current[1]('changed'));
 
       expect(result.current[0]).toBe('changed');

@@ -7,7 +7,6 @@ import type { HeadToHeadStats, PredictionResult, TeamStats } from '@/utils/predi
 import { isUpset, predictMatch } from '@/utils/predictions';
 
 import { useCareerRankings } from './useCareerRankings';
-import { useMatchHeadToHead } from './useMatchHeadToHead';
 
 interface TeamDetails {
   team_id: string;
@@ -22,8 +21,8 @@ interface UseMatchPredictionParams {
   team2Details: TeamDetails | null | undefined;
   isCompleted: boolean;
   winnerId?: string;
-  /** Pre-fetched H2H data from batch hook — when provided, skips the per-card H2H query */
-  prefetchedH2H?: HeadToHeadData | null;
+  /** H2H data from the batch hook. Null: no record, so the prediction uses no H2H. */
+  prefetchedH2H: HeadToHeadData | null;
 }
 
 interface UseMatchPredictionResult {
@@ -40,8 +39,8 @@ interface UseMatchPredictionResult {
  *
  * Uses: 65% Career Performance + 25% Current Season + 10% Head-to-Head
  *
- * When 'prefetchedH2H' is supplied, the hook skips its own per-card
- * 'useMatchHeadToHead' query, eliminating redundant network requests.
+ * Head-to-head comes from the caller's batch read ('prefetchedH2H'); this hook
+ * does not fetch it.
  */
 export function useMatchPrediction({
   team1Details,
@@ -59,16 +58,6 @@ export function useMatchPrediction({
 
   // Fetch career rankings (cached, used for career stats)
   const { data: careerRankings, isLoading: loadingCareer } = useCareerRankings();
-
-  // Only fire per-card H2H query when no prefetched data was provided
-  const hasPrefetchedH2H = prefetchedH2H !== undefined;
-  const { data: fetchedH2HData, isLoading: loadingH2H } = useMatchHeadToHead(
-    hasPrefetchedH2H ? undefined : team1Details?.team_id,
-    hasPrefetchedH2H ? undefined : team2Details?.team_id
-  );
-
-  // Resolve H2H data: prefer prefetched, fall back to per-card fetch
-  const h2hData = hasPrefetchedH2H ? prefetchedH2H : fetchedH2HData;
 
   // Compute prediction using memoization to avoid recalculation
   const result = useMemo(() => {
@@ -104,11 +93,11 @@ export function useMatchPrediction({
     };
 
     // Prepare H2H data for prediction (if available)
-    const h2hStats: HeadToHeadStats | null = h2hData
+    const h2hStats: HeadToHeadStats | null = prefetchedH2H
       ? {
-          team1Wins: h2hData.team1Wins,
-          team2Wins: h2hData.team2Wins,
-          totalMatches: h2hData.totalMatches,
+          team1Wins: prefetchedH2H.team1Wins,
+          team2Wins: prefetchedH2H.team2Wins,
+          totalMatches: prefetchedH2H.totalMatches,
         }
       : null;
 
@@ -130,10 +119,18 @@ export function useMatchPrediction({
     }
 
     return { prediction, isUpsetResult };
-  }, [team1Details, team2Details, divisionWeights, careerRankings, h2hData, isCompleted, winnerId]);
+  }, [
+    team1Details,
+    team2Details,
+    divisionWeights,
+    careerRankings,
+    prefetchedH2H,
+    isCompleted,
+    winnerId,
+  ]);
 
   return {
     ...result,
-    isLoading: loadingDivisions || loadingCareer || (!hasPrefetchedH2H && loadingH2H),
+    isLoading: loadingDivisions || loadingCareer,
   };
 }

@@ -74,7 +74,7 @@ export const fetchBracketsOverview = async (
     handleDatabaseError(error, 'Failed to fetch brackets overview');
   }
 
-  return (data ?? []) as BracketsOverviewRow[];
+  return data ?? [];
 };
 
 /**
@@ -140,5 +140,5 @@ export const fetchBracketWithDivision = async (
     handleDatabaseError(error, 'Failed to fetch bracket with division');
   }
 
-  return ensureFound(data, 'Bracket', bracketId) as BracketWithDivisionRow;
+  return ensureFound(data, 'Bracket', bracketId);
 };

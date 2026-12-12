@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 
 import { usePlayoffPageData } from '@/components/playoffs/hooks/usePlayoffPageData';
 import PlayoffPageLayout from '@/components/playoffs/layout/PlayoffPageLayout';

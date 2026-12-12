@@ -17,6 +17,13 @@ interface BatchHeadToHeadResult {
     team2Id: string | null | undefined
   ) => HeadToHeadData | null;
   isLoading: boolean;
+  /**
+   * The read failed and there is no earlier result to show. A failed
+   * background refresh that keeps the old records is not an error here.
+   */
+  isError: boolean;
+  /** Runs the read again (the Retry button). */
+  refetch: () => Promise<unknown>;
 }
 
 /**
@@ -48,7 +55,7 @@ export const useBatchHeadToHead = (
     });
   }, [teamPairs]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isLoadingError, refetch } = useQuery({
     queryKey: ['batch-head-to-head', validPairs.map((p) => `${p.team1Id}-${p.team2Id}`).join(',')],
     queryFn: () => {
       if (validPairs.length === 0) {
@@ -63,7 +70,6 @@ export const useBatchHeadToHead = (
       return fetchBatchHeadToHead(pairsJson);
     },
     enabled: enabled && validPairs.length > 0,
-    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   const getHeadToHead = useMemo(() => {
@@ -97,5 +103,7 @@ export const useBatchHeadToHead = (
   return {
     getHeadToHead,
     isLoading: enabled && validPairs.length > 0 && isLoading,
+    isError: isLoadingError,
+    refetch,
   };
 };

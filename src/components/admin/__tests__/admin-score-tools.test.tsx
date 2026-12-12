@@ -81,8 +81,8 @@ vi.mock('framer-motion', () => ({
     ),
   },
 }));
-vi.mock('@/hooks/matches/updates/utils/queryInvalidation', () => ({
-  invalidateAllDataQueries: vi.fn(),
+vi.mock('@/hooks/matches/utils/queryCacheUtils', () => ({
+  invalidateMatchRelatedQueries: vi.fn(),
 }));
 
 import AdminMassScoreEntryTool from '../MassScoreEntryTool';

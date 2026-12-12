@@ -53,6 +53,12 @@ describe('ErrorAlert', () => {
 
     expect(screen.queryByText('Scores must be different')).not.toBeInTheDocument();
 
+    // The alert has no fill: near-white destructive-foreground text could not
+    // be read on the light page. jsdom does no colour, so this pins the class.
+    expect(screen.getByRole('button', { name: 'Show details' })).toHaveClass(
+      'text-destructive-text'
+    );
+
     await user.click(screen.getByRole('button', { name: 'Show details' }));
     expect(screen.getByText('Scores must be different')).toBeInTheDocument();
     expect(screen.getByText('Could not save this match — try again.')).toBeInTheDocument();
