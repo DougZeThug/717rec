@@ -343,14 +343,18 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           />
         );
       }
-      // Each empty tab offers the other tab only when that tab has matches, so
-      // the button never leads to a second empty list.
+      // Each empty tab offers the other tab (button and words) only when that
+      // tab has matches, so it never points to a second empty list.
       if (activeTab === 'upcoming') {
         return (
           <EmptyState
             icon={CalendarDays}
             title="No Upcoming Matches"
-            description="Check back soon for new match schedules, or view completed matches to see recent results."
+            description={
+              hasCompletedMatches
+                ? 'Check back soon for new match schedules, or view completed matches to see recent results.'
+                : 'Check back soon for new match schedules.'
+            }
             actions={
               hasCompletedMatches
                 ? [
@@ -370,7 +374,11 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         <EmptyState
           icon={Trophy}
           title="No Completed Matches"
-          description="Matches will appear here after they have been played. Check the upcoming schedule to see what is next."
+          description={
+            hasUpcomingMatches
+              ? 'Matches will appear here after they have been played. Check the upcoming schedule to see what is next.'
+              : 'Matches will appear here after they have been played.'
+          }
           actions={
             hasUpcomingMatches
               ? [

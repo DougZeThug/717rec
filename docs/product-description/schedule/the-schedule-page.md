@@ -41,8 +41,11 @@ that match (see **URL state**).
 
 An empty Upcoming tab says "No Upcoming Matches", and an empty Completed tab
 says "No Completed Matches". Each offers one button to the other tab ("View
-Completed" or "View Upcoming"), and only when that other tab has matches.
-Neither offers a link to Standings.
+Completed" or "View Upcoming"), and only when that other tab has matches. The
+line under the title names the other tab under the same rule: with no completed
+matches the Upcoming tab says only "Check back soon for new match schedules.",
+and with no upcoming matches the Completed tab says only "Matches will appear
+here after they have been played." Neither offers a link to Standings.
 
 The Upcoming tab lists matches grouped by date, oldest first. Each date is a
 collapsible heading like "Thursday, June 12". Inside a date, matches are grouped

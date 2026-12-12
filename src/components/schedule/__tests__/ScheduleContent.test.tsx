@@ -102,6 +102,11 @@ describe('ScheduleContent', () => {
     });
 
     expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Check back soon for new match schedules, or view completed matches to see recent results.'
+      )
+    ).toBeInTheDocument();
     // The Standings link left the empty state; the tab is about matches.
     expect(screen.queryByRole('button', { name: /view standings/i })).not.toBeInTheDocument();
 
@@ -116,6 +121,9 @@ describe('ScheduleContent', () => {
 
     expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The words do not point there either.
+    expect(screen.getByText('Check back soon for new match schedules.')).toBeInTheDocument();
+    expect(screen.queryByText(/view completed matches/i)).not.toBeInTheDocument();
   });
 
   it('offers "View Upcoming" on an empty Completed tab only when there are upcoming matches', async () => {
@@ -126,6 +134,9 @@ describe('ScheduleContent', () => {
     });
 
     expect(screen.getByText('No Completed Matches')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Check the upcoming schedule to see what is next\./)
+    ).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /view upcoming/i }));
     expect(setActiveTab).toHaveBeenCalledWith('upcoming');
     unmount();
@@ -133,6 +144,11 @@ describe('ScheduleContent', () => {
     renderContent({ activeTab: 'completed', filteredMatches: [], hasUpcomingMatches: false });
     expect(screen.getByText('No Completed Matches')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The words do not point to the empty Upcoming tab either.
+    expect(
+      screen.getByText('Matches will appear here after they have been played.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/upcoming schedule/i)).not.toBeInTheDocument();
   });
 
   it('shows the three tabs as words, with no icons', () => {
