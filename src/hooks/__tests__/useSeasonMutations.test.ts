@@ -175,3 +175,40 @@ describe('useSeasonMutations.archiveSeason', () => {
     );
   });
 });
+
+describe("useSeasonMutations.updateSeason pins today's behaviour", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('sends the id apart from the form fields, then refreshes the season list', async () => {
+    vi.mocked(SeasonLifecycleService.updateSeason).mockResolvedValue({
+      id: 's-1',
+      name: 'Spring 2027',
+    } as Awaited<ReturnType<typeof SeasonLifecycleService.updateSeason>>);
+    const { result, invalidateSpy } = setup();
+
+    await result.current.updateSeason.mutateAsync({
+      id: 's-1',
+      name: 'Spring 2027',
+      start_date: '2027-03-04',
+      end_date: null,
+    });
+
+    expect(SeasonLifecycleService.updateSeason).toHaveBeenCalledWith('s-1', {
+      name: 'Spring 2027',
+      start_date: '2027-03-04',
+      end_date: null,
+    });
+    await waitFor(() => {
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['seasons'] });
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('surfaces service errors so callers can toast', async () => {
+    vi.mocked(SeasonLifecycleService.updateSeason).mockRejectedValue(new Error('update failed'));
+    const { result } = setup();
+    await expect(
+      result.current.updateSeason.mutateAsync({ id: 's-1', name: 'X', start_date: '2027-03-04' })
+    ).rejects.toThrow('update failed');
+  });
+});
