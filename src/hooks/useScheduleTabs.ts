@@ -88,8 +88,11 @@ export const useScheduleTabs = ({
     const selected = new Date(selectedDate);
     selected.setHours(0, 0, 0, 0);
 
-    // Past dates → show completed matches (a linked match picks its own tab)
-    if (linkedTab === 'completed' || (!linkedTab && selected < today)) {
+    // Past dates → show completed matches (a linked match picks its own tab).
+    // With no completed match in the season the Completed tab is empty, so a
+    // past date falls through to the rule below instead.
+    const hasCompleted = (completedMatches?.length ?? 0) > 0;
+    if (linkedTab === 'completed' || (!linkedTab && selected < today && hasCompleted)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- navigates tab when selected date changes (intentional)
       handleTabChange('completed');
       setLinkUsed(true);

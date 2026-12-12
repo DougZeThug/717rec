@@ -437,14 +437,11 @@ body:has(.paper-ground) {
   background-color: transparent;
   border-bottom: 3px solid var(--color-paper-ink);
 }
-/* Narrow phones: mono caps are wider than Inter, so drop the icons and the
-   tracking to keep all three tabs on screen. */
+/* Narrow phones: mono caps are wider than Inter, so drop the tracking to
+   keep all three tabs on screen. */
 @media (max-width: 380px) {
   .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
     letter-spacing: 0;
-  }
-  .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] svg {
-    display: none;
   }
 }
 .dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {

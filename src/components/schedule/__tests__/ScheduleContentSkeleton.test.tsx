@@ -9,6 +9,10 @@ describe('ScheduleContentSkeleton', () => {
 
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual(['Timeslots', 'Upcoming', 'Completed']);
+    // Words only, like the loaded tab bar.
+    for (const tab of tabs) {
+      expect(tab.querySelector('svg')).toBeNull();
+    }
   });
 
   // useScheduleTabs starts on 'timeslots' for a first visit, and stays there

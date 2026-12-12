@@ -1,16 +1,6 @@
 import { format, isSameDay, isToday, parseISO } from 'date-fns';
-import {
-  Calendar,
-  CalendarDays,
-  CheckCircle,
-  Clock,
-  type LucideIcon,
-  Search,
-  Trophy,
-  X,
-} from 'lucide-react';
+import { CalendarDays, CheckCircle, Search, Trophy, X } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -56,6 +46,13 @@ interface ScheduleContentProps {
   /** What is typed in the search box. Only the Upcoming and Completed lists use it. */
   searchTerm?: string;
   onClearSearch?: () => void;
+  /**
+   * Whether the season has any match on the Upcoming / Completed tab, before
+   * chips and search. An empty tab only offers a way to the other tab when
+   * that tab has something to show.
+   */
+  hasUpcomingMatches?: boolean;
+  hasCompletedMatches?: boolean;
 }
 
 // How much of a typed search the empty state repeats back. A long word with no
@@ -64,16 +61,14 @@ const MAX_ECHOED_SEARCH = 30;
 
 interface ScheduleTabProps {
   value: string;
-  icon: LucideIcon;
   label: string;
   className: string;
 }
 
-// One tab button: icon beside its label
-const ScheduleTab: React.FC<ScheduleTabProps> = ({ value, icon: Icon, label, className }) => (
+// One tab button: its label only
+const ScheduleTab: React.FC<ScheduleTabProps> = ({ value, label, className }) => (
   <TabsTrigger value={value} className={className}>
     <div className="flex items-center justify-center">
-      <Icon className="size-4 mr-1 shrink-0" />
       <span className="text-sm md:text-base md:whitespace-nowrap">{label}</span>
     </div>
   </TabsTrigger>
@@ -85,19 +80,16 @@ const ScheduleTabsBar: React.FC = () => (
     <TabsList className="w-full md:min-w-[340px] font-inter bg-secondary">
       <ScheduleTab
         value="timeslots"
-        icon={Clock}
         label="Timeslots"
         className="flex-1 md:grow-0 data-[state=active]:bg-card data-[state=active]:border-b-2 data-[state=active]:border-amber-600 dark:data-[state=active]:border-amber-400 px-2 md:px-6 min-h-[44px] transition"
       />
       <ScheduleTab
         value="upcoming"
-        icon={Calendar}
         label="Upcoming"
         className="flex-1 md:grow-0 data-[state=active]:bg-card data-[state=active]:border-b-2 data-[state=active]:border-primary px-2 md:px-6 min-h-[44px] transition"
       />
       <ScheduleTab
         value="completed"
-        icon={CheckCircle}
         label="Completed"
         className="flex-1 md:grow-0 data-[state=active]:bg-card data-[state=active]:border-b-2 data-[state=active]:border-emerald-600 dark:data-[state=active]:border-emerald-400 px-2 md:px-6 min-h-[44px] transition"
       />
@@ -124,9 +116,10 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   hasAnyTimeslots,
   searchTerm = '',
   onClearSearch,
+  hasUpcomingMatches = false,
+  hasCompletedMatches = false,
 }) => {
   const isMobile = useIsMobile();
-  const navigate = useNavigate();
   // The night each phone carousel shows, as a day key ('yyyy-MM-dd'), not a
   // position: a refetch that adds or removes an earlier night must not move the
   // reader onto another night. null until the tab first opens.
@@ -350,26 +343,26 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           />
         );
       }
+      // Each empty tab offers the other tab only when that tab has matches, so
+      // the button never leads to a second empty list.
       if (activeTab === 'upcoming') {
         return (
           <EmptyState
             icon={CalendarDays}
             title="No Upcoming Matches"
             description="Check back soon for new match schedules, or view completed matches to see recent results."
-            actions={[
-              {
-                label: 'View Completed',
-                onClick: () => setActiveTab('completed'),
-                variant: 'default',
-                icon: CheckCircle,
-              },
-              {
-                label: 'View Standings',
-                onClick: () => navigate('/stats'),
-                variant: 'outline',
-                icon: Trophy,
-              },
-            ]}
+            actions={
+              hasCompletedMatches
+                ? [
+                    {
+                      label: 'View Completed',
+                      onClick: () => setActiveTab('completed'),
+                      variant: 'default',
+                      icon: CheckCircle,
+                    },
+                  ]
+                : []
+            }
           />
         );
       }
@@ -378,14 +371,18 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           icon={Trophy}
           title="No Completed Matches"
           description="Matches will appear here after they have been played. Check the upcoming schedule to see what is next."
-          actions={[
-            {
-              label: 'View Upcoming',
-              onClick: () => setActiveTab('upcoming'),
-              variant: 'default',
-              icon: CalendarDays,
-            },
-          ]}
+          actions={
+            hasUpcomingMatches
+              ? [
+                  {
+                    label: 'View Upcoming',
+                    onClick: () => setActiveTab('upcoming'),
+                    variant: 'default',
+                    icon: CalendarDays,
+                  },
+                ]
+              : []
+          }
         />
       );
     }
