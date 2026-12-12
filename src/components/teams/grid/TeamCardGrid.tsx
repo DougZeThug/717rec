@@ -16,6 +16,7 @@ import { useIsMobile } from '@/hooks/useMobile';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
+import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 import { TeamImage } from '../shared/TeamImage';
@@ -148,9 +149,7 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
         )}
       >
         <div className="text-xs text-muted-foreground uppercase">Power</div>
-        <span className="font-mono text-sm">
-          {typeof team.power_score === 'number' ? team.power_score.toFixed(1) : 'N/A'}
-        </span>
+        <span className="font-mono text-sm">{formatPowerScore(team.power_score)}</span>
       </div>
     </div>
   </>

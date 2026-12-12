@@ -146,7 +146,7 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({ team, powerScoreColor, so
         <span
           className={`font-mono text-lg justify-end flex ${(team.wins || 0) + (team.losses || 0) > 0 ? sosColor : 'text-muted-foreground'}`}
         >
-          {(team.wins || 0) + (team.losses || 0) > 0 ? team.sos?.toFixed(3) || 'N/A' : 'N/A'}
+          {(team.wins || 0) + (team.losses || 0) > 0 ? team.sos?.toFixed(3) || '—' : '—'}
         </span>
       }
     />

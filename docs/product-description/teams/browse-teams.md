@@ -212,8 +212,9 @@ browser on arrival even if nothing is touched. Nothing is sent to the league.
   is exempt, so a first load leaves the page at the top.
 - **Ranking by power score mixes divisions in All Teams mode.** There is no
   division ordering; a Recreational team can appear above a Competitive one.
-- **A team with no power score reads "N/A" on a wide grid card** but sorts as
-  zero.
+- **A team with no power score reads "—" on a wide grid card** but sorts as
+  zero. A list card shows "—" too, for the power score and for the SOS of a team
+  with no matches.
 - **Team links are built from the team's name**, not its id, so renaming a team
   changes its address and breaks any link or bookmark to the old one. Two teams
   whose names reduce to the same address would collide; see
