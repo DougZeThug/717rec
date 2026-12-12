@@ -37,15 +37,26 @@ describe('SeasonAccordionHeader', () => {
     expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
   });
 
-  it('marks a finished season with a trophy once it has champions', () => {
+  // Paper: the Champions panel already says the season is over, so no tag.
+  it('shows no Completed tag on paper, even when the season has champions', () => {
     renderHeader({ hasChampions: true });
 
-    const pill = screen.getByText(/Completed/);
-    expect(pill).toBeInTheDocument();
-    // Paper prints it as a square tag and hides the trophy emoji (paper.css).
-    expect(pill).toHaveClass('paper-tag');
-    expect(pill.querySelector('.paper-emoji')).toHaveTextContent('🏆');
+    expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
     expect(screen.queryByText('Active')).not.toBeInTheDocument();
+  });
+
+  it('keeps the trophy Completed tag in the winter theme once it has champions', () => {
+    renderHeader({ hasChampions: true, isWinterTheme: true });
+
+    expect(screen.getByText('🏆 Completed')).toHaveClass('bg-amber-500/20', 'text-amber-300');
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
+  });
+
+  it('keeps Active on a running season with champions, in either theme', () => {
+    renderHeader({ season: season({ is_active: true }), hasChampions: true, isWinterTheme: true });
+
+    expect(screen.getByText('Active')).toBeInTheDocument();
+    expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
   });
 
   // A season that ended without champions recorded gets no pill at all.
