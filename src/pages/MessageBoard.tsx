@@ -39,7 +39,6 @@ const MessageBoardHeader: React.FC<
           <span>Message Board</span>
         </div>
       }
-      description="Chat with other teams and participants"
       className={cn(animations.fadeInSlideDown, 'mb-3')}
       compact
     />

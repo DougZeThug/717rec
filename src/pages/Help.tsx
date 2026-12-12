@@ -84,7 +84,6 @@ const Help: React.FC = () => {
               <span>Help & Getting Started</span>
             </span>
           }
-          description="Everything you need to know about using 717REC for league management and participation."
         />
 
         <HelpQuickLinks />

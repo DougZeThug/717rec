@@ -23,7 +23,7 @@ const JoinHeader: React.FC = () => (
       Join the League
     </h1>
     <p className="text-lg md:text-xl text-muted-foreground max-w-2xl font-light italic">
-      Experience Lancaster&apos;s premier recreational cornhole competition.
+      Thursday night cornhole in Lancaster, PA.
     </p>
     <Button asChild size="lg" className="paper-cta mt-6">
       <Link to={SIGNUP_LINK}>Sign up for the league</Link>

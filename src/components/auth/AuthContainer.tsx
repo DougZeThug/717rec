@@ -17,7 +17,7 @@ interface AuthContainerProps {
   footer?: React.ReactNode;
 }
 
-const AuthCardHeader: React.FC<{ title: string; description: string }> = ({
+const AuthCardHeader: React.FC<{ title: string; description?: string }> = ({
   title,
   description,
 }) => (
@@ -25,13 +25,14 @@ const AuthCardHeader: React.FC<{ title: string; description: string }> = ({
     <CardTitle as="h1" className="text-2xl">
       {title}
     </CardTitle>
-    <CardDescription>{description}</CardDescription>
+    {/* Only a page with something to add passes a line (the password pages). */}
+    {description && <CardDescription>{description}</CardDescription>}
   </CardHeader>
 );
 
 const AuthContainer: React.FC<AuthContainerProps> = ({
   title = 'Welcome to 717Rec',
-  description = 'Sign in or create an account to access all features',
+  description,
   children,
   footer,
 }) => {

@@ -39,8 +39,8 @@ paths that redirect into it, `/admin/notifications` and `/timeslots`),
 
 ## The simple case
 
-The user arrives at `/auth` and sees a card headed "Welcome to 717Rec" with the
-line "Login or create an account to access all features". Under it are two tabs,
+The user arrives at `/auth` and sees a card headed "Welcome to 717Rec", with no
+line under it. Under it are two tabs,
 Login and Sign Up, with Login already chosen. Below the tabs are an Email field
 and a Password field, and a full-width **Login** button. Below those, a divider
 reading "OR CONTINUE WITH" and a **Google** button. At the foot of the card:

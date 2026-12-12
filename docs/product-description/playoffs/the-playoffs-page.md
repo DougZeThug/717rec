@@ -21,9 +21,9 @@ in [`admin/run-the-playoffs.md`](../admin/run-the-playoffs.md).
 
 ## The simple case
 
-A player opens `/playoffs`. The page shows a heading, "Playoffs", and a line
-under it reading "Tournament brackets and playoff schedules". A "Season:"
-dropdown sits under that line. It is in the same place on every screen size.
+A player opens `/playoffs`. The page shows a heading, "Playoffs", with no line
+under it. A "Season:" dropdown sits under the heading. It is in the same place
+on every screen size.
 
 Below that is one card per division, strongest division first. Each card names
 the division, says how many brackets it has, and lists them. Each bracket shows

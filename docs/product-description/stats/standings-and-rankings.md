@@ -20,9 +20,11 @@ count of wins. What power score is and how it moves is owned by
 ## The simple case
 
 A player opens `/stats`. A small badge names the season and the week — "Winter
-2026 • Week 4" — and a button offers "Insights". Under that is a card headed
-"Current Standings", described as "Based on opponent-weighted win percentage,
-strength of schedule (SOS), and game-level performance".
+2026 • Week 4" — and a button offers "Insights". Under that is the standings
+card. On a phone it is headed "Current Standings". On a wide screen the page
+heading "Standings" sits just above it, so the card has no title of its own and
+starts with the Power Score "i" and the line "Based on opponent-weighted win
+percentage, strength of schedule (SOS), and game-level performance".
 
 Inside the card the teams are split by division, strongest division first, each
 division its own table. Rows are ordered by power score, best first. Each row

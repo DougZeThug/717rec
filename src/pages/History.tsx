@@ -30,11 +30,7 @@ const History: React.FC = () => {
             lines up with the cards below (16px from the edge on a phone). */}
         <div className="container mx-auto px-4">
           <AnimatedBreadcrumbs className="mb-2" />
-          <PageHeader
-            className="paper-page-title"
-            title="Season History"
-            description={isMobile ? undefined : 'Explore past seasons, champions, and standings'}
-          />
+          <PageHeader className="paper-page-title" title="Season History" />
         </div>
       </PageTransition>
 

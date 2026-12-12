@@ -76,7 +76,7 @@ const LeagueInsightsContainer: React.FC = () => {
       // states. `paper-note`: the printed-note empty state on paper
       // (src/styles/paper.css).
       <div className="max-w-2xl mx-auto px-4 py-6">
-        <PageHeader title="League Insights" description="A look at the state of the league" />
+        <PageHeader title="League Insights" />
         <div className="paper-note text-center py-16 px-4">
           <Lightbulb
             className="paper-note-glyph mx-auto size-12 text-muted-foreground/50 mb-4"
@@ -107,7 +107,6 @@ const LeagueInsightsContainer: React.FC = () => {
         headingLevel="h1"
         icon={Lightbulb}
         iconColor="text-amber-500"
-        description="A look at the state of the league"
       />
 
       <div className="space-y-6">

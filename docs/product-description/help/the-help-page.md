@@ -19,9 +19,8 @@ breakdown quotes the league's live weights, which an admin can change.
 
 ## The simple case
 
-The user opens `/help` and sees a heading, "Help & Getting Started", and a line
-under it promising "Everything you need to know about using 717REC for league
-management and participation."
+The user opens `/help` and sees a heading, "Help & Getting Started", with no
+line under it.
 
 Below that is a **Quick Navigation** card with six buttons — Teams, Schedule,
 Standings, Playoffs, Compare, Insights — which go straight to those pages.

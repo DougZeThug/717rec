@@ -18,8 +18,8 @@ numbers.
 
 ## The simple case
 
-The user opens `/teams`. A heading reads **TEAMS**, with the line "Browse all
-teams or view by division" beside it on a wide screen. Under it are two pairs of
+The user opens `/teams`. A heading reads **TEAMS**, with no line beside it.
+Under it are two pairs of
 buttons: **Grid / List**, and **All Teams / By Division**.
 
 Below that, a grid of small cards, one per team, sorted by power score. Each

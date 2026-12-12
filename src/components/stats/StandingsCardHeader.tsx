@@ -33,16 +33,17 @@ const HeaderTitle: React.FC<{ theme: StandingsTheme; isMobile: boolean }> = ({
 }) => (
   <div>
     <div className="flex items-center gap-1">
-      <CardTitle
-        className={cn(
-          'font-bebas uppercase tracking-wide',
-          isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
-          standingsTitleClasses(theme)
-        )}
-        style={{ letterSpacing: '0.5px' }}
-      >
-        Current Standings
-      </CardTitle>
+      {/* Phone only: on a desktop the page's "Standings" heading sits just
+          above, so this title said the same thing twice. On a phone that
+          heading is visually hidden (StatsPageHeader). */}
+      {isMobile && (
+        <CardTitle
+          className={cn('font-bebas uppercase tracking-wide text-lg', standingsTitleClasses(theme))}
+          style={{ letterSpacing: '0.5px' }}
+        >
+          Current Standings
+        </CardTitle>
+      )}
       {/* Outside the !isMobile guard below: the one-line description is
           desktop-only, so a phone had no explanation at all. */}
       <PowerScoreInfoPopover />
