@@ -19,43 +19,47 @@ type Rgb = [number, number, number];
 
 /** An `H S% L%` triplet (as theme.css writes it) to 0-255 sRGB. */
 const hslToRgb = (triplet: string): Rgb => {
-  const [h, s, l] = triplet.split(/\s+/).map((part) => Number.parseFloat(part));
-  const sat = s / 100;
-  const light = l / 100;
+  const [hue, saturation, lightness] = triplet.split(/\s+/).map((part) => Number.parseFloat(part));
+  const sat = saturation / 100;
+  const light = lightness / 100;
   const chroma = (1 - Math.abs(2 * light - 1)) * sat;
-  const sector = (((h % 360) + 360) % 360) / 60;
-  const x = chroma * (1 - Math.abs((sector % 2) - 1));
+  const sector = (((hue % 360) + 360) % 360) / 60;
+  const secondary = chroma * (1 - Math.abs((sector % 2) - 1));
   const sectors: Rgb[] = [
-    [chroma, x, 0],
-    [x, chroma, 0],
-    [0, chroma, x],
-    [0, x, chroma],
-    [x, 0, chroma],
-    [chroma, 0, x],
+    [chroma, secondary, 0],
+    [secondary, chroma, 0],
+    [0, chroma, secondary],
+    [0, secondary, chroma],
+    [secondary, 0, chroma],
+    [chroma, 0, secondary],
   ];
-  const [r, g, b] = sectors[Math.min(Math.floor(sector), 5)];
-  const m = light - chroma / 2;
-  return [r + m, g + m, b + m].map((v) => Math.round(v * 255)) as Rgb;
+  const [red, green, blue] = sectors[Math.min(Math.floor(sector), 5)];
+  const offset = light - chroma / 2;
+  return [red + offset, green + offset, blue + offset].map((value) =>
+    Math.round(value * 255)
+  ) as Rgb;
 };
 
-const hex = (rgb: Rgb) => `#${rgb.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+const hex = (rgb: Rgb) => `#${rgb.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 
 /** A colour at `alpha` laid over `base`, as the browser paints `bg-x/10`. */
 const tint = (fill: Rgb, alpha: number, base: Rgb): Rgb =>
-  fill.map((v, i) => Math.round(v * alpha + base[i] * (1 - alpha))) as Rgb;
+  fill.map((value, index) => Math.round(value * alpha + base[index] * (1 - alpha))) as Rgb;
 
 const luminance = (rgb: Rgb) => {
-  const [r, g, b] = rgb.map((v) => {
-    const c = v / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  const [red, green, blue] = rgb.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
 /** WCAG contrast ratio. */
-const contrast = (a: Rgb, b: Rgb) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p);
-  return (hi + 0.05) / (lo + 0.05);
+const contrast = (one: Rgb, other: Rgb) => {
+  const [higher, lower] = [luminance(one), luminance(other)].sort(
+    (first, second) => second - first
+  );
+  return (higher + 0.05) / (lower + 0.05);
 };
 
 const theme = css('theme.css');
@@ -101,32 +105,37 @@ describe('paper colours are the base theme tokens', () => {
 
   describe.each(['light', 'dark'] as const)('%s', (mode) => {
     const surfaces = ['--background', '--card', '--muted'] as const;
-    const c = (name: string) => color(mode, name);
+    const tokenColor = (name: string) => color(mode, name);
 
     it.each(surfaces)('text and muted text read at 4.5:1 or better on %s', (surface) => {
-      expect(contrast(c('--foreground'), c(surface))).toBeGreaterThanOrEqual(4.5);
-      expect(contrast(c('--muted-foreground'), c(surface))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(tokenColor('--foreground'), tokenColor(surface))).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(tokenColor('--muted-foreground'), tokenColor(surface))
+      ).toBeGreaterThanOrEqual(4.5);
     });
 
     it.each(['--background', '--card'])('field outlines reach 3:1 on %s', (surface) => {
-      expect(contrast(c('--input'), c(surface))).toBeGreaterThanOrEqual(3);
+      expect(contrast(tokenColor('--input'), tokenColor(surface))).toBeGreaterThanOrEqual(3);
     });
 
     it.each(['--background', '--card'])('tinted text reads at 4.5:1 over %s', (surface) => {
-      const base = c(surface);
+      const base = tokenColor(surface);
       for (const alpha of [0.1, 0.2]) {
         expect(
-          contrast(c('--primary-text'), tint(c('--primary'), alpha, base))
+          contrast(tokenColor('--primary-text'), tint(tokenColor('--primary'), alpha, base))
         ).toBeGreaterThanOrEqual(4.5);
       }
       expect(
-        contrast(c('--destructive-text'), tint(c('--destructive'), 0.1, base))
+        contrast(tokenColor('--destructive-text'), tint(tokenColor('--destructive'), 0.1, base))
       ).toBeGreaterThanOrEqual(4.5);
       // Division badges: a 15% tint, 25% on hover.
       for (const division of ['competitive', 'intermediate', 'recreational']) {
         for (const alpha of [0.15, 0.25]) {
           expect(
-            contrast(c(`--${division}-soft-text`), tint(c(`--${division}-soft`), alpha, base))
+            contrast(
+              tokenColor(`--${division}-soft-text`),
+              tint(tokenColor(`--${division}-soft`), alpha, base)
+            )
           ).toBeGreaterThanOrEqual(4.5);
         }
       }
