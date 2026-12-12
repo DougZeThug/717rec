@@ -62,6 +62,13 @@ describe('paper.css empty-state note', () => {
     expect(paperCss).not.toContain('.paper-note:only-child');
   });
 
+  // The sign-in prompt brings a grey box for the pages off paper.
+  it('drops the fill and frame of a bare note on paper', () => {
+    expect(paperCss).toContain(
+      '.paper-ground .paper-note.paper-note-bare {\n  border-width: 0;\n  background-color: transparent;\n}'
+    );
+  });
+
   it('sets the note title in Inter, normal case, with no tracking', () => {
     const start = paperCss.indexOf('.paper-ground .paper-note :is(h1, h2, h3),');
     const rule = paperCss.slice(start, paperCss.indexOf('}', start));

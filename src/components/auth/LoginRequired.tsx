@@ -32,11 +32,13 @@ const LoginRequired: React.FC<LoginRequiredProps> = ({
   }, []);
 
   // Show loading spinner while auth is initializing or minimum loading time hasn't passed
+  // `paper-note paper-note-bare`: on the paper pages both boxes print as a
+  // plain note, with no grey fill or frame (src/styles/paper.css).
   if (isLoading || (!authInitialized && showLoading)) {
     return (
-      <div className="border rounded-md p-8 flex flex-col items-center justify-center text-center gap-4 bg-muted/50">
+      <div className="paper-note paper-note-bare border rounded-md p-8 flex flex-col items-center justify-center text-center gap-4 bg-muted/50">
         <Loader2 className="size-8 animate-spin text-muted-foreground" />
-        <p className="text-muted-foreground">Checking authentication...</p>
+        <p className="paper-note-title text-muted-foreground">Checking authentication...</p>
       </div>
     );
   }
@@ -52,8 +54,8 @@ const LoginRequired: React.FC<LoginRequiredProps> = ({
   }
 
   return (
-    <div className="border rounded-md p-4 flex flex-col items-center justify-center text-center gap-2 bg-muted/50">
-      <p className="text-muted-foreground">{message}</p>
+    <div className="paper-note paper-note-bare border rounded-md p-4 flex flex-col items-center justify-center text-center gap-2 bg-muted/50">
+      <p className="paper-note-title text-muted-foreground">{message}</p>
       <Button
         size="sm"
         onClick={() =>

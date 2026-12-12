@@ -18,8 +18,8 @@ the page asks them to sign in.
 ## The simple case
 
 A signed-in player with no team opens `/my-team` from the user menu. The page
-reads **My Team**, then "Manage your team membership and edit team details", then
-a section headed **Team Membership** explaining that admin approval is required.
+reads **My Team**, then a section headed **Team Membership** explaining that admin
+approval is required.
 
 Below it, one dropdown listing every team by name with its logo, and a button
 reading **Request to Join Team**. The player picks a team and presses it. A toast
@@ -48,12 +48,12 @@ stateDiagram-v2
 
 ### Arrive
 
-**Signed out**, the page still renders. The heading and the description are
-drawn, and in place of the Team Membership section a box reads "Sign in to join
-your team" with a **Sign in / Sign up** button. The button opens `/auth`,
-passing `/my-team` as the page to return to. While the app is still
-checking the session, the box reads "Checking authentication..." for up to one
-second.
+**Signed out**, the page still renders. The heading is drawn, and in place of
+the Team Membership section a plain note reads "Sign in to join your team" with a
+**Sign in / Sign up** button. Like the other empty notes on the paper pages, it
+has no grey fill and no frame. The button opens `/auth`, passing `/my-team` as
+the page to return to. While the app is still checking the session, the note
+reads "Checking authentication..." for up to one second.
 
 **Signed in**, the membership is fetched and a spinner sits in the middle of the
 section until it answers. Then one of three things is drawn:

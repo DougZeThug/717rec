@@ -17,7 +17,12 @@ vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 vi.mock('@/components/layout/PageHeader', () => ({
-  default: ({ title }: { title: string }) => <h1>{title}</h1>,
+  default: ({ title, description }: { title: string; description?: string }) => (
+    <>
+      <h1>{title}</h1>
+      {description && <p>{description}</p>}
+    </>
+  ),
 }));
 vi.mock('../TeamMembershipSection', () => ({
   default: () => <div>Join form</div>,
@@ -40,6 +45,8 @@ describe('TeamMembershipPage', () => {
     render(<TeamMembershipPage />);
 
     expect(screen.getByRole('heading', { name: 'My Team' })).toBeInTheDocument();
+    // No filler subtitle under the title.
+    expect(screen.queryByText(/Manage your team membership/)).not.toBeInTheDocument();
     expect(screen.getByText('Sign in to join your team')).toBeInTheDocument();
     expect(screen.queryByText('Join form')).not.toBeInTheDocument();
 

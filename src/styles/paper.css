@@ -965,6 +965,12 @@ body:has(.paper-ground) {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
+/* A note that brings its own grey box for the pages off paper (the sign-in
+   prompt, LoginRequired) drops the fill and the frame on paper. */
+.paper-ground .paper-note.paper-note-bare {
+  border-width: 0;
+  background-color: transparent;
+}
 
 /* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
 .paper-ground .paper-skel.paper-skel {
