@@ -12,7 +12,8 @@ _not_ on a team. A player who already has a membership has no link to this page
 at all: the same menu entry becomes **My Team** and points at the team's public
 page instead. To get back here they must type the address or use a bookmark.
 
-The route has **no guard**. A visitor who reaches it gets a page, not a redirect.
+The route has **no guard**. A visitor who reaches it gets a page, not a redirect:
+the page asks them to sign in.
 
 ## The simple case
 
@@ -47,15 +48,12 @@ stateDiagram-v2
 
 ### Arrive
 
-**Signed out**, the page still renders. The heading, the description, and the
-Team Membership section are all drawn, and where the team dropdown would be there
-is an empty state:
-
-> **No Teams Available** — There are no teams to join at the moment. Check back
-> later or contact an admin.
-
-That is not true, and there is no sign-in prompt anywhere on the page. See
-[Open questions](#open-questions-and-verification).
+**Signed out**, the page still renders. The heading and the description are
+drawn, and in place of the Team Membership section a box reads "Sign in to join
+your team" with a **Sign in / Sign up** button. The button opens `/auth`,
+passing `/my-team` as the page to return to. While the app is still
+checking the session, the box reads "Checking authentication..." for up to one
+second.
 
 **Signed in**, the membership is fetched and a spinner sits in the middle of the
 section until it answers. Then one of three things is drawn:
@@ -130,7 +128,7 @@ says "You left the team". The page returns to the join dropdown.
 
 | Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                              | Changed while editing                                                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | A visitor gets the misleading empty state. A player gets one of the three states above. **An admin gets exactly the same page as a player** — being an admin gives no extra power here, and an admin with no membership is offered the same join dropdown.                                                                  | Signing out in another tab collapses the page to the visitor state under the cursor.                                                  |
+| The user's role      | A visitor gets the sign-in box. A player gets one of the three states above. **An admin gets exactly the same page as a player** — being an admin gives no extra power here, and an admin with no membership is offered the same join dropdown.                                                                             | Signing out in another tab collapses the page to the visitor state under the cursor.                                                  |
 | The record's state   | Whether a membership exists, and whether it is approved, decides the whole page. An unapproved membership grants nothing except the sight of the waiting card.                                                                                                                                                              | An approval granted elsewhere does not reach an open page. The user keeps seeing the yellow card until a refetch, up to five minutes. |
 | The season's state   | No effect. Memberships are not season-scoped, and neither is the team list offered.                                                                                                                                                                                                                                         | No effect.                                                                                                                            |
 | Viewport             | The page is a single narrow column at every width. On a phone the membership card stacks: the team block first, the **Leave Team** button under it on the left. From 640 px up the two sit on one row with the button on the right. A long team name is cut with an ellipsis rather than pushing the button off the screen. | Re-flows on rotation.                                                                                                                 |
@@ -138,18 +136,18 @@ says "You left the team". The page returns to the join dropdown.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                                                                                  | While editing or submitting                                                                                                                                                                                                  |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect.                                                                                                                                                                                             | Escape closes the team dropdown or the Leave Team dialog. **Cancel** in the edit form closes it and discards what was typed with no confirmation. Neither aborts a request already sent.                                     |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                                       | **Everything typed is lost, with no warning.** A save already sent still lands, and the team really is renamed — the user just never sees the toast.                                                                         |
-| Browser back or forward                                     | Returns to the previous page.                                                                                                                                                                          | Same as navigating away, and the app cannot prevent it. Coming forward again gives the card, not the form.                                                                                                                   |
-| Reload, or the tab closed                                   | The page rebuilds from the membership.                                                                                                                                                                 | Anything typed is lost. A save already sent still lands.                                                                                                                                                                     |
-| Network lost mid-request                                    | The membership does not load. For a signed-in user the section shows the spinner and then falls through to the visitor's "No Teams Available" state, because a failed read and no teams look the same. | The write fails and a red toast carries the reason. Nothing is queued.                                                                                                                                                       |
-| The request fails or times out                              | The read is retried once, then as above.                                                                                                                                                               | The form keeps everything typed and reports the failure. The join button comes back to life.                                                                                                                                 |
-| The session expires                                         | The page collapses to the visitor state on the next render.                                                                                                                                            | The write fails and reports it. The page still looks signed in until something re-reads the session.                                                                                                                         |
-| The same record changed in another tab, or by another user  | No realtime. An admin approving, rejecting, or removing the membership does not reach an open page.                                                                                                    | Same. Two tabs can each rename the team, and the last write wins with nothing to say it happened.                                                                                                                            |
-| Browser autofill or a password manager writes into the form | The team dropdown cannot be autofilled.                                                                                                                                                                | The Team Name and Team Image URL fields are ordinary text inputs and could be filled by an aggressive form filler. Nothing would mark the form dirty differently, and nothing validates it.                                  |
-| The window loses focus                                      | Nothing.                                                                                                                                                                                               | **Returning refetches the membership if it is over five minutes old.** An approval granted while the user was away can turn the yellow card green mid-edit, and the Team Management card can appear underneath an open form. |
+| Event                                                       | Before the first edit                                                                                                                                                                        | While editing or submitting                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect.                                                                                                                                                                                   | Escape closes the team dropdown or the Leave Team dialog. **Cancel** in the edit form closes it and discards what was typed with no confirmation. Neither aborts a request already sent.                                     |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                             | **Everything typed is lost, with no warning.** A save already sent still lands, and the team really is renamed — the user just never sees the toast.                                                                         |
+| Browser back or forward                                     | Returns to the previous page.                                                                                                                                                                | Same as navigating away, and the app cannot prevent it. Coming forward again gives the card, not the form.                                                                                                                   |
+| Reload, or the tab closed                                   | The page rebuilds from the membership.                                                                                                                                                       | Anything typed is lost. A save already sent still lands.                                                                                                                                                                     |
+| Network lost mid-request                                    | The membership does not load. For a signed-in user the section shows the spinner and then falls through to the "No Teams Available" state, because a failed read and no teams look the same. | The write fails and a red toast carries the reason. Nothing is queued.                                                                                                                                                       |
+| The request fails or times out                              | The read is retried once, then as above.                                                                                                                                                     | The form keeps everything typed and reports the failure. The join button comes back to life.                                                                                                                                 |
+| The session expires                                         | The membership read fails, so the section falls to "No Teams Available" on the next render.                                                                                                  | The write fails and reports it. The page still looks signed in until something re-reads the session.                                                                                                                         |
+| The same record changed in another tab, or by another user  | No realtime. An admin approving, rejecting, or removing the membership does not reach an open page.                                                                                          | Same. Two tabs can each rename the team, and the last write wins with nothing to say it happened.                                                                                                                            |
+| Browser autofill or a password manager writes into the form | The team dropdown cannot be autofilled.                                                                                                                                                      | The Team Name and Team Image URL fields are ordinary text inputs and could be filled by an aggressive form filler. Nothing would mark the form dirty differently, and nothing validates it.                                  |
+| The window loses focus                                      | Nothing.                                                                                                                                                                                     | **Returning refetches the membership if it is over five minutes old.** An approval granted while the user was away can turn the yellow card green mid-edit, and the Team Management card can appear underneath an open form. |
 
 After an interrupt whatever reached the database is what happened. Nothing is
 restored and nothing is confirmed.
@@ -177,8 +175,8 @@ wait.
 the user is waiting for — approval — is done by somebody else and never arrives
 on its own.
 
-**Offline.** Reads fail and the page falls back to the visitor state. Writes
-fail and are lost.
+**Offline.** Reads fail and the section falls back to "No Teams Available".
+Writes fail and are lost.
 
 **Toasts and notifications.** Every action on this page produces exactly one
 toast. Approval itself produces none: nobody tells the player they were
@@ -217,8 +215,6 @@ changes its name everywhere in the app, including its address — see
 
 ## Edge cases
 
-- **A signed-out visitor is told there are no teams.** The page does not ask them
-  to sign in and does not say that the list is empty because nobody is signed in.
 - **The join dropdown offers hidden teams.** Every other list in the app removes
   them; this one does not, so a player can request to join a team that is no
   longer playing.
@@ -253,13 +249,12 @@ changes its name everywhere in the app, including its address — see
   ([B-21](../bug-triage.md#b-21-eight-controls-do-nothing-when-pressed)). The
   menu item now always points at `/my-team`; only its label changes, between
   "My Team" and "Join a Team".
-- **A signed-out visitor is shown a wrong statement rather than a sign-in
-  prompt.** The route has no guard and the page has no signed-out state of its
-  own, so it falls through to "No Teams Available". **May be worth treating as a
-  bug rather than documenting.**
-- **A failed membership read looks the same as being signed out.** Both end in
-  the same empty state with no error and no toast. **May be worth treating as a
-  bug rather than documenting.**
+- Resolved: **a signed-out visitor was told there were no teams.** The page had
+  no signed-out state of its own, so it fell through to "No Teams Available". It
+  now shows "Sign in to join your team" with a sign-in button.
+- **A failed membership read looks the same as having no teams to join.** It
+  ends in "No Teams Available" with no error and no toast. **May be worth
+  treating as a bug rather than documenting.**
 - **A user can no longer have more than one membership row.** The old read did
   fail rather than choose, and the page did fall through to "No Teams Available",
   which is why the only control it offered inserted yet another row. The read now

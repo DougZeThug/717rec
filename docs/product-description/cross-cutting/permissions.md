@@ -294,10 +294,8 @@ no record the user can see, and produces no notification to the league.
   finalising is idempotent, a second attempt reports that nothing was applied
   rather than failing.
 - **A visitor at `/my-team`** sees the page render with the heading, the blurb,
-  and the empty state "No Teams Available — There are no teams to join at the
-  moment." Teams do exist; the list is empty because nobody is signed in and
-  nothing asks them to sign in. **May be worth treating as a bug rather than
-  documenting.**
+  and "Sign in to join your team" with a **Sign in / Sign up** button in place of
+  the join panel (since 2026-12-12; before that, a false "No Teams Available").
 - **Admin revoked while the page is open** leaves every admin control on screen
   and every admin write failing with a generic message.
 - **The top navigation bar has no admin link.** The only route into `/admin` is

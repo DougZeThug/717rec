@@ -216,9 +216,8 @@ Changes to who is an admin are recorded in an audit trail the user never sees.
 ## Open questions and verification
 
 - **Unguarded pages that need a session are not consistent.** `/my-team` has no
-  route guard and no obvious in-page signed-out branch; what a visitor sees there
-  is not determinable from the code alone. **This may be worth treating as a bug
-  rather than documenting**, and it is the first thing to check by hand.
+  route guard; since 2026-12-12 its membership section shows a visitor "Sign in to
+  join your team" with a sign-in button (`LoginRequired`).
 - Not confirmed by hand: what `/message-board` and `/setup-profile` show to a
   visitor.
 - Not confirmed by hand: what happens to a user with approved memberships of two

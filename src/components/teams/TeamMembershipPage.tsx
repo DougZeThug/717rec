@@ -1,5 +1,6 @@
 import React from 'react';
 
+import LoginRequired from '@/components/auth/LoginRequired';
 import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
 
@@ -17,7 +18,11 @@ const TeamMembershipPage: React.FC = () => {
             className="mb-0"
           />
 
-          <TeamMembershipSection />
+          {/* Joining a team needs an account. Signed out, the join form could
+              only fail, so ask the visitor to sign in instead. */}
+          <LoginRequired message="Sign in to join your team">
+            <TeamMembershipSection />
+          </LoginRequired>
           <TeamEditSection />
         </div>
       </div>
