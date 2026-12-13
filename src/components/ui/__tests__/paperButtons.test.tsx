@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -271,5 +274,15 @@ describe('buttonClasses', () => {
   it('is off unless the caller asks for paper', () => {
     expect(buttonClasses({ paper: false })).not.toContain('paper-orange');
     expect(buttonClasses({ paper: true })).toContain('bg-paper-orange');
+  });
+});
+
+describe('paper.css', () => {
+  const paperCss = readFileSync(resolve(__dirname, '../../../styles/paper.css'), 'utf8');
+
+  // The look lives in button-variants.ts now. A rule keyed on the hooks would paint twice.
+  it('no longer styles buttons through their hook classes', () => {
+    // `\b` also matches before the dash of `.paper-btn-outline`.
+    expect(paperCss).not.toMatch(/\.paper-btn\b/);
   });
 });

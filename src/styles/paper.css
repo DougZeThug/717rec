@@ -1374,35 +1374,23 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 .paper-ground .paper-flyer p {
   color: var(--color-paper-cream);
 }
-/* Orange call to action: ink type and a hard ink edge, no rounded pill. */
+/* Orange call to action. The Button draws the orange paper look itself
+   (src/components/ui/button-variants.ts); this adds mono caps and a deeper
+   press on hover. */
 .paper-ground .paper-cta.paper-cta {
-  border: 1.5px solid var(--color-paper-ink);
-  border-radius: 0;
-  background-color: var(--color-paper-orange);
-  background-image: none;
-  box-shadow: 4px 4px 0 var(--color-paper-ink);
-  color: var(--color-paper-ink);
   font-family: var(--font-mono);
-  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 .paper-ground .paper-cta.paper-cta:hover {
-  background-color: var(--color-paper-orange);
-  box-shadow: 2px 2px 0 var(--color-paper-ink);
   transform: translate(2px, 2px);
 }
-.dark .paper-ground .paper-cta.paper-cta {
+/* Inside the navy flyer the shadow is cream, so it shows on the dark block.
+   Light mode only: in dark mode the button's own cream shadow shows. */
+:root:not(.dark) .paper-ground .paper-flyer .paper-cta.paper-cta {
   box-shadow: 4px 4px 0 var(--color-paper-cream);
 }
-.dark .paper-ground .paper-cta.paper-cta:hover {
-  box-shadow: 2px 2px 0 var(--color-paper-cream);
-}
-/* Inside the navy flyer the edge is cream, so it shows on the dark block. */
-.paper-ground .paper-flyer .paper-cta.paper-cta {
-  box-shadow: 4px 4px 0 var(--color-paper-cream);
-}
-.paper-ground .paper-flyer .paper-cta.paper-cta:hover {
+:root:not(.dark) .paper-ground .paper-flyer .paper-cta.paper-cta:hover {
   box-shadow: 2px 2px 0 var(--color-paper-cream);
 }
 .paper-ground section.paper-section {
@@ -2225,93 +2213,9 @@ body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
 }
 
 /* ── Round 6: Small parts ────────────────────────────────────────────────
-   Keyed on the paper top bar, so buttons and switches in pop-ups (portals)
-   get the look too. Winter has no .paper-nav, so it keeps its look. */
-
-/* Default button: square and still. It keeps its own colours, because some
-   callers paint it (Blind Draw orange, green confirm buttons). */
-body:has(.paper-nav) .paper-btn:not(.rounded-full):where(:not(.paper-keep *)) {
-  border-radius: 0;
-}
-body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)),
-body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):hover {
-  box-shadow: none;
-  scale: none;
-}
-/* The focus ring is a box-shadow, which the rule above removes. Draw an
-   outline instead, so keyboard users still see where they are. */
-body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
-  outline: 2px solid var(--color-paper-ink);
-  outline-offset: 2px;
-}
-.dark body:has(.paper-nav) .paper-btn:where(:not(.paper-keep *)):focus-visible {
-  outline-color: var(--color-paper-cream);
-}
-
-/* ── Round 7: one button system ─────────────────────────────────────────
-   Paper pages use three button styles:
-   - Primary: logo orange, ink type, an ink edge and a hard ink shadow (the
-     Join call to action). This is the default Button.
-   - Secondary: open paper with an ink edge (the outline Button).
-   - Quiet: no edge (the ghost Button, unchanged).
-   Only buttons that keep the stock colours change. `from-cornhole-navy` and
-   `border-input` are the stock classes; a caller that paints its own button
-   (Blind Draw orange, a green confirm, a red outline) loses them in cn(), so
-   it keeps its own look. Small `.paper-button` buttons (playoff brackets,
-   sort pills) keep their own ink outline, so a live bracket stays the one
-   orange button. */
-body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)) {
-  border: 1.5px solid var(--color-paper-ink);
-  background-color: var(--color-paper-orange);
-  background-image: none;
-  color: var(--color-paper-ink);
-  font-weight: 600;
-  box-shadow: 3px 3px 0 var(--color-paper-ink);
-}
-body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
-  background-color: var(--color-paper-orange);
-  background-image: none;
-  box-shadow: 1px 1px 0 var(--color-paper-ink);
-  translate: 2px 2px;
-}
-.dark body:has(.paper-nav) .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)) {
-  border-color: var(--color-paper-cream);
-  box-shadow: 3px 3px 0 var(--color-paper-cream);
-}
-.dark
-  body:has(.paper-nav)
-  .paper-btn.from-cornhole-navy:where(:not(.paper-keep *, .paper-button)):hover {
-  box-shadow: 1px 1px 0 var(--color-paper-cream);
-}
-body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
-  border: 1.5px solid var(--color-paper-ink);
-  border-radius: 0;
-  font-weight: 600;
-}
-/* Open paper at rest. On hover the stock hover:bg-accent, or the caller's
-   own hover:bg-*, shows. */
-body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)):not(:hover) {
-  background-color: transparent;
-}
-.dark body:has(.paper-nav) .paper-btn-outline.border-input:where(:not(.paper-keep *)) {
-  border-color: var(--color-paper-cream);
-}
-/* The ink text colour has no weight (`:where`), so a caller's own text-*
-   utility (Approve green, Reject red) still wins. Hover keeps the stock
-   hover:bg-accent, or the caller's own hover colour. */
-:where(body:has(.paper-nav) .paper-btn-outline:not(.paper-keep *)) {
-  color: var(--color-paper-ink);
-}
-:where(.dark body:has(.paper-nav) .paper-btn-outline:not(.paper-keep *)) {
-  color: var(--color-paper-cream);
-}
-body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
-  outline: 2px solid var(--color-paper-ink);
-  outline-offset: 2px;
-}
-.dark body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
-  outline-color: var(--color-paper-cream);
-}
+   Keyed on the paper top bar, so parts in pop-ups (portals) get the look
+   too. Winter has no .paper-nav, so it keeps its look. Buttons draw the
+   paper look themselves (src/components/ui/button-variants.ts). */
 
 /* Theme toggle in the top bar: a square stamp, not a round chip. */
 body:has(.paper-nav) .paper-theme-toggle.paper-theme-toggle {
