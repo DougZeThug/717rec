@@ -60,7 +60,7 @@ const CareerStatTile: React.FC<CareerStatTileProps> = ({
   footer,
 }) => (
   <div className="flex flex-col">
-    <span className="font-inter uppercase text-xs tracking-widest text-muted-foreground">
+    <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground">
       {label}
     </span>
     <div className={valueClassName}>{children}</div>
@@ -292,7 +292,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
 
       {hasDivisionRecords && (
         <div className="mt-4 md:mt-6 pt-4 border-t border-border">
-          <span className="font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
+          <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
             Records by Division
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
@@ -317,7 +317,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
 
       {totals.playoff_finishes && totals.playoff_finishes.length > 0 && (
         <div className="mt-4 md:mt-6 pt-4 border-t border-border">
-          <span className="font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
+          <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
             Recent Playoff Finishes
           </span>
           <div className="flex flex-wrap gap-2">

@@ -50,7 +50,7 @@ describe('TopPerformersSection', () => {
       />
     );
 
-    expect(screen.getByText('Top Performers')).toBeInTheDocument();
+    expect(screen.getByText('Top Performers')).toHaveClass('paper-title');
     expect(screen.getByText('Top Power Score')).toBeInTheDocument();
     expect(screen.getByText('Thunder Chuckers')).toBeInTheDocument();
     expect(screen.getByText('92.3')).toBeInTheDocument();

@@ -16,6 +16,13 @@ vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => mockUseTeamMembership(),
 }));
 
+const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
+
+vi.mock('@/hooks/useSeasonalTheme', () => ({
+  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
+}));
+
 vi.mock('../HeroCardBase', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -35,6 +42,21 @@ describe('ParticipationHeroCard', () => {
     vi.clearAllMocks();
     mockUseConfirmationSeason.mockReturnValue({ data: season, isLoading: false });
     mockUseTeamParticipation.mockReturnValue({ data: null, isLoading: false });
+    theme.shouldApplyWinter = false;
+  });
+
+  // Quiet paper prints the title in the poster font; winter keeps Bebas.
+  it.each([
+    [false, ['font-archivo', 'font-black'], 'font-bebas'],
+    [true, ['font-bebas', 'tracking-wide'], 'font-archivo'],
+  ])('prints the title for the theme (winter %s)', (winter, fonts, notFont) => {
+    theme.shouldApplyWinter = winter;
+    mockUseTeamMembership.mockReturnValue(membership());
+    render(<ParticipationHeroCard />);
+
+    const title = screen.getByRole('heading', { name: 'Confirm your team for Fall 2026' });
+    expect(title).toHaveClass(...fonts);
+    expect(title).not.toHaveClass(notFont);
   });
 
   it('answers for the signed-in member’s own team, with nothing to choose', () => {

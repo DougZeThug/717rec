@@ -114,6 +114,16 @@ describe('TeamGameScoreRow', () => {
     expect(screen.getByText('Rail Riders')).toHaveClass('text-destructive-text');
   });
 
+  // Team names print in poster type on the paper page (paper.css .paper-num);
+  // Bebas stays where the paper page is off (winter).
+  it('marks both team names for the paper poster type', () => {
+    renderRow();
+
+    for (const name of ['Rail Riders', 'Bag Bandits']) {
+      expect(screen.getByText(name)).toHaveClass('paper-num', 'font-bebas');
+    }
+  });
+
   it('adds no winner or loser colour when highlighting is off', () => {
     renderRow();
 

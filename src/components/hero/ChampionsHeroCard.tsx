@@ -52,7 +52,7 @@ const ChampionCardCompact = React.forwardRef<
       <p
         className={cn(
           'text-xs font-bebas uppercase tracking-wide mb-2 text-center',
-          isWinter ? 'text-amber-200/80' : 'text-white/80'
+          isWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
         )}
       >
         {division}
@@ -169,7 +169,7 @@ const ChampionDisplay = React.forwardRef<
         <p
           className={cn(
             'text-xs font-bebas uppercase tracking-wide mb-1',
-            isWinter ? 'text-amber-200/80' : 'text-white/80'
+            isWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
           )}
         >
           Champion
@@ -333,7 +333,7 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
               <h3
                 className={cn(
                   'text-xs uppercase tracking-wide text-center mb-2 font-bebas',
-                  shouldApplyWinter ? 'text-amber-200/80' : 'text-white/80'
+                  shouldApplyWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
                 )}
               >
                 {divisionName}

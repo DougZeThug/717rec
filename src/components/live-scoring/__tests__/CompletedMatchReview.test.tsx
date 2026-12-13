@@ -63,6 +63,16 @@ beforeEach(() => {
 });
 
 describe('CompletedMatchReview', () => {
+  // The final score prints in poster type on the paper live page
+  // (paper.css .paper-live-number). font-display was never a real class.
+  it('marks the final score for the paper poster type', () => {
+    renderReview([]);
+
+    const score = screen.getByText('2–0');
+    expect(score).toHaveClass('paper-live-number', 'text-4xl');
+    expect(score).not.toHaveClass('font-display');
+  });
+
   it('shows Hole%, Board% and four-baggers from bag-tracked rounds', () => {
     renderReview([
       round({

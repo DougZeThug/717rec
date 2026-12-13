@@ -35,4 +35,10 @@ describe('LeagueOverviewCards', () => {
       expect(circle.className).not.toMatch(/\bbg-(blue|amber|purple|green)-/);
     }
   });
+
+  it('prints the card labels as paper caps', () => {
+    render(<LeagueOverviewCards overview={overview} />);
+
+    expect(screen.getByRole('heading', { name: 'Teams' })).toHaveClass('paper-caps');
+  });
 });

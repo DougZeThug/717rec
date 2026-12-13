@@ -61,4 +61,10 @@ describe('TeamTotals playoff finishes keys', () => {
 
     expect(getAllByText('(Competitive)')).toHaveLength(2);
   });
+
+  it('prints the section label as paper caps', () => {
+    const { getByText } = render(<TeamTotals teamId="team-1" standalone />);
+
+    expect(getByText('Recent Playoff Finishes')).toHaveClass('paper-caps');
+  });
 });

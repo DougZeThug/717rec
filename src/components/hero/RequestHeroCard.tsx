@@ -7,7 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTeamsArray } from '@/hooks/teams';
+import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useSubmitRequest, useTeamRequests } from '@/hooks/useTeamRequests';
+import { cn } from '@/lib/utils';
 import { HeroCard as HeroCardType } from '@/types/heroCard';
 import { TeamRequestType } from '@/types/teamRequest';
 
@@ -31,6 +33,7 @@ interface RequestHeroCardProps {
 const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
   const { teams, isLoading: teamsLoading } = useTeamsArray({ includeHidden: false });
   const submitMutation = useSubmitRequest();
+  const { shouldApplyWinter } = useSeasonalTheme();
 
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
   const [selectedType, setSelectedType] = useState<TeamRequestType | null>(null);
@@ -92,7 +95,13 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
           <Send className="size-5" />
-          <h3 className="font-bebas text-xl md:text-2xl uppercase tracking-wide">
+          <h3
+            className={cn(
+              'text-xl md:text-2xl uppercase',
+              // Quiet paper: poster type instead of Bebas.
+              shouldApplyWinter ? 'font-bebas tracking-wide' : 'font-archivo font-black'
+            )}
+          >
             {card.title || 'Submit a Request'}
           </h3>
         </div>

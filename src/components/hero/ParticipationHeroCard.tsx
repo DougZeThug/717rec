@@ -5,6 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import {
   ParticipationStatus,
   useConfirmationSeason,
@@ -19,6 +20,7 @@ import HeroCardBase from './HeroCardBase';
 
 const ParticipationHeroCard: React.FC = () => {
   const { data: season, isLoading: seasonLoading } = useConfirmationSeason();
+  const { shouldApplyWinter } = useSeasonalTheme();
 
   // The card used to list every team, hidden ones included, to anyone at all —
   // signed out included. A person can only answer for their own team, so it now
@@ -81,7 +83,13 @@ const ParticipationHeroCard: React.FC = () => {
       {/* Header */}
       <div className="flex items-center gap-3 mb-4">
         <Users className="size-5" />
-        <h3 className="font-bebas text-xl md:text-2xl uppercase tracking-wide">
+        <h3
+          className={cn(
+            'text-xl md:text-2xl uppercase',
+            // Quiet paper: poster type instead of Bebas.
+            shouldApplyWinter ? 'font-bebas tracking-wide' : 'font-archivo font-black'
+          )}
+        >
           Confirm your team for {season.name}
         </h3>
       </div>

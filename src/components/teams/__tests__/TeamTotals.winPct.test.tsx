@@ -89,6 +89,15 @@ describe('TeamTotals career tile colours', () => {
     expect(value('Career Clutch Win %')).toHaveClass('text-foreground');
     expect(value('Career Clutch Win %')).not.toHaveClass('text-purple-500');
   });
+
+  // Small labels print as mono caps on the paper page (paper.css .paper-caps).
+  it('prints the tile and section labels as paper caps', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 1, losses: 0 }));
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    expect(screen.getByText('Career Record')).toHaveClass('paper-caps');
+    expect(screen.getByText('Records by Division')).toHaveClass('paper-caps');
+  });
 });
 
 // Three division cards in one row were cut at 320 px. One column on a phone,

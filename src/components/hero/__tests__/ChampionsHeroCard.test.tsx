@@ -183,4 +183,25 @@ describe('ChampionsHeroCard', () => {
     expect(label).toHaveClass('text-xs');
     expect(label).not.toHaveClass('text-2xs');
   });
+
+  // On the paper page the small labels print as mono caps (paper.css
+  // .paper-caps); winter keeps its Bebas labels.
+  it.each([
+    [false, true],
+    [true, false],
+  ])('prints the division and Champion labels as paper caps (winter %s)', async (winter, caps) => {
+    mocks.shouldApplyWinter = winter;
+    mocks.fetchChampionTeams.mockImplementation(() =>
+      Promise.resolve([{ id: 't1', name: 'Bag Boys', image_url: null }])
+    );
+    renderCard(makeCard({ Competitive: 't1' }));
+
+    await screen.findByText('Season Champions');
+    // The phone label is a <p>, the desktop label an <h3>; each card says Champion.
+    const labels = [...screen.getAllByText('Competitive'), ...screen.getAllByText('Champion')];
+    expect(labels.length).toBeGreaterThanOrEqual(3);
+    for (const label of labels) {
+      expect(label.classList.contains('paper-caps')).toBe(caps);
+    }
+  });
 });

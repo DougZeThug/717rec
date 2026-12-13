@@ -13,12 +13,15 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLiveMatch } from '@/hooks/live-scoring/useLiveMatch';
 import { useTeamPlayers } from '@/hooks/live-scoring/useTeamPlayers';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
+import { cn } from '@/lib/utils';
 import { buildPlayerTeamMap, computeMatchRecap } from '@/utils/liveScoring/matchRecap';
 
 import { MatchRecapSummary } from './MatchRecapSummary';
 
 const RecapBody: React.FC<{ matchId: string }> = ({ matchId }) => {
   const { bundle, derived, isLoading, error } = useLiveMatch(matchId);
+  const paper = !useSeasonalThemeBase().isWinterTheme;
   const team1Players = useTeamPlayers(bundle?.match.team1_id ?? undefined);
   const team2Players = useTeamPlayers(bundle?.match.team2_id ?? undefined);
 
@@ -77,7 +80,8 @@ const RecapBody: React.FC<{ matchId: string }> = ({ matchId }) => {
     <div className="space-y-4">
       <div className="rounded-lg border bg-card p-4 text-center">
         <p className="text-sm font-semibold">{winnerName ? `${winnerName} won` : 'Final'}</p>
-        <p className="font-display text-3xl font-bold tabular-nums">
+        {/* The dialog sits outside the paper page, so it sets the poster type itself. */}
+        <p className={cn('text-3xl font-bold tabular-nums', paper && 'font-archivo font-black')}>
           {gameWins.team1}–{gameWins.team2}
         </p>
       </div>

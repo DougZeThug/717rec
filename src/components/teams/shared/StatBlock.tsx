@@ -41,7 +41,8 @@ export const StatBlock: React.FC<StatBlockProps> = ({
   );
 
   const labelClasses = cn(
-    'font-inter uppercase text-xs tracking-widest',
+    // paper-caps: mono caps on the paper page (paper.css); no effect in winter.
+    'paper-caps font-inter uppercase text-xs tracking-widest',
     isWinterTheme ? 'text-[hsl(210,20%,65%)]' : 'text-muted-foreground'
   );
 

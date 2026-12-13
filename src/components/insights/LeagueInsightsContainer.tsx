@@ -97,16 +97,19 @@ const LeagueInsightsContainer: React.FC = () => {
       lightIcicles
       className={cn(
         'max-w-7xl mx-auto px-2 sm:px-4',
-        // A faint wash separates this container from a white page. A dark page
-        // needs no separation, so it stays transparent there.
-        isWinterTheme ? 'bg-transparent' : 'bg-muted dark:bg-transparent'
+        // Winter clears the section wash. On the paper the cards sit straight
+        // on the page, with no grey box behind them.
+        isWinterTheme && 'bg-transparent'
       )}
     >
+      {/* paper-page-title: the poster page title on paper (paper.css); the
+          bulb is hidden there (paper-hide), as on the other paper pages. */}
       <SectionHeader
         title="League Insights"
         headingLevel="h1"
         icon={Lightbulb}
-        iconColor="text-amber-500"
+        iconColor="text-amber-500 paper-hide"
+        className="paper-page-title paper-fit"
       />
 
       <div className="space-y-6">

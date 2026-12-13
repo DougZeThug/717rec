@@ -74,4 +74,20 @@ describe('PowerScoreInfoPopover', () => {
     render(<PowerScoreInfoPopover />);
     expect(await openPanel()).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-ring');
   });
+
+  // The title prints as a poster head on paper, like the other pop-ups; winter
+  // keeps Bebas.
+  it.each([
+    [false, ['font-archivo', 'font-black', 'uppercase'], 'font-bebas'],
+    [true, ['font-bebas', 'uppercase', 'tracking-wide'], 'font-archivo'],
+  ])('prints the title for the theme (winter %s)', async (winter, fonts, notFont) => {
+    theme.isWinterTheme = winter;
+    const user = userEvent.setup();
+    render(<PowerScoreInfoPopover />);
+
+    await user.click(screen.getByRole('button', { name: 'What is Power Score?' }));
+    const title = await screen.findByRole('heading', { name: 'How teams are rated' });
+    expect(title).toHaveClass(...fonts);
+    expect(title).not.toHaveClass(notFont);
+  });
 });
