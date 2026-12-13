@@ -101,15 +101,19 @@ export const LiveBlindDrawView: React.FC<LiveBlindDrawViewProps> = ({
       {/* key: open Live scores when the overlay key arrives after first render */}
       <Tabs key={firstTab} defaultValue={firstTab} className="paper-tabs">
         {tabCount > 1 && (
-          <TabsList className="w-full justify-start overflow-x-auto">
-            {native && <TabsTrigger value="live">Live scores</TabsTrigger>}
-            {tabs.map((t) => (
-              <TabsTrigger key={t.id} value={t.id}>
-                {t.label}
-              </TabsTrigger>
-            ))}
-            {hasCourts && <TabsTrigger value="widgets">Court scores</TabsTrigger>}
-          </TabsList>
+          // The scroll box sits outside the list, 4px wider on each side, so a
+          // tab's focus outline (2px out, 2px thick) is not clipped by it.
+          <div className="-m-1 overflow-x-auto p-1">
+            <TabsList className="w-max min-w-full justify-start">
+              {native && <TabsTrigger value="live">Live scores</TabsTrigger>}
+              {tabs.map((t) => (
+                <TabsTrigger key={t.id} value={t.id}>
+                  {t.label}
+                </TabsTrigger>
+              ))}
+              {hasCourts && <TabsTrigger value="widgets">Court scores</TabsTrigger>}
+            </TabsList>
+          </div>
         )}
         {native && (
           <TabsContent value="live">
