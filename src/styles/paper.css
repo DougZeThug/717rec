@@ -1438,11 +1438,9 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
    on the paper top bar instead (`body:has(.paper-nav)`: every page outside
    winter). Winter has no .paper-nav, so it keeps its own look.
    Square corners, a 1px ink frame and a hard offset shadow, no blur.
+   The dim backdrop, the sheet handle and the titles are set by the
+   components themselves (src/components/ui/paper-overlay.ts).
    ------------------------------------------------------------------------ */
-body:has(.paper-nav) .paper-backdrop {
-  background-color: rgb(22 24 47 / 0.6);
-  backdrop-filter: none;
-}
 body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
   border: 1px solid var(--color-paper-ink);
   border-radius: 0;
@@ -1461,12 +1459,6 @@ body:has(.paper-nav) .paper-overlay.paper-drawer {
   border-width: 1px 0 0;
   box-shadow: 0 -4px 0 var(--color-paper-ink);
 }
-body:has(.paper-nav) .paper-drawer-grip {
-  border-radius: 0;
-  height: 4px;
-  width: 48px;
-  background-color: var(--color-paper-ink);
-}
 .dark body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
   border-color: var(--color-paper-cream);
   box-shadow: 6px 6px 0 rgb(244 241 234 / 0.85);
@@ -1479,25 +1471,12 @@ body:has(.paper-nav) .paper-drawer-grip {
 .dark body:has(.paper-nav) .paper-overlay.paper-drawer {
   box-shadow: 0 -4px 0 rgb(244 241 234 / 0.85);
 }
-.dark body:has(.paper-nav) .paper-drawer-grip {
-  background-color: var(--color-paper-cream);
-}
-.dark body:has(.paper-nav) .paper-backdrop {
-  background-color: rgb(0 0 0 / 0.7);
-}
 /* The command palette sits inside a dialog; the dialog draws the frame. */
 body:has(.paper-nav) .paper-overlay .paper-command {
   border: 0;
   box-shadow: none;
 }
-/* Titles print as poster heads; small labels as mono caps. */
-/* Font and casing only: the size stays with the caller's text-* classes. */
-body:has(.paper-nav) .paper-overlay-title {
-  font-family: var(--font-archivo);
-  font-weight: 900;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
+/* Small labels print as mono caps. */
 body:has(.paper-nav) :is(.paper-overlay-label, .paper-command [cmdk-group-heading]) {
   font-family: var(--font-mono);
   font-weight: 600;
