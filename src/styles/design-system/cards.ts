@@ -1,15 +1,4 @@
 /**
- * Card gradient presets for light mode
- */
-export const cardGradients = {
-  default: 'bg-gradient-to-br from-white to-gray-50',
-  amber: 'bg-gradient-to-br from-amber-50 to-amber-100',
-  green: 'bg-gradient-to-br from-green-50 to-green-100',
-  blue: 'bg-gradient-to-br from-blue-50 to-blue-100',
-  purple: 'bg-gradient-to-br from-purple-50 to-purple-100',
-};
-
-/**
  * Animation presets for cards using framer-motion
  */
 export const cardAnimations = {

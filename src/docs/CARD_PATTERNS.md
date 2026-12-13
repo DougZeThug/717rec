@@ -45,7 +45,6 @@ import { SummaryCard } from '@/components/ui/summary-card';
   title="Total Teams"
   value={42}
   description="Across all divisions"
-  gradient="amber"
   index={0}
 />;
 ```
@@ -84,22 +83,6 @@ All cards should have:
       `border-border`. No `dark:` twin — each theme sets the token to its own value
 - [ ] Winter surface effects (frost, icicles) via `useSeasonalTheme` hook
 - [ ] Interactive feedback if clickable: hover scale + shadow
-
----
-
-## Gradient Variants
-
-Use gradients from the design system:
-
-```tsx
-import { cardPresets, cardGradients } from '@/styles/design-system/cards';
-
-// Preset gradients
-cardGradients.amber; // Amber summary card
-cardGradients.green; // Green summary card
-cardGradients.blue; // Blue summary card
-cardGradients.purple; // Purple summary card
-```
 
 ---
 

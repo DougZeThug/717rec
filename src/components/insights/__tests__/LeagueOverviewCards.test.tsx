@@ -1,6 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// Light mode, where the tiles used to get a pastel gradient.
+vi.mock('next-themes', () => ({ useTheme: () => ({ theme: 'light', resolvedTheme: 'light' }) }));
 
 import LeagueOverviewCards from '../LeagueOverviewCards';
 
@@ -33,6 +36,19 @@ describe('LeagueOverviewCards', () => {
         ?.previousElementSibling as HTMLElement;
       expect(circle.querySelector('svg')).toHaveClass('text-muted-foreground');
       expect(circle.className).not.toMatch(/\bbg-(blue|amber|purple|green)-/);
+    }
+  });
+
+  // The tiles had blue, amber, purple and green pastel gradients in light mode.
+  // They draw on the plain card colour in every theme now.
+  it('draws each tile on the plain card colour, with no gradient', () => {
+    render(<LeagueOverviewCards overview={overview} />);
+
+    for (const title of ['Teams', 'Matches Played', 'Avg Power Score', 'Avg Win Rate']) {
+      const tile = screen.getByRole('heading', { name: title }).parentElement?.parentElement
+        ?.parentElement as HTMLElement;
+      expect(tile).toHaveClass('bg-card', 'border-border');
+      expect(tile.className).not.toMatch(/bg-gradient|\bfrom-|\bto-/);
     }
   });
 
