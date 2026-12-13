@@ -145,11 +145,12 @@ const TeamsTab: React.FC<TeamsTabProps> = ({
     <div className="space-y-4">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid grid-cols-2">
-          {/* Under 345px wide the two labels run into each other: let them wrap there only. */}
-          <TabsTrigger value="auto" className="max-[345px]:whitespace-normal">
+          {/* On a phone the two labels run into each other (paper tabs are wide
+              mono caps): let them wrap there only. */}
+          <TabsTrigger value="auto" className="max-[430px]:whitespace-normal">
             Auto-Loaded Teams
           </TabsTrigger>
-          <TabsTrigger value="manual" className="max-[345px]:whitespace-normal">
+          <TabsTrigger value="manual" className="max-[430px]:whitespace-normal">
             Manual Assignment
           </TabsTrigger>
         </TabsList>

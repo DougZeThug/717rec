@@ -130,12 +130,13 @@ const UnsavedChangesControls: React.FC<Omit<TabHeaderProps, 'hasUnsavedChanges'>
 /** The two tab buttons, and the form-level save/cancel controls while there are edits. */
 const TabHeader: React.FC<TabHeaderProps> = ({ hasUnsavedChanges, canSave, onCancel, onSave }) => (
   <div className="flex items-center justify-between">
+    {/* whitespace-normal: on a phone the wide mono caps labels wrap, not overflow. */}
     <TabsList className="grid w-full grid-cols-2 max-w-md">
-      <TabsTrigger value="select" className="flex items-center gap-2">
+      <TabsTrigger value="select" className="flex items-center gap-2 whitespace-normal">
         <Users className="size-4" />
         Select Teams
       </TabsTrigger>
-      <TabsTrigger value="seeds" className="flex items-center gap-2">
+      <TabsTrigger value="seeds" className="flex items-center gap-2 whitespace-normal">
         <Settings className="size-4" />
         Manage Seeds
         {hasUnsavedChanges && (

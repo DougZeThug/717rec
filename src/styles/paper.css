@@ -401,48 +401,14 @@ body:has(.paper-ground) {
   color: var(--color-paper-cream);
 }
 /* The sticky tab strip: a solid paper band (it scrolls over the list, so it
-   cannot be see-through), square tabs, the open one underlined in ink. */
+   cannot be see-through). The tabs draw their own paper look
+   (components/ui/tabs.tsx). */
 .paper-ground .paper-tabbar {
   background-color: #efe7d6;
   backdrop-filter: none;
 }
 .dark .paper-ground .paper-tabbar {
   background-color: #16182a;
-}
-.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
-  border-radius: 0;
-  background-color: transparent;
-  border-bottom: 1px solid var(--color-paper-ink);
-  padding: 0;
-}
-.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
-  border-radius: 0;
-  box-shadow: none;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-paper-ink);
-}
-.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'][data-state='active'] {
-  background-color: transparent;
-  border-bottom: 3px solid var(--color-paper-ink);
-}
-/* Narrow phones: mono caps are wider than Inter, so drop the tracking to
-   keep all three tabs on screen. */
-@media (max-width: 380px) {
-  .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
-    letter-spacing: 0;
-  }
-}
-.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
-  border-bottom-color: var(--color-paper-cream);
-}
-.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
-  color: var(--color-paper-cream);
-}
-.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'][data-state='active'] {
-  border-bottom-color: var(--color-paper-cream);
 }
 /* A coloured band (timeslot heads): flat logo navy, no gradient. The bye
    week band is logo orange with ink type. */
@@ -492,8 +458,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input
   ):focus-visible {
   outline: 2px solid var(--color-paper-ink);
@@ -506,8 +470,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input
   ):focus-visible {
   outline-color: var(--color-paper-cream);
@@ -652,11 +614,6 @@ body:has(.paper-ground) {
   outline-color: var(--color-paper-cream);
 }
 
-/* Tabs inside a card: every tab sits on the paper, not on its own tint. */
-.paper-ground .paper-tabs [role='tab'] {
-  background-color: transparent;
-  background-image: none;
-}
 /* The team page's sticky section bar: a solid paper band, square mono
    buttons, the section you are in filled with ink. It is portalled to
    <body>, outside .paper-ground, so it checks for a paper page with :has(). */
@@ -983,8 +940,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input,
     .paper-seg > button,
     .paper-section-head
@@ -998,8 +953,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input,
     .paper-seg > button,
     .paper-section-head
