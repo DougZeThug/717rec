@@ -172,19 +172,10 @@ body:has(.paper-ground) {
 
 /* PaperSection (components/home/PaperSection.tsx) adds .paper-section.
    Scoped under .paper-ground like the rest: the Standings page puts
-   .paper-panel on cards in every theme, and winter cards keep their corners. */
-.paper-ground
-  :is(.paper-panel, .paper-section)
-  :is(
-    .rounded,
-    .rounded-sm,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-t-lg,
-    .rounded-t-xl,
-    .rounded-card
-  ) {
+   .paper-panel on cards in every theme, and winter cards keep their corners.
+   Only fixed radii are listed: the token radii (rounded-sm, -md, -lg, -t-lg,
+   -card) are already 0px outside winter (styles/theme.css). */
+.paper-ground :is(.paper-panel, .paper-section) :is(.rounded, .rounded-xl, .rounded-t-xl) {
   border-radius: 0;
 }
 /* A panel body whose gradient wash should go on paper (flat paper, flat
@@ -1438,12 +1429,8 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
    on the paper top bar instead (`body:has(.paper-nav)`: every page outside
    winter). Winter has no .paper-nav, so it keeps its own look.
    The components draw the paper look themselves outside winter
-   (src/components/ui/paper-overlay.ts). Only the corner rules below stay here.
+   (src/components/ui/paper-overlay.ts). Only the corner rule below stays here.
    ------------------------------------------------------------------------ */
-/* Rows: square. */
-body:has(.paper-nav) .paper-overlay-item {
-  border-radius: 0;
-}
 /* Buttons and fields inside a pop-up lose their round corners too. */
 body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
   border-radius: 0;
@@ -1659,9 +1646,6 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   font-weight: 900;
   letter-spacing: 0;
 }
-.paper-ground.paper-live :is(.rounded-lg, .rounded-md, .rounded-card, .rounded-input) {
-  border-radius: 0;
-}
 .paper-ground .paper-score-btn.paper-score-btn {
   border-radius: 0;
   font-family: var(--font-archivo);
@@ -1753,18 +1737,9 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 
 /* Square corners everywhere on a plain page, except round things (avatars,
-   pills, switches) which use rounded-full. */
-.paper-ground.paper-plain
-  :is(
-    .rounded,
-    .rounded-sm,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-2xl,
-    .rounded-card,
-    .rounded-input
-  ):where(:not(.paper-keep *)) {
+   pills) which use rounded-full. Only fixed radii are listed: the token radii
+   (rounded-sm, -md, -lg, -card, -input) are already 0px outside winter. */
+.paper-ground.paper-plain :is(.rounded, .rounded-xl, .rounded-2xl):where(:not(.paper-keep *)) {
   border-radius: 0;
 }
 /* Cards: cream paper with an ink frame, no soft shadow or gradient. */

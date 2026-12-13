@@ -86,6 +86,13 @@ describe('paper corners are the base radius', () => {
     expect(token(winter, '--radius-card')).toBe('0.75rem');
     expect(token(winter, '--radius-input')).toBe('0.625rem');
   });
+
+  // .paper-ground is only set outside winter, where these radii are 0px, so a
+  // paper.css rule that squares them again does nothing. Only fixed radii
+  // (rounded, rounded-xl and the like) need a rule.
+  it('leaves the token radii out of the paper.css square-corner rules', () => {
+    expect(css('paper.css')).not.toMatch(/\.rounded-(sm|md|lg|card|input|t-lg)\b/);
+  });
 });
 
 describe('paper colours are the base theme tokens', () => {
