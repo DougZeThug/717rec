@@ -92,7 +92,9 @@ const paperButtonLook = (stock: string): string => {
     classes.includes('from-cornhole-navy') &&
     !classes.includes('paper-button')
   ) {
-    return paperPrimary;
+    // A danger confirm (Delete, Leave Team) keeps the red its caller paints
+    // (`bg-destructive`) inside the paper frame.
+    return classes.includes('bg-destructive') ? paperEdge : paperPrimary;
   }
   if (classes.includes('paper-btn-outline') && classes.includes('border-input')) {
     return paperOutline;

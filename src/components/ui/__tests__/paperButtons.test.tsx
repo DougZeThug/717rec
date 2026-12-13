@@ -195,12 +195,25 @@ describe('Button outside winter (paper)', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass(...outline, ...inkFocus);
   });
 
-  it('keeps a red-painted confirm button orange, as paper.css did', () => {
+  it('keeps a red danger confirm red, in the paper frame', () => {
     renderAlert('bg-destructive text-destructive-foreground hover:bg-destructive/90');
 
     const confirm = screen.getByRole('button', { name: 'Delete' });
-    expect(confirm).toHaveClass(...primary);
-    expect(confirm).not.toHaveClass('bg-destructive', 'text-destructive-foreground');
+    expect(confirm).toHaveClass(
+      ...frame,
+      'bg-destructive',
+      'text-destructive-foreground',
+      'hover:bg-destructive/90'
+    );
+    expect(confirm).not.toHaveClass('bg-paper-orange', 'hover:bg-paper-orange', 'text-paper-ink');
+  });
+
+  it('keeps a red Button confirm red too, with its own white type', () => {
+    render(<Button className="bg-destructive hover:bg-destructive/90">Delete match</Button>);
+
+    const confirm = screen.getByRole('button', { name: 'Delete match' });
+    expect(confirm).toHaveClass(...frame, 'bg-destructive', 'text-white');
+    expect(confirm).not.toHaveClass('bg-paper-orange', 'text-paper-ink');
   });
 
   it('gives the calendar month arrows the outline look', () => {
