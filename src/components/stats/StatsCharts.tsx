@@ -120,8 +120,11 @@ const MobileChartsCarousel = ({
           type="button"
           key={label}
           onClick={() => emblaApi?.scrollTo(index)}
+          // aria-pressed says which chart is showing; paper-chip reads it to
+          // draw the square paper chip (src/styles/paper.css).
+          aria-pressed={selectedIndex === index}
           className={cn(
-            'min-h-11 px-3 py-1 rounded-full text-xs transition-all',
+            'paper-chip min-h-11 px-3 py-1 rounded-full text-xs transition-all',
             selectedIndex === index
               ? 'bg-primary text-primary-foreground'
               : 'bg-muted text-muted-foreground hover:bg-muted/80'

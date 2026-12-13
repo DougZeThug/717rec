@@ -79,6 +79,10 @@ describe('ThrowerBar', () => {
 
     // Mobile-critical touch targets use the component's current min-height contract.
     expect(screen.getByRole('button', { name: 'Bill' })).toHaveClass('min-h-[44px]');
+    // On paper each name is a square ink chip; paper.css reads aria-pressed to
+    // keep the active thrower's fill. Winter has no paper ground, so no change.
+    expect(screen.getByRole('button', { name: 'Doug' })).toHaveClass('paper-chip', 'rounded-full');
+    expect(screen.getByRole('button', { name: 'Doug' })).toHaveAttribute('aria-pressed', 'false');
 
     await userEvent.click(screen.getByRole('button', { name: 'Doug' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sara' }));
@@ -108,5 +112,23 @@ describe('ThrowerBar', () => {
       expect(button).toBeDisabled();
     }
     expect(screen.getByRole('button', { name: 'Sara' })).toBeDisabled();
+  });
+
+  it('says so when a team has no players picked yet', () => {
+    render(
+      <ThrowerBar
+        team1Label="Baggers"
+        team2Label="Tossers"
+        team1Options={[]}
+        team2Options={[{ id: 'p3', name: 'Sara' }]}
+        team1ActiveId={null}
+        team2ActiveId="p3"
+        onChangeTeam1={vi.fn()}
+        onChangeTeam2={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('No players selected')).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 });
