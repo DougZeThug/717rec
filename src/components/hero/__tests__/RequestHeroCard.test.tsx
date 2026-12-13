@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,8 @@ import type { HeroCard } from '@/types/heroCard';
 import RequestHeroCard from '../RequestHeroCard';
 
 const mutateAsync = vi.fn(() => Promise.resolve());
+const submit = vi.hoisted(() => ({ isPending: false }));
+const history = vi.hoisted(() => ({ data: [] as unknown[] | undefined, isLoading: false }));
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsArray: () => ({
@@ -17,8 +19,8 @@ vi.mock('@/hooks/teams', () => ({
 }));
 
 vi.mock('@/hooks/useTeamRequests', () => ({
-  useSubmitRequest: () => ({ mutateAsync, isPending: false }),
-  useTeamRequests: () => ({ data: [], isLoading: false }),
+  useSubmitRequest: () => ({ mutateAsync, isPending: submit.isPending }),
+  useTeamRequests: () => history,
 }));
 
 vi.mock('framer-motion', () => ({
@@ -41,13 +43,18 @@ vi.mock('../HeroCardBase', () => ({
 
 const card = { id: 'card-1', type: 'request', title: 'Requests' } as unknown as HeroCard;
 
+/** Pick the team, which is what reveals the request types. */
+const pickTeam = async (user: ReturnType<typeof userEvent.setup>) => {
+  // The team picker is a combobox button showing its own placeholder text.
+  await user.click(screen.getByText('Choose a team...'));
+  await user.click(await screen.findByRole('option', { name: '3 Amigos' }));
+};
+
 /** Pick the team and the request type, which is what reveals the fields. */
 const openTimeChange = async (user: ReturnType<typeof userEvent.setup>) => {
   render(<RequestHeroCard card={card} />);
 
-  // The team picker is a combobox button showing its own placeholder text.
-  await user.click(screen.getByText('Choose a team...'));
-  await user.click(await screen.findByRole('option', { name: '3 Amigos' }));
+  await pickTeam(user);
   await user.click(screen.getByRole('button', { name: /time change/i }));
 };
 
@@ -74,6 +81,9 @@ describe('RequestHeroCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     theme.shouldApplyWinter = false;
+    submit.isPending = false;
+    history.data = [];
+    history.isLoading = false;
   });
 
   // Quiet paper prints the title in the poster font; winter keeps Bebas.
@@ -145,5 +155,93 @@ describe('RequestHeroCard', () => {
     await openTimeChange(user);
 
     expect(screen.getByText(/block of two back-to-back slots/i)).toBeInTheDocument();
+  });
+
+  it('falls back to a plain title and prints the subtitle', () => {
+    const untitled = { ...card, title: '', subtitle: 'Ask before Thursday' } as HeroCard;
+    render(<RequestHeroCard card={untitled} />);
+
+    expect(screen.getByRole('heading', { name: 'Submit a Request' })).toBeInTheDocument();
+    expect(screen.getByText('Ask before Thursday')).toBeInTheDocument();
+  });
+
+  it('sends a bye with its date and reason, then clears the form', async () => {
+    const user = userEvent.setup();
+    render(<RequestHeroCard card={card} />);
+    await pickTeam(user);
+    await user.click(screen.getByRole('button', { name: /bye request/i }));
+
+    expect(screen.getByText('Date to skip')).toBeInTheDocument();
+    // The date field has no label link, so find it by its type.
+    const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement;
+    fireEvent.change(dateInput, { target: { value: '2026-12-17' } });
+    await user.type(screen.getByPlaceholderText('Explain your request...'), 'Holiday party');
+    await user.click(screen.getByRole('button', { name: /submit request/i }));
+
+    await waitFor(() =>
+      expect(mutateAsync).toHaveBeenCalledWith({
+        team_id: 'team-1',
+        request_type: 'BYE_REQUEST',
+        match_date: '2026-12-17',
+        current_timeslot: undefined,
+        requested_timeslot: undefined,
+        reason: 'Holiday party',
+        submitted_by_name: '3 Amigos',
+      })
+    );
+    // The form closes; the type picker stays for the next request.
+    await waitFor(() => expect(screen.queryByText('Date to skip')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: /bye request/i })).toBeInTheDocument();
+  });
+
+  it('cannot be sent twice while a request is saving', async () => {
+    submit.isPending = true;
+    const user = userEvent.setup();
+    render(<RequestHeroCard card={card} />);
+    await pickTeam(user);
+    await user.click(screen.getByRole('button', { name: /bye request/i }));
+
+    const button = screen.getByRole('button', { name: /submit request/i });
+    expect(button).toBeDisabled();
+    expect(button.querySelector('.animate-spin')).toBeInTheDocument();
+  });
+
+  it("opens the team's past requests and goes back to the form", async () => {
+    history.data = [
+      {
+        id: 'r-1',
+        request_type: 'BYE_REQUEST',
+        status: 'APPROVED',
+        match_date: '2026-11-05',
+        created_at: '2026-11-01T12:00:00Z',
+      },
+    ];
+    const user = userEvent.setup();
+    render(<RequestHeroCard card={card} />);
+
+    // No team, no history: the button waits for a team to be picked.
+    expect(screen.queryByRole('button', { name: /history/i })).not.toBeInTheDocument();
+    await pickTeam(user);
+    await user.click(screen.getByRole('button', { name: /history/i }));
+
+    expect(screen.getByText('Recent Requests')).toBeInTheDocument();
+    expect(screen.getByText('Approved')).toBeInTheDocument();
+    // The history takes the place of the request types.
+    expect(screen.queryByRole('button', { name: /bye request/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Back to form' }));
+
+    expect(screen.queryByText('Recent Requests')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /bye request/i })).toBeInTheDocument();
+  });
+
+  it('shows no history button while the past requests have not arrived', async () => {
+    history.data = undefined;
+    const user = userEvent.setup();
+    render(<RequestHeroCard card={card} />);
+    await pickTeam(user);
+
+    expect(screen.getByRole('button', { name: /bye request/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /history/i })).not.toBeInTheDocument();
   });
 });
