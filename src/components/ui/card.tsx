@@ -1,21 +1,14 @@
-import { useTheme } from 'next-themes';
 import React from 'react';
 
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
-import { gradients } from '@/styles/design-system';
 
 const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
   ({ className, ...props }, ref) => {
-    const { resolvedTheme } = useTheme();
     // Card only needs the winter flag, not homepage detection — using the
     // location-free base hook avoids needless re-renders on route changes
     // and keeps Card renderable outside a Router (e.g. in unit tests).
     const { isWinterTheme } = useSeasonalThemeBase();
-    const isLight = resolvedTheme === 'light';
-
-    // Light mode default card gradient
-    const gradientClass = gradients.card.default;
 
     // Check if this is an interactive card (has onClick)
     const isInteractive = Boolean(props.onClick);
@@ -38,8 +31,6 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
             'cursor-pointer hover:shadow-md active:scale-[0.98] active:shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           // Winter theme: frosted card surface with frost edge
           applyWinter && 'winter-card-surface frost-edge relative',
-          // Light mode gradient (skip when winter theme active)
-          isLight && !applyWinter ? gradientClass : '',
           className
         )}
         {...props}
