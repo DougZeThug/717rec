@@ -10,4 +10,14 @@ describe('TeamOfTheWeekSkeleton', () => {
 
     expect(screen.getByText('Team of the Week')).toBeInTheDocument();
   });
+
+  // Paper (paper.css): the card drops its amber wash and the overlay is hidden.
+  // Winter has no paper ground, so both stay there.
+  it('marks its amber washes for the paper look', () => {
+    const { container } = render(<TeamOfTheWeekSkeleton />);
+    const card = container.firstElementChild as HTMLElement;
+
+    expect(card).toHaveClass('paper-flat', 'bg-gradient-to-br');
+    expect(card.firstElementChild).toHaveClass('paper-hide', 'bg-gradient-to-r');
+  });
 });

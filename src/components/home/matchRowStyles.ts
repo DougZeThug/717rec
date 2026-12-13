@@ -23,7 +23,8 @@ export const DEFAULT_ROW_STYLES: RowStyleFragments = {
   iconColor: 'text-muted-foreground',
   dateColor: 'text-muted-foreground',
   bulletColor: 'text-muted-foreground/50',
-  glowBg: 'bg-primary/20',
+  // No hover glow behind my logo on paper (winter keeps its cyan glow).
+  glowBg: '',
   myLogoRing: 'ring-2 ring-primary/20 group-hover:ring-primary/40',
   teamNameColor: 'text-foreground',
   scoreNeutral: 'text-foreground',

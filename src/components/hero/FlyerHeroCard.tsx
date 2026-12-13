@@ -13,7 +13,7 @@ const FlyerHeroCard: React.FC<FlyerHeroCardProps> = ({ card }) => {
     <img
       src={card.image_url}
       alt={card.title || 'Event flyer'}
-      className="w-full h-auto rounded-xl shadow-lg"
+      className="w-full h-auto rounded-card shadow-lg"
       loading="eager"
     />
   );

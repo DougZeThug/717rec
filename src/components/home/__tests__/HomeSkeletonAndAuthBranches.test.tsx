@@ -40,6 +40,13 @@ describe('skeleton to content transitions', () => {
     expect(screen.queryByText('Your Next Match')).not.toBeInTheDocument();
   });
 
+  // On paper the loading card is the same ruled panel as the loaded card
+  // (MyMatchesSection), not a tinted gradient box.
+  it('draws MyNextMatchSkeleton as a paper panel', () => {
+    const { container } = render(<MyNextMatchSkeleton />);
+    expect(container.firstElementChild).toHaveClass('paper-panel');
+  });
+
   it('transitions WeeklyRecapSkeleton to WeeklyRecapCard', () => {
     const { rerender } = render(<WeeklyRecapSkeleton />);
     expect(screen.getByText('Weekly Recap')).toBeInTheDocument();

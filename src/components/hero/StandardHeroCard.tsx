@@ -69,9 +69,7 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
           <div
             className={cn(
               'absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200',
-              shouldApplyWinter
-                ? 'bg-gradient-to-r from-cyan-500/10 to-transparent'
-                : 'bg-gradient-to-r from-white/10 to-transparent'
+              shouldApplyWinter ? 'bg-gradient-to-r from-cyan-500/10 to-transparent' : ''
             )}
           />
           {content}
@@ -84,9 +82,7 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
         <div
           className={cn(
             'absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200',
-            shouldApplyWinter
-              ? 'bg-gradient-to-r from-cyan-500/10 to-transparent'
-              : 'bg-gradient-to-r from-white/10 to-transparent'
+            shouldApplyWinter ? 'bg-gradient-to-r from-cyan-500/10 to-transparent' : ''
           )}
         />
         {content}
@@ -99,9 +95,7 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
       <div
         className={cn(
           'absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200',
-          shouldApplyWinter
-            ? 'bg-gradient-to-r from-cyan-500/10 to-transparent'
-            : 'bg-gradient-to-r from-white/10 to-transparent'
+          shouldApplyWinter ? 'bg-gradient-to-r from-cyan-500/10 to-transparent' : ''
         )}
       />
       {content}

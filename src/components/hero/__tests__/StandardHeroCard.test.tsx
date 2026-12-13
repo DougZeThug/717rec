@@ -140,10 +140,34 @@ describe('StandardHeroCard', () => {
     });
   });
 
+  // The hover layer sits first in the card. Paper draws no sheen on it; winter
+  // keeps its cyan sheen. All three card kinds (plain, inside link, outside link).
+  const sheen = () =>
+    screen.getByText('Join the League').closest('.group')?.firstElementChild as HTMLElement;
+
+  it.each([undefined, '/schedule', 'https://example.com'])(
+    'has no hover sheen on paper (link %s)',
+    (cta_url) => {
+      renderCard({ cta_url: cta_url ?? null });
+
+      expect(sheen()).toHaveClass('absolute', 'inset-0', 'opacity-0');
+      expect(sheen().className).not.toMatch(/bg-gradient|from-/);
+    }
+  );
+
   describe('in the winter theme', () => {
     beforeEach(() => {
       theme.shouldApplyWinter = true;
     });
+
+    it.each([undefined, '/schedule', 'https://example.com'])(
+      'keeps the cyan hover sheen (link %s)',
+      (cta_url) => {
+        renderCard({ cta_url: cta_url ?? null });
+
+        expect(sheen()).toHaveClass('bg-gradient-to-r', 'from-cyan-500/10', 'to-transparent');
+      }
+    );
 
     it('uses the winter card, not the colours saved on the card', () => {
       renderCard();
