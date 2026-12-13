@@ -265,7 +265,9 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
 
     if (error) {
       return (
-        <div className="text-center py-4 text-rose-600">Error loading head-to-head records</div>
+        <div className="text-center py-4 text-destructive-text">
+          Error loading head-to-head records
+        </div>
       );
     }
 

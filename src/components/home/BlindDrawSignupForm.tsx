@@ -61,7 +61,10 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
         maxLength={30}
       />
       {errors.firstName && (
-        <span id="blind-draw-first-name-error" className="text-xs text-red-300 mt-0.5 block">
+        <span
+          id="blind-draw-first-name-error"
+          className={cn('text-xs mt-0.5 block', paper ? 'text-paper-cream' : 'text-red-300')}
+        >
           {errors.firstName}
         </span>
       )}
@@ -80,7 +83,10 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
         maxLength={1}
       />
       {errors.lastInitial && (
-        <span id="blind-draw-last-initial-error" className="text-xs text-red-300 mt-0.5 block">
+        <span
+          id="blind-draw-last-initial-error"
+          className={cn('text-xs mt-0.5 block', paper ? 'text-paper-cream' : 'text-red-300')}
+        >
           {errors.lastInitial}
         </span>
       )}

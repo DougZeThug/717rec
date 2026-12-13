@@ -168,7 +168,9 @@ describe('HeadToHeadRecords', () => {
     });
     renderRecords();
 
-    expect(screen.getByText(/Error loading head-to-head records/i)).toBeInTheDocument();
+    expect(screen.getByText(/Error loading head-to-head records/i)).toHaveClass(
+      'text-destructive-text'
+    );
   });
 
   it('says so when a search matches no opponent', async () => {

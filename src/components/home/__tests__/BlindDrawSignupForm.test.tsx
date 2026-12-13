@@ -77,6 +77,24 @@ describe('BlindDrawSignupForm', () => {
     expect(mockMutateAsync).not.toHaveBeenCalled();
   });
 
+  // Pale red on the orange card was hard to read; paper prints the errors in
+  // cream. Winter keeps its pale red.
+  it.each([
+    [false, 'text-paper-cream', 'text-red-300'],
+    [true, 'text-red-300', 'text-paper-cream'],
+  ])('colours the errors for the theme (winter %s)', async (winter, colour, notColour) => {
+    theme.isWinterTheme = winter;
+    const user = userEvent.setup();
+    render(<BlindDrawSignupForm eventDate="2026-10-08" />);
+
+    await user.click(screen.getByRole('button', { name: /sign up/i }));
+
+    for (const message of ['Name required', 'Letter only']) {
+      expect(screen.getByText(message)).toHaveClass(colour);
+      expect(screen.getByText(message)).not.toHaveClass(notColour);
+    }
+  });
+
   it('replaces the form with the confirmation once the sign-up is saved', async () => {
     mockMutateAsync.mockResolvedValue({ id: 'signup-1' });
     const user = userEvent.setup();
