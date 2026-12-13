@@ -13,7 +13,7 @@ import {
 import { EntityCard } from '@/components/ui/entity-card';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
+import { useSeasonalTheme, useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
@@ -67,28 +67,36 @@ const TeamCardMenuActions: React.FC<TeamCardMenuProps> = ({
   onEdit,
   onDelete,
   isAdminAccessGranted,
-}) => (
-  <>
-    {isAdminAccessGranted && onEdit && (
-      <DropdownMenuItem onClick={() => onEdit(team)} className="cursor-pointer">
-        <Edit className="mr-2 size-4" /> Edit
+}) => {
+  // On paper a focused row is cream on ink, so the red is for winter only.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <>
+      {isAdminAccessGranted && onEdit && (
+        <DropdownMenuItem onClick={() => onEdit(team)} className="cursor-pointer">
+          <Edit className="mr-2 size-4" /> Edit
+        </DropdownMenuItem>
+      )}
+      {isAdminAccessGranted && onDelete && (
+        <DropdownMenuItem
+          onClick={() => onDelete(team.id)}
+          className={cn(
+            'text-destructive-text',
+            !paper && 'focus:text-destructive-text',
+            'cursor-pointer'
+          )}
+        >
+          <Trash2 className="mr-2 size-4" /> Delete
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem asChild>
+        <Link to={`/teams/${toTeamSlug(team.name)}`}>
+          <ExternalLink className="mr-2 size-4" /> View Details
+        </Link>
       </DropdownMenuItem>
-    )}
-    {isAdminAccessGranted && onDelete && (
-      <DropdownMenuItem
-        onClick={() => onDelete(team.id)}
-        className="text-destructive-text focus:text-destructive-text cursor-pointer"
-      >
-        <Trash2 className="mr-2 size-4" /> Delete
-      </DropdownMenuItem>
-    )}
-    <DropdownMenuItem asChild>
-      <Link to={`/teams/${toTeamSlug(team.name)}`}>
-        <ExternalLink className="mr-2 size-4" /> View Details
-      </Link>
-    </DropdownMenuItem>
-  </>
-);
+    </>
+  );
+};
 
 const TeamCardMenu: React.FC<TeamCardMenuProps> = (props) => (
   <DropdownMenu>

@@ -1,6 +1,13 @@
 import React from 'react';
 import { Drawer as DrawerPrimitive } from 'vaul';
 
+import {
+  paperBackdrop,
+  paperDrawer,
+  paperDrawerGrip,
+  paperOverlayTitle,
+} from '@/components/ui/paper-overlay';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 /** Vaul drawer root; scales the page background behind the drawer by default. */
@@ -17,35 +24,52 @@ const DrawerPortal = DrawerPrimitive.Portal;
 const DrawerOverlay = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Overlay>
->(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Overlay
-    ref={ref}
-    className={cn('paper-backdrop fixed inset-0 z-50 bg-black/80', className)}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  // Paper outside winter (src/components/ui/paper-overlay.ts); winter keeps the old look.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <DrawerPrimitive.Overlay
+      ref={ref}
+      className={cn(
+        'paper-backdrop fixed inset-0 z-50 bg-black/80',
+        paper && paperBackdrop,
+        className
+      )}
+      {...props}
+    />
+  );
+});
 DrawerOverlay.displayName = DrawerPrimitive.Overlay.displayName;
 
 const DrawerContent = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Content>
->(({ className, children, ...props }, ref) => (
-  <DrawerPortal>
-    <DrawerOverlay />
-    <DrawerPrimitive.Content
-      ref={ref}
-      className={cn(
-        // pb keeps the last control clear of the iPhone home bar.
-        'paper-overlay paper-drawer fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background pb-[env(safe-area-inset-bottom,0px)]',
-        className
-      )}
-      {...props}
-    >
-      <div className="paper-drawer-grip mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted" />
-      {children}
-    </DrawerPrimitive.Content>
-  </DrawerPortal>
-));
+>(({ className, children, ...props }, ref) => {
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <DrawerPortal>
+      <DrawerOverlay />
+      <DrawerPrimitive.Content
+        ref={ref}
+        className={cn(
+          // pb keeps the last control clear of the iPhone home bar.
+          'paper-overlay paper-drawer fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background pb-[env(safe-area-inset-bottom,0px)]',
+          paper && paperDrawer,
+          className
+        )}
+        {...props}
+      >
+        <div
+          className={cn(
+            'paper-drawer-grip mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted',
+            paper && paperDrawerGrip
+          )}
+        />
+        {children}
+      </DrawerPrimitive.Content>
+    </DrawerPortal>
+  );
+});
 DrawerContent.displayName = 'DrawerContent';
 
 /** Padded header block, centered on small screens and left-aligned on larger ones. */
@@ -63,16 +87,20 @@ DrawerFooter.displayName = 'DrawerFooter';
 const DrawerTitle = React.forwardRef<
   React.ElementRef<typeof DrawerPrimitive.Title>,
   React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Title>
->(({ className, ...props }, ref) => (
-  <DrawerPrimitive.Title
-    ref={ref}
-    className={cn(
-      'paper-overlay-title text-lg font-semibold leading-none tracking-tight',
-      className
-    )}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <DrawerPrimitive.Title
+      ref={ref}
+      className={cn(
+        'paper-overlay-title text-lg font-semibold leading-none tracking-tight',
+        paper && paperOverlayTitle,
+        className
+      )}
+      {...props}
+    />
+  );
+});
 DrawerTitle.displayName = DrawerPrimitive.Title.displayName;
 
 const DrawerDescription = React.forwardRef<

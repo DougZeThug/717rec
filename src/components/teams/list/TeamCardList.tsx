@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
+import { useSeasonalTheme, useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 import { formatPowerScore, getPowerScoreColor, getSosColor } from '@/utils/colors';
@@ -44,36 +44,44 @@ const ViewDetailsMenuItem: React.FC<{ teamName: string }> = ({ teamName }) => (
 );
 
 // "..." menu: edit and delete for admins, view details for everyone
-const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="size-9 -mt-1 text-muted-foreground hover:text-foreground hover:bg-accent dark:hover:bg-white/10"
-      >
-        <MoreHorizontal size={18} />
-        <span className="sr-only">Open menu</span>
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-[200px]">
-      {canManage && onEdit && (
-        <DropdownMenuItem onClick={() => onEdit(team)} className="cursor-pointer">
-          <Edit className="mr-2 size-4" /> Edit
-        </DropdownMenuItem>
-      )}
-      {canManage && onDelete && (
-        <DropdownMenuItem
-          onClick={() => onDelete(team.id)}
-          className="text-destructive-text focus:text-destructive-text cursor-pointer"
+const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => {
+  // On paper a focused row is cream on ink, so the red is for winter only.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-9 -mt-1 text-muted-foreground hover:text-foreground hover:bg-accent dark:hover:bg-white/10"
         >
-          <Trash2 className="mr-2 size-4" /> Delete
-        </DropdownMenuItem>
-      )}
-      <ViewDetailsMenuItem teamName={team.name} />
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
+          <MoreHorizontal size={18} />
+          <span className="sr-only">Open menu</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[200px]">
+        {canManage && onEdit && (
+          <DropdownMenuItem onClick={() => onEdit(team)} className="cursor-pointer">
+            <Edit className="mr-2 size-4" /> Edit
+          </DropdownMenuItem>
+        )}
+        {canManage && onDelete && (
+          <DropdownMenuItem
+            onClick={() => onDelete(team.id)}
+            className={cn(
+              'text-destructive-text',
+              !paper && 'focus:text-destructive-text',
+              'cursor-pointer'
+            )}
+          >
+            <Trash2 className="mr-2 size-4" /> Delete
+          </DropdownMenuItem>
+        )}
+        <ViewDetailsMenuItem teamName={team.name} />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 interface TeamCardHeaderProps extends TeamCardMenuProps {
   isWinterTheme: boolean;

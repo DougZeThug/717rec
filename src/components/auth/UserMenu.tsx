@@ -12,7 +12,9 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/auth-context';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
+import { cn } from '@/lib/utils';
 import { isAdminConsolePath } from '@/utils/adminPath';
 import { confirmDiscardUnsavedWork, confirmLeavingClick } from '@/utils/unsavedChanges';
 
@@ -51,6 +53,8 @@ const UserMenu: React.FC<UserMenuProps> = React.memo(({ className: _className })
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = React.useState(false);
+  // On paper a focused row is cream on ink, so the red is for winter only.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
 
   // Close dropdown when clicking a menu item
   const handleMenuItemClick = useCallback(() => {
@@ -174,7 +178,10 @@ const UserMenu: React.FC<UserMenuProps> = React.memo(({ className: _className })
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={handleSignOut}
-          className="cursor-pointer text-destructive-text focus:text-destructive-text"
+          className={cn(
+            'cursor-pointer text-destructive-text',
+            !paper && 'focus:text-destructive-text'
+          )}
         >
           <LogOut className="size-4 mr-2" />
           Sign out

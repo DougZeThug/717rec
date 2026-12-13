@@ -52,12 +52,14 @@ const BadgeDialogBody: React.FC<{
   icon: React.ReactNode;
   name: string;
   description: string;
+  paper: boolean;
   onCloseAutoFocus: (event: Event) => void;
-}> = ({ icon, name, description, onCloseAutoFocus }) => (
+}> = ({ icon, name, description, paper, onCloseAutoFocus }) => (
   <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
     <DialogHeader className="text-center">
       {icon}
-      <DialogTitle className="text-lg font-semibold">{name}</DialogTitle>
+      {/* On paper the title keeps the dialog's poster weight. */}
+      <DialogTitle className={cn('text-lg', !paper && 'font-semibold')}>{name}</DialogTitle>
       <DialogDescription className="text-sm text-muted-foreground mt-2">
         {description}
       </DialogDescription>
@@ -300,6 +302,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
         icon={dialogIcon}
         name={config.name}
         description={description}
+        paper={paper}
         onCloseAutoFocus={handleCloseAutoFocus}
       />
     </Dialog>

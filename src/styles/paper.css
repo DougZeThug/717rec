@@ -172,19 +172,10 @@ body:has(.paper-ground) {
 
 /* PaperSection (components/home/PaperSection.tsx) adds .paper-section.
    Scoped under .paper-ground like the rest: the Standings page puts
-   .paper-panel on cards in every theme, and winter cards keep their corners. */
-.paper-ground
-  :is(.paper-panel, .paper-section)
-  :is(
-    .rounded,
-    .rounded-sm,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-t-lg,
-    .rounded-t-xl,
-    .rounded-card
-  ) {
+   .paper-panel on cards in every theme, and winter cards keep their corners.
+   Only fixed radii are listed: the token radii (rounded-sm, -md, -lg, -t-lg,
+   -card) are already 0px outside winter (styles/theme.css). */
+.paper-ground :is(.paper-panel, .paper-section) :is(.rounded, .rounded-xl, .rounded-t-xl) {
   border-radius: 0;
 }
 /* A panel body whose gradient wash should go on paper (flat paper, flat
@@ -1437,89 +1428,9 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
    search palette. They portal to <body>, outside .paper-ground, so they key
    on the paper top bar instead (`body:has(.paper-nav)`: every page outside
    winter). Winter has no .paper-nav, so it keeps its own look.
-   Square corners, a 1px ink frame and a hard offset shadow, no blur.
+   The components draw the paper look themselves outside winter
+   (src/components/ui/paper-overlay.ts). Only the corner rule below stays here.
    ------------------------------------------------------------------------ */
-body:has(.paper-nav) .paper-backdrop {
-  background-color: rgb(22 24 47 / 0.6);
-  backdrop-filter: none;
-}
-body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
-  border: 1px solid var(--color-paper-ink);
-  border-radius: 0;
-  box-shadow: 6px 6px 0 var(--color-paper-ink);
-  background-color: var(--color-paper-cream);
-  background-image: none;
-  color: var(--color-paper-ink);
-  backdrop-filter: none;
-}
-/* Small pop-ups (menus, selects, popovers) get a smaller edge. */
-body:has(.paper-nav) .paper-overlay.paper-menu {
-  box-shadow: 4px 4px 0 var(--color-paper-ink);
-}
-/* A bottom sheet has no edge below it: one ink rule on top. */
-body:has(.paper-nav) .paper-overlay.paper-drawer {
-  border-width: 1px 0 0;
-  box-shadow: 0 -4px 0 var(--color-paper-ink);
-}
-body:has(.paper-nav) .paper-drawer-grip {
-  border-radius: 0;
-  height: 4px;
-  width: 48px;
-  background-color: var(--color-paper-ink);
-}
-.dark body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
-  border-color: var(--color-paper-cream);
-  box-shadow: 6px 6px 0 rgb(244 241 234 / 0.85);
-  background-color: #1b1e38;
-  color: var(--color-paper-cream);
-}
-.dark body:has(.paper-nav) .paper-overlay.paper-menu {
-  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.85);
-}
-.dark body:has(.paper-nav) .paper-overlay.paper-drawer {
-  box-shadow: 0 -4px 0 rgb(244 241 234 / 0.85);
-}
-.dark body:has(.paper-nav) .paper-drawer-grip {
-  background-color: var(--color-paper-cream);
-}
-.dark body:has(.paper-nav) .paper-backdrop {
-  background-color: rgb(0 0 0 / 0.7);
-}
-/* The command palette sits inside a dialog; the dialog draws the frame. */
-body:has(.paper-nav) .paper-overlay .paper-command {
-  border: 0;
-  box-shadow: none;
-}
-/* Titles print as poster heads; small labels as mono caps. */
-/* Font and casing only: the size stays with the caller's text-* classes. */
-body:has(.paper-nav) .paper-overlay-title {
-  font-family: var(--font-archivo);
-  font-weight: 900;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-body:has(.paper-nav) :is(.paper-overlay-label, .paper-command [cmdk-group-heading]) {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-/* Rows: square, and the picked or focused row is a solid ink bar. */
-body:has(.paper-nav) .paper-overlay-item {
-  border-radius: 0;
-}
-body:has(.paper-nav) .paper-overlay-item:focus,
-body:has(.paper-nav) .paper-overlay-item[data-highlighted],
-body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
-  background-color: var(--color-paper-ink);
-  color: var(--color-paper-cream);
-}
-.dark body:has(.paper-nav) .paper-overlay-item:focus,
-.dark body:has(.paper-nav) .paper-overlay-item[data-highlighted],
-.dark body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
-  background-color: var(--color-paper-cream);
-  color: var(--color-paper-ink);
-}
 /* Buttons and fields inside a pop-up lose their round corners too. */
 body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
   border-radius: 0;
@@ -1735,9 +1646,6 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   font-weight: 900;
   letter-spacing: 0;
 }
-.paper-ground.paper-live :is(.rounded-lg, .rounded-md, .rounded-card, .rounded-input) {
-  border-radius: 0;
-}
 .paper-ground .paper-score-btn.paper-score-btn {
   border-radius: 0;
   font-family: var(--font-archivo);
@@ -1829,18 +1737,9 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 
 /* Square corners everywhere on a plain page, except round things (avatars,
-   pills, switches) which use rounded-full. */
-.paper-ground.paper-plain
-  :is(
-    .rounded,
-    .rounded-sm,
-    .rounded-md,
-    .rounded-lg,
-    .rounded-xl,
-    .rounded-2xl,
-    .rounded-card,
-    .rounded-input
-  ):where(:not(.paper-keep *)) {
+   pills) which use rounded-full. Only fixed radii are listed: the token radii
+   (rounded-sm, -md, -lg, -card, -input) are already 0px outside winter. */
+.paper-ground.paper-plain :is(.rounded, .rounded-xl, .rounded-2xl):where(:not(.paper-keep *)) {
   border-radius: 0;
 }
 /* Cards: cream paper with an ink frame, no soft shadow or gradient. */
@@ -2412,29 +2311,6 @@ body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible
 }
 .dark body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible {
   outline-color: var(--color-paper-cream);
-}
-
-/* Switch: a square ink slot. On is logo orange, off is open paper. */
-body:has(.paper-nav) .paper-switch.paper-switch {
-  border-radius: 0;
-  border-color: var(--color-paper-ink);
-}
-body:has(.paper-nav) .paper-switch.paper-switch[data-state='unchecked'] {
-  background-color: transparent;
-}
-body:has(.paper-nav) .paper-switch.paper-switch[data-state='checked'] {
-  background-color: var(--color-paper-orange);
-}
-body:has(.paper-nav) .paper-switch .paper-switch-thumb {
-  border-radius: 0;
-  box-shadow: none;
-  background-color: var(--color-paper-ink);
-}
-.dark body:has(.paper-nav) .paper-switch.paper-switch {
-  border-color: rgb(244 241 234 / 0.6);
-}
-.dark body:has(.paper-nav) .paper-switch[data-state='unchecked'] .paper-switch-thumb {
-  background-color: var(--color-paper-cream);
 }
 
 /* Theme toggle in the top bar: a square stamp, not a round chip. */

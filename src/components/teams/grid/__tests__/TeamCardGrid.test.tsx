@@ -172,6 +172,23 @@ describe('TeamCardGrid', () => {
       expect(onDelete).toHaveBeenCalledWith('t1');
     });
 
+    // A focused row is an ink bar on paper, so Delete turns cream there, as it
+    // did through paper.css. Winter keeps the red on focus.
+    it.each([
+      [false, 'focus:text-paper-cream', 'focus:text-destructive-text'],
+      [true, 'focus:text-destructive-text', 'focus:text-paper-cream'],
+    ])('colours the focused Delete row (winter: %s)', async (winter, present, absent) => {
+      isAdminAccessGranted = true;
+      isWinterTheme = winter;
+      renderCard({ onDelete: vi.fn() });
+
+      await openRadixTrigger(screen.getByRole('button', { name: 'Open menu' }));
+
+      const deleteRow = await screen.findByRole('menuitem', { name: /Delete/ });
+      expect(deleteRow).toHaveClass('text-destructive-text', present);
+      expect(deleteRow).not.toHaveClass(absent);
+    });
+
     it('hides Edit from an admin when the page passed no edit handler', async () => {
       isAdminAccessGranted = true;
       renderCard({ onDelete: vi.fn() });

@@ -6,6 +6,9 @@ import type { OpponentHistory } from '@/types/headToHead';
 
 import { OpponentHistoryModal } from '../OpponentHistoryModal';
 
+const theme = vi.hoisted(() => ({ isWinterTheme: false }));
+vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+
 const mockUseOpponentHistory = vi.fn();
 vi.mock('@/hooks/useHeadToHead', () => ({
   useOpponentHistory: (teamId: string, opponentId: string) =>
@@ -51,6 +54,24 @@ const renderModal = () =>
 describe('OpponentHistoryModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    theme.isWinterTheme = false;
+  });
+
+  // The dialog prints its title in black poster type outside winter; this
+  // title's own bold must not undo that, and winter keeps it.
+  it('leaves the title in poster weight outside winter, and bold in winter', () => {
+    mockUseOpponentHistory.mockReturnValue({ data: undefined, isLoading: true });
+    const { unmount } = renderModal();
+    const paperTitle = screen.getByRole('heading', { name: 'Head-to-Head vs Rivals' });
+    expect(paperTitle).toHaveClass('font-black', 'text-xl');
+    expect(paperTitle).not.toHaveClass('font-bold');
+    unmount();
+
+    theme.isWinterTheme = true;
+    renderModal();
+    expect(
+      screen.getByRole('heading', { name: 'Head-to-Head vs Rivals' }).getAttribute('class')
+    ).toBe('paper-overlay-title tracking-tight text-xl font-bold');
   });
 
   // Changed on purpose (Wave 5): the pop-up used to show nothing at all while

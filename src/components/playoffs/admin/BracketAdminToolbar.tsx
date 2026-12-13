@@ -20,6 +20,7 @@ import {
 import { useFinalStandings } from '@/hooks/brackets/useFinalStandings';
 import { useRecalculateStandings } from '@/hooks/useRecalculateStandings';
 import { useRepairBracket } from '@/hooks/useRepairBracket';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { PlayoffBracket } from '@/types/playoffTypes';
 
@@ -55,32 +56,37 @@ const ActionIcon: React.FC<{ action: BracketAction }> = ({ action }) =>
   );
 
 /** Phone: the same actions behind one button. */
-const ActionsOverflowMenu: React.FC<{ actions: BracketAction[] }> = ({ actions }) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button variant="outline" size="icon" className="md:hidden">
-        <MoreHorizontal className="size-4" />
-        <span className="sr-only">Bracket actions</span>
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-[220px]">
-      {actions.map((action) => (
-        <DropdownMenuItem
-          key={action.key}
-          onClick={action.onSelect}
-          disabled={action.disabled}
-          className={cn(
-            'cursor-pointer',
-            action.destructive && 'text-destructive-text focus:text-destructive-text'
-          )}
-        >
-          <ActionIcon action={action} />
-          {action.label}
-        </DropdownMenuItem>
-      ))}
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
+const ActionsOverflowMenu: React.FC<{ actions: BracketAction[] }> = ({ actions }) => {
+  // On paper a focused row is cream on ink, so the red is for winter only.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline" size="icon" className="md:hidden">
+          <MoreHorizontal className="size-4" />
+          <span className="sr-only">Bracket actions</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[220px]">
+        {actions.map((action) => (
+          <DropdownMenuItem
+            key={action.key}
+            onClick={action.onSelect}
+            disabled={action.disabled}
+            className={cn(
+              'cursor-pointer',
+              action.destructive && 'text-destructive-text',
+              action.destructive && !paper && 'focus:text-destructive-text'
+            )}
+          >
+            <ActionIcon action={action} />
+            {action.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 /**
  * The admin controls above a bracket.

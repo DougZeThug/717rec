@@ -347,4 +347,28 @@ describe('TeamBadge look by theme', () => {
     expect(dialog.querySelector('[data-paper-badge]')).toBeNull();
     expect(dialog.querySelector('.bg-gradient-to-br')).not.toBeNull();
   });
+
+  // The dialog prints its title in black poster type outside winter; this
+  // title's own weight must not undo that, and winter keeps it.
+  it('leaves the dialog title in poster weight outside winter', async () => {
+    mockIsMobile.value = true;
+    const user = userEvent.setup();
+    render(<TeamBadge badge={badge()} />);
+    await user.click(screen.getByRole('button', { name: 'Recreational Champion' }));
+    const title = await screen.findByRole('heading', { name: 'Recreational Champion' });
+    expect(title).toHaveClass('font-black', 'text-lg');
+    expect(title).not.toHaveClass('font-semibold');
+  });
+
+  it('keeps the semibold dialog title in the winter theme', async () => {
+    mockTheme.winter = true;
+    mockIsMobile.value = true;
+    const user = userEvent.setup();
+    render(<TeamBadge badge={badge()} />);
+    await user.click(screen.getByRole('button', { name: 'Recreational Champion' }));
+    const title = await screen.findByRole('heading', { name: 'Recreational Champion' });
+    expect(title.getAttribute('class')).toBe(
+      'paper-overlay-title tracking-tight text-lg font-semibold'
+    );
+  });
 });

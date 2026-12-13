@@ -12,6 +12,8 @@ import {
 } from '@/components/ui/dialog';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useOpponentHistory } from '@/hooks/useHeadToHead';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
+import { cn } from '@/lib/utils';
 import type { OpponentHistory } from '@/types/headToHead';
 import { formatDatelineDate } from '@/utils/dateline';
 
@@ -183,6 +185,8 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   opponentName,
 }) => {
   const { data: history, isLoading } = useOpponentHistory(teamId, opponentId);
+  // Outside winter the title keeps the dialog's paper poster weight.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
 
   // While the history loads the dialog shows its title and a loading view,
   // so a tap gets an answer at once. Nothing to show after loading: no dialog.
@@ -192,7 +196,9 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="paper-h2h max-w-4xl max-h-[80vh] supports-[height:80dvh]:max-h-[80dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-bold">Head-to-Head vs {opponentName}</DialogTitle>
+          <DialogTitle className={cn('text-xl', !paper && 'font-bold')}>
+            Head-to-Head vs {opponentName}
+          </DialogTitle>
           <DialogDescription className="sr-only">
             Every match this team has played against {opponentName}.
           </DialogDescription>
