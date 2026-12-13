@@ -75,7 +75,9 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
         'hover:border-[hsla(199,70%,65%,0.6)]',
       ].join(' ');
     }
-    return 'paper-theme-toggle text-foreground hover:bg-muted border-border';
+    // The top bar's orange focus outline (src/styles/paper.css) would beat the
+    // paper button's ink one, so it is `!important` here (cream in dark mode).
+    return 'paper-theme-toggle text-foreground hover:bg-muted border-border focus-visible:outline-paper-ink! dark:focus-visible:outline-paper-cream!';
   };
 
   return (

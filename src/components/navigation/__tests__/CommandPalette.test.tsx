@@ -24,6 +24,9 @@ vi.mock('react-router', async () => {
 });
 
 const teamsMock = vi.fn(() => ({ data: [] as Array<Record<string, unknown>> }));
+const theme = vi.hoisted(() => ({ isWinterTheme: false }));
+
+vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => teamsMock(),
@@ -49,6 +52,40 @@ const team = (id: string, name: string, divisionName?: string) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   teamsMock.mockReturnValue({ data: [] });
+  theme.isWinterTheme = false;
+});
+
+// jsdom does no styling, so this pins the classes. In the paper top bar, paper.css draws a 1px
+// edge and an orange focus outline on buttons; the search button keeps the paper outline
+// button's ink edge and ink outline, as it had before that look moved into Button.
+describe('CommandPalette search button', () => {
+  const navFix = [
+    'border-paper-ink!',
+    'dark:border-paper-cream!',
+    'focus-visible:outline-paper-ink!',
+    'dark:focus-visible:outline-paper-cream!',
+  ];
+  const renderTrigger = () =>
+    render(
+      <MemoryRouter>
+        <CommandPalette />
+      </MemoryRouter>
+    );
+
+  it('keeps its ink edge and ink focus outline on paper', () => {
+    renderTrigger();
+
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveClass(...navFix);
+  });
+
+  it('keeps its old classes in winter', () => {
+    theme.isWinterTheme = true;
+    renderTrigger();
+
+    const search = screen.getByRole('button', { name: 'Search' });
+    expect(search).not.toHaveClass(...navFix);
+    expect(search).toHaveClass('border-input', 'relative', 'size-9', 'text-muted-foreground');
+  });
 });
 
 describe('CommandPalette', () => {

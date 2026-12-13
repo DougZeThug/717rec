@@ -2,13 +2,16 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { DayPicker } from 'react-day-picker';
 
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonClasses, buttonVariants } from '@/components/ui/button-variants';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 /** Date picker wrapping react-day-picker with the app's button styles and layout classes. */
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+  // The month arrows take the paper outline look outside winter (button-variants.ts).
+  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <DayPicker
       showOutsideDays={showOutsideDays}
@@ -21,14 +24,18 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
         nav: 'space-x-1 flex items-center',
         // The arrows keep their look but are 44px wide to tap (they were 28px wide). The day cells
         // stay 36px wide on purpose: seven of them must fit a 320px phone.
-        button_previous: cn(
-          buttonVariants({ variant: 'outline' }),
-          'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100 absolute left-1'
-        ),
-        button_next: cn(
-          buttonVariants({ variant: 'outline' }),
-          'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100 absolute right-1'
-        ),
+        button_previous: buttonClasses({
+          variant: 'outline',
+          paper,
+          className:
+            'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100 absolute left-1',
+        }),
+        button_next: buttonClasses({
+          variant: 'outline',
+          paper,
+          className:
+            'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100 absolute right-1',
+        }),
         month_grid: 'w-full border-collapse space-y-1',
         weekdays: 'flex',
         weekday: 'text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]',

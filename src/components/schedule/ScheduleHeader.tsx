@@ -2,7 +2,7 @@ import { Calendar } from 'lucide-react';
 import React from 'react';
 
 import { Button } from '@/components/ui/button';
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonClasses } from '@/components/ui/button-variants';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { LastUpdated } from '@/components/ui/LastUpdated';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -33,16 +33,20 @@ interface ScheduleHeaderProps {
 // file is left alone because other pickers use it. `top-4` is the row's offset
 // on a phone, where the months stack with a 1rem gap; from `sm` up there is no
 // gap and the row starts at the top. `z-10` keeps the caption row, which is
-// drawn later, from covering the arrows.
-const monthArrowClass = cn(
-  buttonVariants({ variant: 'outline' }),
-  'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100'
-);
-const calendarClassNames = {
-  months: 'relative flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0',
-  nav: 'absolute inset-x-0 top-4 z-10 flex h-7 items-center justify-between px-1 sm:top-0',
-  button_previous: monthArrowClass,
-  button_next: monthArrowClass,
+// drawn later, from covering the arrows. The arrows take the paper outline
+// look outside winter, so the keys are built per theme.
+const calendarClassNames = (paper: boolean) => {
+  const monthArrowClass = buttonClasses({
+    variant: 'outline',
+    paper,
+    className: 'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100',
+  });
+  return {
+    months: 'relative flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0',
+    nav: 'absolute inset-x-0 top-4 z-10 flex h-7 items-center justify-between px-1 sm:top-0',
+    button_previous: monthArrowClass,
+    button_next: monthArrowClass,
+  };
 };
 
 const SearchSlot: React.FC<React.ComponentProps<typeof ScheduleSearch>> = (props) => (
@@ -116,7 +120,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
                   selected={selectedDate}
                   onSelect={handleDateSelect}
                   className="p-3 pointer-events-auto"
-                  classNames={calendarClassNames}
+                  classNames={calendarClassNames(paper)}
                 />
               </PopoverContent>
             </Popover>

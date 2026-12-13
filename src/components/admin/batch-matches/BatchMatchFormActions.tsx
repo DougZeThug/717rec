@@ -47,10 +47,12 @@ const BatchMatchFormActions = ({
           <Plus className="mr-2 size-4" />
           Add Another Match
         </Button>
+        {/* No active:scale here: Button's own press replaced it in winter, and
+            the paper primary does not shrink when pressed (button-variants.ts). */}
         <Button
           onClick={onSubmit}
           disabled={isSubmitting}
-          className="w-full transition duration-200 hover:bg-opacity-90 shadow-xs active:scale-[0.98]"
+          className="w-full transition duration-200 hover:bg-opacity-90 shadow-xs"
         >
           {isSubmitting ? (
             <>
