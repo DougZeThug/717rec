@@ -21,8 +21,8 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
         ref={ref}
         className={cn(
           // Unified: rounded-card, border only (no shadow), consistent border color
-          // paper-card: a stable hook for paper.css (twMerge can drop bg-card
-          // when the light gradient is added).
+          // paper-card: a stable hook for paper.css (callers can replace
+          // bg-card, so rules key on this class).
           'paper-card rounded-card border border-border bg-card text-card-foreground shadow-none',
           // Fast transition for pressed states
           'transition-all duration-100',
