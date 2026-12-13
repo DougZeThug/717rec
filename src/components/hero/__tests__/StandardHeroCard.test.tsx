@@ -78,7 +78,12 @@ describe('StandardHeroCard', () => {
     it('prints the title in the poster font, not Bebas', () => {
       renderCard();
 
-      expect(screen.getByText('Join the League')).toHaveClass('font-archivo', 'font-black');
+      expect(screen.getByText('Join the League')).toHaveClass(
+        'font-archivo',
+        'font-black',
+        // Condensed black type closes up word gaps; this reopens them.
+        '[word-spacing:0.08em]'
+      );
       expect(screen.getByText('Join the League')).not.toHaveClass('font-bebas');
     });
   });

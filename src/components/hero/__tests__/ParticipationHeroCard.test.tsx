@@ -49,9 +49,10 @@ describe('ParticipationHeroCard', () => {
     theme.shouldApplyWinter = false;
   });
 
-  // Quiet paper prints the title in the poster font; winter keeps Bebas.
+  // Quiet paper prints the title in the poster font, with the gaps between
+  // words opened up; winter keeps Bebas.
   it.each([
-    [false, ['font-archivo', 'font-black'], 'font-bebas'],
+    [false, ['font-archivo', 'font-black', '[word-spacing:0.08em]'], 'font-bebas'],
     [true, ['font-bebas', 'tracking-wide'], 'font-archivo'],
   ])('prints the title for the theme (winter %s)', (winter, fonts, notFont) => {
     theme.shouldApplyWinter = winter;

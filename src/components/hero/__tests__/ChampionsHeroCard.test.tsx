@@ -165,7 +165,9 @@ describe('ChampionsHeroCard', () => {
     expect(await screen.findByText('Season Champions')).toHaveClass(
       'font-archivo',
       'font-black',
-      'text-paper-cream'
+      'text-paper-cream',
+      // Condensed black type closes up word gaps; this reopens them.
+      '[word-spacing:0.08em]'
     );
   });
 

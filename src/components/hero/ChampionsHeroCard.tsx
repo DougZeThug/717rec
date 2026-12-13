@@ -272,9 +272,10 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
         <h2
           className={cn(
             'text-xl md:text-2xl uppercase',
+            // Condensed black type closes up word gaps; word-spacing reopens them.
             shouldApplyWinter
               ? 'font-bebas tracking-wide text-amber-50'
-              : 'font-archivo font-black text-paper-cream'
+              : 'font-archivo font-black text-paper-cream [word-spacing:0.08em]'
           )}
         >
           {card.title.replace(/🏆\s*/gu, '')}
