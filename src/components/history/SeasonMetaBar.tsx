@@ -99,13 +99,13 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
         <AwardItem
-          icon={<Target className="size-4 text-blue-500" />}
+          icon={<Target className="size-4 text-muted-foreground" />}
           label="Most Wins"
           value={`${mostWins.team_name} (${mostWins.match_wins})`}
           isWinterTheme={isWinterTheme}
         />
         <AwardItem
-          icon={<TrendingUp className="size-4 text-green-500" />}
+          icon={<TrendingUp className="size-4 text-muted-foreground" />}
           label="Highest Power Score"
           value={`${highestPowerScore.team_name} (${
             highestPowerScore.power_score ? (highestPowerScore.power_score * 100).toFixed(1) : 'N/A'
@@ -113,7 +113,7 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
           isWinterTheme={isWinterTheme}
         />
         <AwardItem
-          icon={<Calendar className="size-4 text-purple-500" />}
+          icon={<Calendar className="size-4 text-muted-foreground" />}
           label="Most Game Wins"
           value={`${mostGameWins.team_name} (${mostGameWins.game_wins})`}
           isWinterTheme={isWinterTheme}

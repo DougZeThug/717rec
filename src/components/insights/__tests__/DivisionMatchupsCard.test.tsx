@@ -25,8 +25,11 @@ describe('DivisionMatchupsCard', () => {
     mockUseLeagueDivisionMatchups.mockReturnValue({ data: undefined, isLoading: true });
     const { container } = render(<DivisionMatchupsCard />);
 
-    // Header always renders.
+    // Header always renders. Its icon is the label grey, not raw amber.
     expect(screen.getByText('Division Matchups')).toBeInTheDocument();
+    expect(screen.getByText('Division Matchups').querySelector('svg')).toHaveClass(
+      'text-muted-foreground'
+    );
 
     // One skeleton per pair of different divisions.
     const skeletons = container.querySelectorAll('.h-8.w-full');

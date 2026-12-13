@@ -116,5 +116,12 @@ describe('DateMatchGroup', () => {
 
     expect(screen.getByText('No matches scheduled for this date.')).toBeInTheDocument();
     expect(screen.queryAllByTestId('time-slot-group')).toHaveLength(0);
+    // Theme greys, not raw gray-400 / gray-500 (too faint on the paper).
+    expect(screen.getByText('No matches scheduled for this date.')).toHaveClass(
+      'text-muted-foreground'
+    );
+    expect(
+      screen.getByText('No matches scheduled for this date.').previousElementSibling
+    ).toHaveClass('text-muted-foreground/50');
   });
 });

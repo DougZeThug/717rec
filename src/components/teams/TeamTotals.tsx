@@ -197,7 +197,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           label="Career Record"
           valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center gap-2"
         >
-          <Trophy size={16} className="text-emerald-500 shrink-0" />
+          <Trophy size={16} className="shrink-0" />
           {totals.career_match_wins}-{totals.career_match_losses}
           {percentiles && (
             <PercentileFromResult result={percentiles.winPercentage} statName="Win %" />
@@ -208,7 +208,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           label="Career Games"
           valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
         >
-          <Target size={16} className="text-blue-500 mr-2" />
+          <Target size={16} className="mr-2" />
           {totals.career_game_wins}-{totals.career_game_losses}
         </CareerStatTile>
 
@@ -216,7 +216,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           label="Playoff Record"
           valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
         >
-          <Trophy size={16} className="text-purple-500 mr-2" />
+          <Trophy size={16} className="mr-2" />
           {totals.career_playoff_wins}-{totals.career_playoff_losses}
         </CareerStatTile>
 
@@ -224,7 +224,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           label="Championships"
           valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
         >
-          <Award size={16} className="text-yellow-500 mr-2" />
+          <Award size={16} className="mr-2" />
           {totals.championships || 0}
         </CareerStatTile>
 
@@ -232,7 +232,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           label="Runner-ups"
           valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
         >
-          <TrendingUp size={16} className="text-orange-500 mr-2" />
+          <TrendingUp size={16} className="mr-2" />
           {totals.runner_ups || 0}
         </CareerStatTile>
 
@@ -264,7 +264,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
         {totals.career_clutch_game3s > 0 && (
           <CareerStatTile
             label="Career Clutch Win %"
-            valueClassName="font-mono text-base md:text-lg font-medium tabular-nums flex items-center gap-2 text-purple-500"
+            valueClassName="font-mono text-base md:text-lg font-medium tabular-nums flex items-center gap-2 text-foreground"
             footer={
               <span className="text-xs tabular-nums text-muted-foreground mt-1">
                 {totals.career_clutch_wins} wins / {totals.career_clutch_game3s} game-3s

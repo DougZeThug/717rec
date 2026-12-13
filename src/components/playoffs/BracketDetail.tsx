@@ -97,7 +97,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
     return (
       <Card className="mb-8">
         <CardContent className="flex items-center justify-center py-12">
-          <Loader2 className="size-8 animate-spin text-blue-500" />
+          <Loader2 className="size-8 animate-spin text-muted-foreground" />
         </CardContent>
       </Card>
     );

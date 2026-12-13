@@ -61,3 +61,16 @@ describe('BracketDetail status tag', () => {
     expect(screen.getByText('Completed')).toHaveClass('paper-tag');
   });
 });
+
+describe('BracketDetail before the bracket loads', () => {
+  // The spinner was raw blue on the paper page; it is the label grey now.
+  it('shows a grey spinner', () => {
+    const { container } = render(
+      <BracketDetail bracketId="b1" bracket={null} teams={[]} bracketLoading />
+    );
+
+    const spinner = container.querySelector('.animate-spin');
+    expect(spinner).toHaveClass('text-muted-foreground');
+    expect(spinner).not.toHaveClass('text-blue-500');
+  });
+});

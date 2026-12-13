@@ -62,6 +62,35 @@ describe('TeamTotals division win percentage colour', () => {
   });
 });
 
+// The career tile icons and the clutch figure were raw purple, blue, yellow
+// and orange. They now print in the value ink, like the other tiles.
+describe('TeamTotals career tile colours', () => {
+  it('prints the tile icons and the clutch figure in ink', () => {
+    const result = totalsWith({ wins: 1, losses: 0 });
+    mockUseTeamTotals.mockReturnValue({
+      ...result,
+      totals: { ...result.totals, career_clutch_game3s: 4, career_clutch_wins: 3 },
+    });
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    for (const label of [
+      'Career Record',
+      'Career Games',
+      'Playoff Record',
+      'Championships',
+      'Runner-ups',
+    ]) {
+      expect(value(label)).toHaveClass('text-foreground');
+      expect(value(label)?.querySelector('svg')?.getAttribute('class')).not.toMatch(
+        /\btext-[a-z]+-\d{3}\b/
+      );
+    }
+    expect(value('Career Clutch Win %')).toHaveClass('text-foreground');
+    expect(value('Career Clutch Win %')).not.toHaveClass('text-purple-500');
+  });
+});
+
 // Three division cards in one row were cut at 320 px. One column on a phone,
 // three from 640 px up (sm).
 describe('TeamTotals records by division layout', () => {

@@ -29,14 +29,14 @@ export const TeamAdvancedStatsSummaryCards = ({
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
       <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
-          <Target size={14} className="text-blue-500" />
+          <Target size={14} className="text-muted-foreground" />
           <span className="text-xs text-muted-foreground">Seasons Played</span>
         </div>
         <div className="font-mono text-lg font-semibold">{advancedStats.seasons.length}</div>
       </div>
       <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
-          <Zap size={14} className="text-amber-500" />
+          <Zap size={14} className="text-muted-foreground" />
           <span className="text-xs text-muted-foreground">Avg Power Score</span>
         </div>
         <div
@@ -59,7 +59,7 @@ export const TeamAdvancedStatsSummaryCards = ({
       </div>
       <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
-          <Trophy size={14} className="text-yellow-500" />
+          <Trophy size={14} className="text-muted-foreground" />
           <span className="text-xs text-muted-foreground">Championships</span>
         </div>
         <div className="font-mono text-lg font-semibold">

@@ -69,12 +69,7 @@ const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex, isWinterTheme }: ByeWeekDe
         ) : (
           <span className="text-muted-foreground truncate">Unknown Team</span>
         )}
-        <span
-          className={cn(
-            'text-xs',
-            isWinterTheme ? 'text-orange-400' : 'text-orange-600 dark:text-orange-300'
-          )}
-        >
+        <span className={cn('text-xs', isWinterTheme ? 'text-orange-400' : 'text-primary-text')}>
           Not playing this week
         </span>
       </div>
