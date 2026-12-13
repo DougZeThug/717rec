@@ -21,7 +21,10 @@ vi.mock('@/hooks/useTeamMembership', () => ({
 const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
 
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
+  useSeasonalTheme: () => ({
+    shouldApplyWinter: theme.shouldApplyWinter,
+    isWinterTheme: theme.shouldApplyWinter,
+  }),
   useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
 }));
 
@@ -115,6 +118,35 @@ describe('ParticipationHeroCard', () => {
     render(<ParticipationHeroCard />);
 
     expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  });
+
+  // Paper: the orange Submit faded to half on the navy card (about 2.2:1).
+  // Disabled, it is an open cream outline instead. Winter keeps its button.
+  const paperDisabled = [
+    'disabled:bg-transparent',
+    'disabled:text-paper-cream',
+    'disabled:border-paper-cream',
+    'disabled:shadow-none',
+    'dark:disabled:shadow-none',
+  ];
+
+  it('draws a disabled paper Submit as a cream outline', () => {
+    mockUseTeamMembership.mockReturnValue(membership());
+    render(<ParticipationHeroCard />);
+
+    const button = screen.getByRole('button', { name: 'Submit' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass(...paperDisabled, 'bg-paper-orange');
+  });
+
+  it('keeps the winter Submit as it was', () => {
+    theme.shouldApplyWinter = true;
+    mockUseTeamMembership.mockReturnValue(membership());
+    render(<ParticipationHeroCard />);
+
+    const button = screen.getByRole('button', { name: 'Submit' });
+    expect(button).toHaveClass('w-full', 'bg-white/20', 'hover:bg-white/30', 'border-white/20');
+    for (const cls of paperDisabled) expect(button).not.toHaveClass(cls);
   });
 
   it('sends "Playing" for the own team, then closes the form', async () => {
