@@ -2,7 +2,7 @@
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import React from 'react';
 
-import { buttonVariants } from '@/components/ui/button-variants';
+import { buttonClasses } from '@/components/ui/button-variants';
 import { paperBackdrop, paperDialog, paperOverlayTitle } from '@/components/ui/paper-overlay';
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
@@ -107,21 +107,32 @@ AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayNam
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action ref={ref} className={cn(buttonVariants(), className)} {...props} />
-));
+>(({ className, ...props }, ref) => {
+  // The paper button look outside winter (button-variants.ts).
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <AlertDialogPrimitive.Action
+      ref={ref}
+      className={buttonClasses({ paper, className })}
+      {...props}
+    />
+  );
+});
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
 
 const AlertDialogCancel = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Cancel>,
   React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Cancel>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Cancel
-    ref={ref}
-    className={cn(buttonVariants({ variant: 'outline' }), className)}
-    {...props}
-  />
-));
+>(({ className, ...props }, ref) => {
+  const paper = !useSeasonalThemeBase().isWinterTheme;
+  return (
+    <AlertDialogPrimitive.Cancel
+      ref={ref}
+      className={buttonClasses({ variant: 'outline', paper, className })}
+      {...props}
+    />
+  );
+});
 AlertDialogCancel.displayName = AlertDialogPrimitive.Cancel.displayName;
 
 export {

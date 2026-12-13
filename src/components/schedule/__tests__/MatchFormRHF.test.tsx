@@ -126,8 +126,9 @@ describe('MatchFormRHF (edit mode)', () => {
     render(<MatchFormRHF match={upcoming} teams={teams} onSubmit={vi.fn()} onCancel={vi.fn()} />);
 
     expect(screen.getByLabelText(/date/i)).toHaveValue('2026-08-20');
-    // The slot the match already holds is the pressed one.
-    expect(screen.getByRole('button', { name: '7:00 PM' })).toHaveClass('bg-cornhole-navy');
+    // The slot the match already holds is the pressed one: on paper, the orange
+    // primary button (button-variants.ts).
+    expect(screen.getByRole('button', { name: '7:00 PM' })).toHaveClass('bg-paper-orange');
     // Result controls are edit-mode only, and appear even before completion.
     expect(screen.getByRole('switch')).toBeInTheDocument();
   });
@@ -153,7 +154,7 @@ describe('MatchFormRHF (edit mode)', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: '7:00 PM' })).toHaveClass('bg-cornhole-navy');
+    expect(screen.getByRole('button', { name: '7:00 PM' })).toHaveClass('bg-paper-orange');
   });
 
   // The form used to read the stored instant on the browser's clock, so an admin
@@ -172,7 +173,7 @@ describe('MatchFormRHF (edit mode)', () => {
       );
 
       expect(screen.getByLabelText(/date/i)).toHaveValue('2026-08-20');
-      expect(screen.getByRole('button', { name: '8:30 PM' })).toHaveClass('bg-cornhole-navy');
+      expect(screen.getByRole('button', { name: '8:30 PM' })).toHaveClass('bg-paper-orange');
     });
 
     it('saves an untouched match back as the very same instant', async () => {

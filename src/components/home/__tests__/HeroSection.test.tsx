@@ -6,6 +6,8 @@ const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
 
 vi.mock('@/hooks/useSeasonalTheme', () => ({
   useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
+  // Button reads this one.
+  useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
 }));
 
 import HeroSection from '../HeroSection';

@@ -11,6 +11,8 @@ vi.mock('@/hooks/useLeagueInsights', () => ({
 }));
 vi.mock('@/hooks/useSeasonalTheme', () => ({
   useSeasonalTheme: () => ({ isWinterTheme: false }),
+  // Button reads this one.
+  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
 }));
 
 import LeagueInsightsContainer from '../LeagueInsightsContainer';
