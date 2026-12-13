@@ -739,18 +739,18 @@ body:has(.paper-ground) {
 }
 
 /*
- * Small tags ("Badges + small print" study, Dec 2026). On paper pages every
- * Badge (and the few status spans that carry `paper-tag`) is a square IBM
- * Plex Mono tag with a 1px ink line and no gradient. The class is doubled to
- * beat the colour utilities that call sites add (including their hover:).
- *   - outline (the default look): secondary, outline, destructive (a loss),
- *     division tags (`paper-tag-plain`)
- *   - solid ink: the `default` variant and `paper-tag-solid` (a win, Final)
- *   - yellow: double header and `paper-tag-alert` (Postponed)
- * A tag on its own coloured block (for example the navy timeslot header)
- * carries `paper-tag-keep`: it keeps its colours and only takes the shape.
+ * Small tags ("Badges + small print" study, Dec 2026). Badge draws the paper
+ * tag itself (components/ui/badge-variants.ts). These rules are for the few
+ * status spans that are not a Badge and carry `paper-tag` (a match status, a
+ * bracket status, a season row): a square IBM Plex Mono tag with a 1px ink
+ * line and no gradient. A Badge has `data-variant`, so `:not([data-variant])`
+ * leaves it alone. The class is doubled to beat the colour utilities that
+ * call sites add (including their hover: and dark:).
+ *   - outline (the default look), and division tags (`paper-tag-plain`)
+ *   - solid ink: `paper-tag-solid` (Final)
+ *   - yellow: `paper-tag-alert` (Postponed)
  */
-.paper-ground .paper-tag.paper-tag {
+.paper-ground .paper-tag.paper-tag:not([data-variant]) {
   border-radius: 0;
   background-image: none;
   box-shadow: none;
@@ -761,38 +761,32 @@ body:has(.paper-ground) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.paper-ground .paper-tag.paper-tag:not(.paper-tag-keep) {
+.paper-ground .paper-tag.paper-tag:not([data-variant]):not(.paper-tag-keep) {
   border: 1px solid var(--color-paper-ink);
   background-color: transparent;
   color: var(--color-paper-ink);
 }
-.dark .paper-ground .paper-tag.paper-tag:not(.paper-tag-keep) {
+.dark .paper-ground .paper-tag.paper-tag:not([data-variant]):not(.paper-tag-keep) {
   border-color: var(--color-paper-cream);
   color: var(--color-paper-cream);
 }
 
-/* Solid ink: a win, a final result, the default variant. */
+/* Solid ink: a final result. */
 .paper-ground
-  .paper-tag.paper-tag:is([data-variant='default'], .paper-tag-solid):not(
-    .paper-tag-keep,
-    .paper-tag-plain
-  ) {
+  .paper-tag.paper-tag.paper-tag-solid:not([data-variant]):not(.paper-tag-keep, .paper-tag-plain) {
   background-color: var(--color-paper-ink);
   color: var(--color-paper-cream);
 }
 .dark
   .paper-ground
-  .paper-tag.paper-tag:is([data-variant='default'], .paper-tag-solid):not(
-    .paper-tag-keep,
-    .paper-tag-plain
-  ) {
+  .paper-tag.paper-tag.paper-tag-solid:not([data-variant]):not(.paper-tag-keep, .paper-tag-plain) {
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
 
-/* Yellow: needs attention (double header, postponed). Ink text in both modes. */
-.paper-ground .paper-tag.paper-tag:is([data-variant='doubleHeader'], .paper-tag-alert),
-.dark .paper-ground .paper-tag.paper-tag:is([data-variant='doubleHeader'], .paper-tag-alert) {
+/* Yellow: needs attention (postponed). Ink text in both modes. */
+.paper-ground .paper-tag.paper-tag.paper-tag-alert:not([data-variant]),
+.dark .paper-ground .paper-tag.paper-tag.paper-tag-alert:not([data-variant]) {
   border-color: var(--color-paper-ink);
   background-color: #ffc629;
   color: var(--color-paper-ink);
