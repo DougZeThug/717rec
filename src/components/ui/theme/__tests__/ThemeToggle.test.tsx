@@ -37,6 +37,24 @@ describe('ThemeToggle', () => {
     expect(screen.getByRole('button', { name: 'Toggle theme' })).toHaveClass('min-w-[44px]');
   });
 
+  // In the paper top bar, paper.css draws an orange focus outline on buttons. The toggle keeps
+  // the ink one it had before the paper button look moved into Button (button-variants.ts).
+  it('keeps an ink focus outline on paper, and its old classes in winter', () => {
+    const paperFocus = [
+      'focus-visible:outline-paper-ink!',
+      'dark:focus-visible:outline-paper-cream!',
+    ];
+    const { unmount } = render(<ThemeToggle />);
+    expect(screen.getByRole('button', { name: 'Toggle theme' })).toHaveClass(...paperFocus);
+    unmount();
+
+    themeState.theme = 'winter-frozen';
+    render(<ThemeToggle />);
+    const winter = screen.getByRole('button', { name: 'Toggle theme' });
+    expect(winter).toHaveClass('theme-toggle-winter');
+    expect(winter).not.toHaveClass(...paperFocus);
+  });
+
   it.each([
     ['light', 'light', 'lucide-sun'],
     ['dark', 'dark', 'lucide-moon'],
