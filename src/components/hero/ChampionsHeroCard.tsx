@@ -274,7 +274,7 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
             'text-xl md:text-2xl uppercase',
             shouldApplyWinter
               ? 'font-bebas tracking-wide text-amber-50'
-              : '[font-family:var(--font-archivo)] font-black text-paper-cream'
+              : 'font-archivo font-black text-paper-cream'
           )}
         >
           {card.title.replace(/🏆\s*/gu, '')}

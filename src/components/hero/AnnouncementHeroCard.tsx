@@ -28,9 +28,7 @@ const AnnouncementText: React.FC<{ card: HeroCard; shouldApplyWinter: boolean }>
       className={cn(
         'text-xl md:text-2xl uppercase',
         // Quiet paper: poster type instead of Bebas.
-        shouldApplyWinter
-          ? 'font-bebas tracking-wide'
-          : '[font-family:var(--font-archivo)] font-black'
+        shouldApplyWinter ? 'font-bebas tracking-wide' : 'font-archivo font-black'
       )}
     >
       {card.title}
@@ -76,7 +74,7 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
               cn(
                 'overflow-hidden rounded-none shadow-none hover:shadow-none',
                 'border border-paper-ink border-t-4 border-t-paper-orange',
-                'bg-paper-cream dark:bg-[#1b1e38] dark:border-paper-cream/60 dark:border-t-paper-orange'
+                'bg-paper-cream dark:bg-card dark:border-paper-cream/60 dark:border-t-paper-orange'
               )
         )}
       >

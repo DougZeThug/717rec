@@ -153,6 +153,20 @@ describe('ChampionsHeroCard', () => {
     renderCard(makeCard({ Competitive: 't1' }));
 
     expect(await screen.findByText('Season Champions')).toHaveClass('text-amber-50');
+    expect(screen.getByText('Season Champions')).toHaveClass('font-bebas');
+  });
+
+  it('prints the title in the poster font on the paper navy block', async () => {
+    mocks.fetchChampionTeams.mockImplementation(() =>
+      Promise.resolve([{ id: 't1', name: 'Bag Boys', image_url: null }])
+    );
+    renderCard(makeCard({ Competitive: 't1' }));
+
+    expect(await screen.findByText('Season Champions')).toHaveClass(
+      'font-archivo',
+      'font-black',
+      'text-paper-cream'
+    );
   });
 
   // The phone card's division label was 11px, under the 12px floor for text a

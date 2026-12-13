@@ -36,9 +36,7 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
         className={cn(
           'uppercase text-lg',
           // Quiet paper: poster type instead of Bebas.
-          shouldApplyWinter
-            ? 'font-bebas tracking-wide'
-            : '[font-family:var(--font-archivo)] font-black'
+          shouldApplyWinter ? 'font-bebas tracking-wide' : 'font-archivo font-black'
         )}
       >
         {card.title}

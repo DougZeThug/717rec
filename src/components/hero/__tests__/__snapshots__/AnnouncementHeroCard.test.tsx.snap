@@ -9,7 +9,7 @@ exports[`AnnouncementHeroCard > matches snapshot without CTA link 1`] = `
     whiletap="[object Object]"
   >
     <div
-      class="relative transition-shadow duration-200 overflow-hidden rounded-none shadow-none hover:shadow-none border border-paper-ink border-t-4 border-t-paper-orange bg-paper-cream dark:bg-[#1b1e38] dark:border-paper-cream/60 dark:border-t-paper-orange"
+      class="relative transition-shadow duration-200 overflow-hidden rounded-none shadow-none hover:shadow-none border border-paper-ink border-t-4 border-t-paper-orange bg-paper-cream dark:bg-card dark:border-paper-cream/60 dark:border-t-paper-orange"
     >
       <div
         class="absolute top-2 left-4 opacity-30"
@@ -128,7 +128,7 @@ exports[`AnnouncementHeroCard > matches snapshot without CTA link 1`] = `
           class="text-center"
         >
           <h3
-            class="text-xl md:text-2xl uppercase [font-family:var(--font-archivo)] font-black"
+            class="text-xl md:text-2xl uppercase font-archivo font-black"
           >
             Spring Finals
           </h3>

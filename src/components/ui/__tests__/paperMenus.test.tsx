@@ -102,7 +102,7 @@ const menuFrame = [
   'text-paper-ink',
   'shadow-[4px_4px_0_var(--color-paper-ink)]',
   'dark:border-paper-cream',
-  'dark:bg-[#1b1e38]',
+  'dark:bg-card',
   'dark:text-paper-cream',
   'dark:shadow-[4px_4px_0_rgb(244_241_234/0.85)]',
 ];
@@ -162,7 +162,7 @@ describe('menus outside winter (paper)', () => {
     expect(commandRoot()).toHaveClass(
       'bg-paper-cream',
       'text-paper-ink',
-      'dark:bg-[#1b1e38]',
+      'dark:bg-card',
       'dark:text-paper-cream'
     );
     expect(commandRoot()).not.toHaveClass('bg-popover', 'text-popover-foreground');
