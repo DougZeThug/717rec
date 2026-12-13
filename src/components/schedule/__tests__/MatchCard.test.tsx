@@ -139,6 +139,35 @@ describe('MatchCard', () => {
     expect(screen.getByTestId('match-interactions')).toHaveTextContent('interactions:match-1');
   });
 
+  // The paper card prints the score bare, in light and dark: no fill, shadow or
+  // round corners (dark:bg-muted/40 used to survive a paper override). Winter
+  // keeps the round grey pill exactly.
+  it.each([
+    ['light', 'flex items-center gap-2 px-4 py-1.5'],
+    ['dark', 'flex items-center gap-2 px-4 py-1.5'],
+    [
+      'winter-frozen',
+      'flex items-center gap-2 px-4 py-1.5 rounded-full bg-muted/80 dark:bg-muted/40 shadow-xs',
+    ],
+  ])('prints the score for the %s theme', (theme, classes) => {
+    mockUseTheme.mockReturnValue({ theme, resolvedTheme: theme });
+
+    render(
+      <MatchCard
+        {...noH2H}
+        match={{
+          ...baseMatch,
+          iscompleted: true,
+          winnerId: 't1',
+          team1_game_wins: 3,
+          team2_game_wins: 1,
+        }}
+      />
+    );
+
+    expect(screen.getByText('3').parentElement).toHaveAttribute('class', classes);
+  });
+
   it('has a hidden ticket-stub tear line for the paper look', () => {
     const { container } = render(<MatchCard {...noH2H} match={baseMatch} />);
 

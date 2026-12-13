@@ -41,6 +41,8 @@ place. It opens the same live page, view only.
 
 A completed match replaces all of that. A "Final" badge sits at the top. The score
 pill shows **games won**, not points, and the winner's number and name are green.
+Outside winter the score prints as bare numbers on the card, with no grey pill
+behind them; the winter theme keeps the round grey pill.
 Under it, if the match was scored live, is a **"View match recap"** button. At the
 bottom sit a comment count and a row of emoji reactions.
 
