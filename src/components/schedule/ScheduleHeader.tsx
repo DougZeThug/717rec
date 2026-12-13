@@ -6,6 +6,7 @@ import { buttonVariants } from '@/components/ui/button-variants';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { LastUpdated } from '@/components/ui/LastUpdated';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 import DateStrip from './DateStrip';
@@ -64,6 +65,8 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   // Controlled, so a pick can close the pop-up. onOpenChange keeps Escape,
   // an outside press and the trigger button working.
   const [calendarOpen, setCalendarOpen] = React.useState(false);
+  // On paper the calendar pop-up keeps its own ink frame and hard edge.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
 
   const handleDateSelect = (date: Date | undefined) => {
     if (date && onDateSelect) {
@@ -105,7 +108,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
                 </Button>
               </PopoverTrigger>
               <PopoverContent
-                className="w-auto p-0 shadow-md border border-border bg-popover"
+                className={cn('w-auto p-0', !paper && 'shadow-md border border-border bg-popover')}
                 align="end"
               >
                 <CalendarComponent

@@ -128,6 +128,23 @@ describe('TeamCardList', () => {
     expect(onDelete).toHaveBeenCalledWith('team-1');
   });
 
+  // A focused row is an ink bar on paper, so Delete turns cream there, as it
+  // did through paper.css. Winter keeps the red on focus.
+  it.each([
+    [false, 'focus:text-paper-cream', 'focus:text-destructive-text'],
+    [true, 'focus:text-destructive-text', 'focus:text-paper-cream'],
+  ])('colours the focused Delete row (winter: %s)', async (winter, present, absent) => {
+    mockAdminAccess.mockReturnValue({ isAdminAccessGranted: true });
+    mockTheme.mockReturnValue({ isWinterTheme: winter });
+    renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+
+    const deleteRow = await screen.findByRole('menuitem', { name: 'Delete' });
+    expect(deleteRow).toHaveClass('text-destructive-text', present);
+    expect(deleteRow).not.toHaveClass(absent);
+  });
+
   it('renders the winter card for the winter theme', () => {
     mockTheme.mockReturnValue({ isWinterTheme: true });
     const { container } = renderCard();

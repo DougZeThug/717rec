@@ -3,9 +3,15 @@ import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockUseAuth = vi.hoisted(() => vi.fn());
+const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: () => mockUseAuth(),
+}));
+
+vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
+  useSeasonalThemeBase: () => theme,
 }));
 
 import type { MatchComment } from '@/hooks/matches/useMatchComments';
@@ -35,6 +41,26 @@ describe('MatchCommentItem', () => {
 
   beforeEach(() => {
     mockUseAuth.mockReturnValue({ user: { id: 'u1' } });
+    theme.isWinterTheme = false;
+  });
+
+  // A focused row is an ink bar on paper, so Delete turns cream there, as it
+  // did through paper.css. Winter keeps the red on focus.
+  it('lets the focused Delete row turn cream on paper, and keeps it red in winter', async () => {
+    const { unmount } = render(<MatchCommentItem comment={comment} onDelete={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    const paperDelete = await screen.findByRole('menuitem', { name: 'Delete' });
+    expect(paperDelete).toHaveClass('text-destructive-text', 'focus:text-paper-cream');
+    expect(paperDelete).not.toHaveClass('focus:text-destructive-text');
+    unmount();
+
+    theme.isWinterTheme = true;
+    render(<MatchCommentItem comment={comment} onDelete={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    expect(await screen.findByRole('menuitem', { name: 'Delete' })).toHaveClass(
+      'text-destructive-text',
+      'focus:text-destructive-text'
+    );
   });
 
   it('shows the author, team and text of the comment', () => {

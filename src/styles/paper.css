@@ -1437,67 +1437,12 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
    search palette. They portal to <body>, outside .paper-ground, so they key
    on the paper top bar instead (`body:has(.paper-nav)`: every page outside
    winter). Winter has no .paper-nav, so it keeps its own look.
-   Square corners, a 1px ink frame and a hard offset shadow, no blur.
-   The dim backdrop, the sheet handle and the titles are set by the
-   components themselves (src/components/ui/paper-overlay.ts).
+   The components draw the paper look themselves outside winter
+   (src/components/ui/paper-overlay.ts). Only the corner rules below stay here.
    ------------------------------------------------------------------------ */
-body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
-  border: 1px solid var(--color-paper-ink);
-  border-radius: 0;
-  box-shadow: 6px 6px 0 var(--color-paper-ink);
-  background-color: var(--color-paper-cream);
-  background-image: none;
-  color: var(--color-paper-ink);
-  backdrop-filter: none;
-}
-/* Small pop-ups (menus, selects, popovers) get a smaller edge. */
-body:has(.paper-nav) .paper-overlay.paper-menu {
-  box-shadow: 4px 4px 0 var(--color-paper-ink);
-}
-/* A bottom sheet has no edge below it: one ink rule on top. */
-body:has(.paper-nav) .paper-overlay.paper-drawer {
-  border-width: 1px 0 0;
-  box-shadow: 0 -4px 0 var(--color-paper-ink);
-}
-.dark body:has(.paper-nav) :is(.paper-overlay, .paper-command) {
-  border-color: var(--color-paper-cream);
-  box-shadow: 6px 6px 0 rgb(244 241 234 / 0.85);
-  background-color: #1b1e38;
-  color: var(--color-paper-cream);
-}
-.dark body:has(.paper-nav) .paper-overlay.paper-menu {
-  box-shadow: 4px 4px 0 rgb(244 241 234 / 0.85);
-}
-.dark body:has(.paper-nav) .paper-overlay.paper-drawer {
-  box-shadow: 0 -4px 0 rgb(244 241 234 / 0.85);
-}
-/* The command palette sits inside a dialog; the dialog draws the frame. */
-body:has(.paper-nav) .paper-overlay .paper-command {
-  border: 0;
-  box-shadow: none;
-}
-/* Small labels print as mono caps. */
-body:has(.paper-nav) :is(.paper-overlay-label, .paper-command [cmdk-group-heading]) {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-/* Rows: square, and the picked or focused row is a solid ink bar. */
+/* Rows: square. */
 body:has(.paper-nav) .paper-overlay-item {
   border-radius: 0;
-}
-body:has(.paper-nav) .paper-overlay-item:focus,
-body:has(.paper-nav) .paper-overlay-item[data-highlighted],
-body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
-  background-color: var(--color-paper-ink);
-  color: var(--color-paper-cream);
-}
-.dark body:has(.paper-nav) .paper-overlay-item:focus,
-.dark body:has(.paper-nav) .paper-overlay-item[data-highlighted],
-.dark body:has(.paper-nav) .paper-command [cmdk-item][data-selected='true'] {
-  background-color: var(--color-paper-cream);
-  color: var(--color-paper-ink);
 }
 /* Buttons and fields inside a pop-up lose their round corners too. */
 body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
