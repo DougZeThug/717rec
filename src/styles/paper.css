@@ -2338,29 +2338,6 @@ body:has(.paper-nav) .paper-btn-outline:where(:not(.paper-keep *)):focus-visible
   outline-color: var(--color-paper-cream);
 }
 
-/* Switch: a square ink slot. On is logo orange, off is open paper. */
-body:has(.paper-nav) .paper-switch.paper-switch {
-  border-radius: 0;
-  border-color: var(--color-paper-ink);
-}
-body:has(.paper-nav) .paper-switch.paper-switch[data-state='unchecked'] {
-  background-color: transparent;
-}
-body:has(.paper-nav) .paper-switch.paper-switch[data-state='checked'] {
-  background-color: var(--color-paper-orange);
-}
-body:has(.paper-nav) .paper-switch .paper-switch-thumb {
-  border-radius: 0;
-  box-shadow: none;
-  background-color: var(--color-paper-ink);
-}
-.dark body:has(.paper-nav) .paper-switch.paper-switch {
-  border-color: rgb(244 241 234 / 0.6);
-}
-.dark body:has(.paper-nav) .paper-switch[data-state='unchecked'] .paper-switch-thumb {
-  background-color: var(--color-paper-cream);
-}
-
 /* Theme toggle in the top bar: a square stamp, not a round chip. */
 body:has(.paper-nav) .paper-theme-toggle.paper-theme-toggle {
   border-radius: 0;
