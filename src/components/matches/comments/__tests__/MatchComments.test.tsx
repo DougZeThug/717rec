@@ -45,7 +45,7 @@ describe('MatchComments', () => {
     // One block, 44px high (h-11): as tall as the collapsed comments row, so the
     // card does not change height when the comments arrive.
     expect(container.children).toHaveLength(1);
-    expect(container.firstChild).toHaveClass('bg-muted', 'h-11');
+    expect(container.firstChild).toHaveClass('paper-skel', 'h-11');
   });
 
   it('counts comments on the toggle and expands to show them', async () => {

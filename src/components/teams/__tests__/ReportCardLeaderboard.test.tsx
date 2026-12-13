@@ -59,7 +59,7 @@ describe('ReportCardLeaderboard', () => {
     await openLeaderboard();
 
     expect(
-      screen.getByRole('dialog').querySelectorAll('.bg-muted.overflow-hidden').length
+      screen.getByRole('dialog').querySelectorAll('.paper-skel').length
     ).toBeGreaterThanOrEqual(8);
   });
 

@@ -401,48 +401,14 @@ body:has(.paper-ground) {
   color: var(--color-paper-cream);
 }
 /* The sticky tab strip: a solid paper band (it scrolls over the list, so it
-   cannot be see-through), square tabs, the open one underlined in ink. */
+   cannot be see-through). The tabs draw their own paper look
+   (components/ui/tabs.tsx). */
 .paper-ground .paper-tabbar {
   background-color: #efe7d6;
   backdrop-filter: none;
 }
 .dark .paper-ground .paper-tabbar {
   background-color: #16182a;
-}
-.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
-  border-radius: 0;
-  background-color: transparent;
-  border-bottom: 1px solid var(--color-paper-ink);
-  padding: 0;
-}
-.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
-  border-radius: 0;
-  box-shadow: none;
-  font-family: var(--font-mono);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--color-paper-ink);
-}
-.paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'][data-state='active'] {
-  background-color: transparent;
-  border-bottom: 3px solid var(--color-paper-ink);
-}
-/* Narrow phones: mono caps are wider than Inter, so drop the tracking to
-   keep all three tabs on screen. */
-@media (max-width: 380px) {
-  .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
-    letter-spacing: 0;
-  }
-}
-.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
-  border-bottom-color: var(--color-paper-cream);
-}
-.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
-  color: var(--color-paper-cream);
-}
-.dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'][data-state='active'] {
-  border-bottom-color: var(--color-paper-cream);
 }
 /* A coloured band (timeslot heads): flat logo navy, no gradient. The bye
    week band is logo orange with ink type. */
@@ -492,8 +458,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input
   ):focus-visible {
   outline: 2px solid var(--color-paper-ink);
@@ -506,8 +470,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input
   ):focus-visible {
   outline-color: var(--color-paper-cream);
@@ -652,11 +614,6 @@ body:has(.paper-ground) {
   outline-color: var(--color-paper-cream);
 }
 
-/* Tabs inside a card: every tab sits on the paper, not on its own tint. */
-.paper-ground .paper-tabs [role='tab'] {
-  background-color: transparent;
-  background-image: none;
-}
 /* The team page's sticky section bar: a solid paper band, square mono
    buttons, the section you are in filled with ink. It is portalled to
    <body>, outside .paper-ground, so it checks for a paper page with :has(). */
@@ -739,18 +696,18 @@ body:has(.paper-ground) {
 }
 
 /*
- * Small tags ("Badges + small print" study, Dec 2026). On paper pages every
- * Badge (and the few status spans that carry `paper-tag`) is a square IBM
- * Plex Mono tag with a 1px ink line and no gradient. The class is doubled to
- * beat the colour utilities that call sites add (including their hover:).
- *   - outline (the default look): secondary, outline, destructive (a loss),
- *     division tags (`paper-tag-plain`)
- *   - solid ink: the `default` variant and `paper-tag-solid` (a win, Final)
- *   - yellow: double header and `paper-tag-alert` (Postponed)
- * A tag on its own coloured block (for example the navy timeslot header)
- * carries `paper-tag-keep`: it keeps its colours and only takes the shape.
+ * Small tags ("Badges + small print" study, Dec 2026). Badge draws the paper
+ * tag itself (components/ui/badge-variants.ts). These rules are for the few
+ * status spans that are not a Badge and carry `paper-tag` (a match status, a
+ * bracket status, a season row): a square IBM Plex Mono tag with a 1px ink
+ * line and no gradient. A Badge has `data-variant`, so `:not([data-variant])`
+ * leaves it alone. The class is doubled to beat the colour utilities that
+ * call sites add (including their hover: and dark:).
+ *   - outline (the default look), and division tags (`paper-tag-plain`)
+ *   - solid ink: `paper-tag-solid` (Final)
+ *   - yellow: `paper-tag-alert` (Postponed)
  */
-.paper-ground .paper-tag.paper-tag {
+.paper-ground .paper-tag.paper-tag:not([data-variant]) {
   border-radius: 0;
   background-image: none;
   box-shadow: none;
@@ -761,38 +718,32 @@ body:has(.paper-ground) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.paper-ground .paper-tag.paper-tag:not(.paper-tag-keep) {
+.paper-ground .paper-tag.paper-tag:not([data-variant]):not(.paper-tag-keep) {
   border: 1px solid var(--color-paper-ink);
   background-color: transparent;
   color: var(--color-paper-ink);
 }
-.dark .paper-ground .paper-tag.paper-tag:not(.paper-tag-keep) {
+.dark .paper-ground .paper-tag.paper-tag:not([data-variant]):not(.paper-tag-keep) {
   border-color: var(--color-paper-cream);
   color: var(--color-paper-cream);
 }
 
-/* Solid ink: a win, a final result, the default variant. */
+/* Solid ink: a final result. */
 .paper-ground
-  .paper-tag.paper-tag:is([data-variant='default'], .paper-tag-solid):not(
-    .paper-tag-keep,
-    .paper-tag-plain
-  ) {
+  .paper-tag.paper-tag.paper-tag-solid:not([data-variant]):not(.paper-tag-keep, .paper-tag-plain) {
   background-color: var(--color-paper-ink);
   color: var(--color-paper-cream);
 }
 .dark
   .paper-ground
-  .paper-tag.paper-tag:is([data-variant='default'], .paper-tag-solid):not(
-    .paper-tag-keep,
-    .paper-tag-plain
-  ) {
+  .paper-tag.paper-tag.paper-tag-solid:not([data-variant]):not(.paper-tag-keep, .paper-tag-plain) {
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
 
-/* Yellow: needs attention (double header, postponed). Ink text in both modes. */
-.paper-ground .paper-tag.paper-tag:is([data-variant='doubleHeader'], .paper-tag-alert),
-.dark .paper-ground .paper-tag.paper-tag:is([data-variant='doubleHeader'], .paper-tag-alert) {
+/* Yellow: needs attention (postponed). Ink text in both modes. */
+.paper-ground .paper-tag.paper-tag.paper-tag-alert:not([data-variant]),
+.dark .paper-ground .paper-tag.paper-tag.paper-tag-alert:not([data-variant]) {
   border-color: var(--color-paper-ink);
   background-color: #ffc629;
   color: var(--color-paper-ink);
@@ -963,22 +914,8 @@ body:has(.paper-ground) {
   background-color: transparent;
 }
 
-/* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
-.paper-ground .paper-skel.paper-skel {
-  border-radius: 0;
-  background-color: transparent;
-  background-image: radial-gradient(circle, var(--color-paper-ink) 1px, transparent 1.4px);
-  background-size: 6px 8px;
-  background-position: 0 50%;
-  opacity: 0.35;
-  animation: paper-print 1.6s steps(12, end) infinite;
-}
-.paper-ground .paper-skel.paper-skel::before {
-  display: none;
-}
-.dark .paper-ground .paper-skel.paper-skel {
-  background-image: radial-gradient(circle, var(--color-paper-cream) 1px, transparent 1.4px);
-}
+/* Loading: Skeleton prints rows of dots from left to right, not a grey
+   shimmer (components/ui/skeleton-base.ts). This is the print. */
 @keyframes paper-print {
   from {
     clip-path: inset(0 100% 0 0);
@@ -986,31 +923,6 @@ body:has(.paper-ground) {
   to {
     clip-path: inset(0 0 0 0);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .paper-ground .paper-skel.paper-skel {
-    animation: none;
-  }
-}
-
-/* Toasts (outside the page, so not under .paper-ground): a square note with
-   a hard 4px ink shadow and an orange bar on the left, only while a paper page
-   is open. Error and success toasts keep their fill colour. */
-:root:has(.paper-ground) .paper-toast.paper-toast {
-  border-radius: 0;
-  border: 1.5px solid var(--color-paper-ink);
-  border-left: 6px solid var(--color-paper-orange);
-  box-shadow: 4px 4px 0 var(--color-paper-ink);
-}
-.dark:has(.paper-ground) .paper-toast.paper-toast {
-  border-color: var(--color-paper-cream);
-  border-left-color: var(--color-paper-orange);
-  box-shadow: 4px 4px 0 var(--color-paper-cream);
-}
-:root:has(.paper-ground) .paper-toast.paper-toast .text-sm.font-semibold {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 /* Focus ring: orange on the paper. #c2560b on the light ground and #e56d12
@@ -1028,8 +940,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input,
     .paper-seg > button,
     .paper-section-head
@@ -1043,8 +953,6 @@ body:has(.paper-ground) {
     .paper-button,
     .paper-chip,
     .paper-day,
-    .paper-tabbar [role='tab'],
-    .paper-tabs [role='tab'],
     .paper-input,
     .paper-seg > button,
     .paper-section-head
@@ -1850,13 +1758,6 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 /* An announcement keeps its orange edge (Doug's pick in the cleanup) on paper. */
 .paper-ground.paper-plain .paper-announce.paper-announce {
   border-left: 6px solid var(--color-paper-orange);
-}
-/* Outline buttons and other input-coloured borders take the ink too. */
-.paper-ground.paper-plain .border-input:where(:not(.paper-keep *)) {
-  border-color: var(--color-paper-ink);
-}
-.dark .paper-ground.paper-plain .border-input:where(:not(.paper-keep *)) {
-  border-color: rgb(244 241 234 / 0.6);
 }
 
 /* ------------------------------------------------------------------------

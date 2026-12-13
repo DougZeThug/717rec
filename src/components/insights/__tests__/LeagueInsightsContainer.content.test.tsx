@@ -10,6 +10,7 @@ vi.mock('@/hooks/useLeagueInsights', () => ({
 }));
 vi.mock('@/hooks/useSeasonalTheme', () => ({
   useSeasonalTheme: () => ({ isWinterTheme: false }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
 }));
 // The cards have their own tests; here only the page layout matters.
 vi.mock('../LeagueOverviewCards', () => ({ default: () => <div>overview cards</div> }));

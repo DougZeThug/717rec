@@ -54,7 +54,7 @@ describe('BracketList', () => {
   it('shows placeholders while the brackets load', () => {
     const { container } = renderList({ isLoading: true });
 
-    expect(container.querySelectorAll('.rounded-xl')).toHaveLength(3);
+    expect(container.querySelectorAll('.paper-skel')).toHaveLength(3);
     expect(screen.queryByText(/Division/)).not.toBeInTheDocument();
   });
 

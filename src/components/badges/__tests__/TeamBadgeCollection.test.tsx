@@ -169,8 +169,9 @@ describe('TeamBadgeCollection', () => {
     ] as const)('sizes each placeholder like a %s badge', (size, sizeClass) => {
       const { container } = render(<TeamBadgeCollection teamId="team-1" size={size} />);
 
+      // Each is a skeleton (square dotted print on paper, so no rounded-lg check).
       for (const placeholder of container.firstElementChild?.children ?? []) {
-        expect(placeholder).toHaveClass(sizeClass, 'rounded-lg');
+        expect(placeholder).toHaveClass(sizeClass, 'paper-skel');
       }
     });
 

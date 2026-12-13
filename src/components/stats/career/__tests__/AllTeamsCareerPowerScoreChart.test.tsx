@@ -96,7 +96,7 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     query = { data: undefined, isLoading: true };
     const { container } = renderChart();
 
-    expect(container.querySelectorAll('.bg-muted.overflow-hidden').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.paper-skel').length).toBeGreaterThan(0);
     expect(screen.queryByText('Career Power Score Trends')).not.toBeInTheDocument();
   });
 

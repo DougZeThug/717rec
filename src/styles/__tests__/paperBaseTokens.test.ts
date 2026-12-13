@@ -154,6 +154,27 @@ describe('paper colours are the base theme tokens', () => {
   });
 });
 
+describe('paper field edges (--input)', () => {
+  // One field edge on every page outside winter: ink in light mode, and in
+  // dark mode the cream edge the plain pages used (cream at 60% on the dark
+  // ground), as a solid colour.
+  it('is ink in light mode and the cream edge in dark mode', () => {
+    expect(hex(color('light', '--input'))).toBe('#16182f');
+    expect(hex(color('dark', '--input'))).toBe('#9b9a9d');
+    expect(hex(tint(fromHex('#f4f1ea'), 0.6, color('dark', '--background')))).toBe('#9b9a9d');
+  });
+
+  it('keeps the winter field edge', () => {
+    const winter = block(css('themes/winter-homepage.css'), '.winter-frozen');
+    expect(token(winter, '--input')).toBe('222 20% 45%');
+  });
+
+  // The token does it now; a paper.css rule for border-input would paint twice.
+  it('has no paper.css rule for border-input', () => {
+    expect(css('paper.css')).not.toContain('.border-input');
+  });
+});
+
 describe('paper red danger confirms (paperDanger in button-variants.ts)', () => {
   const ink = fromHex(token(css('../index.css'), '--color-paper-ink') ?? '');
   // At rest the red fill; on hover the caller's bg-destructive/90 over the ground or the dialog card.

@@ -9,13 +9,13 @@ describe('HeroCardSkeleton', () => {
 
     expect(container.firstElementChild).toHaveClass('rounded-card', 'bg-card');
     // title, subtitle, three body lines, button
-    expect(container.querySelectorAll('.bg-muted.rounded-input')).toHaveLength(6);
+    expect(container.querySelectorAll('.paper-skel')).toHaveLength(6);
   });
 
   it('shapes the placeholders like a hero card: title, subtitle, three body lines, button', () => {
     const { container } = render(<HeroCardSkeleton />);
 
-    const widths = [...container.querySelectorAll('.bg-muted')].map((block) =>
+    const widths = [...container.querySelectorAll('.paper-skel')].map((block) =>
       [...block.classList].filter((name) => /^[hw]-/.test(name)).join(' ')
     );
 

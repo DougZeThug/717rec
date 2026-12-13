@@ -76,6 +76,15 @@ describe('TeamSelectionForm unsaved seed changes', () => {
     expect(state.cancelAllChanges).toHaveBeenCalledTimes(1);
   });
 
+  it('lets the tab row wrap so the save controls do not crush the tabs on a phone', () => {
+    mockUseFormStateManager.mockReturnValue(manager({ hasUnsavedChanges: true }));
+    renderForm();
+
+    const tabRow = screen.getByRole('tablist').parentElement;
+    expect(tabRow).toHaveClass('flex-wrap');
+    expect(tabRow).toContainElement(screen.getByRole('button', { name: /save changes/i }));
+  });
+
   it('disables Save when the edits cannot be saved yet', () => {
     mockUseFormStateManager.mockReturnValue(manager({ hasUnsavedChanges: true, canSave: false }));
     renderForm();

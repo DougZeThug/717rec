@@ -6,8 +6,7 @@ export const gradients = {
   card: {
     default: 'bg-gradient-to-br from-muted to-card',
     subtle: 'bg-gradient-to-br from-muted to-card',
-    // Card adds a light-mode gradient before the caller's class; `bg-none`
-    // clears it so these stay a solid surface.
+    // Solid surfaces. `bg-none` also clears any gradient a caller class adds.
     highlight: 'bg-none bg-card',
     blueOrange: 'bg-none bg-card dark:bg-gray-800',
   },

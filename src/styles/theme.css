@@ -35,8 +35,9 @@
   --primary-text: 21 90% 31%; /* over the ground 5.2:1 on /10 and 4.6:1 on /20; over the card 5.6:1 and 4.9:1 */
   /* A warm rule a little darker than the ground. Decorative, not a field edge. */
   --border: 39 21% 81%;
-  /* Form-field outlines need 3:1 against the page (WCAG 1.4.11). */
-  --input: 235 10% 48%; /* 3.9:1 on the ground, 4.3:1 on the card */
+  /* Form-field outlines need 3:1 against the page (WCAG 1.4.11). Paper
+     fields have an ink edge (#16182f), on every page. */
+  --input: 235.2 36.2% 13.5%; /* 14.2:1 on the ground, 15.4:1 on the card */
   --ring: 21 88% 40%;
   /* Paper is square. Write `0px`, not a bare `0`: index.css works out
      --radius-sm as calc(var(--radius-input) - 4px), and a unitless 0 makes
@@ -117,7 +118,8 @@
      over the card). */
   --primary-text: 27 95% 62%;
   --border: 236 18% 19%;
-  --input: 235 12% 52%; /* 4.1:1 on the dark ground, 3.8:1 on the card */
+  /* The cream field edge (#9b9a9d: cream at 60% on the dark ground). */
+  --input: 260 1.5% 61%; /* 6.3:1 on the dark ground, 5.8:1 on the card */
   --ring: 240 4.9% 83.9%;
   
   /* Custom color values for status indicators - dark mode */

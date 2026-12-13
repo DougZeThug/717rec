@@ -11,8 +11,8 @@ describe('TeamSelectionLoading', () => {
   it('renders loading skeleton structure', () => {
     renderWithRouter(<TeamSelectionLoading />);
 
-    // ShimmerSkeleton renders divs with bg-muted class
-    const skeletonElements = document.querySelectorAll('[class*="bg-muted"]');
+    // Every ShimmerSkeleton carries the paper-skel hook, in every theme.
+    const skeletonElements = document.querySelectorAll('.paper-skel');
     expect(skeletonElements.length).toBeGreaterThan(0);
   });
 
