@@ -44,7 +44,7 @@ describe('ParticipationHeroCard', () => {
     vi.clearAllMocks();
     mockUseConfirmationSeason.mockReturnValue({ data: season, isLoading: false });
     mockUseTeamParticipation.mockReturnValue({ data: null, isLoading: false });
-    submit.mutateAsync.mockResolvedValue(undefined);
+    submit.mutateAsync.mockImplementation(() => Promise.resolve());
     submit.isPending = false;
     theme.shouldApplyWinter = false;
   });
