@@ -129,7 +129,8 @@ const UnsavedChangesControls: React.FC<Omit<TabHeaderProps, 'hasUnsavedChanges'>
 
 /** The two tab buttons, and the form-level save/cancel controls while there are edits. */
 const TabHeader: React.FC<TabHeaderProps> = ({ hasUnsavedChanges, canSave, onCancel, onSave }) => (
-  <div className="flex items-center justify-between">
+  // flex-wrap: on a phone Cancel and Save drop under the tabs, not crush them.
+  <div className="flex flex-wrap items-center justify-between gap-2">
     {/* whitespace-normal: on a phone the wide mono caps labels wrap, not overflow. */}
     <TabsList className="grid w-full grid-cols-2 max-w-md">
       <TabsTrigger value="select" className="flex items-center gap-2 whitespace-normal">
