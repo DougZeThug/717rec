@@ -195,25 +195,34 @@ describe('Button outside winter (paper)', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveClass(...outline, ...inkFocus);
   });
 
-  it('keeps a red danger confirm red, in the paper frame', () => {
+  // White type is too faint on the light red, so it is ink there and white in
+  // dark mode (the contrast is checked in paperBaseTokens.test.ts).
+  const dangerType = ['text-paper-ink', 'dark:text-destructive-foreground'];
+
+  it('keeps a red danger confirm red, in the paper frame, with readable type', () => {
     renderAlert('bg-destructive text-destructive-foreground hover:bg-destructive/90');
 
     const confirm = screen.getByRole('button', { name: 'Delete' });
     expect(confirm).toHaveClass(
       ...frame,
+      ...dangerType,
+      ...inkFocus,
       'bg-destructive',
-      'text-destructive-foreground',
       'hover:bg-destructive/90'
     );
-    expect(confirm).not.toHaveClass('bg-paper-orange', 'hover:bg-paper-orange', 'text-paper-ink');
+    expect(confirm).not.toHaveClass(
+      'bg-paper-orange',
+      'hover:bg-paper-orange',
+      'text-destructive-foreground'
+    );
   });
 
-  it('keeps a red Button confirm red too, with its own white type', () => {
+  it('keeps a red Button confirm red too, with the same type', () => {
     render(<Button className="bg-destructive hover:bg-destructive/90">Delete match</Button>);
 
     const confirm = screen.getByRole('button', { name: 'Delete match' });
-    expect(confirm).toHaveClass(...frame, 'bg-destructive', 'text-white');
-    expect(confirm).not.toHaveClass('bg-paper-orange', 'text-paper-ink');
+    expect(confirm).toHaveClass(...frame, ...dangerType, 'bg-destructive');
+    expect(confirm).not.toHaveClass('bg-paper-orange', 'text-white');
   });
 
   it('gives the calendar month arrows the outline look', () => {
@@ -271,6 +280,15 @@ describe('Button in winter keeps its old classes', () => {
 
     expect(cls('Delete')).toBe(`${base} ${navy} ${size}`);
     expect(cls('Cancel')).toBe(`${base} ${stockOutline} ${size}`);
+  });
+
+  it('a red danger confirm', () => {
+    renderAlert('bg-destructive text-destructive-foreground hover:bg-destructive/90');
+
+    // tailwind-merge drops the gradient and the white type for the caller's.
+    expect(cls('Delete')).toBe(
+      `${base} ${navy.replace('bg-gradient-to-br ', '').replace(' text-white', '')} ${size} bg-destructive text-destructive-foreground hover:bg-destructive/90`
+    );
   });
 
   it('a caller’s classes merge as before', () => {

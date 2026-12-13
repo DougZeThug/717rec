@@ -62,6 +62,10 @@ const contrast = (one: Rgb, other: Rgb) => {
   return (higher + 0.05) / (lower + 0.05);
 };
 
+/** A `#rrggbb` colour to 0-255 sRGB. */
+const fromHex = (value: string): Rgb =>
+  [1, 3, 5].map((start) => Number.parseInt(value.slice(start, start + 2), 16)) as Rgb;
+
 const theme = css('theme.css');
 const modes = { light: block(theme, ':root'), dark: block(theme, '.dark') };
 
@@ -147,5 +151,29 @@ describe('paper colours are the base theme tokens', () => {
         }
       }
     });
+  });
+});
+
+describe('paper red danger confirms (paperDanger in button-variants.ts)', () => {
+  const ink = fromHex(token(css('../index.css'), '--color-paper-ink') ?? '');
+  // At rest the red fill; on hover the caller's bg-destructive/90 over the ground or the dialog card.
+  const reds = (mode: keyof typeof modes): Rgb[] => [
+    color(mode, '--destructive'),
+    ...(['--background', '--card'] as const).map((surface) =>
+      tint(color(mode, '--destructive'), 0.9, color(mode, surface))
+    ),
+  ];
+
+  it('ink type reads at 4.5:1 or better on the light red', () => {
+    expect(hex(ink)).toBe('#16182f');
+    for (const red of reds('light')) {
+      expect(contrast(ink, red)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('white type reads at 4.5:1 or better on the dark red', () => {
+    for (const red of reds('dark')) {
+      expect(contrast(color('dark', '--destructive-foreground'), red)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

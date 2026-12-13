@@ -67,6 +67,13 @@ const paperEdge =
 const paperPrimary = `${paperEdge} bg-paper-orange hover:bg-paper-orange text-paper-ink`;
 
 /**
+ * A paper danger confirm: the frame on its caller's red. Ink type in light
+ * mode (white is only 3.5:1 on the light red), white in dark mode (9.6:1 on
+ * the dark red). src/styles/__tests__/paperBaseTokens.test.ts checks both.
+ */
+const paperDanger = `${paperEdge} text-paper-ink dark:text-destructive-foreground`;
+
+/**
  * The paper secondary: open paper at rest (on hover the stock or the caller's
  * fill shows), square, semibold, with a 1.5px ink edge (cream in dark mode).
  * The edge width is `!important`: the top bar's and `.paper-button`'s own 1px
@@ -94,7 +101,7 @@ const paperButtonLook = (stock: string): string => {
   ) {
     // A danger confirm (Delete, Leave Team) keeps the red its caller paints
     // (`bg-destructive`) inside the paper frame.
-    return classes.includes('bg-destructive') ? paperEdge : paperPrimary;
+    return classes.includes('bg-destructive') ? paperDanger : paperPrimary;
   }
   if (classes.includes('paper-btn-outline') && classes.includes('border-input')) {
     return paperOutline;
