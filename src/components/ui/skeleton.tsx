@@ -1,6 +1,6 @@
-import { cn } from '@/lib/utils';
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 
-import { skeletonBaseClass, type SkeletonVariant, skeletonVariantClasses } from './skeleton-base';
+import { skeletonClasses, type SkeletonVariant, skeletonVariantClasses } from './skeleton-base';
 
 interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Radius variant matching design tokens */
@@ -8,8 +8,13 @@ interface SkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 function Skeleton({ className, variant = 'input', ...props }: SkeletonProps) {
+  // Dotted print outside winter (skeleton-base.ts); winter keeps the shimmer.
+  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
-    <div className={cn(skeletonBaseClass, skeletonVariantClasses[variant], className)} {...props} />
+    <div
+      className={skeletonClasses({ paper, radius: skeletonVariantClasses[variant], className })}
+      {...props}
+    />
   );
 }
 

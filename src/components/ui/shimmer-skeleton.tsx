@@ -1,8 +1,9 @@
 import React from 'react';
 
+import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
-import { skeletonBaseClass, type SkeletonVariant, skeletonVariantClasses } from './skeleton-base';
+import { skeletonClasses, type SkeletonVariant, skeletonVariantClasses } from './skeleton-base';
 
 interface ShimmerSkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Width of the skeleton */
@@ -36,6 +37,8 @@ const ShimmerSkeleton = React.forwardRef<HTMLDivElement, ShimmerSkeletonProps>(
     };
 
     const radiusClass = circle ? 'rounded-full' : skeletonVariantClasses[variant];
+    // Dotted print outside winter (skeleton-base.ts); winter keeps the shimmer.
+    const paper = !useSeasonalThemeBase().isWinterTheme;
 
     // Stable ids per count avoid using array index as React key.
     const skeletonIds = React.useMemo(
@@ -46,7 +49,7 @@ const ShimmerSkeleton = React.forwardRef<HTMLDivElement, ShimmerSkeletonProps>(
       <div
         key={id}
         ref={i === 0 ? ref : undefined}
-        className={cn(skeletonBaseClass, radiusClass, className)}
+        className={skeletonClasses({ paper, radius: radiusClass, className })}
         style={skeletonStyle}
         {...props}
       />

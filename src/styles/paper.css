@@ -957,33 +957,14 @@ body:has(.paper-ground) {
   background-color: transparent;
 }
 
-/* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
-.paper-ground .paper-skel.paper-skel {
-  border-radius: 0;
-  background-color: transparent;
-  background-image: radial-gradient(circle, var(--color-paper-ink) 1px, transparent 1.4px);
-  background-size: 6px 8px;
-  background-position: 0 50%;
-  opacity: 0.35;
-  animation: paper-print 1.6s steps(12, end) infinite;
-}
-.paper-ground .paper-skel.paper-skel::before {
-  display: none;
-}
-.dark .paper-ground .paper-skel.paper-skel {
-  background-image: radial-gradient(circle, var(--color-paper-cream) 1px, transparent 1.4px);
-}
+/* Loading: Skeleton prints rows of dots from left to right, not a grey
+   shimmer (components/ui/skeleton-base.ts). This is the print. */
 @keyframes paper-print {
   from {
     clip-path: inset(0 100% 0 0);
   }
   to {
     clip-path: inset(0 0 0 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .paper-ground .paper-skel.paper-skel {
-    animation: none;
   }
 }
 

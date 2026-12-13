@@ -67,9 +67,7 @@ describe('TeamReportCard', () => {
     mockUseTeamReportCard.mockReturnValue(state({ grades: null, isLoading: true }));
     const { container } = render(<TeamReportCard teamId="t1" standalone />);
 
-    expect(container.querySelectorAll('.bg-muted.overflow-hidden').length).toBeGreaterThanOrEqual(
-      7
-    );
+    expect(container.querySelectorAll('.paper-skel').length).toBeGreaterThanOrEqual(7);
     expect(screen.queryByText('GPA')).not.toBeInTheDocument();
   });
 

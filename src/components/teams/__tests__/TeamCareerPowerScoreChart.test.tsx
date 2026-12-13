@@ -65,7 +65,7 @@ describe('TeamCareerPowerScoreChart', () => {
     const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
 
     // The shared Skeleton primitive, which shimmers rather than pulses.
-    expect(container.querySelectorAll('.bg-muted.overflow-hidden').length).toBeGreaterThan(0);
+    expect(container.querySelectorAll('.paper-skel').length).toBeGreaterThan(0);
     expect(container.querySelector('svg')).toBeNull();
   });
 
