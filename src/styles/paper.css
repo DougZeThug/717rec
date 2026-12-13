@@ -1806,13 +1806,6 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 .paper-ground.paper-plain .paper-announce.paper-announce {
   border-left: 6px solid var(--color-paper-orange);
 }
-/* Outline buttons and other input-coloured borders take the ink too. */
-.paper-ground.paper-plain .border-input:where(:not(.paper-keep *)) {
-  border-color: var(--color-paper-ink);
-}
-.dark .paper-ground.paper-plain .border-input:where(:not(.paper-keep *)) {
-  border-color: rgb(244 241 234 / 0.6);
-}
 
 /* ------------------------------------------------------------------------
    Round 5: the admin console (`paper-admin` on the AdminDashboard root,
