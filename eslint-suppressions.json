@@ -385,9 +385,6 @@
     }
   },
   "src/components/schedule/ScheduleContent.tsx": {
-    "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     }

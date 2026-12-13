@@ -26,28 +26,24 @@ interface StandingsCardHeaderProps {
 /** Stop a click on the view toggle from reaching the card behind it. */
 const stopCardClick = (event: React.MouseEvent) => event.stopPropagation();
 
-/** The heading, its Power Score explainer, and the line under them. */
+/** The heading or the description line, with the Power Score explainer beside it. */
 const HeaderTitle: React.FC<{ theme: StandingsTheme; isMobile: boolean }> = ({
   theme,
   isMobile,
 }) => (
-  <div>
-    <div className="flex items-center gap-1">
+  <div className="flex items-center gap-1">
+    {/* Phone: the title. On a desktop the page's "Standings" heading sits just
+        above, so this title said the same thing twice; on a phone that
+        heading is visually hidden (StatsPageHeader). Desktop: the one-line
+        description, so the explainer button sits beside it, not alone. */}
+    {isMobile ? (
       <CardTitle
-        className={cn(
-          'font-bebas uppercase tracking-wide',
-          isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
-          standingsTitleClasses(theme)
-        )}
+        className={cn('font-bebas uppercase tracking-wide text-lg', standingsTitleClasses(theme))}
         style={{ letterSpacing: '0.5px' }}
       >
         Current Standings
       </CardTitle>
-      {/* Outside the !isMobile guard below: the one-line description is
-          desktop-only, so a phone had no explanation at all. */}
-      <PowerScoreInfoPopover />
-    </div>
-    {!isMobile && (
+    ) : (
       <CardDescription
         className={cn('line-clamp-2 font-inter', standingsDescriptionClasses(theme))}
       >
@@ -55,6 +51,9 @@ const HeaderTitle: React.FC<{ theme: StandingsTheme; isMobile: boolean }> = ({
         performance
       </CardDescription>
     )}
+    {/* On both layouts: the description is desktop-only, so a phone would
+        otherwise have no explanation at all. */}
+    <PowerScoreInfoPopover />
   </div>
 );
 

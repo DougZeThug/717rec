@@ -86,6 +86,9 @@ describe('SeasonAccordionSummary champions card', () => {
       row({ team_id: 't2', team_name: 'Corn Stars', division_name: 'Recreational' }),
     ]);
     expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).not.toBeNull();
+    // Paper prints the label in plain ink, not amber.
+    expect(screen.getByText('Champions')).toHaveClass('text-foreground');
+    expect(screen.getByText('Champions').className).not.toMatch(/amber/);
     expect(container.querySelector('.lucide-crown')).toBeNull();
     // Each champion's logo carries the orange champion seal on paper: one seal
     // per champion, inside the wrapper that holds that champion's logo.
@@ -105,6 +108,7 @@ describe('SeasonAccordionSummary champions card', () => {
     const winter = renderSummary([row()], true);
     expect(winter.container.querySelector('[data-paper-badge="seal"]')).toBeNull();
     expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).toBeNull();
+    expect(screen.getByText('Champions')).toHaveClass('text-amber-300/80');
     expect(winter.container.querySelector('.lucide-crown')).not.toBeNull();
   });
 

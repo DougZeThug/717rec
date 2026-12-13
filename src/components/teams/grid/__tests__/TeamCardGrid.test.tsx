@@ -94,10 +94,11 @@ describe('TeamCardGrid', () => {
       expect(screen.getByText('72.5')).toBeInTheDocument();
     });
 
-    it('reads N/A for a team with no power score yet', () => {
+    it('shows a dash, not N/A, for a team with no power score yet', () => {
       renderCard({ team: makeTeam({ power_score: null }) });
 
-      expect(screen.getByText('N/A')).toBeInTheDocument();
+      expect(screen.getByText('Power').nextElementSibling).toHaveTextContent('—');
+      expect(screen.queryByText('N/A')).not.toBeInTheDocument();
     });
 
     it('shows the division on its badge', () => {

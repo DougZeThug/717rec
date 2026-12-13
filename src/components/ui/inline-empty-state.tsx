@@ -23,13 +23,13 @@ const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({
   return (
     <div
       className={cn(
-        // `paper-note`: a printed note in a dashed frame on the paper pages.
+        // `paper-note`: a plain printed note on the paper pages.
         'paper-note flex flex-col items-center justify-center py-8 px-4 text-center',
         className
       )}
     >
-      {/* On paper the note matches the full empty state: the icon prints in
-          ink with no circle, the message in mono caps (src/styles/paper.css). */}
+      {/* On paper the note matches the full empty state: no icon, and the
+          message in Inter semibold ink (src/styles/paper.css). */}
       <div className="paper-note-icon flex items-center justify-center size-12 rounded-full bg-muted/50 border border-border/50 mb-3">
         <Icon className="size-6 text-muted-foreground" />
       </div>

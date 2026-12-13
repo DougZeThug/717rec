@@ -77,7 +77,7 @@ const TeamsPageContainer: React.FC = () => {
       lightIcicles
       className={cn('space-y-3 sm:space-y-6', animations.fadeIn)}
     >
-      <TeamsHeader title="Teams" description="Browse all teams or view by division">
+      <TeamsHeader title="Teams">
         {/* Mobile: Compact inline controls */}
         <div className="flex sm:hidden flex-wrap items-center gap-x-1 text-sm w-full">
           <CompactDropdown

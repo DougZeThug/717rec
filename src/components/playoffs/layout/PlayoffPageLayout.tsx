@@ -5,6 +5,7 @@ import { ChallongeFallback } from '@/components/playoffs/embeds/ChallongeFallbac
 import RealtimeIndicator from '@/components/playoffs/indicators/RealtimeIndicator';
 import PlayoffHeader from '@/components/playoffs/PlayoffHeader';
 import SeasonSelector from '@/components/playoffs/SeasonSelector';
+import { BRACKET_STATES } from '@/constants/brackets';
 import { useBracketsManagerRealtime } from '@/hooks/brackets/useBracketsManagerRealtime';
 import { useChallongeFallbackConfig } from '@/hooks/useChallongeFallback';
 import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
@@ -72,8 +73,15 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
           data={data}
         />
 
-        {/* Realtime indicator */}
-        <RealtimeIndicator enabled={Boolean(realtimeEnabled) && Boolean(data.selectedBracketId)} />
+        {/* Realtime indicator. A finished bracket has nothing left to update,
+            so "Live updates enabled" is not shown on it. */}
+        <RealtimeIndicator
+          enabled={
+            Boolean(realtimeEnabled) &&
+            Boolean(data.selectedBracketId) &&
+            data.bracket?.state !== BRACKET_STATES.COMPLETED
+          }
+        />
       </div>
 
       {/* All dialogs */}

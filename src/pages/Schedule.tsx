@@ -456,6 +456,8 @@ const Schedule = () => {
             onClearFilters={clearFilters}
             searchTerm={searchTerm}
             onClearSearch={() => setSearchTerm('')}
+            hasUpcomingMatches={upcomingMatches.length > 0}
+            hasCompletedMatches={completedMatches.length > 0}
             timeslotsLoading={timeslotsLoading}
             hasMatchesOnSelectedDate={hasMatchesOnSelectedDate}
             lastPlayedDate={lastPlayedDate}

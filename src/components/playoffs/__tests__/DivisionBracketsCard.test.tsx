@@ -15,7 +15,7 @@ const bracket = (id: string, state: string) => ({
 });
 
 describe('DivisionBracketsCard', () => {
-  it('marks a completed bracket and points its button at the final results', () => {
+  it('points a completed bracket at the final results, with no Completed tag', () => {
     render(
       <DivisionBracketsCard
         division="Intermediate"
@@ -24,7 +24,8 @@ describe('DivisionBracketsCard', () => {
       />
     );
 
-    expect(screen.getByText('Completed')).toBeInTheDocument();
+    // The button already says the bracket is over; a tag would say it twice.
+    expect(screen.queryByText('Completed')).not.toBeInTheDocument();
     const button = screen.getByRole('button', { name: 'View Final Results' });
     // Paper: a plain ink button; only a live bracket is marked orange.
     expect(button).toHaveClass('paper-button');
@@ -124,9 +125,26 @@ describe('DivisionBracketsCard', () => {
     expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
   });
 
+  // Double elimination is the form's default, so the row only names another format.
+  it('names the format only when it is not double elimination', () => {
+    render(
+      <DivisionBracketsCard
+        division="Intermediate"
+        brackets={[
+          bracket('double', 'completed'),
+          { ...bracket('single', 'completed'), format: 'Single Elimination' },
+        ]}
+        onViewBracket={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText('Double Elimination')).not.toBeInTheDocument();
+    expect(screen.getByText('Single Elimination')).toBeInTheDocument();
+  });
+
   describe('a bracket made with the older tool', () => {
     const LEGACY_NOTE =
-      'This bracket was made with an older tool and cannot be drawn. Its results are saved.';
+      'Legacy brackets were made with an older tool and cannot be drawn. Their results are saved.';
 
     it('shows a note instead of the View button and keeps the Legacy badge', () => {
       render(
@@ -184,6 +202,27 @@ describe('DivisionBracketsCard', () => {
 
       expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
+      // One rule for the tag and the button: no flag means not Legacy.
+      expect(screen.queryByText('Legacy')).not.toBeInTheDocument();
+    });
+
+    it('says the note once per division, under the rows, however many are Legacy', () => {
+      render(
+        <DivisionBracketsCard
+          division="Intermediate"
+          brackets={[
+            { ...bracket('old1', 'completed'), uses_brackets_manager: false },
+            { ...bracket('old2', 'completed'), uses_brackets_manager: false },
+            bracket('new', 'completed'),
+          ]}
+          onViewBracket={vi.fn()}
+        />
+      );
+
+      expect(screen.getAllByText(LEGACY_NOTE)).toHaveLength(1);
+      expect(screen.getAllByText('Legacy')).toHaveLength(2);
+      // The modern bracket keeps its button.
+      expect(screen.getAllByRole('button', { name: 'View Final Results' })).toHaveLength(1);
     });
   });
 });

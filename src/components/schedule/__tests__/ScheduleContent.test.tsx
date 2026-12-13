@@ -7,7 +7,6 @@ import type { Match, Team } from '@/types';
 
 import ScheduleContent from '../ScheduleContent';
 
-const mockNavigate = vi.hoisted(() => vi.fn());
 const mockIsMobile = vi.hoisted(() => vi.fn(() => false));
 // Every night index the phone carousel was drawn with, in order.
 const carouselDraws = vi.hoisted(() => vi.fn());
@@ -21,10 +20,6 @@ vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
     liveScoredIds: new Set<string>(),
     isLoading: false,
   }),
-}));
-
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
 }));
 
 vi.mock('@/components/winter/WinterSection', () => ({
@@ -100,17 +95,70 @@ describe('ScheduleContent', () => {
   });
 
   it('shows the "No Upcoming Matches" empty state and wires its actions', async () => {
-    const { setActiveTab } = renderContent({ activeTab: 'upcoming', filteredMatches: [] });
+    const { setActiveTab } = renderContent({
+      activeTab: 'upcoming',
+      filteredMatches: [],
+      hasCompletedMatches: true,
+    });
 
     expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
-
-    // "View Standings" navigates to /stats.
-    await userEvent.click(screen.getByRole('button', { name: /view standings/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/stats');
+    expect(
+      screen.getByText(
+        'Check back soon for new match schedules, or view completed matches to see recent results.'
+      )
+    ).toBeInTheDocument();
+    // The Standings link left the empty state; the tab is about matches.
+    expect(screen.queryByRole('button', { name: /view standings/i })).not.toBeInTheDocument();
 
     // "View Completed" switches tabs via the controlled setter.
     await userEvent.click(screen.getByRole('button', { name: /view completed/i }));
     expect(setActiveTab).toHaveBeenCalledWith('completed');
+  });
+
+  // A button to the other tab must not lead to a second empty list.
+  it('offers no "View Completed" when the season has no completed matches', () => {
+    renderContent({ activeTab: 'upcoming', filteredMatches: [], hasCompletedMatches: false });
+
+    expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The words do not point there either.
+    expect(screen.getByText('Check back soon for new match schedules.')).toBeInTheDocument();
+    expect(screen.queryByText(/view completed matches/i)).not.toBeInTheDocument();
+  });
+
+  it('offers "View Upcoming" on an empty Completed tab only when there are upcoming matches', async () => {
+    const { setActiveTab, unmount } = renderContent({
+      activeTab: 'completed',
+      filteredMatches: [],
+      hasUpcomingMatches: true,
+    });
+
+    expect(screen.getByText('No Completed Matches')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Check the upcoming schedule to see what is next\./)
+    ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /view upcoming/i }));
+    expect(setActiveTab).toHaveBeenCalledWith('upcoming');
+    unmount();
+
+    renderContent({ activeTab: 'completed', filteredMatches: [], hasUpcomingMatches: false });
+    expect(screen.getByText('No Completed Matches')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The words do not point to the empty Upcoming tab either.
+    expect(
+      screen.getByText('Matches will appear here after they have been played.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/upcoming schedule/i)).not.toBeInTheDocument();
+  });
+
+  it('shows the three tabs as words, with no icons', () => {
+    renderContent({ activeTab: 'upcoming' });
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Timeslots', 'Upcoming', 'Completed']);
+    for (const tab of tabs) {
+      expect(tab.querySelector('svg')).toBeNull();
+    }
   });
 
   it('renders the desktop DateMatchGroup list when matches are present', () => {

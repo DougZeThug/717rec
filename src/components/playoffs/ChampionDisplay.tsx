@@ -1,6 +1,6 @@
 import { Trophy } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import React, { useEffect } from 'react';
+import React from 'react';
 
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { SeasonalIcon } from '@/components/ui/seasonal-icon';
@@ -10,7 +10,6 @@ import { cn } from '@/lib/utils';
 import { blueAmber } from '@/styles/design-system';
 import { ICON_SIZES, ICON_STROKE } from '@/styles/icon-system';
 import { Team } from '@/types';
-import { fireChampionConfettiOnce } from '@/utils/confetti';
 
 interface ChampionDisplayProps {
   championId?: string;
@@ -55,13 +54,9 @@ const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) 
   const isLight = resolvedTheme === 'light';
   const { isWinterTheme } = useSeasonalThemeBase();
 
+  // No confetti here: it fires once, when an admin finalizes the playoffs
+  // (SeasonFinalizePlayoffsDialog), not each time someone opens the bracket.
   const champion = championId ? teams.find((team) => team.id === championId) : undefined;
-  const championFoundId = champion?.id;
-
-  useEffect(() => {
-    // skipcq: JS-0098 -- fire and forget: `void` marks the promise as deliberately not awaited.
-    if (championFoundId) void fireChampionConfettiOnce(championFoundId);
-  }, [championFoundId]);
 
   if (!champion) return null;
 

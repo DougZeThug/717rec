@@ -28,7 +28,8 @@ details..."). The Playoffs page never shows it, because it draws the card only a
 the data is in; see [Open questions](#open-questions-and-verification).
 
 The card's header names the bracket, its division, its format, and its state as a
-coloured pill: grey "Pending", blue "In progress", green "Completed".
+tag: "Pending", "Live" or "Completed". On the paper look it is a square ink tag;
+the winter theme shows a grey, blue or green pill.
 
 Under the header is the bracket itself. Columns run left to right, one per round,
 each with a heading: "Winners Round 1", "Winners Semi-Final", "Winners Final",
@@ -42,7 +43,9 @@ WB 1.1", "Loser of WB Semi 1". A slot that will never be filled reads "BYE".
 When the bracket is finished, a "Final Standings" card appears above it listing
 every team in placement order with a trophy, a medal and an award badge for the
 first three, and each team's match and game record. Below the bracket, a
-"Tournament Champion" panel names the winner.
+"Tournament Champion" panel names the winner. Opening it throws no confetti:
+confetti fires once, on the admin's screen, when the admin finalizes the
+season's playoffs.
 
 ## The interaction, event by event
 

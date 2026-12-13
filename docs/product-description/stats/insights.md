@@ -20,8 +20,8 @@ in the app's navigation.
 ## The simple case
 
 A player presses "Insights" on the standings. A spinner reads "Crunching the
-numbers...". A second later the page shows a heading, "League Insights — A look
-at the state of the league", and five blocks down the page:
+numbers...". A second later the page shows a heading, "League Insights", and
+five blocks down the page:
 
 1. **Four stat cards**: Teams, Matches Played, Avg Power Score with the median
    underneath, and Avg Win Rate.

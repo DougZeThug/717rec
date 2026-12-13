@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   shouldApplyWinter: false,
   signupCount: undefined as number | undefined,
   useBlindDrawSignupCount: vi.fn(),
+  signupFormRender: vi.fn(),
 }));
 
 vi.mock('@/hooks/useSeasonalTheme', () => ({
@@ -25,9 +26,10 @@ vi.mock('@/hooks/useBlindDrawSignups', () => ({
 }));
 
 vi.mock('@/components/home/BlindDrawSignupForm', () => ({
-  default: ({ eventDate }: { eventDate: string }) => (
-    <div data-testid="signup-form">{eventDate}</div>
-  ),
+  default: ({ eventDate }: { eventDate: string }) => {
+    mocks.signupFormRender(eventDate);
+    return <div data-testid="signup-form">{eventDate}</div>;
+  },
 }));
 
 // The three children are covered by their own tests. Stubs expose the props they receive.
@@ -230,14 +232,14 @@ describe('EventHeroCard', () => {
         />
       );
 
-      expect(screen.getByText('THU 01.15.26 · CHECK-IN 6:30')).toBeInTheDocument();
+      expect(screen.getByText('THU 01.15.26')).toBeInTheDocument();
       expect(screen.queryByText('Thursday, January 15th')).not.toBeInTheDocument();
     });
 
     it('prints the dateline from the start time when no check-in time is set', () => {
       render(<EventHeroCard card={activeCard({ start_time: '2026-01-16T00:00:00Z' })} />);
 
-      expect(screen.getByText('THU 01.15.26 · START 7:00')).toBeInTheDocument();
+      expect(screen.getByText('THU 01.15.26')).toBeInTheDocument();
     });
 
     it('prints a mono dateline for an active event with no subtitle', () => {
@@ -250,8 +252,10 @@ describe('EventHeroCard', () => {
         />
       );
 
-      const dateline = screen.getByText('THU 01.15.26 · CHECK-IN 6:30 · START 7:00');
+      // Only the day: the Check-in and Start cells already give the times.
+      const dateline = screen.getByText('THU 01.15.26');
       expect(dateline).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.queryByText(/CHECK-IN|START/)).not.toBeInTheDocument();
       // Screen readers get the full date instead of the short printed form.
       expect(screen.getByText('Thursday, January 15')).toHaveClass('sr-only');
     });
@@ -266,7 +270,7 @@ describe('EventHeroCard', () => {
         />
       );
 
-      expect(screen.getByText('THU 12.10.26 · CHECK-IN 11:30 · START 12:30')).toBeInTheDocument();
+      expect(screen.getByText('THU 12.10.26')).toBeInTheDocument();
     });
 
     it('falls back to the short check-in dateline in the winter theme', () => {
@@ -418,16 +422,17 @@ describe('EventHeroCard', () => {
       overrides: Partial<HeroCard> = {}
     ) =>
       activeCard(
-        { start_time: '2026-01-15T00:30:00Z', ...metadata },
+        // After NOW, so the sign-up is still open.
+        { start_time: '2026-01-16T00:30:00Z', ...metadata },
         { slug: 'blind-draw', ...overrides }
       );
 
     it('shows the signup form with the event date in Eastern time', () => {
       render(<EventHeroCard card={blindDrawCard()} />);
 
-      // 00:30 UTC on the 15th is still the evening of the 14th in New York.
-      expect(screen.getByTestId('signup-form')).toHaveTextContent('2026-01-14');
-      expect(mocks.useBlindDrawSignupCount).toHaveBeenLastCalledWith('2026-01-14');
+      // 00:30 UTC on the 16th is still the evening of the 15th in New York.
+      expect(screen.getByTestId('signup-form')).toHaveTextContent('2026-01-15');
+      expect(mocks.useBlindDrawSignupCount).toHaveBeenLastCalledWith('2026-01-15');
     });
 
     it('shows the signup count when it is above zero', () => {
@@ -458,6 +463,56 @@ describe('EventHeroCard', () => {
       render(<EventHeroCard card={blindDrawCard({ is_active_event: false })} />);
 
       expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+    });
+
+    it('closes the sign-up once the start time has passed, leaving the card button', () => {
+      mocks.signupCount = 7;
+      render(
+        <MemoryRouter>
+          <EventHeroCard
+            card={blindDrawCard(
+              { start_time: at(-MINUTE) },
+              { cta_label: 'View Live Blind Draw', cta_url: 'https://717rec.app/live' }
+            )}
+          />
+        </MemoryRouter>
+      );
+
+      expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+      expect(screen.queryByText(/signed up/)).not.toBeInTheDocument();
+      // No flash: the form was never drawn, not even on the first render.
+      expect(mocks.signupFormRender).not.toHaveBeenCalled();
+      expect(screen.getByRole('link', { name: 'View Live Blind Draw' })).toHaveAttribute(
+        'href',
+        '/live'
+      );
+    });
+
+    it('closes the sign-up when the start time arrives while the page is open', () => {
+      render(<EventHeroCard card={blindDrawCard({ start_time: at(2 * MINUTE) })} />);
+      expect(screen.getByTestId('signup-form')).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(2 * MINUTE);
+      });
+
+      expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+      expect(countdowns()[0]).toHaveTextContent(/Event started(?!!)/);
+    });
+
+    it('adds no button of its own after the start when the card has no link', () => {
+      render(<EventHeroCard card={blindDrawCard({ start_time: at(-MINUTE) })} />);
+
+      expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
+    // An unreadable start time is not a reason to close the sign-up.
+    it('keeps the sign-up open when the start time cannot be read', () => {
+      render(<EventHeroCard card={blindDrawCard({ start_time: 'not a date' })} />);
+
+      expect(screen.getByTestId('signup-form')).toBeInTheDocument();
     });
 
     it('hides the signup section when there is no start time', () => {

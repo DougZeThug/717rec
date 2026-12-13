@@ -68,6 +68,34 @@ describe('TeamCardList', () => {
     expect(screen.getByText('Bob')).toBeInTheDocument();
   });
 
+  // The value under a StatBlock label: the label's row, then the value box.
+  const statValue = (label: string) =>
+    screen.getByText(label).parentElement?.nextElementSibling?.textContent;
+
+  it('shows a dash, not N/A, for the SOS and Power Score of a team with no games', () => {
+    renderCard({
+      team: {
+        ...team,
+        wins: 0,
+        losses: 0,
+        game_wins: 0,
+        game_losses: 0,
+        power_score: null,
+        sos: null,
+      },
+    });
+
+    expect(statValue('SOS')).toBe('—');
+    expect(statValue('Power Score')).toBe('—');
+    expect(screen.queryByText('N/A')).not.toBeInTheDocument();
+  });
+
+  it('shows a dash for SOS when a team has played but has no SOS stored', () => {
+    renderCard({ team: { ...team, sos: null } });
+
+    expect(statValue('SOS')).toBe('—');
+  });
+
   it('gives a visitor only View Details in the menu', async () => {
     renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
 

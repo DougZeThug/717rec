@@ -54,9 +54,10 @@ const BracketTitleBlock: React.FC<{ bracket: PlayoffBracket }> = ({ bracket }) =
       {bracket.state && (
         <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
           <span className="text-muted-foreground">•</span>
+          {/* paper-tag: a square mono tag on paper, like every other status tag. */}
           <span
             className={cn(
-              'px-2 py-0.5 rounded-full text-xs font-medium',
+              'paper-tag px-2 py-0.5 rounded-full text-xs font-medium',
               bracket.state === 'pending'
                 ? 'bg-muted text-muted-foreground'
                 : bracket.state === 'in_progress'
@@ -64,7 +65,9 @@ const BracketTitleBlock: React.FC<{ bracket: PlayoffBracket }> = ({ bracket }) =
                   : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
             )}
           >
-            {bracket.state.charAt(0).toUpperCase() + bracket.state.slice(1)}
+            {bracket.state === 'in_progress'
+              ? 'Live'
+              : bracket.state.charAt(0).toUpperCase() + bracket.state.slice(1)}
           </span>
         </span>
       )}

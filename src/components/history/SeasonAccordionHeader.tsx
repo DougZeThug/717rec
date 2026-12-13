@@ -14,7 +14,11 @@ interface SeasonAccordionHeaderProps {
   isWinterTheme: boolean;
 }
 
-/** "Active" while a season is running, a trophy once it has champions. */
+/**
+ * "Active" while a season is running. The winter theme also marks a season with
+ * champions "🏆 Completed"; paper shows no tag there, because the Champions panel
+ * already says it.
+ */
 const SeasonStatusPill: React.FC<{
   season: Season;
   hasChampions: boolean;
@@ -28,19 +32,11 @@ const SeasonStatusPill: React.FC<{
     );
   }
 
-  if (!hasChampions) return null;
+  if (!hasChampions || !isWinterTheme) return null;
 
   return (
-    <span
-      className={cn(
-        // paper-tag: a square mono tag on the paper page (the trophy is dropped).
-        'paper-tag px-2 py-0.5 rounded-full text-xs font-medium shrink-0',
-        isWinterTheme
-          ? 'bg-amber-500/20 text-amber-300'
-          : 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300'
-      )}
-    >
-      <span className="paper-emoji">🏆 </span>Completed
+    <span className="px-2 py-0.5 rounded-full text-xs font-medium shrink-0 bg-amber-500/20 text-amber-300">
+      🏆 Completed
     </span>
   );
 };

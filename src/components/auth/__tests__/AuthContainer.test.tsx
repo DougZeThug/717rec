@@ -10,7 +10,7 @@ vi.mock('@/components/transitions/PageTransition', () => ({
 }));
 
 describe('AuthContainer', () => {
-  it('shows the default welcome heading and sign-in hint around the form', () => {
+  it('shows the default welcome heading around the form, with no filler line under it', () => {
     render(
       <AuthContainer>
         <button type="button">Sign in</button>
@@ -21,8 +21,11 @@ describe('AuthContainer', () => {
       screen.getByRole('heading', { level: 1, name: 'Welcome to 717Rec' })
     ).toBeInTheDocument();
     expect(
-      screen.getByText('Sign in or create an account to access all features')
-    ).toBeInTheDocument();
+      screen.queryByText('Sign in or create an account to access all features')
+    ).not.toBeInTheDocument();
+    // No empty description paragraph is left in the card header either.
+    const header = screen.getByRole('heading', { level: 1 }).parentElement;
+    expect(header?.querySelectorAll('p')).toHaveLength(0);
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
   });
 

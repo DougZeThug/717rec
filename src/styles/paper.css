@@ -437,14 +437,11 @@ body:has(.paper-ground) {
   background-color: transparent;
   border-bottom: 3px solid var(--color-paper-ink);
 }
-/* Narrow phones: mono caps are wider than Inter, so drop the icons and the
-   tracking to keep all three tabs on screen. */
+/* Narrow phones: mono caps are wider than Inter, so drop the tracking to
+   keep all three tabs on screen. */
 @media (max-width: 380px) {
   .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] {
     letter-spacing: 0;
-  }
-  .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tab'] svg {
-    display: none;
   }
 }
 .dark .paper-ground :is(.paper-tabbar, .paper-tabs) [role='tablist'] {
@@ -939,68 +936,40 @@ body:has(.paper-ground) {
   border: 1px solid var(--color-paper-ink);
 }
 
-/* Empty states: a printed note in a dashed frame, title in mono caps. */
-.paper-ground .paper-note.paper-note {
-  border: 1.5px dashed var(--color-paper-ink);
-  border-radius: 0;
-}
-.dark .paper-ground .paper-note.paper-note {
-  border-color: var(--color-paper-cream);
-}
-.paper-ground .paper-note :is(h1, h2, h3) {
-  font-family: var(--font-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.paper-ground .paper-note .paper-glow {
+/* Empty states: one plain printed note everywhere. No frame and no
+   picture: the title and the line under it say it all. Only the note's own
+   picture hooks are hidden, so an icon that is part of the text (the Join
+   page's info icon) stays. */
+.paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph, .paper-note-art) {
   display: none;
 }
-/* The note's icon prints in ink, with no soft grey circle behind it. */
-.paper-ground .paper-note .paper-note-icon.paper-note-icon {
-  width: auto;
-  height: auto;
-  border: 0;
-  border-radius: 0;
-  background: none;
-}
-.paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph) svg,
-.paper-ground .paper-note svg.paper-note-glyph {
-  width: 2.25rem;
-  height: 2.25rem;
+/* Title: Inter semibold in ink, in normal case. */
+.paper-ground .paper-note :is(h1, h2, h3),
+.paper-ground .paper-note .paper-note-title {
+  font-family: var(--font-inter);
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
   color: var(--color-paper-ink);
 }
-.dark .paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph) svg,
-.dark .paper-ground .paper-note svg.paper-note-glyph {
+.dark .paper-ground .paper-note :is(h1, h2, h3),
+.dark .paper-ground .paper-note .paper-note-title {
   color: var(--color-paper-cream);
 }
 /* The small list note (InlineEmptyState) reads like the full one. */
 .paper-ground .paper-note .paper-note-title {
-  font-family: var(--font-mono);
   font-size: 1rem;
-  font-weight: 600;
   line-height: 1.5rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-paper-ink);
-}
-.dark .paper-ground .paper-note .paper-note-title {
-  color: var(--color-paper-cream);
 }
 .paper-ground .paper-note .paper-note-text {
   font-size: 0.875rem;
   line-height: 1.25rem;
 }
-/* A card that holds only a note (message board) loses its own frame, so the
-   note is not boxed twice. */
-.paper-ground .paper-card:has(> :only-child > .paper-note:only-child) {
-  border-color: transparent;
+/* A note that brings its own grey box for the pages off paper (the sign-in
+   prompt, LoginRequired) drops the fill and the frame on paper. */
+.paper-ground .paper-note.paper-note-bare {
+  border-width: 0;
   background-color: transparent;
-}
-/* With the frame gone, the card's side padding only made the note narrower
-   than the page. */
-.paper-ground .paper-card:has(> :only-child > .paper-note:only-child) > :only-child {
-  padding-left: 0;
-  padding-right: 0;
 }
 
 /* Loading: rows of dots that "print" from left to right, not a grey shimmer. */
@@ -1375,7 +1344,7 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 
 /* ------------------------------------------------------------------------
    Join: a sign-up flyer. A navy block with the poster title and the orange
-   call to action, numbered fact sections, a big price, a dashed note.
+   call to action, numbered fact sections, a big price, a note.
    ------------------------------------------------------------------------ */
 .paper-ground .paper-flyer {
   position: relative;

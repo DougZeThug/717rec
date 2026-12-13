@@ -46,7 +46,8 @@ vi.mock('@/components/playoffs/embeds/ChallongeFallback', () => ({
   ChallongeFallback: () => <div data-testid="challonge-fallback" />,
 }));
 vi.mock('@/components/playoffs/indicators/RealtimeIndicator', () => ({
-  default: () => <div data-testid="realtime-indicator" />,
+  default: ({ enabled }: { enabled: boolean }) =>
+    enabled ? <div data-testid="realtime-indicator" /> : null,
 }));
 vi.mock('@/components/playoffs/PlayoffHeader', () => ({
   default: () => <div data-testid="header" />,
@@ -96,6 +97,45 @@ describe('PlayoffPageLayout', () => {
       renderLayout(makeData({ selectedBracketId: 'b1', bracket: null }));
 
       expect(mocks.realtime).toHaveBeenCalledWith('b1', null);
+    });
+  });
+
+  describe('live updates indicator', () => {
+    beforeEach(() => {
+      mocks.realtime.mockReturnValue({ realtimeEnabled: true });
+    });
+
+    it('shows on a bracket that is still being played', () => {
+      renderLayout(
+        makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'in_progress' } })
+      );
+
+      expect(screen.getByTestId('realtime-indicator')).toBeInTheDocument();
+    });
+
+    it('stays hidden on a finished bracket: nothing is left to update', () => {
+      renderLayout(
+        makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'completed' } })
+      );
+
+      expect(mocks.realtime).toHaveBeenCalledWith('b1', 42);
+      expect(screen.queryByTestId('realtime-indicator')).not.toBeInTheDocument();
+    });
+
+    it('stays hidden when no bracket is selected', () => {
+      renderLayout(makeData());
+
+      expect(screen.queryByTestId('realtime-indicator')).not.toBeInTheDocument();
+    });
+
+    it('stays hidden when the realtime channel is not connected', () => {
+      mocks.realtime.mockReturnValue({ realtimeEnabled: false });
+
+      renderLayout(
+        makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'in_progress' } })
+      );
+
+      expect(screen.queryByTestId('realtime-indicator')).not.toBeInTheDocument();
     });
   });
 

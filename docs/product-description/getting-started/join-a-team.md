@@ -174,13 +174,13 @@ again, losing their approval in the meantime.
 
 ## Modifiers
 
-| Modifier                                           | Set at arrival                                                                                                                                                                                       | Changed while editing                                                                                                                                   |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role (visitor, player, admin)           | A visitor gets the "No Teams Available" empty state, because the app asks for nothing when nobody is signed in. A player and an admin see the same panel; an admin cannot approve their own request. | Signing out in another tab leaves the panel on screen; pressing the button then gives "Authentication required — You must be logged in to join a team". |
-| The record's state                                 | The membership decides which of the four panels is drawn. Approved adds "You can edit team details" and the team edit form below it on `/my-team`.                                                   | Nothing arrives on its own. The panel only changes state after the user's own action or a refetch.                                                      |
-| The season's state (active, archived, playoffs on) | No effect. A membership is not scoped to a season and carries into the next one.                                                                                                                     | No effect.                                                                                                                                              |
-| Viewport                                           | The card stacks on a phone: the team block first, the Leave Team button under it on the left. From 640 pixels the two share a row, and a long team name is cut with an ellipsis.                     | No effect beyond re-flowing on rotation.                                                                                                                |
-| Keys the panel honours                             | Tab reaches the dropdown and then the button. Space or Enter opens the dropdown; arrows move through it; Enter chooses.                                                                              | Enter on the button submits. Escape closes the dropdown or the confirmation dialog.                                                                     |
+| Modifier                                           | Set at arrival                                                                                                                                                                           | Changed while editing                                                                                                                                   |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role (visitor, player, admin)           | A visitor gets "Sign in to join your team" and a **Sign in / Sign up** button instead of the panel. A player and an admin see the same panel; an admin cannot approve their own request. | Signing out in another tab leaves the panel on screen; pressing the button then gives "Authentication required — You must be logged in to join a team". |
+| The record's state                                 | The membership decides which of the four panels is drawn. Approved adds "You can edit team details" and the team edit form below it on `/my-team`.                                       | Nothing arrives on its own. The panel only changes state after the user's own action or a refetch.                                                      |
+| The season's state (active, archived, playoffs on) | No effect. A membership is not scoped to a season and carries into the next one.                                                                                                         | No effect.                                                                                                                                              |
+| Viewport                                           | The card stacks on a phone: the team block first, the Leave Team button under it on the left. From 640 pixels the two share a row, and a long team name is cut with an ellipsis.         | No effect beyond re-flowing on rotation.                                                                                                                |
+| Keys the panel honours                             | Tab reaches the dropdown and then the button. Space or Enter opens the dropdown; arrows move through it; Enter chooses.                                                                  | Enter on the button submits. Escape closes the dropdown or the confirmation dialog.                                                                     |
 
 ## Cancel and interrupt
 
@@ -248,10 +248,9 @@ appear on the team's matches; see
 
 ## Edge cases
 
-- **A visitor at `/my-team` is told there are no teams.** The page has no guard, so
-  it draws the panel, the panel asks for nothing because nobody is signed in, and
-  the empty state "No Teams Available" is the result. It is a false statement to a
-  user who is simply not signed in, and nothing on the page offers to sign them in.
+- **A visitor at `/my-team` is asked to sign in.** The page has no guard, but in
+  place of the panel it shows "Sign in to join your team" with a **Sign in / Sign
+  up** button (since 2026-12-12; before that it said "No Teams Available").
 - **A failed read looks like "no membership".** The panel has no error state at
   all. A user whose connection drops is shown the join dropdown for a team they
   are already on.
@@ -284,12 +283,9 @@ appear on the team's matches; see
 
 ## Open questions and verification
 
-- **A visitor at `/my-team` is told "No Teams Available".** This is the unguarded
-  signed-out behaviour flagged as unknown in
-  [`foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md), and
-  reading the code settles it: the panel renders, its requests are switched off,
-  and the empty state is drawn. **May be worth treating as a bug rather than
-  documenting.**
+- Resolved 2026-12-12: **a visitor at `/my-team` was told "No Teams
+  Available".** The panel is now wrapped in the sign-in prompt, so a visitor sees
+  "Sign in to join your team" instead.
 - **A failed membership read is drawn as an empty state.** The panel computes an
   error message and never shows it anywhere. **May be worth treating as a bug
   rather than documenting.**

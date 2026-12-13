@@ -22,7 +22,6 @@ const PlayoffHeader: React.FC<PlayoffHeaderProps> = ({ selectedSeasonId }) => {
     <>
       <PageHeader
         title="Playoffs"
-        description="Tournament brackets and playoff schedules"
         className="paper-page-title flex flex-col md:flex-row items-start md:items-center justify-between mb-4 md:mb-6"
       />
       {showOverlapBanner && (

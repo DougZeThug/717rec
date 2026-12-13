@@ -40,6 +40,18 @@ describe('useScheduleTabs', () => {
     expect(result.current.activeTab).toBe('completed');
   });
 
+  // Early in a season nothing is scored yet. A past night must not open on an
+  // empty Completed tab.
+  it('opens Upcoming, not Completed, for a past night when the season has no completed matches', () => {
+    const { result } = renderTabs({ completedMatches: [] });
+    expect(result.current.activeTab).toBe('upcoming');
+  });
+
+  it('opens Timeslots for a past night when the season has no matches at all', () => {
+    const { result } = renderTabs({ upcomingMatches: [], completedMatches: [] });
+    expect(result.current.activeTab).toBe('timeslots');
+  });
+
   // (a) Doug, 2026-11-10: a link to last week's unscored match opens Upcoming,
   // where its card is, not Completed with no card.
   it('opens Upcoming for a link to a past match with no score', () => {

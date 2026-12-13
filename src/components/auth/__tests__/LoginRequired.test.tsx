@@ -62,6 +62,24 @@ describe('LoginRequired', () => {
     expect(screen.queryByRole('button', { name: /sign in/i })).not.toBeInTheDocument();
   });
 
+  // On the paper pages both boxes print as a plain note (src/styles/paper.css);
+  // off paper the hooks do nothing and the grey box stays.
+  it('marks the checking box and the sign-in prompt as plain paper notes', () => {
+    mockUseAuth.mockReturnValue({ user: null, isLoading: true, authInitialized: false });
+    const { rerender } = render(<LoginRequired>secret</LoginRequired>);
+
+    const checking = screen.getByText('Checking authentication...');
+    expect(checking).toHaveClass('paper-note-title');
+    expect(checking.parentElement).toHaveClass('paper-note', 'paper-note-bare', 'bg-muted/50');
+
+    mockUseAuth.mockReturnValue({ user: null, isLoading: false, authInitialized: true });
+    rerender(<LoginRequired message="Sign in to post.">secret</LoginRequired>);
+
+    const prompt = screen.getByText('Sign in to post.');
+    expect(prompt).toHaveClass('paper-note-title');
+    expect(prompt.parentElement).toHaveClass('paper-note', 'paper-note-bare', 'bg-muted/50');
+  });
+
   it('sends a signed-out visitor to sign in and back to the exact address they were on', () => {
     mockUseAuth.mockReturnValue({ user: null, isLoading: false, authInitialized: true });
     render(<LoginRequired message="Sign in to post.">secret</LoginRequired>);

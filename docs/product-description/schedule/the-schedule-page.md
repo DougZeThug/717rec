@@ -31,10 +31,21 @@ than three days ago. Below the strip are a search box and a small calendar
 button, and below those a row of chips: **All** and one per division, plus
 **My team** for a signed-in member whose membership has been approved.
 
-Under those are the three tabs. The page picks one for them: a past date opens
-**Completed**, a date from today onward opens **Upcoming** if the season has any
-upcoming matches, and otherwise **Timeslots**. A link to one match comes first
-(Doug, 2026-11-10): it opens the tab that holds that match (see **URL state**).
+Under those are the three tabs. Each tab shows its name only, with no icon. The
+page picks one for them: a past date opens **Completed** when the season has
+completed matches, a date from today onward (or a past date before anything is
+completed) opens **Upcoming** if the season has any upcoming matches, and
+otherwise **Timeslots**. So the page never opens on an empty Completed tab. A
+link to one match comes first (Doug, 2026-11-10): it opens the tab that holds
+that match (see **URL state**).
+
+An empty Upcoming tab says "No Upcoming Matches", and an empty Completed tab
+says "No Completed Matches". Each offers one button to the other tab ("View
+Completed" or "View Upcoming"), and only when that other tab has matches. The
+line under the title names the other tab under the same rule: with no completed
+matches the Upcoming tab says only "Check back soon for new match schedules.",
+and with no upcoming matches the Completed tab says only "Matches will appear
+here after they have been played." Neither offers a link to Standings.
 
 The Upcoming tab lists matches grouped by date, oldest first. Each date is a
 collapsible heading like "Thursday, June 12". Inside a date, matches are grouped
@@ -70,9 +81,8 @@ The page fetches every match in the active season, with both teams' details
 joined. It reads them a thousand at a time until a short page comes back, so a
 season larger than one response can hold is not quietly cut off. Until they land,
 the page shows a skeleton: two greyed date
-groups of card outlines under a **two**-tab bar reading "Upcoming Matches" and
-"Completed Matches". The real page has three tabs with shorter labels, so the tab
-bar visibly changes shape when the data arrives.
+groups of card outlines under the same three tabs as the real page (Timeslots,
+Upcoming, Completed).
 
 If the fetch fails, the whole tab area is replaced by a card headed "Loading
 schedule" that shows **the actual failure message** and a Try Again button. This

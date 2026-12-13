@@ -1,4 +1,4 @@
-import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,11 +6,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { FALLBACK_TEAM_IMAGE } from '@/constants/images';
 import type { Team } from '@/types';
 
-const fireOnceMock = vi.hoisted(() => vi.fn());
+// Confetti fires only when an admin finalizes the playoffs, never on view.
+const confettiMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/utils/confetti', () => ({
-  fireChampionConfettiOnce: (...args: unknown[]) => fireOnceMock(...args),
+  fireChampionConfetti: (...args: unknown[]) => confettiMock(...args),
 }));
+vi.mock('canvas-confetti', () => ({ default: confettiMock }));
 
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
@@ -48,12 +50,15 @@ describe('ChampionDisplay', () => {
     expect(screen.getByText('Division Winner')).toBeInTheDocument();
   });
 
-  it('shows the champion and fires confetti once for that team', async () => {
+  it('shows the champion with no confetti, on the first view and every later one', () => {
+    const { unmount } = render(<ChampionDisplay championId="t-1" teams={teams} />);
+
+    expect(screen.getByText('Bag Bandits')).toBeInTheDocument();
+    unmount();
     render(<ChampionDisplay championId="t-1" teams={teams} />);
 
     expect(screen.getByText('Bag Bandits')).toBeInTheDocument();
-    await waitFor(() => expect(fireOnceMock).toHaveBeenCalledWith('t-1'));
-    expect(fireOnceMock).toHaveBeenCalledTimes(1);
+    expect(confettiMock).not.toHaveBeenCalled();
   });
 
   it('stamps the trophy in the paper look and keeps the winter trophy in winter', () => {
@@ -73,17 +78,15 @@ describe('ChampionDisplay', () => {
     }
   });
 
-  it('renders nothing and fires no confetti without a champion id', () => {
+  it('renders nothing without a champion id', () => {
     const { container } = render(<ChampionDisplay teams={teams} />);
 
     expect(container).toBeEmptyDOMElement();
-    expect(fireOnceMock).not.toHaveBeenCalled();
   });
 
-  it('renders nothing and fires no confetti when the champion is not in the team list', () => {
+  it('renders nothing when the champion is not in the team list', () => {
     const { container } = render(<ChampionDisplay championId="missing" teams={teams} />);
 
     expect(container).toBeEmptyDOMElement();
-    expect(fireOnceMock).not.toHaveBeenCalled();
   });
 });

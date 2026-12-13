@@ -214,6 +214,10 @@ message form is submitted, which creates a request an admin will see.
 
 ## Edge cases
 
+- **Before the season's first game the "Top Teams" block shows "No Teams Ranked
+  Yet".** It does so only while every team is 0-0 with no games and no power
+  score. Once any team has played (a tie counts), every team is listed again,
+  the ones still at 0-0 included.
 - **The "Top Teams" block shows four teams on a wide screen and ten on a phone.**
   The desktop grid is cut to the first four with a "View All" button beside the
   heading; the mobile carousel holds ten. The heading used to say "Top 10 Teams"
