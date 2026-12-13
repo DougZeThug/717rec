@@ -18,7 +18,7 @@ export const skeletonVariantClasses: Record<SkeletonVariant, string> = {
 
 /** Shimmer base class (positioning, background, animation) — no radius. */
 // `paper-skel`: a hook that names a loading placeholder.
-export const skeletonBaseClass = cn(
+const skeletonBaseClass = cn(
   'paper-skel relative overflow-hidden bg-muted',
   'before:absolute before:inset-0',
   // `transform`, not `-translate-x-full`: in Tailwind v4 the translate class
