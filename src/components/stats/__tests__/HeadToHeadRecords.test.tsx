@@ -71,6 +71,9 @@ describe('HeadToHeadRecords', () => {
     const rows = screen.getAllByRole('row').slice(1); // skip header row
     expect(within(rows[0]).getByText('Bandits')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Aces')).toBeInTheDocument();
+    // Wins in the theme green, losses in the theme text red.
+    expect(within(rows[0]).getByText('5')).toHaveClass('text-success');
+    expect(within(rows[0]).getByText('1')).toHaveClass('text-destructive-text');
   });
 
   it('filters opponents through the search box', async () => {

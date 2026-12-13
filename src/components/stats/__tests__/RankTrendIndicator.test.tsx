@@ -41,15 +41,15 @@ describe('RankTrendIndicator', () => {
   it('shows a green upward trend with +N when the team moved up', () => {
     const { container } = render(<RankTrendIndicator rankChange={3} />);
     expect(screen.getByText('+3')).toBeInTheDocument();
-    // green-700: green-600 is under 4.5:1 on white.
-    expect(container.querySelector('.text-green-700')).toBeInTheDocument();
-    expect(container.querySelector('.text-red-600')).not.toBeInTheDocument();
+    // The theme green (--success) reads on the paper, dark and winter grounds.
+    expect(container.querySelector('.text-success')).toBeInTheDocument();
+    expect(container.querySelector('.text-destructive-text')).not.toBeInTheDocument();
   });
 
   it('shows a red downward trend with the negative value when the team moved down', () => {
     const { container } = render(<RankTrendIndicator rankChange={-2} />);
     expect(screen.getByText('-2')).toBeInTheDocument();
-    expect(container.querySelector('.text-red-600')).toBeInTheDocument();
-    expect(container.querySelector('.text-green-700')).not.toBeInTheDocument();
+    expect(container.querySelector('.text-destructive-text')).toBeInTheDocument();
+    expect(container.querySelector('.text-success')).not.toBeInTheDocument();
   });
 });

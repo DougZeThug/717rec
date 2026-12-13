@@ -39,9 +39,10 @@ describe('StatBreakdown', () => {
 
     expect(screen.getByRole('heading', { name: 'Team Stats' })).toBeInTheDocument();
     expect(screen.getByText('Match Record')).toBeInTheDocument();
-    // Match record shows wins and losses side by side.
-    expect(screen.getByText('8')).toBeInTheDocument();
-    expect(screen.getByText('4')).toBeInTheDocument();
+    // Match record shows wins and losses side by side, in the theme green and
+    // the theme text red.
+    expect(screen.getByText('8').parentElement).toHaveClass('text-success');
+    expect(screen.getByText('4').parentElement).toHaveClass('text-destructive-text');
     expect(screen.getByText('66.7%')).toBeInTheDocument();
     expect(screen.getByText('3/12')).toBeInTheDocument();
     // "Win Percentage" was cut off in its half-width tile at 320 px.

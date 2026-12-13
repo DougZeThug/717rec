@@ -39,7 +39,7 @@ export const RoundSavedNotice: React.FC<RoundSavedNoticeProps> = ({ saved, showF
   return (
     <p
       role="status"
-      className="flex items-center justify-center gap-1.5 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-green-700 dark:bg-green-950/30 dark:text-green-400"
+      className="flex items-center justify-center gap-1.5 rounded-md bg-green-50 px-3 py-1.5 text-sm font-medium text-success dark:bg-green-950/30"
     >
       <CheckCircle2 className="size-4 shrink-0" aria-hidden />
       Round {saved.round} saved

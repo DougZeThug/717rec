@@ -100,8 +100,8 @@ describe('TeamGameScoreRow', () => {
   it('colours the winner green and the loser red when highlighting is on', () => {
     renderRow({ highlightWinnerLoser: true });
 
-    expect(screen.getByText('Rail Riders').className).toContain('text-green-700');
-    expect(screen.getByText('Bag Bandits').className).toContain('text-red-700');
+    expect(screen.getByText('Rail Riders')).toHaveClass('text-success');
+    expect(screen.getByText('Bag Bandits')).toHaveClass('text-destructive-text');
   });
 
   it('colours the away winner green when the away team takes more games', () => {
@@ -110,14 +110,20 @@ describe('TeamGameScoreRow', () => {
       match: match({ team1_game_wins: 0, team2_game_wins: 2 }),
     });
 
-    expect(screen.getByText('Bag Bandits').className).toContain('text-green-700');
-    expect(screen.getByText('Rail Riders').className).toContain('text-red-700');
+    expect(screen.getByText('Bag Bandits')).toHaveClass('text-success');
+    expect(screen.getByText('Rail Riders')).toHaveClass('text-destructive-text');
   });
 
   it('adds no winner or loser colour when highlighting is off', () => {
     renderRow();
 
-    expect(screen.getByText('Rail Riders').className).not.toContain('text-green-');
-    expect(screen.getByText('Bag Bandits').className).not.toContain('text-red-');
+    expect(screen.getByText('Rail Riders')).not.toHaveClass(
+      'text-success',
+      'text-destructive-text'
+    );
+    expect(screen.getByText('Bag Bandits')).not.toHaveClass(
+      'text-success',
+      'text-destructive-text'
+    );
   });
 });

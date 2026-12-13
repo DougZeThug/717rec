@@ -144,11 +144,11 @@ const OpponentButton: React.FC<{ record: HeadToHeadRecord; onClick: () => void }
 
 const WinLossCell: React.FC<{ record: HeadToHeadRecord }> = ({ record }) => (
   <div className="flex items-center justify-center space-x-1">
-    <Trophy className="size-3 text-emerald-500" />
-    <span className="text-emerald-600 font-medium">{record.wins}</span>
+    <Trophy className="size-3 text-success" />
+    <span className="text-success font-medium">{record.wins}</span>
     <span>-</span>
-    <X className="size-3 text-rose-500" />
-    <span className="text-rose-600 font-medium">{record.losses}</span>
+    <X className="size-3 text-destructive-text" />
+    <span className="text-destructive-text font-medium">{record.losses}</span>
   </div>
 );
 

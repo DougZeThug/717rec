@@ -42,12 +42,14 @@ describe('H2HMobileCard', () => {
     expect(screen.getByText('50.0%')).toBeInTheDocument();
   });
 
-  // emerald-600 measured under 4.5:1 on white; dark shades keep 4.5:1 on the
-  // dark card.
+  // emerald-600 measured under 4.5:1 on white. The theme green and text red
+  // read on the light and dark paper (paperBaseTokens.test.ts).
   it('uses readable win and loss text colours in light and dark', () => {
     render(<H2HMobileCard record={makeRecord()} onCardClick={onCardClick} />);
-    expect(screen.getByText('2W')).toHaveClass('text-emerald-700', 'dark:text-emerald-400');
-    expect(screen.getByText('2L')).toHaveClass('text-rose-600', 'dark:text-rose-400');
+    expect(screen.getByText('2W')).toHaveClass('text-success');
+    expect(screen.getByText('2L')).toHaveClass('text-destructive-text');
+    expect(screen.getByText('2W')).not.toHaveClass('text-emerald-700');
+    expect(screen.getByText('2L')).not.toHaveClass('text-rose-600');
   });
 
   it('shows the game record', () => {

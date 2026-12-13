@@ -51,11 +51,11 @@ interface WinLossValueProps {
 // Trophy and X icons beside a won count and a lost count
 const WinLossValue: React.FC<WinLossValueProps> = ({ won, lost }) => (
   <div className="flex items-center justify-center gap-4">
-    <div className="flex items-center text-green-700 dark:text-green-400">
+    <div className="flex items-center text-success">
       <Trophy size={16} className="mr-1" />
       <span>{won}</span>
     </div>
-    <div className="flex items-center text-red-600 dark:text-red-400">
+    <div className="flex items-center text-destructive-text">
       <X size={16} className="mr-1" />
       <span>{lost}</span>
     </div>

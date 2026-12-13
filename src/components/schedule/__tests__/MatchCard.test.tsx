@@ -166,6 +166,11 @@ describe('MatchCard', () => {
     const wonTags = screen.getAllByText('Won');
     expect(wonTags).toHaveLength(1);
     expect(wonTags[0].parentElement).toHaveTextContent('Team Alpha');
+    // The winner's name and score use the theme green; the loser stays plain.
+    expect(screen.getByText('Team Alpha')).toHaveClass('text-success');
+    expect(screen.getByText('Team Beta')).toHaveClass('text-foreground');
+    expect(screen.getByText('3')).toHaveClass('text-success');
+    expect(screen.getByText('1')).toHaveClass('text-muted-foreground');
 
     // An unfinished match marks nobody.
     rerender(<MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: false }} />);

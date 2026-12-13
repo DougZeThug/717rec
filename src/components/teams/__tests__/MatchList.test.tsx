@@ -168,29 +168,29 @@ describe('MatchList rows', () => {
   it('colours the winner green and the loser red when asked to', () => {
     renderList({ matches: makeMatches(2), highlightWinnerLoser: true });
 
-    expect(screen.getByText('Home 1')).toHaveClass('text-green-700');
-    expect(screen.getByText('Away 1')).toHaveClass('text-red-700');
+    expect(screen.getByText('Home 1')).toHaveClass('text-success');
+    expect(screen.getByText('Away 1')).toHaveClass('text-destructive-text');
   });
 
   it('adds no winner or loser colour by default', () => {
     renderList({ matches: makeMatches(2) });
 
-    expect(screen.getByText('Home 1')).not.toHaveClass('text-green-700');
-    expect(screen.getByText('Away 1')).not.toHaveClass('text-red-700');
+    expect(screen.getByText('Home 1')).not.toHaveClass('text-success');
+    expect(screen.getByText('Away 1')).not.toHaveClass('text-destructive-text');
   });
 
   it('colours the winner and the loser in the virtualized list too', () => {
     renderList({ matches: makeMatches(21), highlightWinnerLoser: true });
 
-    expect(screen.getByText('Home 20')).toHaveClass('text-green-700');
-    expect(screen.getByText('Away 20')).toHaveClass('text-red-700');
+    expect(screen.getByText('Home 20')).toHaveClass('text-success');
+    expect(screen.getByText('Away 20')).toHaveClass('text-destructive-text');
   });
 
   it('adds no winner or loser colour in the virtualized list by default', () => {
     renderList({ matches: makeMatches(21) });
 
-    expect(screen.getByText('Home 20')).not.toHaveClass('text-green-700');
-    expect(screen.getByText('Away 20')).not.toHaveClass('text-red-700');
+    expect(screen.getByText('Home 20')).not.toHaveClass('text-success');
+    expect(screen.getByText('Away 20')).not.toHaveClass('text-destructive-text');
   });
 });
 

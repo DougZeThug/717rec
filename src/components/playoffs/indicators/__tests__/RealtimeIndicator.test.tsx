@@ -18,5 +18,7 @@ describe('RealtimeIndicator', () => {
     expect(pill).toBeInTheDocument();
     // Portalled to the body, so a parent that traps fixed children cannot move it.
     expect(container).not.toContainElement(pill);
+    // The words use the theme green.
+    expect(pill).toHaveClass('text-success');
   });
 });

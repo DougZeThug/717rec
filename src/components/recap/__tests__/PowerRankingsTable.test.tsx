@@ -54,6 +54,23 @@ describe('PowerRankingsTable', () => {
     expect(screen.getByLabelText('Up 3 places')).toBeInTheDocument();
     expect(screen.getByText('▼1')).toBeInTheDocument();
     expect(screen.getByLabelText('Down 1 place')).toBeInTheDocument();
+    // Up in the theme green, down in the theme text red.
+    expect(screen.getByText('▲3')).toHaveClass('text-success');
+    expect(screen.getByText('▼1')).toHaveClass('text-destructive-text');
+  });
+
+  it('says "place" for one place gained and "places" for more than one lost', () => {
+    render(
+      <PowerRankingsTable
+        teams={[
+          team({ teamId: 'up', rank: 1, previousRank: 2 }),
+          team({ teamId: 'down', rank: 4, previousRank: 1 }),
+        ]}
+      />
+    );
+
+    expect(screen.getByLabelText('Up 1 place')).toHaveClass('text-success');
+    expect(screen.getByLabelText('Down 3 places')).toHaveClass('text-destructive-text');
   });
 
   it('shows a dash rather than an arrow when there is no previous week', () => {
