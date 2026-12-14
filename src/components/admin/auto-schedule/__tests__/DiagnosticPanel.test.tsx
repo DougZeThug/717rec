@@ -25,7 +25,7 @@ describe('DiagnosticPanel', () => {
     render(<DiagnosticPanel teamBlockMap={{}} timeBlockTeams={{}} />);
     await openPanel();
 
-    expect(screen.getByText('❌ Invalid')).toBeInTheDocument();
+    expect(screen.getByText('Invalid')).toBeInTheDocument();
     expect(screen.getByText('0 teams assigned')).toBeInTheDocument();
     expect(screen.getByText('No team assignments loaded. Load teams first.')).toBeInTheDocument();
   });
@@ -42,7 +42,7 @@ describe('DiagnosticPanel', () => {
     );
     await openPanel();
 
-    expect(screen.getByText('✅ Valid')).toBeInTheDocument();
+    expect(screen.getByText('Valid')).toBeInTheDocument();
     expect(screen.getByText('3 teams assigned')).toBeInTheDocument();
     expect(screen.getByText('2 teams')).toBeInTheDocument();
     expect(screen.getByText('1 teams')).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('DiagnosticPanel', () => {
     );
     await openPanel();
 
-    expect(screen.getByText('✅ Valid')).toBeInTheDocument();
+    expect(screen.getByText('Valid')).toBeInTheDocument();
     expect(screen.getByText(/Double Headers:/)).toBeInTheDocument();
     expect(screen.getByText('Alpha: 6:00 & 7:00')).toBeInTheDocument();
   });
@@ -77,9 +77,25 @@ describe('DiagnosticPanel', () => {
     );
     await openPanel();
 
-    expect(screen.getByText('❌ Invalid')).toBeInTheDocument();
+    expect(screen.getByText('Invalid')).toBeInTheDocument();
     expect(screen.getByText(/Critical Error:/)).toBeInTheDocument();
     expect(screen.getByText('Alpha: 6:00, 7:00, 8:00')).toBeInTheDocument();
+  });
+
+  it('uses hidden line icons, not emoji, for the title, status and hint', async () => {
+    const { container } = render(<DiagnosticPanel teamBlockMap={{}} timeBlockTeams={{}} />);
+    await openPanel();
+
+    expect(container).not.toHaveTextContent(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+    expect(screen.getByText('Diagnostic Panel').querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
+    expect(screen.getByText('Invalid').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(/To check database/).querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
   });
 
   it('shows every assignment once the list is opened', async () => {
