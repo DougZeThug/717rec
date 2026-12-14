@@ -46,7 +46,7 @@ const BracketList: React.FC<BracketListProps> = ({
     return (
       <EmptyState
         icon={Trophy}
-        title="No Playoff Brackets Yet"
+        title="No playoff brackets yet"
         description={
           onCreateBracket
             ? 'Get started by creating your first playoff bracket for the season.'

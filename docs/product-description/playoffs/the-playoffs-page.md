@@ -310,7 +310,7 @@ last five minutes opens again instantly.
 - **A division with no teams** reads "No brackets yet for this division" even on
   the active season — there is nothing to seed.
 - **With no divisions at all**, the whole list is replaced by one empty state:
-  "No Playoff Brackets Yet — Playoff brackets will appear here once they're
+  "No playoff brackets yet — Playoff brackets will appear here once they're
   created. Check back during playoff season!"
 - **The Challonge block and a native bracket never appear together.** Choosing
   any bracket hides the Challonge block completely.

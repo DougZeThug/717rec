@@ -75,7 +75,7 @@ const MatchesTable: React.FC<MatchesTableProps> = ({
         <CardContent className="py-0">
           <EmptyState
             icon={Search}
-            title="No Matches Found"
+            title="No matches found"
             description="No matches match your current filters. Try adjusting the date or the bracket."
             className="py-8"
           />

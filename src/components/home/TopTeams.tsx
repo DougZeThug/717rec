@@ -210,7 +210,7 @@ const TopTeams: React.FC<TopTeamsProps> = ({ teams, error, onRetry }) => {
       <section id="top-teams-section" className={sectionClasses} style={sectionStyle}>
         <EmptyState
           icon={Trophy}
-          title="No Teams Ranked Yet"
+          title="No teams ranked yet"
           description="Teams will appear here once the season starts and matches are played."
           actions={[
             {

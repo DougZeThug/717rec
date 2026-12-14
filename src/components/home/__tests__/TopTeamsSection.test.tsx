@@ -55,7 +55,7 @@ describe('TopTeamsSection', () => {
     mocks.teams = [];
   });
 
-  // Preseason: the card gets no teams, so it shows its "No Teams Ranked Yet" state.
+  // Preseason: the card gets no teams, so it shows its "No teams ranked yet" state.
   it('hands the card no teams before anyone has played', async () => {
     mocks.teams = [team('a'), team('b'), team('c')];
 

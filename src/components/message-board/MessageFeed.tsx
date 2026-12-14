@@ -105,7 +105,7 @@ const MessageFeed: React.FC<MessageFeedProps> = React.memo(
             ) : (
               <EmptyState
                 icon={MessageSquare}
-                title="No Messages Yet"
+                title="No messages yet"
                 description="Be the first to start a conversation! Share updates, tips, or just say hello."
                 className="py-8"
               />

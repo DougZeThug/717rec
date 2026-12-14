@@ -94,14 +94,14 @@ describe('ScheduleContent', () => {
     mockIsMobile.mockReturnValue(false);
   });
 
-  it('shows the "No Upcoming Matches" empty state and wires its actions', async () => {
+  it('shows the "No upcoming matches" empty state and wires its actions', async () => {
     const { setActiveTab } = renderContent({
       activeTab: 'upcoming',
       filteredMatches: [],
       hasCompletedMatches: true,
     });
 
-    expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+    expect(screen.getByText('No upcoming matches')).toBeInTheDocument();
     expect(
       screen.getByText(
         'Check back soon for new match schedules, or view completed matches to see recent results.'
@@ -119,7 +119,7 @@ describe('ScheduleContent', () => {
   it('offers no "View Completed" when the season has no completed matches', () => {
     renderContent({ activeTab: 'upcoming', filteredMatches: [], hasCompletedMatches: false });
 
-    expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+    expect(screen.getByText('No upcoming matches')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     // The words do not point there either.
     expect(screen.getByText('Check back soon for new match schedules.')).toBeInTheDocument();
@@ -133,7 +133,7 @@ describe('ScheduleContent', () => {
       hasUpcomingMatches: true,
     });
 
-    expect(screen.getByText('No Completed Matches')).toBeInTheDocument();
+    expect(screen.getByText('No completed matches')).toBeInTheDocument();
     expect(
       screen.getByText(/Check the upcoming schedule to see what is next\./)
     ).toBeInTheDocument();
@@ -142,7 +142,7 @@ describe('ScheduleContent', () => {
     unmount();
 
     renderContent({ activeTab: 'completed', filteredMatches: [], hasUpcomingMatches: false });
-    expect(screen.getByText('No Completed Matches')).toBeInTheDocument();
+    expect(screen.getByText('No completed matches')).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     // The words do not point to the empty Upcoming tab either.
     expect(
@@ -173,7 +173,7 @@ describe('ScheduleContent', () => {
     });
 
     // Empty state must not appear when matches exist.
-    expect(screen.queryByText('No Upcoming Matches')).not.toBeInTheDocument();
+    expect(screen.queryByText('No upcoming matches')).not.toBeInTheDocument();
 
     const groups = screen.getAllByTestId('date-match-group');
     expect(groups).toHaveLength(1);
@@ -193,7 +193,7 @@ describe('ScheduleContent', () => {
       filteredMatches: [buildMatch({ id: 'm1', date: '2026-07-15', iscompleted: null })],
     });
 
-    expect(screen.queryByText('No Upcoming Matches')).not.toBeInTheDocument();
+    expect(screen.queryByText('No upcoming matches')).not.toBeInTheDocument();
     expect(screen.getAllByTestId('date-match-group')[0]).toHaveTextContent('DateMatchGroup:1');
   });
 
@@ -234,32 +234,32 @@ describe('ScheduleContent', () => {
 
       expect(screen.getByRole('heading', { name: 'No matches' })).toBeInTheDocument();
       expect(screen.getByText(/Nothing matches "zzzz"/)).toBeInTheDocument();
-      expect(screen.queryByText('No Upcoming Matches')).not.toBeInTheDocument();
+      expect(screen.queryByText('No upcoming matches')).not.toBeInTheDocument();
       expect(screen.queryByText(/check back soon/i)).not.toBeInTheDocument();
 
       await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
       expect(onClearSearch).toHaveBeenCalledTimes(1);
     });
 
-    it('does the same on the completed tab, not "No Completed Matches"', () => {
+    it('does the same on the completed tab, not "No completed matches"', () => {
       renderContent({ activeTab: 'completed', searchTerm: 'zzzz', onClearSearch: vi.fn() });
 
       expect(screen.getByRole('heading', { name: 'No matches' })).toBeInTheDocument();
-      expect(screen.queryByText('No Completed Matches')).not.toBeInTheDocument();
+      expect(screen.queryByText('No completed matches')).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Clear search' })).toBeInTheDocument();
     });
 
     it('treats spaces alone as no search, and keeps the ordinary empty state', () => {
       renderContent({ activeTab: 'upcoming', searchTerm: '   ', onClearSearch: vi.fn() });
 
-      expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+      expect(screen.getByText('No upcoming matches')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
     });
 
     it('keeps the ordinary empty state when nothing was typed', () => {
       renderContent({ activeTab: 'upcoming', searchTerm: '', onClearSearch: vi.fn() });
 
-      expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+      expect(screen.getByText('No upcoming matches')).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
     });
 

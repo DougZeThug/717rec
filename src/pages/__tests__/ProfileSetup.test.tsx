@@ -296,7 +296,7 @@ describe('ProfileSetup', () => {
 
       renderPage();
 
-      expect(screen.getByText('No Teams Available')).toBeInTheDocument();
+      expect(screen.getByText('No teams available')).toBeInTheDocument();
     });
   });
 
