@@ -28,7 +28,7 @@ describe('EventWinnersEditor', () => {
     render(<EventWinnersEditor formData={formData} onChange={vi.fn()} />);
 
     expect(screen.getByText('1st')).toBeInTheDocument();
-    expect(screen.queryByText(/🥇/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/🥇/u)).not.toBeInTheDocument();
   });
 
   // jsdom does no layout, so this pins the classes. The remove buttons were 32px wide and the
