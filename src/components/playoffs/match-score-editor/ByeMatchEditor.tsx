@@ -1,4 +1,15 @@
-import { ArrowLeftRight, Loader2, Shuffle } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeftRight,
+  CheckCircle2,
+  Loader2,
+  Lock,
+  type LucideIcon,
+  Play,
+  RefreshCw,
+  Shuffle,
+  Unlock,
+} from 'lucide-react';
 import React, { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -46,16 +57,16 @@ interface ByeMatchEditorProps {
 }
 
 interface ByeToggleButtonProps {
-  emoji: string;
+  icon: LucideIcon;
   label: string;
   colour: string;
   busy: boolean;
   onClick: () => void;
 }
 
-/** One outlined status button: a spinner while busy, otherwise its emoji. */
+/** One outlined status button: a spinner while busy, otherwise its icon. */
 const ByeToggleButton: React.FC<ByeToggleButtonProps> = ({
-  emoji,
+  icon: Icon,
   label,
   colour,
   busy,
@@ -71,7 +82,7 @@ const ByeToggleButton: React.FC<ByeToggleButtonProps> = ({
     {busy ? (
       <Loader2 className="mr-2 size-4 animate-spin" />
     ) : (
-      <span className="mr-2">{emoji}</span>
+      <Icon className="mr-2 size-4" aria-hidden />
     )}
     {label}
   </Button>
@@ -97,14 +108,14 @@ const ByeStatusActions: React.FC<ByeStatusActionsProps> = ({
     return (
       <>
         <ByeToggleButton
-          emoji="🔄"
+          icon={RefreshCw}
           label="Reopen (Safe)"
           colour="border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10"
           busy={isTogglingStatus}
           onClick={() => onToggleByeStatus(false)}
         />
         <ByeToggleButton
-          emoji="⚠️"
+          icon={AlertTriangle}
           label="Reopen + Clear Downstream"
           colour="border-destructive text-destructive-text hover:bg-destructive/10"
           busy={isTogglingStatus}
@@ -130,7 +141,7 @@ const ByeStatusActions: React.FC<ByeStatusActionsProps> = ({
   if (isRevertable) {
     return (
       <ByeToggleButton
-        emoji="🔒"
+        icon={Lock}
         label="Revert to Waiting"
         colour="border-amber-600 text-amber-700 dark:text-amber-400 hover:bg-amber-500/10"
         busy={isTogglingStatus}
@@ -141,7 +152,7 @@ const ByeStatusActions: React.FC<ByeStatusActionsProps> = ({
 
   return (
     <ByeToggleButton
-      emoji="🔓"
+      icon={Unlock}
       label="Unlock to Ready"
       colour="border-green-600 text-green-700 dark:text-green-400 hover:bg-green-500/10"
       busy={isTogglingStatus}
@@ -158,8 +169,9 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
   if (currentStatus === 4) {
     return (
       <div className="space-y-1">
-        <p className="text-destructive-text font-medium">
-          ⚠️ This match is marked as Completed but has no winner (zombie state).
+        <p className="flex items-start gap-1.5 text-destructive-text font-medium">
+          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          This match is marked as Completed but has no winner (zombie state).
         </p>
         <p>
           <strong>Reopen (Safe)</strong>: Only works if downstream matches haven&apos;t been
@@ -174,16 +186,24 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
   }
   if (currentStatus === 3) {
     return (
-      <p>▶️ This BYE match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.</p>
+      <p className="flex items-start gap-1.5">
+        <Play className="size-4 shrink-0" aria-hidden />
+        This BYE match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.
+      </p>
     );
   }
   if (isRevertable) {
-    return <p>✅ Match is ready. You can now enter scores below or revert if needed.</p>;
+    return (
+      <p className="flex items-start gap-1.5">
+        <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+        Match is ready. You can now enter scores below or revert if needed.
+      </p>
+    );
   }
   return (
-    <p>
-      ⚠️ This BYE match is currently locked. Click &quot;Unlock to Ready&quot; to enable score
-      entry.
+    <p className="flex items-start gap-1.5">
+      <AlertTriangle className="size-4 shrink-0" aria-hidden />
+      This BYE match is currently locked. Click &quot;Unlock to Ready&quot; to enable score entry.
     </p>
   );
 };

@@ -233,6 +233,24 @@ describe('ByeMatchEditor', () => {
 
       expect(screen.getByText(text)).toBeInTheDocument();
     });
+
+    // Status buttons and hints use line icons, not emoji. The icons are
+    // decoration only, so screen readers read just the words.
+    it.each([
+      [0, 'Locked'],
+      [2, 'Ready'],
+      [3, 'Running'],
+      [4, 'Completed'],
+    ])('shows hidden line icons and no emoji for status %i (%s)', (status, statusName) => {
+      render(<ByeMatchEditor {...defaultProps} byeEligible={eligibleAt(status, statusName)} />);
+
+      const control = screen.getByText('Match Status Control').closest('div.bg-muted\\/50');
+      expect(control).not.toBeNull();
+      expect(control).not.toHaveTextContent(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
+      const icons = control?.querySelectorAll('svg') ?? [];
+      expect(icons.length).toBeGreaterThan(0);
+      icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
+    });
   });
 
   describe('admin view', () => {
