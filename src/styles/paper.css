@@ -582,7 +582,8 @@ body:has(.paper-ground) {
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  /* !important: the chip's hover:scale-105 utility loads after this file. */
+  /* The chip no longer has a hover scale. !important stays as a guard: a
+     scale-* utility added later would load after this file and win. */
   scale: none !important;
   transform: none;
 }
