@@ -184,14 +184,14 @@ describe('Stats page', () => {
     expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
     expect(screen.getByText('count:2')).toBeInTheDocument();
     expect(screen.getByTestId('charts')).toBeInTheDocument();
-    expect(screen.queryByText('No Teams Available')).not.toBeInTheDocument();
+    expect(screen.queryByText('No teams available')).not.toBeInTheDocument();
   });
 
-  it('renders "No Teams Available" when rankings are empty', () => {
+  it('renders "No teams available" when rankings are empty', () => {
     setTeamRankings([]);
     renderStats();
 
-    expect(screen.getByText('No Teams Available')).toBeInTheDocument();
+    expect(screen.getByText('No teams available')).toBeInTheDocument();
     expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
   });
 

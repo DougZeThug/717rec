@@ -142,7 +142,7 @@ describe('StatsContainer', () => {
   it('renders an empty state when rankings are loaded but no teams are available', () => {
     render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
 
-    expect(screen.getByText('No Teams Available')).toBeInTheDocument();
+    expect(screen.getByText('No teams available')).toBeInTheDocument();
     expect(screen.getByText('No teams have been added yet.')).toBeInTheDocument();
   });
 

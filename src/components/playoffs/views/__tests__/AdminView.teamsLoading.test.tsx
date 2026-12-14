@@ -76,12 +76,12 @@ describe('AdminView teams tab while the teams query is still loading', () => {
   it('shows a skeleton, not the empty-state warning', () => {
     renderTeamsTab({ isLoading: false, teamsLoading: true, teams: [] });
 
-    expect(screen.queryByText('No Teams Available')).not.toBeInTheDocument();
+    expect(screen.queryByText('No teams available')).not.toBeInTheDocument();
   });
 
   it('still warns once the teams query has settled on an empty list', () => {
     renderTeamsTab({ isLoading: false, teamsLoading: false, teams: [] });
 
-    expect(screen.getByText('No Teams Available')).toBeInTheDocument();
+    expect(screen.getByText('No teams available')).toBeInTheDocument();
   });
 });

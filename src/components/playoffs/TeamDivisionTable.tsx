@@ -98,7 +98,7 @@ const TeamDivisionTable: React.FC<TeamDivisionTableProps> = ({ divisions, teams,
     return (
       <Alert variant="warning" className="my-4">
         <AlertCircle className="size-4" />
-        <AlertTitle>No Teams Available</AlertTitle>
+        <AlertTitle>No teams available</AlertTitle>
         <AlertDescription>
           No teams have been added to the system. Add some teams first.
         </AlertDescription>

@@ -42,11 +42,11 @@ const VirtualizedMatchRow: React.FC<{
 // Empty-state words, one set per list kind
 const EMPTY_STATE_TEXT = {
   past: {
-    message: 'No Match History',
+    message: 'No match history',
     description: 'Match history will appear after games are played',
   },
   upcoming: {
-    message: 'No Upcoming Matches',
+    message: 'No upcoming matches',
     description: 'No upcoming matches scheduled',
   },
 };

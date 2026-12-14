@@ -46,7 +46,7 @@ describe('TimeslotList', () => {
   it('renders the empty state when there are no timeslots', () => {
     renderWithRouter(<TimeslotList timeslots={[]} teams={teams} onDelete={vi.fn()} />);
 
-    expect(screen.getByText('No Timeslots Assigned')).toBeInTheDocument();
+    expect(screen.getByText('No timeslots assigned')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
