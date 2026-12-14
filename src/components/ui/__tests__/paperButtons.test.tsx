@@ -43,6 +43,9 @@ const frame = [
   'border-paper-ink',
   'bg-none',
   'font-semibold',
+  'font-mono',
+  'uppercase',
+  'tracking-[0.06em]',
   'shadow-[3px_3px_0_var(--color-paper-ink)]',
   'hover:shadow-[1px_1px_0_var(--color-paper-ink)]',
   'hover:translate-[2px]',
@@ -58,6 +61,9 @@ const outline = [
   'dark:border-paper-cream',
   'rounded-none',
   'font-semibold',
+  'font-mono',
+  'uppercase',
+  'tracking-[0.06em]',
   'not-hover:bg-transparent',
 ];
 const inkFocus = [
