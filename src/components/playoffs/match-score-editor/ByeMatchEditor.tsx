@@ -170,7 +170,7 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
     return (
       <div className="space-y-1">
         <p className="flex items-start gap-1.5 text-destructive-text font-medium">
-          <AlertTriangle className="size-4 shrink-0" aria-hidden />
+          <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
           This match is marked as Completed but has no winner (zombie state).
         </p>
         <p>
@@ -187,7 +187,7 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
   if (currentStatus === 3) {
     return (
       <p className="flex items-start gap-1.5">
-        <Play className="size-4 shrink-0" aria-hidden />
+        <Play className="size-3.5 shrink-0" aria-hidden />
         This BYE match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.
       </p>
     );
@@ -195,14 +195,14 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
   if (isRevertable) {
     return (
       <p className="flex items-start gap-1.5">
-        <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+        <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
         Match is ready. You can now enter scores below or revert if needed.
       </p>
     );
   }
   return (
     <p className="flex items-start gap-1.5">
-      <AlertTriangle className="size-4 shrink-0" aria-hidden />
+      <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
       This BYE match is currently locked. Click &quot;Unlock to Ready&quot; to enable score entry.
     </p>
   );

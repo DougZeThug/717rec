@@ -211,7 +211,7 @@ const SelectionGuidance: React.FC<SelectionGuidanceProps> = ({
     </div>
     {count >= minTeams && !isAtMaximum && (
       <div className="mt-1 flex items-start gap-1 text-blue-600 font-medium">
-        <Check className="size-4 shrink-0" aria-hidden />
+        <Check className="size-3.5 shrink-0" aria-hidden />
         Ready to create bracket • Add more teams or click &quot;Create Bracket&quot;
       </div>
     )}

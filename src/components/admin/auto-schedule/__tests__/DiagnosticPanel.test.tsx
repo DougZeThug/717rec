@@ -82,20 +82,20 @@ describe('DiagnosticPanel', () => {
     expect(screen.getByText('Alpha: 6:00, 7:00, 8:00')).toBeInTheDocument();
   });
 
-  it('uses hidden line icons, not emoji, for the title, status and hint', async () => {
+  it('uses no emoji, one title icon, and small hidden icons for the status and hint', async () => {
     const { container } = render(<DiagnosticPanel teamBlockMap={{}} timeBlockTeams={{}} />);
     await openPanel();
 
     expect(container).not.toHaveTextContent(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u);
-    expect(screen.getByText('Diagnostic Panel').querySelector('svg')).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
-    expect(screen.getByText('Invalid').querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByText(/To check database/).querySelector('svg')).toHaveAttribute(
-      'aria-hidden',
-      'true'
-    );
+    // The title keeps only the Database icon beside it, so the words carry no icon.
+    expect(screen.getByText('Diagnostic Panel').querySelector('svg')).toBeNull();
+    // Icons beside text-xs words are size-3.5, one step smaller than size-4.
+    const badgeIcon = screen.getByText('Invalid').querySelector('svg');
+    expect(badgeIcon).toHaveAttribute('aria-hidden', 'true');
+    expect(badgeIcon).toHaveClass('size-3.5');
+    const hintIcon = screen.getByText(/To check database/).querySelector('svg');
+    expect(hintIcon).toHaveAttribute('aria-hidden', 'true');
+    expect(hintIcon).toHaveClass('size-3.5');
   });
 
   it('shows every assignment once the list is opened', async () => {
