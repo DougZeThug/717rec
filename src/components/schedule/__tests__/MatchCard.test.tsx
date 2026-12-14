@@ -139,6 +139,62 @@ describe('MatchCard', () => {
     expect(screen.getByTestId('match-interactions')).toHaveTextContent('interactions:match-1');
   });
 
+  // The paper card prints the score bare, in light and dark: no fill, shadow or
+  // round corners (dark:bg-muted/40 used to survive a paper override). Winter
+  // keeps the round grey pill exactly.
+  it.each([
+    ['light', 'flex items-center gap-2 px-4 py-1.5'],
+    ['dark', 'flex items-center gap-2 px-4 py-1.5'],
+    [
+      'winter-frozen',
+      'flex items-center gap-2 px-4 py-1.5 rounded-full bg-muted/80 dark:bg-muted/40 shadow-xs',
+    ],
+  ])('prints the score for the %s theme', (theme, classes) => {
+    mockUseTheme.mockReturnValue({ theme, resolvedTheme: theme });
+
+    render(
+      <MatchCard
+        {...noH2H}
+        match={{
+          ...baseMatch,
+          iscompleted: true,
+          winnerId: 't1',
+          team1_game_wins: 3,
+          team2_game_wins: 1,
+        }}
+      />
+    );
+
+    expect(screen.getByText('3').parentElement).toHaveAttribute('class', classes);
+  });
+
+  // On paper the Upset tag prints like the Weekly Recap upset pill: a square
+  // orange tag with no icon (paper.css). Winter has no paper ground, so it keeps
+  // the round red-to-orange tag and the pulsing icon. The word stays in both.
+  it.each(['light', 'winter-frozen'])('keeps the word Upset in the %s theme', (theme) => {
+    mockUseTheme.mockReturnValue({ theme, resolvedTheme: theme });
+    mockUseMatchPrediction.mockReturnValue({ prediction, isUpsetResult: true, isLoading: false });
+
+    render(
+      <MatchCard
+        {...noH2H}
+        match={{
+          ...baseMatch,
+          iscompleted: true,
+          winnerId: 't2',
+          team1_game_wins: 1,
+          team2_game_wins: 3,
+        }}
+      />
+    );
+
+    const tag = screen.getByText('Upset').parentElement as HTMLElement;
+    expect(tag).toHaveClass('paper-tag', 'paper-tag-keep', 'paper-recap-pill');
+    expect(tag).toHaveClass('rounded-full', 'bg-gradient-to-r', 'from-orange-700', 'to-red-700');
+    expect(tag).toHaveAttribute('title', 'The underdog won this one');
+    expect(tag.querySelector('svg')).toHaveClass('paper-hide', 'animate-pulse');
+  });
+
   it('has a hidden ticket-stub tear line for the paper look', () => {
     const { container } = render(<MatchCard {...noH2H} match={baseMatch} />);
 

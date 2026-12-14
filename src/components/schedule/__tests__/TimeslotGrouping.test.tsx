@@ -52,6 +52,10 @@ describe('TimeslotGrouping', () => {
     renderWithRouter(<TimeslotGrouping groupedTimeslots={{}} isLoading={false} />);
 
     expect(screen.getByText('No timeslots scheduled for this date.')).toBeInTheDocument();
+    // The card radius token: square on paper, 12px in winter (the old rounded-xl).
+    const box = screen.getByText('No timeslots scheduled for this date.').parentElement;
+    expect(box).toHaveClass('rounded-card');
+    expect(box).not.toHaveClass('rounded-xl');
   });
 
   it('keeps the literal gradient classes on the timeslot card (the winter theme matches them)', () => {
@@ -141,6 +145,33 @@ describe('TimeslotGrouping', () => {
     expect(bearsMatches.length).toBeGreaterThan(0);
     // Bye-week rows carry the "Not playing this week" caption (desktop layout).
     expect(screen.getByText('Not playing this week')).toBeInTheDocument();
+  });
+
+  // A second bye row is striped for the theme, a team with no name reads
+  // "Unknown Team", and the BYE WEEK header folds the section.
+  it.each([
+    [false, 'bg-orange-100/50'],
+    [true, 'bg-orange-900/20'],
+  ])('stripes the second bye row and folds the bye section (winter %s)', (winter, stripe) => {
+    theme.isWinterTheme = winter;
+    const grouped = byeGroup();
+    grouped.BYE.push(
+      makeTeamTimeslot({
+        id: 'ts-bye-2',
+        team_id: 'team-4',
+        timeslot: 'BYE',
+        teams: { id: 'team-4', name: '', logo_url: null, image_url: null, divisionName: '' },
+      })
+    );
+    const { container } = renderWithRouter(
+      <TimeslotGrouping groupedTimeslots={grouped} isLoading={false} />
+    );
+
+    expect(container.querySelector(`[class~="${stripe}"]`)).toBeInTheDocument();
+    expect(screen.getAllByText('Unknown Team').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByText('BYE WEEK').closest('button') as HTMLButtonElement);
+    expect(screen.queryByText('Not playing this week')).not.toBeInTheDocument();
   });
 
   // orange-600 on the bye rows was about 3:1. The theme's primary text reads

@@ -190,7 +190,7 @@ first playoff match shows `L1` even after a winning regular season.
 | The session expires                                         | No effect. The standings are public.                                                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                                                           |
 | The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                                                 | **There is no realtime here.** A score approved by an admin does not reach the table until something causes a refetch — returning to the tab, or remounting the page. Numbers then change under the user with no announcement and no highlight.                                                                                                      |
 | Browser autofill or a password manager writes into the form | No effect. There are no fields on this page.                                                                                                                                    | No effect.                                                                                                                                                                                                                                                                                                                                           |
-| The window loses focus                                      | No effect.                                                                                                                                                                      | Returning to the tab refetches the teams and matches. The table can therefore re-order itself while the user is reading it, and the trend arrows re-run their flash animation.                                                                                                                                                                       |
+| The window loses focus                                      | No effect.                                                                                                                                                                      | Returning to the tab refetches the teams and matches. The table can therefore re-order itself while the user is reading it. The trend arrows stay still (they flashed again until 2026-12-13).                                                                                                                                                       |
 
 ## Interactions with other systems
 
@@ -241,7 +241,8 @@ cell, so it is a Tab stop and sorts on Enter or Space; the cell carries a sort
 state that a screen reader announces. Each rank cell has a spoken label
 that includes the movement — "Division rank 3, overall rank 7, moved up 2
 positions". Rows are deliberately not focusable, because they contain links.
-Trend arrows animate on every render.
+Trend arrows do not animate (changed 2026-12-13). Every moved team used to
+pulse with a round green or red burst for 1.5 seconds on each load and refetch.
 
 A team link is spoken by its visible name, then the record (changed
 2026-11-10). It used to be "View _Team_ team details", which did not start with

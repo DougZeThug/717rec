@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -36,21 +36,39 @@ vi.mock('@/hooks/useMobile', () => ({
   useIsMobile: () => mockIsMobile,
 }));
 
+const mockTheme = vi.hoisted(() => ({ resolvedTheme: 'light', isWinterTheme: false }));
+
 vi.mock('next-themes', () => ({
-  useTheme: () => ({ resolvedTheme: 'light' }),
+  useTheme: () => ({ resolvedTheme: mockTheme.resolvedTheme }),
 }));
 
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
+  useSeasonalTheme: () => ({ isWinterTheme: mockTheme.isWinterTheme }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: mockTheme.isWinterTheme }),
 }));
 
 const mockScrollTo = vi.hoisted(() => vi.fn());
+// The carousel. `api: false` is the first render, before Embla has mounted.
+// `onSelect` keeps the handler StatsCharts gives Embla, so a test can swipe.
+const carousel = vi.hoisted(() => ({
+  api: true,
+  snap: 0,
+  onSelect: undefined as (() => void) | undefined,
+}));
 
 vi.mock('embla-carousel-react', () => ({
   default: () => [
     vi.fn(),
-    { on: vi.fn(), off: vi.fn(), selectedScrollSnap: () => 0, scrollTo: mockScrollTo },
+    carousel.api
+      ? {
+          on: (_event: string, handler: () => void) => {
+            carousel.onSelect = handler;
+          },
+          off: vi.fn(),
+          selectedScrollSnap: () => carousel.snap,
+          scrollTo: mockScrollTo,
+        }
+      : undefined,
   ],
 }));
 
@@ -144,6 +162,11 @@ describe('StatsCharts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsMobile = false;
+    mockTheme.resolvedTheme = 'light';
+    mockTheme.isWinterTheme = false;
+    carousel.api = true;
+    carousel.snap = 0;
+    carousel.onSelect = undefined;
     mockWeeklyLoading = false;
     mockSeasonalLoading = false;
     mockWeeklyData = {
@@ -208,6 +231,52 @@ describe('StatsCharts', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Trends' }));
     expect(mockScrollTo).toHaveBeenCalledWith(2);
+  });
+
+  // Each chart button says whether its chart is showing, and on paper it is a
+  // square chip (paper.css reads aria-pressed to keep the showing one filled).
+  it('marks the chart that is showing as pressed', async () => {
+    mockIsMobile = true;
+    await openCharts();
+
+    expect(screen.getByRole('button', { name: 'Win-Loss', pressed: true })).toHaveClass(
+      'paper-chip',
+      'bg-primary'
+    );
+    for (const name of ['Power Score', 'Trends']) {
+      expect(screen.getByRole('button', { name, pressed: false })).toHaveClass('paper-chip');
+    }
+  });
+
+  it('moves the pressed chart button when the carousel is swiped', async () => {
+    mockIsMobile = true;
+    await openCharts();
+
+    carousel.snap = 2;
+    act(() => carousel.onSelect?.());
+
+    expect(screen.getByRole('button', { name: 'Trends', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Win-Loss', pressed: false })).toBeInTheDocument();
+  });
+
+  it('shows the first chart as pressed before the carousel has mounted', async () => {
+    mockIsMobile = true;
+    carousel.api = false;
+    await openCharts();
+
+    expect(screen.getByRole('button', { name: 'Win-Loss', pressed: true })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['dark', false, 'paper-panel-head', 'from-gray-800/90'],
+    ['winter', true, 'border-frost-border/30', 'bg-[hsl(var(--card))]'],
+  ])('draws the chart header for the %s theme', async (_name, winter, edge, fill) => {
+    mockTheme.resolvedTheme = winter ? 'winter-frozen' : 'dark';
+    mockTheme.isWinterTheme = winter;
+    await openCharts();
+
+    const header = screen.getByText('Performance Charts').closest('.cursor-pointer');
+    expect(header).toHaveClass(edge, fill);
   });
 
   it('shows loading and weekly empty states from mocked trend hooks', async () => {

@@ -1,30 +1,16 @@
-import { AnimatePresence, m } from 'framer-motion';
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
-import { cn } from '@/lib/utils';
 import { ICON_SIZES, ICON_STROKE } from '@/styles/icon-system';
-import { debugLog } from '@/utils/logger';
 
 interface RankTrendIndicatorProps {
   rankChange?: number;
 }
 
+// The arrow, the number and the colour say how far a team moved. There is no
+// flash: every moved team used to pulse with a round green or red burst for
+// 1.5 s on each load and each refetch.
 const RankTrendIndicator: React.FC<RankTrendIndicatorProps> = ({ rankChange }) => {
-  const [showFlash, setShowFlash] = useState(false);
-
-  // Add debug info to component
-  useEffect(() => {
-    if (rankChange !== undefined && rankChange !== 0) {
-      debugLog(`Rendering trend indicator with change: ${rankChange}`);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- animation tick driven by timer
-      setShowFlash(true);
-      const timer = setTimeout(() => setShowFlash(false), 1500);
-      return () => clearTimeout(timer);
-    }
-    return undefined;
-  }, [rankChange]);
-
   // Handle undefined, null, or 0 cases
   if (rankChange === undefined || rankChange === null) {
     return (
@@ -51,53 +37,18 @@ const RankTrendIndicator: React.FC<RankTrendIndicatorProps> = ({ rankChange }) =
   } else if (rankChange > 0) {
     // Positive change means team moved up in rankings
     return (
-      <m.div
-        className={cn('flex items-center text-success relative', showFlash && 'animate-pulse')}
-        initial={{ scale: 1 }}
-        animate={showFlash ? { scale: [1, 1.2, 1] } : { scale: 1 }}
-        transition={{ duration: 0.3 }}
-      >
-        <AnimatePresence>
-          {showFlash && (
-            <m.div
-              initial={{ opacity: 0.6, scale: 1 }}
-              animate={{ opacity: 0, scale: 2 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              className="absolute inset-0 bg-green-500/30 rounded-full -z-10"
-            />
-          )}
-        </AnimatePresence>
+      <div className="flex items-center text-success">
         <TrendingUp size={ICON_SIZES.sm} strokeWidth={ICON_STROKE.normal} />
         <span className="ml-0.5 text-xs font-medium">+{rankChange}</span>
-      </m.div>
+      </div>
     );
   } else {
     // Negative change means team moved down in rankings
     return (
-      <m.div
-        className={cn(
-          'flex items-center text-destructive-text relative',
-          showFlash && 'animate-pulse'
-        )}
-        initial={{ scale: 1 }}
-        animate={showFlash ? { scale: [1, 1.2, 1] } : { scale: 1 }}
-        transition={{ duration: 0.3 }}
-      >
-        <AnimatePresence>
-          {showFlash && (
-            <m.div
-              initial={{ opacity: 0.6, scale: 1 }}
-              animate={{ opacity: 0, scale: 2 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.6 }}
-              className="absolute inset-0 bg-red-500/30 rounded-full -z-10"
-            />
-          )}
-        </AnimatePresence>
+      <div className="flex items-center text-destructive-text">
         <TrendingDown size={ICON_SIZES.sm} strokeWidth={ICON_STROKE.normal} />
         <span className="ml-0.5 text-xs font-medium">{rankChange}</span>
-      </m.div>
+      </div>
     );
   }
 };

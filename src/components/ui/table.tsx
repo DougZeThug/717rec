@@ -10,7 +10,7 @@ const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableE
     return (
       <div
         className={cn(
-          'relative w-full overflow-auto rounded-xl',
+          'relative w-full overflow-auto rounded-card',
           isWinterTheme && 'winter-card-surface'
         )}
       >

@@ -1,26 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-
-// ─── Mocks ───────────────────────────────────────────────────────────────────
-
-vi.mock('framer-motion', () => ({
-  m: {
-    div: React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-      ({ children, ...props }, ref) => {
-        const { className } = props;
-        return (
-          <div ref={ref} className={className}>
-            {children}
-          </div>
-        );
-      }
-    ),
-  },
-  AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
-}));
-
-vi.mock('@/utils/logger', () => ({ debugLog: vi.fn() }));
+import { describe, expect, it } from 'vitest';
 
 import RankTrendIndicator from '../RankTrendIndicator';
 
@@ -51,5 +30,21 @@ describe('RankTrendIndicator', () => {
     expect(screen.getByText('-2')).toBeInTheDocument();
     expect(container.querySelector('.text-destructive-text')).toBeInTheDocument();
     expect(container.querySelector('.text-success')).not.toBeInTheDocument();
+  });
+
+  // Every moved team used to pulse with a round green or red burst on each load
+  // and each refetch. The arrow, the number and the colour stay; the flash is gone.
+  it.each([3, -2])('draws %i with no flash, on load or after a refetch', (rankChange) => {
+    const { container, rerender } = render(<RankTrendIndicator rankChange={rankChange} />);
+    const indicator = container.firstElementChild as HTMLElement;
+
+    expect(indicator.children).toHaveLength(2);
+    expect(indicator.querySelector('svg')).toBeInTheDocument();
+    expect(container.querySelector('.animate-pulse, .rounded-full')).not.toBeInTheDocument();
+    expect(indicator).not.toHaveAttribute('style');
+
+    rerender(<RankTrendIndicator rankChange={rankChange * 2} />);
+    expect(container.querySelector('.animate-pulse, .rounded-full')).not.toBeInTheDocument();
+    expect(container.firstElementChild?.children).toHaveLength(2);
   });
 });

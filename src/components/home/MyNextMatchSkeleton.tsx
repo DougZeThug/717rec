@@ -38,7 +38,7 @@ const NextMatchContentSkeleton: React.FC = () => (
 
 const MyNextMatchSkeleton: React.FC = () => {
   return (
-    <Card className="relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/5 via-background to-accent/5">
+    <Card className="paper-panel relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/5 via-background to-accent/5">
       <CardContent className="p-4 md:p-6">
         {/* Header skeleton */}
         <NextMatchHeaderSkeleton />

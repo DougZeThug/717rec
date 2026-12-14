@@ -41,6 +41,27 @@ describe('LiveBlindDrawView', () => {
     expect(screen.getByText('frame Court 1 live score')).toBeInTheDocument();
   });
 
+  // The paper tab bar has no padding, so a scrolling tab list clipped the
+  // focus outline of each tab. The scroll box now sits outside the list with
+  // 4px of room on each side, and the list grows to fit its tabs.
+  it('scrolls the tabs in a box that leaves room for the focus outline', () => {
+    render(
+      <LiveBlindDrawView
+        settings={{
+          title: 'Draw',
+          dashboardUrl: 'https://app.scoreholio.com/d',
+          bracketUrl: 'https://app.scoreholio.com/b',
+          courtUrls: [],
+        }}
+      />
+    );
+    const list = screen.getByRole('tablist');
+
+    expect(list).toHaveClass('w-max', 'min-w-full', 'justify-start');
+    expect(list).not.toHaveClass('overflow-x-auto');
+    expect(list.parentElement).toHaveClass('-m-1', 'overflow-x-auto', 'p-1');
+  });
+
   it('opens on Live scores when the overlay key, tournament and courts are set', () => {
     render(
       <LiveBlindDrawView

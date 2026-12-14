@@ -1,10 +1,9 @@
 import { m } from 'framer-motion';
 import { LucideIcon } from 'lucide-react';
-import { useTheme } from 'next-themes';
 import React from 'react';
 
 import { cn } from '@/lib/utils';
-import { cardAnimations, cardGradients } from '@/styles/design-system/cards';
+import { cardAnimations } from '@/styles/design-system/cards';
 
 export interface SummaryCardProps {
   icon: LucideIcon;
@@ -13,12 +12,11 @@ export interface SummaryCardProps {
   title: string;
   value: React.ReactNode;
   description?: string;
-  gradient?: keyof typeof cardGradients;
   index?: number;
   className?: string;
 }
 
-/** Animated stat tile: icon, title, value, optional description; gradient in light mode only. */
+/** Animated stat tile: icon, title, value, optional description. Plain card colours in every theme. */
 export const SummaryCard: React.FC<SummaryCardProps> = ({
   icon: Icon,
   iconColor,
@@ -26,24 +24,16 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
   title,
   value,
   description,
-  gradient = 'default',
   index = 0,
   className,
 }) => {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-
-  const gradientClass = isLight
-    ? cardGradients[gradient] || cardGradients.default
-    : 'bg-card border-border';
-
   return (
     <m.div
       custom={index}
       initial="hidden"
       animate="visible"
       variants={cardAnimations.stagger}
-      className={cn('p-4 rounded-xl border shadow-xs', gradientClass, className)}
+      className={cn('p-4 rounded-xl border shadow-xs bg-card border-border', className)}
     >
       <div className="flex items-center gap-3">
         <div className={cn('flex items-center justify-center rounded-full size-10', iconBgColor)}>

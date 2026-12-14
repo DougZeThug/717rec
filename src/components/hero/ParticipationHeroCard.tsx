@@ -20,7 +20,7 @@ import HeroCardBase from './HeroCardBase';
 
 const ParticipationHeroCard: React.FC = () => {
   const { data: season, isLoading: seasonLoading } = useConfirmationSeason();
-  const { shouldApplyWinter } = useSeasonalTheme();
+  const { shouldApplyWinter, isWinterTheme } = useSeasonalTheme();
 
   // The card used to list every team, hidden ones included, to anyone at all —
   // signed out included. A person can only answer for their own team, so it now
@@ -153,7 +153,14 @@ const ParticipationHeroCard: React.FC = () => {
             <Button
               onClick={handleSubmit}
               disabled={!selectedStatus || submitMutation.isPending}
-              className="w-full bg-white/20 hover:bg-white/30 text-inherit border border-white/20"
+              className={cn(
+                'w-full bg-white/20 hover:bg-white/30 text-inherit border border-white/20',
+                // Paper: the orange button faded to half on the navy card (about
+                // 2.2:1). Disabled, it is an open cream outline instead (about
+                // 3.9:1). dark:disabled: beats the paper frame's dark: shadow.
+                !isWinterTheme &&
+                  'disabled:bg-transparent disabled:text-paper-cream disabled:border-paper-cream disabled:shadow-none dark:disabled:shadow-none'
+              )}
             >
               {submitMutation.isPending ? <Loader2 className="size-4 animate-spin mr-2" /> : null}
               Submit
