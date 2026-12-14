@@ -203,13 +203,12 @@ Code outside a service folder (components, hooks, tests) imports that folder thr
   purpose (unlayered Preflight and utilities, `hover:` on touch screens, the v3
   `space-*` selector, v3 `text-*` line heights, and
   `src/styles/tailwind-v3-compat.css`); its comments explain each one.
-- Theme tokens: `src/styles/theme.css` and `src/styles/themes/`
-  - All three themes (light, dark, winter) define the **same token names**, so
+- Theme tokens: `src/styles/theme.css`
+  - Both themes (light, dark) define the **same token names**, so
     `text-foreground`, `bg-card` and `border-border` are already correct in each
     one and need no `dark:` twin. Where a colour cannot be a class — a chart
     library that takes colour props — `useIsDarkSurface()`
-    (`src/hooks/useIsDarkSurface.ts`) answers "is the page dark?" correctly for
-    winter as well as dark.
+    (`src/hooks/useIsDarkSurface.ts`) answers "is the page dark?".
 
 ## Key Patterns
 

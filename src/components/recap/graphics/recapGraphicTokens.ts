@@ -6,9 +6,8 @@
  *
  * The graphics are rendered in an admin's browser and captured to a PNG. If
  * they read theme variables, the same Publish button would produce a different
- * image depending on that admin's operating-system dark mode and on the month —
- * this app ships a seasonal winter theme that overrides --primary. A published
- * league graphic has to look the same whoever made it and whenever.
+ * image depending on that admin's light or dark theme. A published league
+ * graphic has to look the same whoever made it and whenever.
  *
  * Colours are the paper look's literal values (`--color-paper-*` in src/index.css).
  */

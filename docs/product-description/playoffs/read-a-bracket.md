@@ -28,8 +28,7 @@ details..."). The Playoffs page never shows it, because it draws the card only a
 the data is in; see [Open questions](#open-questions-and-verification).
 
 The card's header names the bracket, its division, its format, and its state as a
-tag: "Pending", "Live" or "Completed". On the paper look it is a square ink tag;
-the winter theme shows a grey, blue or green pill.
+tag: "Pending", "Live" or "Completed". It is a square ink tag (the paper look).
 
 Under the header is the bracket itself. Columns run left to right, one per round,
 each with a heading: "Winners Round 1", "Winners Semi-Final", "Winners Final",

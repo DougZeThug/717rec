@@ -140,13 +140,12 @@ loading is silent to a reader even though the same page's spinner would not be.
 
 The app animates a great deal: a fade on every route change, ten named keyframe
 animations, entrance animations on empty states, headings and cards, a shimmer on
-every skeleton placeholder, a spinning loader, a sliding toast, an expanding
-menu, and — when the winter theme is on — two hundred continuously falling
-snowflakes on the home page.
+every skeleton placeholder, a spinning loader, a sliding toast and an expanding
+menu.
 
 **A reduced-motion setting reaches all of them.** A user who has asked their
 operating system to reduce motion gets a still app: no route fade, no entrance
-animations, no sliding toast, no snowfall, and scrolling that jumps to its
+animations, no sliding toast, and scrolling that jumps to its
 destination rather than gliding.
 
 **Spinners and skeletons keep moving, on purpose.** A spinner is how the user
@@ -156,26 +155,26 @@ moving. Stopping either would take away information rather than motion.
 > _Technical note:_ three mechanisms are needed, because no one of them reaches
 > everything. A stylesheet covers the CSS animations and transitions; a
 > framer-motion setting covers the components that animate through inline
-> styles; and a React hook covers what neither can — the snowfall, which is
-> drawn on a canvas, and the scroll calls that choose their behaviour in code.
+> styles; and a React hook covers what neither can — the scroll calls that
+> choose their behaviour in code.
 
 ## Contrast and themes
 
-There are three themes: light, dark, and a seasonal winter theme. One button in
-the top bar cycles between whichever of them the league has enabled.
+There are two themes: light and dark. One button in the top bar switches between
+them. A seasonal winter theme was retired on 2026-12-14.
 
 **The app defaults to dark and does not follow the operating system.** System
 preference is switched off deliberately, so a device set to light mode opens
 717rec in dark mode until somebody presses the toggle. The choice is then
 remembered in the browser.
 
-**A theme the league turns off is swapped for dark under the user**, silently, on
-their next visit.
+**A browser that last used the retired winter theme opens in dark**, silently,
+on its next visit.
 
 **Secondary text is slate-600 in the light theme.** It was slate-500, which
 measured 4.34-4.48:1 against the card and page backgrounds — under the 4.5:1
-minimum — on the standings, the schedule and the teams list. The dark and winter
-themes are unaffected; both are light text on a dark ground.
+minimum — on the standings, the schedule and the teams list. The dark theme is
+unaffected; it is light text on a dark ground.
 
 **Colour comes from the theme, not from the component.** Screens used to write
 each colour twice by hand, once for light and once for dark, which is how the
@@ -204,9 +203,8 @@ toggle's active pill. As text the fill colour measured 4.24 to 4.49:1 there in t
 light theme and 3.29 to 3.61:1 in the dark theme, under 4.5:1. They now use a
 text-only shade (`text-primary-text`): a slightly deeper blue in light (5.1 to
 5.4:1 on white; 4.9:1 at worst, on a light-grey surface), the lighter blue the
-dark links already use in dark (6.7:1 or better), and the winter theme's own icy
-blue, which already passed (5.5:1 or better). Buttons
-and other blue fills keep the brand blue. Measured 2026-11-09 in headless
+dark links already use in dark (6.7:1 or better). Buttons and other blue fills
+keep the brand blue. Measured 2026-11-09 in headless
 Chromium with fake data; three of the twelve were not on screen with that data
 and were measured by placing their markup on a real page.
 
@@ -354,7 +352,7 @@ or sent anywhere.
   not in the main bundle. It was treated as a bug
   ([B-22](../bug-triage.md#b-22-reduced-motion-is-honoured-in-one-stylesheet-and-ignored-everywhere-else)).
   Three mechanisms now cover it: a global stylesheet block, a framer-motion
-  setting, and a hook for the canvas snowfall and the scroll calls.
+  setting, and a hook for the scroll calls.
 - Resolved: **the hamburger menu's keyboard and screen-reader behaviour.** It was
   treated as a bug
   ([B-23](../bug-triage.md#b-23-the-mobile-menu-is-not-a-dialog)). It is fixed as

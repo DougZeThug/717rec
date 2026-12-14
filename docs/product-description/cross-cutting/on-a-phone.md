@@ -467,10 +467,6 @@ much of its traffic is phones. Nothing more precise is stored. See
   tested.
 - **A backgrounded tab that the browser discards** returns as a cold load: the
   cache is gone, every page refetches, and any unsaved work is gone with it.
-- **Winter theme adds two hundred animated snowflakes** to the home page, which
-  is a battery and motion cost paid on a phone as well as a desktop — unless the
-  phone asks for reduced motion, which now switches them off. See
-  [`accessibility.md`](accessibility.md).
 
 ## Open questions and verification
 

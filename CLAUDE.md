@@ -164,11 +164,11 @@ export const ExampleService = {
   fires on touch screens, `space-x-*`/`space-y-*` use the v3 selector,
   `text-*` sizes keep v3's fixed line heights, and
   `src/styles/tailwind-v3-compat.css` restores the default border (it reads the
-  theme's `--border`, so dark and winter stay dark), placeholder colour,
+  theme's `--border`, so dark stays dark), placeholder colour,
   button pointer and 1px table-cell padding.
 - Red text and icons use `text-destructive-text`, not `text-destructive`.
   `--destructive` is a fill colour and is too dark to read as text in the dark
-  and winter themes. Keep `bg-destructive` and `border-destructive` for fills.
+  theme. Keep `bg-destructive` and `border-destructive` for fills.
 - Primary-coloured text on a primary tint (`bg-primary/10`, `bg-primary/20`)
   uses `text-primary-text`, not `text-primary`. `--primary` is a fill colour:
   as text on its own tint it is under 4.5:1 (4.48:1 light, 3.61:1 dark). Keep
@@ -176,8 +176,7 @@ export const ExampleService = {
 - Form-field borders (`border-input`) are 3:1 on purpose (WCAG 1.4.11). Do not
   lighten `--input` back to `--border`.
 - Keep `bg-gradient-to-*` (not `bg-linear-to-*`): hero card presets save these
-  class names in the database, and the winter theme matches them with
-  `[class*="bg-gradient"]`.
+  class names in the database.
 - `tailwind-merge` is pinned **exact** (currently 3.7.1) and `cn()` in
   `src/lib/utils.ts` builds it with `extendTailwindMerge` to keep the v3 rule:
   a `text-*` size that comes after a `leading-*` drops it (`leading-none text-lg`

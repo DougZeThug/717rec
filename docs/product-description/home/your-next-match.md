@@ -166,7 +166,7 @@ card.
 pixels and ends in "…" past that; on a 320-pixel phone it gets less, so the
 arrow stays in the card. The **Score live** button is at least 44 pixels tall
 (it was 40). **See full schedule** is 24 pixels tall and drawn in the blue
-text colour; in the winter theme it keeps its cyan.
+text colour.
 
 **Accessibility.** The **Score live** button carries a spoken name naming both
 teams. The row itself is an ordinary link whose name is read out of the logos,
