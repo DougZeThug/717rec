@@ -18,11 +18,6 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 let mockAllBadges: Array<{ team_id: string; id: string }> | undefined;
 vi.mock('@/hooks/useTeamBadges', () => ({
   useAllTeamBadges: () => ({ data: mockAllBadges }),

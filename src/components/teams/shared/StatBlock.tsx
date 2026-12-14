@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 interface StatBlockProps {
@@ -20,16 +19,9 @@ export const StatBlock: React.FC<StatBlockProps> = ({
   icon,
   gradient,
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
-
   // Get gradient based on variant
   const getGradient = () => {
     if (gradient) return gradient;
-
-    // Winter theme: Use dark ice-glass gradients
-    if (isWinterTheme) {
-      return 'bg-gradient-to-br from-[hsl(222,30%,18%)] via-[hsl(222,35%,15%)] to-[hsl(222,40%,12%)]';
-    }
 
     return 'bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30 dark:from-gray-800/80 dark:to-gray-900/80 dark:via-none';
   };
@@ -37,20 +29,17 @@ export const StatBlock: React.FC<StatBlockProps> = ({
   const baseClasses = cn(
     getGradient(),
     'paper-panel p-3 sm:p-4 rounded-lg text-left transition-all duration-200 hover:shadow-md border',
-    isWinterTheme ? 'border-[hsl(199,60%,50%,0.3)]' : 'border-border'
+    'border-border'
   );
 
   const labelClasses = cn(
-    // paper-caps: mono caps on the paper page (paper.css); no effect in winter.
+    // paper-caps: mono caps on the paper page (paper.css).
     'paper-caps font-inter uppercase text-xs tracking-widest',
-    isWinterTheme ? 'text-[hsl(210,20%,65%)]' : 'text-muted-foreground'
+    'text-muted-foreground'
   );
 
   // Apply gradient to the value text based on variant
-  const valueClasses = cn(
-    'font-mono text-base sm:text-lg font-medium',
-    isWinterTheme ? 'text-[hsl(210,40%,96%)]' : 'text-foreground'
-  );
+  const valueClasses = cn('font-mono text-base sm:text-lg font-medium', 'text-foreground');
 
   if (orientation === 'horizontal') {
     return (

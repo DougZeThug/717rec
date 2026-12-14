@@ -5,7 +5,6 @@ import { PowerScoreExplainer } from '@/components/stats/PowerScoreExplainer';
 import { Button } from '@/components/ui/button';
 import { paperOverlayTitle } from '@/components/ui/paper-overlay';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import {
   getPowerScoreColor,
@@ -28,9 +27,6 @@ const bandRange = (index: number): string => {
  * for the help page, and gives the colour of a power score a text equivalent.
  */
 export const PowerScoreInfoPopover: React.FC = () => {
-  // On paper the pop-up's hard edge has always covered this ring, so it is
-  // left off there to keep the paper look as it is.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -49,21 +45,12 @@ export const PowerScoreInfoPopover: React.FC = () => {
         // Never taller than the screen has room for (it ran off a 320x640 phone); scrolls if it is.
         // tabIndex 0: nothing inside can take focus, so the box itself must, or a keyboard
         // cannot scroll it (axe scrollable-region-focusable). Opening still focuses the box.
+        // No focus ring: the pop-up's hard paper edge has always covered it.
         tabIndex={0}
-        className={cn(
-          'max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto text-sm font-inter',
-          !paper && 'focus-visible:ring-2 focus-visible:ring-ring'
-        )}
+        className="max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto text-sm font-inter"
       >
         {/* A pop-up title prints as a poster head on paper, like the other pop-ups. */}
-        <h3
-          className={cn(
-            'text-base',
-            paper ? paperOverlayTitle : 'font-bebas uppercase tracking-wide'
-          )}
-        >
-          How teams are rated
-        </h3>
+        <h3 className={cn('text-base', paperOverlayTitle)}>How teams are rated</h3>
         <PowerScoreExplainer />
         <div>
           <h4 className="font-semibold">What the Power colours mean</h4>

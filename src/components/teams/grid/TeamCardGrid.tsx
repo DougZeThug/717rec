@@ -13,7 +13,6 @@ import {
 import { EntityCard } from '@/components/ui/entity-card';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalTheme, useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
@@ -68,8 +67,6 @@ const TeamCardMenuActions: React.FC<TeamCardMenuProps> = ({
   onDelete,
   isAdminAccessGranted,
 }) => {
-  // On paper a focused row is cream on ink, so the red is for winter only.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <>
       {isAdminAccessGranted && onEdit && (
@@ -80,11 +77,8 @@ const TeamCardMenuActions: React.FC<TeamCardMenuProps> = ({
       {isAdminAccessGranted && onDelete && (
         <DropdownMenuItem
           onClick={() => onDelete(team.id)}
-          className={cn(
-            'text-destructive-text',
-            !paper && 'focus:text-destructive-text',
-            'cursor-pointer'
-          )}
+          // No focus:text-destructive-text: on paper a focused row is cream on ink.
+          className="text-destructive-text cursor-pointer"
         >
           <Trash2 className="mr-2 size-4" /> Delete
         </DropdownMenuItem>
@@ -116,10 +110,7 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = (props) => (
   </DropdownMenu>
 );
 
-const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
-  team,
-  isWinterTheme,
-}) => (
+const TeamCardStats: React.FC<{ team: Team }> = ({ team }) => (
   <>
     {team.divisionName && (
       <Badge
@@ -138,9 +129,7 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
       <div
         className={cn(
           'paper-stat rounded p-1.5',
-          isWinterTheme
-            ? 'bg-white/5 border border-frost-border/20'
-            : 'bg-gradient-to-br from-white via-blue-50/20 to-blue-50/40 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
+          'bg-gradient-to-br from-white via-blue-50/20 to-blue-50/40 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
         )}
       >
         <div className="text-xs text-muted-foreground uppercase">Record</div>
@@ -151,9 +140,7 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
       <div
         className={cn(
           'paper-stat rounded p-1.5',
-          isWinterTheme
-            ? 'bg-white/5 border border-frost-border/20'
-            : 'bg-gradient-to-br from-white via-white to-orange-50/30 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
+          'bg-gradient-to-br from-white via-white to-orange-50/30 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
         )}
       >
         <div className="text-xs text-muted-foreground uppercase">Power</div>
@@ -166,12 +153,9 @@ const TeamCardStats: React.FC<{ team: Team; isWinterTheme: boolean }> = ({
 export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEdit }) => {
   const { isAdminAccessGranted } = useAdminAccess();
   const isMobile = useIsMobile();
-  const { isWinterTheme } = useSeasonalTheme();
 
-  const headerGradient = isWinterTheme
-    ? 'bg-transparent'
-    : 'bg-gradient-to-br from-blue-500/6 via-muted to-orange-500/5';
-  const contentGradient = isWinterTheme ? 'bg-transparent' : 'bg-gradient-to-br from-muted to-card';
+  const headerGradient = 'bg-gradient-to-br from-blue-500/6 via-muted to-orange-500/5';
+  const contentGradient = 'bg-gradient-to-br from-muted to-card';
 
   return (
     <EntityCard division={team.divisionName ?? undefined} className="paper-panel paper-box">
@@ -218,7 +202,7 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
             {team.wins}-{team.losses}
           </span>
         ) : (
-          <TeamCardStats team={team} isWinterTheme={isWinterTheme} />
+          <TeamCardStats team={team} />
         )}
       </div>
     </EntityCard>

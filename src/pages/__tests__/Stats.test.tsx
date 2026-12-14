@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useRankingsData } from '@/hooks/rankings/useRankingsData';
 import { useTeamsQuery } from '@/hooks/teams';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import Stats from '@/pages/Stats';
@@ -25,18 +24,10 @@ vi.mock('@/components/seo/SeoHead', () => ({
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
-vi.mock('@/components/winter/WinterSection', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 vi.mock('@/hooks/rankings/useRankingsData', () => ({ useRankingsData: vi.fn() }));
 vi.mock('@/hooks/teams', () => ({ useTeamsQuery: vi.fn() }));
 vi.mock('@/hooks/useTeamRankings', () => ({ useTeamRankings: vi.fn() }));
 vi.mock('@/hooks/useTeamMembership', () => ({ useTeamMembership: vi.fn() }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: vi.fn(() => ({ isWinterTheme: false })),
-  useSeasonalThemeBase: vi.fn(() => ({ isWinterTheme: false })),
-}));
 
 // --- Heavy / leaf child stubs (ALLOWED) --------------------------------------
 vi.mock('@/components/stats/containers/StatsPageHeader', () => ({
@@ -145,9 +136,6 @@ describe('Stats page', () => {
     setTeamsQuery();
     setTeamRankings([makeRanking()]);
     setMembership(null);
-    vi.mocked(useSeasonalTheme).mockReturnValue({ isWinterTheme: false } as ReturnType<
-      typeof useSeasonalTheme
-    >);
   });
 
   afterEach(() => {

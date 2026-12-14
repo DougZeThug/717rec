@@ -44,8 +44,7 @@ const MembershipIdentity: React.FC<{ membership: Membership }> = ({ membership }
         <p className="truncate font-medium">{membership.team?.name}</p>
         {/* -700 fills with white text set here, 4.7:1 or better in every theme. White on
             green-600 was 3.1:1. The variants' own text colours change with the theme:
-            "default" is dark navy in winter (3.6:1 on green-700) and "secondary" was white
-            on yellow-600 in dark (2.8:1). */}
+            "secondary" was white on yellow-600 in dark (2.8:1). */}
         {membership.is_approved ? (
           <Badge variant="default" className="paper-tag-keep bg-green-700 text-white">
             <CheckCircle className="size-3 mr-1" />

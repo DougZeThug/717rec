@@ -205,26 +205,10 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                   {ranking.championships > 0 || ranking.runnerUps > 0 ? (
                     <span className="inline-flex items-center gap-1.5">
                       {ranking.championships > 0 && (
-                        <PlacementCount
-                          placement="champion"
-                          count={ranking.championships}
-                          winter={
-                            <span className="text-amber-600 dark:text-amber-400 font-bold">
-                              🏆{ranking.championships > 1 ? `×${ranking.championships}` : ''}
-                            </span>
-                          }
-                        />
+                        <PlacementCount placement="champion" count={ranking.championships} />
                       )}
                       {ranking.runnerUps > 0 && (
-                        <PlacementCount
-                          placement="runner_up"
-                          count={ranking.runnerUps}
-                          winter={
-                            <span className="text-muted-foreground">
-                              🥈{ranking.runnerUps > 1 ? `×${ranking.runnerUps}` : ''}
-                            </span>
-                          }
-                        />
+                        <PlacementCount placement="runner_up" count={ranking.runnerUps} />
                       )}
                     </span>
                   ) : (

@@ -15,22 +15,15 @@ import {
   Trophy,
 } from 'lucide-react';
 
-import type { WinterGlyphName } from '@/icons';
 import { BadgeConfig, BadgeType, ChampionshipBadgeMetadata, TeamBadgeEvent } from '@/types/badges';
 
-// Extended badge config with winter variant support
-export interface ExtendedBadgeConfig extends BadgeConfig {
-  winterGlyph?: WinterGlyphName;
-}
-
-export const badgeConfigs: Record<BadgeType, ExtendedBadgeConfig> = {
+export const badgeConfigs: Record<BadgeType, BadgeConfig> = {
   // Championship badges
   recreational_champion: {
     type: 'recreational_champion',
     name: 'Recreational Champion',
     description: 'Winner of the Recreational Division',
     icon: Trophy,
-    winterGlyph: 'frozen-trophy',
     gradient: 'from-yellow-400 to-yellow-600',
     bgColor: 'bg-yellow-100',
     textColor: 'text-yellow-800',
@@ -42,7 +35,6 @@ export const badgeConfigs: Record<BadgeType, ExtendedBadgeConfig> = {
     name: 'Intermediate Champion',
     description: 'Winner of the Intermediate Division',
     icon: Trophy,
-    winterGlyph: 'frozen-trophy',
     gradient: 'from-orange-400 to-orange-600',
     bgColor: 'bg-orange-100',
     textColor: 'text-orange-800',
@@ -54,7 +46,6 @@ export const badgeConfigs: Record<BadgeType, ExtendedBadgeConfig> = {
     name: 'Competitive Champion',
     description: 'Winner of the Competitive Division',
     icon: Trophy,
-    winterGlyph: 'frozen-trophy',
     gradient: 'from-purple-400 to-purple-600',
     bgColor: 'bg-purple-100',
     textColor: 'text-purple-800',
@@ -198,7 +189,6 @@ export const badgeConfigs: Record<BadgeType, ExtendedBadgeConfig> = {
     name: 'Cool Fun Team',
     description: 'Just vibing and having a good time',
     icon: Sparkles,
-    winterGlyph: 'sparkle-frost',
     gradient: 'from-pink-400 to-purple-500',
     bgColor: 'bg-pink-100',
     textColor: 'text-pink-800',
@@ -264,10 +254,7 @@ export const badgeConfigs: Record<BadgeType, ExtendedBadgeConfig> = {
   },
 };
 
-export const getBadgeConfig = (
-  badgeType: BadgeType,
-  badge?: TeamBadgeEvent
-): ExtendedBadgeConfig => {
+export const getBadgeConfig = (badgeType: BadgeType, badge?: TeamBadgeEvent): BadgeConfig => {
   const baseConfig = badgeConfigs[badgeType];
 
   // Enhanced color hierarchy for Intermediate division

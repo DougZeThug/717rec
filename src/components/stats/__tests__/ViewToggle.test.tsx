@@ -3,11 +3,6 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 import ViewToggle from '../ViewToggle';
 
 describe('ViewToggle', () => {

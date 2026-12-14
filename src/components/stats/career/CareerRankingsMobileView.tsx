@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, Bolt, Scale } from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 
 import { PlacementCount } from '@/components/badges/PlacementCount';
@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { EntityCard } from '@/components/ui/entity-card';
 import { PowerScoreGauge } from '@/components/ui/power-score-gauge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { CareerRanking } from '@/types/career';
 import { getPowerScoreColor, getSosColor } from '@/utils/colors';
@@ -164,20 +163,7 @@ const CareerCompactCard: React.FC<{
         {/* Championship trophies */}
         {ranking.championships > 0 && (
           <div className="shrink-0 text-xs">
-            <PlacementCount
-              placement="champion"
-              count={ranking.championships}
-              winter={
-                <>
-                  <span>🏆</span>
-                  {ranking.championships > 1 && (
-                    <span className="text-amber-600 dark:text-amber-400 font-bold ml-0.5">
-                      ×{ranking.championships}
-                    </span>
-                  )}
-                </>
-              }
-            />
+            <PlacementCount placement="champion" count={ranking.championships} />
           </div>
         )}
 
@@ -220,30 +206,15 @@ const CareerDetailedCard: React.FC<{
               placement="champion"
               count={ranking.championships}
               sealClassName="size-5"
-              winter={Array.from({ length: ranking.championships }).map((_, i) => (
-                // skipcq: JS-0437
-                <span key={i}>🏆</span>
-              ))}
             />
             {ranking.runnerUps > 0 && (
-              <PlacementCount
-                placement="runner_up"
-                count={ranking.runnerUps}
-                className="ml-1"
-                winter={
-                  <span className="text-muted-foreground ml-1 text-xs">🥈×{ranking.runnerUps}</span>
-                }
-              />
+              <PlacementCount placement="runner_up" count={ranking.runnerUps} className="ml-1" />
             )}
           </div>
         )}
         {ranking.championships === 0 && ranking.runnerUps > 0 && (
           <div className="text-sm">
-            <PlacementCount
-              placement="runner_up"
-              count={ranking.runnerUps}
-              winter={<span className="text-muted-foreground text-xs">🥈×{ranking.runnerUps}</span>}
-            />
+            <PlacementCount placement="runner_up" count={ranking.runnerUps} />
           </div>
         )}
       </div>
@@ -274,12 +245,34 @@ const CareerDetailedCard: React.FC<{
   );
 };
 
+const sortableFields: { id: string; label: React.ReactNode }[] = [
+  {
+    id: 'careerPowerScore',
+    label: (
+      <>
+        <Bolt size={16} className="inline-block mr-1" />
+        Power
+      </>
+    ),
+  },
+  { id: 'careerWinPercentage', label: 'Win %' },
+  {
+    id: 'careerSos',
+    label: (
+      <>
+        <Scale size={15} className="inline-block mr-1" />
+        SOS
+      </>
+    ),
+  },
+  { id: 'championships', label: 'Titles' },
+];
+
 const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
   rankings,
   sortOptions,
   onSortChange,
 }) => {
-  const { isWinterTheme } = useSeasonalTheme();
   const [detailedView, setDetailedView] = useState(() => {
     const saved = localStorage.getItem('careerRankingsDetailedView');
     return saved ? saved === 'true' : false;
@@ -291,32 +284,6 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
     setDetailedView(isDetailed);
     localStorage.setItem('careerRankingsDetailedView', String(isDetailed));
   };
-
-  const sortableFields = useMemo(
-    () => [
-      {
-        id: 'careerPowerScore',
-        label: (
-          <>
-            <Bolt size={16} className="inline-block mr-1" />
-            Power
-          </>
-        ),
-      },
-      { id: 'careerWinPercentage', label: 'Win %' },
-      {
-        id: 'careerSos',
-        label: (
-          <>
-            <Scale size={15} className="inline-block mr-1" />
-            SOS
-          </>
-        ),
-      },
-      { id: 'championships', label: isWinterTheme ? '🏆 Titles' : 'Titles' },
-    ],
-    [isWinterTheme]
-  );
 
   return (
     <div className="font-inter">
@@ -367,12 +334,7 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
                   onClick={() => onSortChange(field.id)}
                   className={cn(
                     'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-all whitespace-nowrap min-h-[44px]',
-                    isWinterTheme &&
-                      (sortOptions.field === field.id
-                        ? 'btn-winter-primary'
-                        : 'btn-winter-secondary'),
-                    !isWinterTheme &&
-                      sortOptions.field !== field.id &&
+                    sortOptions.field !== field.id &&
                       'bg-card hover:bg-accent/50 text-foreground border-border'
                   )}
                 >

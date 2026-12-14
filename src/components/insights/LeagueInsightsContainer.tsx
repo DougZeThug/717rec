@@ -6,14 +6,11 @@ import { SectionHeader } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Skeleton } from '@/components/ui/skeleton';
-import WinterSection from '@/components/winter/WinterSection';
 import {
   type DivisionStrength,
   type ParityMetrics,
   useLeagueInsights,
 } from '@/hooks/useLeagueInsights';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 
 import DivisionMatchupsCard from './DivisionMatchupsCard';
 import LeagueOverviewCards from './LeagueOverviewCards';
@@ -46,7 +43,6 @@ const ChartsRow: React.FC<{
 const LeagueInsightsContainer: React.FC = () => {
   const { overview, divisionStrength, parity, topPerformers, isLoading, error, refetch } =
     useLeagueInsights();
-  const { isWinterTheme } = useSeasonalTheme();
 
   if (isLoading) {
     return (
@@ -92,16 +88,8 @@ const LeagueInsightsContainer: React.FC = () => {
   }
 
   return (
-    <WinterSection
-      showIcicles
-      lightIcicles
-      className={cn(
-        'max-w-7xl mx-auto px-2 sm:px-4',
-        // Winter clears the section wash. On the paper the cards sit straight
-        // on the page, with no grey box behind them.
-        isWinterTheme && 'bg-transparent'
-      )}
-    >
+    // On the paper the cards sit straight on the page, with no grey box behind them.
+    <div className="max-w-7xl mx-auto px-2 sm:px-4">
       {/* paper-page-title: the poster page title on paper (paper.css); the
           bulb is hidden there (paper-hide), as on the other paper pages. */}
       <SectionHeader
@@ -129,7 +117,7 @@ const LeagueInsightsContainer: React.FC = () => {
         {/* Top performers */}
         <TopPerformersSection performers={topPerformers} />
       </div>
-    </WinterSection>
+    </div>
   );
 };
 

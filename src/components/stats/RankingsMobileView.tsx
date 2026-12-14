@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { InlineEmptyState } from '@/components/ui/inline-empty-state';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLazyRef } from '@/hooks/useLazyRef';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
@@ -66,7 +65,6 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
   view = 'division',
   onViewChange,
 }) => {
-  const { isWinterTheme } = useSeasonalTheme();
   const { data: allBadges } = useAllTeamBadges();
 
   const badgesByTeam = useMemo(() => {
@@ -156,12 +154,8 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
             className={cn(
               'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
               !detailedView
-                ? isWinterTheme
-                  ? 'btn-winter-primary'
-                  : 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-                : isWinterTheme
-                  ? 'text-[hsl(var(--muted-foreground))] hover:bg-frost-primary/10'
-                  : 'text-muted-foreground hover:bg-accent'
+                ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:bg-accent'
             )}
           >
             Compact
@@ -171,12 +165,8 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
             className={cn(
               'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
               detailedView
-                ? isWinterTheme
-                  ? 'btn-winter-primary'
-                  : 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-                : isWinterTheme
-                  ? 'text-[hsl(var(--muted-foreground))] hover:bg-frost-primary/10'
-                  : 'text-muted-foreground hover:bg-accent'
+                ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:bg-accent'
             )}
           >
             Detailed
@@ -198,12 +188,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                   data-active={sortOptions.field === field.id}
                   className={cn(
                     'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-[color,background-color,border-color,box-shadow,transform] whitespace-nowrap min-h-[44px]',
-                    isWinterTheme &&
-                      (sortOptions.field === field.id
-                        ? 'btn-winter-primary'
-                        : 'btn-winter-secondary'),
-                    !isWinterTheme &&
-                      sortOptions.field !== field.id &&
+                    sortOptions.field !== field.id &&
                       'bg-card hover:bg-accent/50 text-foreground border-border'
                   )}
                 >
@@ -229,14 +214,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
             return (
               <div key={displayDivision} className="space-y-1">
                 {!showUnified && (
-                  <h3
-                    className={cn(
-                      'paper-label text-lg font-medium flex items-center font-inter',
-                      isWinterTheme
-                        ? 'text-[hsl(var(--foreground))] border-l-4 border-[hsl(var(--frost-border))] pl-2 bg-white/5'
-                        : 'text-foreground border-l-4 border-primary pl-2'
-                    )}
-                  >
+                  <h3 className="paper-label text-lg font-medium flex items-center font-inter text-foreground border-l-4 border-primary pl-2">
                     {displayDivision}{' '}
                     <span className="ml-2 text-xs text-muted-foreground font-inter">
                       ({divisionRankings.length})

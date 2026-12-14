@@ -6,7 +6,6 @@ import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { EntityCard } from '@/components/ui/entity-card';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import type { TeamBadgeEvent } from '@/types/badges';
@@ -35,18 +34,12 @@ const stopCardToggle = (event: React.MouseEvent) => event.stopPropagation();
 
 /** The panel that opens under a compact card when it is tapped. */
 const ExpandedPanel: React.FC<{ ranking: Ranking }> = ({ ranking }) => {
-  const { isWinterTheme } = useSeasonalTheme();
   const hasGames = ranking.wins + ranking.losses > 0;
   const winPercentage = ranking.winPercentage * 100;
   const sos = ranking.sos ?? 0;
 
   return (
-    <div
-      className={cn(
-        'mt-2.5 pt-2.5 border-t',
-        isWinterTheme ? 'border-frost-border/30' : 'border-border'
-      )}
-    >
+    <div className="mt-2.5 pt-2.5 border-t border-border">
       <div className="grid grid-cols-2 gap-2 text-xs mb-3">
         <div>
           <p className="text-muted-foreground">Win %</p>

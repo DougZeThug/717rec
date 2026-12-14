@@ -1,16 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import CareerRankingsDesktopView from '@/components/stats/career/CareerRankingsDesktopView';
 import type { CareerSortOptions } from '@/components/stats/career/types';
 import type { CareerRanking } from '@/types/career';
-
-let isWinterTheme = false;
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => ({ isWinterTheme }),
-}));
 
 vi.mock('@/components/shared/TeamLogo', () => ({
   TeamLogo: ({ teamName }: { teamName: string }) => <img alt={teamName} src="" />,
@@ -68,10 +62,6 @@ describe('CareerRankingsDesktopView', () => {
   });
 
   describe('the titles column', () => {
-    afterEach(() => {
-      isWinterTheme = false;
-    });
-
     const renderWithTitles = () =>
       render(
         <MemoryRouter>
@@ -83,7 +73,7 @@ describe('CareerRankingsDesktopView', () => {
         </MemoryRouter>
       );
 
-    it('prints title and runner-up seals on paper', () => {
+    it('prints title and runner-up seals', () => {
       const { container } = renderWithTitles();
 
       expect(screen.getByText('2 titles')).toBeInTheDocument();
@@ -92,14 +82,6 @@ describe('CareerRankingsDesktopView', () => {
       expect(container.querySelector('[data-placement="champion"]')).not.toBeNull();
       expect(container.querySelector('[data-placement="runner_up"]')).not.toBeNull();
       expect(screen.queryByText(/🏆/u)).not.toBeInTheDocument();
-    });
-
-    it('keeps the trophy and medal emoji in winter', () => {
-      isWinterTheme = true;
-      renderWithTitles();
-
-      expect(screen.getByText('🏆×2')).toBeInTheDocument();
-      expect(screen.getByText('🥈')).toBeInTheDocument();
     });
   });
 });

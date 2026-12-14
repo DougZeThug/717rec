@@ -26,17 +26,6 @@ vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => ({ membership: mockMembership }),
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
-vi.mock('@/components/winter/WinterSection', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <section data-testid="winter-section">{children}</section>
-  ),
-}));
-
 vi.mock('../FullRankings', () => ({
   default: ({
     rankings,

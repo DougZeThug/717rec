@@ -225,11 +225,6 @@
       "count": 1
     }
   },
-  "src/components/home/WeeklyRecapHeader.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/home/matchRowStyles.ts": {
     "no-nested-ternary": {
       "count": 1
@@ -417,27 +412,7 @@
       "count": 2
     }
   },
-  "src/components/stats/RankingsMobileView.tsx": {
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
   "src/components/stats/SortableColumnHeader.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/components/stats/StatsCharts.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
-  "src/components/stats/ViewToggle.tsx": {
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
-  "src/components/stats/desktop/DivisionRankingsSection.tsx": {
     "no-nested-ternary": {
       "count": 1
     }

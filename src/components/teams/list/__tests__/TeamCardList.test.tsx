@@ -5,16 +5,11 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Team } from '@/types';
 
-const { mockAdminAccess, mockTheme } = vi.hoisted(() => ({
+const { mockAdminAccess } = vi.hoisted(() => ({
   mockAdminAccess: vi.fn(),
-  mockTheme: vi.fn(),
 }));
 
 vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockAdminAccess() }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => mockTheme(),
-  useSeasonalThemeBase: () => mockTheme(),
-}));
 vi.mock('../../shared/TeamImage', () => ({
   TeamImage: ({ teamName }: { teamName: string }) => <span>{`logo of ${teamName}`}</span>,
 }));
@@ -51,7 +46,6 @@ describe('TeamCardList', () => {
 
   beforeEach(() => {
     mockAdminAccess.mockReturnValue({ isAdminAccessGranted: false });
-    mockTheme.mockReturnValue({ isWinterTheme: false });
   });
 
   it('shows the team name as a link with its record, games and players', () => {
@@ -129,27 +123,22 @@ describe('TeamCardList', () => {
   });
 
   // A focused row is an ink bar on paper, so Delete turns cream there, as it
-  // did through paper.css. Winter keeps the red on focus.
-  it.each([
-    [false, 'focus:text-paper-cream', 'focus:text-destructive-text'],
-    [true, 'focus:text-destructive-text', 'focus:text-paper-cream'],
-  ])('colours the focused Delete row (winter: %s)', async (winter, present, absent) => {
+  // did through paper.css.
+  it('colours the focused Delete row cream', async () => {
     mockAdminAccess.mockReturnValue({ isAdminAccessGranted: true });
-    mockTheme.mockReturnValue({ isWinterTheme: winter });
     renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
 
     await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 
     const deleteRow = await screen.findByRole('menuitem', { name: 'Delete' });
-    expect(deleteRow).toHaveClass('text-destructive-text', present);
-    expect(deleteRow).not.toHaveClass(absent);
+    expect(deleteRow).toHaveClass('text-destructive-text', 'focus:text-paper-cream');
+    expect(deleteRow).not.toHaveClass('focus:text-destructive-text');
   });
 
-  it('renders the winter card for the winter theme', () => {
-    mockTheme.mockReturnValue({ isWinterTheme: true });
+  it('draws the card on the card surface', () => {
     const { container } = renderCard();
 
-    expect(container.querySelector('.winter-card-surface')).not.toBeNull();
+    expect(container.querySelector('.team-list-card')).toHaveClass('bg-card', 'border-border');
     expect(screen.getByRole('heading', { name: 'Corn Stars' })).toBeInTheDocument();
   });
 });

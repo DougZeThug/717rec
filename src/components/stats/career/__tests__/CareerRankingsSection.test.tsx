@@ -32,10 +32,6 @@ vi.mock('@/services/career/computeAllTeamsTotals', () => ({
 
 const mockIsMobile = vi.fn(() => false);
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-}));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
 import CareerRankingsSection from '../CareerRankingsSection';

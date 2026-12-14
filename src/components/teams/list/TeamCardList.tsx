@@ -12,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
-import { useSeasonalTheme, useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 import { formatPowerScore, getPowerScoreColor, getSosColor } from '@/utils/colors';
@@ -45,8 +44,6 @@ const ViewDetailsMenuItem: React.FC<{ teamName: string }> = ({ teamName }) => (
 
 // "..." menu: edit and delete for admins, view details for everyone
 const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => {
-  // On paper a focused row is cream on ink, so the red is for winter only.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -68,11 +65,8 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
         {canManage && onDelete && (
           <DropdownMenuItem
             onClick={() => onDelete(team.id)}
-            className={cn(
-              'text-destructive-text',
-              !paper && 'focus:text-destructive-text',
-              'cursor-pointer'
-            )}
+            // No focus:text-destructive-text: on paper a focused row is cream on ink.
+            className="text-destructive-text cursor-pointer"
           >
             <Trash2 className="mr-2 size-4" /> Delete
           </DropdownMenuItem>
@@ -83,24 +77,14 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
   );
 };
 
-interface TeamCardHeaderProps extends TeamCardMenuProps {
-  isWinterTheme: boolean;
-}
-
 // Team name (links to details) beside the "..." menu
-const TeamCardHeader: React.FC<TeamCardHeaderProps> = ({
-  team,
-  canManage,
-  isWinterTheme,
-  onEdit,
-  onDelete,
-}) => (
+const TeamCardHeader: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => (
   <div className="flex justify-between items-start mb-3">
     <Link to={`/teams/${toTeamSlug(team.name)}`} className="hover:underline">
       <h3
         className={cn(
           'paper-title font-bebas font-normal uppercase tracking-wide text-2xl md:text-3xl',
-          isWinterTheme ? 'text-[hsl(var(--foreground))]' : 'text-foreground'
+          'text-foreground'
         )}
       >
         {team.name}
@@ -163,7 +147,6 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({ team, powerScoreColor, so
 
 export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEdit }) => {
   const { isAdminAccessGranted } = useAdminAccess();
-  const { isWinterTheme } = useSeasonalTheme();
   const powerScoreColor = getPowerScoreColor(team.power_score);
   const sosColor = getSosColor(team.sos);
 
@@ -171,9 +154,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
     <m.div
       className={cn(
         'paper-panel paper-box team-list-card border rounded-xl overflow-hidden h-full font-inter shadow-xs',
-        isWinterTheme
-          ? 'winter-card-surface border-frost-border/30'
-          : 'bg-card text-foreground border-border'
+        'bg-card text-foreground border-border'
       )}
       whileHover={{ scale: 1.01, y: -2 }}
       whileTap={{ scale: 0.99 }}
@@ -184,9 +165,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           to={`/teams/${toTeamSlug(team.name)}`}
           className={cn(
             'paper-flat paper-clear team-list-card-image w-full md:w-[220px] lg:w-[240px] h-[200px] md:h-auto flex items-center justify-center p-4',
-            isWinterTheme
-              ? 'bg-white/5'
-              : 'bg-gradient-to-br from-blue-50/30 via-white to-orange-50/20 dark:from-gray-800/60 dark:via-black/40 dark:to-gray-800/50'
+            'bg-gradient-to-br from-blue-50/30 via-white to-orange-50/20 dark:from-gray-800/60 dark:via-black/40 dark:to-gray-800/50'
           )}
         >
           <TeamImage
@@ -201,7 +180,6 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           <TeamCardHeader
             team={team}
             canManage={isAdminAccessGranted}
-            isWinterTheme={isWinterTheme}
             onEdit={onEdit}
             onDelete={onDelete}
           />

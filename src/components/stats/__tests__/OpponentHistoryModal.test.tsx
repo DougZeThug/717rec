@@ -6,9 +6,6 @@ import type { OpponentHistory } from '@/types/headToHead';
 
 import { OpponentHistoryModal } from '../OpponentHistoryModal';
 
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
-
 const mockUseOpponentHistory = vi.fn();
 vi.mock('@/hooks/useHeadToHead', () => ({
   useOpponentHistory: (teamId: string, opponentId: string) =>
@@ -54,12 +51,11 @@ const renderModal = () =>
 describe('OpponentHistoryModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    theme.isWinterTheme = false;
   });
 
-  // The dialog prints its title in black poster type outside winter; this
-  // title's own bold must not undo that, and winter keeps it.
-  it('leaves the title in poster weight outside winter', () => {
+  // The dialog prints its title in black poster type; this title's own bold
+  // must not undo that.
+  it('leaves the title in poster weight', () => {
     mockUseOpponentHistory.mockReturnValue({ data: undefined, isLoading: true });
     renderModal();
     const paperTitle = screen.getByRole('heading', { name: 'Head-to-Head vs Rivals' });

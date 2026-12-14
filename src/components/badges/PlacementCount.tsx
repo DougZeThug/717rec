@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 import { PaperPlacementSeal, type Placement } from './PaperBadge';
@@ -17,8 +16,6 @@ interface PlacementCountProps {
   /** Seal size on paper. */
   sealClassName?: string;
   className?: string;
-  /** What winter shows instead (the old emoji markup), so winter does not change. */
-  winter: React.ReactNode;
 }
 
 /**
@@ -31,11 +28,7 @@ export const PlacementCount: React.FC<PlacementCountProps> = ({
   count,
   sealClassName = 'size-4',
   className,
-  winter,
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
-  if (isWinterTheme) return winter;
-
   const times = count > 1 ? `×${count}` : '';
   const label = `${count} ${LABELS[placement][count === 1 ? 0 : 1]}`;
 

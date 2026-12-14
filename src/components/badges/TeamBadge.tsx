@@ -9,7 +9,6 @@ import {
 } from '@/components/ui/dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { BadgeConfig, TeamBadgeEvent } from '@/types/badges';
 import { getBadgeConfig } from '@/utils/badgeConfig';
@@ -29,37 +28,18 @@ interface TeamBadgeProps {
   interactive?: boolean;
 }
 
-// Large badge icon shown at the top of the mobile detail dialog
-const DialogBadgeIcon: React.FC<{
-  gradient: string;
-  IconComponent: React.ComponentType<{ className?: string }>;
-}> = ({ gradient, IconComponent }) => (
-  <div className="flex justify-center mb-4">
-    <div
-      className={cn(
-        'relative inline-flex items-center justify-center rounded-full',
-        `bg-gradient-to-br ${gradient}`,
-        'size-16 shadow-lg border-2 border-white'
-      )}
-    >
-      <IconComponent className="text-white size-8" />
-    </div>
-  </div>
-);
-
 // Content of the mobile detail dialog (rendered inside <Dialog>)
 const BadgeDialogBody: React.FC<{
   icon: React.ReactNode;
   name: string;
   description: string;
-  paper: boolean;
   onCloseAutoFocus: (event: Event) => void;
-}> = ({ icon, name, description, paper, onCloseAutoFocus }) => (
+}> = ({ icon, name, description, onCloseAutoFocus }) => (
   <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
     <DialogHeader className="text-center">
       {icon}
-      {/* On paper the title keeps the dialog's poster weight. */}
-      <DialogTitle className={cn('text-lg', !paper && 'font-semibold')}>{name}</DialogTitle>
+      {/* No bold here: the title keeps the dialog's paper poster weight. */}
+      <DialogTitle className="text-lg">{name}</DialogTitle>
       <DialogDescription className="text-sm text-muted-foreground mt-2">
         {description}
       </DialogDescription>
@@ -74,11 +54,6 @@ type SizeTable = Record<'mobile' | 'desktop', Record<BadgeSize, string>>;
 const SIZE_CLASSES: SizeTable = {
   mobile: { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-12 text-base' },
   desktop: { sm: 'size-6 text-xs', md: 'size-8 text-sm', lg: 'size-10 text-base' },
-};
-
-const ICON_SIZES: SizeTable = {
-  mobile: { sm: 'size-4', md: 'size-5', lg: 'size-6' },
-  desktop: { sm: 'size-3', md: 'size-4', lg: 'size-5' },
 };
 
 const pickBySize = (table: SizeTable, size: BadgeSize, isMobile: boolean): string =>
@@ -137,19 +112,16 @@ const getBadgeMode = (interactive: boolean, isMobile: boolean) => ({
 });
 
 interface BadgeClassOptions {
-  gradient: string;
-  /** Paper look (every theme but winter): no circle, gradient or shadow. */
-  paper: boolean;
   size: BadgeSize;
   isMobile: boolean;
-  isChampionship: boolean;
   opensDialog: boolean;
   className?: string;
 }
 
-// The paper look draws its own seal or stamp, so the box only sets the size.
-// A large stamp sizes itself, because a word stamp is wider than it is tall.
-const buildPaperClassName = ({
+// The paper look draws its own seal or stamp (no circle, gradient or shadow),
+// so the box only sets the size. A large stamp sizes itself, because a word
+// stamp is wider than it is tall.
+const buildBadgeClassName = ({
   size,
   isMobile,
   opensDialog,
@@ -162,30 +134,6 @@ const buildPaperClassName = ({
     opensDialog ? 'cursor-pointer active:scale-95' : 'cursor-help',
     className
   );
-
-const buildRoundClassName = ({
-  gradient,
-  size,
-  isMobile,
-  isChampionship,
-  opensDialog,
-  className,
-}: BadgeClassOptions): string =>
-  cn(
-    'relative inline-flex items-center justify-center rounded-full',
-    `bg-gradient-to-br ${gradient}`,
-    pickBySize(SIZE_CLASSES, size, isMobile),
-    'shadow-xs border-2 border-white',
-    'transition-all duration-200',
-    // Championship badges get hover glow
-    isChampionship && 'hover:shadow-lg hover:shadow-yellow-400/30 hover:scale-105',
-    opensDialog ? 'cursor-pointer active:scale-95' : 'cursor-help hover:scale-105',
-    opensDialog && !isMobile && 'hover:scale-105',
-    className
-  );
-
-const buildBadgeClassName = (options: BadgeClassOptions): string =>
-  options.paper ? buildPaperClassName(options) : buildRoundClassName(options);
 
 const buildButtonClassName = (badgeClassName: string, isMobile: boolean): string =>
   cn(
@@ -248,9 +196,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
   interactive = true,
 }) => {
   const config = getBadgeConfig(badge.badge_type, badge);
-  const IconComponent = config.icon;
   const isMobile = useIsMobile();
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { buttonRef, isTooltipOpen, handleTooltipOpenChange, handleCloseAutoFocus } =
     useBadgeFocusRestore();
@@ -258,26 +204,12 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
   const description = describeBadge(badge, config);
   const { opensDialog, showsTooltip } = getBadgeMode(interactive, isMobile);
 
-  const badgeClassName = buildBadgeClassName({
-    gradient: config.gradient,
-    paper,
-    size,
-    isMobile,
-    isChampionship: isChampionshipType(badge.badge_type),
-    opensDialog,
-    className,
-  });
-  const badgeIcon = paper ? (
-    <PaperBadgeMark badge={badge} large={size === 'lg'} />
-  ) : (
-    <IconComponent className={cn('text-white', pickBySize(ICON_SIZES, size, isMobile))} />
-  );
-  const dialogIcon = paper ? (
+  const badgeClassName = buildBadgeClassName({ size, isMobile, opensDialog, className });
+  const badgeIcon = <PaperBadgeMark badge={badge} large={size === 'lg'} />;
+  const dialogIcon = (
     <div className="flex justify-center mb-4">
       <PaperBadgeMark badge={badge} large />
     </div>
-  ) : (
-    <DialogBadgeIcon gradient={config.gradient} IconComponent={IconComponent} />
   );
 
   // A real button, so Tab reaches it and Enter or Space opens the dialog.
@@ -302,7 +234,6 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
         icon={dialogIcon}
         name={config.name}
         description={description}
-        paper={paper}
         onCloseAutoFocus={handleCloseAutoFocus}
       />
     </Dialog>

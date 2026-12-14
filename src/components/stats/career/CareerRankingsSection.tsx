@@ -8,11 +8,10 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import type { CareerRanking } from '@/types/career';
 
-import { careerCardClasses, type CareerCardTheme, careerContentClasses } from './careerCardStyles';
+import { CAREER_CONTENT_CLASSES, careerCardClasses } from './careerCardStyles';
 import { CareerRankingsHeader } from './CareerRankingsHeader';
 import CareerRankingsTable from './CareerRankingsTable';
 
@@ -49,12 +48,11 @@ const CareerRankingsBody: React.FC<{
 
 /** The collapsible panel: loading, the table, or the empty line. */
 const CareerRankingsContent: React.FC<{
-  theme: CareerCardTheme;
   isLoading: boolean;
   rankings: CareerRanking[] | undefined;
-}> = ({ theme, isLoading, rankings }) => (
+}> = ({ isLoading, rankings }) => (
   <CollapsibleContent>
-    <CardContent className={cn('p-2 sm:p-4', careerContentClasses(theme))}>
+    <CardContent className={cn('p-2 sm:p-4', CAREER_CONTENT_CLASSES)}>
       <CareerRankingsBody isLoading={isLoading} rankings={rankings} />
     </CardContent>
   </CollapsibleContent>
@@ -63,11 +61,7 @@ const CareerRankingsContent: React.FC<{
 const CareerRankingsSection: React.FC = () => {
   const isMobile = useIsMobile();
   const { resolvedTheme } = useTheme();
-  const { isWinterTheme } = useSeasonalThemeBase();
-  const theme: CareerCardTheme = {
-    isWinterTheme,
-    isLight: !isWinterTheme && resolvedTheme === 'light',
-  };
+  const isLight = resolvedTheme === 'light';
   const {
     data: careerRankings,
     isLoading,
@@ -89,17 +83,12 @@ const CareerRankingsSection: React.FC = () => {
         className={cn(
           'border-t-2',
           'shadow-lg hover:shadow-xl transition-shadow duration-300',
-          careerCardClasses(theme)
+          careerCardClasses({ isLight })
         )}
       >
-        <CareerRankingsHeader
-          theme={theme}
-          isMobile={isMobile}
-          isOpen={isOpen}
-          rankings={careerRankings}
-        />
+        <CareerRankingsHeader isMobile={isMobile} isOpen={isOpen} rankings={careerRankings} />
 
-        <CareerRankingsContent theme={theme} isLoading={isLoading} rankings={careerRankings} />
+        <CareerRankingsContent isLoading={isLoading} rankings={careerRankings} />
       </Card>
     </Collapsible>
   );
