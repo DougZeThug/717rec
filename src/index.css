@@ -20,7 +20,6 @@
 @import './styles/typography.css';
 @import './styles/utilities.css';
 @import './styles/paper.css';
-@import './styles/themes/winter-homepage.css';
 
 @import 'tailwindcss/theme.css' layer(theme) theme(inline);
 @import 'tailwindcss/preflight.css';
@@ -32,15 +31,9 @@
 
 @plugin 'tailwindcss-animate';
 
-/* v3 `darkMode: ['class']`.
-
-   The winter theme is a dark surface (a deep navy page, light text), but
-   next-themes can set only one class on <html>, so it never got `.dark` and
-   every `dark:` utility was skipped there. The winter stylesheet patched that
-   over with a long list of `!important` remaps. Treating `.winter-frozen` as
-   dark too makes the same utilities apply, so a new `dark:` class works in
-   winter with no extra override. */
-@custom-variant dark (&:is(.dark *, .winter-frozen *));
+/* v3 `darkMode: ['class']`. `:is()` gives every `dark:` utility the weight of
+   one class, as before; `:where()` would make it weigh nothing. */
+@custom-variant dark (&:is(.dark *));
 
 /* v4 applies `hover:` only on devices with a mouse. Keep the v3 behaviour, so
    hover-only controls (for example the comment actions) still appear when a
@@ -61,7 +54,6 @@
   --font-mono: IBM Plex Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-bebas: Bebas Neue, Arial, sans-serif;
   --font-archivo: Archivo Condensed, Bebas Neue, Arial, sans-serif;
-  --font-snowtop: Snowtop Caps, Bebas Neue, Arial, sans-serif;
 
   /* v3 line heights for the text-* sizes. v4 uses ratios (text-xs is
      1.333), which a child with a different font size inherits differently.
@@ -254,8 +246,8 @@
 }
 
 /* Tokens that read the app's CSS variables (styles/theme.css). `inline` makes
-   each utility use the `hsl(var(--x))` value directly, so `.dark` and
-   `.winter-frozen` can redefine `--x` on any element, as in v3. */
+   each utility use the `hsl(var(--x))` value directly, so `.dark` can
+   redefine `--x` on any element, as in v3. */
 @theme inline {
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
@@ -292,20 +284,16 @@
   --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
   --color-sidebar-border: hsl(var(--sidebar-border));
   --color-sidebar-ring: hsl(var(--sidebar-ring));
-  /* Winter theme colours */
-  --color-frost-border: hsl(var(--frost-border, 199 60% 50%));
-  --color-frost-glow: hsl(var(--frost-glow, 199 89% 62%));
 }
 
 /* Radius scale. The values live in styles/theme.css (--radius-card, --radius-input,
    --radius-pill). `reference` stops Tailwind from printing its own
    `--radius-card: var(--radius-card)`, which would point at itself.
    Bare `rounded` keeps Tailwind's 0.25rem, as in v3.
-   Card and input radii are 0px (square, Quiet Paper base). The winter theme
-   restores 12px / 10px in styles/themes/winter-homepage.css. */
+   Card and input radii are 0px (square, Quiet Paper base). */
 @theme inline reference {
-  --radius-card: var(--radius-card); /* 0px square (winter 12px) - cards, dialogs, alerts */
-  --radius-input: var(--radius-input); /* 0px square (winter 10px) - buttons, inputs, selects */
+  --radius-card: var(--radius-card); /* 0px square - cards, dialogs, alerts */
+  --radius-input: var(--radius-input); /* 0px square - buttons, inputs, selects */
   --radius-pill: var(--radius-pill); /* pills, badges */
   /* Legacy (mapped to new system) */
   --radius-lg: var(--radius-card);
@@ -366,7 +354,7 @@
    animating. This block reaches every `animate-*` class, every `transition-*`
    utility, and the smooth scrolling set in `styles/base.css`. It cannot reach
    animation driven by JavaScript: framer-motion is handled by `MotionConfig`
-   in `App.tsx`, and the canvas snowfall by `usePrefersReducedMotion`. */
+   in `App.tsx`. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

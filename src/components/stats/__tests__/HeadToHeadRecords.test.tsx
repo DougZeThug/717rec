@@ -317,7 +317,7 @@ describe('HeadToHeadRecords', () => {
   });
 
   describe('inside its section on the team page', () => {
-    // The section reads the route for its winter look, so it needs a router.
+    // The section renders inside a router on the real page, so the test does too.
     const renderSection = () =>
       render(
         <MemoryRouter>

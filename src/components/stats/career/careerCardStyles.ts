@@ -34,7 +34,6 @@ export const careerTitleClasses = (isMobile: boolean): string[] => [
   'font-bebas uppercase tracking-wide',
   isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
   'text-foreground',
-  'heading-winter',
   'paper-title',
 ];
 

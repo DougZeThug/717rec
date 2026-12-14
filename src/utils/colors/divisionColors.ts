@@ -22,8 +22,7 @@ export interface DivisionSoftClasses {
 
 // `text` and `button` read the `-soft-text` tokens, not `-soft`. The soft tones are
 // fine as fills and borders, but as text on a white or tinted surface they measured
-// 3.2 to 4.5:1 in the light theme. The two sets are identical in the dark theme,
-// and the winter theme only defines the `-soft-text` ones.
+// 3.2 to 4.5:1 in the light theme. The two sets are identical in the dark theme.
 const SOFT_CLASSES: Record<'competitive' | 'intermediate' | 'recreational', DivisionSoftClasses> = {
   competitive: {
     text: 'text-[hsl(var(--competitive-soft-text))]',

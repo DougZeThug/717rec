@@ -45,13 +45,13 @@ describe('TimeslotGrouping', () => {
     renderWithRouter(<TimeslotGrouping groupedTimeslots={{}} isLoading={false} />);
 
     expect(screen.getByText('No timeslots scheduled for this date.')).toBeInTheDocument();
-    // The card radius token: square on paper, 12px in winter (the old rounded-xl).
+    // The card radius token (square), not the old rounded-xl.
     const box = screen.getByText('No timeslots scheduled for this date.').parentElement;
     expect(box).toHaveClass('rounded-card');
     expect(box).not.toHaveClass('rounded-xl');
   });
 
-  it('keeps the literal gradient classes on the timeslot card (the winter theme matches them)', () => {
+  it('keeps the literal gradient classes on the timeslot card', () => {
     const grouped: Record<string, TeamTimeslot[]> = { '10:00 AM': [makeTeamTimeslot()] };
 
     renderWithRouter(<TimeslotGrouping groupedTimeslots={grouped} isLoading={false} />);

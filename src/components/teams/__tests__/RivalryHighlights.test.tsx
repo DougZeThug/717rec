@@ -10,8 +10,7 @@ import type { HeadToHeadRecord } from '@/types/headToHead';
 const mockNavigate = vi.fn();
 const mockUseHeadToHead = vi.fn();
 
-// Only useNavigate is stubbed: CollapsibleSection reaches useSeasonalTheme,
-// which calls useLocation, so the rest of the module has to stay real.
+// Only useNavigate is stubbed; the rest of the module stays real.
 vi.mock('react-router', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router')>()),
   useNavigate: () => mockNavigate,
@@ -87,7 +86,7 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-// useSeasonalTheme calls useLocation, so even the standalone path needs a router.
+// The section renders inside a router on the real page, so the test does too.
 const renderHighlights = (props: { standalone?: boolean } = {}) =>
   render(
     <MemoryRouter>

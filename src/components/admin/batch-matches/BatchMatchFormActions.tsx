@@ -47,8 +47,8 @@ const BatchMatchFormActions = ({
           <Plus className="mr-2 size-4" />
           Add Another Match
         </Button>
-        {/* No active:scale here: Button's own press replaced it in winter, and
-            the paper primary does not shrink when pressed (button-variants.ts). */}
+        {/* No active:scale here: the paper primary does not shrink when
+            pressed (button-variants.ts). */}
         <Button
           onClick={onSubmit}
           disabled={isSubmitting}

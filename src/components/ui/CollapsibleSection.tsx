@@ -27,7 +27,7 @@ const SectionTitleGroup: React.FC<{
     <Icon className={cn('paper-icon size-4 md:size-5', iconColor)} aria-hidden="true" />
     <h2
       id={headingId}
-      className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
+      className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground"
     >
       {title}
     </h2>
@@ -124,7 +124,7 @@ export const SectionHeader = ({
     <div>
       <div className="flex items-center gap-2">
         {Icon && <Icon className={cn('size-4 md:size-5', iconColor)} />}
-        <Heading className="text-2xl md:text-3xl font-bebas uppercase tracking-wide text-foreground heading-winter">
+        <Heading className="text-2xl md:text-3xl font-bebas uppercase tracking-wide text-foreground">
           {title}
         </Heading>
       </div>

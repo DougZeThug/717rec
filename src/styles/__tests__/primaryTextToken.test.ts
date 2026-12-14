@@ -21,19 +21,16 @@ describe('primary text on a primary tint', () => {
   // --primary-text is the text-only shade, like --destructive-text.
   const light = block(css('theme.css'), ':root');
   const dark = block(css('theme.css'), '.dark');
-  const winter = block(css('themes/winter-homepage.css'), '.winter-frozen');
 
-  it('is defined in every theme, so winter does not fall back to the light shade', () => {
+  it('is defined in both themes, so dark does not fall back to the light shade', () => {
     expect(token(light, '--primary-text')).toBeDefined();
     expect(token(dark, '--primary-text')).toBeDefined();
-    expect(token(winter, '--primary-text')).toBeDefined();
   });
 
   it('is a utility (text-primary-text) and leaves the brand fill alone', () => {
     expect(css('../index.css')).toContain('--color-primary-text: hsl(var(--primary-text));');
     expect(token(light, '--primary')).toBe('21 88% 40%');
     expect(token(dark, '--primary')).toBe('25 87% 47%');
-    expect(token(winter, '--primary')).toBe('199 89% 62%');
   });
 
   it('is deeper than the fill in light and lighter in dark', () => {

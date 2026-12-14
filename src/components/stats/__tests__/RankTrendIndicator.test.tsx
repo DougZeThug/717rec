@@ -20,7 +20,7 @@ describe('RankTrendIndicator', () => {
   it('shows a green upward trend with +N when the team moved up', () => {
     const { container } = render(<RankTrendIndicator rankChange={3} />);
     expect(screen.getByText('+3')).toBeInTheDocument();
-    // The theme green (--success) reads on the paper, dark and winter grounds.
+    // The theme green (--success) reads on the paper and dark grounds.
     expect(container.querySelector('.text-success')).toBeInTheDocument();
     expect(container.querySelector('.text-destructive-text')).not.toBeInTheDocument();
   });

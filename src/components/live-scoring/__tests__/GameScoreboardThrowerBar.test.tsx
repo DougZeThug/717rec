@@ -80,7 +80,7 @@ describe('ThrowerBar', () => {
     // Mobile-critical touch targets use the component's current min-height contract.
     expect(screen.getByRole('button', { name: 'Bill' })).toHaveClass('min-h-[44px]');
     // On paper each name is a square ink chip; paper.css reads aria-pressed to
-    // keep the active thrower's fill. Winter has no paper ground, so no change.
+    // keep the active thrower's fill.
     expect(screen.getByRole('button', { name: 'Doug' })).toHaveClass('paper-chip', 'rounded-full');
     expect(screen.getByRole('button', { name: 'Doug' })).toHaveAttribute('aria-pressed', 'false');
 

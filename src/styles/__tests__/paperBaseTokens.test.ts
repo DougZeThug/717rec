@@ -76,8 +76,6 @@ const color = (mode: keyof typeof modes, name: string): Rgb => {
 };
 
 describe('paper corners are the base radius', () => {
-  const winter = block(css('themes/winter-homepage.css'), '.winter-frozen');
-
   it('is square, written as 0px so calc(var(--radius-input) - 4px) stays valid', () => {
     expect(token(modes.light, '--radius')).toBe('0px');
     expect(token(modes.light, '--radius-card')).toBe('0px');
@@ -85,15 +83,9 @@ describe('paper corners are the base radius', () => {
     expect(token(modes.dark, '--radius')).toBeUndefined();
   });
 
-  it('keeps the winter theme round, as before', () => {
-    expect(token(winter, '--radius')).toBe('0.75rem');
-    expect(token(winter, '--radius-card')).toBe('0.75rem');
-    expect(token(winter, '--radius-input')).toBe('0.625rem');
-  });
-
-  // .paper-ground is only set outside winter, where these radii are 0px, so a
-  // paper.css rule that squares them again does nothing. Only fixed radii
-  // (rounded, rounded-xl and the like) need a rule.
+  // These radii are 0px in every theme, so a paper.css rule that squares them
+  // again does nothing. Only fixed radii (rounded, rounded-xl and the like)
+  // need a rule.
   it('leaves the token radii out of the paper.css square-corner rules', () => {
     expect(css('paper.css')).not.toMatch(/\.rounded-(sm|md|lg|card|input|t-lg)\b/);
   });
@@ -195,18 +187,13 @@ describe('win and loss text on the paper', () => {
 });
 
 describe('paper field edges (--input)', () => {
-  // One field edge on every page outside winter: ink in light mode, and in
+  // One field edge on every page: ink in light mode, and in
   // dark mode the cream edge the plain pages used (cream at 60% on the dark
   // ground), as a solid colour.
   it('is ink in light mode and the cream edge in dark mode', () => {
     expect(hex(color('light', '--input'))).toBe('#16182f');
     expect(hex(color('dark', '--input'))).toBe('#9b9a9d');
     expect(hex(tint(fromHex('#f4f1ea'), 0.6, color('dark', '--background')))).toBe('#9b9a9d');
-  });
-
-  it('keeps the winter field edge', () => {
-    const winter = block(css('themes/winter-homepage.css'), '.winter-frozen');
-    expect(token(winter, '--input')).toBe('222 20% 45%');
   });
 
   // The token does it now; a paper.css rule for border-input would paint twice.

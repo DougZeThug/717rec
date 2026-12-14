@@ -7,9 +7,8 @@ import { cn } from '@/lib/utils';
  */
 export const blueAmber = {
   // Solid heading text
-  // heading-winter class allows winter CSS to override
   text: {
-    heading: 'text-foreground heading-winter',
+    heading: 'text-foreground',
   },
 
   // Background gradients for cards and sections
@@ -19,7 +18,6 @@ export const blueAmber = {
 };
 
 // Helper utility to apply the heading style to any element
-// Winter theme overrides this via CSS (.winter-frozen .heading-winter)
 export function blueAmberHeading(className?: string) {
-  return cn('font-bebas uppercase tracking-wide text-foreground heading-winter', className);
+  return cn('font-bebas uppercase tracking-wide text-foreground', className);
 }

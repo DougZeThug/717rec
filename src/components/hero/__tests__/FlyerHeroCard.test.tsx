@@ -36,7 +36,7 @@ describe('FlyerHeroCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  // rounded-card is square on paper and 12px in winter (the old rounded-xl).
+  // rounded-card is the square card radius (not the old rounded-xl).
   it('shows the flyer with the card corners and no link', () => {
     render(<FlyerHeroCard card={makeCard()} />);
 
