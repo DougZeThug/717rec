@@ -67,7 +67,7 @@ describe('HistoryPageContent when the seasons fail to load', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('No Season History Yet')).toBeInTheDocument();
+    expect(screen.getByText('No season history yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /view current season/i })).toBeInTheDocument();
   });
 });

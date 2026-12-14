@@ -48,6 +48,13 @@ body:has([data-sticky-submit-bar]) .progressier-widget .progressier-widget-icon 
   display: none !important;
 }
 
+/* Doug's decision (2026-12-14): the install button shows on the Home page
+   only. On other pages it covered content. The Home page marks itself with
+   data-page="home" (src/pages/Index.tsx). */
+body:not(:has([data-page="home"])) .progressier-widget {
+  display: none !important;
+}
+
 /* Theme transition for smooth theme switching */
 html {
   transition: background-color var(--theme-transition-duration) ease;

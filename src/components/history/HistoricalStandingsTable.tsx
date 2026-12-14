@@ -378,7 +378,7 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
     return (
       <InlineEmptyState
         icon={Trophy}
-        message="No Standings Available"
+        message="No standings available"
         description="Team standings will appear once match data is recorded for this season."
       />
     );

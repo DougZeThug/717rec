@@ -270,7 +270,7 @@ describe('bracket display and admin interaction views', () => {
       />
     );
 
-    expect(screen.getByText('No Playoff Brackets Yet')).toBeInTheDocument();
+    expect(screen.getByText('No playoff brackets yet')).toBeInTheDocument();
   });
 
   it('keeps error banners visible on the Teams tab, not just the Brackets tab', async () => {

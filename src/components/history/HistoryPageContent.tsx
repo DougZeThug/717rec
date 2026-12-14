@@ -70,7 +70,7 @@ const HistoryPageContent: React.FC = () => {
         <CardContent className="py-0">
           <EmptyState
             icon={History}
-            title="No Season History Yet"
+            title="No season history yet"
             description="Past seasons and champions will appear here once the first season is completed."
             actions={[
               {

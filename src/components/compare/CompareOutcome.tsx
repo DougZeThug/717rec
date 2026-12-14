@@ -26,7 +26,7 @@ export const CompareOutcome: React.FC<CompareOutcomeProps> = ({ team1, team2, co
           className="paper-note-glyph size-16 mx-auto mb-4 text-muted-foreground/50"
           aria-hidden="true"
         />
-        <h2 className="text-xl font-semibold mb-2">Select Teams to Compare</h2>
+        <h2 className="text-xl font-semibold mb-2">Select teams to compare</h2>
         <p className="text-muted-foreground">
           Choose two teams from the dropdowns above to see a detailed comparison
         </p>

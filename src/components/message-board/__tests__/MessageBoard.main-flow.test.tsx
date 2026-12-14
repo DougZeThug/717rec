@@ -134,7 +134,7 @@ describe('message board main flow components', () => {
     );
 
     expect(await screen.findByText('Sign in to read the board')).toBeInTheDocument();
-    expect(screen.queryByText('No Messages Yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No messages yet')).not.toBeInTheDocument();
 
     // The button has to come back here afterwards, or signing in drops the
     // visitor somewhere else and the board stays unread.
@@ -158,7 +158,7 @@ describe('message board main flow components', () => {
       />
     );
 
-    expect(await screen.findByText('No Messages Yet')).toBeInTheDocument();
+    expect(await screen.findByText('No messages yet')).toBeInTheDocument();
     expect(screen.queryByText('Sign in to read the board')).not.toBeInTheDocument();
   });
 

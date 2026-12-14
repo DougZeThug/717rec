@@ -349,7 +349,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         return (
           <EmptyState
             icon={CalendarDays}
-            title="No Upcoming Matches"
+            title="No upcoming matches"
             description={
               hasCompletedMatches
                 ? 'Check back soon for new match schedules, or view completed matches to see recent results.'
@@ -373,7 +373,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       return (
         <EmptyState
           icon={Trophy}
-          title="No Completed Matches"
+          title="No completed matches"
           description={
             hasUpcomingMatches
               ? 'Matches will appear here after they have been played. Check the upcoming schedule to see what is next.'

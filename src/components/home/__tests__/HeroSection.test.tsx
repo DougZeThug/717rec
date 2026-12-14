@@ -78,6 +78,18 @@ describe('Paper hero', () => {
       expect(mark.closest('div.relative')?.querySelector('img')).not.toBeNull();
     }
   });
+
+  // Doug, 2026-12-14: the tagline stays italic and has no full stop.
+  it('shows the italic tagline with no full stop on phone and desktop', () => {
+    render(
+      <MemoryRouter>
+        <HeroSection />
+      </MemoryRouter>
+    );
+    const taglines = screen.getAllByText('Where Bags Fly and Beers Flow');
+    expect(taglines).toHaveLength(2);
+    for (const tagline of taglines) expect(tagline).toHaveClass('italic');
+  });
 });
 
 describe('Paper quick links', () => {
@@ -125,5 +137,17 @@ describe('Winter hero', () => {
     }
     expect(container.querySelectorAll('section.hero-winter')).toHaveLength(2);
     expect(screen.getByRole('link', { name: 'View Standings' })).toHaveAttribute('href', '/stats');
+  });
+
+  it('shows the same tagline as paper, italic and with no full stop', () => {
+    theme.shouldApplyWinter = true;
+    render(
+      <MemoryRouter>
+        <HeroSection />
+      </MemoryRouter>
+    );
+    const taglines = screen.getAllByText('Where Bags Fly and Beers Flow');
+    expect(taglines).toHaveLength(2);
+    for (const tagline of taglines) expect(tagline).toHaveClass('italic');
   });
 });

@@ -57,11 +57,11 @@ export const buttonVariants = cva(
 
 /**
  * The paper primary's frame: a 1.5px ink edge and a hard 3px ink shadow,
- * semibold type, no gradient. On hover it presses in 2px and the shadow drops
+ * semibold mono caps (as `.paper-mono`), no gradient. On hover it presses in 2px and the shadow drops
  * to 1px. The edge and shadow are cream in dark mode.
  */
 const paperEdge =
-  'border-[1.5px] border-solid border-paper-ink bg-none font-semibold shadow-[3px_3px_0_var(--color-paper-ink)] hover:shadow-[1px_1px_0_var(--color-paper-ink)] hover:translate-[2px] dark:border-paper-cream dark:shadow-[3px_3px_0_var(--color-paper-cream)] dark:hover:shadow-[1px_1px_0_var(--color-paper-cream)]';
+  'border-[1.5px] border-solid border-paper-ink bg-none font-semibold font-mono uppercase tracking-[0.06em] shadow-[3px_3px_0_var(--color-paper-ink)] hover:shadow-[1px_1px_0_var(--color-paper-ink)] hover:translate-[2px] dark:border-paper-cream dark:shadow-[3px_3px_0_var(--color-paper-cream)] dark:hover:shadow-[1px_1px_0_var(--color-paper-cream)]';
 
 /** The paper primary (the Join call to action): the frame on logo orange, with ink type. */
 const paperPrimary = `${paperEdge} bg-paper-orange hover:bg-paper-orange text-paper-ink`;
@@ -75,13 +75,13 @@ const paperDanger = `${paperEdge} text-paper-ink dark:text-destructive-foregroun
 
 /**
  * The paper secondary: open paper at rest (on hover the stock or the caller's
- * fill shows), square, semibold, with a 1.5px ink edge (cream in dark mode).
+ * fill shows), square, semibold mono caps (as `.paper-mono`), with a 1.5px ink edge (cream in dark mode).
  * The edge width is `!important`: the top bar's and `.paper-button`'s own 1px
  * edge rules (src/styles/paper.css) would beat a plain utility. The colour is
  * not, so a field on a plain page keeps its softer dark-mode edge.
  */
 const paperOutline =
-  'border-[1.5px]! border-solid! border-paper-ink dark:border-paper-cream rounded-none font-semibold not-hover:bg-transparent';
+  'border-[1.5px]! border-solid! border-paper-ink dark:border-paper-cream rounded-none font-semibold font-mono uppercase tracking-[0.06em] not-hover:bg-transparent';
 
 /**
  * Which paper look a button gets, read from its merged stock classes. Only a

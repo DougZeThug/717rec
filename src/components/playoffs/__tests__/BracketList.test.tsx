@@ -61,7 +61,7 @@ describe('BracketList', () => {
   it('replaces the whole list when the league has no divisions', () => {
     renderList({ divisions: [] });
 
-    expect(screen.getByText('No Playoff Brackets Yet')).toBeInTheDocument();
+    expect(screen.getByText('No playoff brackets yet')).toBeInTheDocument();
     expect(screen.getByText(/Check back during playoff season/)).toBeInTheDocument();
   });
 

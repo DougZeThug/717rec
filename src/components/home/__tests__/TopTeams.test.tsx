@@ -35,7 +35,7 @@ describe('TopTeams error state', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByText(/couldn't load the top teams/i)).toBeInTheDocument();
     // Should not fall through to the "no teams ranked" empty state.
-    expect(screen.queryByText('No Teams Ranked Yet')).not.toBeInTheDocument();
+    expect(screen.queryByText('No teams ranked yet')).not.toBeInTheDocument();
   });
 
   it('calls onRetry when the retry button is clicked', async () => {
@@ -47,7 +47,7 @@ describe('TopTeams error state', () => {
 
   it('shows the empty state (not an error) when there is no error and no teams', () => {
     renderTopTeams();
-    expect(screen.getByText('No Teams Ranked Yet')).toBeInTheDocument();
+    expect(screen.getByText('No teams ranked yet')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

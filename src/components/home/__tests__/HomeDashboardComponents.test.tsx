@@ -124,7 +124,7 @@ describe('leaderboard and highlight widgets', () => {
         <TopTeams teams={[]} />
       </MemoryRouter>
     );
-    expect(screen.getByText('No Teams Ranked Yet')).toBeInTheDocument();
+    expect(screen.getByText('No teams ranked yet')).toBeInTheDocument();
     rerender(
       <MemoryRouter>
         <TopTeams teams={[{ ...baseTeam, id: 't2', name: 'Aces' }]} />

@@ -11,7 +11,7 @@ describe('TeamSelectionEmpty', () => {
   it('renders empty state message', () => {
     renderWithRouter(<TeamSelectionEmpty />);
 
-    expect(screen.getByText('No Teams Available')).toBeInTheDocument();
+    expect(screen.getByText('No teams available')).toBeInTheDocument();
   });
 
   it('displays default description', () => {
@@ -35,7 +35,7 @@ describe('TeamSelectionEmpty', () => {
   it('applies correct styling', () => {
     renderWithRouter(<TeamSelectionEmpty />);
 
-    const card = screen.getByText('No Teams Available').closest('[class*="border"]');
+    const card = screen.getByText('No teams available').closest('[class*="border"]');
     expect(card).toBeInTheDocument();
   });
 });

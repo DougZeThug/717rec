@@ -88,7 +88,7 @@ read posts. Before 2026-11-10 they got all of those, plus a fixed bar reading
 > member while the session is restored.
 
 A signed-in reader with a genuinely empty board still gets the old invitation:
-"No Messages Yet" and "Be the first to start a conversation!".
+"No messages yet" and "Be the first to start a conversation!".
 
 If the request itself is refused, the card turns into a red panel reading "Failed
 to load messages" and "Please try refreshing the page". There is no retry button.

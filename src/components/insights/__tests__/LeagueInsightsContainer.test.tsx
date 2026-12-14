@@ -39,15 +39,15 @@ describe('LeagueInsightsContainer error state', () => {
     render(<LeagueInsightsContainer />);
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByText(/could not load league insights/i)).toBeInTheDocument();
-    // Must not fall through to the "No Data Yet" empty state.
-    expect(screen.queryByText('No Data Yet')).not.toBeInTheDocument();
+    // Must not fall through to the "No data yet" empty state.
+    expect(screen.queryByText('No data yet')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('shows the empty state (not an error) when there is no error and no data', () => {
     render(<LeagueInsightsContainer />);
-    expect(screen.getByText('No Data Yet')).toBeInTheDocument();
+    expect(screen.getByText('No data yet')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 

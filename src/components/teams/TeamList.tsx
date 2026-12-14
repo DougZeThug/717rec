@@ -63,7 +63,7 @@ export const TeamList: React.FC<TeamListProps> = ({
     return (
       <EmptyState
         icon={Users}
-        title="No Teams Found"
+        title="No teams found"
         description="There are no teams to show yet. An admin adds teams from the admin dashboard."
       />
     );

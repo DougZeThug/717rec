@@ -39,8 +39,8 @@ otherwise **Timeslots**. So the page never opens on an empty Completed tab. A
 link to one match comes first (Doug, 2026-11-10): it opens the tab that holds
 that match (see **URL state**).
 
-An empty Upcoming tab says "No Upcoming Matches", and an empty Completed tab
-says "No Completed Matches". Each offers one button to the other tab ("View
+An empty Upcoming tab says "No upcoming matches", and an empty Completed tab
+says "No completed matches". Each offers one button to the other tab ("View
 Completed" or "View Upcoming"), and only when that other tab has matches. The
 line under the title names the other tab under the same rule: with no completed
 matches the Upcoming tab says only "Check back soon for new match schedules.",
@@ -148,8 +148,8 @@ the match's location. It applies to Upcoming and Completed and does nothing to
 Timeslots. There is no clear button in the box itself and no result count.
 Searching to zero results gives its own empty state, "No matches", which repeats
 what was typed (cut off after thirty characters) and has a **Clear search**
-button that empties the box. That message replaces the season-level "No Upcoming
-Matches" and "No Completed Matches", which would blame the league for what the
+button that empties the box. That message replaces the season-level "No upcoming
+matches" and "No completed matches", which would blame the league for what the
 search did. If a division or My team chip is also on, the chip message takes precedence: the
 page shows "No matches match these filters", described below, instead of "No
 matches", because a chip is the likelier cause. Spaces at

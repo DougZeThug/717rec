@@ -69,7 +69,7 @@ a **Delete** button beside it.
 
 **A division that already has a bracket offers no way to add another.** The
 Create Bracket button only appears in the empty state of a division card. With
-no divisions at all, the page shows "No Playoff Brackets Yet" and a single
+no divisions at all, the page shows "No playoff brackets yet" and a single
 "Create First Bracket" button.
 
 Opening a bracket shows it in full, with a row of admin controls in the header:

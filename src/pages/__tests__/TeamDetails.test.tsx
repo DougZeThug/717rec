@@ -114,7 +114,7 @@ vi.mock('@/components/teams/MatchList', () => ({
       data-open={defaultOpen ? 'true' : 'false'}
       data-has-error={hasError ? 'true' : 'false'}
     >
-      {matches.length === 0 ? 'No Match History' : 'Match History Loaded'}
+      {matches.length === 0 ? 'No match history' : 'Match History Loaded'}
     </p>
   ),
 }));
@@ -373,7 +373,7 @@ describe('TeamDetails page', () => {
       isLoadingMatches: false,
     });
     renderPage();
-    expect(screen.getByText('No Match History')).toBeInTheDocument();
+    expect(screen.getByText('No match history')).toBeInTheDocument();
   });
 
   it('navigates back when Back is pressed', () => {

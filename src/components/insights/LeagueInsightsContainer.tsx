@@ -82,7 +82,7 @@ const LeagueInsightsContainer: React.FC = () => {
             className="paper-note-glyph mx-auto size-12 text-muted-foreground/50 mb-4"
             aria-hidden="true"
           />
-          <h2 className="text-xl font-semibold text-foreground mb-2">No Data Yet</h2>
+          <h2 className="text-xl font-semibold text-foreground mb-2">No data yet</h2>
           <p className="text-muted-foreground">
             League insights will appear once teams have played some matches.
           </p>

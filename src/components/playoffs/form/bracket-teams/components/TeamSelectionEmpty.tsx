@@ -14,7 +14,7 @@ export const TeamSelectionEmpty: React.FC = () => {
   return (
     <EmptyState
       icon={Users}
-      title="No Teams Available"
+      title="No teams available"
       description="No teams are currently available for bracket creation. Please add teams to a division first."
       actions={[
         {

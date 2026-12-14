@@ -247,7 +247,7 @@ const TimeslotList: React.FC<TimeslotListProps> = ({
     return (
       <InlineEmptyState
         icon={Clock}
-        message="No Timeslots Assigned"
+        message="No timeslots assigned"
         description="Use the form above to assign team timeslots for this date."
       />
     );

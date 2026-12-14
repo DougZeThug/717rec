@@ -99,7 +99,7 @@ describe('HistoricalStandingsTable', () => {
   it('says there are no standings when the season has no teams', () => {
     render(<HistoricalStandingsTable teams={[]} />);
 
-    expect(screen.getByText('No Standings Available')).toBeInTheDocument();
+    expect(screen.getByText('No standings available')).toBeInTheDocument();
   });
 
   describe.each([

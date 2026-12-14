@@ -61,7 +61,7 @@ describe('MatchList empty state', () => {
   it('says there is no history when there are no matches and nothing failed', () => {
     renderList();
 
-    expect(screen.getByText('No Match History')).toBeInTheDocument();
+    expect(screen.getByText('No match history')).toBeInTheDocument();
     expect(
       screen.getByText('Match history will appear after games are played')
     ).toBeInTheDocument();
@@ -70,22 +70,22 @@ describe('MatchList empty state', () => {
   it('says there are no upcoming matches for an upcoming list', () => {
     renderList({ isPast: false });
 
-    expect(screen.getByText('No Upcoming Matches')).toBeInTheDocument();
+    expect(screen.getByText('No upcoming matches')).toBeInTheDocument();
     expect(screen.getByText('No upcoming matches scheduled')).toBeInTheDocument();
-    expect(screen.queryByText('No Match History')).not.toBeInTheDocument();
+    expect(screen.queryByText('No match history')).not.toBeInTheDocument();
   });
 
   it('treats a list as past history when isPast is not given', () => {
     renderList({ isPast: undefined });
 
-    expect(screen.getByText('No Match History')).toBeInTheDocument();
-    expect(screen.queryByText('No Upcoming Matches')).not.toBeInTheDocument();
+    expect(screen.getByText('No match history')).toBeInTheDocument();
+    expect(screen.queryByText('No upcoming matches')).not.toBeInTheDocument();
   });
 
   it('does not say there is no history when the matches failed to load', () => {
     renderList({ hasError: true });
 
-    expect(screen.queryByText('No Match History')).not.toBeInTheDocument();
+    expect(screen.queryByText('No match history')).not.toBeInTheDocument();
     expect(
       screen.queryByText('Match history will appear after games are played')
     ).not.toBeInTheDocument();
@@ -96,7 +96,7 @@ describe('MatchList empty state', () => {
   it('does not say there are no upcoming matches when the matches failed to load', () => {
     renderList({ hasError: true, isPast: false });
 
-    expect(screen.queryByText('No Upcoming Matches')).not.toBeInTheDocument();
+    expect(screen.queryByText('No upcoming matches')).not.toBeInTheDocument();
     expect(screen.queryByText('No upcoming matches scheduled')).not.toBeInTheDocument();
   });
 });
@@ -106,7 +106,7 @@ describe('MatchList loading', () => {
     const { container } = renderList({ isLoading: true });
 
     expect(container.querySelector('.h-32.w-full')).toBeInTheDocument();
-    expect(screen.queryByText('No Match History')).not.toBeInTheDocument();
+    expect(screen.queryByText('No match history')).not.toBeInTheDocument();
   });
 
   it('shows the placeholder instead of the rows while loading', () => {

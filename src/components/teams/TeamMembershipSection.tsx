@@ -228,7 +228,7 @@ const TeamMembershipSection: React.FC = () => {
       ) : availableTeams.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No Teams Available"
+          title="No teams available"
           description="There are no teams to join at the moment. Check back later or contact an admin."
           className="py-8"
         />

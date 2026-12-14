@@ -117,7 +117,7 @@ describe('Compare', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByText(/couldn't load the teams/i)).toBeInTheDocument();
     // The selector/empty prompts should not render while erroring.
-    expect(screen.queryByText('Select Teams to Compare')).not.toBeInTheDocument();
+    expect(screen.queryByText('Select teams to compare')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(refetch).toHaveBeenCalledTimes(1);
@@ -131,7 +131,7 @@ describe('Compare', () => {
 
     renderCompare('/compare');
 
-    expect(screen.getByText('Select Teams to Compare')).toBeInTheDocument();
+    expect(screen.getByText('Select teams to compare')).toBeInTheDocument();
     // Real selector should render with both placeholders.
     expect(screen.getByText('Select Team 1')).toBeInTheDocument();
     expect(screen.getByText('Select Team 2')).toBeInTheDocument();

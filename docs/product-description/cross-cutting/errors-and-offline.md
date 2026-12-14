@@ -154,6 +154,9 @@ The app is installable as a home-screen app through a third-party service, which
 caches the shell. That makes an offline visit _open_ rather than fail, which is
 arguably worse: the app looks alive and nothing works.
 
+That service's orange install button shows on the Home page only (since
+2026-12-14). On other pages it covered content, so it is hidden there.
+
 > **Technical note:** the app used to carry a helper that turned a failure whose
 > message mentioned the network into "Network error. Please check your connection
 > and try again." No feature imported it, so that sentence was never shown to

@@ -55,7 +55,7 @@ describe('TeamList error state', () => {
 
   it('shows the empty state (not an error) when there is no error and no teams', () => {
     renderList();
-    expect(screen.getByText('No Teams Found')).toBeInTheDocument();
+    expect(screen.getByText('No teams found')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

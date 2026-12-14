@@ -126,7 +126,7 @@ export const PaperMobileHero: React.FC = () => (
       717Rec
       {SR_TAGLINE}
     </div>
-    <p className="px-4 pt-3 pb-[18px] text-lg italic">Where Bags Fly and Beers Flow.</p>
+    <p className="px-4 pt-3 pb-[18px] text-lg italic">Where Bags Fly and Beers Flow</p>
     <BarLink
       to="/join"
       label="Join the League"
@@ -152,7 +152,7 @@ export const PaperDesktopHero: React.FC = () => (
           {SR_TAGLINE}
         </h1>
         <p className="px-6 pt-[18px] pb-7 text-2xl italic lg:text-[26px]">
-          Where Bags Fly and Beers Flow.
+          Where Bags Fly and Beers Flow
         </p>
         <div className="mt-auto grid grid-cols-3 border-t border-paper-ink">
           <BarLink to="/join" label="Join the League" orange className="h-16 px-6" />
