@@ -18,6 +18,14 @@ describe('ScheduleSearch', () => {
     expect(input).toHaveAttribute('placeholder', 'Search matches');
   });
 
+  it('keeps the placeholder upright, not italic', () => {
+    render(<ScheduleSearch value="" onChange={vi.fn()} />);
+
+    expect(screen.getByRole('textbox', { name: 'Search matches' })).not.toHaveClass(
+      'placeholder:italic'
+    );
+  });
+
   it('calls onChange with the updated string value when the user types', async () => {
     const onChange = vi.fn();
     render(<ScheduleSearch value="" onChange={onChange} />);
