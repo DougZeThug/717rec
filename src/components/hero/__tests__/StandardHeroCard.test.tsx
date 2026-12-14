@@ -1,12 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
-}));
+import { describe, expect, it } from 'vitest';
 
 import type { HeroCard } from '@/types/heroCard';
 
@@ -44,10 +38,6 @@ const renderCard = (overrides: Partial<HeroCard> = {}) =>
   );
 
 describe('StandardHeroCard', () => {
-  beforeEach(() => {
-    theme.shouldApplyWinter = false;
-  });
-
   describe('a card with no link', () => {
     it('shows the title as plain text, with no link and no arrow', () => {
       const { container } = renderCard();
@@ -72,7 +62,6 @@ describe('StandardHeroCard', () => {
       const card = screen.getByText('Join the League').closest('.group');
       expect(card).toHaveClass('bg-paper-navy', 'text-paper-cream', 'overflow-hidden');
       expect(card).not.toHaveClass('bg-blue-900');
-      expect(card).not.toHaveClass('winter-card-full');
     });
 
     it('prints the title in the poster font, not Bebas', () => {
@@ -140,8 +129,8 @@ describe('StandardHeroCard', () => {
     });
   });
 
-  // The hover layer sits first in the card. Paper draws no sheen on it; winter
-  // keeps its cyan sheen. All three card kinds (plain, inside link, outside link).
+  // The hover layer sits first in the card. Paper draws no sheen on it. All three
+  // card kinds (plain, inside link, outside link).
   const sheen = () =>
     screen.getByText('Join the League').closest('.group')?.firstElementChild as HTMLElement;
 
@@ -154,41 +143,4 @@ describe('StandardHeroCard', () => {
       expect(sheen().className).not.toMatch(/bg-gradient|from-/);
     }
   );
-
-  describe('in the winter theme', () => {
-    beforeEach(() => {
-      theme.shouldApplyWinter = true;
-    });
-
-    it.each([undefined, '/schedule', 'https://example.com'])(
-      'keeps the cyan hover sheen (link %s)',
-      (cta_url) => {
-        renderCard({ cta_url: cta_url ?? null });
-
-        expect(sheen()).toHaveClass('bg-gradient-to-r', 'from-cyan-500/10', 'to-transparent');
-      }
-    );
-
-    it('uses the winter card, not the colours saved on the card', () => {
-      renderCard();
-
-      const card = screen.getByText('Join the League').closest('.group');
-      expect(card).toHaveClass('winter-card-full', 'overflow-visible', 'text-cyan-50');
-      expect(card).not.toHaveClass('bg-blue-900');
-      expect(card).not.toHaveClass('text-white');
-      expect(screen.getByText('Join the League')).toHaveClass('font-bebas');
-    });
-
-    it('uses the winter card on a link too', () => {
-      renderCard({ cta_url: '/schedule' });
-
-      expect(screen.getByRole('link', { name: 'Join the League' })).toHaveClass('winter-card-full');
-    });
-
-    it('uses the winter card on an outside link too', () => {
-      renderCard({ cta_url: 'https://example.com' });
-
-      expect(screen.getByRole('link', { name: 'Join the League' })).toHaveClass('winter-card-full');
-    });
-  });
 });

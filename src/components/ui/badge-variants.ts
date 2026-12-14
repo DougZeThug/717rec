@@ -24,9 +24,6 @@ export const badgeVariants = cva(
           'border border-[hsl(var(--intermediate-soft)/0.3)] bg-[hsl(var(--intermediate-soft)/0.15)] text-[hsl(var(--intermediate-soft-text))] hover:bg-[hsl(var(--intermediate-soft)/0.25)]',
         competitive:
           'border border-[hsl(var(--competitive-soft)/0.3)] bg-[hsl(var(--competitive-soft)/0.15)] text-[hsl(var(--competitive-soft-text))] hover:bg-[hsl(var(--competitive-soft)/0.25)]',
-        // Winter theme variants - frosted pills
-        winter: 'badge-winter',
-        winterAccent: 'badge-winter-accent',
         // Double header variant - amber/orange gradient
         doubleHeader:
           // Dark text: white on amber/orange measured 2.2 to 2.8:1.

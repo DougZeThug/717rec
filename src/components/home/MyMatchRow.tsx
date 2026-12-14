@@ -15,7 +15,6 @@ import {
   matchDateParts,
   RowStyleFragments,
   scoreColor,
-  WINTER_ROW_STYLES,
 } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 
@@ -23,31 +22,20 @@ interface MatchRowProps {
   matchInfo: MatchWithOpponent;
   myTeam: TeamInfo;
   isPrevious: boolean;
-  shouldApplyWinter: boolean;
 }
 
-// A team's logo (with optional hover glow) above its name.
+// A team's logo above its name.
 const TeamColumn = ({
   team,
   ringClass,
   nameClass,
-  glowClass,
 }: {
   team: TeamInfo;
   ringClass: string;
   nameClass: string;
-  glowClass?: string;
 }) => (
   <div className="flex flex-col items-center gap-1 min-w-0">
     <div className="relative">
-      {glowClass && (
-        <div
-          className={cn(
-            'absolute inset-0 rounded-full blur-xl scale-150 opacity-0 group-hover:opacity-100 transition-opacity duration-300',
-            glowClass
-          )}
-        />
-      )}
       <TeamLogo
         imageUrl={team.logoUrl}
         teamName={team.name}
@@ -145,12 +133,7 @@ const MatchTeamsRow = ({
   // min-w-0: lets the row shrink on a 320px phone so the names truncate instead
   // of pushing the arrow out of the card.
   <div className="flex items-center justify-center gap-3 flex-1 min-w-0">
-    <TeamColumn
-      team={myTeam}
-      ringClass={styles.myLogoRing}
-      nameClass={styles.teamNameColor}
-      glowClass={styles.glowBg}
-    />
+    <TeamColumn team={myTeam} ringClass={styles.myLogoRing} nameClass={styles.teamNameColor} />
     <ScoreColumn
       isPrevious={isPrevious}
       myTeamWins={myTeamWins}
@@ -226,14 +209,9 @@ const DesktopDateTime = ({
   </div>
 );
 
-export const MatchRow: React.FC<MatchRowProps> = ({
-  matchInfo,
-  myTeam,
-  isPrevious,
-  shouldApplyWinter,
-}) => {
+export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, isPrevious }) => {
   const { match, opponent } = matchInfo;
-  const rowStyles = shouldApplyWinter ? WINTER_ROW_STYLES : DEFAULT_ROW_STYLES;
+  const rowStyles = DEFAULT_ROW_STYLES;
 
   const { canScore } = useCanScoreMatch({
     team1_id: match.team1Id ?? null,

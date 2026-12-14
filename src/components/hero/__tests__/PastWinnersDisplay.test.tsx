@@ -17,10 +17,10 @@ const weeks = [
   { week: 2, winners: [] },
 ];
 
-const renderDisplay = (shouldApplyWinter: boolean) =>
+const renderDisplay = () =>
   render(
     <MemoryRouter>
-      <PastWinnersDisplay pastWinners={weeks} shouldApplyWinter={shouldApplyWinter} />
+      <PastWinnersDisplay pastWinners={weeks} />
     </MemoryRouter>
   );
 
@@ -28,7 +28,7 @@ describe('PastWinnersDisplay', () => {
   it('shows nothing when there are no past weeks', () => {
     const { container } = render(
       <MemoryRouter>
-        <PastWinnersDisplay pastWinners={[]} shouldApplyWinter={false} />
+        <PastWinnersDisplay pastWinners={[]} />
       </MemoryRouter>
     );
 
@@ -36,7 +36,7 @@ describe('PastWinnersDisplay', () => {
   });
 
   it('lists each week with its winners and a medal or number for the place', () => {
-    renderDisplay(false);
+    renderDisplay();
 
     expect(screen.getByText('Past Winners')).toBeInTheDocument();
     expect(screen.getByText('Week 3')).toBeInTheDocument();
@@ -54,7 +54,6 @@ describe('PastWinnersDisplay', () => {
       <MemoryRouter>
         <PastWinnersDisplay
           pastWinners={[{ week: 1, winners: [{ place: 3, names: 'Bo & Cy' }] }]}
-          shouldApplyWinter={false}
         />
       </MemoryRouter>
     );
@@ -63,29 +62,16 @@ describe('PastWinnersDisplay', () => {
     expect(container.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
   });
 
-  it('keeps the medal emoji in winter', () => {
-    renderDisplay(true);
-
-    expect(screen.getByText('🥇')).toBeInTheDocument();
-    expect(screen.getByText('🥈')).toBeInTheDocument();
-  });
-
   it('says TBD for a week with no winners yet', () => {
-    renderDisplay(false);
+    renderDisplay();
 
     expect(screen.getByText('Week 2')).toBeInTheDocument();
     expect(screen.getByText('TBD')).toBeInTheDocument();
   });
 
-  it('uses the winter colours for the week cards when winter is on', () => {
-    renderDisplay(true);
-
-    expect(screen.getByText('TBD')).toHaveClass('text-cyan-300/50');
-  });
-
   // The week label was 11px, under the 12px floor for text a reader needs.
   it('draws the week label at 12px', () => {
-    renderDisplay(false);
+    renderDisplay();
 
     const week = screen.getByText('Week 3');
     expect(week).toHaveClass('text-xs');

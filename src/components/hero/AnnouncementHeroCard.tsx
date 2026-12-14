@@ -3,7 +3,6 @@ import { ChevronRight, Sparkles, Star, Trophy } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
 
@@ -19,39 +18,24 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 // Title and optional subtitle block
-const AnnouncementText: React.FC<{ card: HeroCard; shouldApplyWinter: boolean }> = ({
-  card,
-  shouldApplyWinter,
-}) => (
+const AnnouncementText: React.FC<{ card: HeroCard }> = ({ card }) => (
   <div className="text-center">
     <h3
       className={cn(
         'text-xl md:text-2xl uppercase',
         // Quiet paper: poster type instead of Bebas.
         // Condensed black type closes up word gaps; word-spacing reopens them.
-        shouldApplyWinter
-          ? 'font-bebas tracking-wide'
-          : 'font-archivo font-black [word-spacing:0.08em]'
+        'font-archivo font-black [word-spacing:0.08em]'
       )}
     >
       {card.title}
     </h3>
-    {card.subtitle && (
-      <p
-        className={cn(
-          'text-sm font-inter mt-1',
-          shouldApplyWinter ? 'text-violet-200/90' : 'opacity-90'
-        )}
-      >
-        {card.subtitle}
-      </p>
-    )}
+    {card.subtitle && <p className="text-sm font-inter mt-1 opacity-90">{card.subtitle}</p>}
   </div>
 );
 
 const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => {
   const Icon = card.icon_name ? iconMap[card.icon_name] : Trophy;
-  const { shouldApplyWinter } = useSeasonalTheme();
 
   const content = (
     // tabIndex -1: whileTap makes framer-motion add tabindex=0, which is a Tab stop
@@ -66,26 +50,13 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
         className={cn(
           'relative rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-200',
           'border-t-4',
-          shouldApplyWinter
-            ? cn(
-                'winter-card-full overflow-visible',
-                'border-t-violet-400',
-                'border border-violet-500/20'
-              )
-            : // Quiet paper: a cream notice with an ink frame and an orange
-              // top rule. The saved preset colours stay in the database.
-              cn(
-                'overflow-hidden rounded-none shadow-none hover:shadow-none',
-                'border border-paper-ink border-t-4 border-t-paper-orange',
-                'bg-paper-cream dark:bg-card dark:border-paper-cream/60 dark:border-t-paper-orange'
-              )
+          // Quiet paper: a cream notice with an ink frame and an orange
+          // top rule. The saved preset colours stay in the database.
+          'overflow-hidden rounded-none shadow-none hover:shadow-none',
+          'border border-paper-ink border-t-4 border-t-paper-orange',
+          'bg-paper-cream dark:bg-card dark:border-paper-cream/60 dark:border-t-paper-orange'
         )}
       >
-        {/* Static inner glow (not on quiet paper: no glows) */}
-        {shouldApplyWinter && (
-          <div className="absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-white/5 pointer-events-none" />
-        )}
-
         {/* Decorative elements - static */}
         <div className="absolute top-2 left-4 opacity-30">
           {Icon && <Icon className="size-8" />}
@@ -94,12 +65,7 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
           {Icon && <Icon className="size-8" />}
         </div>
 
-        <div
-          className={cn(
-            'relative z-10 flex items-center justify-center gap-3 px-6 py-5',
-            shouldApplyWinter ? 'text-violet-50' : 'text-paper-ink dark:text-paper-cream'
-          )}
-        >
+        <div className="relative z-10 flex items-center justify-center gap-3 px-6 py-5 text-paper-ink dark:text-paper-cream">
           {Icon && (
             <m.div
               initial={{ scale: 0.9, opacity: 0 }}
@@ -110,7 +76,7 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
             </m.div>
           )}
 
-          <AnnouncementText card={card} shouldApplyWinter={shouldApplyWinter} />
+          <AnnouncementText card={card} />
 
           {card.cta_url && (
             <ChevronRight className="size-6 transition-transform group-hover:translate-x-1" />

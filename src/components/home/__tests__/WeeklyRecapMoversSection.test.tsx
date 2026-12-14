@@ -23,7 +23,7 @@ const trend = (teamId: string, delta: number): WeeklyPowerScoreTrend => ({
 const renderSection = (risers: WeeklyPowerScoreTrend[], faller?: WeeklyPowerScoreTrend) =>
   render(
     <MemoryRouter>
-      <MoversSection risers={risers} faller={faller} winter={false} />
+      <MoversSection risers={risers} faller={faller} />
     </MemoryRouter>
   );
 
@@ -77,7 +77,7 @@ describe('WeeklyRecapMoversSection', () => {
   it('labels the section Playoff Movers during the playoffs', () => {
     render(
       <MemoryRouter>
-        <MoversSection risers={[trend('a', 1.2)]} winter={false} mode="playoffs" />
+        <MoversSection risers={[trend('a', 1.2)]} mode="playoffs" />
       </MemoryRouter>
     );
 

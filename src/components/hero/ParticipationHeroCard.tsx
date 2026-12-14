@@ -5,7 +5,6 @@ import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import {
   ParticipationStatus,
   useConfirmationSeason,
@@ -20,7 +19,6 @@ import HeroCardBase from './HeroCardBase';
 
 const ParticipationHeroCard: React.FC = () => {
   const { data: season, isLoading: seasonLoading } = useConfirmationSeason();
-  const { shouldApplyWinter, isWinterTheme } = useSeasonalTheme();
 
   // The card used to list every team, hidden ones included, to anyone at all —
   // signed out included. A person can only answer for their own team, so it now
@@ -76,7 +74,6 @@ const ParticipationHeroCard: React.FC = () => {
 
   return (
     <HeroCardBase
-      winterClassName="bg-gradient-to-br from-cyan-900/90 to-blue-900/90 text-cyan-50"
       defaultClassName="paper-ink rounded-none shadow-none border-paper-ink dark:border-paper-cream bg-paper-navy text-paper-cream"
       padded
     >
@@ -88,9 +85,7 @@ const ParticipationHeroCard: React.FC = () => {
             'text-xl md:text-2xl uppercase',
             // Quiet paper: poster type instead of Bebas.
             // Condensed black type closes up word gaps; word-spacing reopens them.
-            shouldApplyWinter
-              ? 'font-bebas tracking-wide'
-              : 'font-archivo font-black [word-spacing:0.08em]'
+            'font-archivo font-black [word-spacing:0.08em]'
           )}
         >
           Confirm your team for {season.name}
@@ -158,8 +153,7 @@ const ParticipationHeroCard: React.FC = () => {
                 // Paper: the orange button faded to half on the navy card (about
                 // 2.2:1). Disabled, it is an open cream outline instead (about
                 // 3.9:1). dark:disabled: beats the paper frame's dark: shadow.
-                !isWinterTheme &&
-                  'disabled:bg-transparent disabled:text-paper-cream disabled:border-paper-cream disabled:shadow-none dark:disabled:shadow-none'
+                'disabled:bg-transparent disabled:text-paper-cream disabled:border-paper-cream disabled:shadow-none dark:disabled:shadow-none'
               )}
             >
               {submitMutation.isPending ? <Loader2 className="size-4 animate-spin mr-2" /> : null}

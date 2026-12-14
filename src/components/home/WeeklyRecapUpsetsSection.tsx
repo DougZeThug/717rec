@@ -19,7 +19,7 @@ import { UpsetRowProps } from './weeklyRecapTypes';
 const formatOdds = (winnerProbability: number): string =>
   `${Math.round(winnerProbability * 100)}% shot`;
 
-function UpsetRow({ upset, winter }: UpsetRowProps) {
+function UpsetRow({ upset }: UpsetRowProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
@@ -31,8 +31,7 @@ function UpsetRow({ upset, winter }: UpsetRowProps) {
           <span
             className={cn(
               typeScale.body,
-              'font-medium truncate transition-colors',
-              winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
+              'font-medium truncate transition-colors group-hover:text-primary-text'
             )}
           >
             {upset.winnerName}
@@ -47,10 +46,7 @@ function UpsetRow({ upset, winter }: UpsetRowProps) {
           <span
             className={cn(
               typeScale.body,
-              'truncate transition-colors',
-              winter
-                ? 'text-cyan-100/70 group-hover:text-cyan-300'
-                : 'text-muted-foreground group-hover:text-primary-text'
+              'truncate transition-colors text-muted-foreground group-hover:text-primary-text'
             )}
           >
             {upset.loserName}
@@ -73,10 +69,10 @@ function UpsetRow({ upset, winter }: UpsetRowProps) {
   );
 }
 
-function MobileUpsetRow({ upset, winter }: UpsetRowProps) {
-  return <UpsetMobileContent upset={upset} winter={winter} />;
+function MobileUpsetRow({ upset }: UpsetRowProps) {
+  return <UpsetMobileContent upset={upset} />;
 }
-function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
+function UpsetMobileContent({ upset }: UpsetRowProps) {
   return (
     <div className="flex items-center justify-between gap-1.5">
       <div className="flex flex-col gap-1 min-w-0">
@@ -87,8 +83,7 @@ function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
           <TeamLogo imageUrl={upset.winnerLogoUrl} teamName={upset.winnerName} size="xs" />
           <span
             className={cn(
-              'text-xs font-medium transition-colors leading-tight',
-              winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
+              'text-xs font-medium transition-colors leading-tight group-hover:text-primary-text'
             )}
           >
             {upset.winnerName}
@@ -101,10 +96,7 @@ function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
           <TeamLogo imageUrl={upset.loserLogoUrl} teamName={upset.loserName} size="xs" />
           <span
             className={cn(
-              'text-xs transition-colors leading-tight',
-              winter
-                ? 'text-cyan-100/70 group-hover:text-cyan-300'
-                : 'text-muted-foreground group-hover:text-primary-text'
+              'text-xs transition-colors leading-tight text-muted-foreground group-hover:text-primary-text'
             )}
           >
             {upset.loserName}
@@ -123,7 +115,7 @@ function UpsetMobileContent({ upset, winter }: UpsetRowProps) {
   );
 }
 
-function UpsetsSection({ upsets, winter }: { upsets: WeeklyUpset[]; winter: boolean }) {
+function UpsetsSection({ upsets }: { upsets: WeeklyUpset[] }) {
   if (upsets.length === 0) return null;
   return (
     <>
@@ -133,7 +125,7 @@ function UpsetsSection({ upsets, winter }: { upsets: WeeklyUpset[]; winter: bool
           title="Top Upsets"
         >
           {upsets.map((upset) => (
-            <MobileUpsetRow key={upset.winnerId + upset.loserId} upset={upset} winter={winter} />
+            <MobileUpsetRow key={upset.winnerId + upset.loserId} upset={upset} />
           ))}
         </MobileSectionShell>
       </div>
@@ -150,7 +142,7 @@ function UpsetsSection({ upsets, winter }: { upsets: WeeklyUpset[]; winter: bool
           </span>
         </div>
         {upsets.map((upset) => (
-          <UpsetRow key={upset.winnerId + upset.loserId} upset={upset} winter={winter} />
+          <UpsetRow key={upset.winnerId + upset.loserId} upset={upset} />
         ))}
       </section>
     </>

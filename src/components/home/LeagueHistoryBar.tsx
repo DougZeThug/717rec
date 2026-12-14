@@ -1,34 +1,11 @@
-import { ChevronRight, History } from 'lucide-react';
+import { History } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
-/** Winter keeps the old rounded card. */
-const WinterLeagueHistoryBar: React.FC = () => (
-  <Link
-    to="/history"
-    className={cn(
-      'group flex w-full min-h-14 items-center justify-between gap-3 px-4 py-3',
-      'rounded-lg border bg-card text-foreground',
-      'hover:bg-muted transition-colors duration-200',
-      'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
-    )}
-  >
-    <span className="flex items-center gap-3">
-      <History className="size-5" aria-hidden="true" />
-      <span className="font-semibold text-lg">League History</span>
-    </span>
-    <ChevronRight
-      className="size-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5"
-      aria-hidden="true"
-    />
-  </Link>
-);
-
 /** Quiet paper look: a mono bar between two ink rules, with an arrow. */
-const PaperLeagueHistoryBar: React.FC = () => (
+const LeagueHistoryBar: React.FC = () => (
   <Link
     to="/history"
     className={cn(
@@ -46,10 +23,5 @@ const PaperLeagueHistoryBar: React.FC = () => (
     <span aria-hidden="true">→</span>
   </Link>
 );
-
-const LeagueHistoryBar: React.FC = () => {
-  const { shouldApplyWinter } = useSeasonalTheme();
-  return shouldApplyWinter ? <WinterLeagueHistoryBar /> : <PaperLeagueHistoryBar />;
-};
 
 export default LeagueHistoryBar;

@@ -7,8 +7,6 @@ import { cn } from '@/lib/utils';
  * The homepage hero in the "quiet paper" look (Dec 2026 design): a flat navy
  * print block with soft ink, a mono credits strip, a giant condensed 717REC
  * with an off-register orange copy, and square orange link bars.
- *
- * The winter theme does not use this. HeroSection keeps the winter hero.
  */
 
 const LOGO_SRC = '/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png';

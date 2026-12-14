@@ -6,13 +6,6 @@ import type { Match } from '@/types';
 
 import type { MatchWithOpponent, TeamInfo } from '../myMatchesTypes';
 
-const mockUseSeasonalTheme = vi.hoisted(() => vi.fn(() => ({ shouldApplyWinter: false })));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => mockUseSeasonalTheme(),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 // Stub the row so its own data hooks are never pulled into this render.
 vi.mock('../MyMatchRow', () => ({
   MatchRow: ({ matchInfo }: { matchInfo: MatchWithOpponent }) => (
@@ -30,10 +23,10 @@ const matchInfo: MatchWithOpponent = {
   weekNumber: 4,
 };
 
-const renderSection = () =>
+const renderSection = (matches = [matchInfo], isPreviousMatches = false) =>
   render(
     <MemoryRouter>
-      <MyMatchesSection matches={[matchInfo]} myTeam={myTeam} isPreviousMatches={false} />
+      <MyMatchesSection matches={matches} myTeam={myTeam} isPreviousMatches={isPreviousMatches} />
     </MemoryRouter>
   );
 
@@ -64,12 +57,29 @@ describe('MyMatchesSection', () => {
     expect(link).not.toHaveClass('text-primary/70');
   });
 
-  it('keeps the winter colours for the link', () => {
-    mockUseSeasonalTheme.mockReturnValue({ shouldApplyWinter: true });
-    renderSection();
+  // The title icon: a calendar for the next matches, a trophy for the last ones.
+  it.each([
+    [false, 'lucide-calendar'],
+    [true, 'lucide-trophy'],
+  ])('draws the title icon (previous %s)', (isPreviousMatches, iconClass) => {
+    const { container } = renderSection([matchInfo], isPreviousMatches);
 
-    const link = screen.getByRole('link', { name: 'See full schedule' });
-    expect(link).toHaveClass('min-h-6', 'text-cyan-400/70', 'hover:text-cyan-300');
-    expect(link).not.toHaveClass('text-primary-text');
+    const icon = container.querySelector(`svg.${iconClass}`);
+    expect(icon).toHaveClass('transition-all', 'duration-300', 'text-primary');
+    expect(icon).toHaveAttribute('width', '16');
+    expect(icon).toHaveAttribute('stroke-width', '2');
+  });
+
+  it('names the section for more than one previous match', () => {
+    renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }], true);
+
+    expect(screen.getByText('Your Last Matches')).toBeInTheDocument();
+    expect(screen.getAllByTestId('match-row')).toHaveLength(2);
+  });
+
+  it('renders nothing with no matches', () => {
+    const { container } = renderSection([]);
+
+    expect(container).toBeEmptyDOMElement();
   });
 });

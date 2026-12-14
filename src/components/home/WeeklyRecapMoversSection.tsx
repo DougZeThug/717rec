@@ -12,7 +12,7 @@ import { toTeamSlug } from '@/utils/teamSlug';
 import { isVisibleMover } from './weeklyRecapMovers';
 import { MoverRowProps } from './weeklyRecapTypes';
 
-function MoverRow({ trend, direction, winter }: MoverRowProps) {
+function MoverRow({ trend, direction }: MoverRowProps) {
   const isUp = direction === 'up';
   return (
     <Link
@@ -24,8 +24,7 @@ function MoverRow({ trend, direction, winter }: MoverRowProps) {
         <span
           className={cn(
             typeScale.body,
-            'font-medium truncate transition-colors block',
-            winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
+            'font-medium truncate transition-colors block group-hover:text-primary-text'
           )}
         >
           {trend.teamName}
@@ -57,12 +56,10 @@ function MoverRow({ trend, direction, winter }: MoverRowProps) {
 function MoversSection({
   risers,
   faller,
-  winter,
   mode = 'regular',
 }: {
   risers: WeeklyPowerScoreTrend[];
   faller?: WeeklyPowerScoreTrend;
-  winter: boolean;
   mode?: RecapMode;
 }) {
   const visibleRisers = risers.filter((trend) => trend.delta > 0 && isVisibleMover(trend));
@@ -82,9 +79,9 @@ function MoversSection({
         </span>
       </div>
       {visibleRisers.map((trend) => (
-        <MoverRow key={trend.teamId} trend={trend} direction="up" winter={winter} />
+        <MoverRow key={trend.teamId} trend={trend} direction="up" />
       ))}
-      {visibleFaller && <MoverRow trend={visibleFaller} direction="down" winter={winter} />}
+      {visibleFaller && <MoverRow trend={visibleFaller} direction="down" />}
     </section>
   );
 }

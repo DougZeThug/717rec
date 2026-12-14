@@ -6,16 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { HeroCard } from '@/types/heroCard';
 
 const mocks = vi.hoisted(() => ({
-  shouldApplyWinter: false,
   signupCount: undefined as number | undefined,
   useBlindDrawSignupCount: vi.fn(),
   signupFormRender: vi.fn(),
-}));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: mocks.shouldApplyWinter }),
-  // The shared Card component reads this one.
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
 }));
 
 vi.mock('@/hooks/useBlindDrawSignups', () => ({
@@ -55,7 +48,6 @@ vi.mock('../EventDetails', () => ({
     startTimeStr: string;
     buyIn: string;
     payouts: string;
-    shouldApplyWinter: boolean;
   }) => (
     <div
       data-testid="event-details"
@@ -63,24 +55,13 @@ vi.mock('../EventDetails', () => ({
       data-start={props.startTimeStr}
       data-buy-in={props.buyIn}
       data-payouts={props.payouts}
-      data-winter={String(props.shouldApplyWinter)}
     />
   ),
 }));
 
 vi.mock('../PastWinnersDisplay', () => ({
-  default: ({
-    pastWinners,
-    shouldApplyWinter,
-  }: {
-    pastWinners: unknown[];
-    shouldApplyWinter: boolean;
-  }) => (
-    <div
-      data-testid="past-winners"
-      data-count={pastWinners.length}
-      data-winter={String(shouldApplyWinter)}
-    />
+  default: ({ pastWinners }: { pastWinners: unknown[] }) => (
+    <div data-testid="past-winners" data-count={pastWinners.length} />
   ),
 }));
 
@@ -118,7 +99,6 @@ describe('EventHeroCard', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    mocks.shouldApplyWinter = false;
     mocks.signupCount = undefined;
     mocks.useBlindDrawSignupCount.mockReset();
   });
@@ -271,17 +251,6 @@ describe('EventHeroCard', () => {
       );
 
       expect(screen.getByText('THU 12.10.26')).toBeInTheDocument();
-    });
-
-    it('falls back to the short check-in dateline in the winter theme', () => {
-      mocks.shouldApplyWinter = true;
-      try {
-        render(<EventHeroCard card={activeCard({ check_in_time: '2026-01-15T22:00:00Z' })} />);
-
-        expect(screen.getByText('THU 01.15.26')).toBeInTheDocument();
-      } finally {
-        mocks.shouldApplyWinter = false;
-      }
     });
 
     it('shows an empty pill for an active event with no subtitle and no check-in time', () => {
@@ -523,27 +492,14 @@ describe('EventHeroCard', () => {
     });
   });
 
-  describe('winter theme', () => {
-    it('uses the normal card style by default', () => {
+  describe('card style', () => {
+    it('prints the flat paper card', () => {
       const { container } = render(<EventHeroCard card={activeCard()} />);
 
       expect(container.querySelector('.event-card')).not.toBeInTheDocument();
       expect(container.querySelector('.overflow-hidden')).toBeInTheDocument();
-      expect(screen.getByTestId('event-details')).toHaveAttribute('data-winter', 'false');
-      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-winter', 'false');
-    });
-
-    it('uses the winter card style and tells the children', () => {
-      mocks.shouldApplyWinter = true;
-      const { container } = render(<EventHeroCard card={activeCard()} />);
-
-      expect(container.querySelector('.event-card.winter-card-full')).toBeInTheDocument();
-      expect(container.querySelector('.overflow-hidden')).not.toBeInTheDocument();
-      expect(screen.getByTestId('event-details')).toHaveAttribute('data-winter', 'true');
-      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-winter', 'true');
-      // Winter keeps the Lucide calendar on the date line, with no stamp.
-      expect(container.querySelector('.lucide-calendar')).toBeInTheDocument();
-      expect(container.querySelector('.paper-stamp-box')).not.toBeInTheDocument();
+      expect(screen.getByTestId('event-details')).toBeInTheDocument();
+      expect(screen.getByTestId('past-winners')).toBeInTheDocument();
     });
   });
 

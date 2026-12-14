@@ -23,7 +23,7 @@ interface PaperSectionProps {
  * The quiet paper frame for a lower homepage section: a heavy ink rule on
  * top, then a mono label row ("Top teams · After week 8 · View all") over the
  * section's content. No box around it: a rule on top, like a poster, keeps the
- * page from reading as stacked boxes. Winter does not use it.
+ * page from reading as stacked boxes.
  */
 const PaperSection: React.FC<PaperSectionProps> = ({
   title,

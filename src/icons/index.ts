@@ -8,8 +8,7 @@
  * ''`tsx
  * import {
  *   getIcon,
- *   getWinterGlyph,
- *   SnowflakeSparkle
+ *   getWinterGlyph
  * } from "@/icons";
  * ''`
  */
@@ -18,8 +17,4 @@
 export type { SvgIconComponent, WinterGlyphName } from './types';
 
 // Winter Glyph Registry
-export {
-  getWinterGlyph,
-  // Individual winter glyphs for direct import
-  SnowflakeSparkle,
-} from './winterGlyphRegistry';
+export { getWinterGlyph } from './winterGlyphRegistry';

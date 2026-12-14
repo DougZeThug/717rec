@@ -18,16 +18,6 @@ vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => mockUseTeamMembership(),
 }));
 
-const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({
-    shouldApplyWinter: theme.shouldApplyWinter,
-    isWinterTheme: theme.shouldApplyWinter,
-  }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
-}));
-
 vi.mock('../HeroCardBase', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -49,22 +39,17 @@ describe('ParticipationHeroCard', () => {
     mockUseTeamParticipation.mockReturnValue({ data: null, isLoading: false });
     submit.mutateAsync.mockImplementation(() => Promise.resolve());
     submit.isPending = false;
-    theme.shouldApplyWinter = false;
   });
 
   // Quiet paper prints the title in the poster font, with the gaps between
-  // words opened up; winter keeps Bebas.
-  it.each([
-    [false, ['font-archivo', 'font-black', '[word-spacing:0.08em]'], 'font-bebas'],
-    [true, ['font-bebas', 'tracking-wide'], 'font-archivo'],
-  ])('prints the title for the theme (winter %s)', (winter, fonts, notFont) => {
-    theme.shouldApplyWinter = winter;
+  // words opened up.
+  it('prints the title in the poster font', () => {
     mockUseTeamMembership.mockReturnValue(membership());
     render(<ParticipationHeroCard />);
 
     const title = screen.getByRole('heading', { name: 'Confirm your team for Fall 2026' });
-    expect(title).toHaveClass(...fonts);
-    expect(title).not.toHaveClass(notFont);
+    expect(title).toHaveClass('font-archivo', 'font-black', '[word-spacing:0.08em]');
+    expect(title).not.toHaveClass('font-bebas');
   });
 
   it('answers for the signed-in member’s own team, with nothing to choose', () => {
@@ -121,7 +106,7 @@ describe('ParticipationHeroCard', () => {
   });
 
   // Paper: the orange Submit faded to half on the navy card (about 2.2:1).
-  // Disabled, it is an open cream outline instead. Winter keeps its button.
+  // Disabled, it is an open cream outline instead.
   const paperDisabled = [
     'disabled:bg-transparent',
     'disabled:text-paper-cream',

@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTeamsArray } from '@/hooks/teams';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useSubmitRequest, useTeamRequests } from '@/hooks/useTeamRequests';
 import { cn } from '@/lib/utils';
 import { HeroCard as HeroCardType } from '@/types/heroCard';
@@ -33,7 +32,6 @@ interface RequestHeroCardProps {
 const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
   const { teams, isLoading: teamsLoading } = useTeamsArray({ includeHidden: false });
   const submitMutation = useSubmitRequest();
-  const { shouldApplyWinter } = useSeasonalTheme();
 
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
   const [selectedType, setSelectedType] = useState<TeamRequestType | null>(null);
@@ -85,7 +83,6 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
 
   return (
     <HeroCardBase
-      winterClassName="bg-gradient-to-br from-cyan-900/90 to-blue-900/90 text-cyan-50"
       // Quiet paper: a flat logo-navy block, like the other paper hero cards.
       // The saved preset colours stay in the database; no theme draws them.
       defaultClassName="paper-ink rounded-none shadow-none border-paper-ink dark:border-paper-cream bg-paper-navy text-paper-cream"
@@ -100,9 +97,7 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
               'text-xl md:text-2xl uppercase',
               // Quiet paper: poster type instead of Bebas.
               // Condensed black type closes up word gaps; word-spacing reopens them.
-              shouldApplyWinter
-                ? 'font-bebas tracking-wide'
-                : 'font-archivo font-black [word-spacing:0.08em]'
+              'font-archivo font-black [word-spacing:0.08em]'
             )}
           >
             {card.title || 'Submit a Request'}

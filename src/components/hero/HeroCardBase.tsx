@@ -1,16 +1,13 @@
 import { m } from 'framer-motion';
 import React from 'react';
 
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 interface HeroCardBaseProps {
   children: React.ReactNode;
   /** Extra classes always applied (use for shadow/rounded overrides). */
   className?: string;
-  /** Extra classes applied only when the winter theme is active. */
-  winterClassName?: string;
-  /** Classes applied when the winter theme is NOT active (card-specific colors). */
+  /** Card-specific colour classes. */
   defaultClassName?: string;
   /** Use hover-scale animation instead of the default fade-in. */
   withHover?: boolean;
@@ -26,25 +23,19 @@ interface HeroCardBaseProps {
  * Handles:
  *  - Motion wrapper (fade-in or hover-scale)
  *  - Base sizing + shadow + border
- *  - winter-card-full class when seasonal winter is active
  *  - Optional content padding
  */
 const HeroCardBase: React.FC<HeroCardBaseProps> = ({
   children,
   className,
-  winterClassName,
   defaultClassName,
   withHover = false,
   as = 'div',
   padded = false,
 }) => {
-  const { shouldApplyWinter } = useSeasonalTheme();
-
   const shellClasses = cn(
-    'relative w-full rounded-xl shadow-md border border-border/30',
-    shouldApplyWinter
-      ? cn('winter-card-full overflow-visible', winterClassName)
-      : cn('overflow-hidden', defaultClassName),
+    'relative w-full rounded-xl shadow-md border border-border/30 overflow-hidden',
+    defaultClassName,
     className
   );
 
