@@ -10,7 +10,7 @@ import { tryParseHeroCardMetadata } from '@/utils/parseMetadata';
 import { SectionHeader } from './SectionHeader';
 import { FormSectionProps } from './types';
 
-const placeLabels = ['🥇 1st', '🥈 2nd', '🥉 3rd'];
+const placeLabels = ['1st', '2nd', '3rd'];
 
 /**
  * Shown in place of the editor while the "Extra Data (JSON)" box will not parse.

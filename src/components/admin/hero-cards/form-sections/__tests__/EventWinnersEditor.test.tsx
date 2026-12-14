@@ -24,6 +24,13 @@ describe('EventWinnersEditor', () => {
     expect(JSON.parse(onChange.mock.calls[0][1]).past_winners).toEqual([]);
   });
 
+  it('labels the places in plain words, without medal emoji', () => {
+    render(<EventWinnersEditor formData={formData} onChange={vi.fn()} />);
+
+    expect(screen.getByText('1st')).toBeInTheDocument();
+    expect(screen.queryByText(/🥇/)).not.toBeInTheDocument();
+  });
+
   // jsdom does no layout, so this pins the classes. The remove buttons were 32px wide and the
   // week and winner fields 32px tall; every other button and field in this app is 44px.
   it('keeps the remove buttons 44px wide and the fields at the standard 44px height', () => {
