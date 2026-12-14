@@ -210,8 +210,6 @@ Code outside a service folder (components, hooks, tests) imports that folder thr
     library that takes colour props — `useIsDarkSurface()`
     (`src/hooks/useIsDarkSurface.ts`) answers "is the page dark?" correctly for
     winter as well as dark.
-- Theme admin/runtime: `src/components/admin/theme/`, `src/hooks/useThemeSettings.ts`,
-  `src/services/ThemeSettingsService.ts`
 
 ## Key Patterns
 
