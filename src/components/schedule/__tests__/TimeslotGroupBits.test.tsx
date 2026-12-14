@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import { TimeslotMatchRowMobile } from '@/components/schedule/timeslot-grouping/TimeslotGroupBits';
+import {
+  TimeslotMatchRow,
+  TimeslotMatchRowMobile,
+} from '@/components/schedule/timeslot-grouping/TimeslotGroupBits';
 import { TeamTimeslot } from '@/types';
 
 const base: TeamTimeslot = {
@@ -52,5 +55,36 @@ describe('TimeslotMatchRowMobile', () => {
       </MemoryRouter>
     );
     expect(screen.getByText(/TH 6:30 PM\/7:30 PM\/8:30 PM/)).toBeInTheDocument();
+  });
+});
+
+describe('TimeslotMatchRow team link colour', () => {
+  const named: TeamTimeslot = {
+    ...base,
+    teams: { id: 't1', name: 'Team One', divisionName: 'Rec' },
+  };
+
+  const renderRow = (isWinterTheme: boolean) =>
+    render(
+      <MemoryRouter>
+        <TimeslotMatchRow
+          teamTimeslot={named}
+          teamIndex={0}
+          isWinterTheme={isWinterTheme}
+          doubleHeaderInfo={new Map()}
+        />
+      </MemoryRouter>
+    );
+
+  it('uses the paper ink colour, not the old navy', () => {
+    renderRow(false);
+    const link = screen.getByRole('link', { name: 'Team One' });
+    expect(link).toHaveClass('text-foreground');
+    expect(link).not.toHaveClass('text-cornhole-navy');
+  });
+
+  it('keeps the winter colour', () => {
+    renderRow(true);
+    expect(screen.getByRole('link', { name: 'Team One' })).toHaveClass('text-[hsl(210,40%,96%)]');
   });
 });
