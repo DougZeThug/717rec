@@ -311,6 +311,7 @@ body:has(.paper-ground) {
 /* Rank numbers in poster type. */
 .paper-ground .paper-rank {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   font-size: 1.25rem;
   line-height: 1;
@@ -376,6 +377,7 @@ body:has(.paper-ground) {
 }
 .paper-ground .paper-day > span:nth-child(2) {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   font-size: 1.5rem;
   line-height: 1.75rem;
@@ -580,7 +582,8 @@ body:has(.paper-ground) {
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  /* !important: the chip's hover:scale-105 utility loads after this file. */
+  /* The chip no longer has a hover scale. !important stays as a guard: a
+     scale-* utility added later would load after this file and win. */
   scale: none !important;
   transform: none;
 }
@@ -603,6 +606,7 @@ body:has(.paper-ground) {
 /* Big numbers in poster type. The size and colour come from the element. */
 .paper-ground .paper-num {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   letter-spacing: -0.01em;
 }
@@ -759,6 +763,7 @@ body:has(.paper-ground) {
   border: 1px solid var(--color-paper-ink);
   color: var(--color-paper-ink);
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
 }
 .paper-ground .paper-wl.paper-wl-win {
@@ -988,6 +993,7 @@ body:has(.paper-ground) {
 }
 .paper-nav .font-bebas {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.5rem;
   letter-spacing: 0;
   text-transform: uppercase;
@@ -1063,6 +1069,7 @@ body:has(.paper-ground) {
 .paper-nav.paper-nav .paper-menu-panel a:not(:has(img)) {
   border-bottom: 1px solid rgb(22 24 47 / 0.25);
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.25rem;
   font-weight: 900;
   letter-spacing: 0;
@@ -1182,6 +1189,7 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 }
 .paper-ground .paper-bill-name {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.25rem;
   font-weight: 900;
   line-height: 1;
@@ -1271,6 +1279,7 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 }
 .paper-ground .paper-flyer .paper-flyer-title {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   font-size: clamp(3rem, 14vw, 5.5rem);
   line-height: 0.85;
@@ -1309,6 +1318,7 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 }
 .paper-ground .paper-price {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 2rem;
   font-weight: 900;
   line-height: 1;
@@ -1364,6 +1374,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground .paper-standing > div:first-child {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.5rem;
   font-weight: 900;
 }
@@ -1413,6 +1424,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 .paper-ground .brackets-viewer.brackets-viewer,
 .paper-ground .brackets-viewer.brackets-viewer * {
   font-family: var(--font-archivo) !important;
+  word-spacing: 0.08em;
 }
 .paper-ground .brackets-viewer.brackets-viewer .match {
   box-shadow: 3px 3px 0 var(--color-paper-ink);
@@ -1493,6 +1505,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground .paper-champion-card h4 {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.5rem;
   font-weight: 900;
   text-transform: uppercase;
@@ -1536,12 +1549,14 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground .paper-live-number {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   letter-spacing: 0;
 }
 .paper-ground .paper-score-btn.paper-score-btn {
   border-radius: 0;
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.5rem;
   font-weight: 900;
 }
@@ -1572,6 +1587,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
    ticket with the score in big Archivo numbers. */
 .paper-ground .paper-live-title {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: clamp(2.25rem, 9vw, 4rem);
   font-weight: 900;
   letter-spacing: 0;
@@ -1589,6 +1605,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground .paper-court-score {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
 }
 
@@ -1648,6 +1665,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground.paper-plain .paper-card-title:where(:not(.paper-keep *)) {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1;
@@ -1721,6 +1739,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground .paper-help-title {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-size: 1.375rem;
   font-weight: 900;
   line-height: 1.05;
@@ -1806,6 +1825,7 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
 }
 .paper-ground .paper-admin-head h2 {
   font-family: var(--font-archivo);
+  word-spacing: 0.08em;
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1;

@@ -24,7 +24,7 @@ const ScheduleSearch: React.FC<ScheduleSearchProps> = ({ value, onChange }) => {
         onChange={(e) => onChange(e.target.value)}
         className="
           paper-input pl-9 rounded-md font-inter tracking-wide
-          placeholder:text-muted-foreground placeholder:italic
+          placeholder:text-muted-foreground
           focus:border-cornhole-navy focus:outline-hidden 
           transition
         "
