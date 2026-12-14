@@ -331,4 +331,11 @@ describe('Index page', () => {
 
     expect(screen.getByText('Pending Scores')).toBeInTheDocument();
   });
+
+  // src/styles/base.css shows the install button only when this mark is on the page.
+  it('marks itself as the Home page for the install button', () => {
+    const { container } = renderPage();
+
+    expect(container.querySelectorAll('[data-page="home"]')).toHaveLength(1);
+  });
 });
