@@ -60,7 +60,7 @@ const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex, isWinterTheme }: ByeWeekDe
           <Link
             to={`/teams/${toTeamSlug(teamTimeslot.teams.name)}`}
             className={cn(
-              'font-medium text-base truncate hover:underline transition-all duration-200',
+              'font-medium text-base truncate hover:underline transition-colors duration-200',
               isWinterTheme ? 'text-orange-300' : 'text-orange-800 dark:text-orange-200'
             )}
           >

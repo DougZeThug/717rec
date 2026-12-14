@@ -154,7 +154,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
           <ToggleGroupItem
             value="compact"
             className={cn(
-              'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-all',
+              'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
               !detailedView
                 ? isWinterTheme
                   ? 'btn-winter-primary'
@@ -169,7 +169,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
           <ToggleGroupItem
             value="detailed"
             className={cn(
-              'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-all',
+              'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
               detailedView
                 ? isWinterTheme
                   ? 'btn-winter-primary'
@@ -197,7 +197,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                   onClick={() => onSortChange(field.id)}
                   data-active={sortOptions.field === field.id}
                   className={cn(
-                    'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-all whitespace-nowrap min-h-[44px]',
+                    'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-[color,background-color,border-color,box-shadow,transform] whitespace-nowrap min-h-[44px]',
                     isWinterTheme &&
                       (sortOptions.field === field.id
                         ? 'btn-winter-primary'
@@ -267,7 +267,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                             }}
                             layout
                             className={cn(
-                              'transition-all duration-300',
+                              'transition-[opacity,transform,box-shadow] duration-300',
                               highlightedTeamId === ranking.teamId &&
                                 'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
                             )}

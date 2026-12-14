@@ -44,7 +44,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
         onFocus={handlePrefetch}
         onTouchStart={handlePrefetch}
         className={cn(
-          'flex items-center justify-center transition-all duration-300 touch-manipulation',
+          'flex items-center justify-center transition-colors duration-300 touch-manipulation',
           'relative text-center',
           'min-h-[44px] min-w-[44px] px-3 py-2',
           !isWinterTheme &&
@@ -80,7 +80,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
           {label && (
             <span
               className={cn(
-                'text-xs transition-all',
+                'text-xs transition-colors',
                 isActive ? 'font-semibold' : 'font-normal',
                 isWinterTheme && isActive && 'text-cyan-200'
               )}
