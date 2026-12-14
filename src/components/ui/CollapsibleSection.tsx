@@ -2,8 +2,6 @@ import { ChevronDown, LucideIcon } from 'lucide-react';
 import React, { ReactNode, useState } from 'react';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
-import { SnowflakeSparkle } from '@/icons';
 import { cn } from '@/lib/utils';
 interface CollapsibleSectionProps {
   title: string;
@@ -24,8 +22,7 @@ const SectionTitleGroup: React.FC<{
   iconColor: string;
   title: string;
   headingId?: string;
-  showSnowflake: boolean;
-}> = ({ icon: Icon, iconColor, title, headingId, showSnowflake }) => (
+}> = ({ icon: Icon, iconColor, title, headingId }) => (
   <div className="flex items-center gap-2">
     <Icon className={cn('paper-icon size-4 md:size-5', iconColor)} aria-hidden="true" />
     <h2
@@ -34,7 +31,6 @@ const SectionTitleGroup: React.FC<{
     >
       {title}
     </h2>
-    {showSnowflake && <SnowflakeSparkle size={12} className="text-cyan-400/60 ml-0.5" />}
   </div>
 );
 
@@ -78,7 +74,6 @@ export const CollapsibleSection = ({
   summaryValue,
 }: CollapsibleSectionProps) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
-  const { shouldApplyWinterBase } = useSeasonalTheme();
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
@@ -93,7 +88,6 @@ export const CollapsibleSection = ({
             iconColor={iconColor}
             title={title}
             headingId={headingId}
-            showSnowflake={shouldApplyWinterBase}
           />
           <SectionSummaryGroup summaryValue={summaryValue} isOpen={isOpen} />
         </CollapsibleTrigger>
@@ -125,24 +119,17 @@ export const SectionHeader = ({
   className,
   action,
   headingLevel: Heading = 'h2',
-}: SectionHeaderProps) => {
-  const { shouldApplyWinterBase } = useSeasonalTheme();
-
-  return (
-    <div className={cn('flex flex-wrap justify-between items-center mb-4 md:mb-6', className)}>
-      <div>
-        <div className="flex items-center gap-2">
-          {Icon && <Icon className={cn('size-4 md:size-5', iconColor)} />}
-          <Heading className="text-2xl md:text-3xl font-bebas uppercase tracking-wide text-foreground heading-winter">
-            {title}
-          </Heading>
-          {shouldApplyWinterBase && (
-            <SnowflakeSparkle size={14} className="text-cyan-400/70 ml-1 animate-pulse" />
-          )}
-        </div>
-        {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
+}: SectionHeaderProps) => (
+  <div className={cn('flex flex-wrap justify-between items-center mb-4 md:mb-6', className)}>
+    <div>
+      <div className="flex items-center gap-2">
+        {Icon && <Icon className={cn('size-4 md:size-5', iconColor)} />}
+        <Heading className="text-2xl md:text-3xl font-bebas uppercase tracking-wide text-foreground heading-winter">
+          {title}
+        </Heading>
       </div>
-      {action}
+      {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
     </div>
-  );
-};
+    {action}
+  </div>
+);

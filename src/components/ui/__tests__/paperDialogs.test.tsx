@@ -1,9 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it } from 'vitest';
 
 import {
   AlertDialog,
@@ -14,8 +10,8 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../dialog';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '../drawer';
 
-// jsdom does no styling, so these pin the classes. Outside winter the pop-ups
-// draw the paper look themselves (paper-overlay.ts); winter keeps the old classes.
+// jsdom does no styling, so these pin the classes. The pop-ups draw the paper
+// look themselves (paper-overlay.ts).
 
 const renderDialog = () =>
   render(
@@ -50,11 +46,7 @@ const renderDrawer = () =>
 const backdrop = () => document.querySelector('.paper-backdrop');
 const grip = () => document.querySelector('.paper-drawer-grip');
 
-describe('pop-ups outside winter (paper)', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
+describe('pop-ups (paper)', () => {
   it('dims the page with ink, not black', () => {
     renderDialog();
 
@@ -133,55 +125,6 @@ describe('pop-ups outside winter (paper)', () => {
     expect(screen.getByRole('heading', { name: 'Sections' })).toHaveClass(
       'font-archivo',
       'font-black'
-    );
-  });
-});
-
-// The exact class lists these parts had before the paper look moved into them.
-describe('pop-ups in winter keep their old classes', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = true;
-  });
-
-  const animatedBackdrop =
-    'paper-backdrop fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0';
-
-  it('dialog', () => {
-    renderDialog();
-
-    expect(backdrop()?.getAttribute('class')).toBe(animatedBackdrop);
-    expect(screen.getByRole('dialog').getAttribute('class')).toBe(
-      'paper-overlay fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto translate-x-[-50%] translate-y-[-50%] gap-4 border border-border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-bottom-[2%] data-[state=open]:slide-in-from-bottom-[2%] rounded-card'
-    );
-    expect(screen.getByRole('heading', { name: 'Edit round' }).getAttribute('class')).toBe(
-      'paper-overlay-title text-lg font-semibold leading-none tracking-tight'
-    );
-  });
-
-  it('alert dialog', () => {
-    renderAlert();
-
-    expect(backdrop()?.getAttribute('class')).toBe(animatedBackdrop);
-    expect(screen.getByRole('alertdialog').getAttribute('class')).toBe(
-      'paper-overlay fixed left-[50%] top-[50%] z-50 grid w-[calc(100%-2rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 max-h-[calc(100vh-2rem)] supports-[height:100dvh]:max-h-[calc(100dvh-2rem)] overflow-y-auto border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-bottom-[2%] data-[state=open]:slide-in-from-bottom-[2%] rounded-lg'
-    );
-    expect(screen.getByRole('heading', { name: 'Leave team?' }).getAttribute('class')).toBe(
-      'paper-overlay-title text-lg font-semibold'
-    );
-  });
-
-  it('bottom sheet', () => {
-    renderDrawer();
-
-    expect(backdrop()?.getAttribute('class')).toBe('paper-backdrop fixed inset-0 z-50 bg-black/80');
-    expect(screen.getByRole('dialog').getAttribute('class')).toBe(
-      'paper-overlay paper-drawer fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto flex-col rounded-t-[10px] border bg-background pb-[env(safe-area-inset-bottom,0px)]'
-    );
-    expect(grip()?.getAttribute('class')).toBe(
-      'paper-drawer-grip mx-auto mt-4 h-2 w-[100px] rounded-full bg-muted'
-    );
-    expect(screen.getByRole('heading', { name: 'Sections' }).getAttribute('class')).toBe(
-      'paper-overlay-title text-lg font-semibold leading-none tracking-tight'
     );
   });
 });

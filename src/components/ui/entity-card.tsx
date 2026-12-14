@@ -1,7 +1,6 @@
 import { HTMLMotionProps, m } from 'framer-motion';
 import React from 'react';
 
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { gradients } from '@/styles/design-system';
 import { cardAnimations } from '@/styles/design-system/cards';
@@ -19,7 +18,6 @@ export interface EntityCardProps extends Omit<HTMLMotionProps<'div'>, 'children'
  *
  * Features:
  * - Motion animations for hover/tap
- * - Winter theme support
  * - Division-specific gradients (optional)
  * - Consistent border radius and shadows
  */
@@ -30,25 +28,18 @@ export const EntityCard: React.FC<EntityCardProps> = ({
   withGradient = true,
   className,
   ...motionProps
-}) => {
-  const { isWinterTheme } = useSeasonalTheme();
-
-  return (
-    <m.div
-      className={cn(
-        'rounded-lg border shadow-xs h-full',
-        isWinterTheme
-          ? 'winter-card-surface frost-edge border-frost-border/30 text-card-foreground'
-          : 'border-border bg-card text-card-foreground',
-        withGradient && !isWinterTheme && gradients.card.blueOrange,
-        className
-      )}
-      whileHover={isInteractive ? cardAnimations.hover : undefined}
-      whileTap={isInteractive ? cardAnimations.tap : undefined}
-      transition={{ type: 'spring', stiffness: 400, damping: 25 }}
-      {...motionProps}
-    >
-      {children}
-    </m.div>
-  );
-};
+}) => (
+  <m.div
+    className={cn(
+      'rounded-lg border shadow-xs h-full border-border bg-card text-card-foreground',
+      withGradient && gradients.card.blueOrange,
+      className
+    )}
+    whileHover={isInteractive ? cardAnimations.hover : undefined}
+    whileTap={isInteractive ? cardAnimations.tap : undefined}
+    transition={{ type: 'spring', stiffness: 400, damping: 25 }}
+    {...motionProps}
+  >
+    {children}
+  </m.div>
+);

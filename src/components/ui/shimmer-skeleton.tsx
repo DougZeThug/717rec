@@ -1,20 +1,19 @@
 import React from 'react';
 
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
-import { skeletonClasses, type SkeletonVariant, skeletonVariantClasses } from './skeleton-base';
+import { skeletonClasses, type SkeletonVariant } from './skeleton-base';
 
 interface ShimmerSkeletonProps extends React.HTMLAttributes<HTMLDivElement> {
   /** Width of the skeleton */
   width?: string | number;
   /** Height of the skeleton */
   height?: string | number;
-  /** Make the skeleton circular */
+  /** Accepted for callers, but the paper skeleton is always square. */
   circle?: boolean;
   /** Number of skeleton items to render */
   count?: number;
-  /** Radius variant matching design tokens */
+  /** Accepted for callers, but the paper skeleton is always square. */
   variant?: SkeletonVariant;
 }
 
@@ -25,20 +24,19 @@ const sizes = {
 };
 
 /**
- * Enhanced skeleton component with shimmer animation
- * Uses design system radius tokens for consistency
+ * Skeleton placeholder that prints dotted lines (skeleton-base.ts).
+ * `circle` and `variant` are taken out so they do not reach the div.
  */
 const ShimmerSkeleton = React.forwardRef<HTMLDivElement, ShimmerSkeletonProps>(
-  ({ className, width, height, circle, count = 1, variant = 'input', style, ...props }, ref) => {
+  (
+    { className, width, height, circle: _circle, count = 1, variant: _variant, style, ...props },
+    ref
+  ) => {
     const skeletonStyle: React.CSSProperties = {
       width,
       height,
       ...style,
     };
-
-    const radiusClass = circle ? 'rounded-full' : skeletonVariantClasses[variant];
-    // Dotted print outside winter (skeleton-base.ts); winter keeps the shimmer.
-    const paper = !useSeasonalThemeBase().isWinterTheme;
 
     // Stable ids per count avoid using array index as React key.
     const skeletonIds = React.useMemo(
@@ -49,7 +47,7 @@ const ShimmerSkeleton = React.forwardRef<HTMLDivElement, ShimmerSkeletonProps>(
       <div
         key={id}
         ref={i === 0 ? ref : undefined}
-        className={skeletonClasses({ paper, radius: radiusClass, className })}
+        className={skeletonClasses({ className })}
         style={skeletonStyle}
         {...props}
       />

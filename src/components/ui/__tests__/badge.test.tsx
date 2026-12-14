@@ -2,24 +2,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it } from 'vitest';
 
 import { Badge } from '../badge';
 import { badgeClasses } from '../badge-variants';
 
-// jsdom does no styling, so these pin the classes. Outside winter the badge
-// draws the paper tag itself (badge-variants.ts); winter keeps the old classes.
+// jsdom does no styling, so these pin the classes. The badge draws the paper
+// tag itself (badge-variants.ts).
 // The computed styles were checked against the old paper.css rules in a browser.
 
 const cls = (text: string) => screen.getByText(text).getAttribute('class');
-
-beforeEach(() => {
-  theme.isWinterTheme = false;
-});
 
 describe('Badge paper hooks', () => {
   it('carries the paper-tag hook and names its variant', () => {
@@ -32,61 +24,6 @@ describe('Badge paper hooks', () => {
   it('names the default variant when none is given', () => {
     render(<Badge>Win</Badge>);
     expect(screen.getByText('Win')).toHaveAttribute('data-variant', 'default');
-  });
-});
-
-// The exact class lists badges had before the paper tag moved into them.
-const base =
-  'paper-tag inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
-
-describe('Badge in winter keeps its old classes', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = true;
-  });
-
-  it.each([
-    [
-      undefined,
-      'border-transparent bg-gradient-to-r from-primary to-primary/90 text-primary-foreground',
-    ],
-    [
-      'secondary',
-      'border-transparent bg-gradient-to-r from-secondary to-secondary/90 text-secondary-foreground',
-    ],
-    [
-      'destructive',
-      'border-transparent bg-gradient-to-r from-destructive to-destructive/90 text-destructive-foreground',
-    ],
-    ['outline', 'text-foreground border border-border'],
-    [
-      'recreational',
-      'border border-[hsl(var(--recreational-soft)/0.3)] bg-[hsl(var(--recreational-soft)/0.15)] text-[hsl(var(--recreational-soft-text))] hover:bg-[hsl(var(--recreational-soft)/0.25)]',
-    ],
-    ['winter', 'badge-winter'],
-    ['winterAccent', 'badge-winter-accent'],
-    [
-      'doubleHeader',
-      'border-transparent bg-gradient-to-br from-amber-400 to-orange-400 text-gray-950 hover:from-amber-300 hover:to-orange-300',
-    ],
-  ] as const)('variant %s', (variant, look) => {
-    render(<Badge variant={variant}>Tag</Badge>);
-
-    expect(cls('Tag')).toBe(`${base} ${look}`);
-  });
-
-  it('merges a caller’s classes as before', () => {
-    render(
-      <Badge
-        variant="default"
-        className="paper-tag-solid text-xs h-5 bg-green-600 hover:bg-green-600"
-      >
-        Win
-      </Badge>
-    );
-
-    expect(cls('Win')).toBe(
-      `${base.replace(' text-xs', '')} border-transparent from-primary to-primary/90 text-primary-foreground paper-tag-solid text-xs h-5 bg-green-600 hover:bg-green-600`
-    );
   });
 });
 
@@ -134,7 +71,7 @@ const yellow = [
   'dark:text-paper-ink',
 ];
 
-describe('Badge outside winter (paper)', () => {
+describe('Badge (paper)', () => {
   it('draws the default variant as a solid ink tag', () => {
     render(<Badge>Final</Badge>);
 
@@ -241,19 +178,18 @@ describe('Badge outside winter (paper)', () => {
 });
 
 describe('badgeClasses', () => {
-  it('is off unless the caller asks for paper', () => {
-    expect(badgeClasses({ paper: false })).not.toContain('font-mono');
-    expect(badgeClasses({ paper: true })).toContain('bg-paper-ink');
+  it('adds the paper tag', () => {
+    expect(badgeClasses({})).toContain('font-mono');
+    expect(badgeClasses({})).toContain('bg-paper-ink');
   });
 
   it('reads a null variant as the default one', () => {
-    expect(badgeClasses({ variant: null, paper: true })).toContain('bg-paper-ink');
+    expect(badgeClasses({ variant: null })).toContain('bg-paper-ink');
   });
 
   it('gives a yellow paper-tag-keep tag the yellow colours but no frame', () => {
     const classes = badgeClasses({
       variant: 'doubleHeader',
-      paper: true,
       className: 'paper-tag-keep',
     }).split(' ');
 

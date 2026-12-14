@@ -2,18 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Trophy } from 'lucide-react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
-
-const mocks = vi.hoisted(() => ({ winter: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinterBase: mocks.winter }),
-}));
-vi.mock('@/icons', () => ({
-  SnowflakeSparkle: () => <span data-testid="snowflake" />,
-}));
+import { CollapsibleSection, SectionHeader } from '@/components/ui/CollapsibleSection';
 
 const setup = (props: Partial<React.ComponentProps<typeof CollapsibleSection>> = {}) =>
   render(
@@ -53,12 +44,39 @@ describe('CollapsibleSection', () => {
     expect(screen.queryByText('4 players')).not.toBeInTheDocument();
   });
 
-  it('starts open when asked and adds the winter snowflake in the winter theme', () => {
-    mocks.winter = true;
+  it('starts open when asked', () => {
     setup({ defaultOpen: true });
 
     expect(screen.getByText('Four players')).toBeInTheDocument();
-    expect(screen.getByTestId('snowflake')).toBeInTheDocument();
-    mocks.winter = false;
+    expect(screen.getByRole('button', { name: /roster/i })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+  });
+});
+
+describe('SectionHeader', () => {
+  it('shows an h2 title with its icon, description and action', () => {
+    const { container } = render(
+      <SectionHeader
+        title="Top teams"
+        icon={Trophy}
+        description="This week"
+        action={<button type="button">See all</button>}
+      />
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Top teams' })).toBeInTheDocument();
+    expect(container.querySelector('svg')).toBeInTheDocument();
+    expect(screen.getByText('This week')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'See all' })).toBeInTheDocument();
+  });
+
+  it('can be the page h1, with no icon or description', () => {
+    const { container } = render(<SectionHeader title="Insights" headingLevel="h1" />);
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Insights' })).toBeInTheDocument();
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
+    expect(container.querySelector('p')).not.toBeInTheDocument();
   });
 });

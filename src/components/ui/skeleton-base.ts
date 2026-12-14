@@ -10,12 +10,6 @@ import { cn } from '@/lib/utils';
 
 export type SkeletonVariant = 'card' | 'input' | 'pill';
 
-export const skeletonVariantClasses: Record<SkeletonVariant, string> = {
-  card: 'rounded-card',
-  input: 'rounded-input',
-  pill: 'rounded-pill',
-};
-
 /** Shimmer base class (positioning, background, animation) — no radius. */
 // `paper-skel`: a hook that names a loading placeholder.
 const skeletonBaseClass = cn(
@@ -31,7 +25,7 @@ const skeletonBaseClass = cn(
 );
 
 /**
- * The paper skeleton, outside winter: rows of ink dots (cream in dark mode)
+ * The paper skeleton: rows of ink dots (cream in dark mode)
  * that "print" from left to right (`paper-print` in src/styles/paper.css),
  * square, at 35%, with no shimmer. It stays still for reduced motion.
  */
@@ -45,21 +39,14 @@ const paperSkeleton = [
 ].join(' ');
 
 interface SkeletonClassOptions {
-  /** Outside winter: `!useSeasonalThemeBase().isWinterTheme`. */
-  paper: boolean;
-  /** The radius class (skeletonVariantClasses, or rounded-full for a circle). */
-  radius: string;
   className?: string;
 }
 
 /**
- * A skeleton's classes. Winter (`paper: false`) gets the shimmer classes
- * exactly as before. Paper adds the dotted print after the caller's classes,
- * so it wins where they clash (a caller's fill or corners), as the paper.css
- * rule it replaces did. Paper is always square, so it leaves the radius out:
+ * A skeleton's classes. The dotted print comes after the caller's classes, so
+ * it wins where they clash (a caller's fill or corners), as the paper.css rule
+ * it replaces did. Paper is always square, so there is no radius class:
  * cn() does not know `rounded-pill`, so `rounded-none` could not drop it.
  */
-export const skeletonClasses = ({ paper, radius, className }: SkeletonClassOptions): string =>
-  paper
-    ? cn(skeletonBaseClass, className, paperSkeleton)
-    : cn(skeletonBaseClass, radius, className);
+export const skeletonClasses = ({ className }: SkeletonClassOptions): string =>
+  cn(skeletonBaseClass, className, paperSkeleton);

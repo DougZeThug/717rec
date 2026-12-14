@@ -2,22 +2,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it } from 'vitest';
 
 import { AvatarSkeleton, ShimmerSkeleton } from '../shimmer-skeleton';
 import { Skeleton } from '../skeleton';
 
-// jsdom does no styling, so these pin the classes. Outside winter a skeleton
-// prints dotted lines (skeleton-base.ts); winter keeps the old shimmer.
+// jsdom does no styling, so these pin the classes. A skeleton prints dotted
+// lines (skeleton-base.ts).
 // The computed styles were checked against the old paper.css rules in a browser.
-
-// The exact shimmer classes skeletons had before.
-const shimmer =
-  'paper-skel relative overflow-hidden bg-muted before:absolute before:inset-0 before:[transform:translateX(-100%)] before:animate-[shimmer_2s_infinite] before:bg-gradient-to-r before:from-transparent before:via-foreground/5 before:to-transparent';
 
 // The dotted print, as paper.css drew it before.
 const dots = [
@@ -35,47 +27,7 @@ const dots = [
 
 const cls = (id = 'skel') => screen.getByTestId(id).getAttribute('class');
 
-beforeEach(() => {
-  theme.isWinterTheme = false;
-});
-
-describe('skeletons in winter keep the shimmer', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = true;
-  });
-
-  it.each([
-    ['input', 'rounded-input'],
-    ['card', 'rounded-card'],
-    ['pill', 'rounded-pill'],
-  ] as const)('Skeleton variant %s', (variant, radius) => {
-    render(<Skeleton data-testid="skel" variant={variant} className="h-4 w-24" />);
-
-    expect(cls()).toBe(`${shimmer} ${radius} h-4 w-24`);
-  });
-
-  it('Skeleton defaults to the input radius', () => {
-    render(<Skeleton data-testid="skel" />);
-
-    expect(cls()).toBe(`${shimmer} rounded-input`);
-  });
-
-  it('ShimmerSkeleton, round and with a caller fill', () => {
-    render(<ShimmerSkeleton data-testid="skel" circle className="size-8 bg-muted/20" />);
-
-    expect(cls()).toBe(`${shimmer.replace(' bg-muted', '')} rounded-full size-8 bg-muted/20`);
-  });
-
-  it('AvatarSkeleton', () => {
-    const { container } = render(<AvatarSkeleton size="lg" />);
-
-    expect(container.firstElementChild?.getAttribute('class')).toBe(
-      `${shimmer} rounded-full size-16`
-    );
-  });
-});
-
-describe('skeletons outside winter print dotted lines', () => {
+describe('skeletons print dotted lines', () => {
   it('Skeleton keeps the hook and its size, and drops the shimmer fill and corners', () => {
     render(<Skeleton data-testid="skel" className="h-5 w-16 rounded-full" variant="pill" />);
 

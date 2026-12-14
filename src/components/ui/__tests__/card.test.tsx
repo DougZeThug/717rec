@@ -1,9 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it, vi } from 'vitest';
 
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '../card';
 
@@ -16,13 +12,9 @@ const pressable =
 const cls = () => screen.getByTestId('card').getAttribute('class');
 
 describe('Card', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
   // The light-mode wash (a muted-to-card gradient) is gone: a card is the
-  // plain card colour in every theme outside winter.
-  it('is the plain card surface outside winter, with no gradient', () => {
+  // plain card colour in every theme.
+  it('is the plain card surface, with no gradient', () => {
     render(<Card data-testid="card" />);
 
     expect(cls()).toBe(stock);
@@ -39,13 +31,6 @@ describe('Card', () => {
     render(<Card data-testid="card" onClick={vi.fn()} />);
 
     expect(cls()).toBe(`${stock} ${pressable}`);
-  });
-
-  it('keeps the frosted winter surface, exactly as before', () => {
-    theme.isWinterTheme = true;
-    render(<Card data-testid="card" />);
-
-    expect(cls()).toBe(`${stock} winter-card-surface frost-edge relative`);
   });
 });
 

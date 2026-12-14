@@ -24,14 +24,4 @@ describe('BatchMatchFormActions', () => {
     expect(create).toHaveClass('bg-paper-orange', 'shadow-[3px_3px_0_var(--color-paper-ink)]');
     expect(create).not.toHaveClass('active:scale-[0.98]', 'shadow-xs');
   });
-
-  it('keeps Button’s own press in winter', () => {
-    theme.isWinterTheme = true;
-    renderActions();
-
-    expect(screen.getByRole('button', { name: /create matches/i })).toHaveClass(
-      'shadow-xs',
-      'active:scale-[0.97]'
-    );
-  });
 });

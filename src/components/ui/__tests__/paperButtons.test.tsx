@@ -2,11 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it } from 'vitest';
 
 import {
   AlertDialog,
@@ -16,11 +12,11 @@ import {
   AlertDialogTitle,
 } from '../alert-dialog';
 import { Button } from '../button';
-import { buttonClasses } from '../button-variants';
+import { buttonClasses, buttonVariants } from '../button-variants';
 import { Calendar } from '../calendar';
 
-// jsdom does no styling, so these pin the classes. Outside winter the button
-// draws the paper look itself (button-variants.ts); winter keeps the old classes.
+// jsdom does no styling, so these pin the classes. The button draws the paper
+// look itself (button-variants.ts).
 // The computed styles were checked against the old paper.css rules in a browser.
 
 const cls = (name: string) => screen.getByRole('button', { name }).getAttribute('class');
@@ -74,11 +70,7 @@ const inkFocus = [
   'dark:focus-visible:outline-paper-cream',
 ];
 
-describe('Button outside winter (paper)', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
+describe('Button (paper)', () => {
   it('draws the default button as the orange paper primary, square and still', () => {
     render(<Button>Save</Button>);
 
@@ -182,18 +174,6 @@ describe('Button outside winter (paper)', () => {
     expect(pick).not.toHaveClass('font-normal', 'rounded-xl', 'border-dashed');
   });
 
-  it.each(['destructive', 'secondary', 'ghost', 'link', 'blueOrange'] as const)(
-    'leaves the %s variant as it is in winter',
-    (variant) => {
-      render(<Button variant={variant}>Go</Button>);
-      const paper = cls('Go');
-      theme.isWinterTheme = true;
-      render(<Button variant={variant}>Again</Button>);
-
-      expect(paper).toBe(cls('Again'));
-    }
-  );
-
   it('gives the alert buttons the same paper look', () => {
     renderAlert();
 
@@ -242,25 +222,15 @@ describe('Button outside winter (paper)', () => {
   });
 });
 
-// The exact class lists the buttons had before the paper look moved into them.
+// The other variants keep their stock classes, and every one but ghost keeps
+// the press effect.
 const base =
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-input text-sm font-medium ring-offset-background transition-all duration-200 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 touch-manipulation';
 const size = 'h-10 min-h-[44px] px-4 py-2';
-const navy =
-  'bg-gradient-to-br from-cornhole-navy to-cornhole-navy/90 hover:from-cornhole-navy/90 hover:to-cornhole-navy/80 text-white paper-btn';
-const stockOutline =
-  'border border-input bg-background hover:bg-accent hover:text-accent-foreground paper-btn-outline';
 const press = 'active:scale-[0.97] hover:shadow-md active:shadow-xs';
 
-describe('Button in winter keeps its old classes', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = true;
-  });
-
+describe('Button keeps the stock look for the other variants', () => {
   it.each([
-    [undefined, `${base} ${navy} ${size} ${press}`],
-    ['default', `${base} ${navy} ${size} ${press} hover:scale-[1.02]`],
-    ['outline', `${base} ${stockOutline} ${size}`],
     [
       'destructive',
       `${base} bg-gradient-to-br from-destructive to-destructive/90 text-destructive-foreground hover:from-destructive/90 hover:to-destructive/80 ${size} ${press}`,
@@ -280,37 +250,12 @@ describe('Button in winter keeps its old classes', () => {
 
     expect(cls('Go')).toBe(expected);
   });
-
-  it('alert buttons', () => {
-    renderAlert();
-
-    expect(cls('Delete')).toBe(`${base} ${navy} ${size}`);
-    expect(cls('Cancel')).toBe(`${base} ${stockOutline} ${size}`);
-  });
-
-  it('a red danger confirm', () => {
-    renderAlert('bg-destructive text-destructive-foreground hover:bg-destructive/90');
-
-    // tailwind-merge drops the gradient and the white type for the caller's.
-    expect(cls('Delete')).toBe(
-      `${base} ${navy.replace('bg-gradient-to-br ', '').replace(' text-white', '')} ${size} bg-destructive text-destructive-foreground hover:bg-destructive/90`
-    );
-  });
-
-  it('a caller’s classes merge as before', () => {
-    render(<Button className="bg-green-600 hover:bg-green-700">Approve</Button>);
-
-    // tailwind-merge reads bg-gradient-to-br as a fill colour, so bg-green-600 drops it.
-    expect(cls('Approve')).toBe(
-      `${base} ${navy.replace('bg-gradient-to-br ', '')} ${size} bg-green-600 hover:bg-green-700 ${press}`
-    );
-  });
 });
 
 describe('buttonClasses', () => {
-  it('is off unless the caller asks for paper', () => {
-    expect(buttonClasses({ paper: false })).not.toContain('paper-orange');
-    expect(buttonClasses({ paper: true })).toContain('bg-paper-orange');
+  it('adds the paper look that buttonVariants alone leaves off', () => {
+    expect(buttonVariants()).not.toContain('paper-orange');
+    expect(buttonClasses({})).toContain('bg-paper-orange');
   });
 });
 

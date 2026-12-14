@@ -34,11 +34,10 @@ interface ScheduleHeaderProps {
 // on a phone, where the months stack with a 1rem gap; from `sm` up there is no
 // gap and the row starts at the top. `z-10` keeps the caption row, which is
 // drawn later, from covering the arrows. The arrows take the paper outline
-// look outside winter, so the keys are built per theme.
-const calendarClassNames = (paper: boolean) => {
+// look.
+const calendarClassNames = () => {
   const monthArrowClass = buttonClasses({
     variant: 'outline',
-    paper,
     className: 'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100',
   });
   return {
@@ -120,7 +119,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
                   selected={selectedDate}
                   onSelect={handleDateSelect}
                   className="p-3 pointer-events-auto"
-                  classNames={calendarClassNames(paper)}
+                  classNames={calendarClassNames()}
                 />
               </PopoverContent>
             </Popover>

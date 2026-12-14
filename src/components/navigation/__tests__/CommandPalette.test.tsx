@@ -77,15 +77,6 @@ describe('CommandPalette search button', () => {
 
     expect(screen.getByRole('button', { name: 'Search' })).toHaveClass(...navFix);
   });
-
-  it('keeps its old classes in winter', () => {
-    theme.isWinterTheme = true;
-    renderTrigger();
-
-    const search = screen.getByRole('button', { name: 'Search' });
-    expect(search).not.toHaveClass(...navFix);
-    expect(search).toHaveClass('border-input', 'relative', 'size-9', 'text-muted-foreground');
-  });
 });
 
 describe('CommandPalette', () => {

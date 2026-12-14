@@ -139,16 +139,6 @@ describe('ParticipationHeroCard', () => {
     expect(button).toHaveClass(...paperDisabled, 'bg-paper-orange');
   });
 
-  it('keeps the winter Submit as it was', () => {
-    theme.shouldApplyWinter = true;
-    mockUseTeamMembership.mockReturnValue(membership());
-    render(<ParticipationHeroCard />);
-
-    const button = screen.getByRole('button', { name: 'Submit' });
-    expect(button).toHaveClass('w-full', 'bg-white/20', 'hover:bg-white/30', 'border-white/20');
-    for (const cls of paperDisabled) expect(button).not.toHaveClass(cls);
-  });
-
   it('sends "Playing" for the own team, then closes the form', async () => {
     const user = userEvent.setup();
     mockUseTeamMembership.mockReturnValue(membership());

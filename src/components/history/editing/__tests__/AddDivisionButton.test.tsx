@@ -34,19 +34,6 @@ describe('AddDivisionButton', () => {
     expect(add).not.toHaveClass('hover:border-primary/50');
   });
 
-  it('keeps its hover edge colour in winter', () => {
-    theme.isWinterTheme = true;
-    renderButton();
-
-    expect(screen.getByRole('button', { name: /add division/i })).toHaveClass(
-      'rounded-xl',
-      'border-2',
-      'border-dashed',
-      'hover:border-primary/50',
-      'hover:bg-primary/5'
-    );
-  });
-
   it('opens an empty name field and hides the add button', async () => {
     renderButton();
 

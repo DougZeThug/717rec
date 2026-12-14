@@ -59,19 +59,12 @@ describe('OpponentHistoryModal', () => {
 
   // The dialog prints its title in black poster type outside winter; this
   // title's own bold must not undo that, and winter keeps it.
-  it('leaves the title in poster weight outside winter, and bold in winter', () => {
+  it('leaves the title in poster weight outside winter', () => {
     mockUseOpponentHistory.mockReturnValue({ data: undefined, isLoading: true });
-    const { unmount } = renderModal();
+    renderModal();
     const paperTitle = screen.getByRole('heading', { name: 'Head-to-Head vs Rivals' });
     expect(paperTitle).toHaveClass('font-black', 'text-xl');
     expect(paperTitle).not.toHaveClass('font-bold');
-    unmount();
-
-    theme.isWinterTheme = true;
-    renderModal();
-    expect(
-      screen.getByRole('heading', { name: 'Head-to-Head vs Rivals' }).getAttribute('class')
-    ).toBe('paper-overlay-title tracking-tight text-xl font-bold');
   });
 
   // Changed on purpose (Wave 5): the pop-up used to show nothing at all while

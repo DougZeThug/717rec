@@ -126,14 +126,6 @@ describe('TeamCardGrid', () => {
       // (On paper every division tag is ink, so the variant is read off the tag.)
       expect(screen.getByText(divisionName)).toHaveAttribute('data-variant', variant);
     });
-
-    // Winter shows the division colours; on paper every division tag is ink.
-    it('greys out a hidden division instead of colouring it', () => {
-      isWinterTheme = true;
-      renderCard({ team: makeTeam({ divisionName: 'Hidden Division' }) });
-
-      expect(screen.getByText('Hidden Division').className).toContain('text-muted-foreground');
-    });
   });
 
   describe('on a phone', () => {

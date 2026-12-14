@@ -359,16 +359,4 @@ describe('TeamBadge look by theme', () => {
     expect(title).toHaveClass('font-black', 'text-lg');
     expect(title).not.toHaveClass('font-semibold');
   });
-
-  it('keeps the semibold dialog title in the winter theme', async () => {
-    mockTheme.winter = true;
-    mockIsMobile.value = true;
-    const user = userEvent.setup();
-    render(<TeamBadge badge={badge()} />);
-    await user.click(screen.getByRole('button', { name: 'Recreational Champion' }));
-    const title = await screen.findByRole('heading', { name: 'Recreational Champion' });
-    expect(title.getAttribute('class')).toBe(
-      'paper-overlay-title tracking-tight text-lg font-semibold'
-    );
-  });
 });

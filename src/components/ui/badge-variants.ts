@@ -94,19 +94,15 @@ const paperTagLook = (variant: BadgeVariant, stock: string): string => {
 
 interface BadgeClassOptions {
   variant?: BadgeVariant | null;
-  /** Outside winter: `!useSeasonalThemeBase().isWinterTheme`. */
-  paper: boolean;
   className?: string;
 }
 
 /**
- * A badge's classes. Winter (`paper: false`) gets the stock classes exactly as
- * before. Paper adds the paper tag after the caller's classes, so the tag wins
- * where they clash (a caller's fill, type colour, size, weight or corners), as
- * the paper.css rules it replaces did.
+ * A badge's classes. The paper tag comes after the caller's classes, so the tag
+ * wins where they clash (a caller's fill, type colour, size, weight or
+ * corners), as the paper.css rules it replaces did.
  */
-export const badgeClasses = ({ variant, paper, className }: BadgeClassOptions): string => {
+export const badgeClasses = ({ variant, className }: BadgeClassOptions): string => {
   const stock = cn(badgeVariants({ variant }), className);
-  if (!paper) return stock;
   return cn(stock, paperTagLook(variant ?? 'default', stock));
 };

@@ -2,8 +2,7 @@
  * The paper look for pop-ups: dialogs, alerts, bottom sheets, menus, selects,
  * popovers and the search palette. Pop-ups
  * portal to <body>, outside .paper-ground, so each one adds these classes
- * itself when the winter theme is off (`useSeasonalThemeBase`). Winter keeps
- * the old classes. Ink, cream and orange are the paper tokens in
+ * itself. Ink, cream and orange are the paper tokens in
  * src/index.css; the dark paper is the dark --card (#1b1e38).
  */
 

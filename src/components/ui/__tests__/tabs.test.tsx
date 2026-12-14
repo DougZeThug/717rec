@@ -2,17 +2,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it } from 'vitest';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../tabs';
 
-// jsdom does no styling, so these pin the classes. Outside winter every tab bar
-// draws the paper tabs itself (tabs.tsx); winter keeps the old classes. The
-// computed styles were checked against the old paper.css rules in a browser.
+// jsdom does no styling, so these pin the classes. Every tab bar draws the
+// paper tabs itself (tabs.tsx). The computed styles were checked against the
+// old paper.css rules in a browser.
 
 const renderTabs = (listClass?: string, triggerClass?: string) =>
   render(
@@ -31,11 +27,7 @@ const renderTabs = (listClass?: string, triggerClass?: string) =>
 
 const cls = (element: HTMLElement) => element.getAttribute('class');
 
-// The exact class lists tabs had before the paper look moved into them.
-const stockList =
-  'inline-flex min-h-[44px] items-center justify-center rounded-card bg-muted p-1 text-muted-foreground';
-const stockTrigger =
-  'inline-flex items-center justify-center whitespace-nowrap rounded-input px-3 py-2 min-h-[44px] text-sm font-medium ring-offset-background active:scale-[0.98] active:bg-accent/30 transition-all duration-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs';
+// The exact class list the tab panel had before the paper look.
 const stockContent =
   'mt-2 ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
@@ -80,11 +72,7 @@ const orangeFocus = [
   'dark:focus-visible:outline-paper-orange',
 ];
 
-describe('tabs outside winter (paper)', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
+describe('tabs (paper)', () => {
   it('draws the tab bar as one ink rule with no fill', () => {
     renderTabs('grid grid-cols-2 bg-secondary');
 
@@ -125,32 +113,6 @@ describe('tabs outside winter (paper)', () => {
     renderTabs();
 
     expect(cls(screen.getByRole('tabpanel'))).toBe(stockContent);
-  });
-});
-
-describe('tabs in winter keep their old classes', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = true;
-  });
-
-  it('list, tabs and panel', () => {
-    renderTabs();
-
-    expect(cls(screen.getByRole('tablist'))).toBe(stockList);
-    expect(cls(screen.getByRole('tab', { name: 'One' }))).toBe(stockTrigger);
-    expect(cls(screen.getByRole('tab', { name: 'Two' }))).toBe(stockTrigger);
-    expect(cls(screen.getByRole('tabpanel'))).toBe(stockContent);
-  });
-
-  it('merges a caller’s classes as before', () => {
-    renderTabs('w-full font-inter bg-secondary', 'flex-1 data-[state=active]:bg-card px-2');
-
-    expect(cls(screen.getByRole('tablist'))).toBe(
-      `${stockList.replace(' bg-muted', '')} w-full font-inter bg-secondary`
-    );
-    expect(cls(screen.getByRole('tab', { name: 'One' }))).toBe(
-      `${stockTrigger.replace(' px-3', '').replace(' data-[state=active]:bg-background', '')} flex-1 data-[state=active]:bg-card px-2`
-    );
   });
 });
 
