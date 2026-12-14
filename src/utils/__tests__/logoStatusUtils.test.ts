@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { getLogoStatus, getStatusColor, getStatusIcon, getStatusLabel } from '../logoStatusUtils';
+import {
+  getLogoStatus,
+  getStatusColor,
+  getStatusDotClass,
+  getStatusLabel,
+} from '../logoStatusUtils';
 
 describe('getLogoStatus', () => {
   it('returns missing for null', () => {
@@ -44,10 +49,10 @@ describe('getStatusColor', () => {
 });
 
 describe('unknown logo status', () => {
-  it('throws instead of guessing a colour, label or icon', () => {
+  it('throws instead of guessing a colour, label or dot', () => {
     expect(() => getStatusColor('bogus' as never)).toThrow('Unhandled logo status: bogus');
     expect(() => getStatusLabel('bogus' as never)).toThrow('Unhandled logo status: bogus');
-    expect(() => getStatusIcon('bogus' as never)).toThrow('Unhandled logo status: bogus');
+    expect(() => getStatusDotClass('bogus' as never)).toThrow('Unhandled logo status: bogus');
   });
 });
 
@@ -57,8 +62,11 @@ describe('getStatusLabel', () => {
   it('returns Missing', () => expect(getStatusLabel('missing')).toBe('Missing'));
 });
 
-describe('getStatusIcon', () => {
-  it('returns green circle for optimized', () => expect(getStatusIcon('optimized')).toBe('🟢'));
-  it('returns yellow circle for legacy', () => expect(getStatusIcon('legacy')).toBe('🟡'));
-  it('returns red circle for missing', () => expect(getStatusIcon('missing')).toBe('🔴'));
+describe('getStatusDotClass', () => {
+  it('returns a green fill for optimized', () =>
+    expect(getStatusDotClass('optimized')).toBe('bg-green-600'));
+  it('returns an amber fill for legacy', () =>
+    expect(getStatusDotClass('legacy')).toBe('bg-amber-500'));
+  it('returns a red fill for missing', () =>
+    expect(getStatusDotClass('missing')).toBe('bg-destructive'));
 });

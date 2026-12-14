@@ -23,6 +23,17 @@ describe('TeamLogoCard', () => {
     expect(screen.getByRole('button', { name: /add logo/i })).toBeInTheDocument();
   });
 
+  // The status is a coloured square, not an emoji. The words carry the meaning.
+  it('shows the logo status as a hidden colour dot next to its label', () => {
+    render(<TeamLogoCard team={team} onUpdate={vi.fn()} />);
+
+    const label = screen.getByText('Missing');
+    const dot = label.previousElementSibling;
+    expect(dot).toHaveClass('bg-destructive', 'size-2.5');
+    expect(dot).toHaveAttribute('aria-hidden', 'true');
+    expect(dot).toBeEmptyDOMElement();
+  });
+
   // jsdom does no layout, so this pins the classes. The preview box is 80px, but the logo inside
   // it was 144px, so only the middle 80px of the logo showed (32px cropped on every side).
   it('makes the logo fill its 80px preview box instead of overflowing it', () => {

@@ -134,7 +134,10 @@ describe('BulkLogoUpdateTab', () => {
     render(<BulkLogoUpdateTab />);
 
     await openRadixTrigger(screen.getByRole('combobox', { name: /filter teams by logo status/i }));
-    await user.click(await screen.findByRole('option', { name: /Missing/ }));
+    // The filter options use a hidden colour dot, not an emoji, before the words.
+    const missingOption = await screen.findByRole('option', { name: 'Missing' });
+    expect(missingOption.querySelector('[aria-hidden="true"].bg-destructive')).not.toBeNull();
+    await user.click(missingOption);
 
     expect(screen.getByText('Bravo')).toBeInTheDocument();
     expect(screen.queryByText('Alpha')).not.toBeInTheDocument();

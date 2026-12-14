@@ -44,16 +44,17 @@ export const getStatusLabel = (status: LogoStatus): string => {
   }
 };
 
+/** Fill colour class for the small square status dot shown next to the label. */
 // skipcq: JS-0045 -- every case returns and the default returns assertNever(), which
 // throws (return type `never`), so no path falls off the end of this function.
-export const getStatusIcon = (status: LogoStatus): string => {
+export const getStatusDotClass = (status: LogoStatus): string => {
   switch (status) {
     case 'optimized':
-      return '🟢';
+      return 'bg-green-600';
     case 'legacy':
-      return '🟡';
+      return 'bg-amber-500';
     case 'missing':
-      return '🔴';
+      return 'bg-destructive';
     default:
       return assertNever(status, 'logo status');
   }
