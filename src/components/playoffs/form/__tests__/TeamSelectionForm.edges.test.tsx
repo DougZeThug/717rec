@@ -86,7 +86,10 @@ describe('TeamSelectionForm edge cases', () => {
 
   it('says the bracket is ready once the minimum is met, until the maximum', () => {
     const { unmount } = renderForm({ formState: formState({ count: 2 }) });
-    expect(screen.getByText(/Ready to create bracket/)).toBeInTheDocument();
+    const ready = screen.getByText(/Ready to create bracket/);
+    // A hidden line icon, not a text tick, so screen readers read only the words.
+    expect(ready).not.toHaveTextContent('✓');
+    expect(ready.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
     unmount();
 
     renderForm({ formState: formState({ count: 16, isAtMaximum: true }) });

@@ -1,4 +1,4 @@
-import { AlertCircle, type LucideIcon, Save, Settings, Users, X, Zap } from 'lucide-react';
+import { AlertCircle, Check, type LucideIcon, Save, Settings, Users, X, Zap } from 'lucide-react';
 import React, { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -210,8 +210,9 @@ const SelectionGuidance: React.FC<SelectionGuidanceProps> = ({
       <span>Maximum: {maxTeams} teams</span>
     </div>
     {count >= minTeams && !isAtMaximum && (
-      <div className="mt-1 text-blue-600 font-medium">
-        ✓ Ready to create bracket • Add more teams or click &quot;Create Bracket&quot;
+      <div className="mt-1 flex items-start gap-1 text-blue-600 font-medium">
+        <Check className="size-4 shrink-0" aria-hidden />
+        Ready to create bracket • Add more teams or click &quot;Create Bracket&quot;
       </div>
     )}
   </div>
