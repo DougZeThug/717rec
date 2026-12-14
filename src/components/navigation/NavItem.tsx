@@ -2,7 +2,6 @@ import { LucideProps } from 'lucide-react';
 import React, { cloneElement, isValidElement, ReactElement, useCallback, useMemo } from 'react';
 import { Link, useLocation } from 'react-router';
 
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { ICON_STROKE } from '@/styles/icon-system';
 import { pathIsWithin } from '@/utils/pathIsWithin';
@@ -21,7 +20,6 @@ export interface NavItemProps {
 export const NavItem: React.FC<NavItemProps> = React.memo(
   ({ to, label, icon, isActive: isActiveProp, className, onClick }) => {
     const location = useLocation();
-    const { isWinterTheme } = useSeasonalThemeBase();
     const isActive =
       isActiveProp !== undefined ? isActiveProp : pathIsWithin(location.pathname, to);
 
@@ -47,31 +45,19 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
           'flex items-center justify-center transition-all duration-300 touch-manipulation',
           'relative text-center',
           'min-h-[44px] min-w-[44px] px-3 py-2',
-          !isWinterTheme &&
-            (isActive
-              ? 'text-primary-text dark:text-white'
-              : 'text-muted-foreground hover:text-foreground'),
-          isWinterTheme &&
-            (isActive ? 'nav-item-winter-active' : 'text-slate-400 hover:text-cyan-200'),
+          isActive
+            ? 'text-primary-text dark:text-white'
+            : 'text-muted-foreground hover:text-foreground',
           className
         )}
         aria-current={isActive ? 'page' : undefined}
       >
-        {/* Ice-glass pill behind active item (winter only) */}
-        {isWinterTheme && isActive && (
-          <div className="absolute inset-1 rounded-lg nav-pill-winter" />
-        )}
-
         <div className="flex flex-col items-center relative z-10">
           {styledIcon && (
             <div
               className={cn(
                 'mb-1 transition-transform duration-200 ease-out will-change-transform',
-                isActive && 'scale-110',
-                !isWinterTheme && isActive && 'text-primary-text',
-                isWinterTheme &&
-                  isActive &&
-                  'text-cyan-300 drop-shadow-[0_0_6px_rgba(103,232,249,0.5)]'
+                isActive && 'scale-110 text-primary-text'
               )}
             >
               {styledIcon}
@@ -79,11 +65,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
           )}
           {label && (
             <span
-              className={cn(
-                'text-xs transition-all',
-                isActive ? 'font-semibold' : 'font-normal',
-                isWinterTheme && isActive && 'text-cyan-200'
-              )}
+              className={cn('text-xs transition-all', isActive ? 'font-semibold' : 'font-normal')}
             >
               {label}
             </span>
@@ -97,8 +79,7 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
             'absolute bottom-0 left-0 right-0 mx-auto h-[3px] rounded-full w-2/3',
             'transition-transform duration-200 ease-out origin-center will-change-transform',
             isActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
-            !isWinterTheme && 'bg-primary',
-            isWinterTheme && 'nav-indicator-winter'
+            'bg-primary'
           )}
         />
       </Link>

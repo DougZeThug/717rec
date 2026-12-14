@@ -7,17 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockUseAuth = vi.hoisted(() => vi.fn());
 const mockUseTeamMembership = vi.hoisted(() => vi.fn());
 const mockUseAdminAccess = vi.hoisted(() => vi.fn());
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockUseAuth() }));
 vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => mockUseTeamMembership(),
 }));
 vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockUseAdminAccess() }));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => theme,
-}));
 
 import { clearUnsavedWork, registerUnsavedWork } from '@/utils/unsavedChanges';
 
@@ -57,11 +52,10 @@ describe('UserMenu', () => {
     });
     mockUseAdminAccess.mockReturnValue({ isAdminAccessGranted: false });
     mockUseTeamMembership.mockReturnValue({ activeMembership: null });
-    theme.isWinterTheme = false;
   });
 
   // A focused row is an ink bar on paper: Sign out turns cream there, as it
-  // did through paper.css. Winter keeps the red on focus.
+  // did through paper.css.
   it('lets the focused Sign out row turn cream on paper', async () => {
     renderMenu();
     await openMenu();
@@ -69,16 +63,6 @@ describe('UserMenu', () => {
     const signOut = await screen.findByRole('menuitem', { name: /sign out/i });
     expect(signOut).toHaveClass('text-destructive-text', 'focus:text-paper-cream');
     expect(signOut).not.toHaveClass('focus:text-destructive-text');
-  });
-
-  it('keeps the red Sign out row on focus in winter', async () => {
-    theme.isWinterTheme = true;
-    renderMenu();
-    await openMenu();
-
-    const signOut = await screen.findByRole('menuitem', { name: /sign out/i });
-    expect(signOut).toHaveClass('text-destructive-text', 'focus:text-destructive-text');
-    expect(signOut).not.toHaveClass('focus:text-paper-cream');
   });
 
   // Radix keeps the open menu's guards on <body> until it closes. Leaving a

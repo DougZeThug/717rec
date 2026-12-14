@@ -14,14 +14,6 @@ vi.mock('@/hooks/useMobile', () => ({
   useIsMobile: () => isMobileMock(),
 }));
 
-// The real module is `@/hooks/useSeasonalTheme`; the suite this file replaces
-// mocked a path that does not exist, so the hook ran for real and the mock was
-// doing nothing.
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: theme.isWinterTheme }),
-}));
-
 const LocationProbe = () => <div data-testid="location">{useLocation().pathname}</div>;
 
 const renderAt = (path: string, node: React.ReactNode) =>
@@ -55,31 +47,16 @@ describe('BottomNav', () => {
 
   it('uses stamped icons in the paper look', () => {
     isMobileMock.mockReturnValue(true);
-    theme.isWinterTheme = false;
     const { container } = renderAt('/schedule', <BottomNav />);
 
     const nav = screen.getByRole('navigation', { name: 'Main sections' });
-    expect(nav).toHaveClass('paper-stamp-tabs');
+    expect(nav.getAttribute('class')).toBe(
+      'fixed bottom-0 left-0 right-0 z-40 pb-[calc(env(safe-area-inset-bottom,0px)+12px)] bg-background border-t border-border shadow-[0_-1px_3px_rgba(0,0,0,0.05)] dark:shadow-[0_-1px_3px_rgba(0,0,0,0.2)] paper-stamp-tabs'
+    );
     expect(container.querySelectorAll('.paper-stamp-box')).toHaveLength(4);
+    expect(container.querySelector('svg.lucide')).toBeNull();
     // The selected tab is the one the orange stamp CSS keys on.
     expect(screen.getByRole('link', { name: /Schedule/i })).toHaveAttribute('aria-current', 'page');
-  });
-
-  it('keeps the Lucide icons and no stamps in the winter theme', () => {
-    isMobileMock.mockReturnValue(true);
-    theme.isWinterTheme = true;
-    try {
-      const { container } = renderAt('/schedule', <BottomNav />);
-
-      const nav = screen.getByRole('navigation', { name: 'Main sections' });
-      expect(nav).toHaveClass('bottom-nav-winter');
-      expect(nav).not.toHaveClass('paper-stamp-tabs');
-      expect(container.querySelector('.paper-stamp-box')).toBeNull();
-      expect(container.querySelector('filter')).toBeNull();
-      expect(container.querySelectorAll('svg.lucide')).toHaveLength(4);
-    } finally {
-      theme.isWinterTheme = false;
-    }
   });
 
   it('renders nothing above the phone breakpoint', () => {

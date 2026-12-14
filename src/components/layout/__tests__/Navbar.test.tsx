@@ -39,12 +39,6 @@ vi.mock('@/hooks/useMobile', () => ({
   useIsMobile: () => isMobileMock(),
 }));
 
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => theme,
-}));
-
 vi.mock('@/components/navigation/CommandPalette', () => ({
   default: () => <div data-testid="command-palette" />,
 }));
@@ -59,11 +53,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   adminAccessMock.mockReturnValue({ isAdminAccessGranted: false, isLoading: false });
   isMobileMock.mockReturnValue(false);
-  theme.isWinterTheme = false;
 });
 
 describe('Navbar', () => {
-  it('prints the paper poster header outside the winter theme', () => {
+  it('prints the paper poster header', () => {
     render(
       <MemoryRouter>
         <Navbar />
@@ -71,21 +64,7 @@ describe('Navbar', () => {
     );
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(nav).toHaveClass('paper-nav');
-    expect(nav).not.toHaveClass('navbar-winter');
-  });
-
-  it('keeps the ice-glass header in the winter theme', () => {
-    theme.isWinterTheme = true;
-    render(
-      <MemoryRouter>
-        <Navbar />
-      </MemoryRouter>
-    );
-
-    const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(nav).toHaveClass('navbar-winter', 'text-white');
-    expect(nav).not.toHaveClass('paper-nav');
+    expect(nav.getAttribute('class')).toBe('z-50 safe-area-top relative paper-nav');
   });
 
   it('renders route links and toggles mobile menu open/close', () => {

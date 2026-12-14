@@ -24,9 +24,6 @@ vi.mock('react-router', async () => {
 });
 
 const teamsMock = vi.fn(() => ({ data: [] as Array<Record<string, unknown>> }));
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => teamsMock(),
@@ -52,7 +49,6 @@ const team = (id: string, name: string, divisionName?: string) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   teamsMock.mockReturnValue({ data: [] });
-  theme.isWinterTheme = false;
 });
 
 // jsdom does no styling, so this pins the classes. In the paper top bar, paper.css draws a 1px

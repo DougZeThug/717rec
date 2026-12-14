@@ -1,18 +1,9 @@
 import { render, screen } from '@testing-library/react';
-import { useTheme } from 'next-themes';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import Footer from '@/components/layout/Footer';
-
-vi.mock('next-themes', () => ({ useTheme: vi.fn() }));
-
-const mockedUseTheme = vi.mocked(useTheme);
-
-/** Only `theme` is read, through `useSeasonalTheme`. */
-const withTheme = (theme: string) =>
-  mockedUseTheme.mockReturnValue({ theme } as unknown as ReturnType<typeof useTheme>);
 
 const renderFooter = () =>
   render(
@@ -22,10 +13,6 @@ const renderFooter = () =>
   );
 
 describe('Footer', () => {
-  beforeEach(() => {
-    withTheme('dark');
-  });
-
   it('shows the logo, both ways to make contact, and the copyright', () => {
     renderFooter();
 
@@ -45,7 +32,7 @@ describe('Footer', () => {
     expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('takes its colours from tokens outside the winter theme', () => {
+  it('takes its colours from tokens', () => {
     renderFooter();
 
     // The point of L2: one class per role, no hand-written light/dark pair.
@@ -55,18 +42,14 @@ describe('Footer', () => {
     expect(footer.className).not.toMatch(/\b(bg|border)-(gray|slate)-\d/);
     // Quiet paper small print, with the copyright line sized to fit a phone.
     expect(footer).toHaveClass('paper-footer');
-    expect(screen.getByText(/All rights reserved/)).toHaveClass('text-[0.7rem]');
-  });
-
-  it('swaps to the frosted surface under the winter theme', () => {
-    withTheme('winter-frozen');
-    renderFooter();
-
-    const footer = screen.getByRole('contentinfo');
-    expect(footer.className).toContain('winter-card-surface');
-    expect(footer.className).not.toContain('bg-muted');
-    expect(footer).not.toHaveClass('paper-footer');
-    expect(screen.getByText(/All rights reserved/)).toHaveClass('text-[0.85rem]');
+    expect(screen.getByText(/All rights reserved/)).toHaveClass(
+      'text-muted-foreground',
+      'text-[0.7rem]'
+    );
+    // Both links share one style, with the token hover colour.
+    for (const name of ['admin@717rec.com', 'Contact us']) {
+      expect(screen.getByRole('link', { name })).toHaveClass('min-h-11', 'hover:text-foreground');
+    }
   });
 
   it('separates the two contact links for a screen reader', () => {
