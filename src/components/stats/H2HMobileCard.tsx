@@ -49,11 +49,11 @@ const H2HCardDetails: React.FC<H2HCardDetailsProps> = ({ record, badge }) => (
     {/* Row 2: W-L and Win% */}
     <div className="flex items-center gap-2 mt-0.5">
       <div className="flex items-center gap-1 text-xs">
-        <Trophy className="size-3 text-emerald-500" />
-        <span className="text-emerald-700 dark:text-emerald-400 font-medium">{record.wins}W</span>
+        <Trophy className="size-3 text-success" />
+        <span className="text-success font-medium">{record.wins}W</span>
         <span className="text-muted-foreground">-</span>
-        <X className="size-3 text-rose-500" />
-        <span className="text-rose-600 dark:text-rose-400 font-medium">{record.losses}L</span>
+        <X className="size-3 text-destructive-text" />
+        <span className="text-destructive-text font-medium">{record.losses}L</span>
       </div>
       <Badge
         variant={record.win_pct >= 50 ? 'default' : 'secondary'}

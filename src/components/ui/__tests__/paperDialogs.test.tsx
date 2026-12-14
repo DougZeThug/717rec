@@ -73,7 +73,7 @@ describe('pop-ups outside winter (paper)', () => {
       'text-paper-ink',
       'shadow-[6px_6px_0_var(--color-paper-ink)]',
       'dark:border-paper-cream',
-      'dark:bg-[#1b1e38]',
+      'dark:bg-card',
       'dark:text-paper-cream',
       'dark:shadow-[6px_6px_0_rgb(244_241_234/0.85)]'
     );

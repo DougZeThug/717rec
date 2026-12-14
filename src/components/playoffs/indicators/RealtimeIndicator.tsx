@@ -26,9 +26,7 @@ const RealtimeIndicator: React.FC<RealtimeIndicatorProps> = ({ enabled }) => {
           aria-hidden="true"
           className="size-2 rounded-full bg-green-500 md:mr-2 animate-pulse"
         />
-        <span className="sr-only md:not-sr-only text-green-700 dark:text-green-400">
-          Live updates enabled
-        </span>
+        <span className="sr-only md:not-sr-only text-success">Live updates enabled</span>
       </div>
     </ViewportPortal>
   );

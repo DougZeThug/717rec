@@ -5,8 +5,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TeamTimeslot } from '@/types';
 
+const theme = vi.hoisted(() => ({ isWinterTheme: false }));
+
 vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
+  useSeasonalThemeBase: () => theme,
 }));
 
 import TimeslotGrouping from '../TimeslotGrouping';
@@ -36,6 +38,7 @@ const renderWithRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</Memory
 describe('TimeslotGrouping', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    theme.isWinterTheme = false;
   });
 
   it('renders the loading state while data is loading', () => {
@@ -111,23 +114,25 @@ describe('TimeslotGrouping', () => {
     expect(screen.getAllByText('Wolves').length).toBeGreaterThan(0);
   });
 
+  const byeGroup = (): Record<string, TeamTimeslot[]> => ({
+    BYE: [
+      makeTeamTimeslot({
+        id: 'ts-bye',
+        team_id: 'team-3',
+        timeslot: 'BYE',
+        teams: {
+          id: 'team-3',
+          name: 'Bears',
+          logo_url: null,
+          image_url: null,
+          divisionName: 'Bronze',
+        },
+      }),
+    ],
+  });
+
   it('renders bye-week teams with the BYE WEEK header', () => {
-    const grouped: Record<string, TeamTimeslot[]> = {
-      BYE: [
-        makeTeamTimeslot({
-          id: 'ts-bye',
-          team_id: 'team-3',
-          timeslot: 'BYE',
-          teams: {
-            id: 'team-3',
-            name: 'Bears',
-            logo_url: null,
-            image_url: null,
-            divisionName: 'Bronze',
-          },
-        }),
-      ],
-    };
+    const grouped = byeGroup();
 
     renderWithRouter(<TimeslotGrouping groupedTimeslots={grouped} isLoading={false} />);
 
@@ -136,5 +141,18 @@ describe('TimeslotGrouping', () => {
     expect(bearsMatches.length).toBeGreaterThan(0);
     // Bye-week rows carry the "Not playing this week" caption (desktop layout).
     expect(screen.getByText('Not playing this week')).toBeInTheDocument();
+  });
+
+  // orange-600 on the bye rows was about 3:1. The theme's primary text reads
+  // at 5.9:1 or better; winter keeps its own orange.
+  it.each([
+    [false, 'text-primary-text', 'text-orange-600'],
+    [true, 'text-orange-400', 'text-primary-text'],
+  ])('colours the bye caption for the theme (winter %s)', (winter, colour, notColour) => {
+    theme.isWinterTheme = winter;
+    renderWithRouter(<TimeslotGrouping groupedTimeslots={byeGroup()} isLoading={false} />);
+
+    expect(screen.getByText('Not playing this week')).toHaveClass(colour);
+    expect(screen.getByText('Not playing this week')).not.toHaveClass(notColour);
   });
 });

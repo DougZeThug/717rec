@@ -1,29 +1,94 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BracketState } from '@/constants/brackets';
-import type { PlayoffBracket } from '@/types/playoffTypes';
+import type { PlayoffBracket, Team } from '@/types/playoffTypes';
 
 import BracketDetail from '../BracketDetail';
 
-vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
+type Participant = { id: number; name: string | null; position: number | null };
+
+const env = vi.hoisted(() => ({
+  theme: 'light',
+  isAdmin: false,
+  participants: [] as Participant[] | undefined,
+}));
+
+vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: env.theme }) }));
 vi.mock('@/hooks/useAdminAccess', () => ({
-  useAdminAccess: () => ({ isAdminAccessGranted: false }),
+  useAdminAccess: () => ({ isAdminAccessGranted: env.isAdmin }),
 }));
 vi.mock('@/hooks/brackets/useBracketParticipants', () => ({
-  useBracketParticipants: () => ({ data: [] }),
+  useBracketParticipants: () => ({ data: env.participants }),
 }));
 vi.mock('@/components/playoffs/BracketView', () => ({
-  default: () => <div data-testid="bracket-view" />,
+  default: ({ teams }: { teams: unknown[] }) => (
+    <div data-testid="bracket-view">{teams.length} teams</div>
+  ),
 }));
 vi.mock('@/components/playoffs/ChampionDisplay', () => ({
   default: () => <div data-testid="champion-display" />,
 }));
-vi.mock('../SeedingUpdateDialog', () => ({ SeedingUpdateDialog: () => null }));
-vi.mock('../admin/RearrangeBracketDialog', () => ({ default: () => null }));
-vi.mock('../admin/EditBracketDialog', () => ({ default: () => null }));
-vi.mock('../admin/BracketAdminToolbar', () => ({ default: () => null }));
+// The dialogs show what they were given, so a test can read what an admin sees.
+vi.mock('../SeedingUpdateDialog', () => ({
+  SeedingUpdateDialog: (props: {
+    open: boolean;
+    bracketName: string;
+    bracketState: string;
+    currentParticipants: { id: number; name: string }[];
+  }) =>
+    props.open ? (
+      <div role="dialog" aria-label="Update seeding">
+        <p>Name: [{props.bracketName}]</p>
+        <p>State: {props.bracketState}</p>
+        <ul>
+          {props.currentParticipants.map((p) => (
+            <li key={p.id}>[{p.name}]</li>
+          ))}
+        </ul>
+      </div>
+    ) : null,
+}));
+vi.mock('../admin/RearrangeBracketDialog', () => ({
+  default: ({ open }: { open: boolean }) =>
+    open ? <div role="dialog" aria-label="Rearrange teams" /> : null,
+}));
+vi.mock('../admin/EditBracketDialog', () => ({
+  default: ({ onOpenChange }: { onOpenChange: (open: boolean) => void }) => (
+    <div role="dialog" aria-label="Edit bracket">
+      <button type="button" onClick={() => onOpenChange(false)}>
+        Close
+      </button>
+    </div>
+  ),
+}));
+vi.mock('../admin/BracketAdminToolbar', () => ({
+  default: (props: {
+    onRearrange: () => void;
+    onUpdateSeeding: () => void;
+    onEdit: () => void;
+  }) => (
+    <div>
+      <button type="button" onClick={props.onRearrange}>
+        Rearrange Teams
+      </button>
+      <button type="button" onClick={props.onUpdateSeeding}>
+        Update Seeding
+      </button>
+      <button type="button" onClick={props.onEdit}>
+        Edit Bracket
+      </button>
+    </div>
+  ),
+}));
+
+beforeEach(() => {
+  env.theme = 'light';
+  env.isAdmin = false;
+  env.participants = [];
+});
 
 const bracket = (state: BracketState): PlayoffBracket =>
   ({
@@ -59,5 +124,134 @@ describe('BracketDetail status tag', () => {
     renderDetail('completed');
 
     expect(screen.getByText('Completed')).toHaveClass('paper-tag');
+  });
+});
+
+describe('BracketDetail before the bracket loads', () => {
+  // The spinner was raw blue on the paper page; it is the label grey now.
+  it('shows a grey spinner', () => {
+    const { container } = render(
+      <BracketDetail bracketId="b1" bracket={null} teams={[]} bracketLoading />
+    );
+
+    const spinner = container.querySelector('.animate-spin');
+    expect(spinner).toHaveClass('text-muted-foreground');
+    expect(spinner).not.toHaveClass('text-blue-500');
+  });
+});
+
+describe('BracketDetail card', () => {
+  const card = (container: HTMLElement) => container.querySelector('#bracket-b1');
+
+  it('uses the light card wash only on the light theme', () => {
+    const { container, unmount } = renderDetail('pending');
+    expect(card(container)).toHaveClass('from-white');
+    unmount();
+
+    env.theme = 'dark';
+    const dark = renderDetail('pending');
+    expect(card(dark.container)).not.toHaveClass('from-white');
+  });
+
+  it('draws a neutral top rule when the bracket has no division', () => {
+    const noDivision = { ...bracket('pending'), division: null } as unknown as PlayoffBracket;
+    const { container } = render(
+      <BracketDetail bracketId="b1" bracket={noDivision} teams={[]} bracketLoading={false} />
+    );
+
+    expect(card(container)).toHaveClass('border-t-muted-foreground/50');
+  });
+
+  it('shows a spinner in place of the bracket while it loads', () => {
+    const { container } = render(
+      <BracketDetail bracketId="b1" bracket={bracket('pending')} teams={[]} bracketLoading />
+    );
+
+    expect(screen.getByText('Competitive Playoffs')).toBeInTheDocument();
+    expect(container.querySelector('.animate-spin')).toHaveClass('text-primary');
+    expect(screen.queryByTestId('bracket-view')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('champion-display')).not.toBeInTheDocument();
+  });
+
+  it('still draws the bracket before the team list arrives', () => {
+    render(
+      <BracketDetail
+        bracketId="b1"
+        bracket={bracket('pending')}
+        teams={undefined as unknown as Team[]}
+        bracketLoading={false}
+      />
+    );
+
+    expect(screen.getByTestId('bracket-view')).toHaveTextContent('0 teams');
+  });
+
+  it('hides the admin tools from a visitor', () => {
+    renderDetail('pending');
+
+    expect(screen.queryByRole('button', { name: 'Update Seeding' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BracketDetail admin tools', () => {
+  beforeEach(() => {
+    env.isAdmin = true;
+  });
+
+  it('opens seeding with the current teams, a blank name kept blank', async () => {
+    env.participants = [
+      { id: 1, name: 'Wolves', position: 1 },
+      { id: 2, name: null, position: 2 },
+    ];
+    const user = userEvent.setup();
+    renderDetail('in_progress');
+
+    expect(screen.queryByRole('dialog', { name: 'Update seeding' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Update Seeding' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Update seeding' });
+    expect(dialog).toHaveTextContent('Name: [Competitive Playoffs]');
+    expect(dialog).toHaveTextContent('State: in_progress');
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '[Wolves]',
+      '[]',
+    ]);
+  });
+
+  it('treats a bracket with no name or state as a pending one with a blank name', async () => {
+    env.participants = undefined;
+    const bare = { ...bracket('pending'), name: null, state: null } as unknown as PlayoffBracket;
+    const user = userEvent.setup();
+    render(<BracketDetail bracketId="b1" bracket={bare} teams={[]} bracketLoading={false} />);
+
+    await user.click(screen.getByRole('button', { name: 'Update Seeding' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Update seeding' });
+    expect(dialog).toHaveTextContent('Name: []');
+    expect(dialog).toHaveTextContent('State: pending');
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0);
+    // No state means no status tag in the title.
+    expect(screen.queryByText('Pending')).not.toBeInTheDocument();
+  });
+
+  it('opens the rearrange dialog', async () => {
+    const user = userEvent.setup();
+    renderDetail('pending');
+
+    await user.click(screen.getByRole('button', { name: 'Rearrange Teams' }));
+
+    expect(screen.getByRole('dialog', { name: 'Rearrange teams' })).toBeInTheDocument();
+  });
+
+  it('mounts the edit dialog only while it is open', async () => {
+    const user = userEvent.setup();
+    renderDetail('pending');
+
+    expect(screen.queryByRole('dialog', { name: 'Edit bracket' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit Bracket' }));
+    expect(screen.getByRole('dialog', { name: 'Edit bracket' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog', { name: 'Edit bracket' })).not.toBeInTheDocument();
   });
 });

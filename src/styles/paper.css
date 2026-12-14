@@ -1345,12 +1345,9 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 }
 .paper-ground .paper-bracket h2.paper-title,
 .paper-ground .paper-bracket .paper-title:is(h1, h2, h3) {
-  font-family: var(--font-archivo);
   font-size: 2rem;
-  font-weight: 900;
   letter-spacing: 0;
   line-height: 1;
-  text-transform: uppercase;
 }
 .paper-ground .paper-standing.paper-standing {
   border-width: 0 0 1px;

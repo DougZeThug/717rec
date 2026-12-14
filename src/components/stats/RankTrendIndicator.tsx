@@ -52,10 +52,7 @@ const RankTrendIndicator: React.FC<RankTrendIndicatorProps> = ({ rankChange }) =
     // Positive change means team moved up in rankings
     return (
       <m.div
-        className={cn(
-          'flex items-center text-green-700 dark:text-green-400 relative',
-          showFlash && 'animate-pulse'
-        )}
+        className={cn('flex items-center text-success relative', showFlash && 'animate-pulse')}
         initial={{ scale: 1 }}
         animate={showFlash ? { scale: [1, 1.2, 1] } : { scale: 1 }}
         transition={{ duration: 0.3 }}
@@ -80,7 +77,7 @@ const RankTrendIndicator: React.FC<RankTrendIndicatorProps> = ({ rankChange }) =
     return (
       <m.div
         className={cn(
-          'flex items-center text-red-600 dark:text-red-400 relative',
+          'flex items-center text-destructive-text relative',
           showFlash && 'animate-pulse'
         )}
         initial={{ scale: 1 }}

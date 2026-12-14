@@ -115,12 +115,12 @@ const OpponentHistoryBody: React.FC<{ history: OpponentHistory; teamId: string }
           label="Matches"
         />
         <SummaryStatCard
-          valueClassName="text-2xl font-bold text-emerald-600"
+          valueClassName="text-2xl font-bold text-success"
           value={summary.wins}
           label="Wins"
         />
         <SummaryStatCard
-          valueClassName="text-2xl font-bold text-rose-600"
+          valueClassName="text-2xl font-bold text-destructive-text"
           value={summary.losses}
           label="Losses"
         />
@@ -134,7 +134,7 @@ const OpponentHistoryBody: React.FC<{ history: OpponentHistory; teamId: string }
       {/* Game Stats */}
       <div className="grid grid-cols-2 gap-4 mb-6">
         <SummaryStatCard
-          valueClassName="text-xl font-bold text-emerald-600"
+          valueClassName="text-xl font-bold text-success"
           value={
             <>
               {summary.game_wins} - {summary.game_losses}

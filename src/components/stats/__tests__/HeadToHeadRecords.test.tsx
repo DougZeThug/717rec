@@ -1,7 +1,8 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HeadToHeadRecord } from '@/types/headToHead';
 
@@ -24,8 +25,23 @@ vi.mock('@/utils/exportUtils', () => ({
   exportHeadToHeadToCSV: (...args: unknown[]) => exportHeadToHeadToCSV(...args),
 }));
 vi.mock('../OpponentHistoryModal', () => ({
-  OpponentHistoryModal: ({ isOpen, opponentName }: { isOpen: boolean; opponentName: string }) =>
-    isOpen ? <div data-testid="history-modal">{opponentName}</div> : null,
+  OpponentHistoryModal: ({
+    isOpen,
+    onClose,
+    opponentName,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+    opponentName: string;
+  }) =>
+    isOpen ? (
+      <div data-testid="history-modal">
+        {opponentName}
+        <button type="button" onClick={onClose}>
+          Close history
+        </button>
+      </div>
+    ) : null,
 }));
 
 const makeRecord = (overrides: Partial<HeadToHeadRecord>): HeadToHeadRecord => ({
@@ -53,6 +69,19 @@ const sameNameRecords = [
   makeRecord({ opponent_id: 'opp-y', opponent_name: 'Twins', wins: 5 }),
 ];
 
+// Out of order, and one name in lower case, so a sort by name has work to do.
+const nameRecords = [
+  makeRecord({ opponent_id: 'opp-c', opponent_name: 'Cobras', wins: 4 }),
+  makeRecord({ opponent_id: 'opp-a', opponent_name: 'aces', wins: 2 }),
+  makeRecord({ opponent_id: 'opp-b', opponent_name: 'Bandits', wins: 3 }),
+];
+
+/** The opponents in the order the table lists them. */
+const tableOrder = () =>
+  screen
+    .getAllByRole('button', { name: /^View team details for / })
+    .map((button) => button.getAttribute('aria-label')?.replace('View team details for ', ''));
+
 const duplicateKeyWarnings = (spy: { mock: { calls: unknown[][] } }) =>
   spy.mock.calls.filter((args) => String(args[0]).includes('two children with the same key'));
 
@@ -71,6 +100,9 @@ describe('HeadToHeadRecords', () => {
     const rows = screen.getAllByRole('row').slice(1); // skip header row
     expect(within(rows[0]).getByText('Bandits')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Aces')).toBeInTheDocument();
+    // Wins in the theme green, losses in the theme text red.
+    expect(within(rows[0]).getByText('5')).toHaveClass('text-success');
+    expect(within(rows[0]).getByText('1')).toHaveClass('text-destructive-text');
   });
 
   it('filters opponents through the search box', async () => {
@@ -165,7 +197,9 @@ describe('HeadToHeadRecords', () => {
     });
     renderRecords();
 
-    expect(screen.getByText(/Error loading head-to-head records/i)).toBeInTheDocument();
+    expect(screen.getByText(/Error loading head-to-head records/i)).toHaveClass(
+      'text-destructive-text'
+    );
   });
 
   it('says so when a search matches no opponent', async () => {
@@ -205,9 +239,147 @@ describe('HeadToHeadRecords', () => {
     errorSpy.mockRestore();
   });
 
+  it('closes the opponent history', async () => {
+    const user = userEvent.setup();
+    renderRecords();
+    const rows = screen.getAllByRole('row').slice(1);
+    await user.click(within(rows[0]).getByRole('button', { name: 'View Details' }));
+
+    await user.click(screen.getByRole('button', { name: 'Close history' }));
+
+    expect(screen.queryByTestId('history-modal')).not.toBeInTheDocument();
+  });
+
+  it("shows the opponent's logo, or their initial when they have none", () => {
+    mockUseHeadToHead.mockReturnValue({
+      data: [
+        makeRecord({
+          opponent_id: 'opp-l',
+          opponent_name: 'Lions',
+          opponent_image_url: 'https://example.test/lions.png',
+        }),
+        makeRecord({ opponent_id: 'opp-t', opponent_name: 'tigers', wins: 1 }),
+      ],
+      isLoading: false,
+      error: null,
+    });
+    renderRecords();
+
+    expect(screen.getByRole('img', { name: 'Lions logo' })).toHaveAttribute(
+      'src',
+      'https://example.test/lions.png'
+    );
+    const tigers = screen.getByRole('button', { name: 'View team details for tigers' });
+    expect(within(tigers).getByText('T')).toBeInTheDocument();
+    expect(within(tigers).queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('gives no rivalry tag until a pair has played three times', () => {
+    mockUseHeadToHead.mockReturnValue({
+      data: [
+        makeRecord({ opponent_id: 'opp-n', opponent_name: 'Newish', matches_played: 2 }),
+        makeRecord({ opponent_id: 'opp-o', opponent_name: 'Oldies', win_pct: 10 }),
+      ],
+      isLoading: false,
+      error: null,
+    });
+    renderRecords();
+
+    const newish = screen.getByRole('button', { name: 'View team details for Newish' });
+    expect(
+      within(newish).queryByText(/^(Rival|Dominated|Favorite|Nemesis|Tough Matchup)$/)
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('button', { name: 'View team details for Oldies' })).getByText(
+        'Nemesis'
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('sorts by name without minding capital letters, and flips on each press', async () => {
+    mockUseHeadToHead.mockReturnValue({ data: nameRecords, isLoading: false, error: null });
+    const user = userEvent.setup();
+    renderRecords();
+    const opponent = screen.getByRole('columnheader', { name: /Opponent/ });
+
+    // A new column starts high to low.
+    await user.click(within(opponent).getByRole('button'));
+    expect(opponent).toHaveAttribute('aria-sort', 'descending');
+    expect(tableOrder()).toEqual(['Cobras', 'Bandits', 'aces']);
+
+    await user.click(within(opponent).getByRole('button'));
+    expect(opponent).toHaveAttribute('aria-sort', 'ascending');
+    expect(tableOrder()).toEqual(['aces', 'Bandits', 'Cobras']);
+
+    await user.click(within(opponent).getByRole('button'));
+    expect(opponent).toHaveAttribute('aria-sort', 'descending');
+    expect(tableOrder()).toEqual(['Cobras', 'Bandits', 'aces']);
+  });
+
+  describe('inside its section on the team page', () => {
+    // The section reads the route for its winter look, so it needs a router.
+    const renderSection = () =>
+      render(
+        <MemoryRouter>
+          <HeadToHeadRecords teamId="t1" teamName="My Team" />
+        </MemoryRouter>
+      );
+
+    it('starts closed and shows the records when opened', async () => {
+      const user = userEvent.setup();
+      renderSection();
+
+      expect(screen.getByRole('heading', { name: 'Head-to-Head Records' })).toBeInTheDocument();
+      expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: /Head-to-Head Records/ }));
+
+      expect(tableOrder()).toEqual(['Bandits', 'Aces']);
+    });
+
+    it('opens and closes the opponent history', async () => {
+      const user = userEvent.setup();
+      renderSection();
+      await user.click(screen.getByRole('button', { name: /Head-to-Head Records/ }));
+
+      const rows = screen.getAllByRole('row').slice(1);
+      await user.click(within(rows[1]).getByRole('button', { name: 'View Details' }));
+      expect(screen.getByTestId('history-modal')).toHaveTextContent('Aces');
+
+      await user.click(screen.getByRole('button', { name: 'Close history' }));
+      expect(screen.queryByTestId('history-modal')).not.toBeInTheDocument();
+    });
+  });
+
   describe('on a phone', () => {
+    beforeAll(() => {
+      // The sort control is a Radix Select, which captures the pointer and
+      // scrolls its options. jsdom has neither.
+      HTMLElement.prototype.setPointerCapture = vi.fn();
+      HTMLElement.prototype.releasePointerCapture = vi.fn();
+      HTMLElement.prototype.hasPointerCapture = vi.fn().mockReturnValue(false);
+      HTMLElement.prototype.scrollIntoView = vi.fn();
+    });
+
     beforeEach(() => {
       mockIsMobile = true;
+    });
+
+    it('sorts the cards from the sort control', async () => {
+      mockUseHeadToHead.mockReturnValue({ data: nameRecords, isLoading: false, error: null });
+      const user = userEvent.setup();
+      renderRecords();
+      const cardOrder = () =>
+        screen.getAllByText(/^(aces|Bandits|Cobras)$/).map((name) => name.textContent);
+
+      // Most wins first, by default.
+      expect(cardOrder()).toEqual(['Cobras', 'Bandits', 'aces']);
+
+      await user.click(screen.getByRole('combobox'));
+      await user.click(await screen.findByRole('option', { name: 'Name A-Z' }));
+
+      expect(screen.getByRole('combobox')).toHaveTextContent('Name A-Z');
+      expect(cardOrder()).toEqual(['aces', 'Bandits', 'Cobras']);
     });
 
     it('shows cards instead of a table, and a sort control instead of headings', () => {

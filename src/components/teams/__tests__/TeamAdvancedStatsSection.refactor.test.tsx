@@ -139,5 +139,9 @@ describe('Team advanced stats refactor behavior', () => {
     expect(screen.getByText('declining')).toHaveClass('text-red-600');
     rerender(<TeamAdvancedStatsSummaryCards advancedStats={mk('stable')} />);
     expect(screen.getByText('stable')).toHaveClass('text-muted-foreground');
+    // The other three card icons take the label grey, not blue, amber or yellow.
+    for (const label of ['Seasons Played', 'Avg Power Score', 'Championships']) {
+      expect(screen.getByText(label).previousElementSibling).toHaveClass('text-muted-foreground');
+    }
   });
 });

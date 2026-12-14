@@ -137,6 +137,29 @@ describe('OpponentHistoryModal', () => {
     }
   });
 
+  // emerald-600 measured under 4.5:1 on white. The theme green and text red
+  // read on the light and dark paper (paperBaseTokens.test.ts).
+  it('draws the wins, losses and game record in the readable win and loss colours', () => {
+    mockUseOpponentHistory.mockReturnValue({
+      data: { summary, matches: [] },
+      isLoading: false,
+    });
+    renderModal();
+
+    const wins = screen.getByText('Wins').previousElementSibling;
+    const losses = screen.getByText('Losses').previousElementSibling;
+    const gameRecord = screen.getByText('8 - 4');
+    expect(wins).toHaveTextContent('3');
+    expect(losses).toHaveTextContent('2');
+    expect(wins).toHaveClass('text-success');
+    expect(gameRecord).toHaveClass('text-success');
+    expect(losses).toHaveClass('text-destructive-text');
+    for (const value of [wins, losses, gameRecord]) {
+      expect(value).not.toHaveClass('text-emerald-600');
+      expect(value).not.toHaveClass('text-rose-600');
+    }
+  });
+
   it('falls back to 0.0% game win rate when no games were played', () => {
     mockUseOpponentHistory.mockReturnValue({
       data: { summary: { ...summary, game_wins: 0, game_losses: 0 }, matches: [] },

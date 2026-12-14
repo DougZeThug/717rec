@@ -24,6 +24,8 @@ describe('RoundSavedNotice', () => {
 
     rerender(<RoundSavedNotice saved={{ round: 4, at: 1 }} />);
     expect(screen.getByRole('status')).toHaveTextContent('Round 4 saved');
+    // The words use the theme green on the light green notice.
+    expect(screen.getByRole('status')).toHaveClass('text-success', 'bg-green-50');
 
     act(() => vi.advanceTimersByTime(3000));
     expect(screen.queryByRole('status')).not.toBeInTheDocument();

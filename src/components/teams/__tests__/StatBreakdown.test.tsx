@@ -39,9 +39,10 @@ describe('StatBreakdown', () => {
 
     expect(screen.getByRole('heading', { name: 'Team Stats' })).toBeInTheDocument();
     expect(screen.getByText('Match Record')).toBeInTheDocument();
-    // Match record shows wins and losses side by side.
-    expect(screen.getByText('8')).toBeInTheDocument();
-    expect(screen.getByText('4')).toBeInTheDocument();
+    // Match record shows wins and losses side by side, in the theme green and
+    // the theme text red.
+    expect(screen.getByText('8').parentElement).toHaveClass('text-success');
+    expect(screen.getByText('4').parentElement).toHaveClass('text-destructive-text');
     expect(screen.getByText('66.7%')).toBeInTheDocument();
     expect(screen.getByText('3/12')).toBeInTheDocument();
     // "Win Percentage" was cut off in its half-width tile at 320 px.
@@ -78,6 +79,46 @@ describe('StatBreakdown', () => {
     expect(screen.getByText('62.5%')).toBeInTheDocument();
     expect(screen.getByText('5 of 8 wins')).toBeInTheDocument();
     expect(screen.getByText('3 wins in 5 game-3s')).toBeInTheDocument();
+    // The clutch figure is plain ink, not purple.
+    expect(screen.getByText('60.0%')).not.toHaveClass('text-purple-500');
+  });
+
+  // The tile icons were a rainbow of raw colours. They now take the label grey
+  // from StatBlock; only the sweep icon keeps its tier colour.
+  it('prints the tile icons in the label grey, except the sweep tier', async () => {
+    const user = userEvent.setup();
+    render(
+      <StatBreakdown
+        {...baseProps}
+        rank={3}
+        totalTeams={12}
+        sweeps={5}
+        sweepRate={62.5}
+        clutchWins={3}
+        clutchWinPct={60}
+        clutchGame3s={5}
+      />
+    );
+    const icon = (label: string) =>
+      screen.getByText(label).previousElementSibling?.querySelector('svg');
+    const rawColour = /\btext-[a-z]+-\d{3}\b/;
+
+    for (const label of ['Power Score', 'Ranking', 'Match Record', 'Win %']) {
+      expect(icon(label)?.getAttribute('class')).not.toMatch(rawColour);
+    }
+
+    await user.click(screen.getByRole('tab', { name: 'Game' }));
+
+    for (const label of ['Game Record', 'Game Win %', 'Close Match Losses', 'Clutch Win %']) {
+      expect(icon(label)?.getAttribute('class')).not.toMatch(rawColour);
+    }
+    expect(icon('Sweep Rate')?.getAttribute('class')).toMatch(rawColour);
+
+    // The schedule-strength icon is decoration too; its value keeps the tier
+    // colour (checked below).
+    await user.click(screen.getByRole('tab', { name: 'Advanced' }));
+
+    expect(icon('Strength of Schedule')?.getAttribute('class')).not.toMatch(rawColour);
   });
 
   it('hides sweep and clutch tiles for a team with no wins and no game-3s', async () => {

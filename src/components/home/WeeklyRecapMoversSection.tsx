@@ -36,14 +36,14 @@ function MoverRow({ trend, direction, winter }: MoverRowProps) {
       </div>
       <div className="flex items-center gap-1 shrink-0">
         {isUp ? (
-          <TrendingUp size={14} className="text-emerald-500" />
+          <TrendingUp size={14} className="text-success" />
         ) : (
-          <TrendingDown size={14} className="text-red-500" />
+          <TrendingDown size={14} className="text-destructive-text" />
         )}
         <span
           className={cn(
             'paper-recap-num text-sm font-semibold tabular-nums',
-            isUp ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
+            isUp ? 'text-success' : 'text-destructive-text'
           )}
         >
           {isUp ? '+' : ''}

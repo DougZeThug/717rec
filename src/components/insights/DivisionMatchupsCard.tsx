@@ -62,7 +62,7 @@ const DivisionMatchupsCard: React.FC = () => {
     <Card className="bg-card text-card-foreground border border-border rounded-xl shadow-xs">
       <CardHeader className="pb-3">
         <CardTitle className="flex items-center gap-2 text-base font-bold">
-          <Swords size={16} className="text-amber-500" />
+          <Swords size={16} className="text-muted-foreground" />
           Division Matchups
         </CardTitle>
         <p className="text-xs text-muted-foreground">

@@ -53,7 +53,7 @@ describe('DivisionStrengthChart', () => {
     const { container } = render(<DivisionStrengthChart divisions={divisionsFixture} />);
 
     // The heading only renders past the empty-array early return.
-    expect(screen.getByRole('heading', { name: 'Division Strength' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Division Strength' })).toHaveClass('paper-title');
 
     // Recharts' ResponsiveContainer reports 0 width in jsdom so the inner SVG /
     // axis labels never paint; assert the chart wrapper mounted instead.

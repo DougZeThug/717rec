@@ -50,7 +50,7 @@ export const SummaryCard: React.FC<SummaryCardProps> = ({
           <Icon size={22} className={iconColor} />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="uppercase tracking-wide text-xs font-medium text-muted-foreground font-inter">
+          <h3 className="paper-caps uppercase tracking-wide text-xs font-medium text-muted-foreground font-inter">
             {title}
           </h3>
           <p className="font-mono text-lg font-bold text-foreground">{value}</p>

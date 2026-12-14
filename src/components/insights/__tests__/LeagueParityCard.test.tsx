@@ -19,6 +19,8 @@ describe('LeagueParityCard', () => {
     expect(screen.getByText('7.5')).toBeInTheDocument();
     expect(screen.getByText('31.2')).toBeInTheDocument();
     expect(screen.getByText('9 / 14')).toBeInTheDocument();
+    // Poster title on the paper page (paper.css .paper-title).
+    expect(screen.getByRole('heading', { name: 'League Parity' })).toHaveClass('paper-title');
   });
 
   // Each band gets its own word and a colour that reads on light and dark.

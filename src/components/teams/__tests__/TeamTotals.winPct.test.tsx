@@ -6,13 +6,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TeamTotals from '../TeamTotals';
 
 const { mockUseTeamTotals } = vi.hoisted(() => ({ mockUseTeamTotals: vi.fn() }));
+const league = vi.hoisted(() => ({ percentiles: null as unknown }));
 
 vi.mock('@/hooks/career/useTeamTotalsComputed', () => ({
   useTeamTotalsComputed: () => mockUseTeamTotals(),
 }));
 vi.mock('@/hooks/useLeaguePercentiles', () => ({
-  useLeaguePercentiles: () => ({ getTeamPercentiles: () => null }),
+  useLeaguePercentiles: () => ({ getTeamPercentiles: () => league.percentiles }),
 }));
+
+beforeEach(() => {
+  league.percentiles = null;
+});
 
 type Record = { wins: number; losses: number };
 
@@ -59,6 +64,44 @@ describe('TeamTotals division win percentage colour', () => {
     render(<TeamTotals teamId="team-1" standalone />);
 
     expect(screen.getByText(pct)).toHaveClass(light, dark);
+  });
+});
+
+// The career tile icons and the clutch figure were raw purple, blue, yellow
+// and orange. They now print in the value ink, like the other tiles.
+describe('TeamTotals career tile colours', () => {
+  it('prints the tile icons and the clutch figure in ink', () => {
+    const result = totalsWith({ wins: 1, losses: 0 });
+    mockUseTeamTotals.mockReturnValue({
+      ...result,
+      totals: { ...result.totals, career_clutch_game3s: 4, career_clutch_wins: 3 },
+    });
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    for (const label of [
+      'Career Record',
+      'Career Games',
+      'Playoff Record',
+      'Championships',
+      'Runner-ups',
+    ]) {
+      expect(value(label)).toHaveClass('text-foreground');
+      expect(value(label)?.querySelector('svg')?.getAttribute('class')).not.toMatch(
+        /\btext-[a-z]+-\d{3}\b/
+      );
+    }
+    expect(value('Career Clutch Win %')).toHaveClass('text-foreground');
+    expect(value('Career Clutch Win %')).not.toHaveClass('text-purple-500');
+  });
+
+  // Small labels print as mono caps on the paper page (paper.css .paper-caps).
+  it('prints the tile and section labels as paper caps', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 1, losses: 0 }));
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    expect(screen.getByText('Career Record')).toHaveClass('paper-caps');
+    expect(screen.getByText('Records by Division')).toHaveClass('paper-caps');
   });
 });
 
@@ -119,5 +162,61 @@ describe('TeamTotals loading and empty states', () => {
     fireEvent.click(screen.getByRole('button', { name: /career statistics/i }));
 
     expect(screen.getByText('No career statistics available')).toBeInTheDocument();
+  });
+});
+
+// The team's league rank sits beside its record, Power Score and SOS.
+describe('TeamTotals league ranks', () => {
+  const rank = (n: number) => ({ value: 0, percentile: 0, rank: n, total: 10 });
+
+  beforeEach(() => {
+    league.percentiles = { winPercentage: rank(1), powerScore: rank(2), sos: rank(3) };
+  });
+
+  it('shows the rank beside the record, Power Score and SOS', () => {
+    const result = totalsWith({ wins: 3, losses: 1 });
+    mockUseTeamTotals.mockReturnValue({
+      ...result,
+      totals: { ...result.totals, career_match_wins: 3, career_match_losses: 1, career_sos: 0.55 },
+    });
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const value = (label: string) => screen.getByText(label).nextElementSibling as HTMLElement;
+    expect(value('Career Record')).toHaveTextContent('1st of 10 teams in Win %');
+    expect(value('Career Power Score')).toHaveTextContent('2nd of 10 teams in Power Score');
+    expect(value('Career SOS')).toHaveTextContent('0.550');
+    expect(value('Career SOS')).toHaveTextContent('3rd of 10 teams in Strength of Schedule');
+  });
+
+  // With no matches there is no schedule to rank, so SOS reads N/A alone.
+  it('gives no SOS rank before the first match', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 0, losses: 0 }));
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const sos = screen.getByText('Career SOS').nextElementSibling as HTMLElement;
+    expect(sos).toHaveTextContent(/^N\/A$/);
+    expect(screen.getByText('Career Record').nextElementSibling).toHaveTextContent('1st');
+  });
+});
+
+describe('TeamTotals inside its section', () => {
+  it('starts closed and shows the career numbers when opened', () => {
+    const result = totalsWith({ wins: 7, losses: 3 });
+    mockUseTeamTotals.mockReturnValue({
+      ...result,
+      totals: { ...result.totals, career_match_wins: 7, career_match_losses: 3 },
+    });
+    render(
+      <MemoryRouter>
+        <TeamTotals teamId="team-1" />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByText('Career Record')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /career statistics/i }));
+
+    expect(screen.getByText('Career Record').nextElementSibling).toHaveTextContent('7-3');
+    expect(screen.getByText('Records by Division')).toBeInTheDocument();
   });
 });

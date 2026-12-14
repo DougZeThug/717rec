@@ -79,9 +79,11 @@ export const BracketEmptyState: React.FC<{ bracketId: string }> = ({ bracketId }
 
 export const BracketCorruptState: React.FC = () => (
   <div className="text-center p-8 space-y-3">
-    <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-      <p className="text-lg font-medium text-red-700">Data Structure Error</p>
-      <p className="text-sm text-red-600 mt-1">Bracket found but matches data is corrupted</p>
+    <div className="bg-destructive/10 border border-destructive-text rounded-lg p-4">
+      <p className="text-lg font-medium text-destructive-text">Data Structure Error</p>
+      <p className="text-sm text-destructive-text mt-1">
+        Bracket found but matches data is corrupted
+      </p>
     </div>
   </div>
 );

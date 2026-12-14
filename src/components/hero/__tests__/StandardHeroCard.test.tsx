@@ -74,6 +74,18 @@ describe('StandardHeroCard', () => {
       expect(card).not.toHaveClass('bg-blue-900');
       expect(card).not.toHaveClass('winter-card-full');
     });
+
+    it('prints the title in the poster font, not Bebas', () => {
+      renderCard();
+
+      expect(screen.getByText('Join the League')).toHaveClass(
+        'font-archivo',
+        'font-black',
+        // Condensed black type closes up word gaps; this reopens them.
+        '[word-spacing:0.08em]'
+      );
+      expect(screen.getByText('Join the League')).not.toHaveClass('font-bebas');
+    });
   });
 
   describe('the icon', () => {
@@ -140,6 +152,7 @@ describe('StandardHeroCard', () => {
       expect(card).toHaveClass('winter-card-full', 'overflow-visible', 'text-cyan-50');
       expect(card).not.toHaveClass('bg-blue-900');
       expect(card).not.toHaveClass('text-white');
+      expect(screen.getByText('Join the League')).toHaveClass('font-bebas');
     });
 
     it('uses the winter card on a link too', () => {

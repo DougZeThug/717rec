@@ -57,6 +57,10 @@ describe('TeamStats', () => {
     // The point of L2: the role, not the colour, and no hand-written pair.
     expect(screen.getByText('Record').className).toContain('text-muted-foreground');
     expect(screen.getByText('Record').className).not.toMatch(/\btext-(gray|slate)-\d/);
+    // Win and loss marks: the theme green and the theme text red.
+    const icons = screen.getByText('Record').parentElement?.querySelectorAll('svg');
+    expect(icons?.[0]).toHaveClass('text-success');
+    expect(icons?.[1]).toHaveClass('text-destructive-text');
   });
 
   it('uses the icy palette under the winter theme', () => {
@@ -64,5 +68,9 @@ describe('TeamStats', () => {
 
     expect(screen.getByText('Record').className).toContain('text-cyan-300/70');
     expect(screen.getByText('0.512').className).toContain('text-cyan-200');
+    // Winter keeps its icy trophy; the loss mark is the theme text red.
+    const icons = screen.getByText('Record').parentElement?.querySelectorAll('svg');
+    expect(icons?.[0]).toHaveClass('text-cyan-400');
+    expect(icons?.[1]).toHaveClass('text-destructive-text');
   });
 });

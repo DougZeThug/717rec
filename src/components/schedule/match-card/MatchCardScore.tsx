@@ -14,7 +14,7 @@ const scoreStyle = (isWinner: boolean, isAnimating: boolean) =>
   cn(
     'text-2xl font-black tracking-wide tabular-nums transition-all duration-500',
     isAnimating && 'animate-scale-in',
-    isWinner ? 'text-emerald-600 dark:text-emerald-400' : 'text-muted-foreground'
+    isWinner ? 'text-success' : 'text-muted-foreground'
   );
 
 /** The number pill between the two teams. Games won once the match is final. */

@@ -326,6 +326,13 @@ describe('BracketView', () => {
       render(<BracketView bracketId="bracket-1" bracket={legacyBracket({ matches: undefined })} />);
 
       expect(screen.getByText('Data Structure Error')).toBeInTheDocument();
+      // The theme's text red on the error-box tint, with a red outline: it
+      // reads in light, dark and winter.
+      expect(screen.getByText('Data Structure Error')).toHaveClass('text-destructive-text');
+      expect(screen.getByText('Data Structure Error').parentElement).toHaveClass(
+        'bg-destructive/10',
+        'border-destructive-text'
+      );
     });
 
     it('does not check matches for a JSONB bracket', () => {

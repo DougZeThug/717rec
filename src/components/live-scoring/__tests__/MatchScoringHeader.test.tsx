@@ -23,12 +23,16 @@ describe('MatchScoringHeader', () => {
 
     expect(screen.getByTestId('realtime-status')).toHaveTextContent('Live updates: on');
     expect(screen.getByTestId('realtime-status')).not.toHaveTextContent('still save');
+    // Live is the theme green; any other state is grey.
+    expect(screen.getByTestId('realtime-status')).toHaveClass('text-success');
   });
 
   it('says connecting before the channel has answered', () => {
     renderHeader('connecting');
 
     expect(screen.getByTestId('realtime-status')).toHaveTextContent('Live updates: connecting');
+    expect(screen.getByTestId('realtime-status')).toHaveClass('text-muted-foreground');
+    expect(screen.getByTestId('realtime-status')).not.toHaveClass('text-success');
   });
 
   // "Connecting…" for a whole match read as "my scores are not saving". Saving

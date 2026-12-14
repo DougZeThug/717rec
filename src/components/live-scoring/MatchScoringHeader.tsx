@@ -82,7 +82,7 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
         <span
           className={cn(
             'inline-flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium',
-            isLive ? 'text-green-700 dark:text-green-500' : 'text-muted-foreground'
+            isLive ? 'text-success' : 'text-muted-foreground'
           )}
           data-testid="realtime-status"
         >

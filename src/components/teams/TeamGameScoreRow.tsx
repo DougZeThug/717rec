@@ -102,11 +102,10 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
             name={homeName}
             labelClassName={cn(
               'line-clamp-2 break-words',
-              'font-bebas uppercase tracking-wide',
-              highlightWinnerLoser &&
-                winnerTeamId === homeTeamId &&
-                'text-green-700 dark:text-green-600 font-medium',
-              highlightWinnerLoser && loserTeamId === homeTeamId && 'text-red-700 dark:text-red-500'
+              // paper-num: poster type for the names on the paper page (paper.css).
+              'paper-num font-bebas uppercase tracking-wide',
+              highlightWinnerLoser && winnerTeamId === homeTeamId && 'text-success font-medium',
+              highlightWinnerLoser && loserTeamId === homeTeamId && 'text-destructive-text'
             )}
           />
         </div>
@@ -125,11 +124,9 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
             name={awayName}
             labelClassName={cn(
               'line-clamp-2 break-words text-right',
-              'font-bebas uppercase tracking-wide',
-              highlightWinnerLoser &&
-                winnerTeamId === awayTeamId &&
-                'text-green-700 dark:text-green-600 font-medium',
-              highlightWinnerLoser && loserTeamId === awayTeamId && 'text-red-700 dark:text-red-500'
+              'paper-num font-bebas uppercase tracking-wide',
+              highlightWinnerLoser && winnerTeamId === awayTeamId && 'text-success font-medium',
+              highlightWinnerLoser && loserTeamId === awayTeamId && 'text-destructive-text'
             )}
           />
           <TeamLogoLink name={awayName} logo={awayLogo} />

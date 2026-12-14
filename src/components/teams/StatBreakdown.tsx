@@ -51,11 +51,11 @@ interface WinLossValueProps {
 // Trophy and X icons beside a won count and a lost count
 const WinLossValue: React.FC<WinLossValueProps> = ({ won, lost }) => (
   <div className="flex items-center justify-center gap-4">
-    <div className="flex items-center text-green-700 dark:text-green-400">
+    <div className="flex items-center text-success">
       <Trophy size={16} className="mr-1" />
       <span>{won}</span>
     </div>
-    <div className="flex items-center text-red-600 dark:text-red-400">
+    <div className="flex items-center text-destructive-text">
       <X size={16} className="mr-1" />
       <span>{lost}</span>
     </div>
@@ -144,7 +144,7 @@ const CoreStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
             />
           }
           gradient="bg-gradient-to-br from-white to-orange-50/50 dark:from-gray-800/90 dark:to-gray-900/70"
-          icon={<Zap size={18} className="text-amber-500" />}
+          icon={<Zap size={18} />}
         />
 
         {/* Ranking */}
@@ -161,7 +161,7 @@ const CoreStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
               </div>
             }
             gradient="bg-gradient-to-br from-white to-blue-50/50 dark:from-gray-800/90 dark:to-gray-900/70"
-            icon={<Medal size={18} className="text-blue-500" />}
+            icon={<Medal size={18} />}
           />
         )}
 
@@ -170,7 +170,7 @@ const CoreStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
           label="Match Record"
           value={<WinLossValue won={wins} lost={losses} />}
           gradient="bg-gradient-to-br from-white to-green-50/50 dark:from-gray-800/90 dark:to-gray-900/70"
-          icon={<Trophy size={18} className="text-emerald-500" />}
+          icon={<Trophy size={18} />}
         />
 
         {/* Win Percentage */}
@@ -178,7 +178,7 @@ const CoreStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
           label="Win %"
           value={`${winPercentage}%`}
           gradient="bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30 dark:from-gray-800/90 dark:to-gray-900/70 dark:via-none"
-          icon={<Target size={18} className="text-purple-500" />}
+          icon={<Target size={18} />}
         />
       </div>
     </TabsContent>
@@ -208,7 +208,7 @@ const GameStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
           label="Game Record"
           value={<WinLossValue won={gamesWon} lost={gamesLost} />}
           gradient="bg-gradient-to-br from-white to-indigo-50/40 dark:from-gray-800/90 dark:to-gray-900/70"
-          icon={<Users size={18} className="text-indigo-500" />}
+          icon={<Users size={18} />}
         />
 
         {/* Game Win Percentage */}
@@ -216,7 +216,7 @@ const GameStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
           label="Game Win %"
           value={`${gameWinPercentage}%`}
           gradient="bg-gradient-to-br from-white to-teal-50/30 dark:from-gray-800/90 dark:to-gray-900/70"
-          icon={<Target size={18} className="text-teal-500" />}
+          icon={<Target size={18} />}
         />
 
         {/* Close Match Losses */}
@@ -224,7 +224,7 @@ const GameStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
           label="Close Match Losses"
           value={closeMatchLosses}
           gradient="bg-gradient-to-br from-white to-orange-50/30 dark:from-gray-800/90 dark:to-gray-900/70"
-          icon={<GitBranch size={18} className="text-orange-500" />}
+          icon={<GitBranch size={18} />}
         />
 
         {/* Sweep Rate */}
@@ -250,14 +250,14 @@ const GameStatsTab: React.FC<{ stats: StatBreakdownStats }> = ({ stats }) => {
             label="Clutch Win %"
             value={
               <div className="flex flex-col items-center gap-1">
-                <span className="text-purple-500 font-semibold">{clutchWinPct.toFixed(1)}%</span>
+                <span className="font-semibold">{clutchWinPct.toFixed(1)}%</span>
                 <span className="text-xs text-muted-foreground">
                   {clutchWins} wins in {clutchGame3s} game-3s
                 </span>
               </div>
             }
             gradient="bg-gradient-to-br from-white to-purple-50/40 dark:from-gray-800/90 dark:to-gray-900/70"
-            icon={<Swords size={18} className="text-purple-500" />}
+            icon={<Swords size={18} />}
           />
         )}
       </div>
@@ -342,7 +342,7 @@ const AdvancedStatsTab: React.FC<AdvancedStatsTabProps> = ({
             </span>
           }
           gradient="bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-800/90 dark:to-gray-900/70"
-          icon={<Scale size={18} className="text-blue-500" />}
+          icon={<Scale size={18} />}
         />
 
         {/* Detailed Stats Collapsible Section */}

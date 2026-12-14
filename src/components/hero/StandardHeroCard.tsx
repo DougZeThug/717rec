@@ -36,9 +36,10 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
         className={cn(
           'uppercase text-lg',
           // Quiet paper: poster type instead of Bebas.
+          // Condensed black type closes up word gaps; word-spacing reopens them.
           shouldApplyWinter
             ? 'font-bebas tracking-wide'
-            : '[font-family:var(--font-archivo)] font-black'
+            : 'font-archivo font-black [word-spacing:0.08em]'
         )}
       >
         {card.title}

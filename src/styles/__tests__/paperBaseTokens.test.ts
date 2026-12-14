@@ -154,6 +154,46 @@ describe('paper colours are the base theme tokens', () => {
   });
 });
 
+// Win and loss marks (scores, records, rank arrows) use text-success and
+// text-destructive-text instead of raw green and red.
+describe('win and loss text on the paper', () => {
+  describe.each(['light', 'dark'] as const)('%s', (mode) => {
+    it.each(['--background', '--card'])(
+      'green and red read at 4.5:1 or better on %s',
+      (surface) => {
+        for (const text of ['--success', '--destructive-text']) {
+          expect(contrast(color(mode, text), color(mode, surface))).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    );
+
+    it('red reads at 4.5:1 or better on --muted', () => {
+      expect(
+        contrast(color(mode, '--destructive-text'), color(mode, '--muted'))
+      ).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  it('dark green reads at 4.5:1 or better on --muted', () => {
+    expect(contrast(color('dark', '--success'), color('dark', '--muted'))).toBeGreaterThanOrEqual(
+      4.5
+    );
+  });
+
+  // Light green on --muted is 4.3:1: enough for large text (3:1), not for
+  // small text. Two places put it there. The match card score pill (24px black
+  // type on bg-muted/80) is large text. The small rank-change mark
+  // (RankTrendIndicator, 12px) sits on the muted ranking rows (RankingTableRow:
+  // bg-muted/50 even rows, bg-muted when expanded), so it can be under 4.5:1.
+  // Its up or down trend arrow and its + or - sign carry the meaning without
+  // colour.
+  it('light green on --muted still reaches 3:1 for large text', () => {
+    expect(contrast(color('light', '--success'), color('light', '--muted'))).toBeGreaterThanOrEqual(
+      3
+    );
+  });
+});
+
 describe('paper field edges (--input)', () => {
   // One field edge on every page outside winter: ink in light mode, and in
   // dark mode the cream edge the plain pages used (cream at 60% on the dark

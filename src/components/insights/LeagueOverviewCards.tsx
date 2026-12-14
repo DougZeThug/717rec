@@ -13,8 +13,8 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       <SummaryCard
         icon={Users}
-        iconColor="text-blue-600"
-        iconBgColor="bg-blue-100 dark:bg-blue-900/30"
+        iconColor="text-muted-foreground"
+        iconBgColor=""
         title="Teams"
         value={overview.totalTeams}
         gradient="blue"
@@ -22,8 +22,8 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
       />
       <SummaryCard
         icon={Trophy}
-        iconColor="text-amber-600"
-        iconBgColor="bg-amber-100 dark:bg-amber-900/30"
+        iconColor="text-muted-foreground"
+        iconBgColor=""
         title="Matches Played"
         value={overview.totalMatches}
         gradient="amber"
@@ -31,8 +31,8 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
       />
       <SummaryCard
         icon={BarChart3}
-        iconColor="text-purple-600"
-        iconBgColor="bg-purple-100 dark:bg-purple-900/30"
+        iconColor="text-muted-foreground"
+        iconBgColor=""
         title="Avg Power Score"
         value={overview.avgPowerScore}
         description={`Median: ${overview.medianPowerScore}`}
@@ -41,8 +41,8 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
       />
       <SummaryCard
         icon={Target}
-        iconColor="text-green-600"
-        iconBgColor="bg-green-100 dark:bg-green-900/30"
+        iconColor="text-muted-foreground"
+        iconBgColor=""
         title="Avg Win Rate"
         value={`${overview.avgWinPct}%`}
         gradient="green"

@@ -28,10 +28,7 @@ const Movement: React.FC<{ team: RecapTeamGrade }> = ({ team }) => {
   const moved = team.previousRank - team.rank;
   if (moved > 0) {
     return (
-      <span
-        className="text-emerald-600 dark:text-emerald-400"
-        aria-label={`Up ${moved} place${moved === 1 ? '' : 's'}`}
-      >
+      <span className="text-success" aria-label={`Up ${moved} place${moved === 1 ? '' : 's'}`}>
         ▲{moved}
       </span>
     );
@@ -40,7 +37,7 @@ const Movement: React.FC<{ team: RecapTeamGrade }> = ({ team }) => {
     const places = Math.abs(moved);
     return (
       <span
-        className="text-red-600 dark:text-red-400"
+        className="text-destructive-text"
         aria-label={`Down ${places} place${places === 1 ? '' : 's'}`}
       >
         ▼{places}

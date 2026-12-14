@@ -3,6 +3,7 @@ import React from 'react';
 
 import { PowerScoreExplainer } from '@/components/stats/PowerScoreExplainer';
 import { Button } from '@/components/ui/button';
+import { paperOverlayTitle } from '@/components/ui/paper-overlay';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
@@ -54,7 +55,15 @@ export const PowerScoreInfoPopover: React.FC = () => {
           !paper && 'focus-visible:ring-2 focus-visible:ring-ring'
         )}
       >
-        <h3 className="font-bebas text-base uppercase tracking-wide">How teams are rated</h3>
+        {/* A pop-up title prints as a poster head on paper, like the other pop-ups. */}
+        <h3
+          className={cn(
+            'text-base',
+            paper ? paperOverlayTitle : 'font-bebas uppercase tracking-wide'
+          )}
+        >
+          How teams are rated
+        </h3>
         <PowerScoreExplainer />
         <div>
           <h4 className="font-semibold">What the Power colours mean</h4>

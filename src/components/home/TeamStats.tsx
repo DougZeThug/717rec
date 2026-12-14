@@ -55,10 +55,10 @@ export const TeamStats: React.FC<TeamStatsProps> = ({ team, isWinter = false }) 
     <div className="grid grid-cols-2 gap-3">
       <StatCell label="Record" labelClasses={labelClasses}>
         <div className={cn(valueClasses, 'flex items-center')}>
-          <Trophy size={14} className={isWinter ? 'text-cyan-400 mr-1' : 'text-emerald-500 mr-1'} />{' '}
+          <Trophy size={14} className={isWinter ? 'text-cyan-400 mr-1' : 'text-success mr-1'} />{' '}
           {team.wins || 0}
           <span className="mx-1">-</span>
-          <X size={14} className="text-rose-500 mr-1" /> {team.losses || 0}
+          <X size={14} className="text-destructive-text mr-1" /> {team.losses || 0}
         </div>
       </StatCell>
 

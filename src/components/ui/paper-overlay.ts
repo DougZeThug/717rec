@@ -4,7 +4,7 @@
  * portal to <body>, outside .paper-ground, so each one adds these classes
  * itself when the winter theme is off (`useSeasonalThemeBase`). Winter keeps
  * the old classes. Ink, cream and orange are the paper tokens in
- * src/index.css; #1b1e38 is the dark paper (the dark --popover).
+ * src/index.css; the dark paper is the dark --card (#1b1e38).
  */
 
 /** The dimmed page behind a dialog or sheet. No blur. */
@@ -12,7 +12,7 @@ export const paperBackdrop = 'bg-[rgb(22_24_47/0.6)] dark:bg-[rgb(0_0_0/0.7)]';
 
 /** Cream paper, ink text and an ink frame colour (reversed in dark mode). */
 const paperSheet =
-  'border-paper-ink bg-paper-cream text-paper-ink dark:border-paper-cream dark:bg-[#1b1e38] dark:text-paper-cream';
+  'border-paper-ink bg-paper-cream text-paper-ink dark:border-paper-cream dark:bg-card dark:text-paper-cream';
 
 /** A dialog or alert: square corners, a 1px ink frame and a hard 6px edge, no blur. */
 export const paperDialog = `${paperSheet} shadow-[6px_6px_0_var(--color-paper-ink)] dark:shadow-[6px_6px_0_rgb(244_241_234/0.85)]`;
@@ -24,7 +24,7 @@ export const paperMenu = `${paperSheet} shadow-[4px_4px_0_var(--color-paper-ink)
  * The search list (cmdk) always sits inside a dialog or popover, which draws
  * the frame. The list itself is plain paper: no frame, no edge.
  */
-export const paperCommand = 'bg-paper-cream text-paper-ink dark:bg-[#1b1e38] dark:text-paper-cream';
+export const paperCommand = 'bg-paper-cream text-paper-ink dark:bg-card dark:text-paper-cream';
 
 /** A bottom sheet has no edge below it: one ink rule on top and a 4px edge above. */
 export const paperDrawer = `${paperSheet} rounded-none border-0 border-t shadow-[0_-4px_0_var(--color-paper-ink)] dark:shadow-[0_-4px_0_rgb(244_241_234/0.85)]`;

@@ -1,19 +1,28 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockUseConfirmationSeason = vi.hoisted(() => vi.fn());
 const mockUseTeamMembership = vi.hoisted(() => vi.fn());
 const mockUseTeamParticipation = vi.hoisted(() => vi.fn());
+const submit = vi.hoisted(() => ({ mutateAsync: vi.fn(), isPending: false }));
 
 vi.mock('@/hooks/useSeasonParticipation', () => ({
   useConfirmationSeason: () => mockUseConfirmationSeason(),
   useTeamParticipation: (...args: unknown[]) => mockUseTeamParticipation(...args),
-  useSubmitParticipation: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useSubmitParticipation: () => submit,
 }));
 
 vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => mockUseTeamMembership(),
+}));
+
+const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
+
+vi.mock('@/hooks/useSeasonalTheme', () => ({
+  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
+  useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
 }));
 
 vi.mock('../HeroCardBase', () => ({
@@ -35,6 +44,24 @@ describe('ParticipationHeroCard', () => {
     vi.clearAllMocks();
     mockUseConfirmationSeason.mockReturnValue({ data: season, isLoading: false });
     mockUseTeamParticipation.mockReturnValue({ data: null, isLoading: false });
+    submit.mutateAsync.mockImplementation(() => Promise.resolve());
+    submit.isPending = false;
+    theme.shouldApplyWinter = false;
+  });
+
+  // Quiet paper prints the title in the poster font, with the gaps between
+  // words opened up; winter keeps Bebas.
+  it.each([
+    [false, ['font-archivo', 'font-black', '[word-spacing:0.08em]'], 'font-bebas'],
+    [true, ['font-bebas', 'tracking-wide'], 'font-archivo'],
+  ])('prints the title for the theme (winter %s)', (winter, fonts, notFont) => {
+    theme.shouldApplyWinter = winter;
+    mockUseTeamMembership.mockReturnValue(membership());
+    render(<ParticipationHeroCard />);
+
+    const title = screen.getByRole('heading', { name: 'Confirm your team for Fall 2026' });
+    expect(title).toHaveClass(...fonts);
+    expect(title).not.toHaveClass(notFont);
   });
 
   it('answers for the signed-in member’s own team, with nothing to choose', () => {
@@ -80,5 +107,109 @@ describe('ParticipationHeroCard', () => {
     const { container } = render(<ParticipationHeroCard />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('cannot be sent until the captain picks an answer', () => {
+    mockUseTeamMembership.mockReturnValue(membership());
+
+    render(<ParticipationHeroCard />);
+
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+  });
+
+  it('sends "Playing" for the own team, then closes the form', async () => {
+    const user = userEvent.setup();
+    mockUseTeamMembership.mockReturnValue(membership());
+    render(<ParticipationHeroCard />);
+
+    await user.click(screen.getByRole('radio', { name: 'Playing' }));
+
+    // The chosen answer lights up green; the other one stays plain.
+    expect(screen.getByText('Playing').closest('label')).toHaveClass('bg-green-500/30');
+    expect(screen.getByText('Not Playing').closest('label')).not.toHaveClass('bg-red-500/30');
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(submit.mutateAsync).toHaveBeenCalledWith({
+      seasonId: 's-1',
+      teamId: 't-1',
+      status: 'PLAYING',
+      submittedByName: 'Wolves',
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument()
+    );
+  });
+
+  it('sends "Not Playing" and marks it in red', async () => {
+    const user = userEvent.setup();
+    mockUseTeamMembership.mockReturnValue(membership());
+    render(<ParticipationHeroCard />);
+
+    await user.click(screen.getByRole('radio', { name: 'Not Playing' }));
+
+    expect(screen.getByText('Not Playing').closest('label')).toHaveClass('bg-red-500/30');
+    expect(screen.getByText('Playing').closest('label')).not.toHaveClass('bg-green-500/30');
+
+    await user.click(screen.getByRole('button', { name: 'Submit' }));
+
+    expect(submit.mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'NOT_PLAYING' })
+    );
+  });
+
+  it('cannot be sent twice while the answer is saving', () => {
+    submit.isPending = true;
+    mockUseTeamMembership.mockReturnValue(membership());
+
+    render(<ParticipationHeroCard />);
+
+    const button = screen.getByRole('button', { name: 'Submit' });
+    expect(button).toBeDisabled();
+    expect(button.querySelector('.animate-spin')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['PLAYING', 'Playing', 'bg-green-500/20'],
+    ['NOT_PLAYING', 'Not Playing', 'bg-red-500/20'],
+  ])('shows a saved %s answer instead of the form', (status, label, tint) => {
+    mockUseTeamMembership.mockReturnValue(membership());
+    mockUseTeamParticipation.mockReturnValue({
+      data: { status, updated_at: '2026-09-01T18:30:00' },
+      isLoading: false,
+    });
+
+    render(<ParticipationHeroCard />);
+
+    const saved = screen.getByText(/^Saved /);
+    expect(saved.parentElement).toHaveClass(tint);
+    expect(saved.parentElement).toHaveTextContent(label);
+    expect(screen.queryByRole('button', { name: 'Submit' })).not.toBeInTheDocument();
+  });
+
+  it('lets the captain change a saved answer, starting from the saved one', async () => {
+    const user = userEvent.setup();
+    mockUseTeamMembership.mockReturnValue(membership());
+    mockUseTeamParticipation.mockReturnValue({
+      data: { status: 'NOT_PLAYING', updated_at: '2026-09-01T18:30:00' },
+      isLoading: false,
+    });
+    render(<ParticipationHeroCard />);
+
+    await user.click(screen.getByRole('button', { name: 'Change response' }));
+
+    expect(screen.getByRole('radio', { name: 'Not Playing' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Change response' })).not.toBeInTheDocument();
+  });
+
+  it('shows a spinner while the saved answer loads', () => {
+    mockUseTeamMembership.mockReturnValue(membership());
+    mockUseTeamParticipation.mockReturnValue({ data: undefined, isLoading: true });
+
+    const { container } = render(<ParticipationHeroCard />);
+
+    // The form's own Submit button has no spinner, so this one is the loader.
+    expect(container.querySelectorAll('.animate-spin')).toHaveLength(1);
   });
 });

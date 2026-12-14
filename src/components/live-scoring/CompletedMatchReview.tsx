@@ -144,7 +144,7 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
         <h2 className="text-lg font-bold">
           {winnerName ? `${winnerName} wins the match` : 'Final'}
         </h2>
-        <p className="font-display text-4xl font-bold tabular-nums">
+        <p className="paper-live-number text-4xl font-bold tabular-nums">
           {gameWins.team1}–{gameWins.team2}
         </p>
         <p className="text-xs text-muted-foreground">

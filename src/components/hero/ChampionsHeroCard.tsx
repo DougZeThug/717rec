@@ -52,7 +52,7 @@ const ChampionCardCompact = React.forwardRef<
       <p
         className={cn(
           'text-xs font-bebas uppercase tracking-wide mb-2 text-center',
-          isWinter ? 'text-amber-200/80' : 'text-white/80'
+          isWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
         )}
       >
         {division}
@@ -169,7 +169,7 @@ const ChampionDisplay = React.forwardRef<
         <p
           className={cn(
             'text-xs font-bebas uppercase tracking-wide mb-1',
-            isWinter ? 'text-amber-200/80' : 'text-white/80'
+            isWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
           )}
         >
           Champion
@@ -272,9 +272,10 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
         <h2
           className={cn(
             'text-xl md:text-2xl uppercase',
+            // Condensed black type closes up word gaps; word-spacing reopens them.
             shouldApplyWinter
               ? 'font-bebas tracking-wide text-amber-50'
-              : '[font-family:var(--font-archivo)] font-black text-paper-cream'
+              : 'font-archivo font-black text-paper-cream [word-spacing:0.08em]'
           )}
         >
           {card.title.replace(/🏆\s*/gu, '')}
@@ -333,7 +334,7 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
               <h3
                 className={cn(
                   'text-xs uppercase tracking-wide text-center mb-2 font-bebas',
-                  shouldApplyWinter ? 'text-amber-200/80' : 'text-white/80'
+                  shouldApplyWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
                 )}
               >
                 {divisionName}
