@@ -1,4 +1,4 @@
-import { AlertCircle, CheckCircle2, ChevronDown, Database } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, Database, Lightbulb, XCircle } from 'lucide-react';
 import React, { useMemo } from 'react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -42,7 +42,7 @@ interface DiagnosticAnalysis {
 const DiagnosticTitle: React.FC<{ isValid: boolean }> = ({ isValid }) => (
   <div className="flex items-center gap-2">
     <Database className="size-4 text-muted-foreground" />
-    <CardTitle className="text-sm font-mono">🔍 Diagnostic Panel</CardTitle>
+    <CardTitle className="text-sm font-mono">Diagnostic Panel</CardTitle>
     {isValid ? (
       <CheckCircle2 className="size-4 text-green-500" />
     ) : (
@@ -67,8 +67,16 @@ const DiagnosticDetails: React.FC<{ analysis: DiagnosticAnalysis }> = ({ analysi
   <CardContent className="space-y-4">
     {/* Validation Status */}
     <div className="flex items-center gap-2">
-      <Badge variant={analysis.isValid ? 'default' : 'destructive'} className="font-mono text-xs">
-        {analysis.isValid ? '✅ Valid' : '❌ Invalid'}
+      <Badge
+        variant={analysis.isValid ? 'default' : 'destructive'}
+        className="gap-1 font-mono text-xs"
+      >
+        {analysis.isValid ? (
+          <CheckCircle2 className="size-3.5" aria-hidden />
+        ) : (
+          <XCircle className="size-3.5" aria-hidden />
+        )}
+        {analysis.isValid ? 'Valid' : 'Invalid'}
       </Badge>
       <span className="text-xs text-muted-foreground">
         {analysis.teamsWithAssignments} teams assigned
@@ -175,8 +183,9 @@ const DiagnosticDetails: React.FC<{ analysis: DiagnosticAnalysis }> = ({ analysi
     {/* Database Check Hint */}
     <div className="pt-2 border-t">
       <p className="text-xs text-muted-foreground font-mono">
-        💡 To check database: Query <code className="bg-muted px-1 rounded">team_timeslots</code>{' '}
-        for duplicate pair assignments
+        <Lightbulb className="mr-1 inline size-3.5 align-text-bottom" aria-hidden />
+        To check database: Query <code className="bg-muted px-1 rounded">team_timeslots</code> for
+        duplicate pair assignments
       </p>
     </div>
   </CardContent>

@@ -13,7 +13,7 @@ import { errorLog } from '@/utils/logger';
 import {
   getLogoStatus,
   getStatusColor,
-  getStatusIcon,
+  getStatusDotClass,
   getStatusLabel,
 } from '@/utils/logoStatusUtils';
 
@@ -81,7 +81,7 @@ const TeamLogoCard: React.FC<TeamLogoCardProps> = ({ team, onUpdate }) => {
 
         {/* Status Badge */}
         <div className="flex items-center gap-1.5">
-          <span>{getStatusIcon(status)}</span>
+          <span className={`inline-block size-2.5 ${getStatusDotClass(status)}`} aria-hidden />
           <span className={`text-xs font-medium ${getStatusColor(status)}`}>
             {getStatusLabel(status)}
           </span>

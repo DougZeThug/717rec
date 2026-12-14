@@ -13,12 +13,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useTeamsQuery } from '@/hooks/teams';
-import { getLogoStatus, LogoStatus } from '@/utils/logoStatusUtils';
+import { getLogoStatus, getStatusDotClass, LogoStatus } from '@/utils/logoStatusUtils';
 
 import TeamLogoCard from './TeamLogoCard';
 
 type FilterStatus = 'all' | LogoStatus;
 type SortOption = 'name' | 'status';
+
+/** Small square colour dot before a logo status label. Decoration only. */
+const StatusDot: React.FC<{ status: LogoStatus }> = ({ status }) => (
+  <span
+    className={`mr-2 inline-block size-2.5 align-middle ${getStatusDotClass(status)}`}
+    aria-hidden
+  />
+);
 
 interface StatCardProps {
   icon: React.ReactNode;
@@ -72,9 +80,18 @@ const LogoFilters: React.FC<LogoFiltersProps> = ({
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="all">All Logos</SelectItem>
-        <SelectItem value="optimized">🟢 Optimized</SelectItem>
-        <SelectItem value="legacy">🟡 Needs Update</SelectItem>
-        <SelectItem value="missing">🔴 Missing</SelectItem>
+        <SelectItem value="optimized">
+          <StatusDot status="optimized" />
+          Optimized
+        </SelectItem>
+        <SelectItem value="legacy">
+          <StatusDot status="legacy" />
+          Needs Update
+        </SelectItem>
+        <SelectItem value="missing">
+          <StatusDot status="missing" />
+          Missing
+        </SelectItem>
       </SelectContent>
     </Select>
     <Select value={sortBy} onValueChange={(v) => onSortByChange(v as SortOption)}>
