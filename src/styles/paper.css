@@ -11,8 +11,7 @@
    mix with the header or the phone tab bar.
 
    PageLayout adds `.paper-ground` only when a page asks for it with the
-   `paper` prop and the winter theme is off. The winter theme keeps its own
-   background. Textures are in public/images/paper/ (made by the kit in the
+   `paper` prop. Textures are in public/images/paper/ (made by the kit in the
    design project: stock 1024px tiles, grain 256px tile). */
 .paper-ground {
   position: relative;
@@ -52,8 +51,7 @@
 /* A short page (404, Compare, Insights, My Team) can end above the bottom of
    the screen. The body then shows below it, white in light mode and black in
    dark mode, as a band around the footer. Paint the body with the same paper
-   stock while a paper page is on screen, so the band is gone. Winter never
-   renders .paper-ground, so the winter body is unchanged. */
+   stock while a paper page is on screen, so the band is gone. */
 body:has(.paper-ground) {
   background-color: #efe7d6;
   background-image: url('/images/paper/stock.webp');
@@ -128,9 +126,9 @@ body:has(.paper-ground) {
   text-shadow: 0.03em 0.022em 0 var(--color-paper-orange);
 }
 
-/* A flat, square, ruled panel for the lower homepage sections. Only the
-   non-winter branches use it. It sits straight on the paper (no fill, no
-   shadow) and squares off the rounded boxes inside it. The Tailwind
+/* A flat, square, ruled panel for the lower homepage sections. It sits
+   straight on the paper (no fill, no shadow) and squares off the rounded
+   boxes inside it. The Tailwind
    utilities load after this file, so these rules are scoped under
    .paper-ground to beat Card's own rounded-card, border and bg classes. */
 .paper-ground .paper-panel {
@@ -172,9 +170,9 @@ body:has(.paper-ground) {
 
 /* PaperSection (components/home/PaperSection.tsx) adds .paper-section.
    Scoped under .paper-ground like the rest: the Standings page puts
-   .paper-panel on cards in every theme, and winter cards keep their corners.
+   .paper-panel on cards in every theme.
    Only fixed radii are listed: the token radii (rounded-sm, -md, -lg, -t-lg,
-   -card) are already 0px outside winter (styles/theme.css). */
+   -card) are already 0px (styles/theme.css). */
 .paper-ground :is(.paper-panel, .paper-section) :is(.rounded, .rounded-xl, .rounded-t-xl) {
   border-radius: 0;
 }
@@ -187,8 +185,8 @@ body:has(.paper-ground) {
 /* ---- Paper hooks for inner pages (Standings first) ----
    Shared components (cards, toggles, headings) carry these classes in every
    theme. They do nothing until a page turns on .paper-ground, which only
-   happens with PageLayout's `paper` prop and never in winter. So winter and
-   the pages without `paper` look exactly as before. */
+   happens with PageLayout's `paper` prop. So the pages without `paper` look
+   exactly as before. */
 
 /* A part of the page that should sit straight on the paper (no wash). */
 .paper-ground .paper-clear {
@@ -664,8 +662,8 @@ body:has(.paper-ground) {
 }
 
 /* Stamped bottom tabs (icon study option E). BottomNav sits outside
-   .paper-ground, so these rules are not scoped under it. Winter does not add
-   .paper-stamp-tabs. The selected tab gets the orange stamp; the others are
+   .paper-ground, so these rules are not scoped under it. The selected tab
+   gets the orange stamp; the others are
    plain ink stamps with no fill. */
 .paper-stamp-tabs .paper-stamp-box {
   color: var(--color-paper-ink);
@@ -972,7 +970,7 @@ body:has(.paper-ground) {
 /* ------------------------------------------------------------------------
    App chrome: top bar, footer and install button.
    The header and footer sit outside the page, so they carry their own hook
-   (`paper-nav`, `paper-footer`), set by Navbar and Footer outside winter.
+   (`paper-nav`, `paper-footer`), set by Navbar and Footer.
    Poster header: page-colour bar, 1px ink rules, square cells, mono labels.
    ------------------------------------------------------------------------ */
 .paper-nav.paper-nav {
@@ -1332,9 +1330,8 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 /* ------------------------------------------------------------------------
    Pop-ups: dialogs, alerts, bottom sheets, menus, selects, popovers and the
    search palette. They portal to <body>, outside .paper-ground, so they key
-   on the paper top bar instead (`body:has(.paper-nav)`: every page outside
-   winter). Winter has no .paper-nav, so it keeps its own look.
-   The components draw the paper look themselves outside winter
+   on the paper top bar instead (`body:has(.paper-nav)`).
+   The components draw the paper look themselves
    (src/components/ui/paper-overlay.ts). Only the corner rule below stays here.
    ------------------------------------------------------------------------ */
 /* Buttons and fields inside a pop-up lose their round corners too. */
@@ -1346,8 +1343,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
    Playoffs bracket detail view (after "View Final Results"). The header is
    a poster head on one ink rule, the final standings a numbered bill, the
    bracket (brackets-manager's viewer) square ink boxes on the paper, and
-   the champion a plain orange-stamped line. Winter keeps its look: the
-   Playoffs page is only .paper-ground outside winter.
+   the champion a plain orange-stamped line.
    ------------------------------------------------------------------------ */
 .paper-ground .paper-bracket .paper-panel-head,
 .paper-ground .paper-standings .paper-panel-head {
@@ -1622,7 +1618,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
    Round 4: shared page title, breadcrumbs, and the plain pages (Message
    board, Help, Contact, Compare, Insights, My Team, sign-in pages, 404).
    `paper-plain` sits on the PageLayout root next to `.paper-ground`, so its
-   generic rules reach only those pages, and never winter. A `.paper-keep`
+   generic rules reach only those pages. A `.paper-keep`
    box opts out (the admin Hero section: its previews show saved cards as
    they are). `:where()` keeps that opt-out from raising specificity.
    ------------------------------------------------------------------------ */
@@ -1648,7 +1644,7 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
 
 /* Square corners everywhere on a plain page, except round things (avatars,
    pills) which use rounded-full. Only fixed radii are listed: the token radii
-   (rounded-sm, -md, -lg, -card, -input) are already 0px outside winter. */
+   (rounded-sm, -md, -lg, -card, -input) are already 0px. */
 .paper-ground.paper-plain :is(.rounded, .rounded-xl, .rounded-2xl):where(:not(.paper-keep *)) {
   border-radius: 0;
 }
@@ -2132,7 +2128,7 @@ body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
 
 /* ── Round 6: Small parts ────────────────────────────────────────────────
    Keyed on the paper top bar, so parts in pop-ups (portals) get the look
-   too. Winter has no .paper-nav, so it keeps its look. Buttons draw the
+   too. Buttons draw the
    paper look themselves (src/components/ui/button-variants.ts). */
 
 /* Theme toggle in the top bar: a square stamp, not a round chip. */
