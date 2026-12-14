@@ -17,7 +17,7 @@ same and the difference is one card.
 ## The simple case
 
 A user opens the app. A dark blue banner fills the top of the screen with the
-717Rec logo, the name, and the line "Where Bags Fly and Beers Flow.", and two
+717Rec logo, the name, and the line "Where Bags Fly and Beers Flow", and two
 buttons: **View Standings** and **See Schedule**.
 
 Below it the blocks appear one after another as their data arrives, each fading

@@ -114,7 +114,7 @@ const MobileHero: React.FC = () => (
       />
       <MobileHeroTitle />
       <p className="text-sm font-sans font-light italic text-cyan-100/90">
-        Where Bags Fly and Beers Flow.
+        Where Bags Fly and Beers Flow
       </p>
       <Button asChild className="mt-4 gap-2 w-full">
         <Link to="/join">
@@ -178,7 +178,7 @@ const DesktopHero: React.FC = () => (
       <DesktopHeroLogo />
       <DesktopHeroTitle />
       <p className="text-2xl mb-8 max-w-2xl mx-auto font-sans font-light italic text-cyan-100/90">
-        Where Bags Fly and Beers Flow.
+        Where Bags Fly and Beers Flow
       </p>
 
       <HeroCtaButtons />
