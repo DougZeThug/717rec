@@ -5,7 +5,6 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 const mockUseMatchReactions = vi.hoisted(() => vi.fn());
 const mockUseAuth = vi.hoisted(() => vi.fn());
 const mockToast = vi.hoisted(() => vi.fn());
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 
 vi.mock('@/hooks/matches/useMatchReactions', () => ({
   useMatchReactions: () => mockUseMatchReactions(),
@@ -15,10 +14,6 @@ vi.mock('@/contexts/auth-context', () => ({
 }));
 vi.mock('@/hooks/useToast', () => ({
   toast: (...args: unknown[]) => mockToast(...args),
-}));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => theme,
 }));
 
 import MatchReactions from '../MatchReactions';
@@ -38,7 +33,6 @@ describe('MatchReactions', () => {
 
   beforeEach(() => {
     mockUseAuth.mockReturnValue({ user: { id: 'u1' } });
-    theme.isWinterTheme = false;
   });
 
   it('shows only a placeholder while reactions load', () => {
@@ -93,24 +87,18 @@ describe('MatchReactions', () => {
   });
 
   // The picker's own borderless soft shadow lost to the paper frame, and still does.
-  it('keeps the paper frame on the picker outside winter, and its own look in winter', async () => {
+  it('keeps the paper frame on the picker', async () => {
     setup([]);
-    const { unmount } = render(<MatchReactions matchId="m1" />);
-    await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
-    const paperPicker = await screen.findByRole('dialog');
-    expect(paperPicker).toHaveClass('border', 'shadow-[4px_4px_0_var(--color-paper-ink)]');
-    expect(paperPicker).not.toHaveClass('border-none', 'shadow-md');
-    unmount();
-
-    theme.isWinterTheme = true;
     render(<MatchReactions matchId="m1" />);
     await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }));
-    expect(await screen.findByRole('dialog')).toHaveClass(
+    const paperPicker = await screen.findByRole('dialog');
+    expect(paperPicker).toHaveClass(
       'w-auto',
       'p-0',
-      'border-none',
-      'shadow-md'
+      'border',
+      'shadow-[4px_4px_0_var(--color-paper-ink)]'
     );
+    expect(paperPicker).not.toHaveClass('border-none', 'shadow-md');
   });
 
   it('asks signed-out visitors to sign in instead of reacting', async () => {

@@ -1,6 +1,4 @@
-import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
-import type { ReactElement } from 'react';
-import { MemoryRouter } from 'react-router';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FALLBACK_TEAM_IMAGE } from '@/constants/images';
@@ -16,19 +14,7 @@ vi.mock('canvas-confetti', () => ({ default: confettiMock }));
 
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
-const seasonal = vi.hoisted(() => ({ isWinterTheme: false }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: seasonal.isWinterTheme }),
-  useSeasonalTheme: () => ({
-    isWinterTheme: seasonal.isWinterTheme,
-    shouldApplyWinter: seasonal.isWinterTheme,
-  }),
-}));
-
 import ChampionDisplay from '../ChampionDisplay';
-
-// SeasonalIcon reads the current route, so the banner needs a router around it.
-const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const teams = [
   { id: 't-1', name: 'Bag Bandits', divisionName: 'Division A' },
@@ -61,21 +47,15 @@ describe('ChampionDisplay', () => {
     expect(confettiMock).not.toHaveBeenCalled();
   });
 
-  it('stamps the trophy in the paper look and keeps the winter trophy in winter', () => {
-    const { container, unmount } = render(<ChampionDisplay championId="t-1" teams={teams} />);
-    expect(container.querySelector('.paper-stamp-box')).not.toBeNull();
-    unmount();
+  it('stamps the trophy in the paper look above the heading', () => {
+    const { container } = render(<ChampionDisplay championId="t-1" teams={teams} />);
 
-    seasonal.isWinterTheme = true;
-    try {
-      const winter = render(<ChampionDisplay championId="t-1" teams={teams} />);
-      expect(winter.container.querySelector('.paper-stamp-box')).toBeNull();
-      // The frozen trophy still renders as an icon.
-      expect(winter.container.querySelector('svg')).not.toBeNull();
-      expect(screen.getByText('Tournament Champion')).toBeInTheDocument();
-    } finally {
-      seasonal.isWinterTheme = false;
-    }
+    expect(container.querySelector('.paper-stamp-box')).not.toBeNull();
+    // On the paper page, paper.css sets this heading's colour (`color: inherit`).
+    expect(screen.getByRole('heading', { name: 'Tournament Champion' })).toHaveClass(
+      'paper-caps',
+      'text-foreground'
+    );
   });
 
   it('renders nothing without a champion id', () => {

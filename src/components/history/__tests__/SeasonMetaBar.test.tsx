@@ -1,12 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import SeasonMetaBar from '../SeasonMetaBar';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
 
 const season = {
   id: 's1',
@@ -35,10 +31,6 @@ const row = (teamName: string, matchWins: number, gameWins: number, powerScore: 
 const seasonData = [row('Bag Boys', 9, 20, 0.71), row('Hole Punchers', 7, 24, 0.82)];
 
 describe('SeasonMetaBar', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
   it('names the season award winners and the end date', () => {
     render(<SeasonMetaBar season={season} seasonData={seasonData} />);
 
@@ -75,9 +67,8 @@ describe('SeasonMetaBar', () => {
   });
 
   // The award icons were raw blue, green and purple on the paper page. They
-  // take the label grey now, in every theme.
-  it.each([false, true])('prints the award icons in the label grey (winter %s)', (winter) => {
-    theme.isWinterTheme = winter;
+  // take the label grey now.
+  it('prints the award icons in the label grey', () => {
     render(<SeasonMetaBar season={season} seasonData={seasonData} />);
 
     for (const label of ['Most Wins', 'Highest Power Score', 'Most Game Wins']) {
@@ -87,11 +78,10 @@ describe('SeasonMetaBar', () => {
     }
   });
 
-  it('keeps the winter label and value colours', () => {
-    theme.isWinterTheme = true;
+  it('uses the plain label and value colours', () => {
     render(<SeasonMetaBar season={season} seasonData={seasonData} />);
 
-    expect(screen.getByText('Most Wins')).toHaveClass('text-white/60');
-    expect(screen.getByText('Bag Boys (9)')).toHaveClass('text-white');
+    expect(screen.getByText('Most Wins')).toHaveClass('text-muted-foreground');
+    expect(screen.getByText('Bag Boys (9)')).toHaveClass('font-medium', 'text-foreground');
   });
 });

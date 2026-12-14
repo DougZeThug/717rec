@@ -13,11 +13,9 @@ const renderHeader = (props: Partial<React.ComponentProps<typeof SeasonAccordion
     <SeasonAccordionHeader
       season={season()}
       dateRange="Jun – Sep"
-      hasChampions={false}
       teamCount={26}
       matchCount={104}
       isLoading={false}
-      isWinterTheme={false}
       {...props}
     />
   );
@@ -37,30 +35,8 @@ describe('SeasonAccordionHeader', () => {
     expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
   });
 
-  // Paper: the Champions panel already says the season is over, so no tag.
-  it('shows no Completed tag on paper, even when the season has champions', () => {
-    renderHeader({ hasChampions: true });
-
-    expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Active')).not.toBeInTheDocument();
-  });
-
-  it('keeps the trophy Completed tag in the winter theme once it has champions', () => {
-    renderHeader({ hasChampions: true, isWinterTheme: true });
-
-    expect(screen.getByText('🏆 Completed')).toHaveClass('bg-amber-500/20', 'text-amber-300');
-    expect(screen.queryByText('Active')).not.toBeInTheDocument();
-  });
-
-  it('keeps Active on a running season with champions, in either theme', () => {
-    renderHeader({ season: season({ is_active: true }), hasChampions: true, isWinterTheme: true });
-
-    expect(screen.getByText('Active')).toBeInTheDocument();
-    expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
-  });
-
-  // A season that ended without champions recorded gets no pill at all.
-  it('shows no pill for a finished season with no champions', () => {
+  // The Champions panel already says the season is over, so a finished season gets no tag.
+  it('shows no pill for a finished season', () => {
     renderHeader();
 
     expect(screen.queryByText('Active')).not.toBeInTheDocument();

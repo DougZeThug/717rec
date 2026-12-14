@@ -15,9 +15,6 @@ vi.mock('framer-motion', () => ({
   },
   m: { div: ({ children }: { children: React.ReactNode }) => <div>{children}</div> },
 }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
 vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: false }),
 }));

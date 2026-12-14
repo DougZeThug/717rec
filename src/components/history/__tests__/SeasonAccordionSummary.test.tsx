@@ -29,14 +29,13 @@ const row = (overrides: Partial<SeasonData> = {}): SeasonData => ({
   ...overrides,
 });
 
-const renderSummary = (championTeams: SeasonData[], isWinterTheme = false) =>
+const renderSummary = (championTeams: SeasonData[]) =>
   render(
     <SeasonAccordionSummary
       isLoading={false}
       seasonData={[row()]}
       championTeams={championTeams}
       highlights={null}
-      isWinterTheme={isWinterTheme}
     />,
     { wrapper: MemoryRouter }
   );
@@ -80,8 +79,8 @@ describe('SeasonAccordionSummary champions card', () => {
     expect(screen.getByRole('link', { name: 'Bag Bandits' })).not.toHaveTextContent('9-1');
   });
 
-  it('marks the champions with a trophy stamp, and keeps the crown in winter', () => {
-    const { container, unmount } = renderSummary([
+  it('marks the champions with a trophy stamp', () => {
+    const { container } = renderSummary([
       row(),
       row({ team_id: 't2', team_name: 'Corn Stars', division_name: 'Recreational' }),
     ]);
@@ -89,7 +88,6 @@ describe('SeasonAccordionSummary champions card', () => {
     // Paper prints the label in plain ink, not amber.
     expect(screen.getByText('Champions')).toHaveClass('text-foreground');
     expect(screen.getByText('Champions').className).not.toMatch(/amber/);
-    expect(container.querySelector('.lucide-crown')).toBeNull();
     // Each champion's logo carries the orange champion seal on paper: one seal
     // per champion, inside the wrapper that holds that champion's logo.
     const seals = container.querySelectorAll('[data-paper-badge="seal"]');
@@ -103,28 +101,17 @@ describe('SeasonAccordionSummary champions card', () => {
         wrapper?.lastElementChild?.contains(wrapper.querySelector('[data-paper-badge="seal"]'))
       ).toBe(true);
     });
-    unmount();
-
-    const winter = renderSummary([row()], true);
-    expect(winter.container.querySelector('[data-paper-badge="seal"]')).toBeNull();
-    expect(screen.getByText('Champions').querySelector('.paper-stamp-box')).toBeNull();
-    expect(screen.getByText('Champions')).toHaveClass('text-amber-300/80');
-    expect(winter.container.querySelector('.lucide-crown')).not.toBeNull();
   });
 
-  it('keeps the name look: small, bold, clamped to two lines, white in the winter theme', () => {
-    const { unmount } = renderSummary([row()]);
-    const light = screen.getByText('Bag Bandits');
-    expect(light).toHaveClass('line-clamp-2', 'break-words');
-    expect(light.parentElement?.parentElement).toHaveClass(
+  it('keeps the name look: small, bold, clamped to two lines', () => {
+    renderSummary([row()]);
+    const name = screen.getByText('Bag Bandits');
+    expect(name).toHaveClass('line-clamp-2', 'break-words');
+    expect(name.parentElement?.parentElement).toHaveClass(
       'text-xs',
       'font-semibold',
       'text-foreground'
     );
-    unmount();
-
-    renderSummary([row()], true);
-    expect(screen.getByText('Bag Bandits').parentElement?.parentElement).toHaveClass('text-white');
   });
 
   it('says there is no champion when the season has none', () => {
@@ -147,7 +134,6 @@ describe('SeasonAccordionSummary highlights card', () => {
           highestPS: row({ team_name: name, power_score: 0.882 }),
           mostGameWins: row({ team_name: name, game_wins: 19 }),
         }}
-        isWinterTheme={false}
       />,
       { wrapper: MemoryRouter }
     );

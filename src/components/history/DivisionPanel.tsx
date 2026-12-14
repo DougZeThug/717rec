@@ -4,8 +4,6 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import HistoricalStandingsTable from './HistoricalStandingsTable';
@@ -37,23 +35,10 @@ interface DivisionPanelProps {
 const DivisionTitle: React.FC<{
   divisionName: string;
   teamCount: number;
-  isWinterTheme: boolean;
-}> = ({ divisionName, teamCount, isWinterTheme }) => (
-  <h4
-    className={cn(
-      'paper-division-name text-base md:text-lg font-semibold',
-      isWinterTheme ? 'text-white' : 'text-foreground'
-    )}
-  >
+}> = ({ divisionName, teamCount }) => (
+  <h4 className="paper-division-name text-base md:text-lg font-semibold text-foreground">
     {divisionName}
-    <span
-      className={cn(
-        'ml-2 text-base font-normal',
-        isWinterTheme ? 'text-white/60' : 'text-muted-foreground'
-      )}
-    >
-      ({teamCount})
-    </span>
+    <span className="ml-2 text-base font-normal text-muted-foreground">({teamCount})</span>
   </h4>
 );
 
@@ -63,7 +48,6 @@ const DivisionPanel: React.FC<DivisionPanelProps> = ({ seasonId, divisionName, t
   // remembered, start closed on a phone so the big team list is never drawn and then hidden.
   const openKey = `division:${seasonId}:${divisionName}`;
   const [isExpanded, setIsExpanded] = useState(() => readOpen(openKey) ?? !isMobile);
-  const { isWinterTheme } = useSeasonalThemeBase();
 
   // Close the division when the screen BECOMES a phone (a wide window shrunk). Not on mount:
   // a division left open on a phone must stay open.
@@ -98,27 +82,13 @@ const DivisionPanel: React.FC<DivisionPanelProps> = ({ seasonId, divisionName, t
   });
 
   return (
-    <div
-      className={cn(
-        'space-y-1.5 pb-3 last:border-b-0 md:space-y-3 md:pb-6',
-        isWinterTheme ? 'md:border-b md:border-white/10' : 'md:border-b'
-      )}
-    >
+    <div className="space-y-1.5 pb-3 last:border-b-0 md:space-y-3 md:pb-6 md:border-b">
       <div
-        className={cn(
-          'paper-panel-head flex justify-between items-center cursor-pointer rounded-lg px-3 py-2 md:px-4 md:py-3 transition-colors',
-          isWinterTheme
-            ? 'bg-white/5 hover:bg-white/10 border border-white/10'
-            : 'bg-muted/50 hover:bg-accent'
-        )}
+        className="paper-panel-head flex justify-between items-center cursor-pointer rounded-lg px-3 py-2 md:px-4 md:py-3 transition-colors bg-muted/50 hover:bg-accent"
         onClick={toggle}
       >
         <div className="flex items-center gap-3">
-          <DivisionTitle
-            divisionName={divisionName}
-            teamCount={teams.length}
-            isWinterTheme={isWinterTheme}
-          />
+          <DivisionTitle divisionName={divisionName} teamCount={teams.length} />
         </div>
         <Button
           variant="ghost"

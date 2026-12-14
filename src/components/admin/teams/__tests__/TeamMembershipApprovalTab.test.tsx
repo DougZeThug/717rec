@@ -27,11 +27,6 @@ vi.mock('@/utils/logger', () => ({
   errorLog: vi.fn(),
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
-
 // ─── Import after mocks ───────────────────────────────────────────────────────
 
 import TeamMembershipApprovalTab from '../TeamMembershipApprovalTab';

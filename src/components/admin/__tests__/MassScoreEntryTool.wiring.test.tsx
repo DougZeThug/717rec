@@ -65,11 +65,6 @@ vi.mock('@/components/admin/mass-score-entry/MatchesTable', () => ({
   ),
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
-
 vi.mock('framer-motion', () => ({
   motion: {
     div: ({ children, ...rest }: React.HTMLAttributes<HTMLDivElement>) => (

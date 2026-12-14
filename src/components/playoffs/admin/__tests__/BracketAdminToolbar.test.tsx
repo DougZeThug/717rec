@@ -4,12 +4,6 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => theme,
-}));
-
 import BracketAdminToolbar from '@/components/playoffs/admin/BracketAdminToolbar';
 import { openRadixTrigger } from '@/test/radix';
 import type { PlayoffBracket } from '@/types/playoffTypes';
@@ -67,7 +61,6 @@ describe('BracketAdminToolbar', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     fetchFinalStandings.mockResolvedValue([]);
-    theme.isWinterTheme = false;
   });
 
   it('offers seeding and editing on a pending bracket', async () => {
@@ -160,23 +153,13 @@ describe('BracketAdminToolbar', () => {
   });
 
   // A focused row is an ink bar on paper, so Delete turns cream there, as it
-  // did through paper.css. Winter keeps the red on focus.
-  it('lets the focused phone Delete row turn cream on paper, and keeps it red in winter', async () => {
+  // did through paper.css.
+  it('lets the focused phone Delete row turn cream on paper', async () => {
     renderToolbar({}, { onDeleteBracket: vi.fn() });
     await openPhoneMenu();
     const paperDelete = await screen.findByRole('menuitem', { name: /delete/i });
     expect(paperDelete).toHaveClass('text-destructive-text', 'focus:text-paper-cream');
     expect(paperDelete).not.toHaveClass('focus:text-destructive-text');
-  });
-
-  it('keeps the red phone Delete row on focus in winter', async () => {
-    theme.isWinterTheme = true;
-    renderToolbar({}, { onDeleteBracket: vi.fn() });
-    await openPhoneMenu();
-    expect(await screen.findByRole('menuitem', { name: /delete/i })).toHaveClass(
-      'text-destructive-text',
-      'focus:text-destructive-text'
-    );
   });
 
   it('runs the same handler from the phone menu', async () => {

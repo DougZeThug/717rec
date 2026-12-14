@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DivisionPanel from '../DivisionPanel';
 
-const state = vi.hoisted(() => ({ isMobile: false, isWinterTheme: false }));
+const state = vi.hoisted(() => ({ isMobile: false }));
 // Counts every time the (mocked) standings table is drawn, so a test can tell
 // "never drawn" apart from "drawn, then removed again".
 const tableSpy = vi.hoisted(() => vi.fn());
@@ -12,9 +12,6 @@ const tableSpy = vi.hoisted(() => vi.fn());
 const presenceSpy = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => state.isMobile }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: state.isWinterTheme }),
-}));
 vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children, initial }: { children: React.ReactNode; initial?: boolean }) => {
     presenceSpy(initial);
@@ -56,7 +53,6 @@ const makeTeam = (name: string, wins: number, playoffRank: number | null) => ({
 describe('DivisionPanel', () => {
   beforeEach(() => {
     state.isMobile = false;
-    state.isWinterTheme = false;
     // A click remembers the division as open or closed (session storage); start every test clean.
     sessionStorage.clear();
   });
@@ -94,13 +90,14 @@ describe('DivisionPanel', () => {
     expect(screen.getByTestId('table')).toBeInTheDocument();
   });
 
-  it('starts collapsed on a phone and uses the winter text colours in the winter theme', () => {
+  it('starts collapsed on a phone and uses the plain text colours', () => {
     state.isMobile = true;
-    state.isWinterTheme = true;
     render(<DivisionPanel seasonId="s1" divisionName="Gold" teams={[makeTeam('First', 3, 1)]} />);
 
     expect(screen.queryByTestId('table')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 4 })).toHaveClass('text-white');
+    const heading = screen.getByRole('heading', { level: 4 });
+    expect(heading).toHaveClass('text-foreground');
+    expect(heading.querySelector('span')).toHaveClass('text-muted-foreground');
   });
 
   it('never draws the team list on a phone, not even for one frame', () => {
@@ -170,7 +167,6 @@ describe('DivisionPanel remembers what is open', () => {
 
   beforeEach(() => {
     state.isMobile = false;
-    state.isWinterTheme = false;
     sessionStorage.clear();
   });
 

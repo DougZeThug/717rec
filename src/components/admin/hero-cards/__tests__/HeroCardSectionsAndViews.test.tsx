@@ -76,10 +76,6 @@ vi.mock('../TargetSelector', () => ({
   TargetTypeSelector: () => <div />,
   TargetEntitySelector: () => <div />,
 }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isHomepage: false, currentTheme: 'default' }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
 vi.mock('@/components/hero/HeroCard', () => ({
   default: ({ card }: { card: HeroCard }) => (
     <div data-testid="hero-preview">

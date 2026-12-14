@@ -8,7 +8,6 @@ import PlayoffPageLayout from '../PlayoffPageLayout';
 const mocks = vi.hoisted(() => ({
   realtime: vi.fn(),
   challongeConfig: vi.fn(),
-  seasonalTheme: vi.fn(),
   viewSelection: vi.fn(),
 }));
 
@@ -18,7 +17,6 @@ vi.mock('@/hooks/brackets/useBracketsManagerRealtime', () => ({
 vi.mock('@/hooks/useChallongeFallback', () => ({
   useChallongeFallbackConfig: mocks.challongeConfig,
 }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalTheme: mocks.seasonalTheme }));
 vi.mock('../../hooks/useViewSelection', () => ({ useViewSelection: mocks.viewSelection }));
 vi.mock('../../hooks/usePlayoffViewState', () => ({
   usePlayoffViewState: () => ({
@@ -73,7 +71,6 @@ describe('PlayoffPageLayout', () => {
   beforeEach(() => {
     mocks.realtime.mockReturnValue({ realtimeEnabled: false });
     mocks.challongeConfig.mockReturnValue({ data: { enabled: true } });
-    mocks.seasonalTheme.mockReturnValue({ shouldApplyWinterBase: false, winterClass: '' });
     mocks.viewSelection.mockReturnValue('public');
   });
 
@@ -175,28 +172,11 @@ describe('PlayoffPageLayout', () => {
     });
   });
 
-  describe('winter theme', () => {
-    it('applies the winter classes when the seasonal theme asks for them', () => {
-      mocks.seasonalTheme.mockReturnValue({
-        shouldApplyWinterBase: true,
-        winterClass: 'theme-winter-test',
-      });
-
-      const { container } = renderLayout(makeData());
-
-      expect(container.firstChild).toHaveClass(
-        'page-winter-bg',
-        'ice-pattern-bg',
-        'theme-winter-test'
-      );
-      expect(container.firstChild).not.toHaveClass('cornhole-bg');
-    });
-
-    it('prints the page on quiet paper otherwise', () => {
+  describe('page ground', () => {
+    it('prints the page on quiet paper', () => {
       const { container } = renderLayout(makeData());
 
       expect(container.firstChild).toHaveClass('paper-ground');
-      expect(container.firstChild).not.toHaveClass('page-winter-bg');
     });
   });
 });

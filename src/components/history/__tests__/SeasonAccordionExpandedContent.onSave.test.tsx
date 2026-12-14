@@ -5,9 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SeasonAccordion from '../SeasonAccordion';
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
 vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: true }),
 }));

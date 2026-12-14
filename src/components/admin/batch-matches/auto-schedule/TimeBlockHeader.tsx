@@ -2,7 +2,6 @@ import { Clock } from 'lucide-react';
 import React from 'react';
 
 import { Badge } from '@/components/ui/badge';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 
 interface TimeBlockHeaderProps {
   blockName: string;
@@ -17,14 +16,8 @@ export const TimeBlockHeader: React.FC<TimeBlockHeaderProps> = ({
   teamCount,
   timeslots = EMPTY_TIMESLOTS,
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
-
   return (
-    <div
-      className={`px-3 sm:px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between ${
-        isWinterTheme ? 'bg-[hsl(222,30%,15%)]' : 'bg-muted'
-      }`}
-    >
+    <div className="px-3 sm:px-4 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between bg-muted">
       <div className="flex items-center gap-2">
         <Clock className="size-4 text-muted-foreground" />
         <span className="font-medium text-sm sm:text-base">{blockName} Block</span>

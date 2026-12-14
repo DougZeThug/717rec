@@ -1,11 +1,10 @@
-import { Crown, TrendingUp } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import React from 'react';
 
 import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { Skeleton } from '@/components/ui/skeleton';
-import { cn } from '@/lib/utils';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
 import { Highlights } from './seasonAccordionTypes';
@@ -14,37 +13,18 @@ import { SeasonData } from './useSeasonAccordionViewModel';
 
 interface ChampionsSummaryCardProps {
   championTeams: SeasonData[];
-  isWinterTheme: boolean;
 }
 
-const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
-  championTeams,
-  isWinterTheme,
-}) => (
-  <div
-    className={cn(
-      'paper-panel rounded-lg p-2.5 md:p-3',
-      isWinterTheme ? 'bg-white/5 border border-white/10' : 'bg-muted/50 border border-border'
-    )}
-  >
-    <p
-      className={cn(
-        'text-xs font-semibold uppercase tracking-wider mb-1.5',
-        // Paper: plain ink. The trophy stamp beside it marks the champions.
-        isWinterTheme ? 'text-amber-300/80' : 'text-foreground'
-      )}
-    >
-      {isWinterTheme ? (
-        <Crown className="size-3 inline mr-1 -mt-0.5" />
-      ) : (
-        // A small trophy stamp marks the champions (paper look).
-        <PaperStamp
-          icon="trophy"
-          rotate={-4}
-          size={12}
-          className="mr-1.5 -my-0.5 align-middle bg-paper-orange text-paper-ink"
-        />
-      )}
+const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({ championTeams }) => (
+  <div className="paper-panel rounded-lg p-2.5 md:p-3 bg-muted/50 border border-border">
+    {/* Plain ink. A small trophy stamp marks the champions (paper look). */}
+    <p className="text-xs font-semibold uppercase tracking-wider mb-1.5 text-foreground">
+      <PaperStamp
+        icon="trophy"
+        rotate={-4}
+        size={12}
+        className="mr-1.5 -my-0.5 align-middle bg-paper-orange text-paper-ink"
+      />
       Champions
     </p>
     {championTeams.length > 0 ? (
@@ -59,20 +39,13 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
                 size="xs"
                 rounded
               />
-              {!isWinterTheme && (
-                <PaperPlacementSeal
-                  placement="champion"
-                  className="absolute -right-1.5 -bottom-1.5 size-3.5"
-                />
-              )}
+              <PaperPlacementSeal
+                placement="champion"
+                className="absolute -right-1.5 -bottom-1.5 size-3.5"
+              />
             </div>
             <div className="min-w-0">
-              <p
-                className={cn(
-                  'text-xs font-semibold leading-tight',
-                  isWinterTheme ? 'text-white' : 'text-foreground'
-                )}
-              >
+              <p className="text-xs font-semibold leading-tight text-foreground">
                 {/* Small tap area: these rows are 6px apart, so two 44px areas would overlap. */}
                 <TeamNameLink
                   name={champ.team_name}
@@ -80,12 +53,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
                   className="line-clamp-2 break-words"
                 />
               </p>
-              <p
-                className={cn(
-                  'text-xs leading-tight line-clamp-3',
-                  isWinterTheme ? 'text-white/50' : 'text-muted-foreground'
-                )}
-              >
+              <p className="text-xs leading-tight line-clamp-3 text-muted-foreground">
                 {champ.match_wins}-{champ.match_losses}
                 {champ.division_name
                   ? ` · ${getHistoryDivisionDisplayName(champ.division_name)}`
@@ -96,18 +64,13 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
         ))}
       </div>
     ) : (
-      <p
-        className={cn('text-xs italic', isWinterTheme ? 'text-white/40' : 'text-muted-foreground')}
-      >
-        No champion
-      </p>
+      <p className="text-xs italic text-muted-foreground">No champion</p>
     )}
   </div>
 );
 
 interface HighlightsSummaryCardProps {
   highlights: Highlights | null;
-  isWinterTheme: boolean;
 }
 
 /**
@@ -118,23 +81,10 @@ const HighlightRow: React.FC<{
   label: string;
   name: string;
   score: string;
-  isWinterTheme: boolean;
-}> = ({ label, name, score, isWinterTheme }) => (
+}> = ({ label, name, score }) => (
   <div>
-    <p
-      className={cn(
-        'text-xs leading-tight',
-        isWinterTheme ? 'text-white/50' : 'text-muted-foreground'
-      )}
-    >
-      {label}
-    </p>
-    <p
-      className={cn(
-        'flex items-baseline gap-1 text-xs font-semibold leading-tight',
-        isWinterTheme ? 'text-white' : 'text-foreground'
-      )}
-    >
+    <p className="text-xs leading-tight text-muted-foreground">{label}</p>
+    <p className="flex items-baseline gap-1 text-xs font-semibold leading-tight text-foreground">
       <span className="min-w-0 line-clamp-2 break-words">{name}</span>
       <span className="shrink-0">({score})</span>
     </p>
@@ -142,10 +92,7 @@ const HighlightRow: React.FC<{
 );
 
 /** The three highlight lines, or nothing when the season has no results yet. */
-const HighlightRows: React.FC<{ highlights: Highlights; isWinterTheme: boolean }> = ({
-  highlights,
-  isWinterTheme,
-}) => {
+const HighlightRows: React.FC<{ highlights: Highlights }> = ({ highlights }) => {
   const bestPowerScore = highlights.highestPS.power_score
     ? (highlights.highestPS.power_score * 100).toFixed(1)
     : 'N/A';
@@ -167,39 +114,22 @@ const HighlightRows: React.FC<{ highlights: Highlights; isWinterTheme: boolean }
   return (
     <div className="space-y-1">
       {rows.map((row) => (
-        <HighlightRow key={row.label} {...row} isWinterTheme={isWinterTheme} />
+        <HighlightRow key={row.label} {...row} />
       ))}
     </div>
   );
 };
 
-const HighlightsSummaryCard: React.FC<HighlightsSummaryCardProps> = ({
-  highlights,
-  isWinterTheme,
-}) => (
-  <div
-    className={cn(
-      'paper-panel rounded-lg p-2.5 md:p-3',
-      isWinterTheme ? 'bg-white/5 border border-white/10' : 'bg-muted/50 border border-border'
-    )}
-  >
-    <p
-      className={cn(
-        'text-xs font-semibold uppercase tracking-wider mb-1.5',
-        isWinterTheme ? 'text-white/60' : 'text-muted-foreground'
-      )}
-    >
+const HighlightsSummaryCard: React.FC<HighlightsSummaryCardProps> = ({ highlights }) => (
+  <div className="paper-panel rounded-lg p-2.5 md:p-3 bg-muted/50 border border-border">
+    <p className="text-xs font-semibold uppercase tracking-wider mb-1.5 text-muted-foreground">
       <TrendingUp className="size-3 inline mr-1 -mt-0.5" />
       Highlights
     </p>
     {highlights ? (
-      <HighlightRows highlights={highlights} isWinterTheme={isWinterTheme} />
+      <HighlightRows highlights={highlights} />
     ) : (
-      <p
-        className={cn('text-xs italic', isWinterTheme ? 'text-white/40' : 'text-muted-foreground')}
-      >
-        No data yet
-      </p>
+      <p className="text-xs italic text-muted-foreground">No data yet</p>
     )}
   </div>
 );
@@ -209,7 +139,6 @@ interface SeasonAccordionSummaryProps {
   seasonData?: SeasonData[];
   championTeams: SeasonData[];
   highlights: Highlights | null;
-  isWinterTheme: boolean;
 }
 
 const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
@@ -217,7 +146,6 @@ const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
   seasonData,
   championTeams,
   highlights,
-  isWinterTheme,
 }) =>
   isLoading ? (
     <div className="px-3 py-4 md:px-6">
@@ -229,8 +157,8 @@ const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
   ) : seasonData && seasonData.length > 0 ? (
     <div className="px-3 py-2.5 md:px-6 md:py-4">
       <div className="grid grid-cols-2 gap-2 md:gap-4">
-        <ChampionsSummaryCard championTeams={championTeams} isWinterTheme={isWinterTheme} />
-        <HighlightsSummaryCard highlights={highlights} isWinterTheme={isWinterTheme} />
+        <ChampionsSummaryCard championTeams={championTeams} />
+        <HighlightsSummaryCard highlights={highlights} />
       </div>
     </div>
   ) : null;

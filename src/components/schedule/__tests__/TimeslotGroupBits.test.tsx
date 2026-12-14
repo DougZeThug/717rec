@@ -23,7 +23,7 @@ const base: TeamTimeslot = {
 
 describe('TimeslotMatchRowMobile', () => {
   it('does not create a team link when team name is missing', () => {
-    render(<TimeslotMatchRowMobile teamTimeslot={base} isWinterTheme={false} />);
+    render(<TimeslotMatchRowMobile teamTimeslot={base} />);
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
@@ -36,7 +36,7 @@ describe('TimeslotMatchRowMobile', () => {
     const dhInfo = new Map([['t1', ['7:00 PM', '9:00 PM']]]);
     render(
       <MemoryRouter>
-        <TimeslotMatchRowMobile teamTimeslot={ts} isWinterTheme={false} doubleHeaderInfo={dhInfo} />
+        <TimeslotMatchRowMobile teamTimeslot={ts} doubleHeaderInfo={dhInfo} />
       </MemoryRouter>
     );
     expect(screen.getByText(/DH 7:00 PM\/9:00 PM/)).toBeInTheDocument();
@@ -51,7 +51,7 @@ describe('TimeslotMatchRowMobile', () => {
     const thInfo = new Map([['t1', ['6:30 PM', '7:30 PM', '8:30 PM']]]);
     render(
       <MemoryRouter>
-        <TimeslotMatchRowMobile teamTimeslot={ts} isWinterTheme={false} doubleHeaderInfo={thInfo} />
+        <TimeslotMatchRowMobile teamTimeslot={ts} doubleHeaderInfo={thInfo} />
       </MemoryRouter>
     );
     expect(screen.getByText(/TH 6:30 PM\/7:30 PM\/8:30 PM/)).toBeInTheDocument();
@@ -64,27 +64,17 @@ describe('TimeslotMatchRow team link colour', () => {
     teams: { id: 't1', name: 'Team One', divisionName: 'Rec' },
   };
 
-  const renderRow = (isWinterTheme: boolean) =>
+  const renderRow = () =>
     render(
       <MemoryRouter>
-        <TimeslotMatchRow
-          teamTimeslot={named}
-          teamIndex={0}
-          isWinterTheme={isWinterTheme}
-          doubleHeaderInfo={new Map()}
-        />
+        <TimeslotMatchRow teamTimeslot={named} teamIndex={0} doubleHeaderInfo={new Map()} />
       </MemoryRouter>
     );
 
   it('uses the paper ink colour, not the old navy', () => {
-    renderRow(false);
+    renderRow();
     const link = screen.getByRole('link', { name: 'Team One' });
     expect(link).toHaveClass('text-foreground');
     expect(link).not.toHaveClass('text-cornhole-navy');
-  });
-
-  it('keeps the winter colour', () => {
-    renderRow(true);
-    expect(screen.getByRole('link', { name: 'Team One' })).toHaveClass('text-[hsl(210,40%,96%)]');
   });
 });

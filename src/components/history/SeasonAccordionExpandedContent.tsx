@@ -3,7 +3,6 @@ import React from 'react';
 
 import { Button } from '@/components/ui/button';
 import { InlineEmptyState } from '@/components/ui/inline-empty-state';
-import { cn } from '@/lib/utils';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
 
@@ -27,7 +26,6 @@ interface SeasonAccordionExpandedContentProps {
   isRefetching: boolean;
   divisionData: Record<string, SeasonData[]>;
   isAdminAccessGranted: boolean;
-  isWinterTheme: boolean;
 }
 
 const SeasonAccordionExpandedContent: React.FC<SeasonAccordionExpandedContentProps> = ({
@@ -43,14 +41,8 @@ const SeasonAccordionExpandedContent: React.FC<SeasonAccordionExpandedContentPro
   isRefetching,
   divisionData,
   isAdminAccessGranted,
-  isWinterTheme,
 }) => (
-  <div
-    className={cn(
-      'p-3 md:p-4 lg:p-6 border-t',
-      isWinterTheme ? 'border-white/10' : 'border-border'
-    )}
-  >
+  <div className="p-3 md:p-4 lg:p-6 border-t border-border">
     {isLoading ? (
       <SeasonAccordionSkeleton />
     ) : error ? (

@@ -20,7 +20,6 @@ import {
 import { useFinalStandings } from '@/hooks/brackets/useFinalStandings';
 import { useRecalculateStandings } from '@/hooks/useRecalculateStandings';
 import { useRepairBracket } from '@/hooks/useRepairBracket';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { PlayoffBracket } from '@/types/playoffTypes';
 
@@ -57,8 +56,6 @@ const ActionIcon: React.FC<{ action: BracketAction }> = ({ action }) =>
 
 /** Phone: the same actions behind one button. */
 const ActionsOverflowMenu: React.FC<{ actions: BracketAction[] }> = ({ actions }) => {
-  // On paper a focused row is cream on ink, so the red is for winter only.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -73,11 +70,8 @@ const ActionsOverflowMenu: React.FC<{ actions: BracketAction[] }> = ({ actions }
             key={action.key}
             onClick={action.onSelect}
             disabled={action.disabled}
-            className={cn(
-              'cursor-pointer',
-              action.destructive && 'text-destructive-text',
-              action.destructive && !paper && 'focus:text-destructive-text'
-            )}
+            // A focused row is cream on ink (paper look), so the red has no focus colour.
+            className={cn('cursor-pointer', action.destructive && 'text-destructive-text')}
           >
             <ActionIcon action={action} />
             {action.label}

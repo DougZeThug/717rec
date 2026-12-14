@@ -1,9 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
+import { describe, expect, it, vi } from 'vitest';
 
 import BatchMatchFormActions from '../BatchMatchFormActions';
 
@@ -13,10 +9,6 @@ const renderActions = () =>
 // jsdom does no styling, so these pin the classes. paper.css kept the primary button still
 // when pressed; the paper look in Button (button-variants.ts) does the same.
 describe('BatchMatchFormActions', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
   it('keeps Create Matches still when pressed on paper', () => {
     renderActions();
 

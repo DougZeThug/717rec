@@ -6,17 +6,12 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockUseLiveMatch = vi.hoisted(() => vi.fn());
 const mockUseTeamPlayers = vi.hoisted(() => vi.fn());
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 
 vi.mock('@/hooks/live-scoring/useLiveMatch', () => ({
   useLiveMatch: (id: string) => mockUseLiveMatch(id),
 }));
 vi.mock('@/hooks/live-scoring/useTeamPlayers', () => ({
   useTeamPlayers: (id?: string) => mockUseTeamPlayers(id),
-}));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => theme,
 }));
 
 import { MatchRecapDialog } from '../MatchRecapDialog';
@@ -69,7 +64,6 @@ const renderDialog = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  theme.isWinterTheme = false;
   mockUseTeamPlayers.mockReturnValue({ players: [] });
   mockUseLiveMatch.mockReturnValue({
     bundle,
@@ -102,20 +96,14 @@ describe('MatchRecapDialog', () => {
     expect(fullRecap).toHaveClass('min-h-[44px]');
   });
 
-  // The dialog sits outside the paper page, so the score sets the poster type
-  // itself on paper. Winter keeps the plain bold numbers.
-  it.each([
-    [false, ['font-archivo', 'font-black']],
-    [true, ['font-bold']],
-  ])('prints the score for the theme (winter %s)', async (winter, fonts) => {
-    theme.isWinterTheme = winter;
+  // The dialog sits outside the paper page, so the score sets the poster type itself.
+  it('prints the score in the poster type', async () => {
     renderDialog();
     await userEvent.click(screen.getByRole('button', { name: /open recap/i }));
 
     const score = await screen.findByText('2–1');
-    expect(score).toHaveClass('text-3xl', ...fonts);
-    expect(score).not.toHaveClass('font-display');
-    expect(score.classList.contains('font-archivo')).toBe(!winter);
+    expect(score).toHaveClass('text-3xl', 'font-archivo', 'font-black');
+    expect(score).not.toHaveClass('font-display', 'font-bold');
   });
 
   it('shows a loading state while the bundle is fetching', async () => {

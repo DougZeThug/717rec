@@ -5,12 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TeamTimeslot } from '@/types';
 
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => theme,
-}));
-
 import TimeslotGrouping from '../TimeslotGrouping';
 
 const makeTeamTimeslot = (overrides: Partial<TeamTimeslot> = {}): TeamTimeslot => ({
@@ -38,7 +32,6 @@ const renderWithRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</Memory
 describe('TimeslotGrouping', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    theme.isWinterTheme = false;
   });
 
   it('renders the loading state while data is loading', () => {
@@ -147,13 +140,9 @@ describe('TimeslotGrouping', () => {
     expect(screen.getByText('Not playing this week')).toBeInTheDocument();
   });
 
-  // A second bye row is striped for the theme, a team with no name reads
-  // "Unknown Team", and the BYE WEEK header folds the section.
-  it.each([
-    [false, 'bg-orange-100/50'],
-    [true, 'bg-orange-900/20'],
-  ])('stripes the second bye row and folds the bye section (winter %s)', (winter, stripe) => {
-    theme.isWinterTheme = winter;
+  // A second bye row is striped, a team with no name reads "Unknown Team", and
+  // the BYE WEEK header folds the section.
+  it('stripes the second bye row and folds the bye section', () => {
     const grouped = byeGroup();
     grouped.BYE.push(
       makeTeamTimeslot({
@@ -167,7 +156,7 @@ describe('TimeslotGrouping', () => {
       <TimeslotGrouping groupedTimeslots={grouped} isLoading={false} />
     );
 
-    expect(container.querySelector(`[class~="${stripe}"]`)).toBeInTheDocument();
+    expect(container.querySelector('[class~="bg-orange-100/50"]')).toBeInTheDocument();
     expect(screen.getAllByText('Unknown Team').length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByText('BYE WEEK').closest('button') as HTMLButtonElement);
@@ -175,15 +164,11 @@ describe('TimeslotGrouping', () => {
   });
 
   // orange-600 on the bye rows was about 3:1. The theme's primary text reads
-  // at 5.9:1 or better; winter keeps its own orange.
-  it.each([
-    [false, 'text-primary-text', 'text-orange-600'],
-    [true, 'text-orange-400', 'text-primary-text'],
-  ])('colours the bye caption for the theme (winter %s)', (winter, colour, notColour) => {
-    theme.isWinterTheme = winter;
+  // at 5.9:1 or better.
+  it('colours the bye caption with the primary text colour', () => {
     renderWithRouter(<TimeslotGrouping groupedTimeslots={byeGroup()} isLoading={false} />);
 
-    expect(screen.getByText('Not playing this week')).toHaveClass(colour);
-    expect(screen.getByText('Not playing this week')).not.toHaveClass(notColour);
+    expect(screen.getByText('Not playing this week')).toHaveClass('text-primary-text');
+    expect(screen.getByText('Not playing this week')).not.toHaveClass('text-orange-600');
   });
 });

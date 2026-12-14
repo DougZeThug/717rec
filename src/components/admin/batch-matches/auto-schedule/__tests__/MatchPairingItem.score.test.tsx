@@ -6,10 +6,6 @@ import type { TeamPairing } from '@/types/autoSchedule';
 
 import { MatchPairingItem } from '../MatchPairingItem';
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 vi.mock('@/components/ui/team/TeamLogo', () => ({ TeamLogo: () => null }));
 
 const makeTeam = (id: string, name: string): Team =>

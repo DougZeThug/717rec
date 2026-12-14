@@ -1,4 +1,4 @@
-import { Crown, Medal, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import React, { CSSProperties, useCallback } from 'react';
 
 import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
@@ -8,7 +8,6 @@ import { InlineEmptyState } from '@/components/ui/inline-empty-state';
 import { PowerScoreDisplay } from '@/components/ui/PowerScoreDisplay';
 import { VirtualizedList } from '@/components/ui/VirtualizedList';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { useVirtualization } from '@/hooks/useVirtualization';
 import { cn } from '@/lib/utils';
 import { getPowerScoreColor, getSosColor } from '@/utils/colors';
@@ -49,15 +48,9 @@ const StatCell: React.FC<{
   label: string;
   value: string;
   colorClass?: string;
-  isWinterTheme: boolean;
-}> = ({ label, value, colorClass, isWinterTheme }) => (
+}> = ({ label, value, colorClass }) => (
   <div className="rounded-md bg-muted/50 px-2 py-1.5 flex flex-col items-center">
-    <span
-      className={cn(
-        'text-xs leading-tight uppercase tracking-wider',
-        isWinterTheme ? 'text-white/50' : 'text-muted-foreground'
-      )}
-    >
+    <span className="text-xs leading-tight uppercase tracking-wider text-muted-foreground">
       {label}
     </span>
     <span className={cn('text-sm font-bold tabular-nums', colorClass)}>{value}</span>
@@ -68,8 +61,7 @@ const StatCell: React.FC<{
 const MobileStatsArea: React.FC<{
   team: SeasonData;
   winPercentage: number;
-  isWinterTheme: boolean;
-}> = ({ team, winPercentage, isWinterTheme }) => (
+}> = ({ team, winPercentage }) => (
   <div className="flex items-center gap-3 mt-2">
     <PowerScoreDisplay
       score={team.power_score}
@@ -83,19 +75,13 @@ const MobileStatsArea: React.FC<{
         label="Win%"
         value={`${winPercentage.toFixed(1)}%`}
         colorClass={getWinPercentageColor(winPercentage)}
-        isWinterTheme={isWinterTheme}
       />
       <StatCell
         label="SOS"
         value={team.sos?.toFixed(3) ?? '-'}
         colorClass={getSosColor(team.sos)}
-        isWinterTheme={isWinterTheme}
       />
-      <StatCell
-        label="Games"
-        value={`${team.game_wins}-${team.game_losses}`}
-        isWinterTheme={isWinterTheme}
-      />
+      <StatCell label="Games" value={`${team.game_wins}-${team.game_losses}`} />
       <StatCell
         label="Game%"
         value={
@@ -108,20 +94,16 @@ const MobileStatsArea: React.FC<{
             ? (team.game_wins / (team.game_wins + team.game_losses)) * 100
             : 0
         )}
-        isWinterTheme={isWinterTheme}
       />
     </div>
   </div>
 );
 
 /**
- * Champion and runner-up marks before the team name. Paper prints the round
- * seals (orange champion, navy runner-up); winter keeps the crown and medal.
+ * Champion and runner-up marks before the team name: the round paper seals
+ * (orange champion, navy runner-up).
  */
-const PlacementMark: React.FC<{ team: SeasonData; isWinterTheme: boolean }> = ({
-  team,
-  isWinterTheme,
-}) => {
+const PlacementMark: React.FC<{ team: SeasonData }> = ({ team }) => {
   const marks: { key: 'champion' | 'runner_up'; label: string }[] = [];
   // An admin edit can leave both flags on one row: show both, not just one.
   if (team.champion) marks.push({ key: 'champion', label: 'Champion' });
@@ -131,13 +113,7 @@ const PlacementMark: React.FC<{ team: SeasonData; isWinterTheme: boolean }> = ({
     <>
       {marks.map(({ key, label }) => (
         <React.Fragment key={key}>
-          {!isWinterTheme ? (
-            <PaperPlacementSeal placement={key} className="size-5" />
-          ) : key === 'champion' ? (
-            <Crown className="size-4 text-amber-700 dark:text-yellow-500 shrink-0" />
-          ) : (
-            <Medal className="size-4 text-muted-foreground shrink-0" />
-          )}
+          <PaperPlacementSeal placement={key} className="size-5" />
           <span className="sr-only">{label}</span>
         </React.Fragment>
       ))}
@@ -165,8 +141,7 @@ const getPhoneRankLabel = (team: SeasonData): number | null => {
 const MobileTeamRow: React.FC<{
   team: SeasonData;
   style: CSSProperties;
-  isWinterTheme: boolean;
-}> = ({ team, style, isWinterTheme }) => {
+}> = ({ team, style }) => {
   const winPercentage =
     team.match_wins + team.match_losses > 0
       ? (team.match_wins / (team.match_wins + team.match_losses)) * 100
@@ -177,31 +152,20 @@ const MobileTeamRow: React.FC<{
     <div style={style} className="pb-2">
       <EntityCard
         isInteractive={false}
-        withGradient={!isWinterTheme}
         className={cn(
           // paper-box: a thin ink frame on the paper page, no white card.
           'paper-panel paper-box p-3',
           // Paper: the seal colours (orange champion, navy runner-up).
-          team.champion &&
-            (isWinterTheme
-              ? 'border-l-[3px] border-l-yellow-400'
-              : 'paper-edge-champion border-l-[3px] border-l-paper-orange'),
+          team.champion && 'paper-edge-champion border-l-[3px] border-l-paper-orange',
           team.runner_up &&
-            (isWinterTheme
-              ? 'border-l-[3px] border-l-gray-400'
-              : 'paper-edge-runner-up border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]')
+            'paper-edge-runner-up border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]'
         )}
       >
         {/* Header row: badge + logo + name + record */}
         <div className="flex items-center gap-2">
-          <PlacementMark team={team} isWinterTheme={isWinterTheme} />
+          <PlacementMark team={team} />
           {phoneRank !== null && (
-            <span
-              className={cn(
-                'text-xs font-semibold tabular-nums shrink-0',
-                isWinterTheme ? 'text-white/60' : 'text-muted-foreground'
-              )}
-            >
+            <span className="text-xs font-semibold tabular-nums shrink-0 text-muted-foreground">
               <span className="sr-only">Playoff rank </span>#{phoneRank}
             </span>
           )}
@@ -214,23 +178,15 @@ const MobileTeamRow: React.FC<{
           <TeamNameLink
             name={team.team_name}
             tapArea="large"
-            className={cn(
-              'font-semibold text-sm line-clamp-2 break-words',
-              isWinterTheme ? 'text-white' : 'text-foreground'
-            )}
+            className="font-semibold text-sm line-clamp-2 break-words text-foreground"
           />
-          <span
-            className={cn(
-              'ml-auto font-bold text-sm tabular-nums shrink-0',
-              isWinterTheme ? 'text-white' : 'text-foreground'
-            )}
-          >
+          <span className="ml-auto font-bold text-sm tabular-nums shrink-0 text-foreground">
             {team.match_wins}-{team.match_losses}
           </span>
         </div>
 
         {/* Stats area: PowerScoreGauge + 2x2 grid */}
-        <MobileStatsArea team={team} winPercentage={winPercentage} isWinterTheme={isWinterTheme} />
+        <MobileStatsArea team={team} winPercentage={winPercentage} />
       </EntityCard>
     </div>
   );
@@ -240,8 +196,7 @@ const MobileTeamRow: React.FC<{
 const DesktopTeamRow: React.FC<{
   team: SeasonData;
   style: CSSProperties;
-  isWinterTheme: boolean;
-}> = ({ team, style, isWinterTheme }) => {
+}> = ({ team, style }) => {
   const winPercentage =
     team.match_wins + team.match_losses > 0
       ? (team.match_wins / (team.match_wins + team.match_losses)) * 100
@@ -256,36 +211,21 @@ const DesktopTeamRow: React.FC<{
       style={style}
       className={cn(
         'flex items-center text-sm transition-colors duration-150 rounded-md mx-1 my-0.5',
-        isWinterTheme
-          ? cn(
-              'hover:bg-white/5',
-              team.champion &&
-                'bg-yellow-500/10 hover:bg-yellow-500/15 border-l-[3px] border-l-yellow-400',
-              team.runner_up && 'bg-white/5 hover:bg-white/10 border-l-[3px] border-l-gray-400',
-              !team.champion && !team.runner_up && 'border-l-[3px] border-l-transparent'
-            )
-          : cn(
-              'hover:bg-accent/50',
-              // Paper: the seal colours (orange champion, navy runner-up).
-              team.champion &&
-                'bg-paper-orange/10 hover:bg-paper-orange/15 border-l-[3px] border-l-paper-orange',
-              team.runner_up &&
-                'bg-muted/50 hover:bg-muted border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]',
-              !team.champion && !team.runner_up && 'border-l-[3px] border-l-transparent'
-            )
+        'hover:bg-accent/50',
+        // Paper: the seal colours (orange champion, navy runner-up).
+        team.champion &&
+          'bg-paper-orange/10 hover:bg-paper-orange/15 border-l-[3px] border-l-paper-orange',
+        team.runner_up &&
+          'bg-muted/50 hover:bg-muted border-l-[3px] border-l-paper-navy dark:border-l-[#b4b8ff]',
+        !team.champion && !team.runner_up && 'border-l-[3px] border-l-transparent'
       )}
     >
-      <div
-        className={cn(
-          'py-2 px-2 w-14 text-center shrink-0 tabular-nums',
-          isWinterTheme ? 'text-white/60' : 'text-muted-foreground'
-        )}
-      >
+      <div className="py-2 px-2 w-14 text-center shrink-0 tabular-nums text-muted-foreground">
         {team.playoff_rank || '-'}
       </div>
       <div className="py-2 px-2 flex-1 min-w-[120px]">
         <div className="flex items-center gap-2">
-          <PlacementMark team={team} isWinterTheme={isWinterTheme} />
+          <PlacementMark team={team} />
           <TeamLogo
             imageUrl={team.team_image_url || team.team_logo_url}
             teamName={team.team_name}
@@ -295,19 +235,11 @@ const DesktopTeamRow: React.FC<{
           <TeamNameLink
             name={team.team_name}
             tapArea="large"
-            className={cn(
-              'block font-medium truncate',
-              isWinterTheme ? 'text-white' : 'text-foreground'
-            )}
+            className="block font-medium truncate text-foreground"
           />
         </div>
       </div>
-      <div
-        className={cn(
-          'py-2 px-2 text-center font-semibold tabular-nums w-16 shrink-0',
-          isWinterTheme ? 'text-white' : 'text-foreground'
-        )}
-      >
+      <div className="py-2 px-2 text-center font-semibold tabular-nums w-16 shrink-0 text-foreground">
         {team.match_wins}-{team.match_losses}
       </div>
       <div
@@ -318,12 +250,7 @@ const DesktopTeamRow: React.FC<{
       >
         {winPercentage.toFixed(1)}%
       </div>
-      <div
-        className={cn(
-          'py-2 px-2 text-center tabular-nums w-16 shrink-0',
-          isWinterTheme ? 'text-white/80' : 'text-muted-foreground'
-        )}
-      >
+      <div className="py-2 px-2 text-center tabular-nums w-16 shrink-0 text-muted-foreground">
         {team.game_wins}-{team.game_losses}
       </div>
       <div
@@ -356,21 +283,20 @@ const DesktopTeamRow: React.FC<{
 
 const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ teams }) => {
   const isMobile = useIsMobile();
-  const { isWinterTheme } = useSeasonalThemeBase();
   const { shouldVirtualize } = useVirtualization({ itemCount: teams.length, threshold: 30 });
 
   const renderMobileRow = useCallback(
     (team: SeasonData, _index: number, style: CSSProperties) => (
-      <MobileTeamRow key={team.team_id} team={team} style={style} isWinterTheme={isWinterTheme} />
+      <MobileTeamRow key={team.team_id} team={team} style={style} />
     ),
-    [isWinterTheme]
+    []
   );
 
   const renderDesktopRow = useCallback(
     (team: SeasonData, _index: number, style: CSSProperties) => (
-      <DesktopTeamRow key={team.team_id} team={team} style={style} isWinterTheme={isWinterTheme} />
+      <DesktopTeamRow key={team.team_id} team={team} style={style} />
     ),
-    [isWinterTheme]
+    []
   );
 
   // Empty-state early return moved AFTER all hook calls (Rules of Hooks).
@@ -400,7 +326,7 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
     return (
       <div className="space-y-2">
         {teams.map((team) => (
-          <MobileTeamRow key={team.team_id} team={team} style={{}} isWinterTheme={isWinterTheme} />
+          <MobileTeamRow key={team.team_id} team={team} style={{}} />
         ))}
       </div>
     );
@@ -408,14 +334,7 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
 
   // Desktop view
   const tableHeader = (
-    <div
-      className={cn(
-        'flex items-center text-xs font-semibold uppercase tracking-wider rounded-t-lg px-1',
-        isWinterTheme
-          ? 'border-b border-white/10 text-white/50 bg-white/5'
-          : 'border-b border-border text-muted-foreground bg-muted/30'
-      )}
-    >
+    <div className="flex items-center text-xs font-semibold uppercase tracking-wider rounded-t-lg px-1 border-b border-border text-muted-foreground bg-muted/30">
       <div className="py-2.5 px-2 w-14 text-center shrink-0">Rank</div>
       <div className="py-2.5 px-2 flex-1 min-w-[120px]">Team</div>
       <div className="py-2.5 px-2 text-center w-16 shrink-0">W-L</div>
@@ -429,12 +348,7 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
 
   if (shouldVirtualize) {
     return (
-      <div
-        className={cn(
-          'overflow-x-auto rounded-lg border',
-          isWinterTheme ? 'border-white/10' : 'border-border'
-        )}
-      >
+      <div className="overflow-x-auto rounded-lg border border-border">
         {tableHeader}
         <VirtualizedList
           items={teams}
@@ -448,16 +362,11 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
   }
 
   return (
-    <div
-      className={cn(
-        'overflow-x-auto rounded-lg border',
-        isWinterTheme ? 'border-white/10' : 'border-border'
-      )}
-    >
+    <div className="overflow-x-auto rounded-lg border border-border">
       {tableHeader}
       <div>
         {teams.map((team) => (
-          <DesktopTeamRow key={team.team_id} team={team} style={{}} isWinterTheme={isWinterTheme} />
+          <DesktopTeamRow key={team.team_id} team={team} style={{}} />
         ))}
       </div>
     </div>

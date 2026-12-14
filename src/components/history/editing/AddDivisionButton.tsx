@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 interface AddDivisionButtonProps {
@@ -16,7 +15,6 @@ const AddDivisionButton: React.FC<AddDivisionButtonProps> = ({
   onAddDivision,
   existingDivisions,
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
   const [isAdding, setIsAdding] = useState(false);
   const [newName, setNewName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -115,7 +113,6 @@ const AddDivisionButton: React.FC<AddDivisionButtonProps> = ({
       className={cn(
         'w-full h-24 rounded-xl border-2 border-dashed',
         // On paper the ink edge stays on hover (button-variants.ts).
-        isWinterTheme && 'hover:border-primary/50',
         'hover:bg-primary/5',
         'transition-all duration-200'
       )}

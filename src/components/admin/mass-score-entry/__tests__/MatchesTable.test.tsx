@@ -26,11 +26,6 @@ vi.mock('@/components/admin/mass-score-entry/MatchesTableSkeleton', () => ({
   default: () => <div data-testid="matches-table-skeleton" />,
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
-
 // EmptyState is in components/ui — mock it to keep output simple
 vi.mock('@/components/ui/empty-state', () => ({
   EmptyState: ({ title }: { title: string }) => <div data-testid="empty-state">{title}</div>,

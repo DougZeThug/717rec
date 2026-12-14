@@ -3,7 +3,6 @@ import React from 'react';
 
 import { TeamLogo } from '@/components/ui/team/TeamLogo';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { TeamPairing } from '@/types/autoSchedule';
 import { formatCompatibilityScore } from '@/utils/autoSchedule/compatibilityUtils';
 import { TIME_BLOCKS } from '@/utils/autoSchedule/constants';
@@ -17,7 +16,6 @@ interface MatchPairingItemProps {
 
 interface PairingScoreTooltipProps {
   pairing: TeamPairing;
-  isWinterTheme: boolean;
 }
 
 /**
@@ -27,7 +25,6 @@ interface PairingScoreTooltipProps {
  */
 const PairingScoreBadge: React.FC<PairingScoreTooltipProps & React.ComponentProps<'div'>> = ({
   pairing,
-  isWinterTheme,
   ...triggerProps
 }) => (
   <div {...triggerProps} className="flex items-center gap-1">
@@ -38,22 +35,18 @@ const PairingScoreBadge: React.FC<PairingScoreTooltipProps & React.ComponentProp
     ) : (
       <CheckCircle className="size-4 text-green-500" />
     )}
-    <span
-      className={`text-xs px-2 py-1 rounded-full ${
-        isWinterTheme ? 'bg-[hsl(222,30%,20%)]' : 'bg-muted'
-      }`}
-    >
+    <span className="text-xs px-2 py-1 rounded-full bg-muted">
       Score: {formatCompatibilityScore(pairing.compatibilityScore)}/10
     </span>
   </div>
 );
 
 /** Score badge for a pairing, with a tooltip that says why it is flagged. */
-const PairingScoreTooltip: React.FC<PairingScoreTooltipProps> = ({ pairing, isWinterTheme }) => (
+const PairingScoreTooltip: React.FC<PairingScoreTooltipProps> = ({ pairing }) => (
   <TooltipProvider>
     <Tooltip>
       <TooltipTrigger asChild>
-        <PairingScoreBadge pairing={pairing} isWinterTheme={isWinterTheme} />
+        <PairingScoreBadge pairing={pairing} />
       </TooltipTrigger>
       <TooltipContent>
         <p>
@@ -75,8 +68,6 @@ export const MatchPairingItem: React.FC<MatchPairingItemProps> = ({
   blockName,
   isDualMatchMode,
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
-
   // Determine UI state based on compatibility score and match history
   const isWarning = pairing.compatibilityScore < 5 || pairing.hasPlayedBefore;
   const timeslot =
@@ -86,11 +77,6 @@ export const MatchPairingItem: React.FC<MatchPairingItemProps> = ({
 
   /** Pick card colors: amber when the pairing is flagged, green/theme colors otherwise. */
   const getCardClasses = () => {
-    if (isWinterTheme) {
-      return isWarning
-        ? 'border-amber-500/40 bg-amber-900/30'
-        : 'border-[hsl(199,60%,40%,0.3)] bg-[hsl(222,30%,15%)]';
-    }
     return isWarning
       ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20'
       : 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10';
@@ -100,7 +86,7 @@ export const MatchPairingItem: React.FC<MatchPairingItemProps> = ({
     <div className={`p-3 border rounded-md ${getCardClasses()}`}>
       <div className="flex items-center justify-between mb-2">
         <span className="text-xs font-medium">Match {index + 1}</span>
-        <PairingScoreTooltip pairing={pairing} isWinterTheme={isWinterTheme} />
+        <PairingScoreTooltip pairing={pairing} />
       </div>
 
       <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-center min-w-0">

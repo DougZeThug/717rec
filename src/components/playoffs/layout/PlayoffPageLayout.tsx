@@ -8,8 +8,6 @@ import SeasonSelector from '@/components/playoffs/SeasonSelector';
 import { BRACKET_STATES } from '@/constants/brackets';
 import { useBracketsManagerRealtime } from '@/hooks/brackets/useBracketsManagerRealtime';
 import { useChallongeFallbackConfig } from '@/hooks/useChallongeFallback';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 
 import { PlayoffPageData } from '../hooks/usePlayoffPageData';
 import { usePlayoffViewState } from '../hooks/usePlayoffViewState';
@@ -23,7 +21,6 @@ interface PlayoffPageLayoutProps {
 const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
   const view = usePlayoffViewState(data);
   const selectedView = useViewSelection(data);
-  const { shouldApplyWinterBase, winterClass } = useSeasonalTheme();
 
   // Get stageId from bracket data for realtime subscription
   const stageId = data.bracket?.stageId ?? null;
@@ -36,14 +33,8 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
     !data.isLoading && !data.selectedBracketId && challongeConfig?.enabled === true;
 
   return (
-    <div
-      className={cn(
-        'min-h-screen supports-[height:100dvh]:min-h-dvh py-4 px-3 md:py-8 md:px-8 pb-8',
-        // Outside winter the page is printed on quiet paper (src/styles/paper.css).
-        shouldApplyWinterBase ? 'page-winter-bg ice-pattern-bg' : 'paper-ground',
-        winterClass
-      )}
-    >
+    // The page is printed on quiet paper (src/styles/paper.css).
+    <div className="min-h-screen supports-[height:100dvh]:min-h-dvh py-4 px-3 md:py-8 md:px-8 pb-8 paper-ground">
       <div className="max-w-7xl mx-auto">
         <PlayoffHeader selectedSeasonId={data.selectedSeasonId} />
 

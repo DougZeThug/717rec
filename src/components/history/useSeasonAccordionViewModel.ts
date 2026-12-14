@@ -53,7 +53,6 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     );
   }, [visibleTeams]);
 
-  const hasChampions = seasonData?.some((team) => team.champion) || false;
   const championTeams = seasonData?.filter((team) => team.champion) || [];
 
   const teamCount = visibleTeams.length;
@@ -93,7 +92,6 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     teamCount,
     matchCount,
     championTeams,
-    hasChampions,
     highlights,
     formatDateRange,
   };

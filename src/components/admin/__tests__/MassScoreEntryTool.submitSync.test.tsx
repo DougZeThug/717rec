@@ -51,11 +51,6 @@ vi.mock('@/components/admin/AdminSectionWrapper', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
-
 // framer-motion primitives -> plain DOM elements. Use a Proxy so ANY tag
 // (m.div, m.button, m.h3, m.p, m.a, ...) resolves to a passthrough element,
 // because the real tree renders several different motion tags.

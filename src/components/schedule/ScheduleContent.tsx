@@ -4,7 +4,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import WinterSection from '@/components/winter/WinterSection';
 import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchIds';
 import { useIsMobile } from '@/hooks/useMobile';
 import { Match, Team, TeamTimeslot } from '@/types';
@@ -428,7 +427,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   })();
 
   return (
-    <WinterSection showIcicles lightIcicles>
+    <div>
       <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
         <ScheduleTabsBar />
 
@@ -462,7 +461,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           {matchGroupsContent}
         </TabsContent>
       </Tabs>
-    </WinterSection>
+    </div>
   );
 };
 

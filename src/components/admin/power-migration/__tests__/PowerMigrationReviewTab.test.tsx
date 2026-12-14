@@ -20,11 +20,6 @@ vi.mock('@/hooks/admin/usePowerMigrationReview', () => ({
 
 vi.mock('@/hooks/useToast', () => ({ toast: vi.fn() }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => false }));
-// The shared Table component reads the seasonal theme, which needs a Router
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
 
 import PowerMigrationReviewTab from '../PowerMigrationReviewTab';
 

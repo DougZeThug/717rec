@@ -21,7 +21,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/contexts/auth-context';
 import { MatchComment } from '@/hooks/matches/useMatchComments';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { animations } from '@/styles/design-system';
 
@@ -45,8 +44,6 @@ interface CommentActionsMenuProps {
 }
 
 const CommentActionsMenu: React.FC<CommentActionsMenuProps> = ({ isDeleting, onDeleteClick }) => {
-  // On paper a focused row is cream on ink, so the red is for winter only.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -63,11 +60,8 @@ const CommentActionsMenu: React.FC<CommentActionsMenuProps> = ({ isDeleting, onD
         <DropdownMenuItem
           onClick={onDeleteClick}
           disabled={isDeleting}
-          className={cn(
-            'text-destructive-text',
-            !paper && 'focus:text-destructive-text',
-            'cursor-pointer'
-          )}
+          // A focused row is cream on ink (paper look), so Delete keeps no red on focus.
+          className="text-destructive-text cursor-pointer"
         >
           <Trash className="size-4 mr-2" />
           Delete

@@ -6,7 +6,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/auth-context';
 import { useMatchReactions } from '@/hooks/matches/useMatchReactions';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
 import { animations } from '@/styles/design-system';
@@ -29,8 +28,6 @@ const AddReactionPopover: React.FC<AddReactionPopoverProps> = ({
   onOpenChange,
   onSelect,
 }) => {
-  // On paper the pop-up keeps its own ink frame and hard edge.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
       <PopoverTrigger asChild>
@@ -46,11 +43,8 @@ const AddReactionPopover: React.FC<AddReactionPopoverProps> = ({
           <SmilePlus className="size-3.5" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        className={cn('w-auto p-0', !paper && 'border-none shadow-md')}
-        align="start"
-        sideOffset={5}
-      >
+      {/* The pop-up keeps its own ink frame and hard edge (paper look). */}
+      <PopoverContent className="w-auto p-0" align="start" sideOffset={5}>
         <MatchReactionPicker onSelect={onSelect} />
       </PopoverContent>
     </Popover>

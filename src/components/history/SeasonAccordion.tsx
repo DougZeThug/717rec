@@ -3,7 +3,6 @@ import { ChevronDown } from 'lucide-react';
 import React, { useState } from 'react';
 
 import { useAdminAccess } from '@/hooks/useAdminAccess';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
@@ -27,43 +26,25 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
     refetch,
     isRefetching,
   } = useSeasonData(season.id, true);
-  const { isWinterTheme } = useSeasonalThemeBase();
   const { isAdminAccessGranted } = useAdminAccess();
-  const {
-    divisionData,
-    teamCount,
-    matchCount,
-    championTeams,
-    hasChampions,
-    highlights,
-    formatDateRange,
-  } = useSeasonAccordionViewModel(season, seasonData);
+  const { divisionData, teamCount, matchCount, championTeams, highlights, formatDateRange } =
+    useSeasonAccordionViewModel(season, seasonData);
 
   return (
-    <div
-      className={cn(
-        // paper-panel: one ink rule on top on the paper page (src/styles/paper.css).
-        'paper-panel rounded-xl shadow-md overflow-hidden border',
-        isWinterTheme
-          ? 'frost-card winter-card-surface border-[hsla(199,60%,50%,0.2)]'
-          : 'bg-card border-border'
-      )}
-    >
+    // paper-panel: one ink rule on top on the paper page (src/styles/paper.css).
+    <div className="paper-panel rounded-xl shadow-md overflow-hidden border bg-card border-border">
       <SeasonAccordionHeader
         season={season}
         dateRange={formatDateRange()}
-        hasChampions={hasChampions}
         teamCount={teamCount}
         matchCount={matchCount}
         isLoading={isLoading}
-        isWinterTheme={isWinterTheme}
       />
       <SeasonAccordionSummary
         isLoading={isLoading}
         seasonData={seasonData}
         championTeams={championTeams}
         highlights={highlights}
-        isWinterTheme={isWinterTheme}
       />
       <button
         type="button"
@@ -76,9 +57,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
           'paper-recap w-full min-h-11 md:min-h-0 px-3 py-2 md:px-6 md:py-3 flex items-center justify-center gap-1.5',
           'text-xs font-semibold uppercase tracking-wider transition-colors',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset',
-          isWinterTheme
-            ? 'text-white/60 hover:text-white/80 hover:bg-white/5 border-t border-white/10'
-            : 'text-muted-foreground hover:text-foreground hover:bg-muted/50 border-t border-border'
+          'text-muted-foreground hover:text-foreground hover:bg-muted/50 border-t border-border'
         )}
         aria-expanded={isExpanded}
       >
@@ -110,7 +89,6 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
               isRefetching={isRefetching}
               divisionData={divisionData}
               isAdminAccessGranted={isAdminAccessGranted}
-              isWinterTheme={isWinterTheme}
             />
           </m.div>
         )}
