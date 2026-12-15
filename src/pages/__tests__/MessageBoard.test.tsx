@@ -21,9 +21,6 @@ vi.mock('@/components/seo/SeoHead', () => ({ default: () => null }));
 vi.mock('@/components/layout/PageHeader', () => ({
   default: ({ title }: { title: React.ReactNode }) => <h1>{title}</h1>,
 }));
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock('@/components/message-board/MessageFilterBar', () => ({
   default: ({
     onFilterChange,

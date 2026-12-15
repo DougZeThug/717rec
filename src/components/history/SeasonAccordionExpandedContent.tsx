@@ -100,7 +100,7 @@ const SeasonAccordionExpandedContent: React.FC<SeasonAccordionExpandedContentPro
           </div>
         )}
         {!season.is_active && seasonData && Object.keys(divisionData).length === 0 ? (
-          <InlineEmptyState icon={Trophy} message="No standings recorded for this season" />
+          <InlineEmptyState message="No standings recorded for this season" />
         ) : (
           <>
             <div className="grid grid-cols-1 gap-3 md:gap-6">

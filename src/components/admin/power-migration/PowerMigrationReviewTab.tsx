@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, RotateCcw, RotateCw, Scale } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, RotateCcw, RotateCw } from 'lucide-react';
 import React, { useState } from 'react';
 
 import AdminSectionWrapper from '@/components/admin/AdminSectionWrapper';
@@ -317,7 +317,7 @@ const PowerMigrationReviewTab: React.FC = () => {
   };
 
   return (
-    <AdminSectionWrapper title="Power Score Migration Review" icon={Scale}>
+    <AdminSectionWrapper title="Power Score Migration Review">
       <div className="space-y-4">
         {statusQuery.isLoading && (
           <LoadingState variant="section" message="Checking migration status..." />

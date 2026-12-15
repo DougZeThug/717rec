@@ -59,10 +59,6 @@ vi.mock('@/components/layout/Footer', () => ({
   default: () => <footer>Footer</footer>,
 }));
 
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => children,
-}));
-
 vi.mock('@/pages/Index', () => ({
   default: () => <h1>Home Page</h1>,
 }));

@@ -19,10 +19,7 @@ vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-vi.mock('@/components/navigation/AnimatedBreadcrumbs', () => ({
+vi.mock('@/components/navigation/PageBreadcrumbs', () => ({
   default: () => <p>Breadcrumbs</p>,
 }));
 vi.mock('@/components/layout/PageHeader', () => ({

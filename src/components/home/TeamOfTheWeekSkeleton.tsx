@@ -42,8 +42,6 @@ const TeamOfTheWeekSkeleton: React.FC = () => {
       className="paper-flat relative overflow-hidden border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-background to-orange-500/5"
       style={{ minHeight: '140px', contain: 'layout style' }}
     >
-      <div className="paper-hide absolute inset-0 bg-gradient-to-r from-amber-500/10 via-transparent to-orange-500/10 opacity-50" />
-
       <CardContent className="relative p-4 md:p-6">
         {/* Header */}
         <TeamOfTheWeekHeaderSkeleton />

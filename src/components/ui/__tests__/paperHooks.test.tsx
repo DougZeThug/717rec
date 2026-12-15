@@ -15,7 +15,7 @@ describe('paper hook classes', () => {
     render(
       <>
         <EmptyState icon={Inbox} title="No matches" description="Nothing yet" />
-        <InlineEmptyState icon={Inbox} message="No games" />
+        <InlineEmptyState message="No games" />
       </>
     );
 
@@ -51,7 +51,7 @@ describe('paper.css empty-state note', () => {
 
   it('hides only the note picture hooks, never every icon in a note', () => {
     expect(paperCss).toContain(
-      '.paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph, .paper-note-art) {\n  display: none;'
+      '.paper-ground .paper-note :is(.paper-note-icon, .paper-note-art) {\n  display: none;'
     );
     // The Join page's info icon sits in a note and must stay.
     expect(paperCss).not.toMatch(/\.paper-note\s+svg\s*\{/);

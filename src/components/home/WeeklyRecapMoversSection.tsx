@@ -68,7 +68,6 @@ function MoversSection({
   return (
     <section className="space-y-2">
       <div className="paper-recap-head flex items-center gap-1.5 mb-1">
-        <TrendingUp size={13} className="text-emerald-500" />
         <span
           className={cn(
             typeScale.caption,

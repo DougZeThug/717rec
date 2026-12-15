@@ -4,8 +4,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/auth-context';
 import { useMessageReactions } from '@/hooks/message-board/useMessageReactions';
 import { toast } from '@/hooks/useToast';
-import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 
 import ReactionButton from './ReactionButton';
 import ReactionPicker from './ReactionPicker';
@@ -54,11 +52,7 @@ const MessageReactions: React.FC<MessageReactionsProps> = ({
 
   return (
     <div
-      className={cn(
-        'flex flex-wrap items-center gap-1.5 mt-2',
-        animations.fadeIn,
-        'animation-delay-300'
-      )}
+      className="flex flex-wrap items-center gap-1.5 mt-2"
       role="group"
       aria-label="Message reactions"
     >

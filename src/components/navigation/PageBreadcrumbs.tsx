@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { ChevronRight, Home } from 'lucide-react';
 import React from 'react';
 import { Link, useLocation } from 'react-router';
@@ -10,7 +9,7 @@ interface BreadcrumbItem {
   href?: string;
 }
 
-interface AnimatedBreadcrumbsProps {
+interface PageBreadcrumbsProps {
   items?: BreadcrumbItem[];
   className?: string;
 }
@@ -26,11 +25,8 @@ const routeLabels: Record<string, string> = {
   admin: 'Admin',
 };
 
-/** Breadcrumb trail for the current route with animated transitions between pages. */
-const AnimatedBreadcrumbs: React.FC<AnimatedBreadcrumbsProps> = ({
-  items: propItems,
-  className,
-}) => {
+/** Breadcrumb trail for the current route. */
+const PageBreadcrumbs: React.FC<PageBreadcrumbsProps> = ({ items: propItems, className }) => {
   const location = useLocation();
   const pathname = location.pathname;
 
@@ -65,19 +61,7 @@ const AnimatedBreadcrumbs: React.FC<AnimatedBreadcrumbsProps> = ({
     <nav aria-label="Breadcrumb" className={cn('paper-crumbs mb-4', className)}>
       <ol className="flex items-center flex-wrap gap-1 text-sm">
         {items.map((item, index) => (
-          <m.li
-            key={`${item.href ?? 'current'}-${item.label}`}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{
-              duration: 0.2,
-              delay: index * 0.05,
-              type: 'spring',
-              stiffness: 500,
-              damping: 30,
-            }}
-            className="flex items-center"
-          >
+          <li key={`${item.href ?? 'current'}-${item.label}`} className="flex items-center">
             {index > 0 && <ChevronRight className="size-4 mx-1 text-muted-foreground" />}
             {item.href ? (
               <Link
@@ -97,11 +81,11 @@ const AnimatedBreadcrumbs: React.FC<AnimatedBreadcrumbsProps> = ({
                 {item.label}
               </span>
             )}
-          </m.li>
+          </li>
         ))}
       </ol>
     </nav>
   );
 };
 
-export default AnimatedBreadcrumbs;
+export default PageBreadcrumbs;

@@ -1,4 +1,3 @@
-import { CalendarClock } from 'lucide-react';
 import React, { useMemo } from 'react';
 
 import { InlineEmptyState } from '@/components/ui/inline-empty-state';
@@ -183,7 +182,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
       </h2>
       <div className="paper-panel overflow-auto rounded-lg border shadow-xs border-border dark:bg-muted/50">
         {noGamesYet ? (
-          <InlineEmptyState icon={CalendarClock} message="No games yet" />
+          <InlineEmptyState message="No games yet" />
         ) : (
           <Table>
             <DivisionTableHeader

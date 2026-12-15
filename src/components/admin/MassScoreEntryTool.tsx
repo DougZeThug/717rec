@@ -1,5 +1,4 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck } from 'lucide-react';
 import React, { useState } from 'react';
 
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
@@ -127,7 +126,7 @@ const MassScoreEntryTool: React.FC = () => {
   const disableSubmit = submitting || validEditedMatchesCount === 0;
 
   return (
-    <AdminSectionWrapper title="Mass Score Entry" icon={ClipboardCheck}>
+    <AdminSectionWrapper title="Mass Score Entry">
       <Card className="rounded-xl shadow-md overflow-hidden">
         <CardHeader className="p-3 sm:p-4 bg-muted/20">
           <ScoreEntryToolbar

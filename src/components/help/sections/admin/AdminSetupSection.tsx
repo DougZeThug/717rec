@@ -1,11 +1,10 @@
-import { Settings } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../../HelpAccordionItem';
 
 export const AdminSetupSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="admin-setup" icon={Settings} title="Setting Up a Season">
+    <HelpAccordionItem value="admin-setup" title="Setting Up a Season">
       <ol className="list-decimal pl-5 space-y-3">
         <li>
           <strong>Create a Season:</strong> Go to Admin → Season tab and create a new season with

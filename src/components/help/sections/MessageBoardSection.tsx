@@ -1,11 +1,10 @@
-import { MessageSquare } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 export const MessageBoardSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="messages" icon={MessageSquare} title="Message Board">
+    <HelpAccordionItem value="messages" title="Message Board">
       <p>
         The message board is where league members can communicate, post updates, and engage with the
         community.

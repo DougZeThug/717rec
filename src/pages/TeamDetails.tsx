@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
-import AnimatedBreadcrumbs from '@/components/navigation/AnimatedBreadcrumbs';
+import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
 import MatchList from '@/components/teams/MatchList';
@@ -415,7 +415,7 @@ const TeamDetailsPage = () => {
       <div className="container mx-auto px-4 py-2 md:py-8 space-y-2 md:space-y-4">
         {/* Breadcrumbs - full version on desktop */}
         <div className="hidden md:block">
-          <AnimatedBreadcrumbs items={breadcrumbs} className="mb-4" />
+          <PageBreadcrumbs items={breadcrumbs} className="mb-4" />
         </div>
 
         {/* Back button on phones only: desktop has the breadcrumbs above. */}

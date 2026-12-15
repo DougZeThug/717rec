@@ -1,11 +1,10 @@
-import { Trophy } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../../HelpAccordionItem';
 
 export const AdminPlayoffsSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="admin-playoffs" icon={Trophy} title="Managing Playoffs">
+    <HelpAccordionItem value="admin-playoffs" title="Managing Playoffs">
       <ol className="list-decimal pl-5 space-y-3">
         <li>
           <strong>Create Bracket:</strong> From the Playoffs page, create a new bracket for a

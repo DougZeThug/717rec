@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { Users } from 'lucide-react';
 import React from 'react';
 
@@ -44,12 +43,7 @@ export const MatchPairsSection: React.FC<MatchPairsSectionProps> = ({
       <p className="text-sm text-muted-foreground mb-3">
         Create team vs team pairings and assign timeslots
       </p>
-      <m.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
-        className="space-y-4"
-      >
+      <div className="space-y-4">
         <MatchPairsList
           pairs={matchPairs}
           teams={teams}
@@ -57,7 +51,7 @@ export const MatchPairsSection: React.FC<MatchPairsSectionProps> = ({
           onRemove={removeMatchPair}
           errors={rowErrors}
         />
-      </m.div>
+      </div>
     </>
   );
 };

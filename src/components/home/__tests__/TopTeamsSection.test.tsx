@@ -17,9 +17,6 @@ vi.mock('@/hooks/useTeams', () => ({
     fetchTeams: vi.fn(),
   }),
 }));
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 // The card itself is covered by TopTeams.test.tsx. The stub shows which teams
 // it was handed, in order.
 vi.mock('@/components/home/TopTeams', () => ({

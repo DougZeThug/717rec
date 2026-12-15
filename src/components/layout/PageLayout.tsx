@@ -2,7 +2,6 @@ import React, { ReactNode } from 'react';
 
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 
 interface PageLayoutProps {
   children: ReactNode;
@@ -25,7 +24,6 @@ const PageLayout: React.FC<PageLayoutProps> = ({ children, className = '' }) => 
         // not need to (it used to add 5rem, which stacked with the footer's).
         isMobile ? 'py-3 pb-6' : 'py-5 pb-6',
         'px-1 sm:px-3 md:px-4 lg:px-5',
-        animations.fadeIn,
         className
       )}
     >

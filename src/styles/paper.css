@@ -673,11 +673,6 @@ body:has(.paper-ground) {
   background-color: var(--color-paper-orange);
   color: var(--color-paper-ink);
 }
-/* The stamp marks the selected tab, so the underline bar is not needed. */
-.paper-stamp-tabs [data-nav-indicator] {
-  display: none;
-}
-
 /* "+3 more" next to the stamped team badges: a square mono tag, not a pill. */
 .paper-ground .paper-badge-more {
   border: 1px solid var(--color-paper-ink);
@@ -882,7 +877,7 @@ body:has(.paper-ground) {
    picture: the title and the line under it say it all. Only the note's own
    picture hooks are hidden, so an icon that is part of the text (the Join
    page's info icon) stays. */
-.paper-ground .paper-note :is(.paper-note-icon, .paper-note-glyph, .paper-note-art) {
+.paper-ground .paper-note :is(.paper-note-icon, .paper-note-art) {
   display: none;
 }
 /* Title: Inter semibold in ink, in normal case. */
@@ -1212,9 +1207,6 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
    History: each season is a poster column (one ink rule, no card), with a
    square tag for its status and the orange seal by each champion.
    ------------------------------------------------------------------------ */
-.paper-ground .paper-emoji {
-  display: none;
-}
 .paper-ground h3.paper-season-title {
   font-size: 1.75rem;
 }
@@ -1622,11 +1614,6 @@ body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']
    they are). `:where()` keeps that opt-out from raising specificity.
    ------------------------------------------------------------------------ */
 
-/* Icons that sit in front of page titles: the poster title stands alone. */
-.paper-ground .paper-hide {
-  display: none;
-}
-
 /* Breadcrumbs: small mono caps. */
 .paper-ground .paper-crumbs ol {
   font-family: var(--font-mono);
@@ -1836,13 +1823,10 @@ body .paper-offline.paper-offline[data-state='online'] {
    Round 6: Weekly recap parts (Upsets, Hot Streaks, Movers).
    ------------------------------------------------------------------------ */
 
-/* Part labels: ink mono caps on a thin rule; the coloured icons go. */
+/* Part labels: ink mono caps on a thin rule, with no icon. */
 .paper-ground .paper-recap-head {
   border-bottom: 1px solid var(--color-paper-ink);
   padding-bottom: 0.25rem;
-}
-.paper-ground .paper-recap-head > svg {
-  display: none;
 }
 .paper-ground .paper-recap-head > span {
   color: var(--color-paper-ink);
@@ -1902,9 +1886,6 @@ body .paper-offline.paper-offline[data-state='online'] {
 .paper-ground .paper-insight.paper-insight-best {
   border-top-width: 3px;
 }
-.paper-ground .paper-insight-head > svg {
-  display: none;
-}
 .paper-ground .paper-insight-head > span {
   color: var(--color-paper-ink);
   font-family: var(--font-mono);
@@ -1929,9 +1910,6 @@ body .paper-offline.paper-offline[data-state='online'] {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   text-transform: uppercase;
-}
-.paper-ground .paper-place > svg {
-  display: none;
 }
 .paper-ground .paper-place[data-place='1'] {
   background-color: var(--color-paper-orange);

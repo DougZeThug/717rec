@@ -97,7 +97,8 @@ export const TeamsDivisionSection: React.FC<TeamsDivisionSectionProps> = ({
         </button>
       </h3>
 
-      <AnimatePresence>
+      {/* initial={false}: a division open on load appears at full height, with no grow-in. */}
+      <AnimatePresence initial={false}>
         {isExpanded && (
           <m.div
             id={contentId}

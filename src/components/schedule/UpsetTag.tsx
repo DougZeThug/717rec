@@ -1,4 +1,3 @@
-import { Zap } from 'lucide-react';
 import React from 'react';
 
 import { cn } from '@/lib/utils';
@@ -30,12 +29,7 @@ export const UpsetTag: React.FC<UpsetTagProps> = ({ className }) => {
       )}
       title="The underdog won this one"
     >
-      {/* Only the icon pulses: pulsing the whole tag fades the text to 50% and
-          takes it below 4.5:1. The paper tag has no icon, so nothing pulses. */}
-      <Zap
-        className="paper-hide size-3 animate-pulse motion-reduce:animate-none"
-        aria-hidden="true"
-      />
+      {/* No icon and no pulse: the paper tag is the word alone. */}
       <span>Upset</span>
     </div>
   );

@@ -39,9 +39,9 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
         <PlayoffHeader selectedSeasonId={data.selectedSeasonId} />
 
         {/* Season selector, at the top on every screen size. On a phone it used
-            to be a `fixed bottom-0` bar, but every route sits inside a box with
-            `contain: layout`, so that bar never pinned: it sat at the end of the
-            page, and the tab bar covered it there. */}
+            to be a `fixed bottom-0` bar, but every route then sat inside a box
+            with `contain: layout`, so that bar never pinned: it sat at the end
+            of the page, and the tab bar covered it there. */}
         <div className="mb-4">
           <SeasonSelector
             selectedSeasonId={data.selectedSeasonId}

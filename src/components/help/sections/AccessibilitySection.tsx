@@ -1,5 +1,3 @@
-import { Keyboard } from 'lucide-react';
-
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 function ShortcutRow({ label, keys, note }: { label: string; keys: string; note?: string }) {
@@ -85,11 +83,7 @@ function NeedHelp() {
 // inside it). HelpAccordionItem makes the content text-sm, so the intro matches the rest.
 export function AccessibilitySection() {
   return (
-    <HelpAccordionItem
-      value="accessibility"
-      icon={Keyboard}
-      title="Accessibility & Keyboard Navigation"
-    >
+    <HelpAccordionItem value="accessibility" title="Accessibility & Keyboard Navigation">
       <p className="text-muted-foreground">
         717REC is designed to be accessible to all users, including those using screen readers or
         keyboard-only navigation.

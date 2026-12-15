@@ -71,17 +71,6 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
             </span>
           )}
         </div>
-
-        {/* Active indicator bar — CSS-only transition instead of framer-motion */}
-        <span
-          data-nav-indicator
-          className={cn(
-            'absolute bottom-0 left-0 right-0 mx-auto h-[3px] rounded-full w-2/3',
-            'transition-transform duration-200 ease-out origin-center will-change-transform',
-            isActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0',
-            'bg-primary'
-          )}
-        />
       </Link>
     );
   }

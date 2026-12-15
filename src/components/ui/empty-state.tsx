@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { ExternalLink, LucideIcon } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
@@ -40,7 +39,7 @@ const secondaryLinkClassName =
   'text-sm text-muted-foreground hover:text-primary transition-colors inline-flex min-h-6 items-center gap-1';
 
 /**
- * Reusable illustrated empty state component with animated entrance
+ * Reusable illustrated empty state component
  * Provides consistent empty states across the app with actionable CTAs
  */
 const EmptyState: React.FC<EmptyStateProps> = ({
@@ -53,13 +52,10 @@ const EmptyState: React.FC<EmptyStateProps> = ({
   iconClassName,
   titleAs = 'h3',
 }) => {
-  const TitleHeading = m[titleAs];
+  const TitleHeading = titleAs;
 
   return (
-    <m.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: 'easeOut' }}
+    <div
       // `paper-note`: on the quiet paper pages an empty state is a plain
       // printed note, with no frame and no picture (src/styles/paper.css).
       className={cn(
@@ -67,14 +63,9 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         className
       )}
     >
-      {/* Animated icon container with subtle pulse. Paper hides it whole
+      {/* Icon container. Paper hides it whole
           (`paper-note-art`), so its bottom margin leaves no gap. */}
-      <m.div
-        initial={{ scale: 0.8, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 0.3, delay: 0.1 }}
-        className="paper-note-art relative mb-6"
-      >
+      <div className="paper-note-art relative mb-6">
         {/* Background glow effect */}
         <div className="paper-glow absolute inset-0 bg-primary/10 rounded-full blur-xl scale-150" />
 
@@ -88,36 +79,19 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         >
           <Icon className="size-10 text-muted-foreground" />
         </div>
-      </m.div>
+      </div>
 
       {/* Title */}
-      <TitleHeading
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.2 }}
-        className="text-xl font-bebas tracking-wide text-foreground mb-2"
-      >
+      <TitleHeading className="text-xl font-bebas tracking-wide text-foreground mb-2">
         {title}
       </TitleHeading>
 
       {/* Description */}
-      <m.p
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.3, delay: 0.3 }}
-        className="text-muted-foreground max-w-sm mb-6 font-inter"
-      >
-        {description}
-      </m.p>
+      <p className="text-muted-foreground max-w-sm mb-6 font-inter">{description}</p>
 
       {/* Action buttons */}
       {actions.length > 0 && (
-        <m.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.4 }}
-          className="flex flex-wrap gap-3 justify-center"
-        >
+        <div className="flex flex-wrap gap-3 justify-center">
           {actions.map((action) => {
             const ActionIcon = action.icon;
             return (
@@ -132,18 +106,13 @@ const EmptyState: React.FC<EmptyStateProps> = ({
               </Button>
             );
           })}
-        </m.div>
+        </div>
       )}
 
       {/* Secondary link. An in-app address goes through the router; a raw
           anchor used to reload the whole app and discard the cache. */}
       {secondaryLink && (
-        <m.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.3, delay: 0.5 }}
-          className="mt-4"
-        >
+        <div className="mt-4">
           {secondaryLink.external ? (
             <a
               href={secondaryLink.href}
@@ -159,9 +128,9 @@ const EmptyState: React.FC<EmptyStateProps> = ({
               {secondaryLink.label}
             </Link>
           )}
-        </m.div>
+        </div>
       )}
-    </m.div>
+    </div>
   );
 };
 

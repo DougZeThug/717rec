@@ -1,4 +1,3 @@
-import { HelpCircle } from 'lucide-react';
 import React from 'react';
 
 import { HelpAdminCTA } from '@/components/help/HelpAdminCTA';
@@ -76,15 +75,7 @@ const Help: React.FC = () => {
       />
 
       <div className="container mx-auto px-4 py-8 max-w-4xl">
-        <PageHeader
-          className="mb-8"
-          title={
-            <span className="flex items-center gap-3">
-              <HelpCircle className="paper-hide size-8 text-primary" aria-hidden="true" />
-              <span>Help & Getting Started</span>
-            </span>
-          }
-        />
+        <PageHeader className="mb-8" title="Help & Getting Started" />
 
         <HelpQuickLinks />
 

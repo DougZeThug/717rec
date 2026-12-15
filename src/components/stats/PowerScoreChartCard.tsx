@@ -1,12 +1,10 @@
 import { useTheme } from 'next-themes';
 import React, { lazy, Suspense } from 'react';
 
-import AnimatedChartWrapper from '@/components/ui/animated-chart-wrapper';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { PowerScoreDataItem } from '@/types/chart';
 
 const PowerScoreChart = lazy(() => import('./PowerScoreChart'));
@@ -31,14 +29,8 @@ const PowerScoreChartCard: React.FC<PowerScoreChartCardProps> = ({ data }) => {
   const isMobile = useIsMobile();
 
   return (
-    <AnimatedChartWrapper delay={0.1}>
-      <Card
-        className={cn(
-          'paper-panel bg-card text-foreground border border-border rounded-xl shadow-xs',
-          animations.fadeInSlideUp,
-          'animation-delay-200'
-        )}
-      >
+    <div className="size-full">
+      <Card className="paper-panel bg-card text-foreground border border-border rounded-xl shadow-xs">
         <CardHeader
           className={cn('paper-panel-head', isMobile ? 'py-2 px-3' : 'pb-1.5')}
           style={
@@ -69,7 +61,7 @@ const PowerScoreChartCard: React.FC<PowerScoreChartCardProps> = ({ data }) => {
         </CardHeader>
         <PowerScoreChartBody data={data} isMobile={isMobile} />
       </Card>
-    </AnimatedChartWrapper>
+    </div>
   );
 };
 

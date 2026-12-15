@@ -1,4 +1,3 @@
-import { AnimatePresence, m } from 'framer-motion';
 import React, { useCallback, useMemo } from 'react';
 
 import { TeamDeleteDialog } from '@/components/teams/TeamDeleteDialog';
@@ -78,62 +77,47 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, 
 
   return (
     <div>
-      <AnimatePresence mode="wait">
-        {teamToEdit && (
-          <m.div
-            key={teamToEdit.id}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <TeamEditForm
-              team={teamToEdit}
-              onSubmit={handleUpdateTeam}
-              onCancel={() => setTeamToEdit(null)}
-            />
-          </m.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence mode="wait">
-        <m.div
-          key={`${displayMode}-${sortMode}`}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          {displayMode === 'grouped' ? (
-            !isLoading && error ? (
-              <ErrorDisplay
-                variant="card"
-                error="We couldn't load the teams. Please try again."
-                onRetry={refetch}
-              />
-            ) : (
-              <TeamsByDivision
-                teamsByDivision={sortedTeamsByDivision}
-                getDivisionName={getDivisionName}
-                onEditTeam={setTeamToEdit}
-                onDeleteTeam={setDeleteTeamId}
-                isLoading={isLoading}
-                viewMode={viewMode}
-                sortMode={sortMode}
-              />
-            )
-          ) : (
-            <TeamList
-              teams={sortedAllTeams}
-              isLoading={isLoading}
-              error={error}
+      {teamToEdit && (
+        <div key={teamToEdit.id}>
+          <TeamEditForm
+            team={teamToEdit}
+            onSubmit={handleUpdateTeam}
+            onCancel={() => setTeamToEdit(null)}
+          />
+        </div>
+      )}
+      {/* Keyed so a new view or sort starts the lists fresh, as before. */}
+      <div key={`${displayMode}-${sortMode}`}>
+        {displayMode === 'grouped' ? (
+          !isLoading && error ? (
+            <ErrorDisplay
+              variant="card"
+              error="We couldn't load the teams. Please try again."
               onRetry={refetch}
-              onEdit={setTeamToEdit}
-              onDelete={setDeleteTeamId}
-              viewMode={viewMode}
             />
-          )}
-        </m.div>
-      </AnimatePresence>
+          ) : (
+            <TeamsByDivision
+              teamsByDivision={sortedTeamsByDivision}
+              getDivisionName={getDivisionName}
+              onEditTeam={setTeamToEdit}
+              onDeleteTeam={setDeleteTeamId}
+              isLoading={isLoading}
+              viewMode={viewMode}
+              sortMode={sortMode}
+            />
+          )
+        ) : (
+          <TeamList
+            teams={sortedAllTeams}
+            isLoading={isLoading}
+            error={error}
+            onRetry={refetch}
+            onEdit={setTeamToEdit}
+            onDelete={setDeleteTeamId}
+            viewMode={viewMode}
+          />
+        )}
+      </div>
       <TeamDeleteDialog
         isOpen={Boolean(deleteTeamId)}
         onClose={() => setDeleteTeamId(null)}

@@ -6,7 +6,6 @@ import { useAdminAccess } from '@/hooks/useAdminAccess';
 import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
 import { useMatchPrediction } from '@/hooks/useMatchPrediction';
 import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { Match } from '@/types';
 import { deriveMatchStatus } from '@/utils/matchStatus';
 
@@ -96,7 +95,6 @@ const MatchCard: React.FC<MatchCardProps> = ({
       id={`match-${match.id}`}
       className={cn(
         'paper-match relative rounded-xl p-[1.5px] scroll-mt-24',
-        animations.scaleIn,
         isCompleted
           ? 'bg-gradient-to-br from-emerald-500/40 via-transparent to-emerald-500/20'
           : 'bg-gradient-to-br from-primary/30 via-transparent to-accent/20'

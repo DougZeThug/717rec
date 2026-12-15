@@ -4,7 +4,6 @@ import { Link } from 'react-router';
 import { Badge } from '@/components/ui/badge';
 import { TeamLogo } from '@/components/ui/team';
 import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { TeamTimeslot } from '@/types';
 import { getDivisionBadgeColor } from '@/utils/colors/divisionColors';
 import { toTeamSlug } from '@/utils/teamSlug';
@@ -142,8 +141,6 @@ export const TimeslotMatchRow = ({
       teamIndex % 2 === 1 && 'bg-muted',
       'hover:bg-accent',
       'transition-colors duration-150',
-      animations.fadeInSlideUp,
-      `animation-delay-${teamIndex * 100 + 100}`,
       'touch-manipulation'
     )}
   >

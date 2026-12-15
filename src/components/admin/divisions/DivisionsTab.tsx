@@ -1,4 +1,4 @@
-import { Plus, Trophy } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import React, { useState } from 'react';
 
 import AdminSectionWrapper from '@/components/admin/AdminSectionWrapper';
@@ -47,7 +47,7 @@ const DivisionsTab: React.FC = () => {
   const [createOpen, setCreateOpen] = useState(false);
 
   return (
-    <AdminSectionWrapper title="Divisions" icon={Trophy}>
+    <AdminSectionWrapper title="Divisions">
       <div className="flex items-center justify-between gap-3 mb-4">
         <p className="text-sm text-muted-foreground">
           Manage division names, display grouping, and weights.

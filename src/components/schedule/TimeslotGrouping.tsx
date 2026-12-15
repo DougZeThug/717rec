@@ -14,7 +14,6 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { LoadingState } from '@/components/ui/loading-state';
 import { TeamLogo } from '@/components/ui/team';
 import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { TeamTimeslot } from '@/types';
 import { getDivisionBadgeColor } from '@/utils/colors/divisionColors';
 import { toTeamSlug } from '@/utils/teamSlug';
@@ -37,8 +36,6 @@ const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex }: ByeWeekDesktopRowProps) 
       teamIndex % 2 === 1 && 'bg-orange-100/50 dark:bg-orange-800/10',
       'hover:bg-orange-100 dark:hover:bg-orange-800/20',
       'transition-colors duration-150',
-      animations.fadeInSlideUp,
-      `animation-delay-${teamIndex * 100 + 100}`,
       'touch-manipulation'
     )}
   >
@@ -151,18 +148,14 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
 
   return (
     <div className="space-y-4">
-      {regularTimeslots.map(({ timeslot, teams }, index) => (
+      {regularTimeslots.map(({ timeslot, teams }) => (
         <TimeslotSectionCard
           key={timeslot}
           timeslot={timeslot}
           teams={teams}
           open={expandedTimeslots[timeslot]}
           onToggle={() => toggleTimeslot(timeslot)}
-          cardClass={cn(
-            'overflow-hidden border-border transition-all duration-300 p-0',
-            animations.entranceLeft,
-            `animation-delay-${index * 100}`
-          )}
+          cardClass={cn('overflow-hidden border-border transition-all duration-300 p-0')}
         >
           <div className="p-2 md:hidden">
             <div className="grid grid-cols-2 gap-2">
@@ -190,7 +183,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
         </TimeslotSectionCard>
       ))}
 
-      {byeWeekTimeslots.map(({ timeslot, teams }, index) => (
+      {byeWeekTimeslots.map(({ timeslot, teams }) => (
         <TimeslotSectionCard
           key={timeslot}
           timeslot={timeslot}
@@ -199,9 +192,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
           onToggle={() => toggleTimeslot(timeslot)}
           isByeWeek
           cardClass={cn(
-            'overflow-hidden border-orange-200 dark:border-orange-700 transition-all duration-300 p-0',
-            animations.entranceLeft,
-            `animation-delay-${(regularTimeslots.length + index) * 100}`
+            'overflow-hidden border-orange-200 dark:border-orange-700 transition-all duration-300 p-0'
           )}
         >
           <div className="p-2 md:hidden bg-orange-50 dark:bg-orange-900/10">

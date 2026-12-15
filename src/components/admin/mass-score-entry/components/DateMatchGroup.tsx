@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 
@@ -84,12 +83,7 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
         />
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <m.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.2 }}
-          className="p-4 space-y-4"
-        >
+        <div className="p-4 space-y-4">
           {sortedTimeSlots.length > 0 ? (
             sortedTimeSlots.map((timeSlot, slotIndex) => (
               <TimeSlotMatchGroup
@@ -112,7 +106,7 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
               No matches found for this date.
             </div>
           )}
-        </m.div>
+        </div>
       </CollapsibleContent>
     </Collapsible>
   );

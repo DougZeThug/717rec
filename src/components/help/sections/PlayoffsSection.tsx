@@ -1,11 +1,10 @@
-import { Trophy } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 export const PlayoffsSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="playoffs" icon={Trophy} title="Playoff Brackets">
+    <HelpAccordionItem value="playoffs" title="Playoff Brackets">
       <p>The Playoffs page shows tournament brackets for each division.</p>
       <ul className="list-disc pl-5 space-y-2">
         <li>

@@ -1,4 +1,3 @@
-import { HelpCircle } from 'lucide-react';
 import React from 'react';
 
 import { usePowerScoreWeights } from '@/hooks/usePowerScoreWeights';
@@ -8,7 +7,7 @@ import { HelpAccordionItem } from '../HelpAccordionItem';
 export const FAQSection: React.FC = () => {
   const weights = usePowerScoreWeights();
   return (
-    <HelpAccordionItem value="faq" icon={HelpCircle} title="Frequently Asked Questions">
+    <HelpAccordionItem value="faq" title="Frequently Asked Questions">
       <div>
         <p className="font-medium">How is the Power Score calculated?</p>
         <p className="text-muted-foreground mt-1">

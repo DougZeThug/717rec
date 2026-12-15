@@ -33,7 +33,7 @@ const StandardHeroCard: React.FC<StandardHeroCardProps> = ({ card }) => {
 
   const content = (
     <div className="relative flex items-center justify-center gap-3 px-6 py-4">
-      {Icon && <Icon className="size-5 transition-transform duration-200 group-hover:scale-110" />}
+      {Icon && <Icon className="size-5" />}
       <span
         className={cn(
           'uppercase text-lg',

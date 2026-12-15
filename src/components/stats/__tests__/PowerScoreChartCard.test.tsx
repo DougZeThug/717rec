@@ -8,9 +8,6 @@ const mocks = vi.hoisted(() => ({ isMobile: false }));
 
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mocks.isMobile }));
-vi.mock('@/components/ui/animated-chart-wrapper', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock('../PowerScoreChart', () => ({
   default: ({ data }: { data: { name: string }[] }) => (
     <div data-testid="chart">{data.map((d) => d.name).join(',')}</div>

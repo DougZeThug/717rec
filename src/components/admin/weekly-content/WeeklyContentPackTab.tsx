@@ -1,4 +1,3 @@
-import { Newspaper } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import AdminSectionWrapper from '@/components/admin/AdminSectionWrapper';
@@ -173,7 +172,7 @@ const WeeklyContentPackTab: React.FC = () => {
   }, [capture, mountExportSurface, summaryRef]);
 
   return (
-    <AdminSectionWrapper title="Weekly Content Pack" icon={Newspaper}>
+    <AdminSectionWrapper title="Weekly Content Pack">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="flex flex-col gap-6">
           <WeekPickerCard

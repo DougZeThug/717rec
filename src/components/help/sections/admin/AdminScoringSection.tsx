@@ -1,11 +1,10 @@
-import { ListChecks } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../../HelpAccordionItem';
 
 export const AdminScoringSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="admin-scoring" icon={ListChecks} title="Recording Scores">
+    <HelpAccordionItem value="admin-scoring" title="Recording Scores">
       <ol className="list-decimal pl-5 space-y-3">
         <li>
           <strong>Mass Scores:</strong> Use the Scores tab to enter multiple match results at once.

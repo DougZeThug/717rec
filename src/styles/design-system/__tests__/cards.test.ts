@@ -10,15 +10,8 @@ describe('card design presets', () => {
     expect(Object.keys(cardsModule)).toEqual(['cardAnimations']);
   });
 
-  it('staggers each card in by a tenth of a second', () => {
-    const visible = cardAnimations.stagger.visible;
-
-    expect(visible(0).transition.delay).toBe(0);
-    expect(visible(3).transition.delay).toBeCloseTo(0.3);
-    expect(visible(3)).toMatchObject({
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.4, ease: 'easeOut' },
-    });
+  // Stat tiles used to stagger in; only the hover and press presets are left.
+  it('keeps only the hover and press presets', () => {
+    expect(Object.keys(cardAnimations)).toEqual(['hover', 'tap']);
   });
 });

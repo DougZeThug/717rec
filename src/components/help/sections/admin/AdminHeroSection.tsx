@@ -1,11 +1,10 @@
-import { LayoutGrid } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../../HelpAccordionItem';
 
 export const AdminHeroSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="admin-hero" icon={LayoutGrid} title="Hero Cards">
+    <HelpAccordionItem value="admin-hero" title="Hero Cards">
       <p>
         Hero cards appear on the homepage to highlight important announcements, upcoming events, or
         featured content.

@@ -86,11 +86,7 @@ exports[`AnnouncementHeroCard > matches snapshot without CTA link 1`] = `
       <div
         class="relative z-10 flex items-center justify-center gap-3 px-6 py-5 text-paper-ink dark:text-paper-cream"
       >
-        <div
-          animate="[object Object]"
-          initial="[object Object]"
-          transition="[object Object]"
-        >
+        <div>
           <svg
             aria-hidden="true"
             class="lucide lucide-trophy size-6"

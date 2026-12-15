@@ -17,7 +17,6 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         iconBgColor=""
         title="Teams"
         value={overview.totalTeams}
-        index={0}
       />
       <SummaryCard
         icon={Trophy}
@@ -25,7 +24,6 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         iconBgColor=""
         title="Matches Played"
         value={overview.totalMatches}
-        index={1}
       />
       <SummaryCard
         icon={BarChart3}
@@ -34,7 +32,6 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         title="Avg Power Score"
         value={overview.avgPowerScore}
         description={`Median: ${overview.medianPowerScore}`}
-        index={2}
       />
       <SummaryCard
         icon={Target}
@@ -42,7 +39,6 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         iconBgColor=""
         title="Avg Win Rate"
         value={`${overview.avgWinPct}%`}
-        index={3}
       />
     </div>
   );

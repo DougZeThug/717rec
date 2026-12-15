@@ -34,7 +34,7 @@ vi.mock('@/hooks/teams', () => ({
 
 vi.mock('@/components/ui/skeleton', () => ({ Skeleton: () => <div>Loading team details...</div> }));
 vi.mock('@/components/teams/TeamDetailsStickyNav', () => ({ default: () => <p>Sticky Nav</p> }));
-vi.mock('@/components/navigation/AnimatedBreadcrumbs', () => ({
+vi.mock('@/components/navigation/PageBreadcrumbs', () => ({
   default: () => <nav aria-label="breadcrumbs">Team Breadcrumbs</nav>,
 }));
 vi.mock('@/components/teams/TeamHeader', () => ({

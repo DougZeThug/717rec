@@ -67,10 +67,6 @@ vi.mock('embla-carousel-react', () => ({
   ],
 }));
 
-vi.mock('@/components/ui/animated-chart-wrapper', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 vi.mock('../WinLossChart', () => ({
   default: ({
     data,

@@ -1,14 +1,7 @@
 import { render } from '@testing-library/react';
-import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { TeamListSkeleton } from '../TeamListSkeleton';
-
-vi.mock('@/components/ui/staggered-content', () => ({
-  AutoStagger: ({ children, className }: { children: React.ReactNode; className?: string }) => (
-    <div className={className}>{children}</div>
-  ),
-}));
 
 describe('TeamListSkeleton', () => {
   it('draws three placeholder cards, each with four stat boxes, in list view', () => {

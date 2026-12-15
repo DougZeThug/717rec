@@ -1,4 +1,3 @@
-import { Scale } from 'lucide-react';
 import React from 'react';
 
 import { TeamComparisonView } from '@/components/compare/TeamComparisonView';
@@ -22,10 +21,6 @@ export const CompareOutcome: React.FC<CompareOutcomeProps> = ({ team1, team2, co
     return (
       // `paper-note`: the printed-note empty state on paper (src/styles/paper.css).
       <div className="paper-note text-center py-16">
-        <Scale
-          className="paper-note-glyph size-16 mx-auto mb-4 text-muted-foreground/50"
-          aria-hidden="true"
-        />
         <h2 className="text-xl font-semibold mb-2">Select teams to compare</h2>
         <p className="text-muted-foreground">
           Choose two teams from the dropdowns above to see a detailed comparison

@@ -138,10 +138,8 @@ const buildBadgeClassName = ({
   cn(
     'relative inline-flex items-center justify-center',
     size !== 'lg' && pickBySize(SIZE_CLASSES, size, isMobile),
-    // No hover grow: the paper look keeps the seal still.
-    opensDialog
-      ? 'cursor-pointer transition-transform duration-200 active:scale-95'
-      : 'cursor-help',
+    // No hover grow or press shrink: the paper look keeps the seal still.
+    opensDialog ? 'cursor-pointer' : 'cursor-help',
     className
   );
 

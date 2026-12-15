@@ -6,12 +6,12 @@ import { createPortal } from 'react-dom';
  *
  * Use it for anything that must stay pinned to the screen with `fixed`.
  *
- * Every route renders inside `PageTransition`, whose `animate-fade-in` class
- * carries `contain: layout` (styles/utilities.css). Layout containment makes that
- * box the containing block for `fixed` descendants, so `fixed bottom-0` pins to
- * the bottom of the PAGE, not the screen: the bar scrolls with the content and
- * only shows at the very end. `BottomNav` works because it sits outside that
- * subtree, and so does anything rendered through here.
+ * Inside a page, any ancestor with `contain: layout` (`.animate-fade-in` has it,
+ * styles/utilities.css), a `transform` or a `filter` becomes the containing
+ * block for `fixed` descendants, so `fixed bottom-0` pins to the bottom of that
+ * box, not the screen: the bar scrolls with the content. Routes used to all sit
+ * in such a box (the old page fade-in wrapper). Rendering through here keeps a
+ * bar pinned whatever wraps it later.
  *
  * Pair it with `bottom-(--bottom-nav-h)` so a bar clears the phone tab bar.
  */

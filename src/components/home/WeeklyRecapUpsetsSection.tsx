@@ -120,10 +120,7 @@ function UpsetsSection({ upsets }: { upsets: WeeklyUpset[] }) {
   return (
     <>
       <div className="flex flex-col gap-2 md:hidden">
-        <MobileSectionShell
-          icon={<Zap size={12} className="text-yellow-500 fill-yellow-500/50" />}
-          title="Top Upsets"
-        >
+        <MobileSectionShell title="Top Upsets">
           {upsets.map((upset) => (
             <MobileUpsetRow key={upset.winnerId + upset.loserId} upset={upset} />
           ))}
@@ -131,7 +128,6 @@ function UpsetsSection({ upsets }: { upsets: WeeklyUpset[] }) {
       </div>
       <section className="hidden md:block space-y-2">
         <div className="paper-recap-head flex items-center gap-1.5 mb-1">
-          <Zap size={13} className="text-yellow-500 fill-yellow-500/50" />
           <span
             className={cn(
               typeScale.caption,

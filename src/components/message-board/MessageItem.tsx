@@ -6,7 +6,7 @@ import { useLongPress } from '@/hooks/useLongPress';
 import { useMobile } from '@/hooks/useMobile';
 import { useTeamPowerScores } from '@/hooks/useTeamPowerScores';
 import { cn } from '@/lib/utils';
-import { animations, gradients } from '@/styles/design-system';
+import { gradients } from '@/styles/design-system';
 import { Message } from '@/types/reactions';
 import { formatNotificationDate } from '@/utils/formatNotificationDate';
 
@@ -129,8 +129,7 @@ const MessageItem: React.FC<MessageItemProps> = ({ message, onDelete, onEdit }) 
         isAnnouncement ? 'paper-announce border-l-4 border-l-primary' : '',
         isAuthor
           ? 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary'
-          : '',
-        animations.fadeIn
+          : ''
       )}
       {...longPressHandlers}
       onClick={isAuthor ? handleDesktopClick : undefined}

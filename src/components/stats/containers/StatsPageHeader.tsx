@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button';
 import { LastUpdated } from '@/components/ui/LastUpdated';
 import SeasonBadge from '@/components/ui/season-badge';
 import { useIsMobile } from '@/hooks/useMobile';
-import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { ICON_SIZES, ICON_STROKE } from '@/styles/icon-system';
 
 interface StatsPageHeaderProps {
@@ -26,7 +24,7 @@ const StatsPageHeader = ({
   const isMobile = useIsMobile();
 
   return (
-    <div className={cn('mt-1', animations.fadeInSlideDown)}>
+    <div className="mt-1">
       {/* The visible title below is desktop-only, so a phone had no h1 at all
           and a screen reader landed on the page with nothing naming it. */}
       {isMobile && <h1 className="sr-only">Standings</h1>}

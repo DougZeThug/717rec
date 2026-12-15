@@ -38,11 +38,6 @@ vi.mock('@/components/seo/SeoHead', () => ({ default: () => null }));
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children, delay }: { children: React.ReactNode; delay?: string }) => (
-    <div data-delay={delay}>{children}</div>
-  ),
-}));
 vi.mock('@/components/home/HeroSection', () => ({ default: () => <p>Hero Section</p> }));
 vi.mock('@/components/hero/HeroCardSkeleton', () => ({
   default: () => <p>Loading hero cards...</p>,
@@ -125,16 +120,15 @@ describe('Index page', () => {
 
   // After the default-state test on purpose: that test expects the lazy hero
   // card still loading, and React.lazy stays resolved once a test loads it.
-  it('staggers the hero cards: short, then medium, then long for the rest', async () => {
+  it('shows every hero card, with no entrance delay', async () => {
     mockUseHeroCards.mockReturnValue({
       data: [{ id: 'h-1' }, { id: 'h-2' }, { id: 'h-3' }, { id: 'h-4' }],
       isLoading: false,
     });
-    renderPage();
+    const { container } = renderPage();
 
-    const cards = await screen.findAllByText('Hero Card');
-    const delays = cards.map((card) => card.closest('[data-delay]')?.getAttribute('data-delay'));
-    expect(delays).toEqual(['short', 'medium', 'long', 'long']);
+    expect(await screen.findAllByText('Hero Card')).toHaveLength(4);
+    expect(container.querySelector('[class*="animation-delay"]')).toBeNull();
   });
 
   it('leaves the top-teams block out when no teams are available', () => {

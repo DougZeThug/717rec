@@ -60,7 +60,7 @@ vi.mock('@/components/teams/TeamDetailsStickyNav', () => ({
     return <p>Sticky Nav</p>;
   },
 }));
-vi.mock('@/components/navigation/AnimatedBreadcrumbs', () => ({
+vi.mock('@/components/navigation/PageBreadcrumbs', () => ({
   default: () => <nav aria-label="breadcrumbs">Team Breadcrumbs</nav>,
 }));
 vi.mock('@/components/teams/TeamHeader', () => ({

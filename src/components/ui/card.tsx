@@ -17,9 +17,9 @@ const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElemen
           'paper-card rounded-card border border-border bg-card text-card-foreground shadow-none',
           // Fast transition for pressed states
           'transition-all duration-100',
-          // Interactive cards get pressed feedback and focus ring
+          // Interactive cards get a pressed shadow and focus ring (no shrink)
           isInteractive &&
-            'cursor-pointer hover:shadow-md active:scale-[0.98] active:shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+            'cursor-pointer hover:shadow-md active:shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           className
         )}
         {...props}

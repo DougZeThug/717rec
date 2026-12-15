@@ -95,7 +95,7 @@ const ChampionDisplay = React.forwardRef<
       className="flex items-center gap-3 group p-2 rounded-lg transition-colors duration-200 hover:bg-white/10"
     >
       <div className="relative">
-        <div className="ring-4 rounded-lg p-1 backdrop-blur-xs transition-transform duration-200 group-hover:scale-105 ring-white/40 bg-white/20">
+        <div className="ring-4 rounded-lg p-1 backdrop-blur-xs ring-white/40 bg-white/20">
           {team.image_url ? (
             <img
               src={team.image_url}
