@@ -286,7 +286,9 @@ nothing, records nothing, and writes no snapshot.
   not shown at all.
 - **"No games yet" goes per division.** On the first league night one division
   can show its table while another still shows the note, until its first game
-  is entered.
+  is entered. While no division has games at all, the Division/All toggle and
+  the phone's Compact/Detailed toggle and sort buttons are hidden: they would
+  change nothing.
 - **The Trend column is blank for a team that has never been ranked and for a
   team that has not moved.** On purpose: a "0" on every unmoved row was noise.
   The **#** column still tells them apart: it shows "0" for a team that has not

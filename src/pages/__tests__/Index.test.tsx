@@ -137,10 +137,11 @@ describe('Index page', () => {
     expect(delays).toEqual(['short', 'medium', 'long', 'long']);
   });
 
-  it('shows top-teams empty state when no teams are available', () => {
+  it('leaves the top-teams block out when no teams are available', () => {
     mockUseTeams.mockReturnValue({ teams: [], isLoading: false });
     renderPage();
-    expect(screen.getByText('No Top Teams')).toBeInTheDocument();
+    expect(screen.queryByText('No Top Teams')).not.toBeInTheDocument();
+    expect(screen.queryByText('Top Teams Loaded')).not.toBeInTheDocument();
   });
 
   it('shows next-match section only when user has team membership and matches', () => {

@@ -58,7 +58,7 @@ The blocks, in the fixed order they appear:
 | Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                              |
 | Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The newest published edition, or — with none — the week's results live |
 | Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                              |
-| Top Teams          | Always                                                                               | Every team, sorted by power score                                      |
+| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                      |
 | Send us a message  | Always                                                                               | The signed-in profile, to prefill                                      |
 
 The Weekly Recap block prefers a **published edition** when the league has made
@@ -215,9 +215,9 @@ message form is submitted, which creates a request an admin will see.
 
 ## Edge cases
 
-- **Before the season's first game the "Top Teams" block shows "No Teams Ranked
-  Yet".** It does so only while every team is 0-0 with no games and no power
-  score. Once any team has played (a tie counts), every team is listed again,
+- **Before the season's first game the "Top Teams" block is left out.** It is
+  absent only while every team is 0-0 with no games and no power score (or there
+  are no teams). A failed load still shows its error with Try Again. Once any team has played (a tie counts), every team is listed again,
   the ones still at 0-0 included.
 - **The "Top Teams" block shows four teams on a wide screen and ten on a phone.**
   The desktop grid is cut to the first four with a "View All" button beside the
@@ -240,8 +240,6 @@ message form is submitted, which creates a request an admin will see.
   drawn for anyone, signed in or not, over a list of every team including hidden
   ones — see
   [B-41](../bug-triage.md#b-41-the-confirm-your-team-card-has-no-sign-in-check-and-lists-hidden-teams).
-- **The empty top-ten state offers "View All Teams"**, which does a full page
-  load of `/teams` rather than an in-app navigation, discarding the cache.
 - **League cards can point anywhere.** A card's button is an ordinary link; an
   address starting `http` opens in a new tab and anything else is treated as a
   route inside the app.

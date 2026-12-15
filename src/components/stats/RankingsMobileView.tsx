@@ -134,48 +134,53 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
     [rankings, showUnified]
   );
 
+  // Before the first game of the season no division has games: there is no
+  // leader to show and nothing for the view, card or sort controls to change.
+  const noGamesAnywhere = hasNoGamesYet(rankings);
+
   return (
     <div className="font-inter">
-      {/* Before the first game of the season there is no leader to show. */}
-      {!hasNoGamesYet(rankings) && <LeagueLeaderboardCarousel rankings={rankings} />}
+      {!noGamesAnywhere && <LeagueLeaderboardCarousel rankings={rankings} />}
 
       {/* Controls row: ViewToggle + Compact/Detailed toggle */}
       {/* flex-wrap: at 320px the two toggles did not fit and "Detailed" was cut off. */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        {onViewChange && <ViewToggle view={view} onViewChange={onViewChange} />}
-        <ToggleGroup
-          type="single"
-          value={detailedView ? 'detailed' : 'compact'}
-          onValueChange={toggleViewMode}
-          className="paper-toggle border border-border rounded-lg p-0.5"
-        >
-          <ToggleGroupItem
-            value="compact"
-            className={cn(
-              'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
-              !detailedView
-                ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-                : 'text-muted-foreground hover:bg-accent'
-            )}
+      {!noGamesAnywhere && (
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          {onViewChange && <ViewToggle view={view} onViewChange={onViewChange} />}
+          <ToggleGroup
+            type="single"
+            value={detailedView ? 'detailed' : 'compact'}
+            onValueChange={toggleViewMode}
+            className="paper-toggle border border-border rounded-lg p-0.5"
           >
-            Compact
-          </ToggleGroupItem>
-          <ToggleGroupItem
-            value="detailed"
-            className={cn(
-              'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
-              detailedView
-                ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-                : 'text-muted-foreground hover:bg-accent'
-            )}
-          >
-            Detailed
-          </ToggleGroupItem>
-        </ToggleGroup>
-      </div>
+            <ToggleGroupItem
+              value="compact"
+              className={cn(
+                'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
+                !detailedView
+                  ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
+                  : 'text-muted-foreground hover:bg-accent'
+              )}
+            >
+              Compact
+            </ToggleGroupItem>
+            <ToggleGroupItem
+              value="detailed"
+              className={cn(
+                'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
+                detailedView
+                  ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
+                  : 'text-muted-foreground hover:bg-accent'
+              )}
+            >
+              Detailed
+            </ToggleGroupItem>
+          </ToggleGroup>
+        </div>
+      )}
 
       {/* Sort pills - only visible in detailed view */}
-      {detailedView && (
+      {detailedView && !noGamesAnywhere && (
         <div className="mb-2">
           <div className="overflow-x-auto pb-1.5 touch-pan-x -mx-1 px-1">
             <div className="flex space-x-2">

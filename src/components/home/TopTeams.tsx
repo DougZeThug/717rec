@@ -1,11 +1,9 @@
-import { Trophy } from 'lucide-react';
 import React, { useMemo } from 'react';
 import { Link } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
@@ -199,24 +197,8 @@ const TopTeams: React.FC<TopTeamsProps> = ({ teams, error, onRetry }) => {
     );
   }
 
-  if (topTenTeams.length === 0) {
-    return (
-      <section id="top-teams-section" className={sectionClasses} style={sectionStyle}>
-        <EmptyState
-          icon={Trophy}
-          title="No teams ranked yet"
-          description="Teams will appear here once the season starts and matches are played."
-          actions={[
-            {
-              label: 'View All Teams',
-              onClick: () => (window.location.href = '/teams'),
-              variant: 'default',
-            },
-          ]}
-        />
-      </section>
-    );
-  }
+  // The home page leaves the block out when no team is ranked yet.
+  if (topTenTeams.length === 0) return null;
 
   return <PaperTopTeams teams={topTenTeams} allTeams={teams} badgesByTeam={badgesByTeam} />;
 };

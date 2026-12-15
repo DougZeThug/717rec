@@ -156,6 +156,31 @@ describe('FullRankings', () => {
     expect(screen.getByTestId('rankings-table')).toHaveAttribute('data-view', 'all');
   });
 
+  // Off-season: every division says "No games yet", so the toggle would change nothing.
+  it('hides the Division/All toggle on a desktop when no team has played', () => {
+    const fresh = rankings.map((r) => ({
+      ...r,
+      wins: 0,
+      losses: 0,
+      gamesWon: 0,
+      gamesLost: 0,
+      powerScore: null,
+    }));
+    renderRankings(<FullRankings rankings={fresh} />);
+
+    expect(screen.queryByRole('radio', { name: 'View All Teams' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('rankings-table')).toHaveAttribute('data-view', 'division');
+  });
+
+  it('keeps the Division/All toggle once one team has played', () => {
+    const mixed = rankings.map((r, i) =>
+      i === 0 ? r : { ...r, wins: 0, losses: 0, gamesWon: 0, gamesLost: 0, powerScore: null }
+    );
+    renderRankings(<FullRankings rankings={mixed} />);
+
+    expect(screen.getByRole('radio', { name: 'View All Teams' })).toBeInTheDocument();
+  });
+
   it('hides the division/all filter controls on mobile while keeping division rankings visible', () => {
     mockIsMobile = true;
 

@@ -228,14 +228,17 @@ export const TopTeamsSection: React.FC = () => {
   const { teams, isLoading, error, fetchTeams } = useTeams();
 
   const topTeams = React.useMemo(() => {
-    // Before the season's first game no team has a score, so the card shows
-    // its "No teams ranked yet" state instead of ten teams at 0-0. Once any
-    // team has played, every team is listed as before.
+    // Before the season's first game no team has a score, so the block is
+    // left out instead of showing ten teams at 0-0. Once any team has played,
+    // every team is listed as before.
     if (!teams?.length || teams.every(teamHasNoGames)) return [];
     return [...teams].sort((a, b) => (b.power_score ?? 0) - (a.power_score ?? 0)).slice(0, 10);
   }, [teams]);
 
   if (isLoading) return TEAMS_PLACEHOLDER;
+  // Off-season: draw nothing rather than an empty block. A failed load still
+  // shows its error with Try Again.
+  if (!error && topTeams.length === 0) return null;
 
   return (
     <PageTransition animation="fadeIn" delay="long">

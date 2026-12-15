@@ -8,6 +8,7 @@ import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import { sortRankings } from '@/utils/rankingUtils';
+import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import { STANDINGS_CONTENT_CLASSES, standingsCardClasses } from './fullRankingsStyles';
 import RankingsTable from './RankingsTable';
@@ -67,6 +68,8 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
           isOpen={isOpen}
           view={view}
           onViewChange={setView}
+          // Off-season: every division says "No games yet", so Division/All changes nothing.
+          showViewToggle={!hasNoGamesYet(rankings)}
         />
         <StandingsBody
           isMobile={isMobile}

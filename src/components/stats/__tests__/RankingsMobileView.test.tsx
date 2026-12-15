@@ -234,6 +234,19 @@ describe('RankingsMobileView', () => {
       expect(screen.queryByTestId('leaderboard-carousel')).not.toBeInTheDocument();
     });
 
+    // Nothing to switch between: the view, card and sort controls are hidden.
+    it('hides the view toggle, Compact/Detailed and sort pills', () => {
+      localStorage.setItem('rankingsDetailedView', 'true');
+      const preseason = [fresh('a', 'Competitive'), fresh('c', 'Recreational')];
+      render(<RankingsMobileView {...defaultProps} rankings={preseason} onViewChange={vi.fn()} />);
+
+      expect(screen.queryByTestId('view-toggle')).not.toBeInTheDocument();
+      expect(screen.queryByText('Compact')).not.toBeInTheDocument();
+      expect(screen.queryByText('Detailed')).not.toBeInTheDocument();
+      expect(screen.queryByText('Win %')).not.toBeInTheDocument();
+      expect(screen.getAllByText('No games yet')).toHaveLength(2);
+    });
+
     it('says it once in the all-teams view', () => {
       const preseason = [fresh('a', 'Competitive'), fresh('c', 'Recreational')];
       render(<RankingsMobileView {...defaultProps} rankings={preseason} showUnified />);
@@ -255,6 +268,8 @@ describe('RankingsMobileView', () => {
       expect(screen.getByTestId('card-b')).toBeInTheDocument();
       expect(screen.queryByTestId('card-c')).not.toBeInTheDocument();
       expect(screen.getAllByText('No games yet')).toHaveLength(1);
+      // One division has played, so the controls stay.
+      expect(screen.getByText('Compact')).toBeInTheDocument();
     });
   });
 

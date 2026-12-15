@@ -14,6 +14,8 @@ interface StandingsCardHeaderProps {
   isOpen: boolean;
   view: 'division' | 'all';
   onViewChange: (view: 'division' | 'all') => void;
+  /** False before any division has games: the toggle would change nothing. */
+  showViewToggle?: boolean;
 }
 
 /** Stop a click on the view toggle from reaching the card behind it. */
@@ -51,9 +53,10 @@ const HeaderActions: React.FC<{
   isOpen: boolean;
   view: 'division' | 'all';
   onViewChange: (view: 'division' | 'all') => void;
-}> = ({ isMobile, isOpen, view, onViewChange }) => (
+  showViewToggle: boolean;
+}> = ({ isMobile, isOpen, view, onViewChange, showViewToggle }) => (
   <div className="flex items-center gap-2 ml-auto">
-    {isOpen && !isMobile && (
+    {isOpen && !isMobile && showViewToggle && (
       <div onClick={stopCardClick}>
         <ViewToggle view={view} onViewChange={onViewChange} />
       </div>
@@ -82,6 +85,7 @@ export const StandingsCardHeader: React.FC<StandingsCardHeaderProps> = ({
   isOpen,
   view,
   onViewChange,
+  showViewToggle = true,
 }) => (
   <CardHeader
     className={cn(
@@ -92,7 +96,13 @@ export const StandingsCardHeader: React.FC<StandingsCardHeaderProps> = ({
   >
     <div className="flex items-center justify-between gap-2">
       <HeaderTitle isMobile={isMobile} />
-      <HeaderActions isMobile={isMobile} isOpen={isOpen} view={view} onViewChange={onViewChange} />
+      <HeaderActions
+        isMobile={isMobile}
+        isOpen={isOpen}
+        view={view}
+        onViewChange={onViewChange}
+        showViewToggle={showViewToggle}
+      />
     </div>
   </CardHeader>
 );
