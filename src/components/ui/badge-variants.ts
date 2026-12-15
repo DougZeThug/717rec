@@ -3,12 +3,15 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 export const badgeVariants = cva(
-  // `paper-tag` (and the `paper-tag-*` modifiers callers add) are hooks that
-  // paperTagLook() below reads to pick the paper look.
+  // The paper look comes from the `tone` (badgeClasses below). The paper.css
+  // `.paper-tag` rules skip a Badge: it carries `data-variant`.
   'paper-tag inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
   {
     variants: {
       variant: {
+        // The gradients do not show (the paper tag sets `bg-none`). They stay
+        // so Tailwind keeps building these classes: hero cards save free-text
+        // class names in the database (docs/audits/open-follow-ups.md).
         default:
           'border-transparent bg-gradient-to-r from-primary to-primary/90 text-primary-foreground',
         secondary:
@@ -24,7 +27,7 @@ export const badgeVariants = cva(
           'border border-[hsl(var(--intermediate-soft)/0.3)] bg-[hsl(var(--intermediate-soft)/0.15)] text-[hsl(var(--intermediate-soft-text))] hover:bg-[hsl(var(--intermediate-soft)/0.25)]',
         competitive:
           'border border-[hsl(var(--competitive-soft)/0.3)] bg-[hsl(var(--competitive-soft)/0.15)] text-[hsl(var(--competitive-soft-text))] hover:bg-[hsl(var(--competitive-soft)/0.25)]',
-        // Double header variant - amber/orange gradient
+        // Double header variant: the yellow tag by default.
         doubleHeader:
           // Dark text: white on amber/orange measured 2.2 to 2.8:1.
           'border-transparent bg-gradient-to-br from-amber-400 to-orange-400 text-gray-950 hover:from-amber-300 hover:to-orange-300',
@@ -66,31 +69,37 @@ const paperTagYellow =
   'border-paper-ink bg-[#ffc629] hover:bg-[#ffc629] text-paper-ink dark:border-paper-ink dark:bg-[#ffc629] dark:hover:bg-[#ffc629] dark:text-paper-ink';
 
 /**
- * Which paper look a tag gets, read from its variant and its merged stock
- * classes:
- *   - solid: the `default` variant and `paper-tag-solid` (a win, Final)
- *   - yellow: the `doubleHeader` variant and `paper-tag-alert` (Postponed)
- *   - outline: every other tag, and division tags (`paper-tag-plain`)
- * A tag on its own coloured block (the navy timeslot header) carries
- * `paper-tag-keep`: it keeps its colours and only takes the shape.
+ * A tag's paper look:
+ *   - solid: solid ink (a win, Final). The `default` variant's tone.
+ *   - alert: yellow (needs attention). The `doubleHeader` variant's tone.
+ *   - outline: an ink outline. Every other variant's tone, and division tags.
+ *   - keep: a tag on its own coloured block (the navy timeslot header). It
+ *     keeps its colours and only takes the shape (a double header keeps the
+ *     yellow colours, with no frame).
  */
-const paperTagLook = (variant: BadgeVariant, stock: string): string => {
-  const classes = stock.split(' ');
-  const keep = classes.includes('paper-tag-keep');
-  const solid =
-    !keep &&
-    !classes.includes('paper-tag-plain') &&
-    (variant === 'default' || classes.includes('paper-tag-solid'));
-  const yellow = variant === 'doubleHeader' || classes.includes('paper-tag-alert');
-  const frame = keep ? '' : paperTagFrame;
-  if (solid) return `${paperTagShape} ${frame} ${paperTagSolid}`;
-  if (yellow) return `${paperTagShape} ${frame} ${paperTagYellow}`;
-  if (keep) return paperTagShape;
-  return `${paperTagShape} ${frame} ${paperTagOutline}`;
+export type BadgeTone = 'solid' | 'outline' | 'alert' | 'keep';
+
+const variantTone = (variant: BadgeVariant): BadgeTone => {
+  if (variant === 'default') return 'solid';
+  if (variant === 'doubleHeader') return 'alert';
+  return 'outline';
+};
+
+const toneLooks: Record<Exclude<BadgeTone, 'keep'>, string> = {
+  solid: `${paperTagShape} ${paperTagFrame} ${paperTagSolid}`,
+  alert: `${paperTagShape} ${paperTagFrame} ${paperTagYellow}`,
+  outline: `${paperTagShape} ${paperTagFrame} ${paperTagOutline}`,
+};
+
+const paperTagLook = (variant: BadgeVariant, tone: BadgeTone): string => {
+  if (tone !== 'keep') return toneLooks[tone];
+  return variant === 'doubleHeader' ? `${paperTagShape} ${paperTagYellow}` : paperTagShape;
 };
 
 interface BadgeClassOptions {
   variant?: BadgeVariant | null;
+  /** The paper look. Defaults to the variant's own tone. */
+  tone?: BadgeTone;
   className?: string;
 }
 
@@ -99,7 +108,7 @@ interface BadgeClassOptions {
  * wins where they clash (a caller's fill, type colour, size, weight or
  * corners), as the paper.css rules it replaces did.
  */
-export const badgeClasses = ({ variant, className }: BadgeClassOptions): string => {
-  const stock = cn(badgeVariants({ variant }), className);
-  return cn(stock, paperTagLook(variant ?? 'default', stock));
+export const badgeClasses = ({ variant, tone, className }: BadgeClassOptions): string => {
+  const v = variant ?? 'default';
+  return cn(badgeVariants({ variant }), className, paperTagLook(v, tone ?? variantTone(v)));
 };

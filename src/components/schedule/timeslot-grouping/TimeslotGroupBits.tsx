@@ -34,7 +34,7 @@ export const TimeslotGroupHeader = ({
     <div className="flex items-center gap-2">
       {isByeWeek && <Calendar className="size-4" />}
       {isByeWeek ? 'BYE WEEK' : timeslot}
-      <Badge variant="outline" className="paper-tag-keep bg-white/10 text-white ml-2">
+      <Badge variant="outline" tone="keep" className="bg-white/10 text-white ml-2">
         {teamCount} {teamCount === 1 ? 'team' : 'teams'}
       </Badge>
     </div>
@@ -93,6 +93,7 @@ export const TimeslotMatchRowMobile = ({
       </span>
       {teamTimeslot.teams?.divisionName && (
         <Badge
+          tone="outline"
           className={cn(
             'text-xs font-medium px-2 py-0',
             getDivisionBadgeColor(teamTimeslot.teams.divisionName)
@@ -118,7 +119,10 @@ export const TimeslotMatchRowMobile = ({
 };
 
 const DivisionBadge = ({ divisionName }: { divisionName: string }) => (
-  <Badge className={cn('text-xs font-medium px-2.5 py-0.5', getDivisionBadgeColor(divisionName))}>
+  <Badge
+    tone="outline"
+    className={cn('text-xs font-medium px-2.5 py-0.5', getDivisionBadgeColor(divisionName))}
+  >
     {divisionName}
   </Badge>
 );

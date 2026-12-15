@@ -108,9 +108,9 @@ describe('Badge (paper)', () => {
     expect(screen.getByText('DH')).not.toHaveClass('bg-gradient-to-br', 'text-gray-950');
   });
 
-  it('draws paper-tag-alert in yellow', () => {
+  it('draws the alert tone in yellow', () => {
     render(
-      <Badge variant="outline" className="paper-tag-alert">
+      <Badge variant="outline" tone="alert">
         Postponed
       </Badge>
     );
@@ -118,9 +118,9 @@ describe('Badge (paper)', () => {
     expect(screen.getByText('Postponed')).toHaveClass(...frame, ...yellow);
   });
 
-  it('draws paper-tag-solid as solid ink over the caller’s fill and hover', () => {
+  it('draws the solid tone as solid ink over the caller’s fill and hover', () => {
     render(
-      <Badge variant="default" className="paper-tag-solid h-5 bg-green-600 hover:bg-green-600">
+      <Badge variant="default" tone="solid" className="h-5 bg-green-600 hover:bg-green-600">
         Win
       </Badge>
     );
@@ -130,8 +130,8 @@ describe('Badge (paper)', () => {
     expect(win).not.toHaveClass('bg-green-600', 'hover:bg-green-600');
   });
 
-  it('keeps a division tag (paper-tag-plain) as an outline, even on the default variant', () => {
-    render(<Badge className="paper-tag-plain">Competitive</Badge>);
+  it('keeps a division tag (the outline tone) as an outline, even on the default variant', () => {
+    render(<Badge tone="outline">Competitive</Badge>);
 
     expect(screen.getByText('Competitive')).toHaveClass(...outline);
     expect(screen.getByText('Competitive')).not.toHaveClass('bg-paper-ink');
@@ -157,9 +157,9 @@ describe('Badge (paper)', () => {
     );
   });
 
-  it('gives a paper-tag-keep tag the shape only: it keeps its own colours', () => {
+  it('gives a keep tag the shape only: it keeps its own colours', () => {
     render(
-      <Badge variant="outline" className="paper-tag-keep bg-white/10 text-white">
+      <Badge variant="outline" tone="keep" className="bg-white/10 text-white">
         3 teams
       </Badge>
     );
@@ -169,8 +169,12 @@ describe('Badge (paper)', () => {
     expect(tag).not.toHaveClass('border-solid', 'border-paper-ink', 'text-paper-ink');
   });
 
-  it('keeps the solid colours off a paper-tag-keep default tag', () => {
-    render(<Badge className="paper-tag-keep bg-green-700 text-white">Approved</Badge>);
+  it('keeps the solid colours off a keep default tag', () => {
+    render(
+      <Badge tone="keep" className="bg-green-700 text-white">
+        Approved
+      </Badge>
+    );
 
     expect(screen.getByText('Approved')).toHaveClass('bg-green-700', 'text-white');
     expect(screen.getByText('Approved')).not.toHaveClass('bg-paper-ink', 'border-solid');
@@ -187,11 +191,8 @@ describe('badgeClasses', () => {
     expect(badgeClasses({ variant: null })).toContain('bg-paper-ink');
   });
 
-  it('gives a yellow paper-tag-keep tag the yellow colours but no frame', () => {
-    const classes = badgeClasses({
-      variant: 'doubleHeader',
-      className: 'paper-tag-keep',
-    }).split(' ');
+  it('gives a yellow keep tag the yellow colours but no frame', () => {
+    const classes = badgeClasses({ variant: 'doubleHeader', tone: 'keep' }).split(' ');
 
     expect(classes).toEqual(expect.arrayContaining([...shape, ...yellow]));
     expect(classes).not.toContain('border-solid');

@@ -46,12 +46,12 @@ const MembershipIdentity: React.FC<{ membership: Membership }> = ({ membership }
             green-600 was 3.1:1. The variants' own text colours change with the theme:
             "secondary" was white on yellow-600 in dark (2.8:1). */}
         {membership.is_approved ? (
-          <Badge variant="default" className="paper-tag-keep bg-green-700 text-white">
+          <Badge variant="default" tone="keep" className="bg-green-700 text-white">
             <CheckCircle className="size-3 mr-1" />
             Approved
           </Badge>
         ) : (
-          <Badge variant="secondary" className="paper-tag-keep bg-yellow-700 text-white">
+          <Badge variant="secondary" tone="keep" className="bg-yellow-700 text-white">
             <Clock className="size-3 mr-1" />
             Pending Approval
           </Badge>

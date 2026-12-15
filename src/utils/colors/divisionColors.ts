@@ -86,6 +86,7 @@ export const getDivisionSoftClasses = (
 // Division badge color classes (for small badges/chips)
 // On the quiet paper pages a division tag is plain ink (the name says the
 // division); `paper-tag-plain` is the hook for that in src/styles/paper.css.
+// That rule skips a Badge, so a Badge with these classes takes `tone="outline"`.
 const PAPER_PLAIN = 'paper-tag-plain';
 
 export const getDivisionBadgeColor = (division: string): string => {

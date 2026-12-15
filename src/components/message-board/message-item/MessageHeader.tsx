@@ -84,7 +84,8 @@ const MessageHeader: React.FC<MessageHeaderProps> = ({
       {isAnnouncement && (
         <Badge
           variant="outline"
-          className="paper-tag-keep mb-2 text-xs font-medium px-2 py-0.5 flex items-center gap-0.5 bg-primary/10 text-primary-text border-primary/30"
+          tone="keep"
+          className="mb-2 text-xs font-medium px-2 py-0.5 flex items-center gap-0.5 bg-primary/10 text-primary-text border-primary/30"
         >
           <Tag className="size-3 mr-0.5" />
           Announcement
