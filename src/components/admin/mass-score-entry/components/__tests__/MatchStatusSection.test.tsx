@@ -14,15 +14,7 @@ describe('MatchStatusSection', () => {
     { name: 'a final match', isEdited: false },
     { name: 'a final match that was edited', isEdited: true },
   ])('shows "Final" exactly once for $name', ({ isEdited }) => {
-    render(
-      <MatchStatusSection
-        isCompleted
-        isEdited={isEdited}
-        isValid
-        disabled={false}
-        onCompletedChange={vi.fn()}
-      />
-    );
+    render(<MatchStatusSection isCompleted isEdited={isEdited} isValid disabled={false} />);
 
     expect(screen.getAllByText('Final')).toHaveLength(1);
     // "Edited" shows only for the edited match, so the case is the one we think it is.

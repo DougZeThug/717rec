@@ -56,6 +56,7 @@ const MassScoreEntryTool: React.FC = () => {
     handleScoreChange,
     handleGameWinsChange,
     handleMarkCompleted,
+    handleClearMatch,
     handleSubmitAll,
     clearErrors,
     setFilterDate,
@@ -175,6 +176,7 @@ const MassScoreEntryTool: React.FC = () => {
             onGameWinsChange={handleGameWinsChange}
             onMarkCompleted={handleMarkCompleted}
             onClearError={clearErrors}
+            onClearMatch={handleClearMatch}
             onDeleteMatch={(matchId) => setDeleteMatchId(matchId)}
           />
 

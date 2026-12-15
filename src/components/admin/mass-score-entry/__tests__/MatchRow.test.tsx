@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import MatchRow from '../MatchRow';
@@ -78,10 +78,48 @@ describe('MatchRow', () => {
     expect(screen.getByText('Team Beta')).toBeInTheDocument();
   });
 
-  it('renders the mark-as-final label', () => {
-    render(<MatchRow {...defaultProps} />);
+  // Doug's decision (2026-12-15): the "Mark as final" switch is gone. A score
+  // tap makes the row final; Clear undoes a wrong tap.
+  it('has no "Mark as final" switch', () => {
+    render(<MatchRow {...defaultProps} match={createMockMatch({ isEdited: true })} />);
 
-    expect(screen.getByText('Mark as final')).toBeInTheDocument();
+    expect(screen.queryByText('Mark as final')).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+  });
+
+  it('shows Clear only on a row with an unsaved edit', () => {
+    const { rerender } = render(<MatchRow {...defaultProps} onClearMatch={vi.fn()} />);
+
+    expect(
+      screen.queryByRole('button', { name: /^clear unsaved score/iu })
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <MatchRow
+        {...defaultProps}
+        match={createMockMatch({ isEdited: true, iscompleted: true })}
+        onClearMatch={vi.fn()}
+      />
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Clear unsaved score for Team Alpha vs Team Beta' })
+    ).toHaveTextContent('Clear');
+  });
+
+  it('Clear sends the real match id, without the table index suffix', () => {
+    const onClearMatch = vi.fn();
+    render(
+      <MatchRow
+        {...defaultProps}
+        match={createMockMatch({ id: 'match-1-index-3', isEdited: true })}
+        onClearMatch={onClearMatch}
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^clear unsaved score/iu }));
+
+    expect(onClearMatch).toHaveBeenCalledWith('match-1');
   });
 
   it('shows submitting state with loader', () => {
@@ -141,16 +179,19 @@ describe('MatchRow', () => {
     expect(wrapper.className).toContain('border-border');
   });
 
-  it('disables switch when submitting', () => {
-    const props = {
-      ...defaultProps,
-      match: createMockMatch({ isSubmitting: true }),
-    };
+  // A row in the saving batch cannot be cleared: its score is on its way.
+  it('hides Clear while the row is submitting', () => {
+    render(
+      <MatchRow
+        {...defaultProps}
+        match={createMockMatch({ isEdited: true, iscompleted: true, isSubmitting: true })}
+        onClearMatch={vi.fn()}
+      />
+    );
 
-    render(<MatchRow {...props} />);
-
-    const switchElement = screen.getByRole('switch');
-    expect(switchElement).toBeDisabled();
+    expect(
+      screen.queryByRole('button', { name: /^clear unsaved score/iu })
+    ).not.toBeInTheDocument();
   });
 
   it('uses prop hasError as fallback', () => {

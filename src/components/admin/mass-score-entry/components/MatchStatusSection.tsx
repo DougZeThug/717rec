@@ -6,7 +6,6 @@ import MatchStatusIndicator from './MatchStatusIndicator';
 
 interface MatchStatusSectionProps {
   isCompleted: boolean;
-  onCompletedChange: (checked: boolean) => void;
   isEdited: boolean;
   isValid: boolean;
   disabled: boolean;

@@ -21,6 +21,7 @@ interface MatchesTableProps {
   failedMatches?: string[];
   errorMessages?: Record<string, string>;
   onClearError?: (matchId: string) => void;
+  onClearMatch?: (matchId: string) => void;
   onDeleteMatch?: (matchId: string) => void;
 }
 
@@ -33,6 +34,7 @@ const MatchesTable: React.FC<MatchesTableProps> = ({
   failedMatches = EMPTY_FAILED_MATCHES,
   errorMessages = EMPTY_ERROR_MESSAGES,
   onClearError,
+  onClearMatch,
   onDeleteMatch,
 }) => {
   // Add index reference to each match for stable references
@@ -102,6 +104,7 @@ const MatchesTable: React.FC<MatchesTableProps> = ({
           failedMatches={failedMatches}
           errorMessages={errorMessages}
           onClearError={onClearError}
+          onClearMatch={onClearMatch}
           onDeleteMatch={onDeleteMatch}
         />
       ))}

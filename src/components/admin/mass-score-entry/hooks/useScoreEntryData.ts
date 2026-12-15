@@ -24,14 +24,8 @@ export const useScoreEntryData = () => {
     failed: number;
   } | null>(null);
 
-  const {
-    matches,
-    setMatches,
-    originalMatches: _originalMatches,
-    setOriginalMatches,
-    submitting,
-    setSubmitting,
-  } = useMatchesState();
+  const { matches, setMatches, originalMatches, setOriginalMatches, submitting, setSubmitting } =
+    useMatchesState();
 
   const { handleSubmitScore } = useMatchSubmission();
 
@@ -86,6 +80,22 @@ export const useScoreEntryData = () => {
   // Rows in the batch that is saving now. Kept outside the rows, because a
   // filter change replaces the rows with server data and would drop the lock.
   const pendingBatchIds = useRef<Set<string>>(new Set());
+
+  // Clear undoes a row's unsaved edit: the row goes back to its last saved
+  // server state (no score for a new match, the saved result for a played
+  // one). A row of the saving batch is left alone.
+  const handleClearMatch = (matchId: string) => {
+    const original = originalMatches.get(matchId);
+    if (!original || pendingBatchIds.current.has(matchId)) return;
+    setMatches((prev) =>
+      prev.map((m) =>
+        m.id === matchId && !m.isSubmitting
+          ? { ...original, isEdited: false, submitError: false, isSubmitting: false }
+          : m
+      )
+    );
+    clearErrors(matchId);
+  };
 
   // Track whether this is the initial mount (auto-set date only on first load)
   const isInitialLoad = useRef(true);
@@ -214,6 +224,19 @@ export const useScoreEntryData = () => {
       const failedIds = submissionOutcomes.filter((r) => !r.succeeded).map((r) => r.matchId);
       const succeededIds = submissionOutcomes.filter((r) => r.succeeded).map((r) => r.matchId);
 
+      // The saved score is now the last saved state, so Clear restores it even
+      // if the refresh below fails.
+      setOriginalMatches((prev) => {
+        const updated = new Map(prev);
+        const savedIds = new Set(succeededIds);
+        validMatches
+          .filter((m) => savedIds.has(m.id))
+          .forEach((m) => {
+            updated.set(m.id, { ...m, isEdited: false, submitError: false, isSubmitting: false });
+          });
+        return updated;
+      });
+
       // Update UI state based on results
       setMatches((prev) =>
         prev.map((m) => {
@@ -316,6 +339,7 @@ export const useScoreEntryData = () => {
     handleScoreChange,
     handleGameWinsChange,
     handleMarkCompleted,
+    handleClearMatch,
     handleSubmitAll,
     clearErrors,
     setFilterDate,

@@ -10,9 +10,6 @@ export const isSubmittableMatch = (match: MatchWithTeams) =>
 export const getUnsubmittableHint = (match: MatchWithTeams): string | null => {
   if (!match.isEdited || isSubmittableMatch(match)) return null;
   if (!match.isValid) return 'Invalid — fix scores before submitting.';
-  if (!isMatchCompleted(match)) {
-    return "Marked incomplete — won't submit here. Use Live Corrections to reopen completed matches.";
-  }
   return null;
 };
 

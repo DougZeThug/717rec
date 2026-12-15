@@ -1,8 +1,7 @@
-import { Loader2, Trash2 } from 'lucide-react';
+import { Loader2, RotateCcw, Trash2 } from 'lucide-react';
 import React, { useCallback } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { scoreLog } from '@/utils/logger';
 import { isMatchCompleted } from '@/utils/matchStatus';
 
@@ -10,7 +9,26 @@ import MatchStatusSection from './components/MatchStatusSection';
 import ScoreSection from './components/ScoreSection';
 import TeamDisplay from './components/TeamDisplay';
 import { MatchWithTeams } from './types';
-import { getRealMatchId, getUnsubmittableHint } from './utils/submissionEligibility';
+import {
+  getMatchDisplayName,
+  getRealMatchId,
+  getUnsubmittableHint,
+} from './utils/submissionEligibility';
+
+// Clear removes its own button, so keyboard focus would fall to the page. Send it to the
+// same match's score buttons instead (the saved result, or the first one), so the admin can
+// pick the right score at once. It runs after the re-render, and the row may be a new
+// element by then, so it looks the buttons up by match id.
+const focusScoresAfterClear = (matchId: string) => {
+  setTimeout(() => {
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('button[aria-pressed][data-match-id]')
+    ).filter((button) => getRealMatchId(button.dataset.matchId ?? '') === matchId);
+    (
+      buttons.find((button) => button.getAttribute('aria-pressed') === 'true') ?? buttons[0]
+    )?.focus();
+  }, 0);
+};
 
 interface MatchRowProps {
   match: MatchWithTeams;
@@ -21,6 +39,7 @@ interface MatchRowProps {
   onGameWinsChange: (team1GameWins: number, team2GameWins: number) => void;
   onMarkCompleted: (checked: boolean) => void;
   onClearError?: (matchId: string) => void;
+  onClearMatch?: (matchId: string) => void;
   onDelete?: (matchId: string) => void;
 }
 
@@ -33,6 +52,7 @@ const MatchRow: React.FC<MatchRowProps> = ({
   onGameWinsChange,
   onMarkCompleted,
   onClearError,
+  onClearMatch,
   onDelete,
 }) => {
   // Each row shows only its own submit. The page-wide flag used to mark every
@@ -50,16 +70,6 @@ const MatchRow: React.FC<MatchRowProps> = ({
     isValid: match.isValid,
     isEdited: match.isEdited,
   });
-
-  const handleCompletedChange = useCallback(
-    (checked: boolean) => {
-      scoreLog(
-        `MatchRow: handleCompletedChange called with ${checked} for match ${match.id} at index ${index}`
-      );
-      onMarkCompleted(checked);
-    },
-    [match.id, index, onMarkCompleted]
-  );
 
   const handleAutoComplete = useCallback(() => {
     scoreLog(`MatchRow: Auto-completing match ${match.id} at index ${index}`);
@@ -145,33 +155,31 @@ const MatchRow: React.FC<MatchRowProps> = ({
         onClearError={handleClearError}
       />
 
-      {/* Match Status & Completion Toggle combined. Under 359px wide the toggle and the status
-          badges cannot share one row (the label was squeezed to 3 lines): wrap there only. */}
+      {/* Match status and the Clear button. Under 359px wide they cannot share one row: wrap
+          there only. */}
       <div className="flex items-center justify-between pt-2 max-[359px]:flex-wrap max-[359px]:gap-2">
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor={`mark-complete-${match.id}`}
-            className="text-sm font-medium cursor-pointer"
-          >
-            Mark as final
-          </label>
-          <Switch
-            id={`mark-complete-${match.id}`}
-            className="hit-area-44"
-            checked={isMatchCompleted(match)}
-            onCheckedChange={handleCompletedChange}
-            disabled={isSubmitting}
-            data-match-id={match.id}
-            data-match-index={index}
-          />
-        </div>
         <MatchStatusSection
           isCompleted={isMatchCompleted(match)}
-          onCompletedChange={handleCompletedChange}
           isEdited={match.isEdited ?? false}
           isValid={match.isValid ?? false}
           disabled={isSubmitting}
         />
+        {/* Clear undoes a wrong tap before Submit: the row goes back to its saved score. */}
+        {onClearMatch && match.isEdited && !isSubmitting && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground"
+            onClick={() => {
+              onClearMatch(realMatchId);
+              focusScoresAfterClear(realMatchId);
+            }}
+            aria-label={`Clear unsaved score for ${getMatchDisplayName(match)}`}
+          >
+            <RotateCcw className="size-4" />
+            Clear
+          </Button>
+        )}
       </div>
     </div>
   );

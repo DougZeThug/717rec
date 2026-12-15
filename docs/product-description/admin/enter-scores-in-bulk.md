@@ -25,11 +25,12 @@ the date. The first date group and its first time group are already open, and
 the Submit button is pinned to the bottom of the screen, so there is a score to
 enter and a way to save it without scrolling or tapping anything first.
 
-Each match is a card: the two team names stacked with "vs" between them, a row
-of four score buttons, and a "Mark as final" switch. The admin presses
-**2–1** on the first card. The button fills in, the switch flips itself on, and
-a small blue "Edited" tag appears. The button pinned to the bottom of the screen
-changes from "Submit All Changes" to **"Submit (1) Changes"**.
+Each match is a card: the two team names stacked with "vs" between them, and a
+row of four score buttons. The admin presses **2–1** on the first card. The
+button fills in, a green "Final" tag and a small blue "Edited" tag appear, and a
+**Clear** button shows at the foot of the card. The button pinned to the bottom
+of the screen changes from "Submit All Changes" to **"Submit (1) Changes"**. A
+wrong tap is undone with Clear before Submit.
 
 They work down the list. When they are done the button reads "Submit (9)
 Changes". They press it. It becomes "Processing..." and every edited card shows
@@ -52,8 +53,9 @@ stateDiagram-v2
     loading --> listing : matches arrive (date filter auto-set to the latest night on or before today)
     loading --> load_failed : the read fails
     load_failed --> loading : press Retry
-    listing --> editing : press a score button, or flip Mark as final
-    editing --> editing : change more rows
+    listing --> editing : press a score button
+    editing --> editing : change more rows, or press Clear on one of several edited rows
+    editing --> listing : press Clear on the only edited row (nothing is sent)
     editing --> submitting : press Submit (N) Changes
     submitting --> listing : every row saved (commit)
     submitting --> partly_saved : some rows saved, some failed
@@ -108,14 +110,22 @@ freshly loaded table and no edits.
 The first press of a score button does three things at once:
 
 1. Records the result on the row — the win, and the game wins.
-2. **Flips "Mark as final" on by itself.** The admin does not have to.
+2. **Marks the match final by itself.** A green "Final" tag shows. The admin
+   does not have to do anything more.
 3. Marks the row edited, which is what makes it eligible to submit.
 
-An "Edited" tag appears beside the switch and the submit button's count goes up.
-There is no other signal, no confirmation, and no undo. Flipping "Mark as
-Complete" by hand also marks the row edited, but on its own records no score: a
-row completed with no score shows a red **"Invalid Score"** tag and is not
-counted by the submit button.
+An "Edited" tag appears, a **Clear** button shows at the foot of the card, and
+the submit button's count goes up. There is no other signal and no
+confirmation.
+
+**Clear undoes a wrong tap before Submit.** It puts the card back to what the
+league last saved: a match with no result goes back to no score, and an
+already-completed match gets its saved result back. The "Edited" tag, the Clear
+button and any red error on that card go, and the submit count goes down by
+one. Nothing is sent. Clear shows only on a card with an unsaved edit, and not
+while that card is submitting. It replaced the "Mark as final" switch on
+2026-12-15 (Doug's decision): before then, switching a card off was the only
+way to keep one wrong tap out of the batch.
 
 ### While editing
 
@@ -127,17 +137,12 @@ of its label, arrow included. There is no free score entry, no way to record 3�
 and no way to record a tie.
 
 Pressing a second button replaces the first. Pressing the same button again
-re-selects it; it does not deselect. A row that is edited but not submittable
-shows a grey hint under it:
+re-selects it; it does not deselect. To take a tap back, press **Clear**.
 
-| Situation                     | Hint                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------ |
-| Scores do not make one winner | "Invalid — fix scores before submitting."                                                  |
-| "Mark as final" switched off  | "Marked incomplete — won't submit here. Use Live Corrections to reopen completed matches." |
-
-That second hint is the important one. **Switching "Mark as final" off does
-not un-complete a match.** The row simply stops being submittable and the change
-is never sent.
+A row whose scores do not make one winner shows a grey hint under it: "Invalid —
+fix scores before submitting." Each of the four buttons always makes one
+winner, so the hint is a safety net. The "Marked incomplete" hint went with the
+switch: with no switch, every edited row is final.
 
 A background refresh cannot overwrite an edited row: the tool merges what comes
 back with what is on screen and keeps every row the admin has touched. Each row
@@ -194,13 +199,13 @@ on other rows.
 
 ## Modifiers
 
-| Modifier              | Set at arrival                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Changed while editing                                                                                                                                                           |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role       | Admin only. The whole dashboard is gated; see [`foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md#how-pages-are-gated). A visitor or player never reaches this tool.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Losing admin mid-session leaves the tool on screen and every write begins failing with the generic per-row message.                                                             |
-| The record's state    | A completed match shows its recorded result selected and its switch on. It is fully editable, and re-scoring it replaces the old result. A match with no date is not shown at all.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Another admin resulting the same match does not reach this screen. The next refresh shows the new value unless the row has been edited here, in which case the local edit wins. |
-| The season's state    | No effect. The tool lists matches by date and bracket, not by season, so archived seasons' matches are reachable and editable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | No effect.                                                                                                                                                                      |
-| Viewport              | Cards are one column below 840 pixels wide and two from 840. From 768 the open admin sidebar takes 240 pixels (60 when it is collapsed), so two columns any earlier left each result button 29 to 35 pixels wide, and "2–0" split onto two lines at 768 to 810 pixels. The four score buttons stay in one row of four from 342 pixels wide and sit two by two below that (each 83 pixels wide at 320, where four in a row were 38.5), 44 pixels tall at every width. Below 359 pixels wide the "Mark as final" row wraps onto a second line, so its label and the status badges stay inside the card. Below 768 pixels the tool adds no side margin of its own, so its card lines up with the Sections bar; before 2026-11-10 it sat 16 pixels further in. | No effect beyond re-flowing.                                                                                                                                                    |
-| Keys the form honours | Tab reaches every score button, the switch, and the bin. Space or Enter presses the focused control. There is no keyboard shortcut for submit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Escape closes the date picker, the bracket list, or the delete dialog. It never clears an edit.                                                                                 |
+| Modifier              | Set at arrival                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Changed while editing                                                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role       | Admin only. The whole dashboard is gated; see [`foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md#how-pages-are-gated). A visitor or player never reaches this tool.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Losing admin mid-session leaves the tool on screen and every write begins failing with the generic per-row message.                                                             |
+| The record's state    | A completed match shows its recorded result selected and a green "Final" tag. It is fully editable, and re-scoring it replaces the old result. A match with no date is not shown at all.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | Another admin resulting the same match does not reach this screen. The next refresh shows the new value unless the row has been edited here, in which case the local edit wins. |
+| The season's state    | No effect. The tool lists matches by date and bracket, not by season, so archived seasons' matches are reachable and editable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | No effect.                                                                                                                                                                      |
+| Viewport              | Cards are one column below 840 pixels wide and two from 840. From 768 the open admin sidebar takes 240 pixels (60 when it is collapsed), so two columns any earlier left each result button 29 to 35 pixels wide, and "2–0" split onto two lines at 768 to 810 pixels. The four score buttons stay in one row of four from 342 pixels wide and sit two by two below that (each 83 pixels wide at 320, where four in a row were 38.5), 44 pixels tall at every width. Below 359 pixels wide the row with the status tags and the Clear button wraps onto a second line, so both stay inside the card. Below 768 pixels the tool adds no side margin of its own, so its card lines up with the Sections bar; before 2026-11-10 it sat 16 pixels further in. | No effect beyond re-flowing.                                                                                                                                                    |
+| Keys the form honours | Tab reaches every score button, the Clear button, and the bin. Space or Enter presses the focused control. After Clear, focus moves to that match's score buttons (the saved result, or the first one). There is no keyboard shortcut for submit.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Escape closes the date picker, the bracket list, or the delete dialog. It never clears an edit.                                                                                 |
 
 ## Cancel and interrupt
 
@@ -266,11 +271,12 @@ The filters cannot: neither the date nor the bracket is in the address.
 **On a phone.** The admin menu becomes a grouped list at the top. Cards go to
 one column. The four score buttons stay in a row of four from 342 pixels wide and in two rows of two below that, so each is at least 44 pixels wide.
 The team names over them are 12 pixels.
-Each time-slot header is 44 pixels high, and the "Mark as final" switch has a
-44-pixel tap area around a switch that looks the same.
+Each time-slot header is 44 pixels high, and the Clear button is at least 44
+pixels high and 44 pixels wide.
 
-**Accessibility.** Each score button reports whether it is pressed. The switch
-has a real label. The delete dialog is a proper dialog. The red banner is an
+**Accessibility.** Each score button reports whether it is pressed. The Clear
+button's name says which match it clears, for example "Clear unsaved score for
+_Team A_ vs _Team B_". The delete dialog is a proper dialog. The red banner is an
 alert. The "Edited", "Final", and "Invalid Score" tags are text, so they are
 readable, but nothing announces them when they change. A finished match shows
 "Final" once.
@@ -285,9 +291,10 @@ failure does not fail the score. Deleting a match reverses all of it.
 - **Only four results can be entered.** A match that did not end 2–0 or 2–1
   cannot be recorded here at all.
 - **Picking a score completes the match by itself.** An admin who taps a button
-  to see what it looks like has staged a completed match.
-- **Un-completing is impossible here.** The switch goes off, the row stops being
-  submittable, and the match stays completed in the league.
+  to see what it looks like has staged a completed match. Clear takes it back
+  out before Submit.
+- **Un-completing is impossible here.** Clear on a completed match brings back
+  its saved result; it never turns it back into an unplayed match.
 - **Re-scoring a completed match asks nothing.** It reverses the old result and
   applies the new one on the same press as any other row.
 - **A match with no date is invisible**, so it can never be resulted or deleted
@@ -344,3 +351,4 @@ tag and the 44-pixel tap areas above, which were changed after that commit (the
 admin phone polish).
 The narrow-width layout fixes (commits `b603506` to `6efea84`) changed the Viewport row above after that commit. The two-by-two score buttons under 342 pixels came later still (commit `fd6f6e5`; the tap-size fixes run from `96b6036` to `8626e6c`) and changed the Viewport row and the phone paragraph. They were measured in a real browser against fake data, not on a real phone or tablet.
 The groups that open on the first load, the plain-text date hint, the phone side margin and the 12-pixel team names over the score buttons came in the Wave 3 phone polish (2026-11-10). They were measured in headless Chromium with fake data at 320, 390, 860 and 1280 pixels, not on a real phone.
+On 2026-12-15 the "Mark as final" switch was replaced by the Clear button (Doug's decision). That changed the overview, the state diagram, Begin editing, While editing, the Modifiers rows, the phone and accessibility paragraphs and the edge cases.

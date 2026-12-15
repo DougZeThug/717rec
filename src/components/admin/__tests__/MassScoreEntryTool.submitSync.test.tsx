@@ -362,6 +362,128 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
     expect(invalidateMatchRelatedQueries).toHaveBeenCalledTimes(1);
   });
 
+  // Clear replaces the "Mark as final" switch (Doug, 2026-12-15). It undoes a
+  // wrong tap before Submit, so the row leaves the batch.
+  it('Clear on a new match empties the score and drops it from the submit count', async () => {
+    const user = userEvent.setup();
+    setFetchResult([
+      makeMatch({ id: 'm1' }),
+      makeMatch({
+        id: 'm2',
+        team1Id: 't3',
+        team2Id: 't4',
+        team1: { id: 't3', name: 'Charlie Team' } as MatchWithTeams['team1'],
+        team2: { id: 't4', name: 'Delta Team' } as MatchWithTeams['team2'],
+      }),
+    ]);
+
+    renderTool();
+    await screen.findByText('Charlie Team');
+
+    // No Clear before a tap.
+    expect(
+      screen.queryByRole('button', { name: /^clear unsaved score/iu })
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getAllByRole('button', { name: '2–0' })[0]);
+    await screen.findByRole('button', { name: /submit \(1\) changes/iu });
+    await user.click(screen.getAllByRole('button', { name: '2–0' })[1]);
+    await screen.findByRole('button', { name: /submit \(2\) changes/iu });
+
+    await user.click(
+      screen.getByRole('button', { name: 'Clear unsaved score for Charlie Team vs Delta Team' })
+    );
+
+    expect(await screen.findByRole('button', { name: /submit \(1\) changes/iu })).toBeEnabled();
+    // Only the first row keeps its tap; the cleared row has no result picked.
+    const pressed = screen
+      .getAllByRole('button', { name: '2–0' })
+      .map((button) => button.getAttribute('aria-pressed'));
+    expect(pressed).toEqual(['true', 'false']);
+    expect(screen.getAllByRole('button', { name: /^clear unsaved score/iu })).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: /submit \(1\) changes/iu }));
+    await waitFor(() => expect(mockHandleSubmitScore).toHaveBeenCalledTimes(1));
+    expect(mockHandleSubmitScore).toHaveBeenCalledWith(
+      expect.objectContaining({ matchId: 'm1' }),
+      expect.anything()
+    );
+  });
+
+  it('Clear on a played match brings back the saved result', async () => {
+    const user = userEvent.setup();
+    setFetchResult([
+      makeMatch({
+        id: 'm1',
+        iscompleted: true,
+        isValid: true,
+        team1Score: 1,
+        team2Score: 0,
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      }),
+    ]);
+
+    renderTool();
+    await screen.findByText('Alpha Team');
+    expect(screen.getByRole('button', { name: '2–1' })).toHaveAttribute('aria-pressed', 'true');
+
+    // A wrong tap flips the winner.
+    await user.click(screen.getByRole('button', { name: '0–2' }));
+    await screen.findByRole('button', { name: /submit \(1\) changes/iu });
+
+    await user.click(screen.getByRole('button', { name: /^clear unsaved score/iu }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '2–1' })).toHaveAttribute('aria-pressed', 'true')
+    );
+    expect(screen.getByRole('button', { name: '0–2' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Final')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /submit all changes/iu })).toBeDisabled();
+    expect(mockHandleSubmitScore).not.toHaveBeenCalled();
+  });
+
+  // Doug, 2026-12-15: Clear removes its own button, so keyboard focus must go
+  // back to the same match's score buttons, not fall to the page.
+  it('Clear with Enter puts focus on the first score button of a new match', async () => {
+    const user = userEvent.setup();
+    setFetchResult([makeMatch({ id: 'm1' })]);
+
+    renderTool();
+    await screen.findByText('Alpha Team');
+
+    await user.click(screen.getByRole('button', { name: '2–0' }));
+    screen.getByRole('button', { name: /^clear unsaved score/iu }).focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '2–0' })).toHaveFocus());
+    expect(screen.getByRole('button', { name: '2–0' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('Clear with Enter puts focus on the saved result of a played match', async () => {
+    const user = userEvent.setup();
+    setFetchResult([
+      makeMatch({
+        id: 'm1',
+        iscompleted: true,
+        isValid: true,
+        team1Score: 1,
+        team2Score: 0,
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      }),
+    ]);
+
+    renderTool();
+    await screen.findByText('Alpha Team');
+
+    await user.click(screen.getByRole('button', { name: '0–2' }));
+    screen.getByRole('button', { name: /^clear unsaved score/iu }).focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '2–1' })).toHaveFocus());
+  });
+
   it('empty refetch does not blank the table', async () => {
     const user = userEvent.setup();
     mockHandleSubmitScore.mockResolvedValue(true);
