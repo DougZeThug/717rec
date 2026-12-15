@@ -62,7 +62,8 @@ const TeamHeader = ({
           <TeamBadgeCollection
             teamId={team.id}
             size="md"
-            maxDisplay={8}
+            // 0 = no limit: the trophy case shows every title the team won.
+            maxDisplay={0}
             orientation="horizontal"
             // 44px hit areas on desktop too. md:gap-3 puts 32px seals 44px
             // apart, so neighbouring areas touch but do not overlap. A long

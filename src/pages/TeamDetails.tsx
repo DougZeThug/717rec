@@ -215,7 +215,8 @@ const TeamCareerSection = ({
           <TeamBadgeCollection
             teamId={teamId}
             size="lg"
-            maxDisplay={12}
+            // 0 = no limit: the trophy case shows every title the team won.
+            maxDisplay={0}
             orientation="horizontal"
             className="gap-3"
             showEmptyState
