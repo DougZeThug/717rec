@@ -142,7 +142,7 @@ const RemoveTimeslotActions: React.FC<RemoveTimeslotActionsProps> = ({
         onConfirm();
       }}
       disabled={isDeleting || !canDelete}
-      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      variant="danger"
     >
       {isDeleting ? (
         <>

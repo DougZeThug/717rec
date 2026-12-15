@@ -20,7 +20,7 @@ const ReactionTooltip: React.FC<MatchReactionButtonProps> = ({
   <Tooltip delayDuration={300}>
     <TooltipTrigger asChild>
       <Button
-        variant="outline"
+        variant="outlinePainted"
         size="xs"
         className={cn(
           'py-0 h-6 px-1.5 gap-1 text-xs border transition-all duration-150',

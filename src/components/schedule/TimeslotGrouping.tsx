@@ -69,6 +69,7 @@ const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex }: ByeWeekDesktopRowProps) 
 
     {teamTimeslot.teams?.divisionName && (
       <Badge
+        tone="outline"
         className={cn(
           'ml-2 text-xs font-medium px-2.5 py-0.5 shrink-0',
           getDivisionBadgeColor(teamTimeslot.teams.divisionName)

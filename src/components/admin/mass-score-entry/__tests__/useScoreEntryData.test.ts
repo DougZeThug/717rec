@@ -731,6 +731,52 @@ describe('useScoreEntryData - handleClearMatch', () => {
     expect(row.team2Score).toBe(0);
   });
 
+  it('restores the saved score after a filter change during the save refresh', async () => {
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
+    const { result } = await renderLoaded();
+
+    tapResult(result, 1, 0);
+    // Hold the refresh after the save.
+    let releaseRefresh: ((rows: unknown) => void) | undefined;
+    vi.mocked(fetchMatchesForAdmin).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseRefresh = resolve;
+        }) as never
+    );
+    let submission: Promise<void> = Promise.resolve();
+    act(() => {
+      submission = result.current.handleSubmitAll();
+    });
+    await waitFor(() => expect(releaseRefresh).toBeDefined());
+
+    // A filter change loads rows from before the save.
+    const callsBefore = vi.mocked(fetchMatchesForAdmin).mock.calls.length;
+    act(() => {
+      result.current.setBracketFilter('other-bracket');
+    });
+    await waitFor(() =>
+      expect(vi.mocked(fetchMatchesForAdmin).mock.calls.length).toBeGreaterThan(callsBefore)
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // The refresh returns nothing.
+    await act(async () => {
+      releaseRefresh?.([]);
+      await submission;
+    });
+
+    tapResult(result, 0, 1);
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    const row = result.current.matches[0];
+    expect(row.isEdited).toBe(false);
+    expect(row.team1Score).toBe(1);
+    expect(row.team2Score).toBe(0);
+  });
+
   it('leaves a row of the saving batch alone', async () => {
     vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
     const { result } = await renderLoaded();

@@ -42,7 +42,8 @@ const ThemeToggle: React.FC<ThemeToggleProps> = ({
 
   return (
     <Button
-      variant={variant}
+      // It paints its own edge (`border-border`), so the outline takes no paper look.
+      variant={variant === 'outline' ? 'outlinePainted' : variant}
       size={size}
       className={cn(
         // `size="sm"` (the header) is 42px wide; every button here is at least 44px to tap.

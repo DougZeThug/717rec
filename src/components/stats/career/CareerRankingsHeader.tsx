@@ -41,7 +41,7 @@ const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ isOpen, rankings }
   <div className="flex items-center gap-3">
     {isOpen && rankings && rankings.length > 0 && (
       <Button
-        variant="outline"
+        variant="outlinePainted"
         size="sm"
         onClick={(e) => {
           // Defensive: the header is not the trigger today, so nothing sits

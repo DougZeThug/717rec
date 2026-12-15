@@ -51,7 +51,7 @@ const DeleteMatchDialog: React.FC<DeleteMatchDialogProps> = ({
               e.preventDefault();
               onConfirm();
             }}
-            className="bg-destructive hover:bg-destructive/90"
+            variant="danger"
             disabled={isDeleting}
           >
             {isDeleting && <Loader2 className="mr-2 size-4 animate-spin" />}

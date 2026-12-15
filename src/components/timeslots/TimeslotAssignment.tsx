@@ -191,6 +191,7 @@ const TimeslotAssignment: React.FC<TimeslotAssignmentProps> = ({
 
       <Button
         type="submit"
+        variant={isDoubleHeader ? 'painted' : 'default'}
         className={`w-full disabled:opacity-100! disabled:bg-muted! disabled:text-muted-foreground! ${isDoubleHeader ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400' : 'bg-cornhole-navy hover:bg-cornhole-navy/90'}`}
         disabled={isSubmitDisabled(submitState)}
       >

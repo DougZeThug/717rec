@@ -140,7 +140,17 @@ export const useScoreEntryData = () => {
       });
     });
     // Originals always snapshot pure server state (used for stats reversal).
-    setOriginalMatches(new Map(fetchedMatches.map((m) => [m.id, { ...m }])));
+    // A row of the saving batch keeps its snapshot: cached rows from another
+    // filter predate the save, and Clear must restore the saved score.
+    setOriginalMatches(
+      (prev) =>
+        new Map(
+          fetchedMatches.map((fetched) => {
+            const kept = pendingBatchIds.current.has(fetched.id) ? prev.get(fetched.id) : undefined;
+            return [fetched.id, kept ?? { ...fetched }];
+          })
+        )
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sync runs only when the query result changes
   }, [matchesQuery.data]);
 

@@ -2,7 +2,7 @@
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import React from 'react';
 
-import { buttonClasses } from '@/components/ui/button-variants';
+import { buttonClasses, type ButtonVariant } from '@/components/ui/button-variants';
 import { paperBackdrop, paperDialog, paperOverlayTitle } from '@/components/ui/paper-overlay';
 import { cn } from '@/lib/utils';
 
@@ -89,11 +89,18 @@ const AlertDialogDescription = React.forwardRef<
 ));
 AlertDialogDescription.displayName = AlertDialogPrimitive.Description.displayName;
 
+// `variant="danger"` is the red confirm (Delete, Leave Team) in the paper frame.
 const AlertDialogAction = React.forwardRef<
   React.ElementRef<typeof AlertDialogPrimitive.Action>,
-  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action>
->(({ className, ...props }, ref) => (
-  <AlertDialogPrimitive.Action ref={ref} className={buttonClasses({ className })} {...props} />
+  React.ComponentPropsWithoutRef<typeof AlertDialogPrimitive.Action> & {
+    variant?: Extract<ButtonVariant, 'default' | 'danger'>;
+  }
+>(({ className, variant, ...props }, ref) => (
+  <AlertDialogPrimitive.Action
+    ref={ref}
+    className={buttonClasses({ variant, className })}
+    {...props}
+  />
 ));
 AlertDialogAction.displayName = AlertDialogPrimitive.Action.displayName;
 

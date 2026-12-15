@@ -103,6 +103,7 @@ const BracketRow: React.FC<BracketRowProps> = ({
         <div className="flex gap-2">
           {showViewButton && (
             <Button
+              variant="painted"
               size="sm"
               // Paper: a square ink button; a live bracket is the orange one.
               className={cn('paper-button flex-1 text-xs h-8', getDivisionButtonClass(division))}

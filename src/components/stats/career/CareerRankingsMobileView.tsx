@@ -328,7 +328,7 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
               {sortableFields.map((field) => (
                 <Button
                   key={field.id}
-                  variant={sortOptions.field === field.id ? 'blueOrange' : 'outline'}
+                  variant={sortOptions.field === field.id ? 'blueOrange' : 'outlinePainted'}
                   size="sm"
                   data-active={sortOptions.field === field.id}
                   onClick={() => onSortChange(field.id)}

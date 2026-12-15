@@ -73,7 +73,7 @@ const TeamPickerPopover: React.FC<RequestTeamPickerProps> = ({
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
+          variant="outlinePainted"
           role="combobox"
           aria-expanded={isOpen}
           aria-controls={listboxId}

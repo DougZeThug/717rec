@@ -227,7 +227,7 @@ const MatchFormRHF: React.FC<MatchFormProps> = ({
                   <div key={time} className="flex items-center">
                     <Button
                       type="button"
-                      variant={field.value === time ? 'default' : 'outline'}
+                      variant={field.value === time ? 'default' : 'outlinePainted'}
                       className={`
                         w-28 transition-colors py-2
                         ${field.value === time ? 'bg-cornhole-navy text-white' : 'border-cornhole-navy text-cornhole-navy'}
