@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
@@ -84,26 +84,14 @@ describe('Paper hero', () => {
 });
 
 describe('Paper quick links', () => {
-  it('keeps the four phone quick links and their targets', () => {
+  // The phone bottom nav already links Standings, Schedule and Teams, and the
+  // League History bar shows on phones, so the 2x2 grid is gone.
+  it('does not render the phone quick links grid', () => {
     render(
       <MemoryRouter>
         <HeroSection />
       </MemoryRouter>
     );
-    const nav = screen.getByRole('navigation', { name: 'Quick links' });
-    expect(nav).toHaveClass('md:hidden');
-    // The accessible names skip the decorative poster numbers.
-    const links = within(nav)
-      .getAllByRole('link')
-      .map((a) => [a.getAttribute('href'), a.textContent]);
-    expect(links).toEqual([
-      ['/stats', '01Standings→'],
-      ['/schedule', '02Full Schedule→'],
-      ['/history', '03History→'],
-      ['/teams', '04Teams→'],
-    ]);
-    for (const name of ['Standings', 'Full Schedule', 'History', 'Teams']) {
-      expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
-    }
+    expect(screen.queryByRole('navigation', { name: 'Quick links' })).toBeNull();
   });
 });

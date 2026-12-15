@@ -155,6 +155,28 @@ describe('Index page', () => {
     expect(screen.getByText('My Matches')).toBeInTheDocument();
   });
 
+  // Phones: the next match comes before the hero cards, and League History
+  // shows on every width (the phone quick links grid is gone).
+  it('puts my next match above the hero cards and shows League History on phones', () => {
+    mockUseIsMobile.mockReturnValue(true);
+    mockUseHeroCards.mockReturnValue({ data: [], isLoading: true });
+    mockUseMyNextMatch.mockReturnValue({
+      isLoading: false,
+      hasTeamMembership: true,
+      matches: [{ id: 'm1' }],
+      myTeam: { id: 't-1' },
+      isPreviousMatches: false,
+    });
+    renderPage();
+    const myMatches = screen.getByText('My Matches');
+    const heroLoading = screen.getByText('Loading hero cards...');
+    expect(
+      myMatches.compareDocumentPosition(heroLoading) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const history = screen.getByText('League History');
+    expect(history.closest('.hidden')).toBeNull();
+  });
+
   it('shows loading and success states for weekly recap', () => {
     mockUseWeeklyRecap.mockReturnValue({ data: null, isLoading: true });
     renderPage();
