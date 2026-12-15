@@ -1123,7 +1123,9 @@ body:has(.paper-ground) {
 
 /* Progressier install button (third-party, styled in base.css too): a square
    orange stamp with a hard ink shadow instead of a round button with a glow.
-   Its inline style sets the colour, so these need !important. */
+   Its inline style sets the colour, so these need !important. Still keyed on
+   the paper top bar: the widget sits in <body>, and the app's crash screen
+   has no top bar. */
 body:has(.paper-nav) .progressier-widget .progressier-widget-icon {
   width: 52px !important;
   height: 52px !important;
@@ -1327,13 +1329,14 @@ body:has(.paper-nav) .progressier-widget .progressier-widget-icon::after {
 
 /* ------------------------------------------------------------------------
    Pop-ups: dialogs, alerts, bottom sheets, menus, selects, popovers and the
-   search palette. They portal to <body>, outside .paper-ground, so they key
-   on the paper top bar instead (`body:has(.paper-nav)`).
+   search palette. They portal to <body>, outside .paper-ground, so they are
+   not scoped to it. `body` and the doubled class keep the weight the old
+   `body:has(.paper-nav)` key gave them.
    The components draw the paper look themselves
    (src/components/ui/paper-overlay.ts). Only the corner rule below stays here.
    ------------------------------------------------------------------------ */
 /* Buttons and fields inside a pop-up lose their round corners too. */
-body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox']) {
+body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']) {
   border-radius: 0;
 }
 
@@ -1740,27 +1743,29 @@ body:has(.paper-nav) .paper-overlay :is(button, input, textarea, [role='combobox
   text-transform: uppercase;
 }
 
-/* Offline banner (app chrome, outside the page): an ink strip in mono caps. */
-body:has(.paper-nav) .paper-offline {
+/* Offline banner (app chrome, outside the page): an ink strip in mono caps.
+   `body` and the doubled class keep the weight of the old
+   `body:has(.paper-nav)` key. */
+body .paper-offline.paper-offline {
   border-bottom: 1px solid var(--color-paper-ink);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-body:has(.paper-nav) .paper-offline[data-state='offline'] {
+body .paper-offline.paper-offline[data-state='offline'] {
   background-color: var(--color-paper-ink);
   color: var(--color-paper-cream);
 }
-body:has(.paper-nav) .paper-offline[data-state='online'] {
+body .paper-offline.paper-offline[data-state='online'] {
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
-.dark body:has(.paper-nav) .paper-offline[data-state='offline'] {
+.dark body .paper-offline.paper-offline[data-state='offline'] {
   background-color: var(--color-paper-cream);
   color: var(--color-paper-ink);
 }
-.dark body:has(.paper-nav) .paper-offline[data-state='online'] {
+.dark body .paper-offline.paper-offline[data-state='online'] {
   background-color: #1b1e38;
   color: var(--color-paper-cream);
   border-bottom-color: var(--color-paper-cream);
@@ -2064,20 +2069,21 @@ body:has(.paper-nav) .paper-offline[data-state='online'] {
   border-top-color: rgb(244 241 234 / 0.6);
 }
 
-/* Opponent history pop-up (a portal, so keyed on the paper app chrome):
-   square ink tiles, poster numbers. */
-body:has(.paper-nav) .paper-h2h .paper-card {
+/* Opponent history pop-up (a portal, so not scoped to .paper-ground):
+   square ink tiles, poster numbers. `body` and the doubled class keep the
+   weight of the old `body:has(.paper-nav)` key. */
+body .paper-h2h.paper-h2h .paper-card {
   border-color: var(--color-paper-ink);
   border-radius: 0;
   background-image: none;
   background-color: transparent;
   box-shadow: none;
 }
-.dark body:has(.paper-nav) .paper-h2h .paper-card {
+.dark body .paper-h2h.paper-h2h .paper-card {
   border-color: rgb(244 241 234 / 0.6);
 }
-body:has(.paper-nav) .paper-h2h .paper-card .text-2xl,
-body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
+body .paper-h2h.paper-h2h .paper-card .text-2xl,
+body .paper-h2h.paper-h2h .paper-card .text-xl {
   font-family: var(--font-mono);
 }
 
@@ -2125,18 +2131,18 @@ body:has(.paper-nav) .paper-h2h .paper-card .text-xl {
 }
 
 /* ── Round 6: Small parts ────────────────────────────────────────────────
-   Keyed on the paper top bar, so parts in pop-ups (portals) get the look
-   too. Buttons draw the
-   paper look themselves (src/components/ui/button-variants.ts). */
+   Not scoped to .paper-ground, so parts in pop-ups (portals) get the look
+   too. `body` and the repeated class keep the weight of the old
+   `body:has(.paper-nav)` key. Buttons draw the paper look themselves
+   (src/components/ui/button-variants.ts). */
 
 /* Theme toggle in the top bar: a square stamp, not a round chip. */
-body:has(.paper-nav) .paper-theme-toggle.paper-theme-toggle {
+body .paper-theme-toggle.paper-theme-toggle.paper-theme-toggle {
   border-radius: 0;
 }
 
 /* Percentile pill: a square mono tag. The tier colours keep their meaning. */
-.paper-ground .paper-pct.paper-pct,
-body:has(.paper-nav) .paper-pct.paper-pct {
+body .paper-pct.paper-pct.paper-pct {
   border-radius: 0;
   font-family: var(--font-mono);
 }
