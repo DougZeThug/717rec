@@ -228,8 +228,9 @@ export const useScoreEntryData = () => {
       // if the refresh below fails.
       setOriginalMatches((prev) => {
         const updated = new Map(prev);
+        const savedIds = new Set(succeededIds);
         validMatches
-          .filter((m) => succeededIds.includes(m.id))
+          .filter((m) => savedIds.has(m.id))
           .forEach((m) => {
             updated.set(m.id, { ...m, isEdited: false, submitError: false, isSubmitting: false });
           });

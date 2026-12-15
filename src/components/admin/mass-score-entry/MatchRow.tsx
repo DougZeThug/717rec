@@ -15,6 +15,21 @@ import {
   getUnsubmittableHint,
 } from './utils/submissionEligibility';
 
+// Clear removes its own button, so keyboard focus would fall to the page. Send it to the
+// same match's score buttons instead (the saved result, or the first one), so the admin can
+// pick the right score at once. It runs after the re-render, and the row may be a new
+// element by then, so it looks the buttons up by match id.
+const focusScoresAfterClear = (matchId: string) => {
+  setTimeout(() => {
+    const buttons = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('button[aria-pressed][data-match-id]')
+    ).filter((button) => getRealMatchId(button.dataset.matchId ?? '') === matchId);
+    (
+      buttons.find((button) => button.getAttribute('aria-pressed') === 'true') ?? buttons[0]
+    )?.focus();
+  }, 0);
+};
+
 interface MatchRowProps {
   match: MatchWithTeams;
   index: number;
@@ -157,6 +172,7 @@ const MatchRow: React.FC<MatchRowProps> = ({
             className="text-muted-foreground"
             onClick={() => {
               onClearMatch(realMatchId);
+              focusScoresAfterClear(realMatchId);
             }}
             aria-label={`Clear unsaved score for ${getMatchDisplayName(match)}`}
           >

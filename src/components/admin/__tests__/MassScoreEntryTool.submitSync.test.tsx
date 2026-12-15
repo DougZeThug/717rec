@@ -443,6 +443,47 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
     expect(mockHandleSubmitScore).not.toHaveBeenCalled();
   });
 
+  // Doug, 2026-12-15: Clear removes its own button, so keyboard focus must go
+  // back to the same match's score buttons, not fall to the page.
+  it('Clear with Enter puts focus on the first score button of a new match', async () => {
+    const user = userEvent.setup();
+    setFetchResult([makeMatch({ id: 'm1' })]);
+
+    renderTool();
+    await screen.findByText('Alpha Team');
+
+    await user.click(screen.getByRole('button', { name: '2–0' }));
+    screen.getByRole('button', { name: /^clear unsaved score/iu }).focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '2–0' })).toHaveFocus());
+    expect(screen.getByRole('button', { name: '2–0' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('Clear with Enter puts focus on the saved result of a played match', async () => {
+    const user = userEvent.setup();
+    setFetchResult([
+      makeMatch({
+        id: 'm1',
+        iscompleted: true,
+        isValid: true,
+        team1Score: 1,
+        team2Score: 0,
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      }),
+    ]);
+
+    renderTool();
+    await screen.findByText('Alpha Team');
+
+    await user.click(screen.getByRole('button', { name: '0–2' }));
+    screen.getByRole('button', { name: /^clear unsaved score/iu }).focus();
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '2–1' })).toHaveFocus());
+  });
+
   it('empty refetch does not blank the table', async () => {
     const user = userEvent.setup();
     mockHandleSubmitScore.mockResolvedValue(true);
