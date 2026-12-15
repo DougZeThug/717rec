@@ -777,6 +777,63 @@ describe('useScoreEntryData - handleClearMatch', () => {
     expect(row.team2Score).toBe(0);
   });
 
+  it('takes the newer server result for a failed row during the save refresh', async () => {
+    mockHandleSubmitScore.mockResolvedValue(false);
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
+    const { result } = await renderLoaded();
+
+    tapResult(result, 1, 0);
+    // Hold the refresh after the failed save.
+    let releaseRefresh: ((rows: unknown) => void) | undefined;
+    vi.mocked(fetchMatchesForAdmin).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseRefresh = resolve;
+        }) as never
+    );
+    // Another admin saved 0-1 in the meantime.
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([
+      makeRow({
+        id: 'match-1',
+        iscompleted: true,
+        winner_id: 'team-b',
+        loser_id: 'team-a',
+        team1_score: 0,
+        team2_score: 1,
+      }),
+    ] as never);
+    let submission: Promise<void> = Promise.resolve();
+    act(() => {
+      submission = result.current.handleSubmitAll();
+    });
+    await waitFor(() => expect(releaseRefresh).toBeDefined());
+
+    // A filter change loads the newer server result.
+    const callsBefore = vi.mocked(fetchMatchesForAdmin).mock.calls.length;
+    act(() => {
+      result.current.setBracketFilter('other-bracket');
+    });
+    await waitFor(() =>
+      expect(vi.mocked(fetchMatchesForAdmin).mock.calls.length).toBeGreaterThan(callsBefore)
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // The refresh returns nothing.
+    await act(async () => {
+      releaseRefresh?.([]);
+      await submission;
+    });
+
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    const row = result.current.matches[0];
+    expect(row.isEdited).toBe(false);
+    expect(row.team1Score).toBe(0);
+    expect(row.team2Score).toBe(1);
+  });
+
   it('leaves a row of the saving batch alone', async () => {
     vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
     const { result } = await renderLoaded();
