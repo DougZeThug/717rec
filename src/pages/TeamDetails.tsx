@@ -37,6 +37,7 @@ import {
   toPercent,
   toTeamCanonicalPath,
 } from '@/utils/teamDetailsUtils/teamSeoUtils';
+import { teamSectionsOpen } from '@/utils/teamSectionsOpen';
 
 // Recharts-backed components — lazy-loaded so the recharts vendor chunk
 // only downloads when the user opens these collapsible sections.
@@ -387,12 +388,11 @@ const TeamDetailsPage = () => {
   // The next match still to be played. The list comes back oldest first, as
   // useMyNextMatch relies on, and postponed or canceled matches drop out.
   const nextMatch = upcomingMatches.find(isMatchOpenForScoring);
-  // No match played this season (off-season, or a team yet to play): Match
-  // History would open empty, so Career & Achievements opens instead. Matches
-  // have loaded by here (the skeleton above waits), so each section's
-  // once-at-mount open state sees the real list. A load error keeps today's
-  // order: the list is empty because it failed, not because nothing was played.
-  const noMatchesThisSeason = !matchesError && pastMatches.length === 0;
+  const { matchesOpen, careerOpen } = teamSectionsOpen({
+    matchesFailed: Boolean(matchesError),
+    playedCount: pastMatches.length,
+    linkedSection,
+  });
   const sweepStats = calculateSweepRate(teamId || '', pastMatches);
   const clutchRecord = calculateClutchRecord(teamId || '', pastMatches);
 
@@ -488,17 +488,14 @@ const TeamDetailsPage = () => {
             isPast
             highlightWinnerLoser
             collapsible
-            defaultOpen={!noMatchesThisSeason || linkedSection === 'matches'}
+            defaultOpen={matchesOpen}
             headingId="matches-heading"
           />
         </section>
 
         {/* 6. Career & Achievements - combined, default closed; open when the
             team has played no match this season and no link named a section. */}
-        <TeamCareerSection
-          teamId={teamId}
-          defaultOpen={linkedSection === 'career' || (noMatchesThisSeason && !linkedSection)}
-        />
+        <TeamCareerSection teamId={teamId} defaultOpen={careerOpen} />
       </div>
     </>
   );

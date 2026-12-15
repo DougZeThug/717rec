@@ -208,8 +208,10 @@ export const useScoreEntryData = () => {
       // Update UI state based on results
       setMatches((prev) =>
         prev.map((m) => {
+          // A saved row stays locked until the refresh below replaces it with
+          // server data, so an edit made meanwhile cannot be overwritten.
           if (succeededIds.includes(m.id)) {
-            return { ...m, isSubmitting: false, isEdited: false, submitError: false };
+            return { ...m, isSubmitting: true, isEdited: false, submitError: false };
           }
           if (failedIds.includes(m.id)) {
             return { ...m, isSubmitting: false, isEdited: true, submitError: true };
@@ -275,6 +277,11 @@ export const useScoreEntryData = () => {
         queryClient.setQueryData<MatchWithTeams[]>(matchesQueryKey, fetchedMatches);
       }
 
+      // Unlock the saved rows (the refresh above may have failed and kept them).
+      const savedIds = new Set(submissionOutcomes.filter((r) => r.succeeded).map((r) => r.matchId));
+      setMatches((prev) =>
+        prev.map((m) => (savedIds.has(m.id) && m.isSubmitting ? { ...m, isSubmitting: false } : m))
+      );
       setSubmitting(false);
     }
   };
