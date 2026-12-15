@@ -30,6 +30,7 @@ import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
+import { isMatchOverdue } from '@/utils/myMatchNight';
 import { calculateClutchRecord } from '@/utils/teamDetailsUtils/matchOutcomeUtils';
 import { calculateSweepRate } from '@/utils/teamDetailsUtils/sweepRateUtils';
 import {
@@ -386,9 +387,13 @@ const TeamDetailsPage = () => {
 
   const winPct = toPercent(team.win_percentage);
   const gamePct = toPercent(team.game_win_percentage);
-  // The next match still to be played. The list comes back oldest first, as
-  // useMyNextMatch relies on, and postponed or canceled matches drop out.
-  const nextMatch = upcomingMatches.find(isMatchOpenForScoring);
+  // The next match still to be played. The list comes back oldest first, and
+  // postponed or canceled matches drop out. An unscored match 16+ hours old is
+  // owed a score, not "next", so it does not hide tonight's match.
+  const now = new Date();
+  const nextMatch = upcomingMatches.find(
+    (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
+  );
   const { matchesOpen, careerOpen } = teamSectionsOpen({
     matchesFailed: Boolean(matchesError),
     playedCount: pastMatches.length,
