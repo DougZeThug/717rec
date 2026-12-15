@@ -20,6 +20,7 @@ interface DateMatchGroupProps {
   failedMatches?: string[];
   errorMessages?: Record<string, string>;
   onClearError?: (matchId: string) => void;
+  onClearMatch?: (matchId: string) => void;
   onDeleteMatch?: (matchId: string) => void;
   /** True for the night the tool opened on, whose first timeslot starts open. */
   isFirstDateGroup?: boolean;
@@ -36,6 +37,7 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
   failedMatches,
   errorMessages,
   onClearError,
+  onClearMatch,
   onDeleteMatch,
 }) => {
   const [isOpen, setIsOpen] = useState(defaultExpanded);
@@ -100,6 +102,7 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
                 failedMatches={failedMatches}
                 errorMessages={errorMessages}
                 onClearError={onClearError}
+                onClearMatch={onClearMatch}
                 onDeleteMatch={onDeleteMatch}
                 defaultOpen={matches.length <= 5 || (isFirstDateGroup && slotIndex === 0)}
               />

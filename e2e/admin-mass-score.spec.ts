@@ -234,7 +234,9 @@ test.describe('admin mass score submission workflow', () => {
     await expect(page).toHaveURL(/\/admin\/divisions$/);
   });
 
-  test('blocks an invalid completed mass score before writing match updates', async ({ page }) => {
+  // Clear replaced the "Mark as final" switch (Doug, 2026-12-15): it undoes a
+  // wrong tap before Submit, so nothing is written for that row.
+  test('Clear undoes a wrong tap before anything is written', async ({ page }) => {
     const resultSubmissions: unknown[] = [];
     page.on('request', (request) => {
       if (
@@ -250,9 +252,19 @@ test.describe('admin mass score submission workflow', () => {
       timeout: 15000,
     });
 
-    await page.getByRole('switch', { name: 'Mark as final' }).click();
+    await page.getByTestId('score-button-2\u20130').click();
+    await expect(page.getByRole('button', { name: 'Submit (1) Changes' })).toBeEnabled();
+    await expect(page.getByRole('switch', { name: 'Mark as final' })).toHaveCount(0);
+
+    await page
+      .getByRole('button', { name: 'Clear unsaved score for E2E Alpha vs E2E Beta' })
+      .click();
+
     await expect(page.getByRole('button', { name: 'Submit All Changes' })).toBeDisabled();
-    await expect(page.getByText('Invalid Score')).toBeVisible();
+    await expect(page.getByTestId('score-button-2\u20130')).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
     expect(resultSubmissions).toEqual([]);
   });
 });

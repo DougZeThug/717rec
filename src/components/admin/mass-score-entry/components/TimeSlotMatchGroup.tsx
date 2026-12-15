@@ -22,6 +22,7 @@ interface TimeSlotMatchGroupProps {
   failedMatches?: string[];
   errorMessages?: Record<string, string>;
   onClearError?: (matchId: string) => void;
+  onClearMatch?: (matchId: string) => void;
   defaultOpen?: boolean;
   onDeleteMatch?: (matchId: string) => void;
 }
@@ -35,6 +36,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   failedMatches = EMPTY_FAILED_MATCHES,
   errorMessages = EMPTY_ERROR_MESSAGES,
   onClearError,
+  onClearMatch,
   defaultOpen = false,
   onDeleteMatch,
 }) => {
@@ -130,6 +132,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
                     onMarkCompleted(globalIndex, checked);
                   }}
                   onClearError={onClearError}
+                  onClearMatch={onClearMatch}
                   onDelete={onDeleteMatch}
                 />
               </div>

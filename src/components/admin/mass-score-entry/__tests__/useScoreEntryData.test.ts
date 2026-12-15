@@ -604,3 +604,141 @@ describe('useScoreEntryData - submission flow', () => {
     expect(failed.submitError).toBe(true);
   });
 });
+
+// Clear replaces the "Mark as final" switch (Doug, 2026-12-15): it undoes a
+// wrong tap before Submit by putting back the row's last saved state.
+describe('useScoreEntryData - handleClearMatch', () => {
+  const renderLoaded = async () => {
+    const rendered = renderHook(() => useScoreEntryData(), { wrapper: createWrapper() });
+    await waitFor(() => expect(rendered.result.current.matches.length).toBeGreaterThan(0));
+    await waitFor(() => expect(rendered.result.current.loading).toBe(false));
+    return rendered;
+  };
+
+  // The same steps as one tap on a result button.
+  const tapResult = (
+    result: { current: ReturnType<typeof useScoreEntryData> },
+    team1Score: number,
+    team2Score: number
+  ) => {
+    act(() => {
+      result.current.handleScoreChange(0, team1Score, team2Score);
+      result.current.handleGameWinsChange(0, team1Score ? 2 : 0, team2Score ? 2 : 0);
+      result.current.handleMarkCompleted(0, true);
+    });
+  };
+
+  it('empties a never-scored row and takes it out of the submit count', async () => {
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
+    const { result } = await renderLoaded();
+
+    tapResult(result, 1, 0);
+    expect(result.current.submittableMatchesCount).toBe(1);
+
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    const row = result.current.matches[0];
+    expect(row.isEdited).toBe(false);
+    expect(row.iscompleted).toBe(false);
+    expect(row.team1_game_wins).toBe(0);
+    expect(row.team2_game_wins).toBe(0);
+    expect(result.current.submittableMatchesCount).toBe(0);
+
+    await act(async () => {
+      await result.current.handleSubmitAll();
+    });
+    expect(mockHandleSubmitScore).not.toHaveBeenCalled();
+  });
+
+  it('brings back the saved result of an already-completed match', async () => {
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([
+      makeRow({
+        id: 'match-1',
+        iscompleted: true,
+        winner_id: 'team-a',
+        loser_id: 'team-b',
+        team1_score: 1,
+        team2_score: 0,
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      }),
+    ] as never);
+    const { result } = await renderLoaded();
+
+    // A wrong tap flips the winner.
+    tapResult(result, 0, 1);
+    expect(result.current.matches[0].team2Score).toBe(1);
+
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    const row = result.current.matches[0];
+    expect(row.isEdited).toBe(false);
+    expect(row.iscompleted).toBe(true);
+    expect(row.team1Score).toBe(1);
+    expect(row.team2Score).toBe(0);
+    expect(row.team1_game_wins).toBe(2);
+    expect(row.team2_game_wins).toBe(1);
+    expect(result.current.submittableMatchesCount).toBe(0);
+  });
+
+  it('clears the row error of a failed submit', async () => {
+    mockHandleSubmitScore.mockResolvedValue(false);
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
+    const { result } = await renderLoaded();
+
+    tapResult(result, 1, 0);
+    await act(async () => {
+      await result.current.handleSubmitAll();
+    });
+    expect(result.current.failedMatches).toEqual(['match-1']);
+
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    expect(result.current.failedMatches).toEqual([]);
+    expect(result.current.errorMessages).toEqual({});
+    expect(result.current.matches[0].submitError).toBe(false);
+    expect(result.current.matches[0].isEdited).toBe(false);
+  });
+
+  it('leaves a row of the saving batch alone', async () => {
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
+    const { result } = await renderLoaded();
+
+    tapResult(result, 1, 0);
+
+    // Hold the save so the row stays in the batch.
+    let releaseSave: ((ok: boolean) => void) | undefined;
+    mockHandleSubmitScore.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseSave = resolve;
+        })
+    );
+
+    let submission: Promise<void> = Promise.resolve();
+    act(() => {
+      submission = result.current.handleSubmitAll();
+    });
+    await waitFor(() => expect(mockHandleSubmitScore).toHaveBeenCalled());
+
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    const row = result.current.matches[0];
+    expect(row.isSubmitting).toBe(true);
+    expect(row.isEdited).toBe(true);
+    expect(row.team1Score).toBe(1);
+
+    await act(async () => {
+      releaseSave?.(true);
+      await submission;
+    });
+  });
+});
