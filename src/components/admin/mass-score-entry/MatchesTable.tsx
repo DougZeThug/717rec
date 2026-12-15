@@ -18,7 +18,6 @@ interface MatchesTableProps {
   onScoreChange: (index: number, team1Score: number, team2Score: number) => void;
   onGameWinsChange: (index: number, team1GameWins: number, team2GameWins: number) => void;
   onMarkCompleted: (index: number, checked: boolean) => void;
-  submitting?: boolean;
   failedMatches?: string[];
   errorMessages?: Record<string, string>;
   onClearError?: (matchId: string) => void;
@@ -31,7 +30,6 @@ const MatchesTable: React.FC<MatchesTableProps> = ({
   onScoreChange,
   onGameWinsChange,
   onMarkCompleted,
-  submitting = false,
   failedMatches = EMPTY_FAILED_MATCHES,
   errorMessages = EMPTY_ERROR_MESSAGES,
   onClearError,
@@ -101,7 +99,6 @@ const MatchesTable: React.FC<MatchesTableProps> = ({
           onScoreChange={onScoreChange}
           onGameWinsChange={onGameWinsChange}
           onMarkCompleted={onMarkCompleted}
-          submitting={submitting}
           failedMatches={failedMatches}
           errorMessages={errorMessages}
           onClearError={onClearError}

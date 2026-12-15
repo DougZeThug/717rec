@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, Trash2 } from 'lucide-react';
+import { Loader2, Trash2 } from 'lucide-react';
 import React, { useCallback } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,6 @@ import { getRealMatchId, getUnsubmittableHint } from './utils/submissionEligibil
 interface MatchRowProps {
   match: MatchWithTeams;
   index: number;
-  isSubmitting?: boolean;
   hasError?: boolean;
   errorMessage?: string;
   onScoreChange: (team1Score: number, team2Score: number) => void;
@@ -28,7 +27,6 @@ interface MatchRowProps {
 const MatchRow: React.FC<MatchRowProps> = ({
   match,
   index,
-  isSubmitting: propIsSubmitting = false,
   hasError: propHasError = false,
   errorMessage,
   onScoreChange,
@@ -37,8 +35,9 @@ const MatchRow: React.FC<MatchRowProps> = ({
   onClearError,
   onDelete,
 }) => {
-  // Use match state for optimistic updates, fallback to props
-  const isSubmitting = match.isSubmitting || propIsSubmitting;
+  // Each row shows only its own submit. The page-wide flag used to mark every
+  // row as submitting, even rows that were not in the batch.
+  const isSubmitting = Boolean(match.isSubmitting);
   const hasError = match.submitError || propHasError;
   const unsubmittableHint = getUnsubmittableHint(match);
   const realMatchId = getRealMatchId(match.id);
@@ -100,12 +99,6 @@ const MatchRow: React.FC<MatchRowProps> = ({
         <div className="flex items-center gap-2 text-sm text-primary">
           <Loader2 className="size-4 animate-spin" />
           <span>Submitting...</span>
-        </div>
-      )}
-      {hasError && !isSubmitting && (
-        <div className="flex items-center gap-2 text-sm text-destructive-text">
-          <AlertCircle className="size-4" />
-          <span>Submission failed - please retry</span>
         </div>
       )}
 

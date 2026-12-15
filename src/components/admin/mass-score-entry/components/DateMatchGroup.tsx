@@ -17,7 +17,6 @@ interface DateMatchGroupProps {
   onScoreChange: (index: number, team1Score: number, team2Score: number) => void;
   onGameWinsChange: (index: number, team1GameWins: number, team2GameWins: number) => void;
   onMarkCompleted: (index: number, checked: boolean) => void;
-  submitting?: boolean;
   failedMatches?: string[];
   errorMessages?: Record<string, string>;
   onClearError?: (matchId: string) => void;
@@ -34,7 +33,6 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
   onScoreChange,
   onGameWinsChange,
   onMarkCompleted,
-  submitting,
   failedMatches,
   errorMessages,
   onClearError,
@@ -99,7 +97,6 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
                 onScoreChange={onScoreChange}
                 onGameWinsChange={onGameWinsChange}
                 onMarkCompleted={onMarkCompleted}
-                submitting={submitting}
                 failedMatches={failedMatches}
                 errorMessages={errorMessages}
                 onClearError={onClearError}

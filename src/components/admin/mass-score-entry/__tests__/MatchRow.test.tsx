@@ -95,15 +95,19 @@ describe('MatchRow', () => {
     expect(screen.getByText('Submitting...')).toBeInTheDocument();
   });
 
-  it('shows error state with alert icon', () => {
+  // One error message per row: the alert with the reason. The extra
+  // "Submission failed - please retry" line said the same thing again.
+  it('shows the failure once, as the alert with its reason', () => {
     const props = {
       ...defaultProps,
       match: createMockMatch({ submitError: true }),
+      errorMessage: 'Match is locked',
     };
 
     render(<MatchRow {...props} />);
 
-    expect(screen.getByText('Submission failed - please retry')).toBeInTheDocument();
+    expect(screen.getByText('Match is locked')).toBeInTheDocument();
+    expect(screen.queryByText('Submission failed - please retry')).not.toBeInTheDocument();
   });
 
   it('applies correct styling when submitting', () => {
@@ -149,52 +153,35 @@ describe('MatchRow', () => {
     expect(switchElement).toBeDisabled();
   });
 
-  it('uses prop isSubmitting as fallback', () => {
-    const props = {
-      ...defaultProps,
-      isSubmitting: true,
-    };
-
-    render(<MatchRow {...props} />);
-
-    expect(screen.getByText('Submitting...')).toBeInTheDocument();
-  });
-
   it('uses prop hasError as fallback', () => {
     const props = {
       ...defaultProps,
       hasError: true,
     };
 
-    render(<MatchRow {...props} />);
+    const { container } = render(<MatchRow {...props} />);
 
-    expect(screen.getByText('Submission failed - please retry')).toBeInTheDocument();
+    expect(screen.getByText('Error submitting match score')).toBeInTheDocument();
+    expect((container.firstChild as HTMLElement).className).toContain('border-destructive');
   });
 
-  it('prioritizes match state over props for isSubmitting', () => {
-    const props = {
-      ...defaultProps,
-      match: createMockMatch({ isSubmitting: false }),
-      isSubmitting: true,
-    };
+  // A row not in the batch stays usable while another row submits.
+  it('is not submitting unless its own match is', () => {
+    render(<MatchRow {...defaultProps} />);
 
-    render(<MatchRow {...props} />);
-
-    // Since match.isSubmitting is false but propIsSubmitting is true,
-    // the OR logic will still show submitting
-    expect(screen.getByText('Submitting...')).toBeInTheDocument();
+    expect(screen.queryByText('Submitting...')).not.toBeInTheDocument();
+    for (const button of screen.getAllByRole('button')) expect(button).toBeEnabled();
   });
 
-  it('does not show error when isSubmitting is true', () => {
+  it('shows submitting, with the row box border, while its own submit runs', () => {
     const props = {
       ...defaultProps,
       match: createMockMatch({ isSubmitting: true, submitError: true }),
     };
 
-    render(<MatchRow {...props} />);
+    const { container } = render(<MatchRow {...props} />);
 
-    // Should show submitting, not error
     expect(screen.getByText('Submitting...')).toBeInTheDocument();
-    expect(screen.queryByText('Submission failed - please retry')).not.toBeInTheDocument();
+    expect((container.firstChild as HTMLElement).className).toContain('border-primary/50');
   });
 });

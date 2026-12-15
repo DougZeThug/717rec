@@ -34,6 +34,7 @@ changes from "Submit All Changes" to **"Submit (1) Changes"**.
 They work down the list. When they are done the button reads "Submit (9)
 Changes". They press it. It becomes "Processing..." and every edited card shows
 "Submitting..." in turn — the tool sends them **one at a time**, not together.
+Cards that are not in the batch do not show "Submitting..." and stay usable.
 
 A toast says "✅ Matches Submitted — 9 match(es) successfully submitted. (9
 saved, 0 failed.)". The edited tags clear, the list refreshes from the league,
@@ -177,7 +178,8 @@ It survives it twice over: a red banner above the list also stays, reading "_N_
 saved, _M_ failed.", with **Retry failed**, a dismiss cross, and a **Show
 details** link that lists one line per failed match — "Couldn't save _Team A_ vs
 _Team B_ — try again." plus the league's own reason. Failed rows keep their
-edits, turn red-edged, and say "Submission failed - please retry".
+edits, turn red-edged, and show one red alert with the same "Couldn't save"
+line (the extra "Submission failed - please retry" line is gone).
 
 **Deleting a match** asks first. The dialog reads "Are you sure? This action
 cannot be undone. This will permanently delete the match from the schedule. The

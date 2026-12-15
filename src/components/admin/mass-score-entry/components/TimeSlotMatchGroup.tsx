@@ -19,7 +19,6 @@ interface TimeSlotMatchGroupProps {
   onScoreChange: (index: number, team1Score: number, team2Score: number) => void;
   onGameWinsChange: (index: number, team1GameWins: number, team2GameWins: number) => void;
   onMarkCompleted: (index: number, checked: boolean) => void;
-  submitting?: boolean;
   failedMatches?: string[];
   errorMessages?: Record<string, string>;
   onClearError?: (matchId: string) => void;
@@ -33,7 +32,6 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   onScoreChange,
   onGameWinsChange,
   onMarkCompleted,
-  submitting = false,
   failedMatches = EMPTY_FAILED_MATCHES,
   errorMessages = EMPTY_ERROR_MESSAGES,
   onClearError,
@@ -113,7 +111,6 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
                 <MatchRow
                   match={match}
                   index={globalIndex} // Use the global index for parent callbacks
-                  isSubmitting={submitting}
                   hasError={failedMatchIds.has(getRealMatchId(match.id))}
                   errorMessage={errorMessages?.[getRealMatchId(match.id)]}
                   onScoreChange={(team1Score, team2Score) =>

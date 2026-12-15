@@ -169,7 +169,6 @@ const MassScoreEntryTool: React.FC = () => {
           <FullWidthMatchesTable
             matches={matches}
             loading={loading}
-            submitting={submitting}
             failedMatches={failedMatches}
             errorMessages={errorMessages}
             onScoreChange={handleScoreChange}
