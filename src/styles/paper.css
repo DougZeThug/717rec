@@ -237,7 +237,6 @@ body:has(.paper-ground) {
   letter-spacing: 0.06em;
   border-left: 0;
   border-radius: 0;
-  background-image: none;
   border-bottom: 1px solid var(--color-paper-ink);
   color: var(--color-paper-ink);
 }
@@ -1521,7 +1520,6 @@ body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']
   border: 1px solid var(--color-paper-ink);
   border-radius: 0;
   background-color: var(--color-paper-cream);
-  background-image: none;
   box-shadow: 4px 4px 0 var(--color-paper-ink);
 }
 .dark .paper-ground .paper-live-card.paper-live-card,
