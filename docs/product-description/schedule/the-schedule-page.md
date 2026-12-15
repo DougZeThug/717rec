@@ -128,7 +128,10 @@ stored.
 
 Four controls change the view.
 
-**The date strip.** Pressing a date selects it. This does **not** filter the
+**The date strip.** Each chip shows a weekday over the day number. The
+selected day and the 1st of each month show the short month ("NOV") in place
+of the weekday, so the strip always tells which month it is. Pressing a date
+selects it. This does **not** filter the
 Upcoming or Completed lists. It changes the Timeslots tab, highlights that date's
 group heading, and re-runs the tab rule. On a wide screen a user who presses a
 date expecting to see only that date's matches sees the whole season's matches
@@ -311,7 +314,8 @@ list scrolls under it.
 expanded. Its link to the group it opens uses an id the component library
 makes; before 2026-11-10 the page made that id from the date, with spaces, and
 the link was not valid. The date strip's buttons are reachable by Tab but announce only a
-weekday and a number, not the full date or whether that date has matches. The
+weekday (or the month, on the selected day and the 1st) and a number, not the
+full date or whether that date has matches. The
 carousel's dots carry full dates. With more than nine dates they are replaced by
 a text counter such as "3 of 19", which is announced when it changes. The tab bar keeps a 44-pixel touch height.
 

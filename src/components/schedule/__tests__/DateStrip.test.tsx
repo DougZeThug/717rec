@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { addDays, format, isSameDay } from 'date-fns';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import DateStrip from '../DateStrip';
 
@@ -32,12 +32,12 @@ describe('DateStrip', () => {
     expect(buttons).toHaveLength(14);
 
     // Today's day number is unique across the 14-day window; use it to locate
-    // today's button, then assert its weekday label is rendered inside it.
+    // today's button. Today is selected, so it shows the month, not the weekday.
     const todayDay = screen.getByText(format(today, 'd'));
     const todayButton = todayDay.closest('button');
     expect(todayButton).not.toBeNull();
     expect(
-      within(todayButton as HTMLButtonElement).getByText(format(today, 'EEE'))
+      within(todayButton as HTMLButtonElement).getByText(format(today, 'MMM'))
     ).toBeInTheDocument();
 
     // The seeded date (tomorrow) shows an orange match-dot indicator...
@@ -110,6 +110,56 @@ describe('DateStrip', () => {
       .getAllByRole('button')
       .find((button) => within(button).queryByText(String(sixDaysAgo.getDate())));
     expect(selected).toBeDefined();
+  });
+
+  // The strip must always tell the month: on the selected day and on each 1st.
+  describe('month label', () => {
+    // A fixed window: 2026-10-27 .. 2026-11-09 holds Nov 1 and no other 1st.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 9, 30, 12));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const label = (button: HTMLElement) => button.firstElementChild?.textContent;
+
+    it('shows the month on the selected day and on the 1st, the weekday elsewhere', () => {
+      const selected = new Date(2026, 9, 30);
+      render(<DateStrip selectedDate={selected} onDateSelect={vi.fn()} matchDates={new Set()} />);
+
+      const buttons = screen.getAllByRole('button');
+
+      // 27 Oct is first; index 3 is the selected 30 Oct; index 5 is 1 Nov.
+      expect(label(buttons[3])).toBe('Oct');
+      expect(label(buttons[5])).toBe('Nov');
+      expect(label(buttons[4])).toBe('Sat');
+      expect(label(buttons[6])).toBe('Mon');
+      expect(buttons[3]).toHaveAttribute('data-selected', 'true');
+    });
+
+    it('moves the month label with the selection', () => {
+      const { rerender } = render(
+        <DateStrip
+          selectedDate={new Date(2026, 9, 30)}
+          onDateSelect={vi.fn()}
+          matchDates={new Set()}
+        />
+      );
+      rerender(
+        <DateStrip
+          selectedDate={new Date(2026, 10, 3)}
+          onDateSelect={vi.fn()}
+          matchDates={new Set()}
+        />
+      );
+
+      const buttons = screen.getAllByRole('button');
+      expect(label(buttons[3])).toBe('Fri');
+      expect(label(buttons[7])).toBe('Nov');
+      expect(buttons[7]).toHaveAttribute('data-selected', 'true');
+    });
   });
 
   it('re-centres rather than rendering hundreds of days for a distant selection', () => {
