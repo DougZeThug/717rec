@@ -55,6 +55,17 @@ vi.mock('../TeamsByDivision', () => ({
   ),
 }));
 
+vi.mock('@/components/teams/TeamEditForm', () => ({
+  TeamEditForm: ({ team, onCancel }: { team: Team; onCancel: () => void }) => (
+    <div>
+      <span>Editing {team.name}</span>
+      <button type="button" onClick={onCancel}>
+        Cancel edit
+      </button>
+    </div>
+  ),
+}));
+
 import TeamsContainer from '../TeamsContainer';
 
 const base: TeamManagementState = {
@@ -106,6 +117,16 @@ describe('TeamsContainer integration states', () => {
     render(<TeamsContainer displayMode="all" viewMode="grid" sortMode="rank" />);
     await userEvent.click(screen.getByRole('button', { name: /delete/i }));
     expect(handleDeleteTeam).toHaveBeenCalled();
+  });
+
+  it('shows the edit form and closes it on cancel', async () => {
+    const setTeamToEdit = vi.fn();
+    const teamToEdit = { id: 't1', name: 'Alpha', wins: 0, losses: 0, players: [] } as Team;
+    mockUseTeamManagement.mockReturnValue({ ...base, teamToEdit, setTeamToEdit });
+    render(<TeamsContainer displayMode="all" viewMode="grid" sortMode="rank" />);
+    expect(screen.getByText('Editing Alpha')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
+    expect(setTeamToEdit).toHaveBeenCalledWith(null);
   });
 
   it('shows a retryable error state in grouped mode when the fetch fails', async () => {
