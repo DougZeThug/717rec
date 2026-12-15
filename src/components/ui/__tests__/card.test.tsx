@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 const stock =
   'paper-card rounded-card border border-border bg-card text-card-foreground shadow-none transition-all duration-100';
 const pressable =
-  'cursor-pointer hover:shadow-md active:scale-[0.98] active:shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
+  'cursor-pointer hover:shadow-md active:shadow-xs focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2';
 
 const cls = () => screen.getByTestId('card').getAttribute('class');
 

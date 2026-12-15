@@ -142,7 +142,6 @@ const DivisionBracketsCard: React.FC<DivisionBracketsCardProps> = ({
       className={cn(
         // Paper hooks: a fight-card panel, one ink rule on top (src/styles/paper.css).
         'paper-panel paper-fight rounded-xl border-l-4 bg-card border border-border shadow-xs overflow-hidden',
-        'active:scale-[0.99] transition-all duration-200',
         getDivisionBorderColor(division)
       )}
     >
