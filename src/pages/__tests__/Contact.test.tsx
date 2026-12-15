@@ -16,12 +16,6 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
-// PageTransition reads the navigation context, which the app supplies and this
-// test does not need.
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 // The form has its own tests. Here it only needs to report that it sent.
 vi.mock('@/components/contact/ContactForm', () => ({
   ContactForm: ({ onSent }: { onSent: () => void }) => (

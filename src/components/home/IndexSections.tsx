@@ -10,7 +10,6 @@ import TeamOfTheWeekSkeleton from '@/components/home/TeamOfTheWeekSkeleton';
 import WeeklyRecapCard from '@/components/home/WeeklyRecapCard';
 import { hasVisibleMovers } from '@/components/home/weeklyRecapMovers';
 import WeeklyRecapSkeleton from '@/components/home/WeeklyRecapSkeleton';
-import PageTransition from '@/components/transitions/PageTransition';
 import { SectionError } from '@/components/ui/SectionError';
 import { useHeroCards } from '@/hooks/useHeroCards';
 import { useMyNextMatch } from '@/hooks/useMyNextMatch';
@@ -40,12 +39,6 @@ const ParticipationHeroCard = lazy(() => import('@/components/hero/Participation
 const ContactCard = lazy(() => import('@/components/home/ContactCard'));
 const TopTeams = lazy(() => import('@/components/home/TopTeams'));
 
-const getDelay = (index: number) => {
-  if (index === 0) return 'short' as const;
-  if (index === 1) return 'medium' as const;
-  return 'long' as const;
-};
-
 const TEAMS_PLACEHOLDER = (
   <div className="animate-pulse bg-muted/30 rounded-lg" style={{ minHeight: '280px' }} />
 );
@@ -74,12 +67,10 @@ export const HeroCardsSection: React.FC = () => {
       {isLoading ? (
         <HeroCardSkeleton />
       ) : (
-        heroCards?.map((card, index) => (
-          <PageTransition key={card.id} animation="fadeIn" delay={getDelay(index)}>
-            <Suspense fallback={<HeroCardSkeleton />}>
-              <HeroCard card={card} />
-            </Suspense>
-          </PageTransition>
+        heroCards?.map((card) => (
+          <Suspense key={card.id} fallback={<HeroCardSkeleton />}>
+            <HeroCard card={card} />
+          </Suspense>
         ))
       )}
 
@@ -106,13 +97,11 @@ export const MyNextMatchSection: React.FC = () => {
   }
 
   return (
-    <PageTransition animation="fadeIn" delay="short">
-      <MyMatchesSection
-        matches={myNextMatch.matches}
-        myTeam={myNextMatch.myTeam}
-        isPreviousMatches={myNextMatch.isPreviousMatches}
-      />
-    </PageTransition>
+    <MyMatchesSection
+      matches={myNextMatch.matches}
+      myTeam={myNextMatch.myTeam}
+      isPreviousMatches={myNextMatch.isPreviousMatches}
+    />
   );
 };
 
@@ -123,11 +112,9 @@ export const ParticipationSection: React.FC = () => {
   if (!confirmationSeason) return null;
 
   return (
-    <PageTransition animation="fadeIn" delay="short">
-      <Suspense fallback={<HeroCardSkeleton />}>
-        <ParticipationHeroCard />
-      </Suspense>
-    </PageTransition>
+    <Suspense fallback={<HeroCardSkeleton />}>
+      <ParticipationHeroCard />
+    </Suspense>
   );
 };
 
@@ -151,11 +138,7 @@ export const TeamOfTheWeekSection: React.FC = () => {
   if (isLoading) return <TeamOfTheWeekSkeleton />;
   if (topGainer === null || !data?.latestWeek) return null;
 
-  return (
-    <PageTransition animation="fadeIn" delay="medium">
-      <TeamOfTheWeekCard trend={topGainer} weekNumber={data.latestWeek} />
-    </PageTransition>
-  );
+  return <TeamOfTheWeekCard trend={topGainer} weekNumber={data.latestWeek} />;
 };
 
 /**
@@ -196,19 +179,11 @@ export const WeeklyRecapSection: React.FC = () => {
     return <WeeklyRecapSkeleton />;
   }
   if (publishedRecap) {
-    return (
-      <PageTransition animation="fadeIn" delay="medium">
-        <PublishedRecapCard edition={publishedRecap} />
-      </PageTransition>
-    );
+    return <PublishedRecapCard edition={publishedRecap} />;
   }
   if (!hasRecapToShow(recapData, risers, faller)) return null;
 
-  return (
-    <PageTransition animation="fadeIn" delay="medium">
-      <WeeklyRecapCard data={recapData} risers={risers} faller={faller} />
-    </PageTransition>
-  );
+  return <WeeklyRecapCard data={recapData} risers={risers} faller={faller} />;
 };
 
 export const PendingScoresSection: React.FC = () => {
@@ -216,11 +191,7 @@ export const PendingScoresSection: React.FC = () => {
 
   if (isLoading || matches.length === 0) return null;
 
-  return (
-    <PageTransition animation="fadeIn" delay="long">
-      <PendingScoresCard />
-    </PageTransition>
-  );
+  return <PendingScoresCard />;
 };
 
 /** Top teams by power score. */
@@ -241,18 +212,14 @@ export const TopTeamsSection: React.FC = () => {
   if (!error && topTeams.length === 0) return null;
 
   return (
-    <PageTransition animation="fadeIn" delay="long">
-      <Suspense fallback={TEAMS_PLACEHOLDER}>
-        <TopTeams teams={topTeams} error={error} onRetry={fetchTeams} />
-      </Suspense>
-    </PageTransition>
+    <Suspense fallback={TEAMS_PLACEHOLDER}>
+      <TopTeams teams={topTeams} error={error} onRetry={fetchTeams} />
+    </Suspense>
   );
 };
 
 export const ContactSection: React.FC = () => (
-  <PageTransition animation="fadeIn" delay="long">
-    <Suspense fallback={<div className="h-32" />}>
-      <ContactCard />
-    </Suspense>
-  </PageTransition>
+  <Suspense fallback={<div className="h-32" />}>
+    <ContactCard />
+  </Suspense>
 );

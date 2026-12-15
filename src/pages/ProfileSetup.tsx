@@ -5,7 +5,6 @@ import PageLayout from '@/components/layout/PageLayout';
 import ProfileLoadingState from '@/components/profile/ProfileLoadingState';
 import ProfileSetupCard from '@/components/profile/ProfileSetupCard';
 import SeoHead from '@/components/seo/SeoHead';
-import PageTransition from '@/components/transitions/PageTransition';
 import { useAuth } from '@/contexts/auth-context';
 import { sanitizeReturnTo } from '@/utils/auth/sanitizeReturnTo';
 import { authLog } from '@/utils/logger';
@@ -79,11 +78,9 @@ const ProfileSetup = () => {
         {/* The form's own h1 is not on screen yet. A page with no h1 leaves a
             screen-reader user with nothing to say where they are. */}
         <h1 className="sr-only">Set Up Your Profile</h1>
-        <PageTransition>
-          <div className="flex justify-center items-center min-h-[calc(100dvh-200px)] px-4">
-            <ProfileLoadingState />
-          </div>
-        </PageTransition>
+        <div className="flex justify-center items-center min-h-[calc(100dvh-200px)] px-4">
+          <ProfileLoadingState />
+        </div>
       </PageLayout>
     );
   }
@@ -100,17 +97,15 @@ const ProfileSetup = () => {
         description="Pick your player name and join your team in the 717REC cornhole league."
         path="/setup-profile"
       />
-      <PageTransition>
-        {/* px-4: the card sat 4px from a phone's edge; 20px matches the other pages. */}
-        <div className="flex justify-center items-center min-h-[calc(100dvh-200px)] px-4">
-          <ProfileSetupCard
-            initialUsername={profile?.username || ''}
-            initialFullName={profile?.full_name || ''}
-            onProfileUpdated={handleProfileUpdated}
-            showTeamMembership={Boolean(user)}
-          />
-        </div>
-      </PageTransition>
+      {/* px-4: the card sat 4px from a phone's edge; 20px matches the other pages. */}
+      <div className="flex justify-center items-center min-h-[calc(100dvh-200px)] px-4">
+        <ProfileSetupCard
+          initialUsername={profile?.username || ''}
+          initialFullName={profile?.full_name || ''}
+          onProfileUpdated={handleProfileUpdated}
+          showTeamMembership={Boolean(user)}
+        />
+      </div>
     </PageLayout>
   );
 };

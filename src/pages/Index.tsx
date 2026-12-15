@@ -14,15 +14,6 @@ import {
 import LeagueHistoryBar from '@/components/home/LeagueHistoryBar';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
-import PageTransition from '@/components/transitions/PageTransition';
-
-/** League History - rendered immediately for LCP optimization. Shows on every
-    width: the phone bottom nav has no History tab. */
-const LeagueHistorySlot: React.FC = () => (
-  <PageTransition animation="fadeIn" immediate>
-    <LeagueHistoryBar />
-  </PageTransition>
-);
 
 /**
  * The home page. It only decides the order of the sections: each one in
@@ -43,16 +34,16 @@ const Index: React.FC = () => {
             first hero card: mb-4 on phones, md:mb-8 to match the md:gap-8 below.
             data-page="home" lets src/styles/base.css show the install button here only. */}
         <div className="mb-4 md:mb-8" data-page="home">
-          <PageTransition animation="fadeInSlideDown" immediate>
-            <HeroSection />
-          </PageTransition>
+          <HeroSection />
         </div>
 
         <div className="container mx-auto px-4 flex flex-col gap-4 md:gap-8">
           <MyNextMatchSection />
           <HeroCardsSection />
 
-          <LeagueHistorySlot />
+          {/* League History shows on every width: the phone bottom nav has no
+              History tab. */}
+          <LeagueHistoryBar />
 
           <ParticipationSection />
           <TeamOfTheWeekSection />

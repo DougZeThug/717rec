@@ -37,7 +37,6 @@ import { OfflineBanner } from './components/layout/OfflineBanner';
 import AppNavigation from './components/navigation/AppNavigation';
 import { UnsavedWorkBlocker } from './components/navigation/UnsavedWorkBlocker';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
-import PageTransition from './components/transitions/PageTransition';
 
 // Initialize Analytics on app load (Sentry already initialized in main.tsx)
 initAnalytics();
@@ -153,7 +152,7 @@ const MainRegion = ({
   </main>
 );
 
-/** The page frame: header, offline banner, transition wrapper, tab bar and footer. */
+/** The page frame: header, offline banner, page area, tab bar and footer. */
 const AppShell = ({
   mainRef,
   pathname,
@@ -171,17 +170,19 @@ const AppShell = ({
       stick to the page while that is so. */}
     <OfflineBanner />
     {/* Grows to fill the frame so <main>'s own `grow` works and the footer
-        sits at the bottom of the screen on a short page. */}
-    <PageTransition className="flex grow flex-col">
+        sits at the bottom of the screen on a short page. `isolate` keeps the
+        page's own z-index layers below the tab bar and header, as the old
+        fade-in wrapper (a stacking context) did. */}
+    <div className="relative isolate flex grow flex-col">
       <MainRegion mainRef={mainRef} pathname={pathname} />
-    </PageTransition>
+    </div>
     <AppNavigation />
     <Footer />
   </div>
 );
 
 /**
- * The shell every page renders inside: the header, the transition wrapper, the
+ * The shell every page renders inside: the header, the page area, the
  * phone tab bar and the footer, with the matched page in the `<Outlet />`.
  *
  * It is the router's one layout route rather than a component wrapped around

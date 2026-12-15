@@ -18,12 +18,10 @@ interface StickySubmitBarProps {
  *   container, so `sticky` has no scrollport to stick within. (The app shell and
  *   PageLayout used to do the same with `overflow-x-hidden`; they use
  *   `overflow-x-clip` now, which does not.)
- * - `.animate-fade-in` carries `contain: layout` (styles/utilities.css), and
- *   layout containment makes that element the containing block for any `fixed`
- *   descendant, so `fixed bottom-0` would pin to the bottom of the page content
- *   instead of the viewport.
- *
- * BottomNav works for the same reason this does: it sits outside that subtree.
+ * - An ancestor with `contain: layout` (`.animate-fade-in`, styles/utilities.css)
+ *   or a `transform` becomes the containing block for any `fixed` descendant,
+ *   so `fixed bottom-0` would pin to the bottom of that box instead of the
+ *   viewport. Every route used to sit in such a box; see ViewportPortal.
  */
 const StickySubmitBar: React.FC<StickySubmitBarProps> = ({ children }) => {
   if (typeof document === 'undefined') return null;

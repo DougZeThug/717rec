@@ -38,10 +38,6 @@ vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 const renderPage = (entry = '/setup-profile') => {
   const queryClient = new QueryClient({
     defaultOptions: {

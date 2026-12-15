@@ -1,13 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import AuthContainer from '../AuthContainer';
-
-// The real wrapper needs the navigation context; the card is what matters here.
-vi.mock('@/components/transitions/PageTransition', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 
 describe('AuthContainer', () => {
   it('shows the default welcome heading around the form, with no filler line under it', () => {

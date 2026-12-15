@@ -1,6 +1,5 @@
 import React from 'react';
 
-import PageTransition from '@/components/transitions/PageTransition';
 import {
   Card,
   CardContent,
@@ -37,20 +36,18 @@ const AuthContainer: React.FC<AuthContainerProps> = ({
   footer,
 }) => {
   return (
-    <PageTransition>
-      {/* px-4: the card sat 4px from a phone's edge; 20px matches the other pages. */}
-      <div className="flex justify-center items-center min-h-[calc(100dvh-200px)] px-4">
-        <Card className="paper-sheet w-full max-w-md">
-          <AuthCardHeader title={title} description={description} />
-          <CardContent>{children}</CardContent>
-          {footer && (
-            <CardFooter className="flex justify-center text-sm text-muted-foreground">
-              {footer}
-            </CardFooter>
-          )}
-        </Card>
-      </div>
-    </PageTransition>
+    // px-4: the card sat 4px from a phone's edge; 20px matches the other pages.
+    <div className="flex justify-center items-center min-h-[calc(100dvh-200px)] px-4">
+      <Card className="paper-sheet w-full max-w-md">
+        <AuthCardHeader title={title} description={description} />
+        <CardContent>{children}</CardContent>
+        {footer && (
+          <CardFooter className="flex justify-center text-sm text-muted-foreground">
+            {footer}
+          </CardFooter>
+        )}
+      </Card>
+    </div>
   );
 };
 

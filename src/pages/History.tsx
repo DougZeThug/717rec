@@ -5,7 +5,6 @@ import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
 import AnimatedBreadcrumbs from '@/components/navigation/AnimatedBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
-import PageTransition from '@/components/transitions/PageTransition';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 
 const History: React.FC = () => {
@@ -18,19 +17,15 @@ const History: React.FC = () => {
         description="Past 717REC seasons, division champions, final standings, and historical playoff results."
         path="/history"
       />
-      <PageTransition animation="fadeInSlideDown">
-        {/* The title sits in the same padded container as the content, so it
-            lines up with the cards below (16px from the edge on a phone). */}
-        <div className="container mx-auto px-4">
-          <AnimatedBreadcrumbs className="mb-2" />
-          <PageHeader className="paper-page-title" title="Season History" />
-        </div>
-      </PageTransition>
+      {/* The title sits in the same padded container as the content, so it
+          lines up with the cards below (16px from the edge on a phone). */}
+      <div className="container mx-auto px-4">
+        <AnimatedBreadcrumbs className="mb-2" />
+        <PageHeader className="paper-page-title" title="Season History" />
+      </div>
 
       <div className="container mx-auto px-4">
-        <PageTransition animation="fadeInSlideUp" delay="short">
-          <HistoryPageContent />
-        </PageTransition>
+        <HistoryPageContent />
       </div>
     </PageLayout>
   );

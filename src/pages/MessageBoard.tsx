@@ -7,12 +7,11 @@ import MessageFeed from '@/components/message-board/MessageFeed';
 import MessageFilterBar from '@/components/message-board/MessageFilterBar';
 import MessageInput from '@/components/message-board/MessageInput';
 import SeoHead from '@/components/seo/SeoHead';
-import PageTransition from '@/components/transitions/PageTransition';
 import { useAuth } from '@/contexts/auth-context';
 import { useMessageBoard } from '@/hooks/message-board';
 import { toast } from '@/hooks/useToast';
 import { cn } from '@/lib/utils';
-import { animations, gradients } from '@/styles/design-system';
+import { gradients } from '@/styles/design-system';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
 /**
@@ -39,27 +38,25 @@ const MessageBoardHeader: React.FC<
           <span>Message Board</span>
         </div>
       }
-      className={cn(animations.fadeInSlideDown, 'mb-3')}
+      className="mb-3"
       compact
     />
 
     {/* Filter Bar with Refresh button */}
     {showFilters && (
-      <div className={cn(animations.fadeInSlideDown)}>
-        <MessageFilterBar
-          filterOptions={filterOptions}
-          onFilterChange={onFilterChange}
-          onRefresh={onRefresh}
-          isRefreshing={isRefreshing}
-        />
-      </div>
+      <MessageFilterBar
+        filterOptions={filterOptions}
+        onFilterChange={onFilterChange}
+        onRefresh={onRefresh}
+        isRefreshing={isRefreshing}
+      />
     )}
   </div>
 );
 
 /** The live region around the feed; it reads "busy" while messages load. */
 const MessageFeedRegion: React.FC<React.ComponentProps<typeof MessageFeed>> = (feedProps) => (
-  <div className={animations.fadeInSlideUp} aria-live="polite" aria-busy={feedProps.isLoading}>
+  <div aria-live="polite" aria-busy={feedProps.isLoading}>
     <MessageFeed {...feedProps} />
   </div>
 );
@@ -110,37 +107,31 @@ const MessageBoard: React.FC = () => {
         description="Talk with other 717REC teams: league night chatter, match talk, and announcements from Lancaster's cornhole community."
         path="/message-board"
       />
-      <PageTransition animation="fadeInSlideDown">
-        <div className="container max-w-4xl mx-auto pb-20 md:pb-24 px-4">
-          <MessageBoardHeader
-            filterOptions={filterOptions}
-            onFilterChange={setFilter}
-            onRefresh={handleRefresh}
-            isRefreshing={isRefreshing}
-            showFilters={!isSignedOut}
-          />
+      <div className="container max-w-4xl mx-auto pb-20 md:pb-24 px-4">
+        <MessageBoardHeader
+          filterOptions={filterOptions}
+          onFilterChange={setFilter}
+          onRefresh={handleRefresh}
+          isRefreshing={isRefreshing}
+          showFilters={!isSignedOut}
+        />
 
-          <MessageFeedRegion
-            messages={messages}
-            isLoading={isLoading}
-            error={error}
-            onDeleteMessage={deleteMessage}
-            onEditMessage={editMessage}
-            hasMore={hasMore}
-            onLoadMore={loadMoreMessages}
-            loadingMore={loadingMore}
-            loadMoreError={loadMoreError}
-            isSignedOut={isSignedOut}
-          />
+        <MessageFeedRegion
+          messages={messages}
+          isLoading={isLoading}
+          error={error}
+          onDeleteMessage={deleteMessage}
+          onEditMessage={editMessage}
+          hasMore={hasMore}
+          onLoadMore={loadMoreMessages}
+          loadingMore={loadingMore}
+          loadMoreError={loadMoreError}
+          isSignedOut={isSignedOut}
+        />
 
-          {/* Signed-out visitors get one sign-in prompt: the feed card above. */}
-          {user && (
-            <div className={cn(animations.fadeIn, 'animation-delay-300')}>
-              <MessageInput onSend={postMessage} />
-            </div>
-          )}
-        </div>
-      </PageTransition>
+        {/* Signed-out visitors get one sign-in prompt: the feed card above. */}
+        {user && <MessageInput onSend={postMessage} />}
+      </div>
     </PageLayout>
   );
 };
