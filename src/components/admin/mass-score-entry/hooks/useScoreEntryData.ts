@@ -224,6 +224,18 @@ export const useScoreEntryData = () => {
       const failedIds = submissionOutcomes.filter((r) => !r.succeeded).map((r) => r.matchId);
       const succeededIds = submissionOutcomes.filter((r) => r.succeeded).map((r) => r.matchId);
 
+      // The saved score is now the last saved state, so Clear restores it even
+      // if the refresh below fails.
+      setOriginalMatches((prev) => {
+        const updated = new Map(prev);
+        validMatches
+          .filter((m) => succeededIds.includes(m.id))
+          .forEach((m) => {
+            updated.set(m.id, { ...m, isEdited: false, submitError: false, isSubmitting: false });
+          });
+        return updated;
+      });
+
       // Update UI state based on results
       setMatches((prev) =>
         prev.map((m) => {

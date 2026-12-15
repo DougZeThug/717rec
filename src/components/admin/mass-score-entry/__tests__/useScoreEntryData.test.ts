@@ -706,6 +706,31 @@ describe('useScoreEntryData - handleClearMatch', () => {
     expect(result.current.matches[0].isEdited).toBe(false);
   });
 
+  it('restores the newly saved score when the refresh after the save fails', async () => {
+    vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
+    const { result } = await renderLoaded();
+
+    tapResult(result, 1, 0);
+    // The save works, but every later read fails.
+    vi.mocked(fetchMatchesForAdmin).mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      await result.current.handleSubmitAll();
+    });
+    expect(mockHandleSubmitScore).toHaveBeenCalledTimes(1);
+
+    // A wrong tap after the save, then Clear.
+    tapResult(result, 0, 1);
+    act(() => {
+      result.current.handleClearMatch('match-1');
+    });
+
+    const row = result.current.matches[0];
+    expect(row.isEdited).toBe(false);
+    expect(row.iscompleted).toBe(true);
+    expect(row.team1Score).toBe(1);
+    expect(row.team2Score).toBe(0);
+  });
+
   it('leaves a row of the saving batch alone', async () => {
     vi.mocked(fetchMatchesForAdmin).mockResolvedValue([makeRow({ id: 'match-1' })] as never);
     const { result } = await renderLoaded();
