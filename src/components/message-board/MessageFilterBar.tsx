@@ -45,7 +45,7 @@ const MessageFilterBar: React.FC<MessageFilterBarProps> = ({
   };
 
   return (
-    <div className={cn('space-y-2', animations.fadeIn)}>
+    <div className="space-y-2">
       {/* Search Bar with Inline Refresh Button */}
       <div className="flex gap-2">
         <SearchBar

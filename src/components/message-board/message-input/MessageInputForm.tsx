@@ -7,8 +7,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { useAuth } from '@/contexts/auth-context';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { toast } from '@/hooks/useToast';
-import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { MessageCategory } from '@/types/reactions';
 import { errorLog } from '@/utils/logger';
 
@@ -101,7 +99,7 @@ const MessageInputForm: React.FC<MessageInputFormProps> = ({ onSend }) => {
   const isAdmin = isAdminAccessGranted;
 
   return (
-    <Card className={cn('border p-3 shadow-xs mt-3', animations.fadeInSlideUp)}>
+    <Card className={'border p-3 shadow-xs mt-3'}>
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
           <Textarea

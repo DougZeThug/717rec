@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
-import { animations, gradients } from '@/styles/design-system';
+import { gradients } from '@/styles/design-system';
 import { Message } from '@/types/reactions';
 
 import MessageFeedSkeleton from './MessageFeedSkeleton';
@@ -70,7 +70,7 @@ const MessageFeed: React.FC<MessageFeedProps> = React.memo(
 
     if (error) {
       return (
-        <Card className={cn('mb-4 border-destructive/50', animations.fadeIn)}>
+        <Card className={'mb-4 border-destructive/50'}>
           <CardContent className="text-center py-12 text-destructive-text">
             <div className="space-y-2">
               <p className="font-medium">{error}</p>
@@ -86,7 +86,7 @@ const MessageFeed: React.FC<MessageFeedProps> = React.memo(
       // rows to them rather than refusing the read. Saying "be the first to
       // start a conversation" would be a claim about the league we cannot make.
       return (
-        <Card className={cn('mb-4 bg-card/50', animations.fadeIn)}>
+        <Card className={'mb-4 bg-card/50'}>
           <CardContent className="py-0">
             {isSignedOut ? (
               <EmptyState
