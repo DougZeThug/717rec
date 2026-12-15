@@ -52,10 +52,6 @@ vi.mock('@/components/admin/mass-score-entry/hooks/useScoreEntryData', () => ({
   useScoreEntryData: () => massScoreState,
 }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
 vi.mock('framer-motion', () => ({
   m: {
     div: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

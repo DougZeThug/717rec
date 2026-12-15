@@ -3,10 +3,6 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { Card, CardContent } from '@/components/ui/card';
-import { SeasonalIcon } from '@/components/ui/seasonal-icon';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
-import { SnowflakeSparkle } from '@/icons';
-import { cn } from '@/lib/utils';
 
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
@@ -21,43 +17,29 @@ interface MyMatchesSectionProps {
 const SectionHeader = ({
   headerText,
   isPreviousMatches,
-  shouldApplyWinter,
 }: {
   headerText: string;
   isPreviousMatches: boolean;
-  shouldApplyWinter: boolean;
-}) => (
-  <div className="flex items-center justify-between mb-2">
-    <div className="flex items-center gap-2">
-      <SeasonalIcon
-        defaultIcon={isPreviousMatches ? Trophy : Calendar}
-        winterIcon={SnowflakeSparkle}
-        size={16}
-        className={shouldApplyWinter ? 'text-cyan-400 animate-pulse' : 'text-primary'}
-      />
-      <span
-        className={cn(
-          'text-xs font-semibold uppercase tracking-wider',
-          shouldApplyWinter ? 'text-cyan-300' : 'text-primary-text'
-        )}
-      >
-        {headerText}
-      </span>
+}) => {
+  const Icon = isPreviousMatches ? Trophy : Calendar;
+  return (
+    <div className="flex items-center justify-between mb-2">
+      <div className="flex items-center gap-2">
+        <Icon size={16} strokeWidth={2} className="text-primary" />
+        <span className="text-xs font-semibold uppercase tracking-wider text-primary-text">
+          {headerText}
+        </span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // "See full schedule" call-to-action link.
-const ScheduleCtaLink = ({ shouldApplyWinter }: { shouldApplyWinter: boolean }) => (
+const ScheduleCtaLink = () => (
   <div className="mt-3 text-center">
     <Link
       to="/schedule"
-      className={cn(
-        'text-xs font-medium transition-colors inline-flex min-h-6 items-center gap-1',
-        shouldApplyWinter
-          ? 'text-cyan-400/70 hover:text-cyan-300'
-          : 'text-primary-text hover:underline'
-      )}
+      className="text-xs font-medium transition-colors inline-flex min-h-6 items-center gap-1 text-primary-text hover:underline"
     >
       See full schedule
       <ChevronRight className="size-3" />
@@ -70,8 +52,6 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   myTeam,
   isPreviousMatches,
 }) => {
-  const { shouldApplyWinter } = useSeasonalTheme();
-
   if (matches.length === 0) return null;
 
   // Determine header text based on count and type
@@ -84,23 +64,9 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       : 'Your Next Match';
 
   return (
-    <Card
-      className={cn(
-        'relative overflow-hidden',
-        shouldApplyWinter ? 'my-next-match-card winter-card-full' : 'paper-panel'
-      )}
-    >
-      {/* Subtle glow effect (winter only: the paper look has no glows) */}
-      {shouldApplyWinter && (
-        <div className="absolute inset-0 opacity-50 bg-gradient-to-r from-cyan-500/5 via-transparent to-primary/5" />
-      )}
-
+    <Card className="relative overflow-hidden paper-panel">
       <CardContent className="relative p-4 md:p-6">
-        <SectionHeader
-          headerText={headerText}
-          isPreviousMatches={isPreviousMatches}
-          shouldApplyWinter={shouldApplyWinter}
-        />
+        <SectionHeader headerText={headerText} isPreviousMatches={isPreviousMatches} />
 
         {/* Match rows */}
         <div className="divide-y divide-border/50">
@@ -110,12 +76,11 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
               matchInfo={matchInfo}
               myTeam={myTeam}
               isPrevious={isPreviousMatches}
-              shouldApplyWinter={shouldApplyWinter}
             />
           ))}
         </div>
 
-        <ScheduleCtaLink shouldApplyWinter={shouldApplyWinter} />
+        <ScheduleCtaLink />
       </CardContent>
     </Card>
   );

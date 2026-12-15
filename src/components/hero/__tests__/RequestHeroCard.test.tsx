@@ -30,13 +30,6 @@ vi.mock('framer-motion', () => ({
   },
 }));
 
-const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
-}));
-
 vi.mock('../HeroCardBase', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
@@ -80,24 +73,19 @@ describe('RequestHeroCard', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    theme.shouldApplyWinter = false;
     submit.isPending = false;
     history.data = [];
     history.isLoading = false;
   });
 
   // Quiet paper prints the title in the poster font, with the gaps between
-  // words opened up; winter keeps Bebas.
-  it.each([
-    [false, ['font-archivo', 'font-black', '[word-spacing:0.08em]'], 'font-bebas'],
-    [true, ['font-bebas', 'tracking-wide'], 'font-archivo'],
-  ])('prints the title for the theme (winter %s)', (winter, fonts, notFont) => {
-    theme.shouldApplyWinter = winter;
+  // words opened up.
+  it('prints the title in the poster font', () => {
     render(<RequestHeroCard card={card} />);
 
     const title = screen.getByRole('heading', { name: 'Requests' });
-    expect(title).toHaveClass(...fonts);
-    expect(title).not.toHaveClass(notFont);
+    expect(title).toHaveClass('font-archivo', 'font-black', '[word-spacing:0.08em]');
+    expect(title).not.toHaveClass('font-bebas');
   });
 
   // A typed time could be anything — "7ish", "as early as possible" — and the

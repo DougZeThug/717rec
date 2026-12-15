@@ -9,15 +9,13 @@ import type { CareerRanking } from '@/types/career';
 import { exportCareerStatsToCSV } from '@/utils/exportUtils';
 
 import {
-  type CareerCardTheme,
-  careerExportButtonClasses,
-  careerHeaderClasses,
+  CAREER_EXPORT_BUTTON_CLASSES,
+  CAREER_HEADER_CLASSES,
   careerHeaderPadding,
   careerTitleClasses,
 } from './careerCardStyles';
 
 interface CareerRankingsHeaderProps {
-  theme: CareerCardTheme;
   isMobile: boolean;
   isOpen: boolean;
   rankings: CareerRanking[] | undefined;
@@ -39,7 +37,7 @@ const HeaderTitle: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
  * export. It takes the rankings rather than a prepared callback because it
  * needs them twice: to decide whether to appear at all, and to write the file.
  */
-const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ theme, isOpen, rankings }) => (
+const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ isOpen, rankings }) => (
   <div className="flex items-center gap-3">
     {isOpen && rankings && rankings.length > 0 && (
       <Button
@@ -53,7 +51,7 @@ const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ theme, isOpen, ran
           e.stopPropagation();
           exportCareerStatsToCSV(rankings);
         }}
-        className={cn('paper-button h-8 px-3 gap-2', careerExportButtonClasses(theme))}
+        className={cn('paper-button h-8 px-3 gap-2', CAREER_EXPORT_BUTTON_CLASSES)}
         title="Export to CSV"
       >
         <Download className="size-4" />
@@ -84,7 +82,7 @@ export const CareerRankingsHeader: React.FC<CareerRankingsHeaderProps> = (props)
   <CardHeader
     className={cn(
       careerHeaderPadding(props.isMobile),
-      careerHeaderClasses(props.theme),
+      CAREER_HEADER_CLASSES,
       'rounded-t-lg transition-colors'
     )}
   >

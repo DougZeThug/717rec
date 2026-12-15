@@ -96,7 +96,7 @@ const CompareContent: React.FC = () => {
   );
 };
 
-// Paper look outside winter; winter keeps the page as it was.
+// The paper look.
 const Compare: React.FC = () => (
   <PaperPlainPage>
     <CompareContent />

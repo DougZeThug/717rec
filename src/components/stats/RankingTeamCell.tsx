@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import type { TeamBadgeEvent } from '@/types/badges';
 import { toTeamSlug } from '@/utils/teamSlug';
@@ -31,17 +30,12 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
   textColor,
   prefetchedBadges,
 }) => {
-  const { isWinterTheme } = useSeasonalTheme();
-
   return (
     <div className="flex items-center justify-between gap-2">
       <Link
         to={`/teams/${toTeamSlug(teamName)}`}
         state={{ from: '/stats' }}
-        className={cn(
-          'flex items-center gap-3 transition-colors group flex-1 min-w-0',
-          isWinterTheme ? 'hover:text-frost-primary' : 'hover:text-primary-text'
-        )}
+        className="flex items-center gap-3 transition-colors group flex-1 min-w-0 hover:text-primary-text"
         onClick={stopRowToggle}
       >
         <TeamLogo
@@ -52,13 +46,7 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
           decorative
         />
         <div className="flex flex-col min-w-0">
-          <span
-            className={cn(
-              'font-medium truncate',
-              textColor,
-              isWinterTheme ? 'group-hover:text-frost-primary' : 'group-hover:text-primary-text'
-            )}
-          >
+          <span className={cn('font-medium truncate', textColor, 'group-hover:text-primary-text')}>
             {teamName}
           </span>
           <TeamBadgeCollection
@@ -81,10 +69,7 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
         asChild
         variant="ghost"
         size="sm"
-        className={cn(
-          'size-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity',
-          isWinterTheme && 'hover:bg-frost-primary/10'
-        )}
+        className="size-8 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
       >
         <Link
           to={`/compare?team1=${teamId}`}

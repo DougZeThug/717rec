@@ -11,10 +11,6 @@ import { createMockTeam } from '@/utils/test/autoSchedule/testHelpers';
 
 import ScheduleMatchesPreview from '../ScheduleMatchesPreview';
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 vi.mock('@/components/ui/team/TeamLogo', () => ({ TeamLogo: () => null }));
 
 // The real generator makes the night for the realistic tests. Only the network and the logger
@@ -267,5 +263,57 @@ describe('the batch preview before a schedule is made', () => {
     expect(screen.getByText('Generated Match Pairings')).toBeInTheDocument();
     expect(screen.getByText('1 Matches')).toBeInTheDocument();
     expect(screen.getAllByText(/^Score: /)).toHaveLength(1);
+  });
+});
+
+// jsdom does no styling, so these pin the light and dark note colours.
+describe('the dual match notes on the batch preview', () => {
+  const pair = (a: Team, b: Team) => ({
+    team1: a,
+    team2: b,
+    compatibilityScore: 10,
+    hasPlayedBefore: false,
+  });
+  const alpha = makeTeam('t1', 'Alpha');
+  const bravo = makeTeam('t2', 'Bravo');
+  const charlie = makeTeam('t3', 'Charlie');
+
+  it('says which rules were eased to fit every team in', () => {
+    render(
+      <ScheduleMatchesPreview
+        pairings={{ Early: [pair(alpha, bravo)], Late: [pair(alpha, bravo)] }}
+        date={night}
+        isGenerating={false}
+        dualMatchMode
+        diagnostics={{
+          relaxationApplied: 2,
+          constraintsRelaxed: ['season_rematches', 'tier_constraints'],
+          repairAttempted: true,
+        }}
+      />
+    );
+
+    const note = screen.getByText('Scheduling adjustments were made:').parentElement;
+    expect(note).toHaveClass('bg-blue-50', 'border-blue-200', 'text-blue-800');
+    expect(screen.getByText(/opponents they have faced before this season/)).toBeInTheDocument();
+    expect(screen.getByText(/cross-tier matches were allowed/)).toBeInTheDocument();
+    expect(screen.getByText(/Additional pairing attempts were needed/)).toBeInTheDocument();
+  });
+
+  it('warns when some teams play only one time block', () => {
+    render(
+      <ScheduleMatchesPreview
+        pairings={{ Early: [pair(alpha, bravo)], Late: [pair(alpha, charlie)] }}
+        date={night}
+        isGenerating={false}
+        dualMatchMode
+      />
+    );
+
+    const note = screen.getByText(
+      'Some teams are not scheduled for both time blocks:'
+    ).parentElement;
+    expect(note).toHaveClass('bg-yellow-50', 'border-yellow-200', 'text-yellow-800');
+    expect(screen.getByText(/could not be resolved automatically/)).toBeInTheDocument();
   });
 });

@@ -10,7 +10,6 @@ import { AllTeamsCareerPowerScoreChart } from '../AllTeamsCareerPowerScoreChart'
 
 let isDarkSurface = false;
 let isMobile = false;
-let isWinterTheme = false;
 let resolvedTheme = 'light';
 let query: { data: TeamCareerData[] | undefined; isLoading: boolean } = {
   data: undefined,
@@ -19,10 +18,6 @@ let query: { data: TeamCareerData[] | undefined; isLoading: boolean } = {
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({ useIsDarkSurface: () => isDarkSurface }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => isMobile }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme }),
-  useSeasonalTheme: () => ({ isWinterTheme }),
-}));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme }) }));
 vi.mock('@/hooks/useAllTeamsCareerPowerScores', () => ({
   useAllTeamsCareerPowerScores: () => query,
@@ -83,7 +78,6 @@ describe('AllTeamsCareerPowerScoreChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
     isMobile = false;
-    isWinterTheme = false;
     resolvedTheme = 'light';
     query = {
       // power_score is stored as a fraction; the chart plots it out of 100.
@@ -259,13 +253,6 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     const dark = renderChart();
     const darkCard = dark.container.querySelector('.border-t-2') as HTMLElement;
     expect(darkCard.className).not.toContain('bg-none');
-    dark.unmount();
-
-    isWinterTheme = true;
-    const winter = renderChart();
-    const winterCard = winter.container.querySelector('.border-t-2') as HTMLElement;
-    expect(winterCard.className).not.toContain('bg-none');
-    expect(winterCard.className).toContain('border-frost-border/50');
-    expect(winterCard.className).not.toContain('border-border');
+    expect(darkCard.className).toContain('border-border');
   });
 });

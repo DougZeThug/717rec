@@ -1,7 +1,6 @@
 import { Grid2x2, List } from 'lucide-react';
 
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 interface ViewToggleProps {
@@ -10,19 +9,12 @@ interface ViewToggleProps {
 }
 
 const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
-  const { isWinterTheme } = useSeasonalTheme();
-
   return (
     <ToggleGroup
       type="single"
       value={view}
       onValueChange={(value) => value && onViewChange(value as 'division' | 'all')}
-      className={cn(
-        'paper-toggle border-2 p-1 rounded-lg shadow-md',
-        isWinterTheme
-          ? 'bg-[hsl(var(--secondary))] border-frost-border/40'
-          : 'bg-card border-border'
-      )}
+      className="paper-toggle border-2 p-1 rounded-lg shadow-md bg-card border-border"
     >
       <ToggleGroupItem
         value="division"
@@ -30,12 +22,8 @@ const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
         className={cn(
           'transition-all duration-200 min-h-11 min-w-11 px-3 py-1.5 text-sm font-medium rounded-md',
           view === 'division'
-            ? isWinterTheme
-              ? 'btn-winter-primary'
-              : 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-            : isWinterTheme
-              ? 'text-[hsl(var(--muted-foreground))] hover:bg-frost-primary/10'
-              : 'text-muted-foreground hover:bg-accent'
+            ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
+            : 'text-muted-foreground hover:bg-accent'
         )}
       >
         <Grid2x2 className="size-4 mr-1.5" />
@@ -47,12 +35,8 @@ const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
         className={cn(
           'transition-all duration-200 min-h-11 min-w-11 px-3 py-1.5 text-sm font-medium rounded-md',
           view === 'all'
-            ? isWinterTheme
-              ? 'btn-winter-primary'
-              : 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-            : isWinterTheme
-              ? 'text-[hsl(var(--muted-foreground))] hover:bg-frost-primary/10'
-              : 'text-muted-foreground hover:bg-accent'
+            ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
+            : 'text-muted-foreground hover:bg-accent'
         )}
       >
         <List className="size-4 mr-1.5" />

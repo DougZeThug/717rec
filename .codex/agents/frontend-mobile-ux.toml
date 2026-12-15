@@ -27,7 +27,7 @@ The most important information must be obvious at once.
 - One-thumb use on a 360 px wide screen. Tap targets. Sticky bars covering content. Keyboard on forms.
 - Loading, empty, error and offline states for each screen touched.
 - Tables and standings on narrow screens: what is visible without scrolling?
-- Contrast and focus in light, dark and winter themes.
+- Contrast and focus in light and dark themes.
 - Score-entry and correction flows: steps, defaults, undo, confirmation of destructive actions.
 
 ## Output

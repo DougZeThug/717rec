@@ -69,11 +69,6 @@ vi.mock('@/components/admin/mass-score-entry/hooks/useScoreEntryData', () => ({
   useScoreEntryData: () => baseHookState,
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ theme: 'light' }),
-}));
-
 vi.mock('framer-motion', () => {
   const passthrough = new Proxy(
     {},

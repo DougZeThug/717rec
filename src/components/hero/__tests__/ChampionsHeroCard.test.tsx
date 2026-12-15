@@ -7,15 +7,10 @@ import type { HeroCard } from '@/types/heroCard';
 
 const mocks = vi.hoisted(() => ({
   fetchChampionTeams: vi.fn(),
-  shouldApplyWinter: false,
 }));
 
 vi.mock('@/services/HeroCardService', () => ({
   HeroCardService: { fetchChampionTeams: mocks.fetchChampionTeams },
-}));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: mocks.shouldApplyWinter }),
 }));
 
 // Embla needs browser APIs jsdom does not have; plain wrappers are enough here.
@@ -47,7 +42,6 @@ const renderCard = (card: HeroCard) => {
 describe('ChampionsHeroCard', () => {
   beforeEach(() => {
     mocks.fetchChampionTeams.mockReset();
-    mocks.shouldApplyWinter = false;
   });
 
   it('shows a loading placeholder while the champion teams load', () => {
@@ -145,17 +139,6 @@ describe('ChampionsHeroCard', () => {
     expect(screen.queryByText('Intermediate')).not.toBeInTheDocument();
   });
 
-  it('uses the winter colours on the loaded card when the winter theme is on', async () => {
-    mocks.shouldApplyWinter = true;
-    mocks.fetchChampionTeams.mockImplementation(() =>
-      Promise.resolve([{ id: 't1', name: 'Bag Boys', image_url: null }])
-    );
-    renderCard(makeCard({ Competitive: 't1' }));
-
-    expect(await screen.findByText('Season Champions')).toHaveClass('text-amber-50');
-    expect(screen.getByText('Season Champions')).toHaveClass('font-bebas');
-  });
-
   it('prints the title in the poster font on the paper navy block', async () => {
     mocks.fetchChampionTeams.mockImplementation(() =>
       Promise.resolve([{ id: 't1', name: 'Bag Boys', image_url: null }])
@@ -187,12 +170,8 @@ describe('ChampionsHeroCard', () => {
   });
 
   // On the paper page the small labels print as mono caps (paper.css
-  // .paper-caps); winter keeps its Bebas labels.
-  it.each([
-    [false, true],
-    [true, false],
-  ])('prints the division and Champion labels as paper caps (winter %s)', async (winter, caps) => {
-    mocks.shouldApplyWinter = winter;
+  // .paper-caps).
+  it('prints the division and Champion labels as paper caps', async () => {
     mocks.fetchChampionTeams.mockImplementation(() =>
       Promise.resolve([{ id: 't1', name: 'Bag Boys', image_url: null }])
     );
@@ -203,7 +182,7 @@ describe('ChampionsHeroCard', () => {
     const labels = [...screen.getAllByText('Competitive'), ...screen.getAllByText('Champion')];
     expect(labels.length).toBeGreaterThanOrEqual(3);
     for (const label of labels) {
-      expect(label.classList.contains('paper-caps')).toBe(caps);
+      expect(label).toHaveClass('paper-caps');
     }
   });
 });

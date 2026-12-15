@@ -9,13 +9,6 @@ const mocks = vi.hoisted(() => ({
   fetchFinalStandings: vi.fn(),
 }));
 
-let isWinterTheme = false;
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => ({ isWinterTheme }),
-  useSeasonalTheme: () => ({ isWinterTheme }),
-}));
-
 vi.mock('@/services/brackets/BracketReadService', () => ({
   fetchFinalStandings: mocks.fetchFinalStandings,
 }));
@@ -44,7 +37,6 @@ const renderStandings = (bracketId: string, show?: boolean) => {
 
 describe('FinalStandings', () => {
   beforeEach(() => {
-    isWinterTheme = false;
     mocks.fetchFinalStandings.mockResolvedValue(standings);
   });
 
@@ -101,15 +93,13 @@ describe('FinalStandings', () => {
       expect(container.querySelectorAll('[data-paper-badge="seal"]')).toHaveLength(3);
     });
 
-    it('keeps the trophy icons in winter', async () => {
-      isWinterTheme = true;
+    it('keeps the trophy beside the heading', async () => {
       const { container } = renderStandings('bracket-1', true);
 
       expect(await screen.findByText('Team 4')).toBeInTheDocument();
-      expect(container.querySelector('[data-paper-badge="seal"]')).toBeNull();
-      expect(screen.queryByText('Champion')).not.toBeInTheDocument();
-      // The heading trophy plus one icon for each of the three places.
-      expect(container.querySelectorAll('svg')).toHaveLength(4);
+      const heading = screen.getByText('Final Standings');
+      expect(heading.querySelector('svg.lucide-trophy')).not.toHaveClass('transition-all');
+      expect(container.querySelectorAll('svg.lucide-trophy')).toHaveLength(1);
     });
   });
 });

@@ -2,7 +2,6 @@ import React from 'react';
 
 import CommandPalette from '@/components/navigation/CommandPalette';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 
 import MobileMenu from './navbar/MobileMenu';
@@ -65,8 +64,6 @@ const NavbarRow: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
 );
 
 const Navbar: React.FC = React.memo(() => {
-  // Use base theme hook - no location dependency
-  const { isWinterTheme } = useSeasonalThemeBase();
   const isMobile = useIsMobile();
 
   return (
@@ -81,10 +78,8 @@ const Navbar: React.FC = React.memo(() => {
         // (Schedule dates, Message Board) therefore stick at the very top.
         className={cn(
           'z-50 safe-area-top relative',
-          // Default theme: the quiet paper poster header (src/styles/paper.css).
-          !isWinterTheme && 'paper-nav',
-          // Winter theme - ice glass effect
-          isWinterTheme && 'text-white shadow-lg navbar-winter'
+          // The quiet paper poster header (src/styles/paper.css).
+          'paper-nav'
         )}
       >
         <div className="container mx-auto px-4">

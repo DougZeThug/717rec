@@ -6,13 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HistoricalStandingsTable from '../HistoricalStandingsTable';
 
-const state = vi.hoisted(() => ({ isMobile: false, isWinterTheme: false }));
+const state = vi.hoisted(() => ({ isMobile: false }));
 const powerScoreDisplayMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => state.isMobile }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: state.isWinterTheme }),
-}));
 vi.mock('@/components/shared/TeamLogo', () => ({
   TeamLogo: ({ teamName, imageUrl }: { teamName: string; imageUrl?: string | null }) => (
     <span data-testid="logo" data-image-url={imageUrl ?? ''}>
@@ -92,7 +89,6 @@ const manyTeams = (): Team[] =>
 describe('HistoricalStandingsTable', () => {
   beforeEach(() => {
     state.isMobile = false;
-    state.isWinterTheme = false;
     powerScoreDisplayMock.mockClear();
   });
 
@@ -181,7 +177,7 @@ describe('HistoricalStandingsTable', () => {
     it('says nothing extra for a team that did not finish first or second', () => {
       render(podium());
 
-      // The row that holds the crown or the medal: the name sits in a link inside it.
+      // The row that holds the seals: the name sits in a link inside it.
       const charlieRow = screen.getByRole('link', { name: 'Charlies' })
         .parentElement as HTMLElement;
       expect(within(charlieRow).queryByText('Champion')).not.toBeInTheDocument();
@@ -190,7 +186,7 @@ describe('HistoricalStandingsTable', () => {
       expect(screen.getAllByText('Runner-up')).toHaveLength(1);
     });
 
-    it('prints the paper seals outside winter, hidden from a screen reader', () => {
+    it('prints the paper seals, hidden from a screen reader', () => {
       const { container } = render(podium());
 
       // The orange champion seal and the navy runner-up seal; the sr-only words say it.
@@ -204,8 +200,6 @@ describe('HistoricalStandingsTable', () => {
         );
       expect(sealIn('Alphas')).toHaveClass('fill-paper-orange');
       expect(sealIn('Bravos')).toHaveClass('fill-paper-navy');
-      expect(container.querySelector('.lucide-crown')).not.toBeInTheDocument();
-      expect(container.querySelector('.lucide-medal')).not.toBeInTheDocument();
     });
 
     it('shows both marks when an admin edit leaves a row champion and runner-up', () => {
@@ -216,25 +210,6 @@ describe('HistoricalStandingsTable', () => {
       );
       expect(screen.getByText('Champion')).toBeInTheDocument();
       expect(screen.getByText('Runner-up')).toBeInTheDocument();
-    });
-
-    it('keeps the crown and the medal hidden from a screen reader in winter', () => {
-      state.isWinterTheme = true;
-      const { container } = render(podium());
-
-      // The text above says it, so the pictures must not say it a second time.
-      expect(container.querySelector('.lucide-crown')).toHaveAttribute('aria-hidden', 'true');
-      expect(container.querySelector('.lucide-medal')).toHaveAttribute('aria-hidden', 'true');
-    });
-
-    it('draws the winter crown in a darker amber that reads on a light card', () => {
-      state.isWinterTheme = true;
-      const { container } = render(podium());
-
-      expect(container.querySelector('.lucide-crown')).toHaveClass(
-        'text-amber-700',
-        'dark:text-yellow-500'
-      );
     });
   });
 
@@ -433,20 +408,11 @@ describe('HistoricalStandingsTable', () => {
       expect(within(rank).getByText('Playoff rank')).toHaveClass('sr-only');
     });
 
-    it('uses the muted text colour, and a softer white in the winter theme', () => {
-      const { unmount } = render(
-        <HistoricalStandingsTable teams={[team({ team_name: 'Charlies', playoff_rank: 3 })]} />
-      );
-      expect(screen.getByText('#3')).toHaveClass('text-muted-foreground');
-      expect(screen.getByText('#3')).not.toHaveClass('text-white/60');
-      unmount();
-
-      state.isWinterTheme = true;
+    it('uses the muted text colour', () => {
       render(
         <HistoricalStandingsTable teams={[team({ team_name: 'Charlies', playoff_rank: 3 })]} />
       );
-      expect(screen.getByText('#3')).toHaveClass('text-white/60');
-      expect(screen.getByText('#3')).not.toHaveClass('text-muted-foreground');
+      expect(screen.getByText('#3')).toHaveClass('text-muted-foreground');
     });
 
     it('does not write #N on a wide screen, where the Rank column says it', () => {
@@ -556,22 +522,11 @@ describe('HistoricalStandingsTable', () => {
       expect(container.querySelectorAll('.border-l-transparent')).toHaveLength(1);
     });
 
-    it('uses the winter colours in the winter theme', () => {
-      state.isWinterTheme = true;
-      const { container } = render(
-        <HistoricalStandingsTable
-          teams={[
-            team({ team_id: 'a', team_name: 'A', champion: true }),
-            team({ team_id: 'b', team_name: 'B', runner_up: true }),
-            team({ team_id: 'c', team_name: 'C' }),
-          ]}
-        />
-      );
+    it('uses the plain border and text colours', () => {
+      const { container } = render(<HistoricalStandingsTable teams={[team()]} />);
 
-      expect(container.firstChild).toHaveClass('border-white/10');
-      expect(container.querySelectorAll('.border-l-yellow-400')).toHaveLength(1);
-      expect(container.querySelectorAll('.border-l-gray-400')).toHaveLength(1);
-      expect(container.querySelectorAll('.border-l-transparent')).toHaveLength(1);
+      expect(container.firstChild).toHaveClass('border-border');
+      expect(screen.getByText('Falcons')).toHaveClass('text-foreground');
     });
 
     it('hands a long list to the virtualized list, 44px a row', () => {
@@ -586,11 +541,10 @@ describe('HistoricalStandingsTable', () => {
       expect(screen.getByText('Rank')).toBeInTheDocument(); // header stays above the list
     });
 
-    it('uses the winter border around a long list in the winter theme', () => {
-      state.isWinterTheme = true;
+    it('uses the plain border around a long list', () => {
       const { container } = render(<HistoricalStandingsTable teams={manyTeams()} />);
 
-      expect(container.firstChild).toHaveClass('border-white/10');
+      expect(container.firstChild).toHaveClass('border-border');
     });
   });
 
@@ -664,27 +618,10 @@ describe('HistoricalStandingsTable', () => {
       expect(runnerUp).toHaveClass('paper-edge-runner-up');
     });
 
-    it('keeps the yellow and grey edges in the winter theme', () => {
-      state.isWinterTheme = true;
-      render(
-        <HistoricalStandingsTable
-          teams={[
-            team({ team_id: 'a', team_name: 'A', champion: true }),
-            team({ team_id: 'b', team_name: 'B', runner_up: true }),
-          ]}
-        />
-      );
-
-      const [champion, runnerUp] = screen.getAllByTestId('entity-card');
-      expect(champion).toHaveClass('border-l-yellow-400');
-      expect(runnerUp).toHaveClass('border-l-gray-400');
-    });
-
-    it('uses the winter colours in the winter theme', () => {
-      state.isWinterTheme = true;
+    it('uses the plain text colours', () => {
       render(<HistoricalStandingsTable teams={[team()]} />);
 
-      expect(screen.getByText('Falcons')).toHaveClass('text-white');
+      expect(screen.getByText('Falcons')).toHaveClass('text-foreground');
     });
 
     it('hands a long list to the virtualized list, 140px a card', () => {

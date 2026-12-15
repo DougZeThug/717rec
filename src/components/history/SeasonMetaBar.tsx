@@ -1,8 +1,6 @@
 import { Award, Calendar, Target, TrendingUp } from 'lucide-react';
 import React from 'react';
 
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 import { formatDatelineDate } from '@/utils/dateline';
 
 interface Season {
@@ -45,20 +43,17 @@ const AwardItem: React.FC<{
   icon: React.ReactNode;
   label: string;
   value: React.ReactNode;
-  isWinterTheme: boolean;
-}> = ({ icon, label, value, isWinterTheme }) => (
+}> = ({ icon, label, value }) => (
   <div className="flex items-center gap-2">
     {icon}
     <div>
-      <p className={isWinterTheme ? 'text-white/60' : 'text-muted-foreground'}>{label}</p>
-      <p className={cn('font-medium', isWinterTheme ? 'text-white' : 'text-foreground')}>{value}</p>
+      <p className="text-muted-foreground">{label}</p>
+      <p className="font-medium text-foreground">{value}</p>
     </div>
   </div>
 );
 
 const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
-
   // Calculate season awards
   const mostWins = seasonData.reduce(
     (max, team) => (team.match_wins > max.match_wins ? team : max),
@@ -80,19 +75,9 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
   }
 
   return (
-    <div
-      className={cn(
-        // paper-panel: a thin ink rule on the paper page, no grey box.
-        'paper-panel rounded-xl p-4 border',
-        isWinterTheme ? 'bg-white/5 border-white/10' : 'bg-muted border-border'
-      )}
-    >
-      <h5
-        className={cn(
-          'paper-caps text-sm font-semibold mb-3 flex items-center gap-2',
-          isWinterTheme ? 'text-white/80' : 'text-foreground'
-        )}
-      >
+    // paper-panel: a thin ink rule on the paper page, no grey box.
+    <div className="paper-panel rounded-xl p-4 border bg-muted border-border">
+      <h5 className="paper-caps text-sm font-semibold mb-3 flex items-center gap-2 text-foreground">
         <Award className="size-4" />
         Season Awards
       </h5>
@@ -102,7 +87,6 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
           icon={<Target className="size-4 text-muted-foreground" />}
           label="Most Wins"
           value={`${mostWins.team_name} (${mostWins.match_wins})`}
-          isWinterTheme={isWinterTheme}
         />
         <AwardItem
           icon={<TrendingUp className="size-4 text-muted-foreground" />}
@@ -110,20 +94,16 @@ const SeasonMetaBar: React.FC<SeasonMetaBarProps> = ({ season, seasonData }) => 
           value={`${highestPowerScore.team_name} (${
             highestPowerScore.power_score ? (highestPowerScore.power_score * 100).toFixed(1) : 'N/A'
           })`}
-          isWinterTheme={isWinterTheme}
         />
         <AwardItem
           icon={<Calendar className="size-4 text-muted-foreground" />}
           label="Most Game Wins"
           value={`${mostGameWins.team_name} (${mostGameWins.game_wins})`}
-          isWinterTheme={isWinterTheme}
         />
       </div>
 
       {season.end_date && (
-        <div
-          className={cn('mt-3 pt-3 border-t', isWinterTheme ? 'border-white/10' : 'border-border')}
-        >
+        <div className="mt-3 pt-3 border-t border-border">
           <p className="text-xs text-muted-foreground">
             Season completed on {formatDatelineDate(season.end_date)}
           </p>

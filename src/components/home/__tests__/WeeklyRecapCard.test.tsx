@@ -156,4 +156,32 @@ describe('WeeklyRecapCard', () => {
     expect(screen.getByText('+1.1')).toBeInTheDocument();
     expect(screen.getByText('-0.8')).toBeInTheDocument();
   });
+
+  // The label row names the week, or Playoffs. With no week it shows the title only.
+  it.each([
+    ['regular' as const, 7, 'Weekly RecapWeek 7'],
+    ['playoffs' as const, 9, 'Weekly RecapPlayoffs'],
+    ['regular' as const, null, 'Weekly Recap'],
+  ])('labels a %s recap for week %s', (mode, weekNumber, rowText) => {
+    const riser = {
+      teamId: 't7',
+      teamName: 'Label Team',
+      division: 'East',
+      logoUrl: undefined,
+      previousScore: 1000,
+      currentScore: 1020,
+      delta: 2,
+      percentChange: 2,
+      currentWeek: 7,
+      previousWeek: 6,
+    };
+
+    render(
+      <MemoryRouter>
+        <WeeklyRecapCard data={{ ...recapBase, mode, weekNumber }} risers={[riser]} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Weekly Recap').parentElement?.textContent).toBe(rowText);
+  });
 });

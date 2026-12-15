@@ -21,9 +21,6 @@ vi.mock('@/hooks/useSeasons', () => ({
     refetch: vi.fn(),
   }),
 }));
-vi.mock('@/components/winter/WinterSection', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 // A stand-in season that reads the memory while it is drawn, the way the real one does,
 // and lets the test "open" it by hand.
 vi.mock('../SeasonAccordion', () => {

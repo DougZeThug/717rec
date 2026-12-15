@@ -115,7 +115,7 @@ describe('TeamGameScoreRow', () => {
   });
 
   // Team names print in poster type on the paper page (paper.css .paper-num);
-  // Bebas stays where the paper page is off (winter).
+  // Bebas stays where the paper page is off.
   it('marks both team names for the paper poster type', () => {
     renderRow();
 

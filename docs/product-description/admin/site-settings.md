@@ -2,25 +2,20 @@
 
 ## Summary
 
-Four dashboard sections change what the app looks like and tell an admin whether
-it is working. **Themes** decides which colour schemes players may pick. **Hero**
-owns the cards on the home page and the read-only playoff fallback. **Help** is a
-static guide for admins. **League Night** is a health board — mostly reporting,
-with one repair button and the shortcuts to every screen the night needs.
+Three dashboard sections change what the app looks like and tell an admin
+whether it is working. **Hero** owns the cards on the home page and the read-only
+playoff fallback. **Help** is a static guide for admins. **League Night** is a
+health board — mostly reporting, with one repair button and the shortcuts to
+every screen the night needs.
 
 They are grouped here because none is large enough for a document of its own and
-because all four are settings rather than league data. Nothing in this document
+because all three are settings rather than league data. Nothing in this document
 touches a match, a team, or a score — except the one repair button, which
 rewrites every team's win and loss counters.
 
 ## The simple case
 
-An admin opens **Themes**. Four rows, each a theme with an icon, a name, the
-words "Visible to users", and a switch. They turn one off. The row goes grey, the
-words become "Hidden from users", and a toast says "Theme disabled". Players'
-theme pickers lose that option the next time they load.
-
-They open **Hero**. A table of home page cards: order, colour, name, type,
+An admin opens **Hero**. A table of home page cards: order, colour, name, type,
 target, an On Homepage? switch, and Edit, Duplicate and Delete buttons. They flip
 a switch and a toast says "Visibility updated". The card appears on the home page
 for everyone.
@@ -35,7 +30,7 @@ says whether every team's record matches its match history.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> viewing : open Themes, Hero, Help, or League Night
+    [*] --> viewing : open Hero, Help, or League Night
     viewing --> viewing : Help is read-only; League Night reports and links out
     viewing --> written : flip a switch (commit — immediate, no confirmation)
     viewing --> editing : Create Card, or Edit a card
@@ -47,9 +42,6 @@ stateDiagram-v2
 ```
 
 ### Arrive
-
-**Themes** fetches its rows in display order and shows "Loading theme
-settings..." until they arrive.
 
 **Hero** fetches every card, visible or not, ordered by its sort number, and
 shows three grey bars while it waits. With none it says "No hero cards yet —
@@ -65,7 +57,7 @@ realtime channel purely to report whether the connection is alive. It is the
 heaviest of the app's few polling screens; see
 [`../foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md#what-makes-the-app-go-back-for-more).
 
-Nothing on any of the four is focused on arrival.
+Nothing on any of the three is focused on arrival.
 
 ### Leave without changing anything
 
@@ -74,11 +66,9 @@ opening it, typing, leaving the section and coming back gives the table again.
 
 ### Begin editing
 
-**Themes** has no editing state. A switch writes.
-
-**Hero's** switches write too. Its **Create Card** and **Edit** replace the whole
-section with a form — not a dialog — with a **Back** button above it and a live
-preview of the card beside it. The preview updates as each field is typed.
+**Hero's** switches write at once. Its **Create Card** and **Edit** replace the
+whole section with a form — not a dialog — with a **Back** button above it and a
+live preview of the card beside it. The preview updates as each field is typed.
 
 The form's sections are Card Basics, Call to Action, Design & Appearance,
 Targeting & Display, an editor specific to the card's type when it is Champions
@@ -112,17 +102,6 @@ The live preview shows placeholder text — "Card Headline" — until a headline
 typed, so an empty form still previews as a card.
 
 ### Submit
-
-**A theme switch** writes at once. One guard exists: **the last enabled theme
-cannot be turned off**, and trying raises a red toast reading "At least one theme
-must remain enabled". Success raises "Theme enabled" or "Theme disabled"; failure
-raises "Failed to update theme setting" with a reason under it. If the database
-refuses the write and says nothing (for example, admin access was removed), the
-reason reads "Nothing was saved. Your admin access may have changed. Refresh the
-page and try again."; a permission error reads "You do not have permission to do
-this."; an expired login reads "Your session has expired. Please sign in again.";
-any other failure reads "Something went wrong. Please try again." While any theme
-write is in flight, **every** switch on the screen is disabled.
 
 **A hero card's visibility switch** writes at once, with no confirmation, and
 raises "Success — Visibility updated". Turning it on publishes the card to the
@@ -249,28 +228,28 @@ separate content, and nothing in the admin dashboard edits it. See
 
 ## Modifiers
 
-| Modifier                                           | Set at arrival                                                                                                                                                                                                                                                                                                                                             | Changed while editing                                                                                                 |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| The user's role (visitor, player, admin)           | Only an admin reaches the dashboard; see [`../foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md#how-pages-are-gated). The traffic chart is additionally readable by admins only at the database, so a stale browser sees its "only admins" message rather than data.                                                                | Losing admin elsewhere leaves every control on screen and the writes fail.                                            |
-| The record's state                                 | A hidden hero card shows in this table and nowhere else. A disabled theme shows greyed. A card of type Champions or Event gains an extra editor in the form.                                                                                                                                                                                               | Changing a card's type mid-edit swaps that extra editor in or out, keeping what was typed elsewhere.                  |
-| The season's state (active, archived, playoffs on) | No effect on themes, hero cards, or help. A Champions card names teams and is unaffected by which season is active.                                                                                                                                                                                                                                        | No effect.                                                                                                            |
-| Viewport                                           | The theme rows and the League Night cards stack. On a tablet the Unsaved live matches card keeps the game score on one line (its link wraps instead), and the counter drift card keeps each stored or derived win-loss record on one line. The hero card form's two columns become one, putting the live preview below the fields rather than beside them. | No effect beyond re-flowing.                                                                                          |
-| Keys the form honours                              | Tab reaches each switch and each button in order.                                                                                                                                                                                                                                                                                                          | Enter in a single-line field submits the hero card form. Escape closes the delete confirmation and does nothing else. |
+| Modifier                                           | Set at arrival                                                                                                                                                                                                                                                                                                                          | Changed while editing                                                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The user's role (visitor, player, admin)           | Only an admin reaches the dashboard; see [`../foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md#how-pages-are-gated). The traffic chart is additionally readable by admins only at the database, so a stale browser sees its "only admins" message rather than data.                                             | Losing admin elsewhere leaves every control on screen and the writes fail.                                            |
+| The record's state                                 | A hidden hero card shows in this table and nowhere else. A card of type Champions or Event gains an extra editor in the form.                                                                                                                                                                                                           | Changing a card's type mid-edit swaps that extra editor in or out, keeping what was typed elsewhere.                  |
+| The season's state (active, archived, playoffs on) | No effect on hero cards or help. A Champions card names teams and is unaffected by which season is active.                                                                                                                                                                                                                              | No effect.                                                                                                            |
+| Viewport                                           | The League Night cards stack. On a tablet the Unsaved live matches card keeps the game score on one line (its link wraps instead), and the counter drift card keeps each stored or derived win-loss record on one line. The hero card form's two columns become one, putting the live preview below the fields rather than beside them. | No effect beyond re-flowing.                                                                                          |
+| Keys the form honours                              | Tab reaches each switch and each button in order.                                                                                                                                                                                                                                                                                       | Enter in a single-line field submits the hero card form. Escape closes the delete confirmation and does nothing else. |
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                            | While editing or submitting                                                                                                                                                                                                                |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Escape, or a Cancel button                                  | No effect.                                                                                                                                       | The hero card form's Cancel and Back **ask first** when a field has been changed, and discard everything typed once the admin agrees. Escape closes the delete or repair confirmation. Neither aborts a request already sent.              |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                 | Switching dashboard section **asks first** while the hero card form holds changes, then loses everything typed. A switch already flipped has already been written.                                                                         |
-| Browser back or forward                                     | Steps to the previously opened section.                                                                                                          | Same as navigating away. The form is not a route of its own, so Back never returns to it.                                                                                                                                                  |
-| Reload, or the tab closed                                   | Returns to the same section, with the form closed.                                                                                               | The form's contents are lost. A sent write still lands.                                                                                                                                                                                    |
-| Network lost mid-request                                    | Nothing to lose.                                                                                                                                 | The write fails and a red toast appears. Theme failures show "Failed to update theme setting" with a plain reason under it; hero card failures carry the server's message. The switch snaps back to its stored value on the next re-fetch. |
-| The request fails or times out                              | Cannot happen.                                                                                                                                   | The hero card form keeps its contents. A theme switch that failed keeps showing its old position, which is correct. A repair that timed out may still have run.                                                                            |
-| The session expires                                         | No effect while reading. League Night keeps polling and its counts keep working while the reads are public.                                      | Writes fail. Nothing signs the admin out.                                                                                                                                                                                                  |
-| The same record changed in another tab, or by another user  | No realtime on any of the four, apart from League Night's connection indicator, which reports the socket rather than any data.                   | **Two admins editing the same hero card overwrite each other silently.** The last save wins and neither is told.                                                                                                                           |
-| Browser autofill or a password manager writes into the form | The hero card form's text fields could be autofilled. Nothing depends on it.                                                                     | Same.                                                                                                                                                                                                                                      |
-| The window loses focus                                      | Returning re-fetches themes and hero cards once past their five-minute window. League Night keeps polling whether or not the window is in front. | A card's row can change under the cursor. League Night's numbers change on their own timers regardless.                                                                                                                                    |
+| Event                                                       | Before the first edit                                                                                                                 | While editing or submitting                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect.                                                                                                                            | The hero card form's Cancel and Back **ask first** when a field has been changed, and discard everything typed once the admin agrees. Escape closes the delete or repair confirmation. Neither aborts a request already sent. |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                      | Switching dashboard section **asks first** while the hero card form holds changes, then loses everything typed. A switch already flipped has already been written.                                                            |
+| Browser back or forward                                     | Steps to the previously opened section.                                                                                               | Same as navigating away. The form is not a route of its own, so Back never returns to it.                                                                                                                                     |
+| Reload, or the tab closed                                   | Returns to the same section, with the form closed.                                                                                    | The form's contents are lost. A sent write still lands.                                                                                                                                                                       |
+| Network lost mid-request                                    | Nothing to lose.                                                                                                                      | The write fails and a red toast appears. Hero card failures carry the server's message. The switch snaps back to its stored value on the next re-fetch.                                                                       |
+| The request fails or times out                              | Cannot happen.                                                                                                                        | The hero card form keeps its contents. A repair that timed out may still have run.                                                                                                                                            |
+| The session expires                                         | No effect while reading. League Night keeps polling and its counts keep working while the reads are public.                           | Writes fail. Nothing signs the admin out.                                                                                                                                                                                     |
+| The same record changed in another tab, or by another user  | No realtime on any of the three, apart from League Night's connection indicator, which reports the socket rather than any data.       | **Two admins editing the same hero card overwrite each other silently.** The last save wins and neither is told.                                                                                                              |
+| Browser autofill or a password manager writes into the form | The hero card form's text fields could be autofilled. Nothing depends on it.                                                          | Same.                                                                                                                                                                                                                         |
+| The window loses focus                                      | Returning re-fetches hero cards once past their five-minute window. League Night keeps polling whether or not the window is in front. | A card's row can change under the cursor. League Night's numbers change on their own timers regardless.                                                                                                                       |
 
 ## Interactions with other systems
 
@@ -282,7 +261,7 @@ database as well as in the browser.
 for one season stays on the home page into the next until somebody hides it.
 
 **Validation and error display.** Two required fields on the hero card form,
-enforced by the browser. One guard on themes. The Extra Data shape is also
+enforced by the browser. The Extra Data shape is also
 checked on Champions and Event cards; see [While editing](#while-editing) for
 what is reported. Otherwise nothing else is checked.
 
@@ -290,7 +269,7 @@ what is reported. Otherwise nothing else is checked.
 a field changed asks "This hero card is not saved. Leave and lose the changes?"
 first, choosing another admin section asks the same, and leaving the site raises
 the browser's warning. Saving closes without asking. Nothing else in this
-document's four sections is guarded.
+document's three sections is guarded.
 
 **Optimistic updates and rollback.** None. Every switch waits for the server and
 then re-reads.
@@ -298,16 +277,16 @@ then re-reads.
 **Realtime.** Only League Night's indicator, and it subscribes purely to report
 whether the connection is alive — it ignores every message it receives.
 
-**Offline.** Themes, hero cards and help stay on screen. League Night's polls
+**Offline.** Hero cards and help stay on screen. League Night's polls
 fail quietly and its numbers freeze at their last values with no error shown.
 Every write fails.
 
-**Toasts and notifications.** One per action. Theme failures are generic; hero
-card failures carry the server's message. No player is notified of any change
+**Toasts and notifications.** One per action. Hero card failures carry the
+server's message. No player is notified of any change
 here, but every player sees the result the next time their page re-fetches.
 
 **URL state.** Each section has its own address — `/admin/hero-cards`,
-`/admin/themes`, `/admin/help`, `/admin/league-night-status`. Nothing inside one
+`/admin/help`, `/admin/league-night-status`. Nothing inside one
 does: the open form and the card being edited are invisible to the address
 bar.
 
@@ -320,10 +299,9 @@ swatch in the hero card table is decorative, with the preset's name in a tooltip
 rather than in text. League Night's status dots are decorative and every state
 also has a written label.
 
-**Side effects the user can notice.** Disabling a theme removes it from every
-player's picker; a player already using that theme is affected in a way this
-screen does not state. Showing a hero card publishes it to the public home page
-immediately. Repairing counters rewrites the standings everybody reads.
+**Side effects the user can notice.** Showing a hero card publishes it to the
+public home page immediately. Repairing counters rewrites the standings
+everybody reads.
 
 ## Edge cases
 
@@ -333,8 +311,6 @@ immediately. Repairing counters rewrites the standings everybody reads.
   prompt and it is gone. A new row that was never saved drops with no prompt.
 - **The order column has a drag handle that does nothing.** Ordering is a number
   field buried in Advanced Settings.
-- **The last theme cannot be disabled**, but nothing stops an admin disabling
-  every theme except one nobody uses.
 - **A hero card with a headline and nothing else is publishable.**
 - **Advanced settings text that is not valid JSON is discarded silently**, taking
   a Champions or Event card's contents with it.
@@ -362,15 +338,13 @@ immediately. Repairing counters rewrites the standings everybody reads.
   documents — nine sections were missing and one step named the wrong one. It now
   describes every section, each entry opens that section, and a test compares its
   list with the sidebar's, so it cannot drift again unnoticed.
-- Not confirmed by hand: what a player already using a theme sees after that
-  theme is disabled — whether they are moved to another theme or keep it.
 - Not confirmed by hand: whether the hero card live preview matches what the home
   page actually renders.
 - Not confirmed by hand: how long the counter repair takes on a full season, and
   what the screen shows while it runs.
-- Assumption: the four theme rows seen in the code — light, dark, system and a
-  winter theme — are the whole list. The rows come from the database and could
-  differ.
+- Resolved: **the Themes section is gone** (2026-12-14). The app offers light and
+  dark only, fixed in code, and the winter theme is retired. A browser that last
+  used winter opens in dark.
 
 Verified against `717rec` commit `ea5c8f4`, except the League Night card scores in the Viewport row, which changed after that commit (the tablet score-text fix, commits `d96c454` to `0ca8b0f`). It was measured in a real browser against fake data, not on a real phone or tablet.
 The traffic chart labels and the 44-pixel Developer button came in the Wave 3 phone polish (2026-11-10). They were measured in headless Chromium with fake data at 320 and 390 pixels, not on a real phone.

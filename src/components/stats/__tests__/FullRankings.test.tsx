@@ -18,11 +18,6 @@ vi.mock('next-themes', () => ({
   useTheme: () => ({ resolvedTheme: 'light' }),
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 vi.mock('../RankingsTable', () => ({
   default: ({
     rankings,

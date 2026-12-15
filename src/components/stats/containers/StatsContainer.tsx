@@ -2,12 +2,9 @@ import { lazy, Suspense } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import WinterSection from '@/components/winter/WinterSection';
 import { useTeamsQuery } from '@/hooks/teams';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
-import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 
 import CareerRankingsSection from '../career/CareerRankingsSection';
@@ -59,7 +56,6 @@ const StatsContainer = ({
   matchesUpdatedAt = 0,
   matchesFetching = false,
 }: StatsContainerProps) => {
-  const { isWinterTheme } = useSeasonalTheme();
   // `true`: poll once a minute on league night, so standings follow the scores.
   const {
     data: teams,
@@ -101,17 +97,10 @@ const StatsContainer = ({
   }
 
   return (
-    <WinterSection
-      showIcicles
-      lightIcicles
-      className={cn(
-        // paper-clear: on the paper page the wash goes, so the paper shows.
-        'paper-clear max-w-7xl mx-auto px-2 sm:px-4',
-        // A faint wash separates this container from a white page. A dark page
-        // needs no separation, so it stays transparent there.
-        isWinterTheme ? 'bg-transparent' : 'bg-muted dark:bg-transparent'
-      )}
-    >
+    // paper-clear: on the paper page the wash goes, so the paper shows. A faint
+    // wash (bg-muted) separates this container from a white page. A dark page
+    // needs no separation, so it stays transparent there.
+    <div className="paper-clear max-w-7xl mx-auto px-2 sm:px-4 bg-muted dark:bg-transparent">
       <StatsPageHeader
         updatedAt={updatedAt}
         isRefreshing={teamsFetching || matchesFetching}
@@ -135,7 +124,7 @@ const StatsContainer = ({
           <NoTeamsAvailable />
         )}
       </div>
-    </WinterSection>
+    </div>
   );
 };
 

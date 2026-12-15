@@ -259,4 +259,4 @@ that they survive a reload, were checked in a real browser against fake data on
 The two-line names, the darker light-theme badge colours (4.8:1 or better), the
 blue text colour of the leading side and the spoken "of N teams" came in the
 Wave 4 phone polish (2026-11-10). They were measured in headless Chromium with
-fake data at 320, 390 and 1280 pixels, in light, dark and winter.
+fake data at 320, 390 and 1280 pixels, in light and dark.

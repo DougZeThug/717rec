@@ -327,7 +327,7 @@ describe('BracketView', () => {
 
       expect(screen.getByText('Data Structure Error')).toBeInTheDocument();
       // The theme's text red on the error-box tint, with a red outline: it
-      // reads in light, dark and winter.
+      // reads in light and dark.
       expect(screen.getByText('Data Structure Error')).toHaveClass('text-destructive-text');
       expect(screen.getByText('Data Structure Error').parentElement).toHaveClass(
         'bg-destructive/10',

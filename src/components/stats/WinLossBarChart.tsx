@@ -61,7 +61,7 @@ const CustomXAxisTick: React.FC<{
 };
 
 const WinLossBarChart: React.FC<BarChartProps> = ({ data, isMobile }) => {
-  // Paper: navy wins, orange losses on cream. Winter keeps the classic colours.
+  // Paper: navy wins, orange losses on cream.
   const colors = useChartColors();
   const chartBgColor = colors.background;
   const chartGridColor = colors.gridColor;

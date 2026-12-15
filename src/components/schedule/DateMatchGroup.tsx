@@ -4,7 +4,6 @@ import { useTheme } from 'next-themes';
 import React from 'react';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { formatLocalDatelineDay } from '@/utils/dateline';
@@ -37,9 +36,6 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
   const isLight = resolvedTheme === 'light';
 
   const formattedDate = format(date, 'EEEE, MMMM d');
-  // Quiet paper prints the day as a mono dateline ("THU 12.10.26"). Screen
-  // readers still hear the full date.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
   const isCompleted = matches.every(isMatchCompleted);
 
   // Group matches by time slot
@@ -68,14 +64,12 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
             : ''
         )}
       >
-        {paper ? (
-          <span className="paper-mono tabular-nums">
-            <span aria-hidden="true">{formatLocalDatelineDay(date)}</span>
-            <span className="sr-only">{formattedDate}</span>
-          </span>
-        ) : (
-          <span>{formattedDate}</span>
-        )}
+        {/* Quiet paper prints the day as a mono dateline ("THU 12.10.26"). Screen
+            readers still hear the full date. */}
+        <span className="paper-mono tabular-nums">
+          <span aria-hidden="true">{formatLocalDatelineDay(date)}</span>
+          <span className="sr-only">{formattedDate}</span>
+        </span>
         <ChevronDown
           className={cn(
             'size-4 transition-transform duration-200',

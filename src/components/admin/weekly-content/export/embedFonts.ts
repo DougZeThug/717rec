@@ -6,9 +6,7 @@
  * base64-encoded and handed to html-to-image as `fontEmbedCSS`, which also makes
  * it skip its own stylesheet walk.
  *
- * Only the three families the graphics use are embedded. The seasonal display
- * faces (OhSnow, SnowtopCaps) are .ttf/.otf, unused here, and would add weight
- * for nothing.
+ * Only the three families the graphics use are embedded.
  */
 
 interface EmbeddedFont {

@@ -438,7 +438,7 @@ const StatsHeaderTrigger: React.FC<{ isOpen: boolean }> = ({ isOpen }) => (
       <BarChart3 className="paper-icon size-4 md:size-5 text-blue-500" aria-hidden="true" />
       <h2
         id="stats-heading"
-        className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground heading-winter"
+        className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground"
       >
         Team Stats
       </h2>

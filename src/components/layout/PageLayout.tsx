@@ -1,8 +1,6 @@
 import React, { ReactNode } from 'react';
 
-import { WinterSnowfall } from '@/components/effects/WinterSnowfall';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useThemeConsistency } from '@/hooks/useThemeConsistency';
 import { cn } from '@/lib/utils';
 import { animations, gradients } from '@/styles/design-system';
@@ -15,8 +13,7 @@ interface PageLayoutProps {
   /** Kept so existing callers still compile. It changed nothing for a long time. */
   compact?: boolean;
   gradientVariant?: 'default' | 'blueOrange';
-  /** Paint the page with the quiet paper texture (src/styles/paper.css).
-   *  The winter theme wins over it. */
+  /** Paint the page with the quiet paper texture (src/styles/paper.css). */
   paper?: boolean;
 }
 
@@ -31,17 +28,10 @@ const PageLayout: React.FC<PageLayoutProps> = ({
   paper = false,
 }) => {
   const { isDark } = useThemeConsistency();
-  const { shouldApplyWinter, shouldApplyWinterBase, isWinterTheme, winterClass } =
-    useSeasonalTheme();
   const isMobile = useIsMobile();
-  const showPaper = paper && withBackground && !isWinterTheme && !shouldApplyWinterBase;
+  const showPaper = paper && withBackground;
 
   const getGradientClass = () => {
-    // Winter theme background for ALL pages when winter theme is active
-    if (shouldApplyWinterBase) {
-      return 'page-winter-bg';
-    }
-
     if (!withBackground) return '';
     if (showPaper) return 'paper-ground';
 
@@ -66,21 +56,10 @@ const PageLayout: React.FC<PageLayoutProps> = ({
         isMobile ? 'py-3 pb-6' : 'py-5 pb-6',
         'px-1 sm:px-3 md:px-4 lg:px-5',
         animations.fadeIn,
-        // Apply winter class to all pages for CSS variable overrides
-        winterClass,
-        // Apply ice pattern to all winter pages, but lighter on inner pages
-        shouldApplyWinterBase && 'ice-pattern-bg',
-        // Full winter pattern only on homepage
-        shouldApplyWinter && 'winter-pattern relative',
         className
       )}
-      style={
-        withBackground && !isDark && !isWinterTheme && !showPaper ? { background: '#f8f8f8' } : {}
-      }
+      style={withBackground && !isDark && !showPaper ? { background: '#f8f8f8' } : {}}
     >
-      {/* Snow effect for winter theme - homepage only (controlled by WinterSnowfall) */}
-      <WinterSnowfall />
-
       {/*
         Content wrapper. This used to be a second <main id="main-content">, which
         produced two <main> landmarks (the other lives in App.tsx). The single

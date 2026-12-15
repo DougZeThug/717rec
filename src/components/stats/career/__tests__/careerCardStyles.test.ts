@@ -3,24 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { gradients } from '@/styles/design-system';
 
 import {
+  CAREER_CONTENT_CLASSES,
+  CAREER_EXPORT_BUTTON_CLASSES,
+  CAREER_HEADER_CLASSES,
   careerCardClasses,
-  careerContentClasses,
-  careerExportButtonClasses,
-  careerHeaderClasses,
   careerHeaderPadding,
   careerTitleClasses,
 } from '../careerCardStyles';
 
-const winter = { isWinterTheme: true, isLight: false };
-const light = { isWinterTheme: false, isLight: true };
-const dark = { isWinterTheme: false, isLight: false };
+const light = { isLight: true };
+const dark = { isLight: false };
 
-// Three themes, and winter wins wherever they overlap. These were nested
-// ternaries inside the two career cards' cn() calls before they moved here —
-// which is where the complexity warning on the rankings card came from.
+// These were nested ternaries inside the two career cards' cn() calls before
+// they moved here — which is where the complexity warning on the rankings card
+// came from.
 describe('career card theme classes', () => {
-  it('gives the card a frost border in winter and a plain one otherwise', () => {
-    expect(careerCardClasses(winter)[0]).toContain('border-frost-border');
+  it('gives the card a plain border in light and dark', () => {
     expect(careerCardClasses(dark)[0]).toBe('border-border');
     expect(careerCardClasses(light)[0]).toBe('border-border');
   });
@@ -31,30 +29,20 @@ describe('career card theme classes', () => {
     expect(lightSurface).toContain('bg-none');
     expect(lightSurface).not.toContain('gradient');
     expect(careerCardClasses(dark)[1]).toBe('');
-    expect(careerCardClasses(winter)[1]).toBe('');
   });
 
-  it('gives the header a flat muted tint outside winter and the card surface in winter', () => {
-    const [w, l, d] = [winter, light, dark].map((t) => careerHeaderClasses(t)[0]);
-    expect(w).toContain('hsl(var(--card))');
-    expect(l).toBe('bg-muted/40');
-    expect(d).toBe('bg-muted/40');
-    expect(l).not.toContain('gradient');
+  it('gives the header a flat muted tint and a plain line', () => {
+    expect(CAREER_HEADER_CLASSES[0]).toBe('bg-muted/40');
+    expect(CAREER_HEADER_CLASSES[1]).toBe('border-b border-border');
+    expect(CAREER_HEADER_CLASSES.join(' ')).not.toContain('gradient');
   });
 
-  it('borders the header with frost in winter and a plain line otherwise', () => {
-    expect(careerHeaderClasses(winter)[1]).toContain('border-frost-border');
-    expect(careerHeaderClasses(dark)[1]).toBe('border-b border-border');
-  });
-
-  it('sits the body on the card surface in winter and a gradient otherwise', () => {
-    expect(careerContentClasses(winter)).toContain('hsl(var(--card))');
-    expect(careerContentClasses(dark)).toContain('from-muted');
+  it('sits the body on a gradient', () => {
+    expect(CAREER_CONTENT_CLASSES).toContain('from-muted');
   });
 
   it('matches the Export button border to the card', () => {
-    expect(careerExportButtonClasses(winter)).toContain('border-frost-border');
-    expect(careerExportButtonClasses(dark)).toContain('border-muted-foreground');
+    expect(CAREER_EXPORT_BUTTON_CLASSES).toContain('border-muted-foreground');
   });
 });
 

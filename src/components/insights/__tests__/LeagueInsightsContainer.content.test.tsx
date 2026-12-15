@@ -8,12 +8,6 @@ const mockUseLeagueInsights = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useLeagueInsights', () => ({
   useLeagueInsights: () => mockUseLeagueInsights(),
 }));
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => theme,
-  useSeasonalThemeBase: () => theme,
-}));
 // The cards have their own tests; here only the page layout matters.
 vi.mock('../LeagueOverviewCards', () => ({ default: () => <div>overview cards</div> }));
 vi.mock('../DivisionStrengthChart', () => ({
@@ -57,7 +51,6 @@ const data: LeagueInsightsData = {
 describe('LeagueInsightsContainer content', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    theme.isWinterTheme = false;
   });
 
   it('lays out the heading, overview, charts row, matchups and top performers', async () => {
@@ -82,7 +75,7 @@ describe('LeagueInsightsContainer content', () => {
 
   // On paper the title is the poster page title with no bulb in front, and
   // the cards sit straight on the page (no grey box).
-  it('prints the paper page title and no grey box outside winter', () => {
+  it('prints the paper page title and no grey box', () => {
     mockUseLeagueInsights.mockReturnValue(data);
     const { container } = render(<LeagueInsightsContainer />);
 
@@ -92,13 +85,5 @@ describe('LeagueInsightsContainer content', () => {
     expect(head?.querySelector('svg')).toHaveClass('paper-hide');
     expect(container.firstElementChild).not.toHaveClass('bg-muted');
     expect(container.firstElementChild).not.toHaveClass('bg-transparent');
-  });
-
-  it('keeps the winter section clear of its wash', () => {
-    theme.isWinterTheme = true;
-    mockUseLeagueInsights.mockReturnValue(data);
-    const { container } = render(<LeagueInsightsContainer />);
-
-    expect(container.firstElementChild).toHaveClass('bg-transparent', 'winter-section');
   });
 });

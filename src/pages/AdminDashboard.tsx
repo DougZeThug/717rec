@@ -10,14 +10,11 @@ import {
 import AdminSidebar from '@/components/admin/dashboard/AdminSidebar';
 import { useAuth } from '@/contexts/auth-context';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 import { readRememberedAdminSection, rememberAdminSection } from '@/utils/adminTabs';
 
 const AdminDashboard = () => {
   const { isAdminAccessGranted, requestAdminAccess, isLoading } = useAdminAccess();
   const { user, authInitialized } = useAuth();
-  const { isWinterTheme } = useSeasonalThemeBase();
   const navigate = useNavigate();
   const location = useLocation();
   const { section } = useParams<{ section?: string }>();
@@ -78,15 +75,9 @@ const AdminDashboard = () => {
     return <Navigate to={`/admin/${DEFAULT_ADMIN_SECTION}`} replace />;
   }
 
-  // Paper look outside winter (src/styles/paper.css). The outer box stays in
-  // every theme, so a theme switch does not remount the open section.
+  // Paper look (src/styles/paper.css).
   return (
-    <div
-      className={cn(
-        !isWinterTheme &&
-          'min-h-screen supports-[height:100dvh]:min-h-dvh paper-ground paper-plain paper-admin'
-      )}
-    >
+    <div className="min-h-screen supports-[height:100dvh]:min-h-dvh paper-ground paper-plain paper-admin">
       <m.div
         className="container mx-auto py-4 md:py-8 px-4"
         initial={{ opacity: 0 }}

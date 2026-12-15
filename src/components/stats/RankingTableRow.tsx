@@ -1,6 +1,5 @@
 import React from 'react';
 
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import { formatRankDisplay, getRankAriaLabel } from '@/utils/standings/rankLabels';
@@ -30,11 +29,9 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
   rowIndex: _rowIndex,
   prefetchedBadges,
 }) => {
-  const { isWinterTheme } = useSeasonalTheme();
   const globalRank = index + 1;
   const divisionRank = ranking.divisionRank;
-  // Text color based on theme
-  const textColor = isWinterTheme ? 'text-card-foreground' : 'text-foreground';
+  const textColor = 'text-foreground';
 
   // NOTE: the row is intentionally NOT a focusable `role="button"`. It contains
   // interactive links (team details, compare), and nesting focusable controls
@@ -45,10 +42,8 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
     <tr
       className={cn(
         'border-b transition-colors group',
-        isWinterTheme
-          ? 'border-frost-border/20 even:bg-white/5 hover:bg-white/10'
-          : 'border-border even:bg-muted/50 hover:bg-accent',
-        isExpanded && (isWinterTheme ? 'bg-frost-primary/20' : 'bg-muted')
+        'border-border even:bg-muted/50 hover:bg-accent',
+        isExpanded && 'bg-muted'
       )}
       onClick={onToggleExpand}
       style={{ cursor: onToggleExpand ? 'pointer' : 'default' }}

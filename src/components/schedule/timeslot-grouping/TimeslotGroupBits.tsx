@@ -66,12 +66,10 @@ const DoubleHeaderPill = ({
 
 export const TimeslotMatchRowMobile = ({
   teamTimeslot,
-  isWinterTheme,
   isByeWeek,
   doubleHeaderInfo,
 }: {
   teamTimeslot: TeamTimeslot;
-  isWinterTheme: boolean;
   isByeWeek?: boolean;
   doubleHeaderInfo?: Map<string, string[]>;
 }) => {
@@ -79,12 +77,8 @@ export const TimeslotMatchRowMobile = ({
   const cardClass = cn(
     'flex flex-col items-center gap-1.5 p-3 rounded-lg border',
     isByeWeek
-      ? isWinterTheme
-        ? 'border-orange-500/30 bg-orange-900/20 hover:bg-orange-900/30'
-        : 'border-orange-200 dark:border-orange-700 bg-card hover:bg-orange-100/50 dark:hover:bg-orange-800/20'
-      : isWinterTheme
-        ? 'bg-white/5 hover:bg-white/10 border-border'
-        : 'bg-card hover:bg-accent/50 border-border',
+      ? 'border-orange-200 dark:border-orange-700 bg-card hover:bg-orange-100/50 dark:hover:bg-orange-800/20'
+      : 'bg-card hover:bg-accent/50 border-border',
     'transition-colors duration-150 touch-manipulation'
   );
   const content = (
@@ -132,19 +126,17 @@ const DivisionBadge = ({ divisionName }: { divisionName: string }) => (
 export const TimeslotMatchRow = ({
   teamTimeslot,
   teamIndex,
-  isWinterTheme,
   doubleHeaderInfo,
 }: {
   teamTimeslot: TeamTimeslot;
   teamIndex: number;
-  isWinterTheme: boolean;
   doubleHeaderInfo: Map<string, string[]>;
 }) => (
   <div
     className={cn(
       'flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between',
-      teamIndex % 2 === 1 && (isWinterTheme ? 'bg-white/5' : 'bg-muted'),
-      isWinterTheme ? 'hover:bg-white/10' : 'hover:bg-accent',
+      teamIndex % 2 === 1 && 'bg-muted',
+      'hover:bg-accent',
       'transition-colors duration-150',
       animations.fadeInSlideUp,
       `animation-delay-${teamIndex * 100 + 100}`,
@@ -165,10 +157,7 @@ export const TimeslotMatchRow = ({
         {teamTimeslot.teams?.name ? (
           <Link
             to={`/teams/${toTeamSlug(teamTimeslot.teams.name)}`}
-            className={cn(
-              'font-medium text-base truncate hover:underline transition-colors duration-200',
-              isWinterTheme ? 'text-[hsl(210,40%,96%)]' : 'text-foreground'
-            )}
+            className="font-medium text-base truncate hover:underline transition-colors duration-200 text-foreground"
           >
             {teamTimeslot.teams.name}
           </Link>

@@ -1,9 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-const mockTheme = vi.hoisted(() => ({ theme: 'light' }));
-
-vi.mock('next-themes', () => ({ useTheme: () => mockTheme }));
+import { describe, expect, it } from 'vitest';
 
 import {
   Table,
@@ -91,11 +87,7 @@ describe('Table', () => {
   });
 });
 
-describe('Table corners', () => {
-  beforeEach(() => {
-    mockTheme.theme = 'light';
-  });
-
+describe('Table corners and colours', () => {
   const renderTable = () =>
     render(
       <Table>
@@ -113,29 +105,31 @@ describe('Table corners', () => {
       </Table>
     );
 
-  // rounded-card is 0px on paper and 12px in winter (the old rounded-xl).
-  it.each(['light', 'dark', 'winter-frozen'])('takes the card radius token (%s)', (theme) => {
-    mockTheme.theme = theme;
+  // rounded-card is 0px on paper (it was the old rounded-xl).
+  it('takes the card radius token', () => {
     const { container } = renderTable();
 
-    expect(container.firstElementChild).toHaveClass('rounded-card');
-    expect(container.firstElementChild).not.toHaveClass('rounded-xl');
+    expect(container.firstElementChild?.getAttribute('class')).toBe(
+      'relative w-full overflow-auto rounded-card'
+    );
   });
 
-  it('keeps the winter frost surface and colours', () => {
-    mockTheme.theme = 'winter-frozen';
-    const { container } = renderTable();
+  it('uses the theme border and text colours, with striped rows', () => {
+    renderTable();
 
-    expect(container.firstElementChild).toHaveClass('winter-card-surface');
     expect(screen.getByRole('columnheader', { name: 'Team' }).closest('thead')).toHaveClass(
-      'border-frost-border/30'
+      'border-border',
+      'text-foreground'
     );
-    expect(screen.getByRole('cell', { name: 'Wolves' })).toHaveClass('text-card-foreground');
+    expect(screen.getByRole('cell', { name: 'Wolves' })).toHaveClass('text-foreground');
     expect(screen.getByRole('cell', { name: 'Wolves' }).closest('tr')).toHaveClass(
-      'border-frost-border/20'
+      'border-border',
+      'even:bg-muted/50',
+      'hover:bg-muted/50',
+      'data-[state=selected]:bg-muted'
     );
     expect(screen.getByRole('cell', { name: 'Wolves' }).closest('tbody')).toHaveClass(
-      'text-card-foreground'
+      'text-foreground'
     );
     expect(screen.getByText('Standings')).toHaveClass('text-muted-foreground');
   });

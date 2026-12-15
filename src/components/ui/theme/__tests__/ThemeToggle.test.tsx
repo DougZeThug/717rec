@@ -1,17 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const themeState = vi.hoisted(() => ({ theme: 'light', resolvedTheme: 'light' }));
+const setTheme = vi.hoisted(() => vi.fn());
 
 vi.mock('next-themes', () => ({
-  useTheme: () => ({ ...themeState, setTheme: vi.fn() }),
-}));
-vi.mock('@/hooks/useThemeSettings', () => ({
-  useEnabledThemeKeys: () => ({
-    enabledKeys: ['light', 'dark', 'winter-frozen'],
-    isLoading: false,
-  }),
+  useTheme: () => ({ ...themeState, setTheme }),
 }));
 
 import ThemeToggle from '../ThemeToggle';
@@ -19,6 +14,7 @@ import ThemeToggle from '../ThemeToggle';
 afterEach(() => {
   themeState.theme = 'light';
   themeState.resolvedTheme = 'light';
+  localStorage.clear();
 });
 
 describe('ThemeToggle', () => {
@@ -39,27 +35,19 @@ describe('ThemeToggle', () => {
 
   // In the paper top bar, paper.css draws an orange focus outline on buttons. The toggle keeps
   // the ink one it had before the paper button look moved into Button (button-variants.ts).
-  it('keeps an ink focus outline on paper, and its old classes in winter', () => {
-    const paperFocus = [
-      'focus-visible:outline-paper-ink!',
-      'dark:focus-visible:outline-paper-cream!',
-    ];
-    const { unmount } = render(<ThemeToggle />);
-    expect(screen.getByRole('button', { name: 'Toggle theme' })).toHaveClass(...paperFocus);
-    unmount();
-
-    themeState.theme = 'winter-frozen';
+  it('keeps an ink focus outline on paper', () => {
     render(<ThemeToggle />);
-    const winter = screen.getByRole('button', { name: 'Toggle theme' });
-    expect(winter).toHaveClass('theme-toggle-winter');
-    expect(winter).not.toHaveClass(...paperFocus);
+
+    expect(screen.getByRole('button', { name: 'Toggle theme' })).toHaveClass(
+      'focus-visible:outline-paper-ink!',
+      'dark:focus-visible:outline-paper-cream!'
+    );
   });
 
   it.each([
     ['light', 'light', 'lucide-sun'],
     ['dark', 'dark', 'lucide-moon'],
     ['system', 'dark', 'lucide-moon'],
-    ['winter-frozen', 'dark', 'text-cyan-400'],
   ])('shows the right icon for theme %s (resolved %s)', (theme, resolvedTheme, iconClass) => {
     themeState.theme = theme;
     themeState.resolvedTheme = resolvedTheme;
@@ -67,6 +55,21 @@ describe('ThemeToggle', () => {
 
     const icon = screen.getByRole('button', { name: 'Toggle theme' }).querySelector('svg');
     expect(icon).toHaveClass(iconClass);
+  });
+
+  // Only light and dark are offered. Any other theme starts the cycle at light.
+  it.each([
+    ['light', 'dark'],
+    ['dark', 'light'],
+    ['winter-frozen', 'light'],
+  ])('goes from %s to %s on a press, and saves it', (theme, next) => {
+    themeState.theme = theme;
+    render(<ThemeToggle />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Toggle theme' }));
+
+    expect(setTheme).toHaveBeenCalledWith(next);
+    expect(localStorage.getItem('theme')).toBe(next);
   });
 
   // The app renders only in the browser and next-themes knows the theme before the

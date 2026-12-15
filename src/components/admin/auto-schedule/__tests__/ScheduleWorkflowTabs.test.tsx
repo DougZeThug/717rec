@@ -19,16 +19,6 @@ vi.mock('@/components/admin/auto-schedule/tabs/ExportTab', () => ({
   default: () => <div data-testid="export-tab-panel">Export Panel</div>,
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({
-    isWinterTheme: false,
-    isDark: true,
-    shouldApplyWinterBase: false,
-    winterClass: '',
-  }),
-}));
-
 describe('ScheduleWorkflowTabs', () => {
   const baseProps = {
     setActiveTab: vi.fn(),

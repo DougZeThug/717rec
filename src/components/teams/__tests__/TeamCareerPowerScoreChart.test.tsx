@@ -12,7 +12,6 @@ import TeamCareerPowerScoreChart, {
 
 let isDarkSurface = false;
 let isMobile = false;
-let isWinterTheme = false;
 let query: { data: SeasonPowerScoreData[] | undefined; isLoading: boolean } = {
   data: undefined,
   isLoading: false,
@@ -20,10 +19,6 @@ let query: { data: SeasonPowerScoreData[] | undefined; isLoading: boolean } = {
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({ useIsDarkSurface: () => isDarkSurface }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => isMobile }));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => ({ isWinterTheme }),
-}));
 vi.mock('@/hooks/useTeamCareerPowerScore', () => ({
   useTeamCareerPowerScore: () => query,
 }));
@@ -56,7 +51,6 @@ describe('TeamCareerPowerScoreChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
     isMobile = false;
-    isWinterTheme = false;
     query = { data: [season()], isLoading: false };
   });
 
@@ -111,7 +105,7 @@ describe('TeamCareerPowerScoreChart', () => {
     const lightColours = swatches(light.container);
     light.unmount();
 
-    // The winter bug this guards: a dark page used to get the light palette.
+    // A dark page must get the dark palette, not the light one.
     isDarkSurface = true;
     const dark = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
 
@@ -214,13 +208,6 @@ describe('TeamCareerPowerScoreChart', () => {
       const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
       expect(lineStroke(container)).toBe('#8a8eeb');
     });
-
-    it('keeps the violet line and gold ring in winter', () => {
-      isWinterTheme = true;
-      const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
-      expect(lineStroke(container)).toBe('#8b5cf6');
-      expect(ringStroke(container)).toBe('#fbbf24');
-    });
   });
 
   describe('playoff placements', () => {
@@ -242,7 +229,7 @@ describe('TeamCareerPowerScoreChart', () => {
         </svg>
       );
 
-    it('prints a seal over a top-3 season on paper', () => {
+    it('prints a seal over a top-3 season', () => {
       const { container } = labelFor(season({ playoffRank: 1, isChampion: true }));
       expect(container.querySelector('foreignObject [data-paper-badge="seal"]')).not.toBeNull();
       expect(container).not.toHaveTextContent('🏆');
@@ -258,18 +245,7 @@ describe('TeamCareerPowerScoreChart', () => {
       expect(container.querySelector('text, foreignObject')).toBeNull();
     });
 
-    it('keeps the medal emoji above the dot in winter', () => {
-      isWinterTheme = true;
-      expect(labelFor(season({ playoffRank: 2, isRunnerUp: true })).container).toHaveTextContent(
-        '🥈'
-      );
-      expect(labelFor(season({ playoffRank: 3 })).container).toHaveTextContent('🥉');
-      expect(labelFor(season({ playoffRank: 1, isChampion: true })).container).toHaveTextContent(
-        '🏆'
-      );
-    });
-
-    it('names the place with a seal in the tooltip on paper', () => {
+    it('names the place with a seal in the tooltip', () => {
       const { container } = tooltipFor(season({ playoffRank: 2, isRunnerUp: true }));
       expect(screen.getByText('Runner-up')).toBeInTheDocument();
       expect(container.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
@@ -281,13 +257,6 @@ describe('TeamCareerPowerScoreChart', () => {
       expect(screen.getByText('3rd Place')).toBeInTheDocument();
       tooltipFor(season({ playoffRank: 6 }));
       expect(screen.getByText('6th Place')).toBeInTheDocument();
-    });
-
-    it('keeps the trophy emoji in the winter tooltip', () => {
-      isWinterTheme = true;
-      const { container } = tooltipFor(season({ playoffRank: 1, isChampion: true }));
-      expect(container).toHaveTextContent('🏆 Champion');
-      expect(container.querySelector('[data-paper-badge="seal"]')).toBeNull();
     });
 
     it('shows nothing when the tooltip is not active', () => {

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import AnnouncementHeroCard from '@/components/hero/AnnouncementHeroCard';
 import { HeroCard } from '@/types/heroCard';
@@ -17,12 +17,6 @@ vi.mock('framer-motion', () => ({
       <div {...props}>{children}</div>
     ),
   },
-}));
-
-const theme = vi.hoisted(() => ({ winter: false }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: theme.winter }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: theme.winter }),
 }));
 
 describe('AnnouncementHeroCard', () => {
@@ -49,26 +43,12 @@ describe('AnnouncementHeroCard', () => {
     updated_at: '',
   };
 
-  // Every test starts outside winter, even when a winter test fails part-way.
-  afterEach(() => {
-    theme.winter = false;
-  });
-
-  it('prints a cream paper notice, not the saved preset, outside winter', () => {
+  it('prints a cream paper notice, not the saved preset', () => {
     const { container } = render(<AnnouncementHeroCard card={baseCard} />);
     const shell = container.querySelector('.bg-paper-cream');
     expect(shell).toHaveClass('border-t-4', 'border-t-paper-orange');
     expect(shell).not.toHaveClass('bg-blue-500');
     expect(container.querySelector('.bg-gradient-to-br')).toBeNull();
-  });
-
-  it('keeps the winter look and its glow in winter', () => {
-    theme.winter = true;
-    const { container } = render(<AnnouncementHeroCard card={baseCard} />);
-    expect(container.querySelector('.winter-card-full')).not.toBeNull();
-    expect(container.querySelector('.bg-paper-cream')).toBeNull();
-    expect(container.querySelector('.bg-gradient-to-br')).not.toBeNull();
-    expect(screen.getByRole('heading', { name: 'Spring Finals' })).toHaveClass('font-bebas');
   });
 
   it('renders internal CTA route links and visible text', () => {

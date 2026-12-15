@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import BlindDrawSignupForm from '../BlindDrawSignupForm';
 
 const mockMutateAsync = vi.hoisted(() => vi.fn());
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
 
 vi.mock('@/hooks/useBlindDrawSettings', () => ({
   useBlindDrawSettings: () => ({ data: undefined }),
@@ -14,7 +13,6 @@ vi.mock('@/hooks/useBlindDrawSignups', () => ({
   useAddBlindDrawSignup: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
 }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
 
 const signUp = async () => {
   const user = userEvent.setup();
@@ -27,7 +25,6 @@ const signUp = async () => {
 describe('BlindDrawSignupForm', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    theme.isWinterTheme = false;
   });
 
   it('prints the sign-up order as a ticket number on the paper look', async () => {
@@ -44,15 +41,6 @@ describe('BlindDrawSignupForm', () => {
 
     expect(await screen.findByText("You're in. See you Thursday.")).toBeInTheDocument();
     expect(screen.queryByText('Ticket No.')).not.toBeInTheDocument();
-  });
-
-  it('keeps the old confirmation layout, with no ticket, in the winter theme', async () => {
-    theme.isWinterTheme = true;
-    mockMutateAsync.mockResolvedValue(14);
-    await signUp();
-
-    expect(await screen.findByText("You're in. See you Thursday.")).toBeInTheDocument();
-    expect(screen.queryByText('014')).not.toBeInTheDocument();
   });
 
   it('names both fields, since a placeholder is not a name', () => {
@@ -78,20 +66,16 @@ describe('BlindDrawSignupForm', () => {
   });
 
   // Pale red on the orange card was hard to read; paper prints the errors in
-  // cream. Winter keeps its pale red.
-  it.each([
-    [false, 'text-paper-cream', 'text-red-300'],
-    [true, 'text-red-300', 'text-paper-cream'],
-  ])('colours the errors for the theme (winter %s)', async (winter, colour, notColour) => {
-    theme.isWinterTheme = winter;
+  // cream.
+  it('prints the errors in cream', async () => {
     const user = userEvent.setup();
     render(<BlindDrawSignupForm eventDate="2026-10-08" />);
 
     await user.click(screen.getByRole('button', { name: /sign up/i }));
 
     for (const message of ['Name required', 'Letter only']) {
-      expect(screen.getByText(message)).toHaveClass(colour);
-      expect(screen.getByText(message)).not.toHaveClass(notColour);
+      expect(screen.getByText(message)).toHaveClass('text-paper-cream');
+      expect(screen.getByText(message)).not.toHaveClass('text-red-300');
     }
   });
 

@@ -5,19 +5,13 @@ import { Collapsible } from '@/components/ui/collapsible';
 
 import { StandingsCardHeader } from '../StandingsCardHeader';
 
-// The toggle reads the theme from the router; this test is about the title.
+// The toggle has its own tests; this test is about the title.
 vi.mock('../ViewToggle', () => ({ default: () => <div>view toggle</div> }));
 
 const renderHeader = (isMobile: boolean) =>
   render(
     <Collapsible open>
-      <StandingsCardHeader
-        theme={{ isWinterTheme: false, isLight: true }}
-        isMobile={isMobile}
-        isOpen
-        view="division"
-        onViewChange={vi.fn()}
-      />
+      <StandingsCardHeader isMobile={isMobile} isOpen view="division" onViewChange={vi.fn()} />
     </Collapsible>
   );
 

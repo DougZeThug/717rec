@@ -5,7 +5,6 @@ import { useNavigate, useNavigationType } from 'react-router';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import WinterSection from '@/components/winter/WinterSection';
 import { useHistoricalSeasons } from '@/hooks/useSeasons';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { clearOpenState } from '@/utils/historyOpenState';
@@ -90,11 +89,11 @@ const HistoryPageContent: React.FC = () => {
   }
 
   return (
-    <WinterSection showIcicles lightIcicles className="space-y-2 md:space-y-4">
+    <div className="space-y-2 md:space-y-4">
       {seasons.map((season) => (
         <SeasonAccordion key={season.id} season={season} />
       ))}
-    </WinterSection>
+    </div>
   );
 };
 

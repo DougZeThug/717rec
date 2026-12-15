@@ -34,12 +34,6 @@ vi.mock('@/hooks/useTeamBadges', () => ({
 vi.mock('../ScoreSubmissionModal', () => ({
   ScoreSubmissionModal: ({ open }: { open: boolean }) => (open ? <div>score-modal</div> : null),
 }));
-vi.mock('../TeamCard', () => ({
-  default: ({ team }: { team: Pick<Team, 'name'> }) => <div>{team.name}</div>,
-}));
-vi.mock('../TeamCardCompact', () => ({
-  default: ({ team }: { team: Pick<Team, 'name'> }) => <div>{team.name}</div>,
-}));
 vi.mock('@/components/ui/carousel', () => ({
   Carousel: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   CarouselContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,

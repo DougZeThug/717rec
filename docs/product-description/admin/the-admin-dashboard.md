@@ -139,7 +139,6 @@ In menu order, with the document that owns each:
 | Divisions           | Division names, display grouping, weights — [`manage-teams-and-divisions.md`](manage-teams-and-divisions.md)                         |
 | Score approvals     | Score reports awaiting approval, and matches completed with no winner — [`../scores/pending-scores.md`](../scores/pending-scores.md) |
 | Hero                | Home page hero cards and the Challonge fallback — [`site-settings.md`](site-settings.md)                                             |
-| Themes              | Which themes players may choose — [`site-settings.md`](site-settings.md)                                                             |
 | Blind Draw          | Blind draw signups — [`run-the-playoffs.md`](run-the-playoffs.md)                                                                    |
 | Help                | A static guide for admins — [`site-settings.md`](site-settings.md)                                                                   |
 | League Night        | Live health, queues, traffic, counter repair — [`site-settings.md`](site-settings.md)                                                |
@@ -302,8 +301,8 @@ long as the dashboard is open.
   app rather than switching in place. See [`site-settings.md`](site-settings.md).
 - **The Requests badge counts team requests only.** Membership approvals have
   their own badge inside the Teams section, and the contact inbox has none.
-- **Nothing marks a section as dangerous.** Archive Season sits in the menu
-  beside Themes.
+- **Nothing marks a section as dangerous.** Archive Season sits in the same
+  Settings & Content menu group as Hero and Help.
 
 ## Open questions and verification
 

@@ -54,7 +54,6 @@ import { SummaryCard } from '@/components/ui/summary-card';
 - Team display cards
 - Ranking cards
 - Any interactive entity that needs hover/tap animations
-- Cards that support winter theme
 
 ```tsx
 import { EntityCard } from '@/components/ui/entity-card';
@@ -81,7 +80,6 @@ All cards should have:
 - [ ] Appropriate shadow: `shadow-sm` (default), `shadow-md` (elevated)
 - [ ] Colour from tokens: `bg-card`, `text-card-foreground`, `text-muted-foreground`,
       `border-border`. No `dark:` twin — each theme sets the token to its own value
-- [ ] Winter surface effects (frost, icicles) via `useSeasonalTheme` hook
 - [ ] Interactive feedback if clickable: hover scale + shadow
 
 ---
@@ -101,32 +99,16 @@ import { cardAnimations } from "@/styles/design-system/cards";
 
 ---
 
-## Colour, and winter
+## Colour
 
 **Colour needs no branch.** `bg-card`, `text-card-foreground` and `border-border`
-are tokens, and all three themes — light, dark and winter — set them to their own
-values (`src/styles/theme.css` and `src/styles/themes/winter-homepage.css`). Write
-the token once:
+are tokens, and both themes — light and dark — set them to their own values
+(`src/styles/theme.css`). Write the token once:
 
 ```tsx
 <div className="rounded-lg border border-border bg-card text-card-foreground">
 ```
 
-Do **not** write the colour twice by hand. `text-gray-600 dark:text-gray-400` is
-wrong twice over: it says the colour instead of the role, and the `dark:` half
-does nothing under the winter theme, whose class is `winter-frozen`, not `dark`.
+Do **not** write the colour twice by hand. `text-gray-600 dark:text-gray-400`
+says the colour instead of the role.
 `CONTRIBUTING.md` → Styling is the rule; `npm run lint` enforces it.
-
-**Winter needs a branch only for its surface effects** — the frosted glass and
-the frost edge, which are decoration rather than colour:
-
-```tsx
-import { useSeasonalTheme } from "@/hooks/useSeasonalTheme";
-
-const { isWinterTheme } = useSeasonalTheme();
-
-<div className={cn(
-  "rounded-lg border border-border bg-card text-card-foreground",
-  isWinterTheme && "winter-card-surface frost-edge"
-)}>
-```

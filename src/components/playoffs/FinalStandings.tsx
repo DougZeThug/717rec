@@ -1,11 +1,9 @@
-import { Award, Medal, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { SeasonalIcon } from '@/components/ui/seasonal-icon';
 import { useFinalStandings } from '@/hooks/brackets/useFinalStandings';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { log } from '@/utils/logger';
 
 import FinalStandingsSkeleton from './FinalStandingsSkeleton';
@@ -32,37 +30,6 @@ const getPaperPlacementSeal = (placement: number) => {
   );
 };
 
-const getPlacementIcon = (placement: number) => {
-  if (placement === 1)
-    return (
-      <SeasonalIcon
-        defaultIcon={Trophy}
-        winterGlyph="frozen-trophy"
-        size={20}
-        className="text-yellow-500"
-      />
-    );
-  if (placement === 2)
-    return (
-      <SeasonalIcon
-        defaultIcon={Medal}
-        winterGlyph="frozen-trophy"
-        size={20}
-        className="text-muted-foreground"
-      />
-    );
-  if (placement === 3)
-    return (
-      <SeasonalIcon
-        defaultIcon={Award}
-        winterGlyph="frozen-trophy"
-        size={20}
-        className="text-amber-600"
-      />
-    );
-  return null;
-};
-
 export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) {
   const renderCount = useRef(0);
 
@@ -80,7 +47,6 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
   }, [bracketId]);
 
   const { data: standings, isLoading } = useFinalStandings(bracketId, show && Boolean(bracketId));
-  const { isWinterTheme } = useSeasonalThemeBase();
 
   if (!show) return null;
   if (isLoading) return <FinalStandingsSkeleton />;
@@ -90,7 +56,7 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
     <Card className="paper-panel paper-standings">
       <CardHeader className="paper-panel-head">
         <CardTitle className="paper-title flex items-center gap-2">
-          <SeasonalIcon defaultIcon={Trophy} winterGlyph="frozen-trophy" size={20} />
+          <Trophy size={20} strokeWidth={2} />
           Final Standings
         </CardTitle>
       </CardHeader>
@@ -110,11 +76,7 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
                 </div>
                 {/* size-5 (20px) is the icon's size, so places 4 and up, which have no
                     icon, keep the same empty column and their logos line up with 1-3. */}
-                <div className="size-5 shrink-0">
-                  {isWinterTheme
-                    ? getPlacementIcon(record.placement)
-                    : getPaperPlacementSeal(record.placement)}
-                </div>
+                <div className="size-5 shrink-0">{getPaperPlacementSeal(record.placement)}</div>
                 {(team.image_url || team.logo_url) && (
                   <img
                     src={team.image_url || team.logo_url || undefined}

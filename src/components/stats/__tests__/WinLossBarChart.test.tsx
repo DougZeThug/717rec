@@ -5,16 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import WinLossBarChart from '../WinLossBarChart';
 
 let isDarkSurface = false;
-let isWinterTheme = false;
 /** The fill each Bar was given, by its dataKey, from the last render. */
 const barFill: Record<string, string> = {};
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({
   useIsDarkSurface: () => isDarkSurface,
-}));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => ({ isWinterTheme }),
 }));
 
 /**
@@ -51,7 +46,6 @@ const chartBox = (container: HTMLElement) => container.querySelector('.rounded-x
 describe('WinLossBarChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
-    isWinterTheme = false;
     for (const key of Object.keys(barFill)) Reflect.deleteProperty(barFill, key);
   });
 
@@ -105,21 +99,6 @@ describe('WinLossBarChart', () => {
       const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
       expect(chartBox(container)).toHaveStyle({ backgroundColor: '#1b1e38' });
     });
-
-    it('keeps the white ground in winter on a light surface', () => {
-      isWinterTheme = true;
-      const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
-      expect(chartBox(container)).toHaveStyle({ backgroundColor: '#ffffff' });
-    });
-
-    it('uses a dark ground on a dark winter page', () => {
-      // The winter bug this guards: the chart used to ask whether the theme was
-      // named "dark", so a winter page got a white chart.
-      isWinterTheme = true;
-      isDarkSurface = true;
-      const { container } = render(<WinLossBarChart data={rows} isMobile={false} />);
-      expect(chartBox(container)).toHaveStyle({ backgroundColor: '#1f2937' });
-    });
   });
 
   describe('the bar colours', () => {
@@ -132,12 +111,6 @@ describe('WinLossBarChart', () => {
       isDarkSurface = true;
       render(<WinLossBarChart data={rows} isMobile={false} />);
       expect(barFill).toEqual({ wins: '#8a8eeb', losses: '#e56d12' });
-    });
-
-    it('keeps green and red bars in winter', () => {
-      isWinterTheme = true;
-      render(<WinLossBarChart data={rows} isMobile={false} />);
-      expect(barFill).toEqual({ wins: '#10b981', losses: '#ef4444' });
     });
   });
 

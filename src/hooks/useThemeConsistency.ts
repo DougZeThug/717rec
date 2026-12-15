@@ -27,8 +27,7 @@ export const useThemeConsistency = () => {
 
   return {
     currentTheme: resolvedTheme || theme,
-    // The winter theme is a dark surface too (see useIsDarkSurface).
-    isDark: resolvedTheme === 'dark' || resolvedTheme === 'winter-frozen',
+    isDark: resolvedTheme === 'dark',
     ensureThemeConsistency,
   };
 };

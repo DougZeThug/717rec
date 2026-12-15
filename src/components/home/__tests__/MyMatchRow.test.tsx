@@ -32,15 +32,10 @@ const makeMatchInfo = (overrides: Partial<Match> = {}): MatchWithOpponent => ({
   weekNumber: 4,
 });
 
-const renderRow = (matchInfo = makeMatchInfo(), isPrevious = false, shouldApplyWinter = false) =>
+const renderRow = (matchInfo = makeMatchInfo(), isPrevious = false) =>
   render(
     <MemoryRouter>
-      <MatchRow
-        matchInfo={matchInfo}
-        myTeam={myTeam}
-        isPrevious={isPrevious}
-        shouldApplyWinter={shouldApplyWinter}
-      />
+      <MatchRow matchInfo={matchInfo} myTeam={myTeam} isPrevious={isPrevious} />
     </MemoryRouter>
   );
 
@@ -105,17 +100,10 @@ describe('MyMatchRow team names', () => {
 });
 
 describe('MyMatchRow hover glow', () => {
-  // A blurred glow behind my team's logo lit up on hover. Paper has none;
-  // winter keeps its cyan glow.
+  // A blurred glow behind my team's logo lit up on hover. Paper has none.
   it('has no glow behind my logo on paper', () => {
     const { container } = renderRow();
 
     expect(container.querySelector('.blur-xl')).not.toBeInTheDocument();
-  });
-
-  it('keeps the cyan glow in winter', () => {
-    const { container } = renderRow(makeMatchInfo(), false, true);
-
-    expect(container.querySelector('.blur-xl')).toHaveClass('bg-cyan-400/20');
   });
 });

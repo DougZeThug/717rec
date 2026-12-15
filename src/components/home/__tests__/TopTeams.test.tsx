@@ -4,11 +4,6 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: false }),
-  // Button reads this one.
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
 vi.mock('@/hooks/useTeamBadges', () => ({
   useAllTeamBadges: () => ({ data: undefined }),
   useTeamBadges: () => ({ data: [], isLoading: false, error: null }),

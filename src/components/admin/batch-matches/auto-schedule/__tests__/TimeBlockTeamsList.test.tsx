@@ -43,3 +43,21 @@ describe('TimeBlockTeamsList', () => {
     expect(screen.getByText('Incomplete Team')).toBeInTheDocument();
   });
 });
+
+// jsdom does no styling, so this pins the light and dark amber of an unmatched team.
+describe('TimeBlockTeamsList unmatched teams', () => {
+  it('marks an unmatched team in amber, with an Unmatched tag', () => {
+    render(<TimeBlockTeamsList teams={mockTeams} unmatchedTeamIds={['team2']} />);
+
+    // The tag prints as a paper tag; the paper look replaces its amber fill.
+    const tag = screen.getByText('Unmatched');
+    expect(tag).toHaveClass('paper-tag', 'mt-1');
+    expect(screen.getAllByText('Unmatched')).toHaveLength(1);
+    expect(tag.closest('.rounded-md')).toHaveClass(
+      'border-amber-300',
+      'bg-amber-50',
+      'dark:border-amber-800',
+      'dark:bg-amber-900/20'
+    );
+  });
+});

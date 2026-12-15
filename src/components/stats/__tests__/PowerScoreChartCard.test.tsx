@@ -6,10 +6,6 @@ import PowerScoreChartCard from '../PowerScoreChartCard';
 
 const mocks = vi.hoisted(() => ({ isMobile: false }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mocks.isMobile }));
 vi.mock('@/components/ui/animated-chart-wrapper', () => ({

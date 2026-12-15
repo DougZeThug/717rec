@@ -14,9 +14,6 @@ vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
 vi.mock('@/hooks/useTeamsPreferences', () => ({
   useTeamsPreferences: (options: unknown) => mockUsePrefs(options),
 }));
-vi.mock('@/components/winter/WinterSection', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 vi.mock('../TeamsHeader', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

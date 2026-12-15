@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ToggleButtonGroup, ToggleOption } from '@/components/ui/ToggleButtonGroup';
-import WinterSection from '@/components/winter/WinterSection';
 import { useIsMobile } from '@/hooks/useMobile';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { DisplayMode, useTeamsPreferences, ViewMode } from '@/hooks/useTeamsPreferences';
@@ -72,11 +71,7 @@ const TeamsPageContainer: React.FC = () => {
   );
 
   return (
-    <WinterSection
-      showIcicles
-      lightIcicles
-      className={cn('space-y-3 sm:space-y-6', animations.fadeIn)}
-    >
+    <div className={cn('space-y-3 sm:space-y-6', animations.fadeIn)}>
       <TeamsHeader title="Teams">
         {/* Mobile: Compact inline controls */}
         <div className="flex sm:hidden flex-wrap items-center gap-x-1 text-sm w-full">
@@ -126,7 +121,7 @@ const TeamsPageContainer: React.FC = () => {
       </TeamsHeader>
 
       <TeamContainer displayMode={displayMode} viewMode={viewMode} sortMode={sortMode} />
-    </WinterSection>
+    </div>
   );
 };
 

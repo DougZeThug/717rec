@@ -17,7 +17,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useChartColors } from '@/hooks/useChartColors';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { useTeamCareerPowerScore } from '@/hooks/useTeamCareerPowerScore';
 import { SeasonPowerScoreData } from '@/types/teamCareerPowerScore';
 import { describeChart } from '@/utils/charts/chartAccessibility';
@@ -32,7 +31,6 @@ interface TeamCareerPowerScoreChartProps {
 const CustomDot = (props: DotProps & { payload?: SeasonPowerScoreData }) => {
   const { cx, cy, payload } = props;
   const isDark = useIsDarkSurface();
-  const { isWinterTheme } = useSeasonalThemeBase();
   const chartColors = useChartColors();
 
   if (!payload || payload.powerScore === null || cx === undefined || cy === undefined) {
@@ -53,9 +51,9 @@ const CustomDot = (props: DotProps & { payload?: SeasonPowerScoreData }) => {
           cy={cy}
           r={10}
           fill="none"
-          stroke={isWinterTheme ? '#fbbf24' : chartColors.powerScore.highlight}
+          stroke={chartColors.powerScore.highlight}
           strokeWidth={2}
-          opacity={isWinterTheme ? 0.6 : 0.9}
+          opacity={0.9}
         />
       )}
     </g>
@@ -77,29 +75,19 @@ const placementOf = (data: SeasonPowerScoreData): Placement | null => {
 };
 
 export const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
   if (!payload || payload.playoffRank === null) {
     return null;
   }
 
   const placement = placementOf(payload);
   // Quiet paper: a small seal above the dot instead of a medal emoji.
-  if (!isWinterTheme && placement) {
+  if (placement) {
     return (
       // Kept inside the plot: a top score would push the seal off the svg.
       <foreignObject x={(x ?? 0) - 9} y={Math.max(0, (y ?? 0) - 30)} width={18} height={18}>
         <PaperPlacementSeal placement={placement} className="size-[18px]" />
       </foreignObject>
     );
-  }
-
-  let icon: string | null = null;
-  if (payload.isChampion) {
-    icon = '🏆';
-  } else if (payload.isRunnerUp) {
-    icon = '🥈';
-  } else if (payload.playoffRank === 3) {
-    icon = '🥉';
   }
 
   return (
@@ -110,7 +98,7 @@ export const CustomLabel = ({ x, y, payload }: TeamLabelProps) => {
       fill="currentColor"
       className="text-xs font-semibold"
     >
-      {icon || `${payload.playoffRank}th`}
+      {`${payload.playoffRank}th`}
     </text>
   );
 };
@@ -128,20 +116,6 @@ const placementTextOf = (data: SeasonPowerScoreData): string => {
   return data.playoffRank && data.playoffRank > 3 ? `${formatOrdinal(data.playoffRank)} Place` : '';
 };
 
-// Winter keeps the medal emoji in front; paper prints the seal instead.
-const WINTER_EMOJI: Record<Placement, string> = {
-  champion: '🏆 ',
-  runner_up: '🥈 ',
-  third_place: '🥉 ',
-};
-
-const TooltipPlaceMark = ({ placement, winter }: { placement: Placement; winter: boolean }) =>
-  winter ? (
-    WINTER_EMOJI[placement]
-  ) : (
-    <PaperPlacementSeal placement={placement} className="size-4" />
-  );
-
 type TeamTooltipPayload = TooltipContentProps<number, string>['payload'];
 
 export const CustomTooltip = ({
@@ -151,7 +125,6 @@ export const CustomTooltip = ({
   active?: boolean;
   payload?: TeamTooltipPayload;
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
   if (!active || !payload || !payload[0]) return null;
 
   const data = payload[0].payload as SeasonPowerScoreData;
@@ -172,7 +145,7 @@ export const CustomTooltip = ({
       )}
       {placementText && (
         <p className="text-xs font-medium mt-1 inline-flex items-center gap-1">
-          {placement && <TooltipPlaceMark placement={placement} winter={isWinterTheme} />}
+          {placement && <PaperPlacementSeal placement={placement} className="size-4" />}
           {placementText}
         </p>
       )}
@@ -184,9 +157,9 @@ interface CareerChartPlotProps {
   seasonData: SeasonPowerScoreData[];
   chartHeight: number;
   isMobile: boolean;
-  /** Grid colour from the chart palette (ink on paper, grey in winter). */
+  /** Grid colour from the chart palette (ink on paper). */
   gridColor: string;
-  /** Line colour: logo navy on quiet paper, violet in winter. */
+  /** Line colour: logo navy on quiet paper. */
   lineColor: string;
 }
 
@@ -250,10 +223,9 @@ const TeamCareerPowerScoreChart = ({
   const { data: seasonData, isLoading } = useTeamCareerPowerScore(teamId);
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
-  const { isWinterTheme } = useSeasonalThemeBase();
   const chartColors = useChartColors();
-  // Quiet paper: the chart palette's navy (periwinkle on the dark ground). Winter keeps violet.
-  const lineColor = isWinterTheme ? '#8b5cf6' : chartColors.powerScore.bar;
+  // Quiet paper: the chart palette's navy (periwinkle on the dark ground).
+  const lineColor = chartColors.powerScore.bar;
 
   if (isLoading) {
     return (

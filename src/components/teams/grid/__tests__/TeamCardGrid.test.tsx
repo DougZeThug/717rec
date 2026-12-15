@@ -11,7 +11,6 @@ import { TeamCardGrid } from '../TeamCardGrid';
 
 let isAdminAccessGranted = false;
 let isMobile = false;
-let isWinterTheme = false;
 
 vi.mock('framer-motion', () => ({
   m: {
@@ -30,10 +29,6 @@ vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted }),
 }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => isMobile }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme }),
-  useSeasonalThemeBase: () => ({ isWinterTheme }),
-}));
 
 /** Radix drives the actions menu. */
 beforeAll(() => {
@@ -66,7 +61,6 @@ describe('TeamCardGrid', () => {
   beforeEach(() => {
     isAdminAccessGranted = false;
     isMobile = false;
-    isWinterTheme = false;
   });
 
   describe('what it shows', () => {
@@ -126,14 +120,6 @@ describe('TeamCardGrid', () => {
       // (On paper every division tag is ink, so the variant is read off the tag.)
       expect(screen.getByText(divisionName)).toHaveAttribute('data-variant', variant);
     });
-
-    // Winter shows the division colours; on paper every division tag is ink.
-    it('greys out a hidden division instead of colouring it', () => {
-      isWinterTheme = true;
-      renderCard({ team: makeTeam({ divisionName: 'Hidden Division' }) });
-
-      expect(screen.getByText('Hidden Division').className).toContain('text-muted-foreground');
-    });
   });
 
   describe('on a phone', () => {
@@ -176,20 +162,16 @@ describe('TeamCardGrid', () => {
     });
 
     // A focused row is an ink bar on paper, so Delete turns cream there, as it
-    // did through paper.css. Winter keeps the red on focus.
-    it.each([
-      [false, 'focus:text-paper-cream', 'focus:text-destructive-text'],
-      [true, 'focus:text-destructive-text', 'focus:text-paper-cream'],
-    ])('colours the focused Delete row (winter: %s)', async (winter, present, absent) => {
+    // did through paper.css.
+    it('colours the focused Delete row cream', async () => {
       isAdminAccessGranted = true;
-      isWinterTheme = winter;
       renderCard({ onDelete: vi.fn() });
 
       await openRadixTrigger(screen.getByRole('button', { name: 'Open menu' }));
 
       const deleteRow = await screen.findByRole('menuitem', { name: /Delete/ });
-      expect(deleteRow).toHaveClass('text-destructive-text', present);
-      expect(deleteRow).not.toHaveClass(absent);
+      expect(deleteRow).toHaveClass('text-destructive-text', 'focus:text-paper-cream');
+      expect(deleteRow).not.toHaveClass('focus:text-destructive-text');
     });
 
     it('hides Edit from an admin when the page passed no edit handler', async () => {
@@ -212,14 +194,6 @@ describe('TeamCardGrid', () => {
       expect(header(container).className).toContain('bg-gradient-to-br');
       // The sheen behind the name and stats, written once as tokens.
       expect(container.innerHTML).toContain('from-muted to-card');
-    });
-
-    it('drops both washes under the winter theme, which paints its own surface', () => {
-      isWinterTheme = true;
-      const { container } = renderCard();
-
-      expect(header(container).className).toContain('bg-transparent');
-      expect(container.innerHTML).not.toContain('from-muted to-card');
     });
   });
 });

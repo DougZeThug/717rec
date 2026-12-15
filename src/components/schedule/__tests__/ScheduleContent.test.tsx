@@ -22,10 +22,6 @@ vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
   }),
 }));
 
-vi.mock('@/components/winter/WinterSection', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-
 vi.mock('../DateMatchGroup', () => ({
   default: ({ matches }: { matches: Match[] }) => (
     <div data-testid="date-match-group">DateMatchGroup:{matches.length}</div>

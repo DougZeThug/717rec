@@ -3,12 +3,16 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App.tsx';
 import { isSupabaseConfigured } from './integrations/supabase/client';
+import { normalizeSavedTheme } from './utils/normalizeSavedTheme';
 import { initOnlineStatus } from './utils/onlineStatus';
 import { initSentry } from './utils/sentry';
 
 // Before anything reads it: the query client's online state starts as `true`
 // regardless of the browser, so an app opened with no signal would not know.
 initOnlineStatus();
+
+// Before next-themes reads it: a saved retired theme (winter) becomes dark.
+normalizeSavedTheme();
 
 // Install the error hooks at the first idle moment, and within eight seconds
 // whatever happens, so they never compete with the first paint. Note that
@@ -73,7 +77,7 @@ if (!isSupabaseConfigured) {
     <ThemeProvider
       attribute="class"
       defaultTheme="dark"
-      themes={['light', 'dark', 'winter-frozen']}
+      themes={['light', 'dark']}
       enableSystem={false}
       disableTransitionOnChange={false}
       // next-themes renders an inline <script> for server rendering. React

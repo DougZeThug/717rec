@@ -20,16 +20,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { TeamCareerData, useAllTeamsCareerPowerScores } from '@/hooks/useAllTeamsCareerPowerScores';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { describeChart } from '@/utils/charts/chartAccessibility';
 import { getTeamColor } from '@/utils/colors/teamColors';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 import {
+  CAREER_HEADER_CLASSES,
   careerCardClasses,
-  type CareerCardTheme,
-  careerHeaderClasses,
   careerHeaderPadding,
   careerTitleClasses,
 } from './careerCardStyles';
@@ -190,13 +188,12 @@ const TeamHighlightPicker: React.FC<{
 /** The clickable card header: title, short description and the open/close arrow. */
 const ChartHeader: React.FC<{
   isMobile: boolean;
-  theme: CareerCardTheme;
   isOpen: boolean;
-}> = ({ isMobile, theme, isOpen }) => (
+}> = ({ isMobile, isOpen }) => (
   <CardHeader
     className={cn(
       careerHeaderPadding(isMobile),
-      careerHeaderClasses(theme),
+      CAREER_HEADER_CLASSES,
       'rounded-t-lg cursor-pointer hover:bg-muted/50 transition-colors'
     )}
   >
@@ -322,14 +319,12 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
   const { data: teamsData, isLoading } = useAllTeamsCareerPowerScores();
   const { resolvedTheme } = useTheme();
   const isMobile = useIsMobile();
-  const { isWinterTheme } = useSeasonalThemeBase();
   const isDark = useIsDarkSurface();
   const [isOpen, setIsOpen] = useState(false);
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([]);
 
   const chartData = useMemo(() => transformDataForChart(teamsData), [teamsData]);
-  const isLight = !isWinterTheme && resolvedTheme === 'light';
-  const theme: CareerCardTheme = { isWinterTheme, isLight };
+  const isLight = resolvedTheme === 'light';
 
   const teamOptions = useMemo(
     () =>
@@ -356,11 +351,11 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
         className={cn(
           'border-t-2',
           'shadow-lg hover:shadow-xl transition-shadow duration-300',
-          careerCardClasses(theme)
+          careerCardClasses({ isLight })
         )}
       >
         <CollapsibleTrigger className="w-full">
-          <ChartHeader isMobile={isMobile} theme={theme} isOpen={isOpen} />
+          <ChartHeader isMobile={isMobile} isOpen={isOpen} />
         </CollapsibleTrigger>
 
         <ChartBody

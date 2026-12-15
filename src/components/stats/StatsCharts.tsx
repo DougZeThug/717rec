@@ -6,7 +6,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useIsMobile } from '@/hooks/useMobile';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { gradients } from '@/styles/design-system';
 import { Ranking } from '@/types';
@@ -25,21 +24,16 @@ const chartLabels = ['Win-Loss', 'Power Score', 'Trends'];
 
 interface ChartsHeaderProps {
   isMobile: boolean;
-  isWinterTheme: boolean;
   isLight: boolean;
   isOpen: boolean;
 }
 
-const ChartsHeader = ({ isMobile, isWinterTheme, isLight, isOpen }: ChartsHeaderProps) => (
+const ChartsHeader = ({ isMobile, isLight, isOpen }: ChartsHeaderProps) => (
   <CardHeader
     className={cn(
       isMobile ? 'py-2.5 px-3' : 'py-4',
-      isWinterTheme
-        ? 'bg-[hsl(var(--card))]'
-        : isLight
-          ? 'bg-muted/40'
-          : 'bg-gradient-to-br from-gray-800/90 via-gray-800/70 to-gray-900/80',
-      isWinterTheme ? 'border-b border-frost-border/30' : 'paper-panel-head border-b border-border',
+      isLight ? 'bg-muted/40' : 'bg-gradient-to-br from-gray-800/90 via-gray-800/70 to-gray-900/80',
+      'paper-panel-head border-b border-border',
       'rounded-t-lg cursor-pointer hover:bg-muted/50 transition-colors'
     )}
   >
@@ -50,7 +44,6 @@ const ChartsHeader = ({ isMobile, isWinterTheme, isLight, isOpen }: ChartsHeader
             'font-bebas uppercase tracking-wide',
             isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
             'text-foreground',
-            'heading-winter',
             'paper-title'
           )}
           style={{ letterSpacing: '0.5px' }}
@@ -165,8 +158,7 @@ const ChartsBody = (props: ChartsBodyProps) => (
 const StatsCharts = ({ rankings, chartLimit }: StatsChartsProps) => {
   const isMobile = useIsMobile();
   const { resolvedTheme } = useTheme();
-  const { isWinterTheme } = useSeasonalThemeBase();
-  const isLight = !isWinterTheme && resolvedTheme === 'light';
+  const isLight = resolvedTheme === 'light';
   const { winLossData, powerScoreData } = useChartData(rankings, chartLimit);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -198,8 +190,7 @@ const StatsCharts = ({ rankings, chartLimit }: StatsChartsProps) => {
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-4">
       <Card
         className={cn(
-          'paper-panel border-t-2',
-          isWinterTheme ? 'border-frost-border/50 bg-[hsl(var(--card))]' : 'border-border',
+          'paper-panel border-t-2 border-border',
           'shadow-lg hover:shadow-xl transition-shadow duration-300',
           isLight ? gradients.card.blueOrange : ''
         )}
@@ -208,12 +199,7 @@ const StatsCharts = ({ rankings, chartLimit }: StatsChartsProps) => {
           {/* The whole chart header is the trigger and has no focusable descendants.
               Avoid `asChild` here so Radix Slot does not inspect the child ref,
               which can emit React's "ref is not a prop" warning on /stats. */}
-          <ChartsHeader
-            isMobile={isMobile}
-            isWinterTheme={isWinterTheme}
-            isLight={isLight}
-            isOpen={isOpen}
-          />
+          <ChartsHeader isMobile={isMobile} isLight={isLight} isOpen={isOpen} />
         </CollapsibleTrigger>
         <CollapsibleContent>
           <ChartsBody

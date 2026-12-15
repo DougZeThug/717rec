@@ -4,7 +4,6 @@ import React from 'react';
 
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { useChampionTeams } from '@/hooks/hero-cards/useChampionTeams';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
 
@@ -33,9 +32,8 @@ const ChampionCardCompact = React.forwardRef<
   {
     team: TeamData;
     division: string;
-    isWinter?: boolean;
   }
->(({ team, division, isWinter }, ref) => {
+>(({ team, division }, ref) => {
   return (
     // tabIndex -1: whileTap makes framer-motion add tabindex=0, which is a Tab stop
     // with nothing to do.
@@ -46,24 +44,14 @@ const ChampionCardCompact = React.forwardRef<
       className={cn(
         'flex flex-col items-center p-3 w-[130px]',
         // Quiet paper: a square tile, no glass blur.
-        isWinter ? 'bg-amber-900/30 backdrop-blur-xs rounded-xl' : 'bg-white/10'
+        'bg-white/10'
       )}
     >
-      <p
-        className={cn(
-          'text-xs font-bebas uppercase tracking-wide mb-2 text-center',
-          isWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
-        )}
-      >
+      <p className="text-xs font-bebas uppercase tracking-wide mb-2 text-center paper-caps text-white/80">
         {division}
       </p>
       <div className="relative mb-2">
-        <div
-          className={cn(
-            'ring-2 rounded-lg p-0.5',
-            isWinter ? 'ring-amber-400/40 bg-amber-900/30' : 'ring-white/40 bg-white/20'
-          )}
-        >
+        <div className="ring-2 rounded-lg p-0.5 ring-white/40 bg-white/20">
           {team.image_url ? (
             <img
               src={team.image_url}
@@ -77,31 +65,16 @@ const ChampionCardCompact = React.forwardRef<
               }}
             />
           ) : (
-            <div
-              className={cn(
-                'size-14 rounded-lg flex items-center justify-center',
-                isWinter ? 'bg-amber-900/30' : 'bg-white/20'
-              )}
-            >
-              <Trophy className={cn('size-6', isWinter ? 'text-amber-300/70' : 'text-white/70')} />
+            <div className="size-14 rounded-lg flex items-center justify-center bg-white/20">
+              <Trophy className="size-6 text-white/70" />
             </div>
           )}
         </div>
-        <div
-          className={cn(
-            'absolute -top-1 -right-1 rounded-full p-0.5 backdrop-blur-xs',
-            isWinter ? 'bg-amber-500/40' : 'bg-white/30'
-          )}
-        >
-          <Crown className={cn('size-2.5', isWinter ? 'text-amber-200' : 'text-white')} />
+        <div className="absolute -top-1 -right-1 rounded-full p-0.5 backdrop-blur-xs bg-white/30">
+          <Crown className="size-2.5 text-white" />
         </div>
       </div>
-      <p
-        className={cn(
-          'font-inter font-semibold text-xs text-center line-clamp-2',
-          isWinter ? 'text-amber-50' : 'text-white'
-        )}
-      >
+      <p className="font-inter font-semibold text-xs text-center line-clamp-2 text-white">
         {team.name}
       </p>
     </m.div>
@@ -114,24 +87,15 @@ const ChampionDisplay = React.forwardRef<
   {
     team: TeamData;
     division: string;
-    isWinter?: boolean;
   }
->(({ team, division, isWinter }, ref) => {
+>(({ team, division }, ref) => {
   return (
     <div
       ref={ref}
-      className={cn(
-        'flex items-center gap-3 group p-2 rounded-lg transition-colors duration-200',
-        isWinter ? 'hover:bg-amber-800/20' : 'hover:bg-white/10'
-      )}
+      className="flex items-center gap-3 group p-2 rounded-lg transition-colors duration-200 hover:bg-white/10"
     >
       <div className="relative">
-        <div
-          className={cn(
-            'ring-4 rounded-lg p-1 backdrop-blur-xs transition-transform duration-200 group-hover:scale-105',
-            isWinter ? 'ring-amber-400/40 bg-amber-900/30' : 'ring-white/40 bg-white/20'
-          )}
-        >
+        <div className="ring-4 rounded-lg p-1 backdrop-blur-xs transition-transform duration-200 group-hover:scale-105 ring-white/40 bg-white/20">
           {team.image_url ? (
             <img
               src={team.image_url}
@@ -145,43 +109,21 @@ const ChampionDisplay = React.forwardRef<
               }}
             />
           ) : (
-            <div
-              className={cn(
-                'size-20 rounded-lg flex items-center justify-center',
-                isWinter ? 'bg-amber-900/30' : 'bg-white/20'
-              )}
-            >
-              <Trophy className={cn('size-10', isWinter ? 'text-amber-300/70' : 'text-white/70')} />
+            <div className="size-20 rounded-lg flex items-center justify-center bg-white/20">
+              <Trophy className="size-10 text-white/70" />
             </div>
           )}
         </div>
-        <div
-          className={cn(
-            'absolute -top-1 -right-1 rounded-full p-1 backdrop-blur-xs',
-            isWinter ? 'bg-amber-500/40' : 'bg-white/30'
-          )}
-        >
-          <Crown className={cn('size-3', isWinter ? 'text-amber-200' : 'text-white')} />
+        <div className="absolute -top-1 -right-1 rounded-full p-1 backdrop-blur-xs bg-white/30">
+          <Crown className="size-3 text-white" />
         </div>
       </div>
 
       <div className="flex-1">
-        <p
-          className={cn(
-            'text-xs font-bebas uppercase tracking-wide mb-1',
-            isWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
-          )}
-        >
+        <p className="text-xs font-bebas uppercase tracking-wide mb-1 paper-caps text-white/80">
           Champion
         </p>
-        <p
-          className={cn(
-            'font-inter font-semibold text-sm',
-            isWinter ? 'text-amber-50' : 'text-white'
-          )}
-        >
-          {team.name}
-        </p>
+        <p className="font-inter font-semibold text-sm text-white">{team.name}</p>
       </div>
     </div>
   );
@@ -189,7 +131,6 @@ const ChampionDisplay = React.forwardRef<
 ChampionDisplay.displayName = 'ChampionDisplay';
 
 const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
-  const { shouldApplyWinter } = useSeasonalTheme();
   const championsMap = (card.metadata?.champions as Record<string, string>) || {};
 
   const { data, isLoading, error } = useChampionTeams(championsMap);
@@ -197,20 +138,16 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
   const baseShellClasses = cn(
     'p-4 md:p-6 transition-shadow duration-200',
     // Quiet paper: a flat, square logo-navy panel (no amber gradient or glow).
-    shouldApplyWinter
-      ? 'rounded-2xl shadow-2xl hover:shadow-3xl'
-      : 'rounded-none shadow-none border-paper-ink dark:border-paper-cream'
+    'rounded-none shadow-none border-paper-ink dark:border-paper-cream'
   );
-  const winterShellClass = 'champions-card';
   const defaultShellClass = 'bg-paper-navy';
 
   // Plain section used for loading/error states (no motion wrapper needed)
   const plainSectionClasses = cn(
     'relative w-full',
     baseShellClasses,
-    shouldApplyWinter
-      ? cn('winter-card-full overflow-visible', winterShellClass)
-      : cn('overflow-hidden', defaultShellClass)
+    'overflow-hidden',
+    defaultShellClass
   );
 
   if (isLoading) {
@@ -238,18 +175,11 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
   if (error || !data) {
     return (
       <section className={plainSectionClasses}>
-        <h2
-          className={cn(
-            'text-xl md:text-2xl font-bold mb-4 flex items-center gap-2',
-            shouldApplyWinter ? 'text-amber-50' : 'text-white'
-          )}
-        >
+        <h2 className="text-xl md:text-2xl font-bold mb-4 flex items-center gap-2 text-white">
           <Trophy className="size-6" />
           Champions - Error Loading
         </h2>
-        <p className={shouldApplyWinter ? 'text-amber-200/80' : 'text-white/80'}>
-          Unable to load champions. Please try again later.
-        </p>
+        <p className="text-white/80">Unable to load champions. Please try again later.</p>
       </section>
     );
   }
@@ -262,20 +192,17 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
     <HeroCardBase
       as="section"
       withHover
-      winterClassName={winterShellClass}
       defaultClassName={defaultShellClass}
       className={baseShellClasses}
     >
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
-        <Trophy className={cn('size-6', shouldApplyWinter ? 'text-amber-200' : 'text-white')} />
+        <Trophy className="size-6 text-white" />
         <h2
           className={cn(
             'text-xl md:text-2xl uppercase',
             // Condensed black type closes up word gaps; word-spacing reopens them.
-            shouldApplyWinter
-              ? 'font-bebas tracking-wide text-amber-50'
-              : 'font-archivo font-black text-paper-cream [word-spacing:0.08em]'
+            'font-archivo font-black text-paper-cream [word-spacing:0.08em]'
           )}
         >
           {card.title.replace(/🏆\s*/gu, '')}
@@ -295,24 +222,13 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
 
               return (
                 <CarouselItem key={divisionName} className="pl-2 basis-[140px]">
-                  <ChampionCardCompact
-                    team={team}
-                    division={divisionName}
-                    isWinter={shouldApplyWinter}
-                  />
+                  <ChampionCardCompact team={team} division={divisionName} />
                 </CarouselItem>
               );
             })}
           </CarouselContent>
         </Carousel>
-        <p
-          className={cn(
-            'text-xs text-center mt-3',
-            shouldApplyWinter ? 'text-amber-200/60' : 'text-white/60'
-          )}
-        >
-          Swipe to see all champions →
-        </p>
+        <p className="text-xs text-center mt-3 text-white/60">Swipe to see all champions →</p>
       </div>
 
       {/* Desktop Grid */}
@@ -324,22 +240,11 @@ const ChampionsHeroCard: React.FC<ChampionsHeroCardProps> = ({ card }) => {
           if (!team) return null;
 
           return (
-            <div
-              key={divisionName}
-              className={cn(
-                'p-3 md:p-4',
-                shouldApplyWinter ? 'bg-amber-900/30 backdrop-blur-xs rounded-xl' : 'bg-white/10'
-              )}
-            >
-              <h3
-                className={cn(
-                  'text-xs uppercase tracking-wide text-center mb-2 font-bebas',
-                  shouldApplyWinter ? 'text-amber-200/80' : 'paper-caps text-white/80'
-                )}
-              >
+            <div key={divisionName} className="p-3 md:p-4 bg-white/10">
+              <h3 className="text-xs uppercase tracking-wide text-center mb-2 font-bebas paper-caps text-white/80">
                 {divisionName}
               </h3>
-              <ChampionDisplay team={team} division={divisionName} isWinter={shouldApplyWinter} />
+              <ChampionDisplay team={team} division={divisionName} />
             </div>
           );
         })}

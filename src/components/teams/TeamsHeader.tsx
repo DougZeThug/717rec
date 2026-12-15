@@ -15,8 +15,7 @@ const TeamsHeader: React.FC<TeamsHeaderProps> = ({ title, description, children 
         <h1
           className={cn(
             'font-bebas text-2xl sm:text-3xl md:text-4xl tracking-wide uppercase',
-            'text-foreground',
-            'heading-winter'
+            'text-foreground'
           )}
         >
           {title}

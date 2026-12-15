@@ -274,7 +274,7 @@ admin/
   run-the-playoffs.md            creating brackets, blind draw, the Challonge fallback
   send-notifications.md          the notifications admin page
   weekly-content-pack.md         turning a week's results into a postable pack
-  site-settings.md               theme, hero cards, help content, and ops health
+  site-settings.md               hero cards, help content, and ops health
 
 cross-cutting/
   permissions.md                 what each role can do, and what refusal looks like

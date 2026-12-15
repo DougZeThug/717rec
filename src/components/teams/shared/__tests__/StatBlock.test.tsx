@@ -1,18 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { StatBlock } from '../StatBlock';
 
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalThemeBase: () => theme }));
-
 describe('StatBlock', () => {
-  beforeEach(() => {
-    theme.isWinterTheme = false;
-  });
-
   it('shows the label, the value and the icon', () => {
     render(<StatBlock label="Win %" value="62.5%" icon={<svg data-testid="icon" />} />);
 
@@ -21,8 +13,7 @@ describe('StatBlock', () => {
     expect(screen.getByTestId('icon')).toBeInTheDocument();
   });
 
-  // The label prints as mono caps on the paper page (paper.css .paper-caps);
-  // the class does nothing in winter, which keeps its own grey.
+  // The label prints as mono caps on the paper page (paper.css .paper-caps).
   it('prints the label as paper caps in the muted grey', () => {
     render(<StatBlock label="Win %" value="62.5%" />);
 
@@ -45,15 +36,6 @@ describe('StatBlock', () => {
     );
 
     expect(container.firstElementChild).toHaveClass('from-muted');
-  });
-
-  it('keeps the winter ice-glass look, label and value colours', () => {
-    theme.isWinterTheme = true;
-    const { container } = render(<StatBlock label="Win %" value="62.5%" />);
-
-    expect(container.firstElementChild).toHaveClass('from-[hsl(222,30%,18%)]');
-    expect(screen.getByText('Win %')).toHaveClass('text-[hsl(210,20%,65%)]');
-    expect(screen.getByText('62.5%')).toHaveClass('text-[hsl(210,40%,96%)]');
   });
 
   it('lays the label and value side by side when horizontal', () => {

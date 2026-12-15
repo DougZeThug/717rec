@@ -6,8 +6,6 @@ import { buttonClasses } from '@/components/ui/button-variants';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { LastUpdated } from '@/components/ui/LastUpdated';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
-import { cn } from '@/lib/utils';
 
 import DateStrip from './DateStrip';
 import ScheduleSearch from './ScheduleSearch';
@@ -34,11 +32,10 @@ interface ScheduleHeaderProps {
 // on a phone, where the months stack with a 1rem gap; from `sm` up there is no
 // gap and the row starts at the top. `z-10` keeps the caption row, which is
 // drawn later, from covering the arrows. The arrows take the paper outline
-// look outside winter, so the keys are built per theme.
-const calendarClassNames = (paper: boolean) => {
+// look.
+const calendarClassNames = () => {
   const monthArrowClass = buttonClasses({
     variant: 'outline',
-    paper,
     className: 'size-7 min-w-[44px] bg-transparent p-0 opacity-50 hover:opacity-100',
   });
   return {
@@ -69,8 +66,6 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   // Controlled, so a pick can close the pop-up. onOpenChange keeps Escape,
   // an outside press and the trigger button working.
   const [calendarOpen, setCalendarOpen] = React.useState(false);
-  // On paper the calendar pop-up keeps its own ink frame and hard edge.
-  const paper = !useSeasonalThemeBase().isWinterTheme;
 
   const handleDateSelect = (date: Date | undefined) => {
     if (date && onDateSelect) {
@@ -111,16 +106,14 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
                   <Calendar className="size-4" aria-hidden="true" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent
-                className={cn('w-auto p-0', !paper && 'shadow-md border border-border bg-popover')}
-                align="end"
-              >
+              {/* The calendar pop-up keeps its own ink frame and hard edge (paper look). */}
+              <PopoverContent className="w-auto p-0" align="end">
                 <CalendarComponent
                   mode="single"
                   selected={selectedDate}
                   onSelect={handleDateSelect}
                   className="p-3 pointer-events-auto"
-                  classNames={calendarClassNames(paper)}
+                  classNames={calendarClassNames()}
                 />
               </PopoverContent>
             </Popover>

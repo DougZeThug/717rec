@@ -3,12 +3,6 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const theme = vi.hoisted(() => ({ isWinterTheme: false }));
-vi.mock('@/hooks/useSeasonalTheme', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/hooks/useSeasonalTheme')>()),
-  useSeasonalThemeBase: () => theme,
-}));
-
 import ScheduleHeader from '../ScheduleHeader';
 
 const renderHeader = (props: Partial<React.ComponentProps<typeof ScheduleHeader>> = {}) =>
@@ -25,27 +19,16 @@ const renderHeader = (props: Partial<React.ComponentProps<typeof ScheduleHeader>
 describe('ScheduleHeader', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    theme.isWinterTheme = false;
   });
 
   // The calendar pop-up's own soft shadow and grey frame lost to the paper
-  // frame, and still do; winter keeps them.
-  it('gives the calendar pop-up the paper frame outside winter, and its own look in winter', async () => {
-    const { unmount } = renderHeader();
+  // frame, and still do.
+  it('gives the calendar pop-up the paper frame', async () => {
+    renderHeader();
     await userEvent.click(screen.getByRole('button', { name: 'Filter schedule by date' }));
     const paperBox = (await screen.findByRole('grid')).closest('.paper-overlay');
     expect(paperBox).toHaveClass('border-paper-ink', 'shadow-[4px_4px_0_var(--color-paper-ink)]');
     expect(paperBox).not.toHaveClass('shadow-md', 'border-border', 'bg-popover');
-    unmount();
-
-    theme.isWinterTheme = true;
-    renderHeader();
-    await userEvent.click(screen.getByRole('button', { name: 'Filter schedule by date' }));
-    expect((await screen.findByRole('grid')).closest('.paper-overlay')).toHaveClass(
-      'shadow-md',
-      'border-border',
-      'bg-popover'
-    );
   });
 
   it('renders the DateStrip, search input and calendar trigger when onDateSelect is provided', () => {

@@ -11,7 +11,6 @@ import {
   ListChecks,
   Mail,
   Newspaper,
-  Palette,
   Radio,
   Scale,
   Shuffle,
@@ -142,12 +141,6 @@ export const adminSectionGuide: AdminSectionGuideEntry[] = [
     label: 'Hero',
     icon: LayoutGrid,
     description: 'Manage the cards at the top of the home page.',
-  },
-  {
-    id: 'themes',
-    label: 'Themes',
-    icon: Palette,
-    description: 'Turn a seasonal look for the site on or off.',
   },
   {
     id: 'blind-draw',

@@ -2,7 +2,6 @@ import React from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { SchedulingDiagnostics, TeamPairingMap } from '@/types/autoSchedule';
 import { LOWEST_NEIGHBOURING_DIVISION_SCORE } from '@/utils/autoSchedule/compatibilityUtils';
 import { TIME_BLOCKS } from '@/utils/autoSchedule/constants';
@@ -25,7 +24,6 @@ const ScheduleMatchesPreview: React.FC<ScheduleMatchesPreviewProps> = ({
   dualMatchMode,
   diagnostics,
 }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
   // Check if we have any pairings
   const hasPairings = Object.values(pairings).some((blockPairings) => blockPairings?.length > 0);
 
@@ -102,13 +100,7 @@ const ScheduleMatchesPreview: React.FC<ScheduleMatchesPreviewProps> = ({
 
       {/* Show diagnostics info banner when constraint relaxation was applied */}
       {dualMatchMode && diagnostics && diagnostics.relaxationApplied > 0 && (
-        <div
-          className={`p-3 border rounded-md text-sm mb-2 ${
-            isWinterTheme
-              ? 'bg-blue-900/30 border-blue-500/40 text-blue-200'
-              : 'bg-blue-50 border-blue-200 text-blue-800'
-          }`}
-        >
+        <div className="p-3 border rounded-md text-sm mb-2 bg-blue-50 border-blue-200 text-blue-800">
           <p className="font-medium">Scheduling adjustments were made:</p>
           <ul className="text-xs mt-1 opacity-90 list-disc list-inside">
             {diagnostics.constraintsRelaxed.includes('season_rematches') && (
@@ -128,13 +120,7 @@ const ScheduleMatchesPreview: React.FC<ScheduleMatchesPreviewProps> = ({
       )}
 
       {dualMatchMode && teamsWithIncompleteMatches.length > 0 && (
-        <div
-          className={`p-3 border rounded-md text-sm mb-2 ${
-            isWinterTheme
-              ? 'bg-amber-900/30 border-amber-500/40 text-amber-200'
-              : 'bg-yellow-50 border-yellow-200 text-yellow-800'
-          }`}
-        >
+        <div className="p-3 border rounded-md text-sm mb-2 bg-yellow-50 border-yellow-200 text-yellow-800">
           <p className="font-medium">Some teams are not scheduled for both time blocks:</p>
           <p className="text-xs mt-1 opacity-80">
             {teamsWithIncompleteMatches.length === 1

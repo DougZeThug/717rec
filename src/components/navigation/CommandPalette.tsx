@@ -26,7 +26,6 @@ import {
   CommandSeparator,
 } from '@/components/ui/command';
 import { useTeamsQuery } from '@/hooks/teams';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { toTeamSlug } from '@/utils/teamSlug';
 import { confirmDiscardUnsavedWork } from '@/utils/unsavedChanges';
@@ -56,7 +55,6 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
   const [internalOpen, setInternalOpen] = useState(false);
   const navigate = useNavigate();
   const { data: teams } = useTeamsQuery();
-  const paper = !useSeasonalThemeBase().isWinterTheme;
 
   const open = controlledOpen ?? internalOpen;
   const setOpen = onOpenChange ?? setInternalOpen;
@@ -103,8 +101,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
           // On paper the top bar paints its buttons' edge in the text colour and
           // their focus outline orange (src/styles/paper.css). This one keeps the
           // paper outline button's ink edge and ink outline (cream in dark mode).
-          paper &&
-            'border-paper-ink! dark:border-paper-cream! focus-visible:outline-paper-ink! dark:focus-visible:outline-paper-cream!'
+          'border-paper-ink! dark:border-paper-cream! focus-visible:outline-paper-ink! dark:focus-visible:outline-paper-cream!'
         )}
         title="Search (⌘K)"
       >

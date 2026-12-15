@@ -2,26 +2,15 @@ import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockTheme, mockSeasonal, mockIsMobile } = vi.hoisted(() => ({
+const { mockTheme, mockIsMobile } = vi.hoisted(() => ({
   mockTheme: vi.fn(),
-  mockSeasonal: vi.fn(),
   mockIsMobile: vi.fn(),
 }));
 
 vi.mock('@/hooks/useThemeConsistency', () => ({ useThemeConsistency: () => mockTheme() }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({ useSeasonalTheme: () => mockSeasonal() }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
-vi.mock('@/components/effects/WinterSnowfall', () => ({ WinterSnowfall: () => null }));
 
 import PageLayout from '../PageLayout';
-
-const seasonal = (overrides: Record<string, unknown> = {}) => ({
-  shouldApplyWinter: false,
-  shouldApplyWinterBase: false,
-  isWinterTheme: false,
-  winterClass: '',
-  ...overrides,
-});
 
 /** The text sits in the content wrapper, whose parent is the outer box. */
 const shell = () => screen.getByText('page body').parentElement as HTMLElement;
@@ -29,7 +18,6 @@ const shell = () => screen.getByText('page body').parentElement as HTMLElement;
 describe('PageLayout', () => {
   beforeEach(() => {
     mockTheme.mockReturnValue({ isDark: false });
-    mockSeasonal.mockReturnValue(seasonal());
     mockIsMobile.mockReturnValue(false);
   });
 
@@ -39,22 +27,18 @@ describe('PageLayout', () => {
     expect(screen.getByText('page body')).toBeInTheDocument();
   });
 
-  it('uses the winter background and ice pattern on every page when winter is on', () => {
-    mockSeasonal.mockReturnValue(
-      seasonal({ shouldApplyWinterBase: true, isWinterTheme: true, winterClass: 'winter-frozen' })
-    );
+  it('uses the plain page background and a flat grey in light mode by default', () => {
     render(<PageLayout>page body</PageLayout>);
 
-    expect(shell()).toHaveClass('page-winter-bg', 'ice-pattern-bg', 'winter-frozen');
+    expect(shell()).toHaveClass('bg-background', 'dark:bg-gray-900');
+    expect(shell()).toHaveStyle({ background: '#f8f8f8' });
   });
 
-  it('adds the full winter pattern only where it is asked for', () => {
-    mockSeasonal.mockReturnValue(
-      seasonal({ shouldApplyWinter: true, shouldApplyWinterBase: true, isWinterTheme: true })
-    );
+  it('drops the flat grey in dark mode', () => {
+    mockTheme.mockReturnValue({ isDark: true });
     render(<PageLayout>page body</PageLayout>);
 
-    expect(shell()).toHaveClass('winter-pattern');
+    expect(shell().getAttribute('style') ?? '').not.toMatch(/f8f8f8/);
   });
 
   it('draws no background gradient when the page opts out', () => {
@@ -78,13 +62,13 @@ describe('PageLayout', () => {
     expect(shell().getAttribute('style') ?? '').not.toMatch(/f8f8f8/);
   });
 
-  it('keeps the winter background over the paper texture', () => {
-    mockSeasonal.mockReturnValue(
-      seasonal({ shouldApplyWinterBase: true, isWinterTheme: true, winterClass: 'winter-frozen' })
+  it('leaves the paper texture off when the page has no background', () => {
+    render(
+      <PageLayout paper withBackground={false}>
+        page body
+      </PageLayout>
     );
-    render(<PageLayout paper>page body</PageLayout>);
 
-    expect(shell()).toHaveClass('page-winter-bg');
     expect(shell()).not.toHaveClass('paper-ground');
   });
 

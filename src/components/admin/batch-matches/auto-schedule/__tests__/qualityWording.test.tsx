@@ -9,10 +9,6 @@ import { AlgorithmSettings } from '../components/AlgorithmSettings';
 import { InfoFooter } from '../components/InfoFooter';
 import ScheduleMatchesPreview from '../ScheduleMatchesPreview';
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 vi.mock('@/components/ui/team/TeamLogo', () => ({ TeamLogo: () => null }));
 
 // Prioritize Match Quality works in Standard mode only, and division comes first. The text on

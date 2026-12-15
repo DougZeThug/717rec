@@ -5,11 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 let mockAllBadges: Array<{ team_id: string; id: string }> | undefined;
 vi.mock('@/hooks/useTeamBadges', () => ({
   useAllTeamBadges: () => ({ data: mockAllBadges }),

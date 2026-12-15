@@ -36,12 +36,7 @@ const getDivisionColorClass = (division: string) => getDivisionSoftClasses(divis
 const BracketTitleBlock: React.FC<{ bracket: PlayoffBracket }> = ({ bracket }) => (
   <div className="min-w-0">
     <CardTitle
-      className={cn(
-        'paper-title',
-        blueAmber.text.heading,
-        'text-2xl font-bold tracking-tight',
-        'heading-winter'
-      )}
+      className={cn('paper-title', blueAmber.text.heading, 'text-2xl font-bold tracking-tight')}
     >
       {bracket.name}
     </CardTitle>
@@ -107,7 +102,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
     <Card
       className={cn(
         // paper-panel paper-bracket: one ink rule and no card on the paper
-        // Playoffs page (paper.css); winter keeps the card.
+        // Playoffs page (paper.css).
         'paper-panel paper-bracket mb-8 overflow-hidden',
         'border-t-4',
         getDivisionColorClass(bracket.division || ''),

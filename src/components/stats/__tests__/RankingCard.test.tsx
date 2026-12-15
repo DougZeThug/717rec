@@ -19,11 +19,6 @@ vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: React.ReactNode }) => children,
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 vi.mock('@/utils/logger', () => ({ debugLog: vi.fn() }));
 
 vi.mock('@/components/badges/TeamBadgeCollection', () => ({

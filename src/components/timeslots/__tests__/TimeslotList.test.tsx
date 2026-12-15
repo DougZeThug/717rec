@@ -7,8 +7,7 @@ import type { Team, TeamTimeslot } from '@/types';
 
 import TimeslotList from '../TimeslotList';
 
-// The shared Table component reads route state via useSeasonalTheme -> useLocation,
-// so the component tree must be rendered inside a Router.
+// The list renders inside a Router on the real page, so the test does too.
 const renderWithRouter = (ui: ReactElement) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 // Polyfill ResizeObserver for jsdom (Radix internals may reference it)

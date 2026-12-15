@@ -9,9 +9,6 @@ vi.mock('@/hooks/useSeasons', () => ({
   useHistoricalSeasons: () => mockUseHistoricalSeasons(),
 }));
 vi.mock('../SeasonAccordion', () => ({ default: () => <div>Seasons</div> }));
-vi.mock('@/components/winter/WinterSection', () => ({
-  default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
 
 describe('HistoryPageContent when the seasons fail to load', () => {
   it('gives a safe reason and a way to try again', () => {

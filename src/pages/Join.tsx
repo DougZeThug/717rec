@@ -12,7 +12,7 @@ const SIGNUP_LINK = '/contact?type=join_league&source=join_page';
 
 const JoinHeader: React.FC = () => (
   // paper-flyer: on the paper page the header is a navy flyer block with a
-  // poster title (src/styles/paper.css). Winter keeps the plain header.
+  // poster title (src/styles/paper.css).
   <div className="paper-flyer flex flex-col items-center text-center mb-8 md:mb-12">
     <img
       src="/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png"

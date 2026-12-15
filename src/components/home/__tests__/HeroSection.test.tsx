@@ -1,14 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-
-const theme = vi.hoisted(() => ({ shouldApplyWinter: false }));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ shouldApplyWinter: theme.shouldApplyWinter }),
-  // Button reads this one.
-  useSeasonalThemeBase: () => ({ isWinterTheme: theme.shouldApplyWinter }),
-}));
+import { describe, expect, it } from 'vitest';
 
 import HeroSection from '../HeroSection';
 
@@ -57,7 +49,6 @@ describe('Paper hero', () => {
       expect(heading).toHaveTextContent("717Rec — Lancaster's Premier Cornhole League");
     }
     expect(container.querySelector('[class*="bg-gradient"], [class*="bg-linear"]')).toBeNull();
-    expect(container.querySelectorAll('section.hero-winter')).toHaveLength(0);
   });
 
   it('frames the logo with hidden crop marks on phone and desktop', () => {
@@ -114,40 +105,5 @@ describe('Paper quick links', () => {
     for (const name of ['Standings', 'Full Schedule', 'History', 'Teams']) {
       expect(within(nav).getByRole('link', { name })).toBeInTheDocument();
     }
-  });
-});
-
-describe('Winter hero', () => {
-  afterEach(() => {
-    theme.shouldApplyWinter = false;
-  });
-
-  it('keeps one real h1 plus a level-1 heading on the phone card, in winter style', () => {
-    theme.shouldApplyWinter = true;
-    const { container } = render(
-      <MemoryRouter>
-        <HeroSection />
-      </MemoryRouter>
-    );
-    const headings = screen.getAllByRole('heading', { level: 1 });
-    expect(headings).toHaveLength(2);
-    expect(container.querySelectorAll('h1')).toHaveLength(1);
-    for (const heading of headings) {
-      expect(heading).toHaveTextContent("717Rec — Lancaster's Premier Cornhole League");
-    }
-    expect(container.querySelectorAll('section.hero-winter')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'View Standings' })).toHaveAttribute('href', '/stats');
-  });
-
-  it('shows the same tagline as paper, italic and with no full stop', () => {
-    theme.shouldApplyWinter = true;
-    render(
-      <MemoryRouter>
-        <HeroSection />
-      </MemoryRouter>
-    );
-    const taglines = screen.getAllByText('Where Bags Fly and Beers Flow');
-    expect(taglines).toHaveLength(2);
-    for (const tagline of taglines) expect(tagline).toHaveClass('italic');
   });
 });

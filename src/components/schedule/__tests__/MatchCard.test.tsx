@@ -140,15 +140,10 @@ describe('MatchCard', () => {
   });
 
   // The paper card prints the score bare, in light and dark: no fill, shadow or
-  // round corners (dark:bg-muted/40 used to survive a paper override). Winter
-  // keeps the round grey pill exactly.
+  // round corners (dark:bg-muted/40 used to survive a paper override).
   it.each([
     ['light', 'flex items-center gap-2 px-4 py-1.5'],
     ['dark', 'flex items-center gap-2 px-4 py-1.5'],
-    [
-      'winter-frozen',
-      'flex items-center gap-2 px-4 py-1.5 rounded-full bg-muted/80 dark:bg-muted/40 shadow-xs',
-    ],
   ])('prints the score for the %s theme', (theme, classes) => {
     mockUseTheme.mockReturnValue({ theme, resolvedTheme: theme });
 
@@ -169,9 +164,8 @@ describe('MatchCard', () => {
   });
 
   // On paper the Upset tag prints like the Weekly Recap upset pill: a square
-  // orange tag with no icon (paper.css). Winter has no paper ground, so it keeps
-  // the round red-to-orange tag and the pulsing icon. The word stays in both.
-  it.each(['light', 'winter-frozen'])('keeps the word Upset in the %s theme', (theme) => {
+  // orange tag with no icon (paper.css). The word stays in light and dark.
+  it.each(['light', 'dark'])('keeps the word Upset in the %s theme', (theme) => {
     mockUseTheme.mockReturnValue({ theme, resolvedTheme: theme });
     mockUseMatchPrediction.mockReturnValue({ prediction, isUpsetResult: true, isLoading: false });
 

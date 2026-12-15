@@ -11,7 +11,7 @@ import { toTeamSlug } from '@/utils/teamSlug';
 import MobileSectionShell from './WeeklyRecapMobileSectionShell';
 import { StreakRowProps } from './weeklyRecapTypes';
 
-function MobileStreakRow({ team, winter }: StreakRowProps) {
+function MobileStreakRow({ team }: StreakRowProps) {
   return (
     <Link
       to={`/teams/${toTeamSlug(team.teamName)}`}
@@ -20,8 +20,7 @@ function MobileStreakRow({ team, winter }: StreakRowProps) {
       <TeamLogo imageUrl={team.logoUrl} teamName={team.teamName} size="xs" />
       <span
         className={cn(
-          'text-xs font-medium transition-colors flex-1 min-w-0 leading-tight',
-          winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
+          'text-xs font-medium transition-colors flex-1 min-w-0 leading-tight group-hover:text-primary-text'
         )}
       >
         {team.teamName}
@@ -33,7 +32,7 @@ function MobileStreakRow({ team, winter }: StreakRowProps) {
   );
 }
 
-function StreakRow({ team, winter }: StreakRowProps) {
+function StreakRow({ team }: StreakRowProps) {
   return (
     <Link
       to={`/teams/${toTeamSlug(team.teamName)}`}
@@ -44,8 +43,7 @@ function StreakRow({ team, winter }: StreakRowProps) {
         <span
           className={cn(
             typeScale.body,
-            'font-medium truncate transition-colors block',
-            winter ? 'text-cyan-50 group-hover:text-cyan-300' : 'group-hover:text-primary-text'
+            'font-medium truncate transition-colors block group-hover:text-primary-text'
           )}
         >
           {team.teamName}
@@ -62,7 +60,7 @@ function StreakRow({ team, winter }: StreakRowProps) {
   );
 }
 
-function StreaksSection({ streaks, winter }: { streaks: TeamStreakInfo[]; winter: boolean }) {
+function StreaksSection({ streaks }: { streaks: TeamStreakInfo[] }) {
   if (streaks.length === 0) return null;
   return (
     <>
@@ -72,7 +70,7 @@ function StreaksSection({ streaks, winter }: { streaks: TeamStreakInfo[]; winter
           title="Winning Streaks"
         >
           {streaks.map((team) => (
-            <MobileStreakRow key={team.teamId} team={team} winter={winter} />
+            <MobileStreakRow key={team.teamId} team={team} />
           ))}
         </MobileSectionShell>
       </div>
@@ -89,7 +87,7 @@ function StreaksSection({ streaks, winter }: { streaks: TeamStreakInfo[]; winter
           </span>
         </div>
         {streaks.map((team) => (
-          <StreakRow key={team.teamId} team={team} winter={winter} />
+          <StreakRow key={team.teamId} team={team} />
         ))}
       </section>
     </>

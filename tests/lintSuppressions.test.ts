@@ -43,12 +43,12 @@ describe('eslint-suppressions.json', () => {
     const suppressions = JSON.parse(readFileSync(SUPPRESSIONS_PATH, 'utf8')) as Suppressions;
 
     expect(totalsPerRule(suppressions)).toEqual({
-      '@typescript-eslint/no-floating-promises': 154,
+      '@typescript-eslint/no-floating-promises': 153,
       '@typescript-eslint/no-misused-promises': 14,
       '@typescript-eslint/no-unnecessary-type-assertion': 4,
       '@typescript-eslint/no-unused-vars': 1,
       'no-console': 1,
-      'no-nested-ternary': 147,
+      'no-nested-ternary': 136,
     });
   });
 });

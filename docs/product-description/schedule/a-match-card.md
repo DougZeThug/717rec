@@ -41,8 +41,7 @@ place. It opens the same live page, view only.
 
 A completed match replaces all of that. A "Final" badge sits at the top. The score
 pill shows **games won**, not points, and the winner's number and name are green.
-Outside winter the score prints as bare numbers on the card, with no grey pill
-behind them; the winter theme keeps the round grey pill.
+The score prints as bare numbers on the card, with no grey pill behind them.
 Under it, if the match was scored live, is a **"View match recap"** button. At the
 bottom sit a comment count and a row of emoji reactions.
 
@@ -254,9 +253,8 @@ reverses the statistics that match produced.
   card.
 - **"Upset" appears on a completed match** when the winner's pre-match probability
   was 30 percent or less. It is computed now, from today's ratings, not stored
-  from the match date. Outside winter it prints as a square orange tag with ink
-  type and no icon, like the Weekly Recap upset pill; winter keeps the round
-  red-to-orange tag with a pulsing icon.
+  from the match date. It prints as a square orange tag with ink type and no
+  icon, like the Weekly Recap upset pill.
 - **Rivalry tags need at least three previous meetings**; below that the H2H line
   shows the record with no tag.
 - **A failed head-to-head read shows one error row per time group**, above its
@@ -309,7 +307,7 @@ reverses the statistics that match produced.
   light theme**, just under the 4.5:1 that text needs (axe, 2026-11-09, fake
   data). Both buttons now use the text-only shade described in
   [`cross-cutting/accessibility.md`](../cross-cutting/accessibility.md): 5.4:1 in
-  light, 7.1:1 in dark, 5.5:1 in winter.
+  light and 7.1:1 in dark.
 
 Verified against `717rec` commit `ea5c8f4`, except the button height under "On a phone" (44 pixels, was 40), which changed after that commit (`fd5d43a`). It is pinned by a test; it was not measured in a browser.
 "Watch live", the linked match's time group opening by itself, the 12-pixel

@@ -3,7 +3,6 @@ import React, { useMemo } from 'react';
 
 import { InlineEmptyState } from '@/components/ui/inline-empty-state';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { useSeasonalTheme } from '@/hooks/useSeasonalTheme';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
@@ -31,7 +30,6 @@ interface DivisionTableHeaderProps {
   sortOptions: SortOptions;
   onSortChange: (field: RankingSortField) => void;
   showUnified: boolean;
-  isWinterTheme: boolean;
   headerTextColor: string;
 }
 
@@ -39,17 +37,9 @@ const DivisionTableHeader: React.FC<DivisionTableHeaderProps> = ({
   sortOptions,
   onSortChange,
   showUnified,
-  isWinterTheme,
   headerTextColor,
 }) => (
-  <TableHeader
-    className={cn(
-      'paper-thead',
-      isWinterTheme
-        ? 'bg-frost-primary/10 border-b border-frost-border/30'
-        : 'bg-muted/40 border-b border-border'
-    )}
-  >
+  <TableHeader className="paper-thead bg-muted/40 border-b border-border">
     <TableRow>
       {/* Not sortable: the number in this column IS the current sort
           position, so there is nothing of its own to sort by. The career
@@ -65,13 +55,7 @@ const DivisionTableHeader: React.FC<DivisionTableHeaderProps> = ({
       >
         Team
       </SortableColumnHeader>
-      {showUnified && (
-        <TableHead
-          className={cn('font-medium', isWinterTheme ? 'text-card-foreground' : 'text-foreground')}
-        >
-          Division
-        </TableHead>
-      )}
+      {showUnified && <TableHead className="font-medium text-foreground">Division</TableHead>}
       <SortableColumnHeader
         field="powerScore"
         activeField={sortOptions.field}
@@ -135,14 +119,7 @@ const DivisionTableHeader: React.FC<DivisionTableHeaderProps> = ({
       >
         Streak
       </SortableColumnHeader>
-      <TableHead
-        className={cn(
-          'text-center font-medium',
-          isWinterTheme ? 'text-card-foreground' : 'text-foreground'
-        )}
-      >
-        Trend
-      </TableHead>
+      <TableHead className="text-center font-medium text-foreground">Trend</TableHead>
     </TableRow>
   </TableHeader>
 );
@@ -158,7 +135,6 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
   showUnified = false,
   isLight,
 }) => {
-  const { isWinterTheme } = useSeasonalTheme();
   const { data: allBadges } = useAllTeamBadges();
 
   // Create a lookup map for badges by team_id
@@ -191,10 +167,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
     );
   }, [divisionName, rankings]);
 
-  // Header text color based on theme
-  const headerTextColor = isWinterTheme
-    ? 'text-card-foreground hover:text-frost-primary'
-    : 'text-foreground hover:text-foreground';
+  const headerTextColor = 'text-foreground hover:text-foreground';
 
   return (
     <div className="mb-6 sm:mb-8">
@@ -202,23 +175,13 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
         className={cn(
           'paper-label mb-3 sm:mb-4 text-xl font-bebas tracking-widest',
           'pl-3 py-1',
-          isWinterTheme
-            ? 'border-l-4 border-frost-primary text-card-foreground'
-            : 'border-l-4 border-primary',
-          isWinterTheme && 'bg-gradient-to-r from-frost-primary/10 to-transparent',
-          !isWinterTheme && (isLight ? 'text-gray-900' : 'text-white')
+          'border-l-4 border-primary',
+          isLight ? 'text-gray-900' : 'text-white'
         )}
       >
         {divisionName}
       </h2>
-      <div
-        className={cn(
-          'paper-panel overflow-auto rounded-lg border shadow-xs',
-          isWinterTheme
-            ? 'border-frost-border/30 winter-card-surface'
-            : 'border-border dark:bg-muted/50'
-        )}
-      >
+      <div className="paper-panel overflow-auto rounded-lg border shadow-xs border-border dark:bg-muted/50">
         {noGamesYet ? (
           <InlineEmptyState icon={CalendarClock} message="No games yet" />
         ) : (
@@ -227,17 +190,10 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
               sortOptions={sortOptions}
               onSortChange={onSortChange}
               showUnified={showUnified}
-              isWinterTheme={isWinterTheme}
               headerTextColor={headerTextColor}
             />
             <TableBody
-              className={
-                isWinterTheme
-                  ? ''
-                  : isLight
-                    ? 'paper-flat bg-gradient-to-br from-white to-gray-50/50'
-                    : ''
-              }
+              className={isLight ? 'paper-flat bg-gradient-to-br from-white to-gray-50/50' : ''}
             >
               {rankedDivisionTeams.map((ranking, index) => {
                 // Always use the global ranking index from allRankings, regardless of view mode

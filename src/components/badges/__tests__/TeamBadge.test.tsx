@@ -3,12 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockIsMobile = vi.hoisted(() => ({ value: true }));
-const mockTheme = vi.hoisted(() => ({ winter: false }));
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile.value }));
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalThemeBase: () => ({ isWinterTheme: mockTheme.winter }),
-}));
 
 import type { TeamBadgeEvent } from '@/types/badges';
 
@@ -304,13 +300,12 @@ describe('TeamBadge on desktop', () => {
   });
 });
 
-describe('TeamBadge look by theme', () => {
+describe('TeamBadge paper look', () => {
   beforeEach(() => {
     mockIsMobile.value = false;
-    mockTheme.winter = false;
   });
 
-  it('draws a paper seal with no gradient circle outside winter', () => {
+  it('draws a paper seal with no gradient circle', () => {
     render(<TeamBadge badge={badge()} />);
     const button = screen.getByRole('button', { name: 'Recreational Champion' });
     expect(button.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
@@ -325,7 +320,7 @@ describe('TeamBadge look by theme', () => {
     expect(button).toHaveTextContent('Hot streak');
   });
 
-  it('shows the large stamp in the dialog outside winter', async () => {
+  it('shows the large stamp in the dialog', async () => {
     mockIsMobile.value = true;
     const user = userEvent.setup();
     render(<TeamBadge badge={badge()} />);
@@ -334,23 +329,9 @@ describe('TeamBadge look by theme', () => {
     expect(dialog.querySelector('textPath')).not.toBeNull();
   });
 
-  it('keeps the round gradient badge in the winter theme', async () => {
-    mockTheme.winter = true;
-    mockIsMobile.value = true;
-    const user = userEvent.setup();
-    render(<TeamBadge badge={badge()} />);
-    const button = screen.getByRole('button', { name: 'Recreational Champion' });
-    expect(button).toHaveClass('rounded-full', 'bg-gradient-to-br');
-    expect(button.querySelector('[data-paper-badge]')).toBeNull();
-    await user.click(button);
-    const dialog = await screen.findByRole('dialog');
-    expect(dialog.querySelector('[data-paper-badge]')).toBeNull();
-    expect(dialog.querySelector('.bg-gradient-to-br')).not.toBeNull();
-  });
-
-  // The dialog prints its title in black poster type outside winter; this
-  // title's own weight must not undo that, and winter keeps it.
-  it('leaves the dialog title in poster weight outside winter', async () => {
+  // The dialog prints its title in black poster type; this title's own weight
+  // must not undo that.
+  it('leaves the dialog title in poster weight', async () => {
     mockIsMobile.value = true;
     const user = userEvent.setup();
     render(<TeamBadge badge={badge()} />);
@@ -358,17 +339,5 @@ describe('TeamBadge look by theme', () => {
     const title = await screen.findByRole('heading', { name: 'Recreational Champion' });
     expect(title).toHaveClass('font-black', 'text-lg');
     expect(title).not.toHaveClass('font-semibold');
-  });
-
-  it('keeps the semibold dialog title in the winter theme', async () => {
-    mockTheme.winter = true;
-    mockIsMobile.value = true;
-    const user = userEvent.setup();
-    render(<TeamBadge badge={badge()} />);
-    await user.click(screen.getByRole('button', { name: 'Recreational Champion' }));
-    const title = await screen.findByRole('heading', { name: 'Recreational Champion' });
-    expect(title.getAttribute('class')).toBe(
-      'paper-overlay-title tracking-tight text-lg font-semibold'
-    );
   });
 });

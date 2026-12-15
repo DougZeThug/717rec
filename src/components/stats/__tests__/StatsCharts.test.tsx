@@ -36,15 +36,10 @@ vi.mock('@/hooks/useMobile', () => ({
   useIsMobile: () => mockIsMobile,
 }));
 
-const mockTheme = vi.hoisted(() => ({ resolvedTheme: 'light', isWinterTheme: false }));
+const mockTheme = vi.hoisted(() => ({ resolvedTheme: 'light' }));
 
 vi.mock('next-themes', () => ({
   useTheme: () => ({ resolvedTheme: mockTheme.resolvedTheme }),
-}));
-
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: mockTheme.isWinterTheme }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: mockTheme.isWinterTheme }),
 }));
 
 const mockScrollTo = vi.hoisted(() => vi.fn());
@@ -163,7 +158,6 @@ describe('StatsCharts', () => {
     vi.clearAllMocks();
     mockIsMobile = false;
     mockTheme.resolvedTheme = 'light';
-    mockTheme.isWinterTheme = false;
     carousel.api = true;
     carousel.snap = 0;
     carousel.onSelect = undefined;
@@ -268,11 +262,10 @@ describe('StatsCharts', () => {
   });
 
   it.each([
-    ['dark', false, 'paper-panel-head', 'from-gray-800/90'],
-    ['winter', true, 'border-frost-border/30', 'bg-[hsl(var(--card))]'],
-  ])('draws the chart header for the %s theme', async (_name, winter, edge, fill) => {
-    mockTheme.resolvedTheme = winter ? 'winter-frozen' : 'dark';
-    mockTheme.isWinterTheme = winter;
+    ['light', 'paper-panel-head', 'bg-muted/40'],
+    ['dark', 'paper-panel-head', 'from-gray-800/90'],
+  ])('draws the chart header for the %s theme', async (theme, edge, fill) => {
+    mockTheme.resolvedTheme = theme;
     await openCharts();
 
     const header = screen.getByText('Performance Charts').closest('.cursor-pointer');

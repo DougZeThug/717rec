@@ -11,7 +11,6 @@ import {
   ListChecks,
   Mail,
   Newspaper,
-  Palette,
   Radio,
   Scale,
   Shuffle,
@@ -73,7 +72,6 @@ const TeamManagementTab = lazy(() => import('@/components/admin/teams/TeamManage
 const DivisionsTab = lazy(() => import('@/components/admin/divisions/DivisionsTab'));
 const PendingMatchesSection = lazy(() => import('@/components/admin/PendingMatchesSection'));
 const HeroCardsTab = lazy(() => import('@/components/admin/hero-cards/HeroCardsTab'));
-const ThemeManagementTab = lazy(() => import('@/components/admin/theme/ThemeManagementTab'));
 const BlindDrawSignupsTab = lazy(() => import('@/components/admin/blind-draw/BlindDrawSignupsTab'));
 const LiveBlindDrawAdminTab = lazy(
   () => import('@/components/admin/scoreholio/LiveBlindDrawAdminTab')
@@ -140,7 +138,6 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     Component: PendingMatchesSection,
   },
   { id: 'hero-cards', label: 'Hero', icon: LayoutGrid, Component: HeroCardsTab },
-  { id: 'themes', label: 'Themes', icon: Palette, Component: ThemeManagementTab },
   { id: 'blind-draw', label: 'Blind Draw', icon: Shuffle, Component: BlindDrawSignupsTab },
   {
     id: 'live-blind-draw',
@@ -203,7 +200,6 @@ export const ADMIN_SECTION_GROUPS: AdminSectionGroup[] = [
       'seasons',
       'weekly-content',
       'hero-cards',
-      'themes',
       'blind-draw',
       'live-blind-draw',
       'notifications',

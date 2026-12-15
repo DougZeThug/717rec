@@ -10,8 +10,7 @@ import { BADGE_STAMP_PATHS } from './badgeStampPaths';
  * Team badges in the "quiet paper" look (Dec 2026, "Badges + small print"
  * study). Championship badges are round seals: champion is solid orange,
  * runner-up is solid navy, third place is an ink outline. Every other badge is
- * a tilted word stamp with a double border. The winter theme keeps the old
- * round badges (see TeamBadge).
+ * a tilted word stamp with a double border.
  */
 
 const ICON_PATHS = { ...BADGE_STAMP_PATHS, trophy: STAMP_PATHS.trophy };

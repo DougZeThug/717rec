@@ -61,11 +61,6 @@ vi.mock('@/utils/autoSchedule/edgeCaseUtils', () => ({
   validateTeamCounts: vi.fn(),
 }));
 
-vi.mock('@/hooks/useSeasonalTheme', () => ({
-  useSeasonalTheme: () => ({ isWinterTheme: false }),
-  useSeasonalThemeBase: () => ({ isWinterTheme: false }),
-}));
-
 import { validateTeamCounts } from '@/utils/autoSchedule/edgeCaseUtils';
 
 const valid = {

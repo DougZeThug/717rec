@@ -13,7 +13,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { LoadingState } from '@/components/ui/loading-state';
 import { TeamLogo } from '@/components/ui/team';
-import { useSeasonalThemeBase } from '@/hooks/useSeasonalTheme';
 import { cn } from '@/lib/utils';
 import { animations } from '@/styles/design-system';
 import { TeamTimeslot } from '@/types';
@@ -28,17 +27,15 @@ interface TimeslotGroupingProps {
 interface ByeWeekDesktopRowProps {
   teamTimeslot: TeamTimeslot;
   teamIndex: number;
-  isWinterTheme: boolean;
 }
 
 /** Desktop row for a team on a bye: logo, team link, division badge, "not playing" note. */
-const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex, isWinterTheme }: ByeWeekDesktopRowProps) => (
+const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex }: ByeWeekDesktopRowProps) => (
   <div
     className={cn(
       'flex items-center justify-between p-3',
-      teamIndex % 2 === 1 &&
-        (isWinterTheme ? 'bg-orange-900/20' : 'bg-orange-100/50 dark:bg-orange-800/10'),
-      isWinterTheme ? 'hover:bg-orange-900/30' : 'hover:bg-orange-100 dark:hover:bg-orange-800/20',
+      teamIndex % 2 === 1 && 'bg-orange-100/50 dark:bg-orange-800/10',
+      'hover:bg-orange-100 dark:hover:bg-orange-800/20',
       'transition-colors duration-150',
       animations.fadeInSlideUp,
       `animation-delay-${teamIndex * 100 + 100}`,
@@ -59,19 +56,14 @@ const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex, isWinterTheme }: ByeWeekDe
         {teamTimeslot.teams?.name ? (
           <Link
             to={`/teams/${toTeamSlug(teamTimeslot.teams.name)}`}
-            className={cn(
-              'font-medium text-base truncate hover:underline transition-colors duration-200',
-              isWinterTheme ? 'text-orange-300' : 'text-orange-800 dark:text-orange-200'
-            )}
+            className="font-medium text-base truncate hover:underline transition-colors duration-200 text-orange-800 dark:text-orange-200"
           >
             {teamTimeslot.teams.name}
           </Link>
         ) : (
           <span className="text-muted-foreground truncate">Unknown Team</span>
         )}
-        <span className={cn('text-xs', isWinterTheme ? 'text-orange-400' : 'text-primary-text')}>
-          Not playing this week
-        </span>
+        <span className="text-xs text-primary-text">Not playing this week</span>
       </div>
     </div>
 
@@ -138,7 +130,6 @@ const TimeslotSectionCard = ({ cardClass, ...panelProps }: TimeslotSectionCardPr
 
 /** Renders collapsible cards of matches per timeslot, plus orange-styled bye-week sections. */
 const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, isLoading }) => {
-  const { isWinterTheme } = useSeasonalThemeBase();
   const {
     regularTimeslots,
     byeWeekTimeslots,
@@ -178,7 +169,6 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
                 <TimeslotMatchRowMobile
                   key={teamTimeslot.id}
                   teamTimeslot={teamTimeslot}
-                  isWinterTheme={isWinterTheme}
                   doubleHeaderInfo={doubleHeaderInfo}
                 />
               ))}
@@ -191,7 +181,6 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
                   key={teamTimeslot.id}
                   teamTimeslot={teamTimeslot}
                   teamIndex={teamIndex}
-                  isWinterTheme={isWinterTheme}
                   doubleHeaderInfo={doubleHeaderInfo}
                 />
               ))}
@@ -214,44 +203,25 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
             `animation-delay-${(regularTimeslots.length + index) * 100}`
           )}
         >
-          <div
-            className={cn(
-              'p-2 md:hidden',
-              isWinterTheme ? 'bg-orange-900/20' : 'bg-orange-50 dark:bg-orange-900/10'
-            )}
-          >
+          <div className="p-2 md:hidden bg-orange-50 dark:bg-orange-900/10">
             <div className="grid grid-cols-2 gap-2">
               {teams.map((teamTimeslot) => (
                 <TimeslotMatchRowMobile
                   isByeWeek
                   key={teamTimeslot.id}
                   teamTimeslot={teamTimeslot}
-                  isWinterTheme={isWinterTheme}
                   doubleHeaderInfo={doubleHeaderInfo}
                 />
               ))}
             </div>
           </div>
-          <div
-            className={cn(
-              'hidden md:block p-4',
-              isWinterTheme ? 'bg-orange-900/20' : 'bg-orange-50 dark:bg-orange-900/10'
-            )}
-          >
-            <div
-              className={cn(
-                'divide-y',
-                isWinterTheme
-                  ? 'divide-orange-500/20'
-                  : 'divide-orange-200 dark:divide-orange-700/50'
-              )}
-            >
+          <div className="hidden md:block p-4 bg-orange-50 dark:bg-orange-900/10">
+            <div className="divide-y divide-orange-200 dark:divide-orange-700/50">
               {teams.map((teamTimeslot, teamIndex) => (
                 <ByeWeekDesktopRow
                   key={teamTimeslot.id}
                   teamTimeslot={teamTimeslot}
                   teamIndex={teamIndex}
-                  isWinterTheme={isWinterTheme}
                 />
               ))}
             </div>

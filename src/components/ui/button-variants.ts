@@ -32,9 +32,9 @@ export const buttonVariants = cva(
         icon: 'size-10 min-h-[44px] min-w-[44px]',
         'icon-sm': 'size-8 min-h-[44px] min-w-[44px]', // Small icon but large touch target
       },
-      // The paper look, outside winter. buttonClasses() turns it on. It is off
-      // by default, so a caller that forgets it shows the stock button on the
-      // paper pages, where it is easy to see, and never in winter.
+      // The paper look. buttonClasses() turns it on. It is off by default, so
+      // buttonVariants() alone (the calendar's day cells) gives the stock
+      // button, and buttonClasses() can read the stock classes first.
       paper: { true: '', false: '' },
     },
     compoundVariants: [
@@ -110,20 +110,16 @@ const paperButtonLook = (stock: string): string => {
 };
 
 type ButtonClassOptions = Omit<VariantProps<typeof buttonVariants>, 'paper'> & {
-  /** Outside winter: `!useSeasonalThemeBase().isWinterTheme`. */
-  paper: boolean;
   className?: string;
 };
 
 /**
- * A button's classes. Winter (`paper: false`) gets the stock classes exactly as
- * before. Paper adds the paper look after the caller's classes, so the look
- * wins where they clash (a caller's fill, type colour, weight, edge or
+ * A button's classes. The paper look comes after the caller's classes, so the
+ * look wins where they clash (a caller's fill, type colour, weight, edge or
  * shadow), as the paper.css rules it replaces did. A caller that wants its
  * own colours changes the stock ones away (see paperButtonLook).
  */
-export const buttonClasses = ({ variant, size, paper, className }: ButtonClassOptions): string => {
+export const buttonClasses = ({ variant, size, className }: ButtonClassOptions): string => {
   const stock = cn(buttonVariants({ variant, size }), className);
-  if (!paper) return stock;
-  return cn(buttonVariants({ variant, size, paper }), className, paperButtonLook(stock));
+  return cn(buttonVariants({ variant, size, paper: true }), className, paperButtonLook(stock));
 };
