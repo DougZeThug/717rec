@@ -233,8 +233,8 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
 
     // Row-level failure: the real MatchRow's alert names the match. The extra
     // "Submission failed - please retry" line is gone; the alert says it once.
-    expect(await screen.findByText(/couldn't save alpha team vs/i)).toBeInTheDocument();
-    expect(screen.queryByText(/submission failed - please retry/i)).not.toBeInTheDocument();
+    expect(await screen.findByText(/couldn't save alpha team vs/iu)).toBeInTheDocument();
+    expect(screen.queryByText(/submission failed - please retry/iu)).not.toBeInTheDocument();
 
     // All-fail toast.
     expect(mockToast).toHaveBeenCalledWith(
@@ -304,7 +304,7 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
     expect(partialCall?.[0].description).toContain('1 failed.');
 
     // Exactly one row shows the failure (the failed m2), and only m2's.
-    const retryTexts = await screen.findAllByText(/couldn't save .* — try again/i);
+    const retryTexts = await screen.findAllByText(/couldn't save .* — try again/iu);
     expect(retryTexts.length).toBe(1);
     expect(retryTexts[0]).toHaveTextContent('Charlie Team vs Delta Team');
   });
