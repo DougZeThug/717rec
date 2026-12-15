@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import type { Match } from '@/types';
 
+import { leagueNightKey } from '../leagueNight';
 import { isMatchOverdue, OVERDUE_AFTER_HOURS, pickMyMatchNight } from '../myMatchNight';
 import { getLeagueTimeUtc } from '../timezone';
 
@@ -195,6 +196,25 @@ describe('pickMyMatchNight', () => {
 
     expect(ids(result.night)).toEqual(['m-tonight']);
     expect(result.overdue).toEqual([]);
+  });
+
+  it('keeps the league night and the 16-hour rule across the end of daylight saving', () => {
+    // Thu 29 Oct 2026 is EDT (UTC-4); clocks go back on Sun 1 Nov.
+    const lateOct = makeMatch('m-oct-9pm', et(29, 21, 0, 10));
+    expect(lateOct.date).toBe('2026-10-30T01:00:00.000Z');
+    expect(leagueNightKey(lateOct.date)).toBe('2026-10-29');
+
+    // Owed a score at 1 PM EDT Friday, not at 12:59.
+    expect(isMatchOverdue(lateOct, et(30, 12, 59, 10))).toBe(false);
+    expect(isMatchOverdue(lateOct, et(30, 13, 0, 10))).toBe(true);
+
+    // Thu 5 Nov 2026 is EST (UTC-5): 7 PM and 9 PM are one night.
+    const result = pickMyMatchNight(
+      [makeMatch('m-nov-9pm', et(5, 21, 0, 11)), makeMatch('m-nov-7pm', et(5, 19, 0, 11))],
+      et(5, 12, 0, 11)
+    );
+    expect(ids(result.night)).toEqual(['m-nov-7pm', 'm-nov-9pm']);
+    expect(leagueNightKey(result.night[1].date)).toBe('2026-11-05');
   });
 
   describe('in a UTC browser', () => {
