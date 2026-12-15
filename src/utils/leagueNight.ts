@@ -1,6 +1,26 @@
 import { getLeagueCalendarDate, getLeagueTimeUtc } from '@/utils/timezone';
 
 /**
+ * The league night a match belongs to, as a sortable `YYYY-MM-DD` key.
+ *
+ * Match dates are stored as UTC instants and an 8 PM league game lands on the
+ * *next* UTC day, so the night is read in league time rather than off the raw
+ * instant. That also makes the key the same everywhere: a browser in UTC and a
+ * browser in Eastern agree on which night a match was played.
+ *
+ * Returns null for a match with no usable date.
+ */
+export const leagueNightKey = (date?: string | null): string | null => {
+  if (!date) return null;
+
+  const parsed = new Date(date);
+  if (Number.isNaN(parsed.getTime())) return null;
+
+  const { year, month, day } = getLeagueCalendarDate(parsed);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
+
+/**
  * League night is Thursday.
  *
  * The admin screens that set up a night — Match Creation and Timeslots — should
