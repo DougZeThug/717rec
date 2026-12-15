@@ -1,4 +1,4 @@
-import { Clock, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import React, { useState } from 'react';
 
 import {
@@ -246,7 +246,6 @@ const TimeslotList: React.FC<TimeslotListProps> = ({
   if (timeslots.length === 0) {
     return (
       <InlineEmptyState
-        icon={Clock}
         message="No timeslots assigned"
         description="Use the form above to assign team timeslots for this date."
       />

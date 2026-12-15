@@ -1,4 +1,3 @@
-import { MessageSquare } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
 
 import PageHeader from '@/components/layout/PageHeader';
@@ -31,16 +30,7 @@ const MessageBoardHeader: React.FC<
       gradients.section.subtle
     )}
   >
-    <PageHeader
-      title={
-        <div className="flex items-center space-x-2">
-          <MessageSquare className="paper-hide size-6 text-primary" />
-          <span>Message Board</span>
-        </div>
-      }
-      className="mb-3"
-      compact
-    />
+    <PageHeader title="Message Board" className="mb-3" compact />
 
     {/* Filter Bar with Refresh button */}
     {showFilters && (

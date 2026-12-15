@@ -1,11 +1,10 @@
-import { Users } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 export const TeamsSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="teams" icon={Users} title="Team Pages">
+    <HelpAccordionItem value="teams" title="Team Pages">
       <p>Each team has a dedicated page. Open a section to read it:</p>
       <ul className="list-disc pl-5 space-y-2">
         <li>

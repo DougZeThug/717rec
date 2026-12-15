@@ -186,7 +186,8 @@ describe('MatchCard', () => {
     expect(tag).toHaveClass('paper-tag', 'paper-tag-keep', 'paper-recap-pill');
     expect(tag).toHaveClass('rounded-full', 'bg-gradient-to-r', 'from-orange-700', 'to-red-700');
     expect(tag).toHaveAttribute('title', 'The underdog won this one');
-    expect(tag.querySelector('svg')).toHaveClass('paper-hide', 'animate-pulse');
+    // The word alone: no icon and nothing that pulses.
+    expect(tag.querySelector('svg')).toBeNull();
   });
 
   it('has a hidden ticket-stub tear line for the paper look', () => {

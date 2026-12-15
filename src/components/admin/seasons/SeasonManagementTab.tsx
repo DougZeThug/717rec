@@ -113,7 +113,7 @@ const SeasonManagementTab = () => {
   };
 
   return (
-    <AdminSectionWrapper title="Season Management" icon={Calendar}>
+    <AdminSectionWrapper title="Season Management">
       <div className="space-y-6">
         {/* Season Overview Cards */}
         <SeasonOverviewCards seasons={seasons} activeSeason={activeSeason} />

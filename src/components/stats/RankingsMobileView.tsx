@@ -1,5 +1,5 @@
 import { m } from 'framer-motion';
-import { ArrowDown, ArrowUp, Bolt, CalendarClock, Scale } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bolt, Scale } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -227,7 +227,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                   </h3>
                 )}
                 <div className="space-y-1">
-                  {noGames && <InlineEmptyState icon={CalendarClock} message="No games yet" />}
+                  {noGames && <InlineEmptyState message="No games yet" />}
                   {!noGames &&
                     divisionRankings.map((ranking) => {
                       const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);

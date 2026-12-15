@@ -1,4 +1,3 @@
-import { Scale } from 'lucide-react';
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
 
@@ -18,7 +17,6 @@ import { useTeamComparison } from '@/hooks/useTeamComparison';
  */
 const PAGE_HEADING = (
   <div className="paper-page-title paper-fit flex items-center gap-3 mb-6">
-    <Scale className="paper-hide size-7 text-primary" aria-hidden="true" />
     <h1 className="text-2xl sm:text-3xl font-bold">Team Comparison</h1>
   </div>
 );

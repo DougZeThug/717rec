@@ -1,10 +1,8 @@
-import { LucideIcon } from 'lucide-react';
 import React from 'react';
 
 import { cn } from '@/lib/utils';
 
 interface InlineEmptyStateProps {
-  icon: LucideIcon;
   message: string;
   description?: string;
   className?: string;
@@ -14,12 +12,7 @@ interface InlineEmptyStateProps {
  * Compact empty state for tables, lists, and smaller contexts
  * Use EmptyState for full-page/card empty states
  */
-const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({
-  icon: Icon,
-  message,
-  description,
-  className,
-}) => {
+const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({ message, description, className }) => {
   return (
     <div
       className={cn(
@@ -29,10 +22,8 @@ const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({
       )}
     >
       {/* On paper the note matches the full empty state: no icon, and the
-          message in Inter semibold ink (src/styles/paper.css). */}
-      <div className="paper-note-icon flex items-center justify-center size-12 rounded-full bg-muted/50 border border-border/50 mb-3">
-        <Icon className="size-6 text-muted-foreground" />
-      </div>
+          message in Inter semibold ink (src/styles/paper.css). Every use sits
+          on paper, so there is no icon at all. */}
       <p className="paper-note-title text-sm font-medium text-muted-foreground">{message}</p>
       {description && (
         <p className="paper-note-text text-xs text-muted-foreground mt-1 max-w-xs">{description}</p>

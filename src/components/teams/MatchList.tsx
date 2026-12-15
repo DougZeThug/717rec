@@ -53,7 +53,7 @@ const EMPTY_STATE_TEXT = {
 
 const MatchListEmptyState: React.FC<{ isPast?: boolean }> = ({ isPast = true }) => {
   const { message, description } = isPast ? EMPTY_STATE_TEXT.past : EMPTY_STATE_TEXT.upcoming;
-  return <InlineEmptyState icon={History} message={message} description={description} />;
+  return <InlineEmptyState message={message} description={description} />;
 };
 
 // Picks what fills the list: skeleton, empty state, virtualized rows or plain rows

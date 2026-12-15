@@ -1,4 +1,4 @@
-import { CheckCircle2, Info, RotateCcw, Save, SlidersHorizontal } from 'lucide-react';
+import { CheckCircle2, Info, RotateCcw, Save } from 'lucide-react';
 import React, { useState } from 'react';
 
 import AdminSectionWrapper from '@/components/admin/AdminSectionWrapper';
@@ -292,7 +292,7 @@ const PowerScoreSandboxTab: React.FC = () => {
   };
 
   return (
-    <AdminSectionWrapper title="Power Score Sandbox" icon={SlidersHorizontal}>
+    <AdminSectionWrapper title="Power Score Sandbox">
       <div className="space-y-4">
         {stateQuery.isLoading && (
           <LoadingState variant="section" message="Checking the live weights..." />

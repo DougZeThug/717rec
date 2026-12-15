@@ -1,4 +1,3 @@
-import { Trophy } from 'lucide-react';
 import React, { CSSProperties, useCallback } from 'react';
 
 import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
@@ -303,7 +302,6 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
   if (teams.length === 0) {
     return (
       <InlineEmptyState
-        icon={Trophy}
         message="No standings available"
         description="Team standings will appear once match data is recorded for this season."
       />

@@ -1,4 +1,3 @@
-import { Lightbulb } from 'lucide-react';
 import React, { lazy, Suspense } from 'react';
 
 import PageHeader from '@/components/layout/PageHeader';
@@ -74,10 +73,6 @@ const LeagueInsightsContainer: React.FC = () => {
       <div className="max-w-2xl mx-auto px-4 py-6">
         <PageHeader title="League Insights" />
         <div className="paper-note text-center py-16 px-4">
-          <Lightbulb
-            className="paper-note-glyph mx-auto size-12 text-muted-foreground/50 mb-4"
-            aria-hidden="true"
-          />
           <h2 className="text-xl font-semibold text-foreground mb-2">No data yet</h2>
           <p className="text-muted-foreground">
             League insights will appear once teams have played some matches.
@@ -90,13 +85,10 @@ const LeagueInsightsContainer: React.FC = () => {
   return (
     // On the paper the cards sit straight on the page, with no grey box behind them.
     <div className="max-w-7xl mx-auto px-2 sm:px-4">
-      {/* paper-page-title: the poster page title on paper (paper.css); the
-          bulb is hidden there (paper-hide), as on the other paper pages. */}
+      {/* paper-page-title: the poster page title on paper (paper.css). */}
       <SectionHeader
         title="League Insights"
         headingLevel="h1"
-        icon={Lightbulb}
-        iconColor="text-amber-500 paper-hide"
         className="paper-page-title paper-fit"
       />
 

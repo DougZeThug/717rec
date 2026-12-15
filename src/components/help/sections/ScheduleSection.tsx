@@ -1,11 +1,10 @@
-import { Calendar } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 export const ScheduleSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="schedule" icon={Calendar} title="Understanding the Schedule">
+    <HelpAccordionItem value="schedule" title="Understanding the Schedule">
       <p>The Schedule page displays all matches organized by date and round.</p>
       <ul className="list-disc pl-5 space-y-2">
         <li>Filter by division or specific weeks</li>

@@ -6,7 +6,6 @@
  * reader to use the other one (UX audit H-02). The home page carries a card
  * pointing here now, and this page asks "What is this about?" first.
  */
-import { MessageSquare } from 'lucide-react';
 import { useState } from 'react';
 
 import { ContactFormCard } from '@/components/contact/ContactFormCard';
@@ -27,11 +26,6 @@ const SEO = (
 
 const PageHeading = (
   <div className="mb-8">
-    <div className="paper-hide flex mb-4">
-      <div className="p-3 bg-primary/10 rounded-full">
-        <MessageSquare className="h-8 w-8 text-primary" />
-      </div>
-    </div>
     <PageHeader
       title="Contact the league"
       description="A timeslot, a score, joining the league, or anything else — it all starts here."

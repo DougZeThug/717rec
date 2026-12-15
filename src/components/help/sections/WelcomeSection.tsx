@@ -1,11 +1,10 @@
-import { HelpCircle } from 'lucide-react';
 import React from 'react';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 export const WelcomeSection: React.FC = () => {
   return (
-    <HelpAccordionItem value="welcome" icon={HelpCircle} title="Welcome to 717REC">
+    <HelpAccordionItem value="welcome" title="Welcome to 717REC">
       <p>
         717REC is your central hub for managing and participating in recreational cornhole leagues.
         Whether you&apos;re an admin running the league or a player tracking your team&apos;s

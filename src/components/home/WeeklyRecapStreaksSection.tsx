@@ -65,10 +65,7 @@ function StreaksSection({ streaks }: { streaks: TeamStreakInfo[] }) {
   return (
     <>
       <div className="flex flex-col gap-2 md:hidden">
-        <MobileSectionShell
-          icon={<Flame size={12} className="text-orange-500" />}
-          title="Winning Streaks"
-        >
+        <MobileSectionShell title="Winning Streaks">
           {streaks.map((team) => (
             <MobileStreakRow key={team.teamId} team={team} />
           ))}
@@ -76,7 +73,6 @@ function StreaksSection({ streaks }: { streaks: TeamStreakInfo[] }) {
       </div>
       <section className="hidden md:block space-y-2">
         <div className="paper-recap-head flex items-center gap-1.5 mb-1">
-          <Flame size={13} className="text-orange-500" />
           <span
             className={cn(
               typeScale.caption,

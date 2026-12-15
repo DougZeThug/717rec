@@ -1,4 +1,3 @@
-import { Users } from 'lucide-react';
 import React, { useId } from 'react';
 
 import { Badge } from '@/components/ui/badge';
@@ -36,7 +35,6 @@ export const TimeBlockTeamsList: React.FC<TimeBlockTeamsListProps> = ({
   if (teams.length === 0) {
     return (
       <InlineEmptyState
-        icon={Users}
         message="No Teams in This Block"
         description="Load teams for the selected date or assign teams to this time block."
         className="py-4"

@@ -1,5 +1,3 @@
-import { Award, TrendingDown, TrendingUp, Trophy } from 'lucide-react';
-
 import type { TeamAdvancedStats } from '@/hooks/teams/seasonBreakdown';
 import { cn } from '@/lib/utils';
 import { getPlayoffFinishLabel } from '@/utils/career/calculatePlayoffNarratives';
@@ -16,7 +14,6 @@ export const TeamAdvancedStatsInsightsTab = ({
     {advancedStats.bestSeason && (
       <div className="paper-insight paper-insight-best p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30">
         <div className="paper-insight-head flex items-center gap-2 mb-2">
-          <Trophy size={16} className="text-emerald-500" />
           <span className="font-medium text-emerald-700 dark:text-emerald-400">Best Season</span>
         </div>
         <div className="text-lg font-semibold">{advancedStats.bestSeason.seasonName}</div>
@@ -33,7 +30,6 @@ export const TeamAdvancedStatsInsightsTab = ({
       {advancedStats.bestDivisionTier && (
         <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
           <div className="paper-insight-head flex items-center gap-2 mb-2">
-            <TrendingUp size={16} className="text-emerald-500" />
             <span className="font-medium text-sm">Strongest Against</span>
           </div>
           <div className="text-lg font-semibold capitalize">{advancedStats.bestDivisionTier}</div>
@@ -43,7 +39,6 @@ export const TeamAdvancedStatsInsightsTab = ({
         advancedStats.worstDivisionTier !== advancedStats.bestDivisionTier && (
           <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
             <div className="paper-insight-head flex items-center gap-2 mb-2">
-              <TrendingDown size={16} className="text-red-500" />
               <span className="font-medium text-sm">Toughest Matchup</span>
             </div>
             <div className="text-lg font-semibold capitalize">
@@ -56,7 +51,6 @@ export const TeamAdvancedStatsInsightsTab = ({
     {advancedStats.seasons.some((s) => s.isChampion || s.isRunnerUp) && (
       <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
         <div className="paper-insight-head flex items-center gap-2 mb-3">
-          <Award size={16} className="text-yellow-500" />
           <span className="font-medium text-sm">Championship History</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -73,7 +67,6 @@ export const TeamAdvancedStatsInsightsTab = ({
                     : 'bg-muted text-muted-foreground'
                 )}
               >
-                {s.isChampion ? <Trophy size={12} /> : <Award size={12} />}
                 {s.seasonName}
                 <span className="text-xs">({s.divisionName})</span>
               </div>
@@ -85,7 +78,6 @@ export const TeamAdvancedStatsInsightsTab = ({
     {advancedStats.seasons.some((s) => s.playoffRank !== null) && (
       <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
         <div className="paper-insight-head flex items-center gap-2 mb-3">
-          <Trophy size={16} className="text-purple-500" />
           <span className="font-medium text-sm">Playoff Journeys</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -108,8 +100,6 @@ export const TeamAdvancedStatsInsightsTab = ({
                         : 'bg-muted text-muted-foreground'
                 )}
               >
-                {s.playoffRank === 1 && <Trophy size={12} />}
-                {s.playoffRank === 2 && <Award size={12} />}
                 {getPlayoffFinishLabel(s.playoffRank)}
                 <span className="text-xs">
                   {s.seasonName} ({s.divisionName})

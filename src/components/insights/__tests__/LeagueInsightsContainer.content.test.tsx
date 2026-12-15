@@ -82,7 +82,7 @@ describe('LeagueInsightsContainer content', () => {
     const title = screen.getByRole('heading', { level: 1, name: 'League Insights' });
     const head = title.closest('.paper-page-title');
     expect(head).toHaveClass('paper-fit');
-    expect(head?.querySelector('svg')).toHaveClass('paper-hide');
+    expect(head?.querySelector('svg')).toBeNull();
     expect(container.firstElementChild).not.toHaveClass('bg-muted');
     expect(container.firstElementChild).not.toHaveClass('bg-transparent');
   });
