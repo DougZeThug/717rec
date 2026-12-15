@@ -99,10 +99,7 @@ const LeaveTeamDialog: React.FC<LeaveTeamDialogProps> = ({ teamName, onLeave }) 
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction
-          onClick={onLeave}
-          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-        >
+        <AlertDialogAction onClick={onLeave} variant="danger">
           Leave Team
         </AlertDialogAction>
       </AlertDialogFooter>

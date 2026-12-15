@@ -45,7 +45,7 @@ const DeleteDialogFooter: React.FC<{ isDeleting: boolean; onDelete: () => Promis
         e.preventDefault();
         onDelete();
       }}
-      className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      variant="danger"
     >
       {isDeleting ? 'Deleting...' : 'Delete'}
     </AlertDialogAction>

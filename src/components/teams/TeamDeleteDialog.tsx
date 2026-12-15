@@ -39,7 +39,8 @@ export const TeamDeleteDialog: React.FC<TeamDeleteDialogProps> = ({
           <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90 flex items-center gap-2"
+            variant="danger"
+            className="flex items-center gap-2"
             disabled={isDeleting}
           >
             {isDeleting && <Loader2 className="size-4 animate-spin" />}

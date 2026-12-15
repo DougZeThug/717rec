@@ -73,7 +73,7 @@ const ByeToggleButton: React.FC<ByeToggleButtonProps> = ({
   onClick,
 }) => (
   <Button
-    variant="outline"
+    variant="outlinePainted"
     size="sm"
     onClick={onClick}
     disabled={busy}

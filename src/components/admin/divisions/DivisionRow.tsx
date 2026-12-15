@@ -79,7 +79,7 @@ const DeleteConfirm: React.FC<DeleteConfirmProps> = ({
             onConfirm();
           }}
           disabled={pending}
-          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          variant="danger"
         >
           {pending ? 'Deleting…' : 'Delete'}
         </AlertDialogAction>

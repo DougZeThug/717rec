@@ -343,13 +343,15 @@ const TeamSelectionFormComponent: React.FC<TeamSelectionFormProps> = ({
     const hasConflict = seedValidation?.conflicts?.some((c) => c.team_id === team.id) || false;
     const isPending = formStateManager.seedManagementState.state.pendingChanges.has(team.id);
     const isManual = formStateManager.seedManagementState.state.mode === 'manual';
+    // A conflict paints its own red edge, so that outline takes no paper look.
+    const unselectedVariant = hasConflict ? 'outlinePainted' : 'outline';
 
     // The 240px floor starts at sm: on a 320px phone the card column is only
     // 192px, and the floor pushed the Create Bracket pop-up sideways.
     return (
       <Button
         key={team.id}
-        variant={isSelected ? 'default' : 'outline'}
+        variant={isSelected ? 'default' : unselectedVariant}
         size="sm"
         onClick={() => safeFormState.handleTeamToggle(team.id)}
         disabled={isDisabled}

@@ -21,13 +21,13 @@ import { Calendar } from '../calendar';
 
 const cls = (name: string) => screen.getByRole('button', { name }).getAttribute('class');
 
-const renderAlert = (actionClassName?: string) =>
+const renderAlert = (actionVariant?: 'default' | 'danger') =>
   render(
     <AlertDialog open>
       <AlertDialogContent aria-describedby={undefined}>
         <AlertDialogTitle>Delete team?</AlertDialogTitle>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction className={actionClassName}>Delete</AlertDialogAction>
+        <AlertDialogAction variant={actionVariant}>Delete</AlertDialogAction>
       </AlertDialogContent>
     </AlertDialog>
   );
@@ -99,24 +99,37 @@ describe('Button (paper)', () => {
     );
   });
 
-  it('keeps a caller-painted default button (its own gradient) in its own colours', () => {
-    render(<Button className="bg-gradient-to-r from-amber-500 to-orange-500">Assign</Button>);
+  it('keeps a painted button (its own gradient) in its own colours, and still', () => {
+    render(
+      <Button variant="painted" className="bg-gradient-to-r from-amber-500 to-orange-500">
+        Assign
+      </Button>
+    );
 
     const assign = screen.getByRole('button', { name: 'Assign' });
     expect(assign).toHaveClass('bg-gradient-to-r', 'from-amber-500', 'text-white', ...inkFocus);
-    expect(assign).not.toHaveClass('bg-paper-orange', 'border-paper-ink', 'active:scale-[0.97]');
+    expect(assign).not.toHaveClass('bg-paper-orange');
+    expect(assign).not.toHaveClass('border-paper-ink');
+    expect(assign).not.toHaveClass('active:scale-[0.97]');
   });
 
-  it('leaves a small .paper-button default button to its own ink outline', () => {
-    render(<Button className="paper-button">View Live Bracket</Button>);
+  it('leaves a small painted .paper-button button to its own ink outline', () => {
+    render(
+      <Button variant="painted" className="paper-button">
+        View Live Bracket
+      </Button>
+    );
 
     const bracket = screen.getByRole('button', { name: 'View Live Bracket' });
-    expect(bracket).not.toHaveClass(
-      'bg-paper-orange',
-      'hover:translate-[2px]',
-      'hover:scale-[1.02]'
-    );
+    expect(bracket).not.toHaveClass('bg-paper-orange');
+    expect(bracket).not.toHaveClass('hover:translate-[2px]');
     expect(bracket).toHaveClass(...inkFocus);
+  });
+
+  it('gives a default button the paper primary even with a gradient of its own', () => {
+    render(<Button className="bg-gradient-to-r from-amber-500 to-orange-500">Assign</Button>);
+
+    expect(screen.getByRole('button', { name: 'Assign' })).toHaveClass(...primary);
   });
 
   it('draws the outline button as open paper with an ink edge, and keeps its ring', () => {
@@ -127,9 +140,9 @@ describe('Button (paper)', () => {
     expect(cancel).not.toHaveClass('border-input', 'font-medium');
   });
 
-  it('keeps a caller-painted outline button (its own border colour) as it was', () => {
+  it('keeps a painted outline button (its own border colour) as it was', () => {
     render(
-      <Button variant="outline" className="border-destructive text-destructive-text">
+      <Button variant="outlinePainted" className="border-destructive text-destructive-text">
         Reject
       </Button>
     );
@@ -186,7 +199,7 @@ describe('Button (paper)', () => {
   const dangerType = ['text-paper-ink', 'dark:text-destructive-foreground'];
 
   it('keeps a red danger confirm red, in the paper frame, with readable type', () => {
-    renderAlert('bg-destructive text-destructive-foreground hover:bg-destructive/90');
+    renderAlert('danger');
 
     const confirm = screen.getByRole('button', { name: 'Delete' });
     expect(confirm).toHaveClass(
@@ -204,7 +217,7 @@ describe('Button (paper)', () => {
   });
 
   it('keeps a red Button confirm red too, with the same type', () => {
-    render(<Button className="bg-destructive hover:bg-destructive/90">Delete match</Button>);
+    render(<Button variant="danger">Delete match</Button>);
 
     const confirm = screen.getByRole('button', { name: 'Delete match' });
     expect(confirm).toHaveClass(...frame, ...dangerType, 'bg-destructive');

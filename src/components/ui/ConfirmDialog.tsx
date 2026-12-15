@@ -67,11 +67,7 @@ export const ConfirmDialog = ({
             onConfirm();
           }}
           disabled={isPending}
-          className={
-            variant === 'destructive'
-              ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
-              : undefined
-          }
+          variant={variant === 'destructive' ? 'danger' : 'default'}
         >
           {isPending ? (
             <>

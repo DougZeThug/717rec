@@ -137,7 +137,7 @@ const RemoveSignupDialog: React.FC<RemoveSignupDialogProps> = ({
             onConfirm();
           }}
           disabled={isPending}
-          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          variant="danger"
         >
           {isPending ? (
             <>

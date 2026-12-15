@@ -100,7 +100,7 @@ const DeleteCommentDialog: React.FC<DeleteCommentDialogProps> = ({
             onConfirm();
           }}
           disabled={isDeleting}
-          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          variant="danger"
         >
           {isDeleting ? (
             <>

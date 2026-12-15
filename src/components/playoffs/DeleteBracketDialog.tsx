@@ -69,7 +69,7 @@ const DeleteBracketDialog: React.FC<DeleteBracketDialogProps> = ({
               handleConfirm();
             }}
             disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            variant="danger"
           >
             {isDeleting ? (
               <>

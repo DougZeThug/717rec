@@ -69,7 +69,7 @@ export const TimeslotBlockPicker: React.FC<TimeslotBlockPickerProps> = ({
             <Button
               key={time}
               type="button"
-              variant="outline"
+              variant="outlinePainted"
               onClick={() => onToggleTimeslot(time)}
               className={`
                       px-3 py-1.5 transition-colors

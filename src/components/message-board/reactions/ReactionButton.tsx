@@ -30,7 +30,7 @@ const ReactionButton: React.FC<ReactionButtonProps> = ({ emoji, count, hasReacte
   return (
     <ReactionTooltip hasReacted={hasReacted}>
       <Button
-        variant="outline"
+        variant="outlinePainted"
         size="xs"
         className={cn(
           'py-0 px-2 gap-1 text-xs border transition-all duration-150',

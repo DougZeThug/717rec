@@ -91,7 +91,7 @@ const RejectMembershipDialog: React.FC<RejectMembershipDialogProps> = ({
   <AlertDialog>
     <AlertDialogTrigger asChild>
       <Button
-        variant="outline"
+        variant="outlinePainted"
         size="sm"
         className="text-destructive-text border-destructive hover:bg-destructive hover:text-foreground"
         disabled={isProcessing}
@@ -110,11 +110,7 @@ const RejectMembershipDialog: React.FC<RejectMembershipDialogProps> = ({
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction
-          onClick={() => onReject()}
-          disabled={isProcessing}
-          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-        >
+        <AlertDialogAction onClick={() => onReject()} disabled={isProcessing} variant="danger">
           Reject Request
         </AlertDialogAction>
       </AlertDialogFooter>
