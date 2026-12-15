@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { ChevronRight, Users } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
@@ -317,15 +316,9 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   const showCountdown = isActiveEvent && Boolean(startTimeStr);
 
   return (
-    // tabIndex -1: whileTap makes framer-motion add tabindex=0, which is a Tab stop
-    // with nothing to do. The real links and buttons inside keep their own.
-    <m.div
-      tabIndex={-1}
-      // The quiet paper card is a flat print block: it does not lift on hover.
-      transition={{ duration: 0.2 }}
-      // Phone: edge to edge (undo the container's px-4 and PageLayout's px-1/sm:px-3).
-      className="-mx-5 sm:-mx-7 md:mx-0"
-    >
+    // The quiet paper card is a flat print block: it does not lift on hover.
+    // Phone: edge to edge (undo the container's px-4 and PageLayout's px-1/sm:px-3).
+    <div className="-mx-5 sm:-mx-7 md:mx-0">
       <Card
         className={cn(
           'relative',
@@ -345,7 +338,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
           signupCount={signupCount}
         />
       </Card>
-    </m.div>
+    </div>
   );
 };
 

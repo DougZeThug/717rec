@@ -1,4 +1,4 @@
-import { AnimatePresence, m } from 'framer-motion';
+import { m } from 'framer-motion';
 import { ArrowDown, ArrowUp, Bolt, CalendarClock, Scale } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 
@@ -228,46 +228,37 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                 )}
                 <div className="space-y-1">
                   {noGames && <InlineEmptyState icon={CalendarClock} message="No games yet" />}
-                  <AnimatePresence mode="popLayout">
-                    {!noGames &&
-                      divisionRankings.map((ranking, idx) => {
-                        const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);
-                        return (
-                          <m.div
-                            key={ranking.teamId}
-                            ref={(el) => {
-                              if (el) teamRefs.current.set(ranking.teamId, el);
-                            }}
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -20 }}
-                            transition={{
-                              duration: 0.2,
-                              delay: idx * 0.03,
-                              type: 'spring',
-                              stiffness: 500,
-                              damping: 30,
-                            }}
-                            layout
-                            className={cn(
-                              'transition-[opacity,transform,box-shadow] duration-300',
-                              highlightedTeamId === ranking.teamId &&
-                                'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
-                            )}
-                          >
-                            <RankingCard
-                              ranking={ranking}
-                              index={globalIndex}
-                              expandedTeam={expandedTeam}
-                              onToggleExpand={toggleExpand}
-                              compactView={!detailedView}
-                              showDivision={showUnified}
-                              prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
-                            />
-                          </m.div>
-                        );
-                      })}
-                  </AnimatePresence>
+                  {!noGames &&
+                    divisionRankings.map((ranking) => {
+                      const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);
+                      return (
+                        <m.div
+                          key={ranking.teamId}
+                          ref={(el) => {
+                            if (el) teamRefs.current.set(ranking.teamId, el);
+                          }}
+                          // layout: rows slide to their new place when the order
+                          // changes or a card above opens. No entrance fade.
+                          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                          layout
+                          className={cn(
+                            'transition-[opacity,transform,box-shadow] duration-300',
+                            highlightedTeamId === ranking.teamId &&
+                              'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
+                          )}
+                        >
+                          <RankingCard
+                            ranking={ranking}
+                            index={globalIndex}
+                            expandedTeam={expandedTeam}
+                            onToggleExpand={toggleExpand}
+                            compactView={!detailedView}
+                            showDivision={showUnified}
+                            prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
+                          />
+                        </m.div>
+                      );
+                    })}
                 </div>
               </div>
             );

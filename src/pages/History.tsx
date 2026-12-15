@@ -3,7 +3,7 @@ import React from 'react';
 import HistoryPageContent from '@/components/history/HistoryPageContent';
 import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
-import AnimatedBreadcrumbs from '@/components/navigation/AnimatedBreadcrumbs';
+import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 
@@ -20,7 +20,7 @@ const History: React.FC = () => {
       {/* The title sits in the same padded container as the content, so it
           lines up with the cards below (16px from the edge on a phone). */}
       <div className="container mx-auto px-4">
-        <AnimatedBreadcrumbs className="mb-2" />
+        <PageBreadcrumbs className="mb-2" />
         <PageHeader className="paper-page-title" title="Season History" />
       </div>
 

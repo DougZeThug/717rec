@@ -67,13 +67,9 @@ const AnnouncementHeroCard: React.FC<AnnouncementHeroCardProps> = ({ card }) => 
 
         <div className="relative z-10 flex items-center justify-center gap-3 px-6 py-5 text-paper-ink dark:text-paper-cream">
           {Icon && (
-            <m.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               <Icon className="size-6" />
-            </m.div>
+            </div>
           )}
 
           <AnnouncementText card={card} />

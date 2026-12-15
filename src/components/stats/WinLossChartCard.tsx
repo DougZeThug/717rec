@@ -1,7 +1,6 @@
 import { useTheme } from 'next-themes';
 import React from 'react';
 
-import AnimatedChartWrapper from '@/components/ui/animated-chart-wrapper';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { ChartDataItem } from '@/types/chart';
@@ -18,7 +17,7 @@ const WinLossChartCard: React.FC<WinLossChartCardProps> = ({ data, chartLimit, i
   const { resolvedTheme } = useTheme();
 
   return (
-    <AnimatedChartWrapper delay={0}>
+    <div className="size-full">
       <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs">
         <CardHeader
           className={cn('paper-panel-head', isMobile ? 'py-2 px-3' : 'pb-1.5')}
@@ -48,7 +47,7 @@ const WinLossChartCard: React.FC<WinLossChartCardProps> = ({ data, chartLimit, i
           <WinLossChart data={data} chartLimit={chartLimit} isMobile={isMobile} />
         </CardContent>
       </Card>
-    </AnimatedChartWrapper>
+    </div>
   );
 };
 

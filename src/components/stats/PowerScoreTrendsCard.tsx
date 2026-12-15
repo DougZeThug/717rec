@@ -2,7 +2,6 @@ import { Calendar, CalendarDays, TrendingDown, TrendingUp } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { useMemo, useState } from 'react';
 
-import AnimatedChartWrapper from '@/components/ui/animated-chart-wrapper';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingState } from '@/components/ui/loading-state';
 import { ToggleButtonGroup, ToggleOption } from '@/components/ui/ToggleButtonGroup';
@@ -10,7 +9,6 @@ import { useIsMobile } from '@/hooks/useMobile';
 import { usePowerScoreTrends } from '@/hooks/usePowerScoreTrends';
 import { useWeeklyPowerScoreTrends } from '@/hooks/useWeeklyPowerScoreTrends';
 import { cn } from '@/lib/utils';
-import { animations } from '@/styles/design-system';
 import { TrendDirection } from '@/types/powerScoreTrends';
 import { getPowerScoreColor } from '@/utils/colors/powerScoreColors';
 import { getTrendArrow, getTrendColor } from '@/utils/colors/trendColors';
@@ -68,14 +66,8 @@ const PowerScoreTrendsCard: React.FC = () => {
   };
 
   return (
-    <AnimatedChartWrapper delay={0.2}>
-      <Card
-        className={cn(
-          'paper-panel bg-card text-foreground border border-border rounded-xl shadow-xs',
-          animations.fadeInSlideUp,
-          'animation-delay-300'
-        )}
-      >
+    <div className="size-full">
+      <Card className="paper-panel bg-card text-foreground border border-border rounded-xl shadow-xs">
         <CardHeader
           className={cn('paper-panel-head rounded-t-xl', isMobile ? 'pb-2 py-3' : 'pb-3')}
           style={
@@ -203,7 +195,7 @@ const PowerScoreTrendsCard: React.FC = () => {
           )}
         </CardContent>
       </Card>
-    </AnimatedChartWrapper>
+    </div>
   );
 };
 

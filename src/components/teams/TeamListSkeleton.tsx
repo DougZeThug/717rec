@@ -2,7 +2,6 @@ import React from 'react';
 
 import { Card } from '@/components/ui/card';
 import { AvatarSkeleton, ShimmerSkeleton } from '@/components/ui/shimmer-skeleton';
-import { AutoStagger } from '@/components/ui/staggered-content';
 
 interface TeamListSkeletonProps {
   viewMode: 'grid' | 'list';
@@ -33,7 +32,7 @@ const ListCardDetailsSkeleton: React.FC<{ skKey: string }> = ({ skKey }) => (
 export const TeamListSkeleton: React.FC<TeamListSkeletonProps> = ({ viewMode }) => {
   if (viewMode === 'list') {
     return (
-      <AutoStagger className="space-y-4" staggerDelay={0.08}>
+      <div className="space-y-4">
         {skeletons.map((skKey) => (
           <Card key={skKey} className="overflow-hidden">
             <div className="flex flex-col md:flex-row">
@@ -44,16 +43,13 @@ export const TeamListSkeleton: React.FC<TeamListSkeletonProps> = ({ viewMode }) 
             </div>
           </Card>
         ))}
-      </AutoStagger>
+      </div>
     );
   }
 
   // Grid view skeleton
   return (
-    <AutoStagger
-      className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6"
-      staggerDelay={0.08}
-    >
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
       {skeletons.map((skKey) => (
         <Card key={skKey} className="overflow-hidden h-[220px] flex flex-col">
           <ShimmerSkeleton variant="card" className="h-24 w-full rounded-none" />
@@ -71,6 +67,6 @@ export const TeamListSkeleton: React.FC<TeamListSkeletonProps> = ({ viewMode }) 
           </div>
         </Card>
       ))}
-    </AutoStagger>
+    </div>
   );
 };

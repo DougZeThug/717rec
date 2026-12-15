@@ -9,7 +9,7 @@ interface HeroCardBaseProps {
   className?: string;
   /** Card-specific colour classes. */
   defaultClassName?: string;
-  /** Use hover-scale animation instead of the default fade-in. */
+  /** Lift the card a little on hover and press. */
   withHover?: boolean;
   /** Render as a <section> instead of <div>. */
   as?: 'div' | 'section';
@@ -21,7 +21,7 @@ interface HeroCardBaseProps {
  * Shared outer shell for hero cards.
  *
  * Handles:
- *  - Motion wrapper (fade-in or hover-scale)
+ *  - Optional hover-lift motion wrapper
  *  - Base sizing + shadow + border
  *  - Optional content padding
  */
@@ -39,25 +39,26 @@ const HeroCardBase: React.FC<HeroCardBaseProps> = ({
     className
   );
 
-  const motionProps = withHover
-    ? {
-        // tabIndex -1: whileTap makes framer-motion add tabindex=0, which is a Tab
-        // stop with nothing to do.
-        tabIndex: -1,
-        whileHover: { scale: 1.01, y: -2 as number },
-        whileTap: { scale: 0.99 },
-        transition: { duration: 0.2 },
-      }
-    : {
-        initial: { opacity: 0, y: 20 },
-        animate: { opacity: 1, y: 0 },
-      };
+  const content = padded ? <div className="p-4 md:p-6">{children}</div> : children;
+
+  if (!withHover) {
+    const Tag = as;
+    return <Tag className={shellClasses}>{content}</Tag>;
+  }
 
   const MotionTag = as === 'section' ? m.section : m.div;
 
   return (
-    <MotionTag {...motionProps} className={shellClasses}>
-      {padded ? <div className="p-4 md:p-6">{children}</div> : children}
+    <MotionTag
+      // tabIndex -1: whileTap makes framer-motion add tabindex=0, which is a Tab
+      // stop with nothing to do.
+      tabIndex={-1}
+      whileHover={{ scale: 1.01, y: -2 }}
+      whileTap={{ scale: 0.99 }}
+      transition={{ duration: 0.2 }}
+      className={shellClasses}
+    >
+      {content}
     </MotionTag>
   );
 };

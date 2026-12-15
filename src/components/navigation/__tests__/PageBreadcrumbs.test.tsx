@@ -3,7 +3,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import AnimatedBreadcrumbs from '../AnimatedBreadcrumbs';
+import PageBreadcrumbs from '../PageBreadcrumbs';
 
 vi.mock('framer-motion', () => ({
   m: {
@@ -16,11 +16,11 @@ vi.mock('framer-motion', () => ({
 const renderAt = (path: string) =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <AnimatedBreadcrumbs />
+      <PageBreadcrumbs />
     </MemoryRouter>
   );
 
-describe('AnimatedBreadcrumbs', () => {
+describe('PageBreadcrumbs', () => {
   it('links Home and shows the current page as plain text', () => {
     renderAt('/history');
 
