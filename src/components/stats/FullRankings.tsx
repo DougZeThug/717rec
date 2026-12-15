@@ -8,6 +8,7 @@ import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import { sortRankings } from '@/utils/rankingUtils';
+import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import { STANDINGS_CONTENT_CLASSES, standingsCardClasses } from './fullRankingsStyles';
 import RankingsTable from './RankingsTable';
@@ -42,6 +43,11 @@ const StandingsBody: React.FC<{
 const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
   // In the address, so the whole-league table can be linked to. UX audit X-14.
   const [view, setView] = useStandingsViewParam();
+  // Off-season: every division says "No games yet", so Division/All changes
+  // nothing and the toggle hides. Show the division notices even when the
+  // address asks for All.
+  const noGamesYet = hasNoGamesYet(rankings);
+  const shownView = noGamesYet ? 'division' : view;
   const [isOpen, setIsOpen] = useState(true); // Start uncollapsed
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
@@ -50,8 +56,8 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
   // Sort rankings by power score for the unified view using the shared sorter so
   // tiebreakers (division tier, then win %, then name) are applied consistently.
   const sortedRankings = useMemo(
-    () => (view === 'all' ? sortRankings(rankings, 'powerScore', 'desc') : rankings),
-    [rankings, view]
+    () => (shownView === 'all' ? sortRankings(rankings, 'powerScore', 'desc') : rankings),
+    [rankings, shownView]
   );
 
   return (
@@ -65,14 +71,15 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
         <StandingsCardHeader
           isMobile={isMobile}
           isOpen={isOpen}
-          view={view}
+          view={shownView}
           onViewChange={setView}
+          showViewToggle={!noGamesYet}
         />
         <StandingsBody
           isMobile={isMobile}
           rankings={sortedRankings}
           myTeamId={myTeamId}
-          view={view}
+          view={shownView}
           onViewChange={setView}
         />
       </Card>

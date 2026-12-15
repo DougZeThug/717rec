@@ -181,6 +181,7 @@ describe('admin score tooling component states', () => {
       </QueryClientProvider>
     );
     await waitFor(() => expect(screen.getByText(/1 match failed to update/i)).toBeInTheDocument());
-    expect(screen.getByText(/submission failed - please retry/i)).toBeInTheDocument();
+    // The row shows its own alert with the error message.
+    expect(screen.getByText('Database write failed')).toBeInTheDocument();
   });
 });

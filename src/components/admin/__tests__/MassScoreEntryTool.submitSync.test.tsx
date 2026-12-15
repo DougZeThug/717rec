@@ -231,8 +231,10 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
     const submitBtn = await screen.findByRole('button', { name: /submit \(1\) changes/i });
     await user.click(submitBtn);
 
-    // Row-level failure text is rendered by the real MatchRow.
-    expect(await screen.findByText(/submission failed - please retry/i)).toBeInTheDocument();
+    // Row-level failure: the real MatchRow's alert names the match. The extra
+    // "Submission failed - please retry" line is gone; the alert says it once.
+    expect(await screen.findByText(/couldn't save alpha team vs/iu)).toBeInTheDocument();
+    expect(screen.queryByText(/submission failed - please retry/iu)).not.toBeInTheDocument();
 
     // All-fail toast.
     expect(mockToast).toHaveBeenCalledWith(
@@ -301,9 +303,10 @@ describe('MassScoreEntryTool submit -> table sync (real hook + real MatchesTable
     const partialCall = mockToast.mock.calls.find(([arg]) => arg?.title === 'Some matches failed');
     expect(partialCall?.[0].description).toContain('1 failed.');
 
-    // Exactly one row shows the retry text (the failed m2).
-    const retryTexts = await screen.findAllByText(/submission failed - please retry/i);
+    // Exactly one row shows the failure (the failed m2), and only m2's.
+    const retryTexts = await screen.findAllByText(/couldn't save .* — try again/iu);
     expect(retryTexts.length).toBe(1);
+    expect(retryTexts[0]).toHaveTextContent('Charlie Team vs Delta Team');
   });
 
   it('partial failure: banner shows the saved/failed summary and retry submits only failed rows', async () => {

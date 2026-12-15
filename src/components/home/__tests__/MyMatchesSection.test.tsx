@@ -48,6 +48,8 @@ describe('MyMatchesSection', () => {
     const link = screen.getByRole('link', { name: 'See full schedule' });
     expect(link).toHaveAttribute('href', '/schedule');
     expect(link).toHaveClass(
+      // A 44px tap area on top of the 24px drawn height.
+      'hit-area-44',
       'min-h-6',
       'inline-flex',
       'items-center',

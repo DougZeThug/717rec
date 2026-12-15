@@ -42,9 +42,17 @@ const makeBadge = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-// .select().eq().eq().order()
-const twoEqOrderChain = (result: { data: unknown; error: unknown }) => ({
-  select: () => ({ eq: () => ({ eq: () => ({ order: () => Promise.resolve(result) }) }) }),
+// .select().eq().or().order(); records the .or() filter.
+const mockOr = vi.fn();
+const eqOrOrderChain = (result: { data: unknown; error: unknown }) => ({
+  select: () => ({
+    eq: () => ({
+      or: (filter: string) => {
+        mockOr(filter);
+        return { order: () => Promise.resolve(result) };
+      },
+    }),
+  }),
 });
 
 // .select().eq().order()
@@ -58,20 +66,34 @@ describe('fetchTeamBadges', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('returns active badges for team on success', async () => {
-    mockFrom.mockReturnValue(twoEqOrderChain({ data: [makeBadge()], error: null }));
+    mockFrom.mockReturnValue(eqOrOrderChain({ data: [makeBadge()], error: null }));
     const result = await fetchTeamBadges('team-1');
     expect(result).toHaveLength(1);
     expect(result[0].badge_type).toBe('kingslayer');
     expect(mockFrom).toHaveBeenCalledWith('team_badge_events');
   });
 
+  it('also reads inactive championship badges, so every title shows', async () => {
+    mockFrom.mockReturnValue(
+      eqOrOrderChain({
+        data: [makeBadge({ badge_type: 'competitive_champion', is_active: false })],
+        error: null,
+      })
+    );
+    const result = await fetchTeamBadges('team-1');
+    expect(result).toHaveLength(1);
+    expect(mockOr).toHaveBeenCalledWith(
+      'is_active.eq.true,badge_type.in.(recreational_champion,intermediate_champion,competitive_champion)'
+    );
+  });
+
   it('returns empty array when no badges', async () => {
-    mockFrom.mockReturnValue(twoEqOrderChain({ data: null, error: null }));
+    mockFrom.mockReturnValue(eqOrOrderChain({ data: null, error: null }));
     expect(await fetchTeamBadges('team-1')).toEqual([]);
   });
 
   it('throws DatabaseError on Supabase error', async () => {
-    mockFrom.mockReturnValue(twoEqOrderChain({ data: null, error: pgError() }));
+    mockFrom.mockReturnValue(eqOrOrderChain({ data: null, error: pgError() }));
     await expect(fetchTeamBadges('team-1')).rejects.toThrow(DatabaseError);
   });
 });

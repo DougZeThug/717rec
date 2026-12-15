@@ -243,7 +243,8 @@ in the address are listed in
 edge (since 2026-11-10; it was 4 pixels). The same holds on `/forgot-password` and
 `/reset-password`. The email field asks for the email
 keyboard. Both tab triggers are at least 44 pixels tall. The "Forgot password?" link
-has a 36-pixel tap area (it was 20), and so does "Back to login" on the
+and the "Sign up" and "Sign in" links under the form have a 44-pixel tap area
+("Forgot password?" was 20, then 36). "Back to login" has a 36-pixel tap area on the
 forgot-password page and on the "This link has expired" page (since 2026-11-10; it
 was 20). The "Don't have an account? Sign up" line under the form stays on one
 line at 320 pixels and keeps its look. The bottom tab bar stays visible below the

@@ -37,6 +37,7 @@ import {
   toPercent,
   toTeamCanonicalPath,
 } from '@/utils/teamDetailsUtils/teamSeoUtils';
+import { teamSectionsOpen } from '@/utils/teamSectionsOpen';
 
 // Recharts-backed components — lazy-loaded so the recharts vendor chunk
 // only downloads when the user opens these collapsible sections.
@@ -214,7 +215,8 @@ const TeamCareerSection = ({
           <TeamBadgeCollection
             teamId={teamId}
             size="lg"
-            maxDisplay={12}
+            // 0 = no limit: the trophy case shows every title the team won.
+            maxDisplay={0}
             orientation="horizontal"
             className="gap-3"
             showEmptyState
@@ -387,6 +389,11 @@ const TeamDetailsPage = () => {
   // The next match still to be played. The list comes back oldest first, as
   // useMyNextMatch relies on, and postponed or canceled matches drop out.
   const nextMatch = upcomingMatches.find(isMatchOpenForScoring);
+  const { matchesOpen, careerOpen } = teamSectionsOpen({
+    matchesFailed: Boolean(matchesError),
+    playedCount: pastMatches.length,
+    linkedSection,
+  });
   const sweepStats = calculateSweepRate(teamId || '', pastMatches);
   const clutchRecord = calculateClutchRecord(teamId || '', pastMatches);
 
@@ -411,19 +418,8 @@ const TeamDetailsPage = () => {
           <AnimatedBreadcrumbs items={breadcrumbs} className="mb-4" />
         </div>
 
-        {/* Mobile back button only */}
+        {/* Back button on phones only: desktop has the breadcrumbs above. */}
         <MobileBackButton onBack={handleBack} />
-
-        {/* Desktop back button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBack}
-          className="hidden md:inline-flex items-center gap-1 text-muted-foreground hover:text-foreground mb-4"
-        >
-          <ArrowLeft className="size-4" />
-          Back
-        </Button>
 
         {/* Hero Section */}
         <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
@@ -481,7 +477,8 @@ const TeamDetailsPage = () => {
         />
 
         {/* 5. Match History - open by default: it is the section a player came
-            for, and it used to cost a tap. UX audit T-03. */}
+            for, and it used to cost a tap. UX audit T-03. Closed when the team
+            has played no match this season, unless a link named it. */}
         <section id="matches" className="scroll-mt-20" aria-labelledby="matches-heading">
           <MatchList
             title="Match History"
@@ -492,13 +489,14 @@ const TeamDetailsPage = () => {
             isPast
             highlightWinnerLoser
             collapsible
-            defaultOpen
+            defaultOpen={matchesOpen}
             headingId="matches-heading"
           />
         </section>
 
-        {/* 6. Career & Achievements - combined, default closed */}
-        <TeamCareerSection teamId={teamId} defaultOpen={linkedSection === 'career'} />
+        {/* 6. Career & Achievements - combined, default closed; open when the
+            team has played no match this season and no link named a section. */}
+        <TeamCareerSection teamId={teamId} defaultOpen={careerOpen} />
       </div>
     </>
   );

@@ -20,6 +20,8 @@ interface TeamBadgeCollectionProps {
   prefetchedBadges?: TeamBadgeEvent[];
   /** False inside a link: the badges then stay plain tooltip targets. See TeamBadge. */
   interactive?: boolean;
+  /** Extra classes for each badge, e.g. a 44px hit area where the gap allows it. */
+  badgeClassName?: string;
 }
 
 const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
@@ -31,6 +33,7 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
   showEmptyState = false,
   prefetchedBadges,
   interactive = true,
+  badgeClassName,
 }) => {
   // Skip the per-team query when prefetched data is provided
   const {
@@ -109,7 +112,13 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
       )}
     >
       {displayBadges.map((badgeEvent) => (
-        <TeamBadge key={badgeEvent.id} badge={badgeEvent} size={size} interactive={interactive} />
+        <TeamBadge
+          key={badgeEvent.id}
+          badge={badgeEvent}
+          size={size}
+          interactive={interactive}
+          className={badgeClassName}
+        />
       ))}
       {hiddenCount > 0 && (
         <div

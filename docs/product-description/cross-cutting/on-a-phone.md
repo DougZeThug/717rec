@@ -144,9 +144,12 @@ step. Its six documents start at
   each is at least 44 pixels wide on a 320-pixel phone (it was 38.5).
   The Full Season Recap strip on each history card is 44 pixels high on a phone
   too (41 from 768 pixels wide; it was 33 on a phone). So is the tap area of a
-  team name on a history phone card or table row, which is a link. On the
-  Champions panel it is about 27 pixels high, because the rows there are only 6
-  pixels apart.
+  team name on a history phone card or table row, which is a link, and on the
+  Champions panel (its rows are 14 pixels apart, so the areas do not overlap).
+  The team name on a Teams card, "Forgot password?", the "Sign up" and "Sign in"
+  links under the sign-in form, Home's "See full schedule", and the Performance
+  Charts and Career Power Score Trends headers on Standings have a 44-pixel tap
+  area too, with no change to how they look.
 - A few controls are still under 44 pixels, on purpose: the day cells of a
   calendar are 36 pixels wide and 44 tall (seven must fit a 320-pixel phone), the
   Auto Schedule team checkbox has a tap area 30 pixels wide (its

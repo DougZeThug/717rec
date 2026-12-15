@@ -110,6 +110,15 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     ).not.toBeInTheDocument();
   });
 
+  // The phone header is about 41px tall: the trigger grows its tap area to 44px.
+  it('gives the header a 44px tap area', () => {
+    renderChart();
+
+    expect(screen.getByText('Career Power Score Trends').closest('button')).toHaveClass(
+      'hit-area-44'
+    );
+  });
+
   it('opens to the chart and a prompt to pick teams', async () => {
     const user = userEvent.setup();
     renderChart();

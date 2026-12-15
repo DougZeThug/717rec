@@ -318,7 +318,7 @@ survives a link.
 
 **On a phone.** Touch targets are set to 44 pixels on live scoring, on the
 hamburger button, on the history recap strip, on the history team-name links
-(about 27 pixels on the Champions panel, by design) and on nearly all of the
+(the Champions panel included, since its rows were spaced apart) and on nearly all of the
 admin console (select boxes, tabs, switches, checkboxes, close crosses and small
 buttons included).
 See [`on-a-phone.md`](on-a-phone.md#touch-and-reach).

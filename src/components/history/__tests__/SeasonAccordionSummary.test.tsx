@@ -64,12 +64,14 @@ describe('SeasonAccordionSummary champions card', () => {
     expect(screen.getByText('Unknown Team')).toBeInTheDocument();
   });
 
-  it('uses the small tap area here, because the rows are only 6px apart', () => {
-    renderSummary([row()]);
+  // It was about 27px tall. The rows are now spaced so 44px areas do not overlap.
+  it('gives each champion name a 44px tap area, with rows spaced to fit it', () => {
+    renderSummary([row(), row({ team_id: 't2', team_name: 'Corn Stars' })]);
 
     const link = screen.getByRole('link', { name: 'Bag Bandits' });
-    expect(link).not.toHaveClass('hit-area-44');
-    expect(link).toHaveClass('py-1.5', '-my-1.5');
+    expect(link).toHaveClass('hit-area-44');
+    expect(link).not.toHaveClass('-my-1.5');
+    expect(link.closest('.space-y-3\\.5')).not.toBeNull();
   });
 
   it('keeps the record and the division line under the name, outside the link', () => {

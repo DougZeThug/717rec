@@ -6,13 +6,14 @@ import type { Team } from '@/types';
 
 const mocks = vi.hoisted(() => ({
   teams: [] as Team[],
+  error: null as Error | null,
 }));
 
 vi.mock('@/hooks/useTeams', () => ({
   useTeams: () => ({
     teams: mocks.teams,
     isLoading: false,
-    error: null,
+    error: mocks.error,
     fetchTeams: vi.fn(),
   }),
 }));
@@ -22,8 +23,8 @@ vi.mock('@/components/transitions/PageTransition', () => ({
 // The card itself is covered by TopTeams.test.tsx. The stub shows which teams
 // it was handed, in order.
 vi.mock('@/components/home/TopTeams', () => ({
-  default: ({ teams }: { teams: Team[] }) => (
-    <ol data-testid="top-teams">
+  default: ({ teams, error }: { teams: Team[]; error?: Error | null }) => (
+    <ol data-testid="top-teams" data-error={error ? 'yes' : 'no'}>
       {teams.map((team) => (
         <li key={team.id}>{team.name}</li>
       ))}
@@ -53,15 +54,31 @@ const shownTeams = async () =>
 describe('TopTeamsSection', () => {
   beforeEach(() => {
     mocks.teams = [];
+    mocks.error = null;
   });
 
-  // Preseason: the card gets no teams, so it shows its "No teams ranked yet" state.
-  it('hands the card no teams before anyone has played', async () => {
+  // Preseason or off-season: no team has played, so the block is left out.
+  it('draws nothing before anyone has played', () => {
     mocks.teams = [team('a'), team('b'), team('c')];
+
+    const { container } = render(<TopTeamsSection />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('draws nothing when there are no teams at all', () => {
+    const { container } = render(<TopTeamsSection />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  // A failed load must still reach the card, which shows Try Again.
+  it('still hands the card a load error when there are no teams', async () => {
+    mocks.error = new Error('boom');
 
     render(<TopTeamsSection />);
 
-    expect(await shownTeams()).toEqual([]);
+    expect(await screen.findByTestId('top-teams')).toHaveAttribute('data-error', 'yes');
   });
 
   it('lists every team, zeros included, once one team has played', async () => {

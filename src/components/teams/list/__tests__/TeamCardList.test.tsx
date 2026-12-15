@@ -62,6 +62,14 @@ describe('TeamCardList', () => {
     expect(screen.getByText('Bob')).toBeInTheDocument();
   });
 
+  it('gives the name link a 44px tap area', () => {
+    renderCard();
+
+    expect(screen.getByRole('heading', { name: 'Corn Stars' }).closest('a')).toHaveClass(
+      'hit-area-44'
+    );
+  });
+
   // The value under a StatBlock label: the label's row, then the value box.
   const statValue = (label: string) =>
     screen.getByText(label).parentElement?.nextElementSibling?.textContent;

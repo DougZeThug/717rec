@@ -313,6 +313,29 @@ describe('TeamBadge paper look', () => {
     expect(button).not.toHaveClass('rounded-full');
   });
 
+  // The paper look keeps the seal still: no grow on hover.
+  it('does not grow on hover', () => {
+    render(<TeamBadge badge={badge()} />);
+    const button = screen.getByRole('button', { name: 'Recreational Champion' });
+    expect(button.className).not.toContain('hover:scale');
+  });
+
+  // Two Champion seals from different seasons must not read the same.
+  it('adds the saved season to the name, and leaves it out when there is none', () => {
+    const { unmount } = render(
+      <TeamBadge badge={badge({ metadata: { season_name: 'Fall 2026' } })} />
+    );
+    expect(
+      screen.getByRole('button', { name: 'Recreational Champion, Fall 2026' })
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<TeamBadge badge={badge({ metadata: { season: 'Summer 1 2025' } })} />);
+    expect(
+      screen.getByRole('button', { name: 'Recreational Champion, Summer 1 2025' })
+    ).toBeInTheDocument();
+  });
+
   it('lets a large paper stamp size itself', () => {
     render(<TeamBadge badge={badge({ badge_type: 'hot_streak' })} size="lg" />);
     const button = screen.getByRole('button', { name: 'Hot Streak' });

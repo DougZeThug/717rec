@@ -17,13 +17,12 @@ import SeoHead from '@/components/seo/SeoHead';
 import PageTransition from '@/components/transitions/PageTransition';
 import { useIsMobile } from '@/hooks/useMobile';
 
-/** League History - rendered immediately for LCP optimization (hidden on mobile, in nav grid) */
+/** League History - rendered immediately for LCP optimization. Shows on every
+    width: the phone bottom nav has no History tab. */
 const LeagueHistorySlot: React.FC = () => (
-  <div className="hidden md:block">
-    <PageTransition animation="fadeIn" immediate>
-      <LeagueHistoryBar />
-    </PageTransition>
-  </div>
+  <PageTransition animation="fadeIn" immediate>
+    <LeagueHistoryBar />
+  </PageTransition>
 );
 
 /**
@@ -58,11 +57,11 @@ const Index: React.FC = () => {
         </div>
 
         <div className="container mx-auto px-4 flex flex-col gap-4 md:gap-8">
+          <MyNextMatchSection />
           <HeroCardsSection />
 
           <LeagueHistorySlot />
 
-          <MyNextMatchSection />
           <ParticipationSection />
           <TeamOfTheWeekSection />
           <WeeklyRecapSection />

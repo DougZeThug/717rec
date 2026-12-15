@@ -90,6 +90,9 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
           const isSelected = isSameDay(date, selectedDate);
           const isTodayDate = isToday(date);
           const hasMatches = hasMatchesOnDate(date);
+          // The 1st of a month and the selected day show the month ("NOV") in
+          // place of the weekday, so the strip always tells which month it is.
+          const showMonth = isSelected || date.getDate() === 1;
 
           return (
             <button
@@ -115,7 +118,7 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
                   isSelected ? 'text-primary-foreground' : 'text-muted-foreground'
                 )}
               >
-                {format(date, 'EEE')}
+                {format(date, showMonth ? 'MMM' : 'EEE')}
               </span>
               <span
                 className={cn(

@@ -253,9 +253,9 @@ a power score dial and a four-cell grid of Win%, SOS, Games, and Game%. A team's
 name wraps onto up to two lines on its card, and its record stays on the right.
 The name is a link to the team page, and its tap area is 44 pixels high. A team
 named "Unknown Team" (an empty name from the database) is plain text, because it
-has no page. On the Champions panel the name is a link too, with a smaller tap area
-of about 27 pixels high, because the rows there are only 6 pixels apart and two
-44-pixel areas would overlap. A card also shows a small muted "#N" to the left of
+has no page. On the Champions panel the name is a link too, also with a 44-pixel
+tap area; the rows there are 14 pixels apart so two areas meet without
+overlapping (they were 6 pixels apart with a 27-pixel area). A card also shows a small muted "#N" to the left of
 the logo for any team with a playoff rank, except a crown with rank 1 or a medal
 with rank 2, because the icon already says it. A screen reader reads it as
 "Playoff rank #N". It is the same number as the Rank column on a wide screen; in
@@ -289,8 +289,8 @@ moves no focus and announces nothing.
 A team name is an ordinary link, named by its own text, and a normal Tab stop. It
 shows a focus ring, and it is underlined only on hover. In an open division the
 team links come in rank order, between that division's chevron and the next one.
-The tap area is 44 pixels high on phone cards and on desktop table rows, and about
-27 pixels high on the Champions panel. "Unknown Team" is not a link.
+The tap area is 44 pixels high on phone cards, on desktop table rows and on the
+Champions panel. "Unknown Team" is not a link.
 
 In an opened recap the crown and the medal are hidden from screen readers. The
 champion's row and the runner-up's row carry the word "Champion" or "Runner-up"

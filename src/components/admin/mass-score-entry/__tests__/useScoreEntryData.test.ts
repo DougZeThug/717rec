@@ -412,6 +412,93 @@ describe('useScoreEntryData - submission flow', () => {
     expect(invalidateMatchRelatedQueries).toHaveBeenCalled();
   });
 
+  it('keeps a saved row locked until the refresh after the batch ends', async () => {
+    const { result } = renderHook(() => useScoreEntryData(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.matches.length).toBeGreaterThan(0));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => {
+      result.current.handleScoreChange(0, 1, 0);
+    });
+    act(() => {
+      result.current.handleMarkCompleted(0, true);
+    });
+    const savedId = result.current.matches[0].id;
+
+    // Hold the refresh that runs after the batch.
+    let releaseRefresh: ((rows: unknown) => void) | undefined;
+    vi.mocked(fetchMatchesForAdmin).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseRefresh = resolve;
+        }) as never
+    );
+
+    let submission: Promise<void> = Promise.resolve();
+    act(() => {
+      submission = result.current.handleSubmitAll();
+    });
+
+    await waitFor(() => expect(mockHandleSubmitScore).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(result.current.matches.find((m) => m.id === savedId)?.isEdited).toBe(false)
+    );
+    expect(result.current.matches.find((m) => m.id === savedId)?.isSubmitting).toBe(true);
+
+    await act(async () => {
+      releaseRefresh?.(defaultRows);
+      await submission;
+    });
+
+    expect(result.current.matches.find((m) => m.id === savedId)?.isSubmitting).toBeFalsy();
+  });
+
+  it('keeps a saved row locked when a filter change refetches during the batch refresh', async () => {
+    const { result } = renderHook(() => useScoreEntryData(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.matches.length).toBeGreaterThan(0));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    act(() => {
+      result.current.handleScoreChange(0, 1, 0);
+    });
+    act(() => {
+      result.current.handleMarkCompleted(0, true);
+    });
+    const savedId = result.current.matches[0].id;
+
+    let releaseRefresh: ((rows: unknown) => void) | undefined;
+    vi.mocked(fetchMatchesForAdmin).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseRefresh = resolve;
+        }) as never
+    );
+
+    let submission: Promise<void> = Promise.resolve();
+    act(() => {
+      submission = result.current.handleSubmitAll();
+    });
+    await waitFor(() => expect(releaseRefresh).toBeDefined());
+
+    // The filter change loads fresh server rows while the refresh is held.
+    const callsBefore = vi.mocked(fetchMatchesForAdmin).mock.calls.length;
+    act(() => {
+      result.current.setBracketFilter('other-bracket');
+    });
+    await waitFor(() =>
+      expect(vi.mocked(fetchMatchesForAdmin).mock.calls.length).toBeGreaterThan(callsBefore)
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.matches.find((m) => m.id === savedId)?.isSubmitting).toBe(true);
+
+    await act(async () => {
+      releaseRefresh?.(defaultRows);
+      await submission;
+    });
+
+    expect(result.current.matches.find((m) => m.id === savedId)?.isSubmitting).toBeFalsy();
+  });
+
   it('reverses previously-recorded stats for an already-completed match before resubmitting', async () => {
     const completedRow = makeRow({
       id: 'match-1',

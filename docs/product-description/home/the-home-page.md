@@ -21,8 +21,8 @@ A user opens the app. A dark blue banner fills the top of the screen with the
 buttons: **View Standings** and **See Schedule**.
 
 Below it the blocks appear one after another as their data arrives, each fading
-in a beat behind the last. In a typical week that is: whatever cards the league
-has put up, a wide **League History** bar, the user's own next match, the **Team
+in a beat behind the last. In a typical week that is: the user's own next match,
+whatever cards the league has put up, a wide **League History** bar, the **Team
 of the Week**, a **Weekly Recap**, the **Top Teams**, and a **Send us a
 message** form at the bottom.
 
@@ -51,14 +51,14 @@ The blocks, in the fixed order they appear:
 | Block              | Shown when                                                                           | Reads                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
 | Banner             | Always                                                                               | Nothing                                                                |
-| League cards       | The league has published at least one                                                | The published cards, in the order the league set                       |
-| League History bar | Always, **desktop only**                                                             | Nothing; a link to `/history`                                          |
 | Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                           |
+| League cards       | The league has published at least one                                                | The published cards, in the order the league set                       |
+| League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                          |
 | Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                 |
 | Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                              |
 | Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The newest published edition, or — with none — the week's results live |
 | Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                              |
-| Top Teams          | Always                                                                               | Every team, sorted by power score                                      |
+| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                      |
 | Send us a message  | Always                                                                               | The signed-in profile, to prefill                                      |
 
 The Weekly Recap block prefers a **published edition** when the league has made
@@ -133,16 +133,16 @@ shows a red toast and sends nothing.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                      | Changed while editing                                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | Decides one block only. A signed-in player with an approved membership gets the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page. | Signing in elsewhere makes the next-match card appear on the next refetch. Signing out removes it. Nothing else moves.        |
-| The record's state   | Every block is driven by whether its data exists. A block with no data is absent, not empty.                                                                                                        | A block can appear or disappear under the user when its data refetches, changing the page's height with no warning.           |
-| The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not.                              | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
-| Viewport             | The banner becomes a compact card plus a 2×2 grid of buttons — Standings, Full Schedule, History, Teams. The League History bar is removed. The top ten becomes a swipe carousel.                   | Re-flows on rotation. The persistent choice below is unaffected.                                                              |
-| Keys the app honours | No shortcuts. Tab reaches the skip link, then the navigation, then each block in order.                                                                                                             | Enter inside the message form's single-line fields submits it.                                                                |
+| Modifier             | Set at arrival                                                                                                                                                                                         | Changed while editing                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| The user's role      | Decides one block only. A signed-in player with an approved membership gets the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page.    | Signing in elsewhere makes the next-match card appear on the next refetch. Signing out removes it. Nothing else moves.        |
+| The record's state   | Every block is driven by whether its data exists. A block with no data is absent, not empty.                                                                                                           | A block can appear or disappear under the user when its data refetches, changing the page's height with no warning.           |
+| The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not.                                 | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
+| Viewport             | The banner becomes a compact card with one Join the League button. The bottom bar carries Standings, Schedule, Teams and Playoffs; the League History bar stays. The top ten becomes a swipe carousel. | Re-flows on rotation. The persistent choice below is unaffected.                                                              |
+| Keys the app honours | No shortcuts. Tab reaches the skip link, then the navigation, then each block in order.                                                                                                                | Enter inside the message form's single-line fields submits it.                                                                |
 
-The fourth mobile button is labelled **Teams** and goes to `/teams`, the list of
-every team in the league. It used to be labelled "My Teams", which promised the
+The third mobile bottom-bar button is labelled **Teams** and goes to `/teams`,
+the list of every team in the league. It used to be labelled "My Teams", which promised the
 user's own team — see
 [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips).
 
@@ -196,9 +196,10 @@ raise toasts. Every other block reports failure by not appearing.
 **URL state.** None. `/` carries nothing. Nothing on this page can be linked to
 or bookmarked in a particular state.
 
-**On a phone.** The banner becomes a card plus a four-button grid. The card has
-16 pixels of top padding; the top bar above it already makes room for the notch.
-The League History bar is removed entirely. The top ten becomes a swipe carousel
+**On a phone.** The banner becomes a card with one Join the League button. The
+card has 16 pixels of top padding; the top bar above it already makes room for
+the notch. The League History bar stays, so History is one tap from Home (the
+bottom bar has no History tab). The top ten becomes a swipe carousel
 of ten cards under the words "Swipe to see more →". The published recap's "Read
 the full recap" link is 24 pixels tall. The page reserves space at the bottom
 for the fixed bottom bar.
@@ -214,9 +215,9 @@ message form is submitted, which creates a request an admin will see.
 
 ## Edge cases
 
-- **Before the season's first game the "Top Teams" block shows "No Teams Ranked
-  Yet".** It does so only while every team is 0-0 with no games and no power
-  score. Once any team has played (a tie counts), every team is listed again,
+- **Before the season's first game the "Top Teams" block is left out.** It is
+  absent only while every team is 0-0 with no games and no power score (or there
+  are no teams). A failed load still shows its error with Try Again. Once any team has played (a tie counts), every team is listed again,
   the ones still at 0-0 included.
 - **The "Top Teams" block shows four teams on a wide screen and ten on a phone.**
   The desktop grid is cut to the first four with a "View All" button beside the
@@ -239,8 +240,6 @@ message form is submitted, which creates a request an admin will see.
   drawn for anyone, signed in or not, over a list of every team including hidden
   ones — see
   [B-41](../bug-triage.md#b-41-the-confirm-your-team-card-has-no-sign-in-check-and-lists-hidden-teams).
-- **The empty top-ten state offers "View All Teams"**, which does a full page
-  load of `/teams` rather than an in-app navigation, discarding the cache.
 - **League cards can point anywhere.** A card's button is an ordinary link; an
   address starting `http` opens in a new tab and anything else is treated as a
   route inside the app.

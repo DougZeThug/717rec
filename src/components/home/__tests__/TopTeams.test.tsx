@@ -40,9 +40,9 @@ describe('TopTeams error state', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the empty state (not an error) when there is no error and no teams', () => {
-    renderTopTeams();
-    expect(screen.getByText('No teams ranked yet')).toBeInTheDocument();
+  it('draws nothing (not an error) when there is no error and no teams', () => {
+    const { container } = renderTopTeams();
+    expect(container).toBeEmptyDOMElement();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

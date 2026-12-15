@@ -67,15 +67,17 @@ const AuthForm: React.FC<AuthFormProps> = ({
         )}
       </div>
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        {/* pb-1: the 44px tap area of "Forgot password?" stops above the field. */}
+        <div className="flex items-center justify-between gap-2 pb-1">
           <Label htmlFor="password" className="paper-caps">
             Password
           </Label>
           {type === 'login' && (
             <Link
               to="/forgot-password"
-              // 36px tall to tap (it was 20px); the negative margin keeps the layout where it was.
-              className="text-sm text-primary underline-offset-4 hover:underline py-2 -my-2"
+              // hit-area-44: 44px tall to tap (it was 20px, then 36px); the negative margin
+              // keeps the layout where it was.
+              className="hit-area-44 text-sm text-primary underline-offset-4 hover:underline py-2 -my-2"
             >
               Forgot password?
             </Link>

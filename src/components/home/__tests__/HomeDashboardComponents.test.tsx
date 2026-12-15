@@ -113,12 +113,12 @@ describe('home dashboard cards', () => {
 
 describe('leaderboard and highlight widgets', () => {
   it('verifies TopTeams fallback and populated formatting', () => {
-    const { rerender } = render(
+    const { container, rerender } = render(
       <MemoryRouter>
         <TopTeams teams={[]} />
       </MemoryRouter>
     );
-    expect(screen.getByText('No teams ranked yet')).toBeInTheDocument();
+    expect(container).toBeEmptyDOMElement();
     rerender(
       <MemoryRouter>
         <TopTeams teams={[{ ...baseTeam, id: 't2', name: 'Aces' }]} />

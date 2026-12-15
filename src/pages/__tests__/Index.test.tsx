@@ -137,10 +137,11 @@ describe('Index page', () => {
     expect(delays).toEqual(['short', 'medium', 'long', 'long']);
   });
 
-  it('shows top-teams empty state when no teams are available', () => {
+  it('leaves the top-teams block out when no teams are available', () => {
     mockUseTeams.mockReturnValue({ teams: [], isLoading: false });
     renderPage();
-    expect(screen.getByText('No Top Teams')).toBeInTheDocument();
+    expect(screen.queryByText('No Top Teams')).not.toBeInTheDocument();
+    expect(screen.queryByText('Top Teams Loaded')).not.toBeInTheDocument();
   });
 
   it('shows next-match section only when user has team membership and matches', () => {
@@ -153,6 +154,28 @@ describe('Index page', () => {
     });
     renderPage();
     expect(screen.getByText('My Matches')).toBeInTheDocument();
+  });
+
+  // Phones: the next match comes before the hero cards, and League History
+  // shows on every width (the phone quick links grid is gone).
+  it('puts my next match above the hero cards and shows League History on phones', () => {
+    mockUseIsMobile.mockReturnValue(true);
+    mockUseHeroCards.mockReturnValue({ data: [], isLoading: true });
+    mockUseMyNextMatch.mockReturnValue({
+      isLoading: false,
+      hasTeamMembership: true,
+      matches: [{ id: 'm1' }],
+      myTeam: { id: 't-1' },
+      isPreviousMatches: false,
+    });
+    renderPage();
+    const myMatches = screen.getByText('My Matches');
+    const heroLoading = screen.getByText('Loading hero cards...');
+    expect(
+      myMatches.compareDocumentPosition(heroLoading) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    const history = screen.getByText('League History');
+    expect(history.closest('.hidden')).toBeNull();
   });
 
   it('shows loading and success states for weekly recap', () => {
