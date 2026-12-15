@@ -10,8 +10,7 @@
    `isolation: isolate` keeps the blend inside the page, so the grain does not
    mix with the header or the phone tab bar.
 
-   PageLayout adds `.paper-ground` only when a page asks for it with the
-   `paper` prop. Textures are in public/images/paper/ (made by the kit in the
+   PageLayout adds `.paper-ground` on every page. Textures are in public/images/paper/ (made by the kit in the
    design project: stock 1024px tiles, grain 256px tile). */
 .paper-ground {
   position: relative;
@@ -184,9 +183,8 @@ body:has(.paper-ground) {
 
 /* ---- Paper hooks for inner pages (Standings first) ----
    Shared components (cards, toggles, headings) carry these classes in every
-   theme. They do nothing until a page turns on .paper-ground, which only
-   happens with PageLayout's `paper` prop. So the pages without `paper` look
-   exactly as before. */
+   theme. They do nothing outside .paper-ground, which PageLayout puts on
+   every page (pages without PageLayout, and portals, stay plain). */
 
 /* A part of the page that should sit straight on the paper (no wash). */
 .paper-ground .paper-clear {

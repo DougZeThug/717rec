@@ -141,11 +141,7 @@ const Join: React.FC = () => {
         description="Register for the upcoming 717REC cornhole league season starting Jan 7, 2027 at Marion Court Room."
         path="/join"
       />
-      <PageLayout
-        className="flex flex-col gap-6 md:gap-10 pb-12"
-        gradientVariant="blueOrange"
-        paper
-      >
+      <PageLayout className="flex flex-col gap-6 md:gap-10 pb-12">
         <div className="container mx-auto px-4 max-w-4xl pt-4 md:pt-8">
           <JoinHeader />
           <JoinDetails />

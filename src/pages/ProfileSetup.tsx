@@ -75,7 +75,7 @@ const ProfileSetup = () => {
   // for the whole window before the redirect.
   if (isLoading || !authInitialized || (!user && retries < maxRetries)) {
     return (
-      <PageLayout compact paper>
+      <PageLayout>
         {/* The form's own h1 is not on screen yet. A page with no h1 leaves a
             screen-reader user with nothing to say where they are. */}
         <h1 className="sr-only">Set Up Your Profile</h1>
@@ -94,7 +94,7 @@ const ProfileSetup = () => {
   }
 
   return (
-    <PageLayout compact paper>
+    <PageLayout>
       <SeoHead
         title="Set Up Your Profile | 717REC"
         description="Pick your player name and join your team in the 717REC cornhole league."

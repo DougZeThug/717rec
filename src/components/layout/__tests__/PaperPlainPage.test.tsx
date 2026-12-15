@@ -3,16 +3,8 @@ import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/components/layout/PageLayout', () => ({
-  default: ({
-    children,
-    paper,
-    className,
-  }: {
-    children: React.ReactNode;
-    paper?: boolean;
-    className?: string;
-  }) => (
-    <div data-testid="layout" data-paper={String(paper)} className={className}>
+  default: ({ children, className }: { children: React.ReactNode; className?: string }) => (
+    <div data-testid="layout" className={className}>
       {children}
     </div>
   ),
@@ -25,7 +17,6 @@ describe('PaperPlainPage', () => {
     render(<PaperPlainPage>page body</PaperPlainPage>);
 
     const layout = screen.getByTestId('layout');
-    expect(layout).toHaveAttribute('data-paper', 'true');
     expect(layout).toHaveClass('paper-plain');
     expect(layout).toHaveTextContent('page body');
   });

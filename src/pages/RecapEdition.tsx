@@ -57,7 +57,7 @@ const RecapEdition: React.FC = () => {
 
   if (isLoading) {
     return (
-      <PageLayout paper>
+      <PageLayout>
         <div className="container mx-auto px-4 py-8 max-w-3xl flex flex-col gap-4">
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-64 w-full" />
@@ -75,7 +75,7 @@ const RecapEdition: React.FC = () => {
     edition.first_published_at !== edition.published_at;
 
   return (
-    <PageLayout paper>
+    <PageLayout>
       <div className="container mx-auto px-4 py-8 max-w-3xl">
         <SeoHead
           title={`717REC — ${facts.seasonName} Week ${facts.weekNumber} Recap`}

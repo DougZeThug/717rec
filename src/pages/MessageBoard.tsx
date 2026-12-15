@@ -104,7 +104,7 @@ const MessageBoard: React.FC = () => {
   }, [refreshMessages]);
   return (
     // paper-plain: generic cards and fields on this page get the paper look.
-    <PageLayout paper className="paper-plain">
+    <PageLayout className="paper-plain">
       <SeoHead
         title="Message Board | 717REC Cornhole League"
         description="Talk with other 717REC teams: league night chatter, match talk, and announcements from Lancaster's cornhole community."

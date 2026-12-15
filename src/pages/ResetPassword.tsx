@@ -127,7 +127,7 @@ const ResetPassword: React.FC = () => {
 
   if (!authInitialized || isLoading) {
     return (
-      <PageLayout compact paper className="paper-plain">
+      <PageLayout className="paper-plain">
         <div className="flex justify-center items-center min-h-[calc(100dvh-200px)]">
           <LoadingState message="Checking your reset link..." />
         </div>
@@ -139,7 +139,7 @@ const ResetPassword: React.FC = () => {
   // rather than redirecting, which reads as "the link did nothing".
   if (!user) {
     return (
-      <PageLayout compact paper className="paper-plain">
+      <PageLayout className="paper-plain">
         <AuthContainer
           title="This link has expired"
           description="Reset links work once and last one hour."
@@ -163,7 +163,7 @@ const ResetPassword: React.FC = () => {
   }
 
   return (
-    <PageLayout compact paper className="paper-plain">
+    <PageLayout className="paper-plain">
       <AuthContainer
         title="Set a new password"
         description="Choose a password you have not used here before."

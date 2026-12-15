@@ -402,7 +402,7 @@ const Schedule = () => {
   );
 
   return (
-    <PageLayout withBackground gradientVariant="blueOrange" paper>
+    <PageLayout>
       <SeoHead
         title="Schedule | 717REC Cornhole League"
         description="Upcoming and recent 717REC cornhole matches, weekly timeslots, and matchups by date."

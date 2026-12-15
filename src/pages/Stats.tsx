@@ -51,7 +51,7 @@ const Stats = () => {
   );
 
   return (
-    <PageLayout paper>
+    <PageLayout>
       <SeoHead
         title="Standings & Rankings | 717REC"
         description="Current 717REC standings, power scores, strength of schedule, and division rankings updated weekly."
