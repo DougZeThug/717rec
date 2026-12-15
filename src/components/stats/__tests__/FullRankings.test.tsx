@@ -172,6 +172,22 @@ describe('FullRankings', () => {
     expect(screen.getByTestId('rankings-table')).toHaveAttribute('data-view', 'division');
   });
 
+  it('shows the division notices when the address asks for All and no team has played', () => {
+    const fresh = rankings.map((r) => ({
+      ...r,
+      wins: 0,
+      losses: 0,
+      gamesWon: 0,
+      gamesLost: 0,
+      powerScore: null,
+    }));
+    renderRankings(<FullRankings rankings={fresh} />, '/stats?view=all');
+
+    const table = screen.getByTestId('rankings-table');
+    expect(table).toHaveAttribute('data-view', 'division');
+    expect(table).toHaveAttribute('data-unified', 'false');
+  });
+
   it('keeps the Division/All toggle once one team has played', () => {
     const mixed = rankings.map((r, i) =>
       i === 0 ? r : { ...r, wins: 0, losses: 0, gamesWon: 0, gamesLost: 0, powerScore: null }
