@@ -145,9 +145,9 @@ export const useScoreEntryData = () => {
     setOriginalMatches(
       (prev) =>
         new Map(
-          fetchedMatches.map((m) => {
-            const kept = pendingBatchIds.current.has(m.id) ? prev.get(m.id) : undefined;
-            return [m.id, kept ?? { ...m }];
+          fetchedMatches.map((fetched) => {
+            const kept = pendingBatchIds.current.has(fetched.id) ? prev.get(fetched.id) : undefined;
+            return [fetched.id, kept ?? { ...fetched }];
           })
         )
     );

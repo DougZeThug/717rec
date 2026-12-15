@@ -109,6 +109,10 @@ interface BadgeClassOptions {
  * corners), as the paper.css rules it replaces did.
  */
 export const badgeClasses = ({ variant, tone, className }: BadgeClassOptions): string => {
-  const v = variant ?? 'default';
-  return cn(badgeVariants({ variant }), className, paperTagLook(v, tone ?? variantTone(v)));
+  const shownVariant = variant ?? 'default';
+  return cn(
+    badgeVariants({ variant }),
+    className,
+    paperTagLook(shownVariant, tone ?? variantTone(shownVariant))
+  );
 };
