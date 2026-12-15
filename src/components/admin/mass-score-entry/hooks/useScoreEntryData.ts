@@ -83,6 +83,10 @@ export const useScoreEntryData = () => {
     queryClient.removeQueries({ queryKey: ['mass-score-matches'], type: 'inactive' });
   };
 
+  // Rows in the batch that is saving now. Kept outside the rows, because a
+  // filter change replaces the rows with server data and would drop the lock.
+  const pendingBatchIds = useRef<Set<string>>(new Set());
+
   // Track whether this is the initial mount (auto-set date only on first load)
   const isInitialLoad = useRef(true);
 
@@ -118,7 +122,11 @@ export const useScoreEntryData = () => {
       const prevById = new Map(prev.map((m) => [m.id, m]));
       return fetchedMatches.map((fetched) => {
         const local = prevById.get(fetched.id);
-        return local?.isEdited ? local : fetched;
+        if (local?.isEdited) return local;
+        // A row of the saving batch stays locked until the batch refresh ends.
+        return pendingBatchIds.current.has(fetched.id)
+          ? { ...fetched, isSubmitting: true }
+          : fetched;
       });
     });
     // Originals always snapshot pure server state (used for stats reversal).
@@ -151,6 +159,7 @@ export const useScoreEntryData = () => {
 
     // Optimistic update: mark matches as submitting
     const validMatchIds = new Set(validMatches.map((m) => m.id));
+    pendingBatchIds.current = validMatchIds;
     setMatches((prev) =>
       prev.map((m) =>
         validMatchIds.has(m.id) ? { ...m, isSubmitting: true, submitError: false } : m
@@ -264,7 +273,8 @@ export const useScoreEntryData = () => {
         setMatches((prev) =>
           prev.map((m) => {
             const outcome = submissionOutcomes.find((r) => r.matchId === m.id);
-            if (outcome?.succeeded) {
+            // A row edited after the save keeps the newer edit.
+            if (outcome?.succeeded && !m.isEdited) {
               return fetchedById.get(m.id) ?? m;
             }
             // Preserve local edit state for failed/unsubmitted matches
@@ -277,10 +287,12 @@ export const useScoreEntryData = () => {
         queryClient.setQueryData<MatchWithTeams[]>(matchesQueryKey, fetchedMatches);
       }
 
-      // Unlock the saved rows (the refresh above may have failed and kept them).
-      const savedIds = new Set(submissionOutcomes.filter((r) => r.succeeded).map((r) => r.matchId));
+      // Unlock the batch rows (the refresh above may have failed and kept them).
+      pendingBatchIds.current = new Set();
       setMatches((prev) =>
-        prev.map((m) => (savedIds.has(m.id) && m.isSubmitting ? { ...m, isSubmitting: false } : m))
+        prev.map((m) =>
+          validMatchIds.has(m.id) && m.isSubmitting ? { ...m, isSubmitting: false } : m
+        )
       );
       setSubmitting(false);
     }
