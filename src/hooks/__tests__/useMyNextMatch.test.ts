@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
 
@@ -44,6 +44,10 @@ const makeMatch = (id: string, date: string, completed = false) =>
 describe('useMyNextMatch', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The card now compares match times with the clock (overdue after 16 hours),
+    // so pin "now" before every date below. Only Date is faked.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-04-20T16:00:00Z'));
     (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: mockUser });
     (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
       membership: mockMembership,
@@ -55,6 +59,10 @@ describe('useMyNextMatch', () => {
       pastMatches: [],
       isLoadingMatches: false,
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('returns isLoading=false and no membership when no user', () => {
@@ -132,11 +140,82 @@ describe('useMyNextMatch', () => {
   it('returns empty matches when no upcoming or past matches', () => {
     const { result } = renderHook(() => useMyNextMatch());
     expect(result.current.matches).toEqual([]);
+    expect(result.current.overdueMatches).toEqual([]);
     expect(result.current.hasTeamMembership).toBe(true);
   });
 
+  // Thu 7 May 2026, 7 PM EDT, is 23:00 UTC. Last week is Thu 30 Apr.
+  describe('with an unscored match from last week', () => {
+    beforeEach(() => {
+      // Thu 7 May, 5 PM EDT: tonight's games have not started.
+      vi.setSystemTime(new Date('2026-05-07T21:00:00Z'));
+    });
+
+    it("shows tonight's matches and lists last week's as overdue", () => {
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [
+          makeMatch('m-last-week', '2026-04-30T23:00:00Z'),
+          makeMatch('m-tonight-7', '2026-05-07T23:00:00Z'),
+          makeMatch('m-tonight-830', '2026-05-08T00:30:00Z'),
+        ],
+        pastMatches: [],
+        isLoadingMatches: false,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+
+      expect(result.current.isPreviousMatches).toBe(false);
+      expect(result.current.matches.map((m) => m.match.id)).toEqual([
+        'm-tonight-7',
+        'm-tonight-830',
+      ]);
+      expect(result.current.overdueMatches.map((m) => m.match.id)).toEqual(['m-last-week']);
+      expect(result.current.overdueMatches[0].opponent.name).toBe('Beta');
+    });
+
+    it("keeps tonight's final match on the card next to the open one", () => {
+      vi.setSystemTime(new Date('2026-05-08T00:05:00Z')); // 8:05 PM EDT
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [makeMatch('m-830', '2026-05-08T00:30:00Z')],
+        pastMatches: [makeMatch('m-630', '2026-05-07T22:30:00Z', true)],
+        isLoadingMatches: false,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+
+      expect(result.current.isPreviousMatches).toBe(false);
+      expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-630', 'm-830']);
+      expect(result.current.overdueMatches).toEqual([]);
+    });
+
+    it('falls back to the last night played when only the overdue match is left', () => {
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [makeMatch('m-last-week', '2026-04-30T23:00:00Z')],
+        pastMatches: [makeMatch('m-played', '2026-04-23T23:00:00Z', true)],
+        isLoadingMatches: false,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+
+      expect(result.current.isPreviousMatches).toBe(true);
+      expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-played']);
+      expect(result.current.overdueMatches.map((m) => m.match.id)).toEqual(['m-last-week']);
+    });
+  });
+
+  it('returns no overdue matches while still loading', () => {
+    (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+      upcomingMatches: [makeMatch('m-old', '2026-03-01T23:00:00Z')],
+      pastMatches: [],
+      isLoadingMatches: true,
+    });
+    const { result } = renderHook(() => useMyNextMatch());
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.overdueMatches).toEqual([]);
+  });
+
   // Matches are stored as UTC timestamps. In a timezone behind UTC, a late
-  // evening game lands on the *next* UTC day, so grouping must use local dates.
+  // evening game lands on the *next* UTC day, so grouping uses the league night.
   describe('grouping across a UTC day boundary (America/New_York)', () => {
     const originalTz = process.env.TZ;
 

@@ -5,7 +5,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { Match } from '@/types';
-import { isMatchOpenForScoring } from '@/utils/matchStatus';
+import { pickMyMatchNight } from '@/utils/myMatchNight';
 
 interface TeamInfo {
   id: string;
@@ -25,6 +25,8 @@ interface MyNextMatchResult {
   isLoading: boolean;
   hasTeamMembership: boolean;
   isPreviousMatches: boolean;
+  /** Unscored matches 16+ hours old that are not in `matches`, oldest first. */
+  overdueMatches: MatchWithOpponent[];
 }
 
 /**
@@ -42,9 +44,9 @@ export const getMatchDateKey = (match: Match): string | null => {
 };
 
 /**
- * Hook to get the logged-in user's upcoming or recent matches
- * Returns all matches on the same date (to show multiple Thursday games)
- * Falls back to previous matches if no upcoming ones exist
+ * Hook to get the logged-in user's matches for the home card.
+ * Returns every match of the active league night (see pickMyMatchNight), falls
+ * back to the last night played, and lists overdue unscored matches apart.
  */
 export const useMyNextMatch = (): MyNextMatchResult => {
   const { user } = useAuth();
@@ -68,6 +70,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
         myTeam: null,
         hasTeamMembership: false,
         isPreviousMatches: false,
+        overdueMatches: [],
       };
     }
 
@@ -78,6 +81,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
         myTeam: null,
         hasTeamMembership: false,
         isPreviousMatches: false,
+        overdueMatches: [],
       };
     }
 
@@ -110,53 +114,20 @@ export const useMyNextMatch = (): MyNextMatchResult => {
       };
     };
 
-    // Only matches that still need to be played. Postponed and canceled ones
-    // drop out here through the same helper every score queue uses.
-    const validUpcomingMatches = upcomingMatches.filter(isMatchOpenForScoring);
+    // Tonight's league night (played and unplayed), else matches with no date
+    // yet, else the last night played. An unscored match from an earlier week
+    // no longer becomes "next": it goes to overdueMatches instead.
+    const { night, isPrevious, overdue } = pickMyMatchNight(
+      [...upcomingMatches, ...completedMatches],
+      new Date()
+    );
 
-    // If there are upcoming matches, get all on the earliest date
-    if (validUpcomingMatches.length > 0) {
-      const earliestDateKey = getMatchDateKey(validUpcomingMatches[0]);
-
-      // Get all matches on that same date
-      const matchesOnEarliestDate = validUpcomingMatches.filter(
-        (match) => getMatchDateKey(match) === earliestDateKey
-      );
-
-      return {
-        matches: matchesOnEarliestDate.map(buildMatchInfo),
-        myTeam,
-        hasTeamMembership: true,
-        isPreviousMatches: false,
-      };
-    }
-
-    // No upcoming matches - fall back to most recent completed matches
-    // completedMatches from useTeamMatches are sorted by date ascending (oldest first)
-    // so we need to get matches from the END of the array for the most recent
-    if (completedMatches.length > 0) {
-      const mostRecentMatch = completedMatches[completedMatches.length - 1];
-      const mostRecentDateKey = getMatchDateKey(mostRecentMatch);
-
-      // Get all matches on that same date
-      const matchesOnMostRecentDate = completedMatches.filter(
-        (match) => getMatchDateKey(match) === mostRecentDateKey
-      );
-
-      return {
-        matches: matchesOnMostRecentDate.map(buildMatchInfo),
-        myTeam,
-        hasTeamMembership: true,
-        isPreviousMatches: true,
-      };
-    }
-
-    // No matches at all
     return {
-      matches: [],
+      matches: night.map(buildMatchInfo),
       myTeam,
       hasTeamMembership: true,
-      isPreviousMatches: false,
+      isPreviousMatches: isPrevious,
+      overdueMatches: overdue.map(buildMatchInfo),
     };
   }, [
     user,

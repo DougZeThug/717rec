@@ -32,10 +32,10 @@ const makeMatchInfo = (overrides: Partial<Match> = {}): MatchWithOpponent => ({
   weekNumber: 4,
 });
 
-const renderRow = (matchInfo = makeMatchInfo(), isPrevious = false) =>
+const renderRow = (matchInfo = makeMatchInfo()) =>
   render(
     <MemoryRouter>
-      <MatchRow matchInfo={matchInfo} myTeam={myTeam} isPrevious={isPrevious} />
+      <MatchRow matchInfo={matchInfo} myTeam={myTeam} />
     </MemoryRouter>
   );
 
@@ -55,7 +55,7 @@ describe('MyMatchRow link', () => {
   });
 
   it('points at a previous match the same way', () => {
-    renderRow(makeMatchInfo({ iscompleted: true }), true);
+    renderRow(makeMatchInfo({ iscompleted: true }));
 
     expect(scheduleLink()).toBe('/schedule?date=2026-09-03#match-match-9');
   });
@@ -78,11 +78,36 @@ describe('MyMatchRow Score live button', () => {
   });
 });
 
+describe('MyMatchRow on a night with a final match', () => {
+  // Tonight's card can hold the 6:30 game, already final, next to the 8:30 game.
+  // Each row decides for itself whether it is played.
+  it('shows the final row with its score and result, and no Score live', () => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 1, team2_game_wins: 2 }));
+
+    expect(screen.getByText('Loss')).toBeInTheDocument();
+    expect(screen.queryByText('vs')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /score .* live/i })).not.toBeInTheDocument();
+  });
+
+  it('shows the open row with vs and Score live', () => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    renderRow(makeMatchInfo({ iscompleted: null }));
+
+    expect(screen.getByText('vs')).toBeInTheDocument();
+    expect(screen.queryByText('Win')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /score .* live/i })).toHaveAttribute(
+      'href',
+      '/matches/match-9/live'
+    );
+  });
+});
+
 describe('MyMatchRow team names', () => {
   // jsdom does no layout, so this pins the class. Names were cut at 80px even when
   // the row had room; they now take up to 112px and still end in "...".
   it('lets each team name use up to 112px and cuts it with an ellipsis after that', () => {
-    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 2, team2_game_wins: 1 }), true);
+    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 2, team2_game_wins: 1 }));
 
     for (const name of ['Three Amigos', 'Baggin Rights']) {
       const label = screen.getByText(name);

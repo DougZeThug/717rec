@@ -57,20 +57,36 @@ no "you are not on a team yet", and nothing to explain the absence.
 An unapproved membership counts as no membership. A player who has asked to join
 a team and is waiting sees exactly what a visitor sees.
 
-When it does appear, the card shows **every match on one date**, not one match:
+When it does appear, the card shows **every match of one league night**, not one
+match (`src/utils/myMatchNight.ts`):
 
-- If there is anything still to play, it takes the **earliest date** with an
-  unplayed match and shows all of that team's matches on that date. A team with
-  two games on a Thursday gets two rows and the heading becomes **YOUR NEXT
-  MATCHES**.
-- If there is nothing left to play, it falls back to the **most recent date** on
-  which the team played, and shows every match on it. The icon becomes a trophy
-  and the heading becomes **YOUR LAST MATCH** or **YOUR LAST MATCHES**.
+- If there is anything still to play, it takes the **earliest league night**
+  with an unplayed match that is **not overdue**, and shows all of that team's
+  matches on that night, **played and unplayed**. A team with two games on a
+  Thursday gets two rows and the heading becomes **YOUR NEXT MATCHES**. Once one
+  of them is final, the heading becomes **YOUR MATCHES**: the final row shows
+  its score, the other still shows vs and **Score live**.
+- A match is **overdue** when it has no result 16 hours after its start time
+  (the same rule as Pending Scores, view `v_pending_matches`). So a 9 PM match
+  is still "tonight" at 12:30 AM. An overdue match from an earlier week no
+  longer becomes "next" and no longer hides tonight's matches. If one match of
+  a night is overdue and another is not, the whole night still shows.
+- With no such night, open matches with **no date yet** show as upcoming.
+- Else it falls back to the **most recent night** on which the team played, and
+  shows every match on it. The icon becomes a trophy and the heading becomes
+  **YOUR LAST MATCH** or **YOUR LAST MATCHES**.
 
-Grouping is by the local calendar day, deliberately, so a late game that starts
-after midnight in UTC still counts as the same evening.
+**Score owed.** Each overdue match that is not already a row gets one line under
+the rows, above **See full schedule**: "Score owed · date vs opponent", with a
+**Score** link to its live scoring screen (`/matches/<id>/live`). The line shows
+only to a user who may score that match. A team whose only open match is overdue
+still gets the card, with just these lines.
 
-Each row shows:
+Grouping is by the league night (the calendar date in America/New_York), so a
+late game that starts after midnight in UTC still counts as the same evening,
+and a phone in another timezone groups the same way.
+
+Each row shows (each row decides for itself whether it is completed):
 
 | Part             | Upcoming                                   | Completed                                                                            |
 | ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
@@ -191,7 +207,8 @@ from next to last, or vanishing is never announced.
   and a match; if the card is on the other tab, the page does not switch tabs to
   find it. The right night is still open.
 - **The heading counts rows, not matches.** Two matches on one Thursday give
-  "YOUR NEXT MATCHES"; one gives the singular.
+  "YOUR NEXT MATCHES"; one gives the singular. "YOUR MATCHES" (a night with a
+  final match) has no singular form.
 - **A postponed or cancelled match is meant to be filtered out and is not.** See
   [Open questions](#open-questions-and-verification).
 - **The skeleton used to be skipped on a first load.** Fixed — see
@@ -233,3 +250,6 @@ The **Score live** button height (44 pixels, was 40) changed after that (commit 
 The name width, the 24-pixel link and its colour came in the Wave 4 phone polish
 (2026-11-10). They were measured in headless Chromium with fake data at 320 and
 390 pixels and are pinned by tests.
+The league-night choice, the overdue rule and the **Score owed** line came on
+2026-12-15. They were written from the change and its tests (fixed clock, league
+time), not from a pass over the running app.

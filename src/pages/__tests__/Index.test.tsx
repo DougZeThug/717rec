@@ -98,6 +98,7 @@ describe('Index page', () => {
       matches: [],
       myTeam: null,
       isPreviousMatches: false,
+      overdueMatches: [],
     });
   });
 
@@ -145,9 +146,38 @@ describe('Index page', () => {
       matches: [{ id: 'm1' }],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
+      overdueMatches: [],
     });
     renderPage();
     expect(screen.getByText('My Matches')).toBeInTheDocument();
+  });
+
+  // A team whose only open match is last week's unscored one still gets the
+  // card, so the "Score owed" line can show.
+  it('shows the next-match section when only a score is owed', () => {
+    mockUseMyNextMatch.mockReturnValue({
+      isLoading: false,
+      hasTeamMembership: true,
+      matches: [],
+      myTeam: { id: 't-1' },
+      isPreviousMatches: false,
+      overdueMatches: [{ id: 'm-owed' }],
+    });
+    renderPage();
+    expect(screen.getByText('My Matches')).toBeInTheDocument();
+  });
+
+  it('hides the next-match section with no matches and nothing owed', () => {
+    mockUseMyNextMatch.mockReturnValue({
+      isLoading: false,
+      hasTeamMembership: true,
+      matches: [],
+      myTeam: { id: 't-1' },
+      isPreviousMatches: false,
+      overdueMatches: [],
+    });
+    renderPage();
+    expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
   });
 
   // Phones: the next match comes before the hero cards, and League History
@@ -161,6 +191,7 @@ describe('Index page', () => {
       matches: [{ id: 'm1' }],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
+      overdueMatches: [],
     });
     renderPage();
     const myMatches = screen.getByText('My Matches');
