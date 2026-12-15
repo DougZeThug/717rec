@@ -33,6 +33,9 @@ Then **ROSTER**, already open, listing every player as a chip. Then, in this ord
 Player Stats (closed, and only when the league has been scoring matches live),
 Stats & Report Card (closed), Matchups & Rivalries (closed), **Match History**
 (already open — it is what most people came for) and Career & Achievements (closed).
+A team with no match played this season (off-season, or before its first match)
+gets the other way round: Match History closed and Career & Achievements open,
+unless the address names a section.
 
 Once the user scrolls past the header, a bar drops in at the top of the window
 with five buttons: Overview, Stats, Matchups, Matches, Career. Tapping one
@@ -77,8 +80,8 @@ What is shown once it resolves, in order:
 | Player Stats          | **absent** unless live scoring has recorded rounds for this team | per-player points and bags per round                                                          |
 | Stats & Report Card   | closed                                                           | the season's full breakdown, advanced stats by season, and a report card                      |
 | Matchups & Rivalries  | closed                                                           | closest rival, best matchup, worst matchup, and the record against every opponent             |
-| Match History         | **open**                                                         | every completed match this season                                                             |
-| Career & Achievements | closed                                                           | career totals, a power score chart across seasons, and every badge                            |
+| Match History         | **open** (closed when no match this season)                      | every completed match this season                                                             |
+| Career & Achievements | closed (open when no match this season)                          | career totals, a power score chart across seasons, and every badge                            |
 
 The contents of Stats, Matchups and Career are **not loaded until they are opened**, so the
 first opening of any of them costs a wait, and closing and
@@ -87,6 +90,12 @@ as opened, and pays that cost on arrival.
 
 The closed section headers show a summary where they have one: Stats & Report
 Card carries the team's record beside its chevron.
+
+Each **Recent Playoff Finish** in Career & Achievements names its season and
+division, for example `#1 · Fall 2026 (Competitive)`, as a square paper tag. A
+badge seal's spoken name adds its season when the badge has one saved, for
+example "Competitive Champion, Fall 2026". On a wide screen the header seals
+have a 44-pixel hit area too, and they do not grow on hover.
 
 Inside Stats & Report Card, the Core tab's tile reads **Win %** and the Game
 tab's tile reads **Game Win %** (changed 2026-11-10; they read "Win Percentage"
@@ -201,7 +210,8 @@ The section is read **once, on arrival**. Moving around the page afterwards
 changes the address but never reopens anything under the reader. How far the page
 is scrolled is still not in the address.
 
-**On a phone.** A single Back button replaces the breadcrumbs. The section bar
+**On a phone.** A single Back button replaces the breadcrumbs. On a wide
+screen there is no Back button: the breadcrumbs do that job. The section bar
 scrolls sideways rather than wrapping. Badges are tapped for a dialog rather than
 hovered for a tooltip. The rank pills on the Career tiles ("2nd") are 12 pixels
 and fit their tile at 320 pixels; "of N teams" is in a hover tooltip for a

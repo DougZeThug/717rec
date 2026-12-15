@@ -62,6 +62,18 @@ describe('TeamTotals playoff finishes keys', () => {
     expect(getAllByText('(Competitive)')).toHaveLength(2);
   });
 
+  // Two #2 finishes in one division read the same without the season.
+  it('names the season on each finish, as a square paper tag', () => {
+    const { getByText } = render(<TeamTotals teamId="team-1" standalone />);
+
+    const spring = getByText((_, el) => el?.textContent === '#2 · Spring 2024 (Competitive)');
+    expect(getByText((_, el) => el?.textContent === '#2 · Fall 2024 (Competitive)')).toHaveClass(
+      'paper-tag'
+    );
+    expect(spring).toHaveClass('paper-tag');
+    expect(spring).not.toHaveClass('rounded-full');
+  });
+
   it('prints the section label as paper caps', () => {
     const { getByText } = render(<TeamTotals teamId="team-1" standalone />);
 

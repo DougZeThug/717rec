@@ -387,6 +387,12 @@ const TeamDetailsPage = () => {
   // The next match still to be played. The list comes back oldest first, as
   // useMyNextMatch relies on, and postponed or canceled matches drop out.
   const nextMatch = upcomingMatches.find(isMatchOpenForScoring);
+  // No match played this season (off-season, or a team yet to play): Match
+  // History would open empty, so Career & Achievements opens instead. Matches
+  // have loaded by here (the skeleton above waits), so each section's
+  // once-at-mount open state sees the real list. A load error keeps today's
+  // order: the list is empty because it failed, not because nothing was played.
+  const noMatchesThisSeason = !matchesError && pastMatches.length === 0;
   const sweepStats = calculateSweepRate(teamId || '', pastMatches);
   const clutchRecord = calculateClutchRecord(teamId || '', pastMatches);
 
@@ -411,19 +417,8 @@ const TeamDetailsPage = () => {
           <AnimatedBreadcrumbs items={breadcrumbs} className="mb-4" />
         </div>
 
-        {/* Mobile back button only */}
+        {/* Back button on phones only: desktop has the breadcrumbs above. */}
         <MobileBackButton onBack={handleBack} />
-
-        {/* Desktop back button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={handleBack}
-          className="hidden md:inline-flex items-center gap-1 text-muted-foreground hover:text-foreground mb-4"
-        >
-          <ArrowLeft className="size-4" />
-          Back
-        </Button>
 
         {/* Hero Section */}
         <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
@@ -481,7 +476,8 @@ const TeamDetailsPage = () => {
         />
 
         {/* 5. Match History - open by default: it is the section a player came
-            for, and it used to cost a tap. UX audit T-03. */}
+            for, and it used to cost a tap. UX audit T-03. Closed when the team
+            has played no match this season, unless a link named it. */}
         <section id="matches" className="scroll-mt-20" aria-labelledby="matches-heading">
           <MatchList
             title="Match History"
@@ -492,13 +488,17 @@ const TeamDetailsPage = () => {
             isPast
             highlightWinnerLoser
             collapsible
-            defaultOpen
+            defaultOpen={!noMatchesThisSeason || linkedSection === 'matches'}
             headingId="matches-heading"
           />
         </section>
 
-        {/* 6. Career & Achievements - combined, default closed */}
-        <TeamCareerSection teamId={teamId} defaultOpen={linkedSection === 'career'} />
+        {/* 6. Career & Achievements - combined, default closed; open when the
+            team has played no match this season and no link named a section. */}
+        <TeamCareerSection
+          teamId={teamId}
+          defaultOpen={linkedSection === 'career' || (noMatchesThisSeason && !linkedSection)}
+        />
       </div>
     </>
   );

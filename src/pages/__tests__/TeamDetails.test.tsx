@@ -376,6 +376,18 @@ describe('TeamDetails page', () => {
     expect(screen.getByText('No match history')).toBeInTheDocument();
   });
 
+  // Desktop has breadcrumbs, so the only Back button is the phone one (md:hidden).
+  it('shows one Back button, hidden on desktop where the breadcrumbs sit', () => {
+    renderPage();
+    const backButtons = screen.getAllByRole('button', { name: /go back/i });
+    expect(backButtons).toHaveLength(1);
+    expect(backButtons[0].parentElement).toHaveClass('md:hidden');
+    expect(screen.getByRole('navigation', { name: 'breadcrumbs' }).parentElement).toHaveClass(
+      'hidden',
+      'md:block'
+    );
+  });
+
   it('navigates back when Back is pressed', () => {
     renderPage({ pathname: '/teams/falcons', key: 'from-in-app-link' });
     fireEvent.click(screen.getAllByRole('button', { name: /back/i })[0]);
@@ -436,6 +448,64 @@ describe('TeamDetails page', () => {
       renderPage('/teams/falcons#career');
 
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    });
+
+    // Off-season, or a team yet to play: an empty Match History would open first.
+    describe('a team with no match played this season', () => {
+      const noMatches = {
+        pastMatches: [],
+        upcomingMatches: [],
+        isLoadingMatches: false,
+        matchesError: null,
+      };
+
+      it('opens Career & Achievements and starts Match History closed', () => {
+        mockUseTeamMatches.mockReturnValue(noMatches);
+        renderPage();
+
+        expect(sectionNamed('Career & Achievements')).toHaveAttribute('data-open', 'true');
+        expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'false');
+      });
+
+      // The sections read their open state once, so it must wait for the matches.
+      it('decides only after the matches have loaded', () => {
+        mockUseTeamMatches.mockReturnValue({ ...noMatches, isLoadingMatches: true });
+        const { rerender } = renderPage();
+        expect(screen.queryByTestId('match-history')).not.toBeInTheDocument();
+
+        mockUseTeamMatches.mockReturnValue(noMatches);
+        rerender(
+          <HelmetProvider>
+            <QueryClientProvider client={createTestQueryClient()}>
+              <MemoryRouter initialEntries={['/teams/falcons']}>
+                <Routes>
+                  <Route path="/teams/:teamId" element={<TeamDetails />} />
+                </Routes>
+              </MemoryRouter>
+            </QueryClientProvider>
+          </HelmetProvider>
+        );
+
+        expect(sectionNamed('Career & Achievements')).toHaveAttribute('data-open', 'true');
+        expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'false');
+      });
+
+      it('still opens Match History when the address names it', () => {
+        mockUseTeamMatches.mockReturnValue(noMatches);
+        renderPage('/teams/falcons#matches');
+
+        expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'true');
+        expect(sectionNamed('Career & Achievements')).toHaveAttribute('data-open', 'false');
+      });
+
+      // Empty because the load failed, not because nothing was played.
+      it('keeps the usual order when the matches failed to load', () => {
+        mockUseTeamMatches.mockReturnValue({ ...noMatches, matchesError: new Error('boom') });
+        renderPage();
+
+        expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'true');
+        expect(sectionNamed('Career & Achievements')).toHaveAttribute('data-open', 'false');
+      });
     });
 
     it('ignores an address naming something that is not a section', () => {

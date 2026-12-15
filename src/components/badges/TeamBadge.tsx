@@ -81,15 +81,23 @@ const findLabel = (badgeType: string, labels: LabelTable): string =>
 const isChampionshipType = (badgeType: string): boolean =>
   PLACEMENT_LABELS.some(([key]) => badgeType.includes(key));
 
+/** A text field from the badge metadata, or '' when it is missing. */
+const metaText = (badge: TeamBadgeEvent, key: string): string => {
+  const meta = (badge.metadata ?? {}) as Record<string, unknown>;
+  return typeof meta[key] === 'string' ? meta[key] : '';
+};
+
+/** The season saved on the badge (as `season_name` or `season`), or ''. */
+const savedSeason = (badge: TeamBadgeEvent): string =>
+  metaText(badge, 'season_name') || metaText(badge, 'season');
+
 // Format championship badge description with season context
 const describeChampionship = (badge: TeamBadgeEvent): string => {
   // Season and division from the badge metadata (saved as `season_name` or
   // `season`, and `division`), else the award year and the badge type. The
   // paper seal prints the same facts on its ring, so this is its text version.
-  const meta = (badge.metadata ?? {}) as Record<string, unknown>;
-  const text = (key: string): string => (typeof meta[key] === 'string' ? meta[key] : '');
-  const seasonName =
-    text('season_name') || text('season') || `${new Date(badge.awarded_at).getFullYear()}`;
+  const text = (key: string): string => metaText(badge, key);
+  const seasonName = savedSeason(badge) || `${new Date(badge.awarded_at).getFullYear()}`;
   const division =
     text('division_name') || text('division') || findLabel(badge.badge_type, DIVISION_LABELS);
   const placement = findLabel(badge.badge_type, PLACEMENT_LABELS);
@@ -130,8 +138,10 @@ const buildBadgeClassName = ({
   cn(
     'relative inline-flex items-center justify-center',
     size !== 'lg' && pickBySize(SIZE_CLASSES, size, isMobile),
-    'transition-transform duration-200 hover:scale-105',
-    opensDialog ? 'cursor-pointer active:scale-95' : 'cursor-help',
+    // No hover grow: the paper look keeps the seal still.
+    opensDialog
+      ? 'cursor-pointer transition-transform duration-200 active:scale-95'
+      : 'cursor-help',
     className
   );
 
@@ -202,6 +212,9 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
     useBadgeFocusRestore();
 
   const description = describeBadge(badge, config);
+  // Two seals of the same kind read the same to a screen reader without the season.
+  const season = savedSeason(badge);
+  const accessibleName = season ? `${config.name}, ${season}` : config.name;
   const { opensDialog, showsTooltip } = getBadgeMode(interactive, isMobile);
 
   const badgeClassName = buildBadgeClassName({ size, isMobile, opensDialog, className });
@@ -217,7 +230,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
     <button
       ref={buttonRef}
       type="button"
-      aria-label={config.name}
+      aria-label={accessibleName}
       aria-haspopup="dialog"
       onClick={() => setIsDialogOpen(true)}
       className={buildButtonClassName(badgeClassName, isMobile)}

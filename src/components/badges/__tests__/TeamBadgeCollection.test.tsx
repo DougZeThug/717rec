@@ -47,6 +47,16 @@ describe('TeamBadgeCollection', () => {
     ).toEqual(['Competitive Champion', 'Competitive Runner-Up']);
   });
 
+  // The team header asks for 44px hit areas on desktop too.
+  it('passes badgeClassName to every badge, on desktop as well', () => {
+    mockIsMobile.value = false;
+    render(
+      <TeamBadgeCollection teamId="team-1" prefetchedBadges={badges} badgeClassName="hit-area-44" />
+    );
+
+    for (const button of screen.getAllByRole('button')) expect(button).toHaveClass('hit-area-44');
+  });
+
   // Inside a link a button would be nested interactive content.
   it('shows no buttons when told it is not interactive', () => {
     render(<TeamBadgeCollection teamId="team-1" prefetchedBadges={badges} interactive={false} />);

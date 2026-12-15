@@ -64,7 +64,10 @@ const TeamHeader = ({
             size="md"
             maxDisplay={8}
             orientation="horizontal"
-            className="gap-1.5 md:gap-2"
+            // 44px hit areas on desktop too. md:gap-3 puts 32px seals 44px
+            // apart, so neighbouring areas touch but do not overlap.
+            className="gap-1.5 md:gap-3"
+            badgeClassName="hit-area-44"
           />
         </div>
       </div>
