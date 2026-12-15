@@ -67,7 +67,8 @@ const AuthForm: React.FC<AuthFormProps> = ({
         )}
       </div>
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
+        {/* pb-1: the 44px tap area of "Forgot password?" stops above the field. */}
+        <div className="flex items-center justify-between gap-2 pb-1">
           <Label htmlFor="password" className="paper-caps">
             Password
           </Label>
