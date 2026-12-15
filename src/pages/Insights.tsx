@@ -7,7 +7,7 @@ const Insights = () => {
   useScrollRestoration('/insights');
 
   return (
-    <PageLayout paper className="paper-plain">
+    <PageLayout className="paper-plain">
       <SeoHead
         title="League Insights | 717REC"
         description="717REC league-wide cornhole insights: division strength, parity, top performers, and trends."

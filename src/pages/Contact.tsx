@@ -51,7 +51,7 @@ export default function Contact() {
   };
 
   return (
-    <PageLayout paper className="paper-plain">
+    <PageLayout className="paper-plain">
       {SEO}
       <PageTransition>
         {/* 20px from a phone's edge like the other pages (container gave 36px); sm:px-8 keeps

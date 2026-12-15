@@ -6,20 +6,13 @@ import PageLayout from '@/components/layout/PageLayout';
 import AnimatedBreadcrumbs from '@/components/navigation/AnimatedBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import PageTransition from '@/components/transitions/PageTransition';
-import { useIsMobile } from '@/hooks/useMobile';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 
 const History: React.FC = () => {
   useScrollRestoration('/history');
-  const isMobile = useIsMobile();
 
   return (
-    <PageLayout
-      className="flex flex-col gap-4 md:gap-8"
-      compact={isMobile}
-      gradientVariant="blueOrange"
-      paper
-    >
+    <PageLayout className="flex flex-col gap-4 md:gap-8">
       <SeoHead
         title="Season History | 717REC"
         description="Past 717REC seasons, division champions, final standings, and historical playoff results."

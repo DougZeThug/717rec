@@ -119,7 +119,7 @@ const Auth = () => {
   }, [user, navigate, returnTo, authInitialized]);
 
   return (
-    <PageLayout compact paper className="paper-plain">
+    <PageLayout className="paper-plain">
       <SeoHead
         title="Sign In | 717REC"
         description="Sign in or create a 717REC account to join a team, report scores, and follow Lancaster cornhole league play."

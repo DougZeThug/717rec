@@ -7,9 +7,7 @@ import PageLayout from '@/components/layout/PageLayout';
  * `paper-plain` scope.
  */
 const PaperPlainPage: React.FC<{ children: ReactNode }> = ({ children }) => (
-  <PageLayout paper className="paper-plain">
-    {children}
-  </PageLayout>
+  <PageLayout className="paper-plain">{children}</PageLayout>
 );
 
 export default PaperPlainPage;

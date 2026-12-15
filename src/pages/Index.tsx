@@ -15,7 +15,6 @@ import LeagueHistoryBar from '@/components/home/LeagueHistoryBar';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
 import PageTransition from '@/components/transitions/PageTransition';
-import { useIsMobile } from '@/hooks/useMobile';
 
 /** League History - rendered immediately for LCP optimization. Shows on every
     width: the phone bottom nav has no History tab. */
@@ -31,8 +30,6 @@ const LeagueHistorySlot: React.FC = () => (
  * error and empty states.
  */
 const Index: React.FC = () => {
-  const isMobile = useIsMobile();
-
   return (
     <>
       <SeoHead
@@ -40,12 +37,7 @@ const Index: React.FC = () => {
         description="Standings, schedules, team rankings, and playoff brackets for Lancaster PA's premier recreational cornhole league."
         path="/"
       />
-      <PageLayout
-        className="flex flex-col gap-4 md:gap-8"
-        compact={isMobile}
-        gradientVariant="blueOrange"
-        paper
-      >
+      <PageLayout className="flex flex-col gap-4 md:gap-8">
         {/* The gap-4 above sits on the outer div, but PageLayout puts its children
             in an inner one, so it never reached the hero. This spaces it from the
             first hero card: mb-4 on phones, md:mb-8 to match the md:gap-8 below.

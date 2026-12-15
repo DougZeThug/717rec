@@ -80,6 +80,10 @@ export const useScoreEntryData = () => {
   // Rows in the batch that is saving now. Kept outside the rows, because a
   // filter change replaces the rows with server data and would drop the lock.
   const pendingBatchIds = useRef<Set<string>>(new Set());
+  // Rows of that batch that saved. Their snapshot is the saved score, which
+  // cached rows from another filter predate. A failed row is not in this set,
+  // so it takes the newest server state as its snapshot.
+  const savedBatchIds = useRef<Set<string>>(new Set());
 
   // Clear undoes a row's unsaved edit: the row goes back to its last saved
   // server state (no score for a new match, the saved result for a played
@@ -140,13 +144,14 @@ export const useScoreEntryData = () => {
       });
     });
     // Originals always snapshot pure server state (used for stats reversal).
-    // A row of the saving batch keeps its snapshot: cached rows from another
-    // filter predate the save, and Clear must restore the saved score.
+    // A row that just saved keeps its snapshot until the refresh ends: cached
+    // rows from another filter predate the save, and Clear must restore the
+    // saved score.
     setOriginalMatches(
       (prev) =>
         new Map(
           fetchedMatches.map((fetched) => {
-            const kept = pendingBatchIds.current.has(fetched.id) ? prev.get(fetched.id) : undefined;
+            const kept = savedBatchIds.current.has(fetched.id) ? prev.get(fetched.id) : undefined;
             return [fetched.id, kept ?? { ...fetched }];
           })
         )
@@ -233,6 +238,7 @@ export const useScoreEntryData = () => {
       // Determine which submissions succeeded/failed
       const failedIds = submissionOutcomes.filter((r) => !r.succeeded).map((r) => r.matchId);
       const succeededIds = submissionOutcomes.filter((r) => r.succeeded).map((r) => r.matchId);
+      savedBatchIds.current = new Set(succeededIds);
 
       // The saved score is now the last saved state, so Clear restores it even
       // if the refresh below fails.
@@ -322,6 +328,7 @@ export const useScoreEntryData = () => {
 
       // Unlock the batch rows (the refresh above may have failed and kept them).
       pendingBatchIds.current = new Set();
+      savedBatchIds.current = new Set();
       setMatches((prev) =>
         prev.map((m) =>
           validMatchIds.has(m.id) && m.isSubmitting ? { ...m, isSubmitting: false } : m
