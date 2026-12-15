@@ -25,7 +25,7 @@ const SectionHeader = ({
   return (
     <div className="flex items-center justify-between mb-2">
       <div className="flex items-center gap-2">
-        <Icon size={16} strokeWidth={2} className="transition-all duration-300 text-primary" />
+        <Icon size={16} strokeWidth={2} className="text-primary" />
         <span className="text-xs font-semibold uppercase tracking-wider text-primary-text">
           {headerText}
         </span>

@@ -65,7 +65,8 @@ describe('MyMatchesSection', () => {
     const { container } = renderSection([matchInfo], isPreviousMatches);
 
     const icon = container.querySelector(`svg.${iconClass}`);
-    expect(icon).toHaveClass('transition-all', 'duration-300', 'text-primary');
+    expect(icon).toHaveClass('text-primary');
+    expect(icon).not.toHaveClass('transition-all');
     expect(icon).toHaveAttribute('width', '16');
     expect(icon).toHaveAttribute('stroke-width', '2');
   });

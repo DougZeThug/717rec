@@ -56,7 +56,7 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
     <Card className="paper-panel paper-standings">
       <CardHeader className="paper-panel-head">
         <CardTitle className="paper-title flex items-center gap-2">
-          <Trophy size={20} strokeWidth={2} className="transition-all duration-300" />
+          <Trophy size={20} strokeWidth={2} />
           Final Standings
         </CardTitle>
       </CardHeader>

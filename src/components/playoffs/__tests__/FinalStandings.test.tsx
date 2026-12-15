@@ -98,7 +98,7 @@ describe('FinalStandings', () => {
 
       expect(await screen.findByText('Team 4')).toBeInTheDocument();
       const heading = screen.getByText('Final Standings');
-      expect(heading.querySelector('svg.lucide-trophy')).toHaveClass('transition-all');
+      expect(heading.querySelector('svg.lucide-trophy')).not.toHaveClass('transition-all');
       expect(container.querySelectorAll('svg.lucide-trophy')).toHaveLength(1);
     });
   });
