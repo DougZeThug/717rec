@@ -31,12 +31,24 @@ function transformBadge(badge: RawBadgeData): TeamBadgeEvent {
 
 // ─── fetchTeamBadges ──────────────────────────────────────────────────────────
 
+/**
+ * Championship badges a team keeps for good. Older title badges are stored as
+ * inactive, but a team's trophy case shows every title it has won (Doug,
+ * 2026-12-15), so the team's own list reads them whatever their active flag.
+ */
+const CHAMPION_BADGE_TYPES: readonly BadgeType[] = [
+  'recreational_champion',
+  'intermediate_champion',
+  'competitive_champion',
+];
+
+/** One team's badges: the active ones plus every championship it has won. */
 export const fetchTeamBadges = async (teamId: string): Promise<TeamBadgeEvent[]> => {
   const { data, error } = await supabase
     .from('team_badge_events')
     .select('id, team_id, badge_type, season_id, awarded_at, metadata, is_active, created_at')
     .eq('team_id', teamId)
-    .eq('is_active', true)
+    .or(`is_active.eq.true,badge_type.in.(${CHAMPION_BADGE_TYPES.join(',')})`)
     .order('awarded_at', { ascending: false });
 
   if (error) handleDatabaseError(error, 'Failed to fetch team badges');
