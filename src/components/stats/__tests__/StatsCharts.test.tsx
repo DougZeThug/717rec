@@ -205,6 +205,14 @@ describe('StatsCharts', () => {
     expect(screen.getByText((content) => content.includes('+4.5'))).toBeInTheDocument();
   });
 
+  // The phone header is about 41px tall: the trigger grows its tap area to 44px.
+  it('gives the collapsible header a 44px tap area', async () => {
+    mockIsMobile = true;
+    await openCharts();
+
+    expect(screen.getByText('Performance Charts').closest('button')).toHaveClass('hit-area-44');
+  });
+
   it('uses mobile carousel rendering with dot labels and a smaller chart limit', async () => {
     mockIsMobile = true;
     await openCharts();

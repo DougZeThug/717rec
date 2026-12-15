@@ -165,8 +165,8 @@ card.
 **On a phone.** Date and time move above the teams. A team name takes up to 112
 pixels and ends in "…" past that; on a 320-pixel phone it gets less, so the
 arrow stays in the card. The **Score live** button is at least 44 pixels tall
-(it was 40). **See full schedule** is 24 pixels tall and drawn in the blue
-text colour.
+(it was 40). **See full schedule** is drawn 24 pixels tall in the blue
+text colour, with a 44-pixel tap area.
 
 **Accessibility.** The **Score live** button carries a spoken name naming both
 teams. The row itself is an ordinary link whose name is read out of the logos,

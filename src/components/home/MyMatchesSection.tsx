@@ -39,7 +39,8 @@ const ScheduleCtaLink = () => (
   <div className="mt-3 text-center">
     <Link
       to="/schedule"
-      className="text-xs font-medium transition-colors inline-flex min-h-6 items-center gap-1 text-primary-text hover:underline"
+      // hit-area-44: a 44px tap area without changing how the link looks.
+      className="hit-area-44 text-xs font-medium transition-colors inline-flex min-h-6 items-center gap-1 text-primary-text hover:underline"
     >
       See full schedule
       <ChevronRight className="size-3" />

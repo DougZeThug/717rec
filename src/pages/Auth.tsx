@@ -31,7 +31,7 @@ const AuthFooter: React.FC<AuthFooterProps> = ({ activeTab, setActiveTab }) => (
         Don&apos;t have an account?{' '}
         <button
           type="button"
-          className={cn(interactive.link.inline, 'py-2 px-1 -my-2')}
+          className={cn(interactive.link.inline, 'hit-area-44 py-2 px-1 -my-2')}
           onClick={() => setActiveTab('signup')}
         >
           Sign up
@@ -42,7 +42,7 @@ const AuthFooter: React.FC<AuthFooterProps> = ({ activeTab, setActiveTab }) => (
         Already have an account?{' '}
         <button
           type="button"
-          className={cn(interactive.link.inline, 'py-2 px-1 -my-2')}
+          className={cn(interactive.link.inline, 'hit-area-44 py-2 px-1 -my-2')}
           onClick={() => setActiveTab('login')}
         >
           Sign in

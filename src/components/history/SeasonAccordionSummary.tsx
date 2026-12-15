@@ -28,7 +28,9 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({ championTea
       Champions
     </p>
     {championTeams.length > 0 ? (
-      <div className="space-y-1.5">
+      // space-y-3.5: two lines of text plus 14px puts the names 44px apart, so
+      // each name's 44px tap area meets the next without overlapping it.
+      <div className="space-y-3.5">
         {championTeams.map((champ) => (
           <div key={champ.team_id} className="flex items-center gap-2">
             {/* Paper: the orange champion seal sits on the logo's corner. */}
@@ -46,12 +48,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({ championTea
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold leading-tight text-foreground">
-                {/* Small tap area: these rows are 6px apart, so two 44px areas would overlap. */}
-                <TeamNameLink
-                  name={champ.team_name}
-                  tapArea="small"
-                  className="line-clamp-2 break-words"
-                />
+                <TeamNameLink name={champ.team_name} className="line-clamp-2 break-words" />
               </p>
               <p className="text-xs leading-tight line-clamp-3 text-muted-foreground">
                 {champ.match_wins}-{champ.match_losses}

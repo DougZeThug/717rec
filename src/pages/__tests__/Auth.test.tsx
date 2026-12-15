@@ -206,7 +206,8 @@ describe('Auth page', () => {
     );
 
     expect(screen.getByText("Don't have an account?")).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    // A 44px tap area; the drawn link does not grow.
+    expect(screen.getByRole('button', { name: 'Sign up' })).toHaveClass('hit-area-44');
   });
 
   it('shows footer link to switch from signup to login', () => {
@@ -219,7 +220,7 @@ describe('Auth page', () => {
     );
 
     expect(screen.getByText('Already have an account?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toHaveClass('hit-area-44');
   });
 
   it('calls setActiveTab when footer Sign up button is clicked', () => {

@@ -354,7 +354,8 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
           careerCardClasses({ isLight })
         )}
       >
-        <CollapsibleTrigger className="w-full">
+        {/* hit-area-44: the phone header is about 41px tall; this makes the tap area 44px. */}
+        <CollapsibleTrigger className="hit-area-44 w-full">
           <ChartHeader isMobile={isMobile} isOpen={isOpen} />
         </CollapsibleTrigger>
 

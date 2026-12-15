@@ -36,10 +36,11 @@ const divisionBadgeVariant = (divisionName: string) => {
 };
 
 const TeamCardTitle: React.FC<{ team: Team; isMobile: boolean }> = ({ team, isMobile }) => (
-  // py-1.5 with -my-1.5: the link is 32px tall to tap (it was 20px) and the card layout does not move.
+  // py-1.5 with -my-1.5 keeps the card layout still; hit-area-44 makes the tap area
+  // 44px tall (it was about 25px on a phone) without changing how it looks.
   <Link
     to={`/teams/${toTeamSlug(team.name)}`}
-    className="hover:underline flex-1 min-w-0 py-1.5 -my-1.5"
+    className="hit-area-44 hover:underline flex-1 min-w-0 py-1.5 -my-1.5"
   >
     <h3
       className={cn(

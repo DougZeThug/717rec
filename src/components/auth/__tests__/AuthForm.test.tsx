@@ -36,12 +36,17 @@ describe('AuthForm password recovery link', () => {
     expect(link).toHaveAttribute('href', '/forgot-password');
   });
 
-  // jsdom does no layout, so this pins the classes. The link was 20px tall, under the 24px floor;
-  // the negative margin cancels the padding so the row does not grow.
-  it('gives the link a 36px tap area without moving the row', () => {
+  // jsdom does no layout, so this pins the classes. The link was 20px tall, then 36px;
+  // hit-area-44 makes it 44px, and the negative margin cancels the padding so the row
+  // does not grow.
+  it('gives the link a 44px tap area without moving the row', () => {
     renderForm('login');
 
-    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveClass('py-2', '-my-2');
+    expect(screen.getByRole('link', { name: 'Forgot password?' })).toHaveClass(
+      'hit-area-44',
+      'py-2',
+      '-my-2'
+    );
   });
 
   it('does not offer it while signing up, where there is nothing to recover', () => {

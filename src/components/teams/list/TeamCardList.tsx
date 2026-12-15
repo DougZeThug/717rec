@@ -80,7 +80,8 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
 // Team name (links to details) beside the "..." menu
 const TeamCardHeader: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => (
   <div className="flex justify-between items-start mb-3">
-    <Link to={`/teams/${toTeamSlug(team.name)}`} className="hover:underline">
+    {/* hit-area-44: a 44px tap area without changing how the name looks. */}
+    <Link to={`/teams/${toTeamSlug(team.name)}`} className="hit-area-44 hover:underline">
       <h3
         className={cn(
           'paper-title font-bebas font-normal uppercase tracking-wide text-2xl md:text-3xl',
