@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { CalendarIcon, Info, X } from 'lucide-react';
 import React from 'react';
 
@@ -116,11 +115,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
       )}
 
       {hasActiveFilters ? (
-        <m.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="self-start"
-        >
+        <div className="self-start">
           <Button
             variant="ghost"
             onClick={onClearFilters}
@@ -130,7 +125,7 @@ const FilterBar: React.FC<FilterBarProps> = ({
             <X className="size-3" />
             Clear All Filters
           </Button>
-        </m.div>
+        </div>
       ) : (
         <div className="h-6" /> // Spacer to keep layout consistent
       )}

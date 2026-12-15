@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { Wand2 } from 'lucide-react';
 import React from 'react';
 
@@ -50,12 +49,7 @@ export const AutoScheduleSection: React.FC<AutoScheduleSectionProps> = ({
   } = useAutoScheduleSection({ selectedDate, setMatchPairs });
 
   return (
-    <m.div
-      initial={{ opacity: 0, height: 0 }}
-      animate={{ opacity: 1, height: 'auto' }}
-      exit={{ opacity: 0, height: 0 }}
-      className="bg-muted p-4 rounded-md border"
-    >
+    <div className="bg-muted p-4 rounded-md border">
       <ScheduleHeader totalTeams={totalTeams} oddBlocks={oddBlocks} />
 
       <div className="space-y-4">
@@ -113,6 +107,6 @@ export const AutoScheduleSection: React.FC<AutoScheduleSectionProps> = ({
           Open Full Auto Schedule
         </Button>
       </div>
-    </m.div>
+    </div>
   );
 };

@@ -1,4 +1,3 @@
-import { m } from 'framer-motion';
 import { useEffect } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router';
 
@@ -78,17 +77,12 @@ const AdminDashboard = () => {
   // Paper look (src/styles/paper.css).
   return (
     <div className="min-h-screen supports-[height:100dvh]:min-h-dvh paper-ground paper-plain paper-admin">
-      <m.div
-        className="container mx-auto py-4 md:py-8 px-4"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.3 }}
-      >
+      <div className="container mx-auto py-4 md:py-8 px-4">
         <div className="paper-page-title paper-fit">
           <h1 className="text-2xl md:text-3xl font-bold mb-4 md:mb-8">Admin Dashboard</h1>
         </div>
         <AdminSidebar section={openSection} />
-      </m.div>
+      </div>
     </div>
   );
 };
