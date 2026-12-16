@@ -18,7 +18,7 @@ as a block on `/`.
 ## The simple case
 
 A player signs in and opens the home page. Below the league's cards a section
-appears in the paper frame (`PaperSection`): a heavy ink rule on top, then one
+appears in the paper frame: a heavy ink rule on top, then one
 label row in small mono capitals — **YOUR MATCHES**, the night, and a
 **Schedule →** link. There is no box, no icon and no chevron. The night reads
 "Tonight · Thu 12.17" when the night is today in league time, and "Thu 12.17"
