@@ -170,8 +170,14 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
+      # Collect, then check every report scored the page it asked for (not the
+      # "Missed the board" not-found page), then assert the score floors.
       - name: Run Lighthouse CI
-        run: npx lhci autorun
+        run: |
+          npx lhci collect
+          node tools/verify-lighthouse-pages.mjs
+          npx lhci assert
+          npx lhci upload
 
       - name: Upload Playwright report
         if: always()
@@ -195,6 +201,8 @@ jobs:
         with:
           name: lighthouse-report
           path: .lighthouseci
+          # .lighthouseci starts with a dot; upload-artifact skips hidden files by default.
+          include-hidden-files: true
           retention-days: 7
 
   react-doctor:

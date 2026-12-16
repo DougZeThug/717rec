@@ -2,6 +2,13 @@
   "ci": {
     "collect": {
       "staticDistDir": "./dist",
+      "isSinglePageApplication": true,
+      "url": [
+        "http://localhost/",
+        "http://localhost/schedule",
+        "http://localhost/stats",
+        "http://localhost/teams/ad4ec289-fd85-4322-8ebb-68647607de23"
+      ],
       "numberOfRuns": 3
     },
     "assert": {

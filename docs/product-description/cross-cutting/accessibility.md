@@ -279,11 +279,11 @@ An accessibility scan runs in continuous integration as a **required** check. It
 uses axe against WCAG 2 level A and AA, with **no rules silenced** — the list of
 exemptions is empty. It covers six public routes — home, teams, standings,
 history, playoffs, help — and three tabs of the admin dashboard: timeslots,
-scores, and teams. A Lighthouse run also blocks merges below an accessibility
-score of 0.9.
+scores, and teams. A Lighthouse run on four pages — home, `/schedule`, `/stats`
+and one team's page — also blocks merges below an accessibility score of 0.9.
 
-Everything else is unscanned. That includes `/schedule`, a team's own page,
-`/compare`, `/insights`, `/message-board`, `/my-team`, `/contact`, `/auth`,
+Everything else gets no axe scan. That includes `/schedule` and a team's own
+page (Lighthouse checks those two, with a smaller rule set), `/compare`, `/insights`, `/message-board`, `/my-team`, `/contact`, `/auth`,
 `/setup-profile`, `/oauth/consent`, the page-not-found screen, and **the whole
 of live scoring** — the one surface used under pressure, on a phone, by two
 people at once.
