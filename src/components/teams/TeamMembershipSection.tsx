@@ -192,9 +192,7 @@ const TeamMembershipSection: React.FC = () => {
       <SectionError
         title="The team list"
         error={availableTeamsError}
-        onRetry={() => {
-          void refetchAvailableTeams();
-        }}
+        onRetry={() => refetchAvailableTeams()}
       />
     );
   }

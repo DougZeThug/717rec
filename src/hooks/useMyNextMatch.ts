@@ -149,7 +149,9 @@ export const useMyNextMatch = (): MyNextMatchResult => {
 
   const refetch = () => {
     if (membershipError) refreshMembership();
-    if (isMatchesError) void refetchMatches();
+    // A failed refetch shows in the query's own error state, so the promise
+    // needs no handling beyond this.
+    if (isMatchesError) refetchMatches().catch(() => undefined);
   };
 
   return {
