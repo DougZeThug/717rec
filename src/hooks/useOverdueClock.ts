@@ -22,11 +22,13 @@ export const useOverdueClock = (matches: Match[]): Date => {
   const boundaryMs = nextOverdueBoundary(matches, now)?.getTime() ?? null;
 
   useEffect(() => {
-    if (boundaryMs === null) return;
-    // Date.now(), not `now`: new matches can bring a boundary that has already
-    // passed since `now` was read, and that one must fire at once.
-    const wait = Math.min(Math.max(0, boundaryMs - Date.now()) + 1, MAX_OVERDUE_CLOCK_WAIT_MS);
-    const timer = setTimeout(() => setNow(new Date()), wait);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (boundaryMs !== null) {
+      // Date.now(), not `now`: new matches can bring a boundary that has already
+      // passed since `now` was read, and that one must fire at once.
+      const wait = Math.min(Math.max(0, boundaryMs - Date.now()) + 1, MAX_OVERDUE_CLOCK_WAIT_MS);
+      timer = setTimeout(() => setNow(new Date()), wait);
+    }
     return () => clearTimeout(timer);
     // `now` is a dependency so a capped wait that ends before the boundary
     // still sets a new timer.
