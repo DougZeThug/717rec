@@ -103,11 +103,11 @@ and a phone in another timezone groups the same way.
 
 Each row shows (each row decides for itself whether it is completed):
 
-| Part         | Upcoming                                                    | Completed                                                                                                                                                            |
-| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Time stub    | the time ("7:00") over "PM"; "TBD" for a match with no date | the time over **Final**, printed at 65% strength                                                                                                                     |
-| Opponent     | logo, "vs" and name                                         | the same, printed at 65% strength                                                                                                                                    |
-| Right of row | an orange **Score** button, when the user may score it      | a result box with the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
+| Part         | Upcoming                                                    | Completed                                                                                                                                                                                                       |
+| ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time stub    | the time ("7:00") over "PM"; "TBD" for a match with no date | the time over **Final**, printed at 65% strength                                                                                                                                                                |
+| Opponent     | logo, "vs" and name                                         | the same, printed at 65% strength                                                                                                                                                                               |
+| Right of row | an orange **Score** button, when the user may score it      | a result box: `W`, `L` or `T` from the recorded winner, then the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
 
 Nothing is focused and nothing is recorded by the card being drawn.
 
@@ -220,9 +220,11 @@ load" card is an alert, so a screen reader reads it out.
 - **An unapproved membership shows nothing.** A player waiting for approval gets
   no acknowledgement here that they have asked; that lives on
   [`my-team`](../teams/my-team.md).
-- **A tie prints as `T`.** A completed match where both teams have the same
-  game wins shows `T 1–1` in an ink outline, the same look as a loss, and is
-  read as "Tie, 1 to 1".
+- **A tie prints as `T`.** A match marked completed with no winner shows `T`
+  and its game wins, such as `T 1–1`, in an ink outline, the same look as a
+  loss, and is read as "Tie, 1 to 1". The letter always comes from the
+  recorded winner, not from the game wins: a result an admin recorded without
+  game wins prints `W 0–0` or `L 0–0`.
 - **An opponent that has not been set reads "TBD"** with a placeholder logo.
 - **A match with no date** prints "TBD" in the time stub with nothing under
   it, and the label row's night reads "Date TBD".

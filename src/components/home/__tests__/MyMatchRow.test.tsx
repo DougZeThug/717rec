@@ -141,7 +141,14 @@ describe('MyMatchRow Score button', () => {
   // Each row decides for itself whether it is played.
   it('shows the result, not Score, on a final match', () => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });
-    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 1, team2_game_wins: 2 }));
+    renderRow(
+      makeMatchInfo({
+        iscompleted: true,
+        winnerId: 'team-2',
+        team1_game_wins: 1,
+        team2_game_wins: 2,
+      })
+    );
 
     expect(scoreLink()).not.toBeInTheDocument();
     expect(screen.getByText('L 1–2')).toBeInTheDocument();
@@ -153,18 +160,40 @@ describe('MyMatchRow Score button', () => {
 describe('MyMatchRow result box', () => {
   // Game wins from the member's side, whichever side of the match they are on.
   it.each([
-    ['team 1, won', { team1_game_wins: 2, team2_game_wins: 1 }, 'W 2–1', 'Win, 2 to 1'],
-    ['team 1, lost', { team1_game_wins: 1, team2_game_wins: 2 }, 'L 1–2', 'Loss, 1 to 2'],
+    [
+      'team 1, won',
+      { winnerId: 'team-1', team1_game_wins: 2, team2_game_wins: 1 },
+      'W 2–1',
+      'Win, 2 to 1',
+    ],
+    [
+      'team 1, lost',
+      { winnerId: 'team-2', team1_game_wins: 1, team2_game_wins: 2 },
+      'L 1–2',
+      'Loss, 1 to 2',
+    ],
     ['team 1, tied', { team1_game_wins: 1, team2_game_wins: 1 }, 'T 1–1', 'Tie, 1 to 1'],
     [
       'team 2, won',
-      { team1Id: 'team-2', team2Id: 'team-1', team1_game_wins: 0, team2_game_wins: 2 },
+      {
+        team1Id: 'team-2',
+        team2Id: 'team-1',
+        winnerId: 'team-1',
+        team1_game_wins: 0,
+        team2_game_wins: 2,
+      },
       'W 2–0',
       'Win, 2 to 0',
     ],
     [
       'team 2, lost',
-      { team1Id: 'team-2', team2Id: 'team-1', team1_game_wins: 2, team2_game_wins: 1 },
+      {
+        team1Id: 'team-2',
+        team2Id: 'team-1',
+        winnerId: 'team-2',
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      },
       'L 1–2',
       'Loss, 1 to 2',
     ],
@@ -176,21 +205,58 @@ describe('MyMatchRow result box', () => {
     expect(screen.getByText(spoken)).toHaveClass('sr-only');
   });
 
+  // The letter comes from the recorded winner, not the game counts. An admin
+  // can record a 1–0 result while the game counts stay 0–0.
+  it.each([
+    ['a recorded win with no game counts', { winnerId: 'team-1' }, 'W 0–0', 'Win, 0 to 0'],
+    ['a recorded loss with no game counts', { winnerId: 'team-2' }, 'L 0–0', 'Loss, 0 to 0'],
+    [
+      'a completed match with no winner',
+      { team1_game_wins: 1, team2_game_wins: 1 },
+      'T 1–1',
+      'Tie, 1 to 1',
+    ],
+  ])('prints %s from the recorded result', (_case, overrides, printed, spoken) => {
+    renderRow(makeMatchInfo({ iscompleted: true, ...overrides }));
+
+    expect(screen.getByText(printed)).toBeInTheDocument();
+    expect(screen.getByText(spoken)).toHaveClass('sr-only');
+  });
+
   it('fills a win with ink and outlines a loss', () => {
     const { unmount } = renderRow(
-      makeMatchInfo({ iscompleted: true, team1_game_wins: 2, team2_game_wins: 1 })
+      makeMatchInfo({
+        iscompleted: true,
+        winnerId: 'team-1',
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      })
     );
     expect(screen.getByText('W 2–1').parentElement).toHaveClass('bg-paper-ink', 'text-paper-cream');
     unmount();
 
-    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 1, team2_game_wins: 2 }));
+    renderRow(
+      makeMatchInfo({
+        iscompleted: true,
+        winnerId: 'team-2',
+        team1_game_wins: 1,
+        team2_game_wins: 2,
+      })
+    );
     expect(screen.getByText('L 1–2').parentElement).not.toHaveClass('bg-paper-ink');
     expect(screen.getByText('L 1–2').parentElement).toHaveClass('border-paper-ink');
   });
 
   // The time and the opponent print faded; the result keeps full contrast.
   it('dims a final row but not its result', () => {
-    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 2, team2_game_wins: 1 }));
+    renderRow(
+      makeMatchInfo({
+        iscompleted: true,
+        winnerId: 'team-1',
+        team1_game_wins: 2,
+        team2_game_wins: 1,
+      })
+    );
 
     expect(screen.getByText('Final').parentElement).toHaveClass('opacity-[0.65]');
     expect(screen.getByText('Baggin Rights').closest('.opacity-\\[0\\.65\\]')).not.toBeNull();

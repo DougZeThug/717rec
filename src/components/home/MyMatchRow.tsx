@@ -45,17 +45,24 @@ const TimeStub = ({
   );
 };
 
-// The result from the member's side, in game wins: "W 2–1", "L 1–2", "T 1–1".
-const ResultBox = ({ mine, theirs }: { mine: number; theirs: number }) => {
-  let letter = 'T';
-  let spoken = 'Tie';
-  if (mine > theirs) {
-    letter = 'W';
-    spoken = 'Win';
-  } else if (mine < theirs) {
-    letter = 'L';
-    spoken = 'Loss';
-  }
+// The result from the member's side: W, L or T, then the game wins, as in
+// "W 2–1". The letter comes from the recorded winner, not from the game
+// counts: an admin can record a result without game counts, and a match
+// marked completed with no winner is a tie (docs/agents/LEAGUE_CONTEXT.md).
+type Outcome = 'W' | 'L' | 'T';
+const SPOKEN_OUTCOME: Record<Outcome, string> = { W: 'Win', L: 'Loss', T: 'Tie' };
+
+const ResultBox = ({
+  outcome,
+  mine,
+  theirs,
+}: {
+  outcome: Outcome;
+  mine: number;
+  theirs: number;
+}) => {
+  const letter = outcome;
+  const spoken = SPOKEN_OUTCOME[outcome];
   return (
     <span
       className={cn(
@@ -124,6 +131,8 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
   const isTeam1 = match.team1Id === myTeam.id;
   const myTeamWins = (isTeam1 ? match.team1_game_wins : match.team2_game_wins) ?? 0;
   const opponentWins = (isTeam1 ? match.team2_game_wins : match.team1_game_wins) ?? 0;
+  let outcome: Outcome = 'T';
+  if (match.winnerId) outcome = match.winnerId === myTeam.id ? 'W' : 'L';
   // Decided per row, not per card: tonight's card can hold a final match next
   // to one still to play, and the final one shows its result, not Score.
   const isCompleted = isMatchCompleted(match);
@@ -150,7 +159,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
 
       {isCompleted ? (
         <div className="flex shrink-0 items-center pr-2.5">
-          <ResultBox mine={myTeamWins} theirs={opponentWins} />
+          <ResultBox outcome={outcome} mine={myTeamWins} theirs={opponentWins} />
         </div>
       ) : (
         canScore && (
