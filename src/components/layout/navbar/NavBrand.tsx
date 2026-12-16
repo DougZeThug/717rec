@@ -17,7 +17,9 @@ const NavBrand: React.FC = React.memo(() => {
         alt="717Rec League Logo"
         className="size-8 object-contain"
       />
-      <span className="text-xl font-bebas tracking-wider">717Rec</span>
+      {/* Below 360px the four 44px header buttons need the room: the logo
+          stays, and its alt text keeps the link's name. */}
+      <span className="hidden min-[360px]:inline text-xl font-bebas tracking-wider">717Rec</span>
     </RouterLink>
   );
 });

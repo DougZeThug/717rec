@@ -70,6 +70,13 @@ Below 1024 the top bar carries the hamburger **and**, beside it, the login or
 user menu (which holds the Admin Panel), the notification bell and the theme
 button. Only the navigation links fold behind the hamburger.
 
+Below 360 pixels the "717Rec" name beside the logo is hidden, so those four
+44-pixel buttons fit on the screen. The logo stays, and it still goes home; its
+spoken name is "717Rec League Logo". At 320 pixels the hamburger used to end 12
+pixels past the right edge. From 360 pixels up the bar is unchanged. This was
+measured in headless Chromium on the built app, signed out, at 320, 360 and 390
+pixels (2026-12-16).
+
 That gap matters on a tablet. Between 768 and 1023 pixels the bottom tab bar is
 already gone, so the top bar is the only complete way around. Before this was
 fixed the top bar tried to lay out all nine links at that width and pushed the
