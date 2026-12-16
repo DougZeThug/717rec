@@ -17,6 +17,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { SectionError } from '@/components/ui/SectionError';
 import {
   Select,
   SelectContent,
@@ -162,14 +163,50 @@ const JoinTeamSelect: React.FC<{
   </Select>
 );
 
+const SectionSpinner: React.FC = () => (
+  <div className="flex justify-center py-4">
+    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+  </div>
+);
+
 const TeamMembershipSection: React.FC = () => {
-  const { membership, availableTeams, isLoading, isFetching, joinTeam, leaveTeam } =
-    useTeamMembership();
+  const {
+    membership,
+    availableTeams,
+    availableTeamsError,
+    availableTeamsPending,
+    refetchAvailableTeams,
+    isLoading,
+    isFetching,
+    error,
+    joinTeam,
+    leaveTeam,
+    refreshMembership,
+  } = useTeamMembership();
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
 
   // A refused request is a row like any other: is_approved false, rejected_at
   // set. Only rejected_at tells it apart from one still waiting.
   const isRefused = Boolean(membership?.rejected_at);
+
+  // A failed load is not "no team" or "no teams": say it did not load. A row
+  // held from an earlier load still shows, so a failed refresh changes nothing.
+  // A team list not read yet (first load, or Try again, which clears the error
+  // first and waits while offline) shows the spinner, not "No teams available".
+  let notReady: React.ReactNode = null;
+  if (error && !membership) {
+    notReady = <SectionError title="Your team membership" onRetry={refreshMembership} />;
+  } else if (availableTeamsError && availableTeams.length === 0) {
+    notReady = (
+      <SectionError
+        title="The team list"
+        error={availableTeamsError}
+        onRetry={() => refetchAvailableTeams()}
+      />
+    );
+  } else if (availableTeamsPending) {
+    notReady = <SectionSpinner />;
+  }
 
   const handleJoinTeam = async () => {
     if (!selectedTeamId) return;
@@ -179,11 +216,7 @@ const TeamMembershipSection: React.FC = () => {
   };
 
   if (isFetching) {
-    return (
-      <div className="flex justify-center py-4">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <SectionSpinner />;
   }
 
   return (
@@ -221,41 +254,44 @@ const TeamMembershipSection: React.FC = () => {
             </div>
           </CardContent>
         </Card>
-      ) : availableTeams.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No teams available"
-          description="There are no teams to join at the moment. Check back later or contact an admin."
-          className="py-8"
-        />
       ) : (
-        <div className="space-y-4">
-          <div className="grid gap-2">
-            <JoinTeamSelect
-              teams={availableTeams}
-              value={selectedTeamId}
-              onValueChange={setSelectedTeamId}
-            />
+        (notReady ??
+        (availableTeams.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No teams available"
+            description="There are no teams to join at the moment. Check back later or contact an admin."
+            className="py-8"
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid gap-2">
+              <JoinTeamSelect
+                teams={availableTeams}
+                value={selectedTeamId}
+                onValueChange={setSelectedTeamId}
+              />
+            </div>
+
+            <Button
+              onClick={handleJoinTeam}
+              disabled={!selectedTeamId || isLoading}
+              className="w-full"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="mr-2 size-4 animate-spin" /> Submitting Request...
+                </>
+              ) : (
+                'Request to Join Team'
+              )}
+            </Button>
+
+            <p className="text-xs text-muted-foreground text-center">
+              Your request will be reviewed by an admin before approval
+            </p>
           </div>
-
-          <Button
-            onClick={handleJoinTeam}
-            disabled={!selectedTeamId || isLoading}
-            className="w-full"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 size-4 animate-spin" /> Submitting Request...
-              </>
-            ) : (
-              'Request to Join Team'
-            )}
-          </Button>
-
-          <p className="text-xs text-muted-foreground text-center">
-            Your request will be reviewed by an admin before approval
-          </p>
-        </div>
+        )))
       )}
     </div>
   );

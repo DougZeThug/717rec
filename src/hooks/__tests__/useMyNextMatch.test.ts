@@ -302,4 +302,96 @@ describe('useMyNextMatch', () => {
       expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-10pm']);
     });
   });
+
+  // A failed load used to look like an off-season: the card just vanished.
+  describe('a failed load', () => {
+    it('reports no error when both loads worked', () => {
+      const { result } = renderHook(() => useMyNextMatch());
+      expect(result.current.isError).toBe(false);
+    });
+
+    it('reports a failed membership and retries only that', () => {
+      const refreshMembership = vi.fn();
+      const refetchMatches = vi.fn(() => Promise.resolve());
+      (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
+        membership: null,
+        isFetching: false,
+        isLoading: false,
+        error: 'Failed to load team membership',
+        refreshMembership,
+      });
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isMatchesError: false,
+        refetchMatches,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+      expect(result.current.isError).toBe(true);
+      expect(result.current.hasTeamMembership).toBe(false);
+
+      result.current.refetch();
+      expect(refreshMembership).toHaveBeenCalledTimes(1);
+      expect(refetchMatches).not.toHaveBeenCalled();
+    });
+
+    it("reports a member's failed matches and retries only those", () => {
+      const refreshMembership = vi.fn();
+      const refetchMatches = vi.fn(() => Promise.resolve());
+      (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
+        membership: mockMembership,
+        isFetching: false,
+        isLoading: false,
+        error: null,
+        refreshMembership,
+      });
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isMatchesError: true,
+        refetchMatches,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+      expect(result.current.isError).toBe(true);
+
+      result.current.refetch();
+      expect(refetchMatches).toHaveBeenCalledTimes(1);
+      expect(refreshMembership).not.toHaveBeenCalled();
+    });
+
+    it('ignores a matches error for a request still waiting for approval', () => {
+      (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
+        membership: { ...mockMembership, is_approved: false },
+        isFetching: false,
+        isLoading: false,
+        error: null,
+      });
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isMatchesError: true,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+      expect(result.current.isError).toBe(false);
+    });
+
+    it('reports no error when signed out', () => {
+      (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: null });
+      (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
+        membership: null,
+        isFetching: false,
+        isLoading: false,
+        error: 'Failed to load team membership',
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+      expect(result.current.isError).toBe(false);
+    });
+  });
 });

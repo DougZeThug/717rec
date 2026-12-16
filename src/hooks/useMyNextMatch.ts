@@ -28,6 +28,10 @@ interface MyNextMatchResult {
   isPreviousMatches: boolean;
   /** Unscored matches 16+ hours old that are not in `matches`, oldest first. */
   overdueMatches: MatchWithOpponent[];
+  /** The membership or the matches failed to load. */
+  isError: boolean;
+  /** Loads again whichever of the two failed. */
+  refetch: () => void;
 }
 
 /**
@@ -53,7 +57,12 @@ export const useMyNextMatch = (): MyNextMatchResult => {
   const { user } = useAuth();
   // isFetching is the membership *query*; useTeamMembership's isLoading is a
   // join/leave mutation flag and is false throughout the first fetch.
-  const { membership, isFetching: membershipLoading } = useTeamMembership();
+  const {
+    membership,
+    isFetching: membershipLoading,
+    error: membershipError,
+    refreshMembership,
+  } = useTeamMembership();
 
   // Use lightweight team-specific hook instead of loading all matches
   const myTeamId = membership?.team_id;
@@ -61,6 +70,8 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     upcomingMatches,
     pastMatches: completedMatches,
     isLoadingMatches: matchesLoading,
+    isMatchesError,
+    refetchMatches,
   } = useTeamMatches(myTeamId);
 
   const allMatches = useMemo(
@@ -136,8 +147,18 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     };
   }, [user, membership, membershipLoading, matchesLoading, allMatches, now, myTeamId]);
 
+  const refetch = () => {
+    if (membershipError) refreshMembership();
+    // A failed refetch shows in the query's own error state, so the promise
+    // needs no handling beyond this.
+    if (isMatchesError) refetchMatches().catch(() => undefined);
+  };
+
   return {
     ...result,
     isLoading: !user ? false : membershipLoading || matchesLoading,
+    // Matches only count for an approved member: nobody else gets the card.
+    isError: Boolean(user && (membershipError || (isMatchesError && membership?.is_approved))),
+    refetch,
   };
 };

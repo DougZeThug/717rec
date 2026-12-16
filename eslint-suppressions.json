@@ -437,11 +437,6 @@
       "count": 2
     }
   },
-  "src/components/teams/TeamMembershipSection.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/teams/TeamPerformanceCards.tsx": {
     "no-nested-ternary": {
       "count": 1

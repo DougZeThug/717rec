@@ -134,18 +134,18 @@ Not applicable. The card writes nothing. Every action on it is a navigation.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                    | While editing or submitting                                                                                                                                             |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is nothing to cancel.                                                                                                   | No effect.                                                                                                                                                              |
-| In-app navigation away, or switching tab within the page    | The card is discarded with the home page. Nothing is lost, because nothing was held.                                                     | No effect. The card sends no requests of its own.                                                                                                                       |
-| Browser back or forward                                     | Returns to a freshly built card, which may differ from the one that was left.                                                            | No effect.                                                                                                                                                              |
-| Reload, or the tab closed                                   | The card is rebuilt from the database.                                                                                                   | No effect.                                                                                                                                                              |
-| Network lost mid-request                                    | The membership or the matches fail to load, so the card is absent. The user cannot tell "you have no matches" from "we could not check". | No effect.                                                                                                                                                              |
-| The request fails or times out                              | The read is retried once, then the card stays absent, silently. No toast, no message.                                                    | No effect.                                                                                                                                                              |
-| The session expires                                         | The card disappears at the next refetch, with no explanation.                                                                            | No effect.                                                                                                                                                              |
-| The same record changed in another tab, or by another user  | No realtime. A score entered by the opponent does not reach this card until a refetch.                                                   | Same.                                                                                                                                                                   |
-| Browser autofill or a password manager writes into the form | No effect. There are no fields.                                                                                                          | No effect.                                                                                                                                                              |
-| The window loses focus                                      | Nothing.                                                                                                                                 | **Returning refetches the team's matches immediately**, because they are never treated as fresh. The card can change from next to last while the user is looking at it. |
+| Event                                                       | Before the first edit                                                                                                                                                                                                            | While editing or submitting                                                                                                                                             |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. There is nothing to cancel.                                                                                                                                                                                           | No effect.                                                                                                                                                              |
+| In-app navigation away, or switching tab within the page    | The card is discarded with the home page. Nothing is lost, because nothing was held.                                                                                                                                             | No effect. The card sends no requests of its own.                                                                                                                       |
+| Browser back or forward                                     | Returns to a freshly built card, which may differ from the one that was left.                                                                                                                                                    | No effect.                                                                                                                                                              |
+| Reload, or the tab closed                                   | The card is rebuilt from the database.                                                                                                                                                                                           | No effect.                                                                                                                                                              |
+| Network lost mid-request                                    | The membership or the matches fail to load. The card's place says "Your matches could not load" with a **Try again** button, so "we could not check" no longer looks like "you have no matches". Matches already on screen stay. | No effect.                                                                                                                                                              |
+| The request fails or times out                              | The read is retried once. Then the card's place says "Your matches could not load". **Try again** reloads only the part that failed. No toast.                                                                                   | No effect.                                                                                                                                                              |
+| The session expires                                         | The card disappears at the next refetch, with no explanation.                                                                                                                                                                    | No effect.                                                                                                                                                              |
+| The same record changed in another tab, or by another user  | No realtime. A score entered by the opponent does not reach this card until a refetch.                                                                                                                                           | Same.                                                                                                                                                                   |
+| Browser autofill or a password manager writes into the form | No effect. There are no fields.                                                                                                                                                                                                  | No effect.                                                                                                                                                              |
+| The window loses focus                                      | Nothing.                                                                                                                                                                                                                         | **Returning refetches the team's matches immediately**, because they are never treated as fresh. The card can change from next to last while the user is looking at it. |
 
 After any interrupt the card is simply rebuilt. It never holds anything that can
 be lost.
@@ -161,8 +161,10 @@ on one of the two teams. See
 **Season scoping.** Only the active season's matches are read, and the card does
 not say so.
 
-**Validation and error display.** None. There is nothing to validate, and every
-failure is silent.
+**Validation and error display.** There is nothing to validate. A failed load
+puts a small "Your matches could not load" card with **Try again** where the
+card would be. A failed refresh keeps the matches already shown and says nothing.
+Signed out, no approved team, or no matches still shows nothing.
 
 **Unsaved changes.** None exist.
 
@@ -172,11 +174,11 @@ failure is silent.
 live. See
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
-**Offline.** The card keeps showing whatever was last fetched, and disappears
-after a reload.
+**Offline.** The card keeps showing whatever was last fetched. After a reload it
+says "Your matches could not load" with **Try again**.
 
-**Toasts and notifications.** None. The card never raises a message of any kind,
-including when its data fails to load.
+**Toasts and notifications.** None. A failed load shows the error card described
+above, not a toast.
 
 **URL state.** The card itself has no address, but the row builds one: the night
 in `?date=` and the match in the hash, which the schedule reads to scroll to the
@@ -191,7 +193,8 @@ text colour, with a 44-pixel tap area.
 **Accessibility.** The **Score live** button carries a spoken name naming both
 teams. The row itself is an ordinary link whose name is read out of the logos,
 scores, and dates it contains, which reads poorly. The card appearing, changing
-from next to last, or vanishing is never announced.
+from next to last, or vanishing is never announced. The "could not load" card is
+an alert, so a screen reader reads it out.
 
 **Side effects the user can notice.** None. The card writes nothing.
 
@@ -237,8 +240,8 @@ from next to last, or vanishing is never announced.
   believed the membership had finished and drew nothing. It now reads the fetch
   signal, and the skeleton covers the wait.
 - Not confirmed by hand: what the card shows for a user with two membership rows.
-  The membership read expects at most one and appears to fail rather than choose,
-  which would remove the card silently.
+  The membership read does not fail on a duplicate. It picks one row: the
+  approved row first, then the oldest. The card uses that row's team.
 - Not confirmed by hand: whether a screen reader makes anything useful of the
   row link's name.
 - Assumption: the fallback to the last match is deliberate rather than a
@@ -250,6 +253,8 @@ Verified against `717rec` commit `ea5c8f4`, and amended alongside the code for
 card now reads the membership fetch, so its skeleton is shown on a first load).
 Those passages were written from the change and its tests, not from a fresh pass
 over the running app.
+The "Your matches could not load" card (2026-12-16) was also written from the
+change and its tests, not seen in a browser.
 The **Score live** button height (44 pixels, was 40) changed after that (commit `fd5d43a`). It is pinned by a test; it was not measured in a browser.
 The name width, the 24-pixel link and its colour came in the Wave 4 phone polish
 (2026-11-10). They were measured in headless Chromium with fake data at 320 and
