@@ -9,29 +9,39 @@ without the user filtering the schedule themselves.
 
 It has a second job that is not obvious from its name. When there is nothing
 left to play, it turns into a **last-match** card and shows the result instead.
-The user is never told the card has changed job; the heading changes and the
-"vs" becomes a score.
+The user is never told the card has changed job; the label row reads "Last
+played" and each row ends in a result box instead of a **Score** button.
 
 The card is not a route. It has no address, cannot be linked to, and exists only
 as a block on `/`.
 
 ## The simple case
 
-A player signs in and opens the home page. Below the league's cards a bordered
-panel appears headed **YOUR NEXT MATCH**, with a calendar icon.
+A player signs in and opens the home page. Below the league's cards a section
+appears in the paper frame (`PaperSection`): a heavy ink rule on top, then one
+label row in small mono capitals — **YOUR MATCHES**, the night, and a
+**Schedule →** link. There is no box, no icon and no chevron. The night reads
+"Tonight · Thu 12.17" when the night is today in league time, and "Thu 12.17"
+otherwise. The **Schedule** link opens that night on the schedule,
+`/schedule?date=2026-12-17`.
 
-Inside it: the player's own team logo on the left, the word **vs** in the
-middle, the opponent's logo on the right, both names under their logos, and the
-date and time on the right — "Thursday, Aug 28" above "7:00 PM". A chevron
-points to the right. Under the panel, a small link reads **See full schedule**.
+Under the label row, each match is one ruled row printed like a fixture:
 
-The whole row is a link. Tapping it opens the schedule **on the night that
-match is on, scrolled to that match's card** — `/schedule?date=2026-09-03#match-<id>`.
-A match with no date yet falls back to the plain `/schedule`.
+- a **time stub** on the left: the time in large poster type ("7:00") over "PM",
+  with a dashed (perforated) edge on its right;
+- the opponent's logo, a small "vs", and the opponent's name in poster type. The
+  player's own team is not repeated on the row;
+- an action on the right: an orange **Score** button for an open match the
+  player may score, a result box for a final match, or nothing.
 
-If the player is allowed to score that match, a second full-width button sits
-directly under the row: **Score live**, with a radio icon. That one opens the
-match at [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-match.md).
+The stub and the opponent are one link. Tapping it opens the schedule **on the
+night that match is on, scrolled to that match's card** —
+`/schedule?date=2026-09-03#match-<id>`. A match with no date yet falls back to
+the plain `/schedule`.
+
+The **Score** button is a separate link beside the row link, so links never
+nest. It opens the match at
+[`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-match.md).
 
 ## The interaction, event by event
 
@@ -43,7 +53,7 @@ stateDiagram-v2
     deciding --> last_match : none left to play, at least one played
     deciding --> absent : the team has no matches this season
     next_match --> [*] : follow the row to the schedule
-    next_match --> [*] : follow Score live to the live match
+    next_match --> [*] : follow Score to the live match
     last_match --> [*] : follow the row to the schedule
 ```
 
@@ -63,9 +73,9 @@ match (`src/utils/myMatchNight.ts`):
 - If there is anything still to play, it takes the **earliest league night**
   with an unplayed match that is **not overdue**, and shows all of that team's
   matches on that night, **played and unplayed**. A team with two games on a
-  Thursday gets two rows and the heading becomes **YOUR NEXT MATCHES**. Once one
-  of them is final, the heading becomes **YOUR MATCHES**: the final row shows
-  its score, the other still shows vs and **Score live**.
+  Thursday gets two rows. Once one of them is final, the final row shows its
+  result box and the other still shows **Score**. The heading is always
+  **YOUR MATCHES**.
 - A match is **overdue** when it has no result 16 hours after its start time
   (the same rule as Pending Scores, view `v_pending_matches`). So a 9 PM match
   is still "tonight" at 12:30 AM. An overdue match from an earlier week no
@@ -77,14 +87,15 @@ match (`src/utils/myMatchNight.ts`):
 - Else it falls back to the **most recent night** with a completed match, and
   shows only the **completed** matches of that night. An overdue match is never
   a row here, even when it is on that same night: it shows only as a **Score
-  owed** line (below). The icon becomes a trophy and the heading becomes
-  **YOUR LAST MATCH** or **YOUR LAST MATCHES**.
+  owed** line (below). The label row's night reads "Last played · 12.10".
 
 **Score owed.** Each overdue match that is not already a row gets one line under
-the rows, above **See full schedule**: "Score owed · date vs opponent", with a
-**Score** link to its live scoring screen (`/matches/<id>/live`). The line shows
-only to a user who may score that match. A team whose only open match is overdue
-still gets the card, with just these lines.
+the rows, in the same mono type with an orange left edge: "Score owed · Thu
+12.10 vs opponent", with a **Score →** link to its live scoring screen
+(`/matches/<id>/live`). The line shows only to a user who may score that match.
+A team whose only open match is overdue still gets the card, with just these
+lines. That card has no night in its label row, and its **Schedule** link opens
+the plain `/schedule`.
 
 Grouping is by the league night (the calendar date in America/New_York), so a
 late game that starts after midnight in UTC still counts as the same evening,
@@ -92,12 +103,11 @@ and a phone in another timezone groups the same way.
 
 Each row shows (each row decides for itself whether it is completed):
 
-| Part             | Upcoming                                   | Completed                                                                            |
-| ---------------- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Centre           | the word **vs**                            | the two teams' **game wins**, as `2 - 1`, the leader in green and the trailer in red |
-| Under the centre | nothing                                    | a green **Win** or a red **Loss** badge                                              |
-| Date and time    | the match's date and time                  | the same                                                                             |
-| Below the row    | **Score live**, when the user may score it | nothing                                                                              |
+| Part         | Upcoming                                                    | Completed                                                                                                                                                            |
+| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time stub    | the time ("7:00") over "PM"; "TBD" for a match with no date | the time over **Final**, printed at 65% strength                                                                                                                     |
+| Opponent     | logo, "vs" and name                                         | the same, printed at 65% strength                                                                                                                                    |
+| Right of row | an orange **Score** button, when the user may score it      | a result box with the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
 
 Nothing is focused and nothing is recorded by the card being drawn.
 
@@ -126,11 +136,11 @@ Not applicable. The card writes nothing. Every action on it is a navigation.
 
 | Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                | Changed while editing                                                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score live** button appears on every match the card shows, because an admin may score any open match. | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
+| The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score** button appears on every open match the card shows, because an admin may score any open match. | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
 | The record's state   | Whether any match is unplayed decides which of the two cards is drawn.                                                                                                                                                                                                                                        | A match completed elsewhere flips the card from next to last on the next refetch.                                                          |
 | The season's state   | Only the active season is read. With no active season the card is absent, because the team has no matches.                                                                                                                                                                                                    | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
-| Viewport             | On a narrow screen the date and time move above the teams and a chevron sits at the right of the row. On a wide screen they sit to the right of the teams.                                                                                                                                                    | Re-flows on rotation.                                                                                                                      |
-| Keys the app honours | Tab reaches each row, then **Score live** if it is there, then **See full schedule**. Enter follows the focused link.                                                                                                                                                                                         | No shortcuts.                                                                                                                              |
+| Viewport             | Below 768 pixels the rows stack in one column. From 768 pixels two or more rows sit side by side in two columns; a single row keeps the full width.                                                                                                                                                           | Re-flows on rotation.                                                                                                                      |
+| Keys the app honours | Tab reaches the label row's **Schedule** link, then each row link followed by its **Score** button if it is there, then each **Score owed** line's **Score** link. Enter follows the focused link.                                                                                                            | No shortcuts.                                                                                                                              |
 
 ## Cancel and interrupt
 
@@ -153,7 +163,7 @@ be lost.
 ## Interactions with other systems
 
 **Permissions and roles.** An approved membership is required for the card and
-decides the **Score live** button, which follows the same rule the live-scoring
+decides the **Score** button, which follows the same rule the live-scoring
 screen uses: the match is not completed, and the user is an admin or is approved
 on one of the two teams. See
 [`foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md).
@@ -180,21 +190,26 @@ says "Your matches could not load" with **Try again**.
 **Toasts and notifications.** None. A failed load shows the error card described
 above, not a toast.
 
-**URL state.** The card itself has no address, but the row builds one: the night
-in `?date=` and the match in the hash, which the schedule reads to scroll to the
-card.
+**URL state.** The card itself has no address, but it builds two: the label
+row's **Schedule** link puts the night in `?date=`, and each row link adds the
+match in the hash, which the schedule reads to scroll to the card.
 
-**On a phone.** Date and time move above the teams. A team name takes up to 112
-pixels and ends in "…" past that; on a 320-pixel phone it gets less, so the
-arrow stays in the card. The **Score live** button is at least 44 pixels tall
-(it was 40). **See full schedule** is drawn 24 pixels tall in the blue
-text colour, with a 44-pixel tap area.
+**On a phone.** Each row is at least 64 pixels tall: a 68-pixel time stub, a
+40-pixel logo (48 from 768 pixels), then the name. A long opponent name wraps
+to two lines and a long word breaks, instead of being cut to one line with
+"…". The **Score** button is at least 44 pixels tall and 76 wide. The label
+row's **Schedule** link and each **Score owed** line's **Score** link are 44
+pixels tall.
 
-**Accessibility.** The **Score live** button carries a spoken name naming both
-teams. The row itself is an ordinary link whose name is read out of the logos,
-scores, and dates it contains, which reads poorly. The card appearing, changing
-from next to last, or vanishing is never announced. The "could not load" card is
-an alert, so a screen reader reads it out.
+**Accessibility.** The section heading is a real heading ("Your matches"). The
+**Score** button carries a spoken name naming both teams: "Score Three Amigos vs
+Baggin Rights live". The row link's name is read from its text — the time,
+"PM" or "Final", "vs" and the opponent; the logo is hidden from screen readers.
+The result box is read as words ("Win, 2 to 1"), not as "W 2–1". Printed dates
+such as "Thu 12.17" are read as a spoken day. A final row prints at 65%
+strength, which keeps ink on the light paper at about 5:1. The card appearing,
+changing from next to last, or vanishing is never announced. The "could not
+load" card is an alert, so a screen reader reads it out.
 
 **Side effects the user can notice.** None. The card writes nothing.
 
@@ -205,17 +220,18 @@ an alert, so a screen reader reads it out.
 - **An unapproved membership shows nothing.** A player waiting for approval gets
   no acknowledgement here that they have asked; that lives on
   [`my-team`](../teams/my-team.md).
-- **A tie shows no badge.** A completed match where both teams have the same
-  game wins draws the score in neutral colours with neither a Win nor a Loss
-  badge, and nothing says why.
+- **A tie prints as `T`.** A completed match where both teams have the same
+  game wins shows `T 1–1` in an ink outline, the same look as a loss, and is
+  read as "Tie, 1 to 1".
 - **An opponent that has not been set reads "TBD"** with a placeholder logo.
-- **A match with no date reads "Date TBD"** and shows no time at all.
+- **A match with no date** prints "TBD" in the time stub with nothing under
+  it, and the label row's night reads "Date TBD".
 - **A match the schedule is not showing is not chased.** The link names a night
   and a match; if the card is on the other tab, the page does not switch tabs to
   find it. The right night is still open.
-- **The heading counts rows, not matches.** Two matches on one Thursday give
-  "YOUR NEXT MATCHES"; one gives the singular. "YOUR MATCHES" (a night with a
-  final match) has no singular form.
+- **The heading never changes.** It reads "YOUR MATCHES" for one row or two,
+  next or last. The label row's night ("Tonight", a day, or "Last played") is
+  what tells the cases apart.
 - **A postponed or cancelled match is meant to be filtered out and is not.** See
   [Open questions](#open-questions-and-verification).
 - **The skeleton used to be skipped on a first load.** Fixed — see
@@ -242,11 +258,11 @@ an alert, so a screen reader reads it out.
 - Not confirmed by hand: what the card shows for a user with two membership rows.
   The membership read does not fail on a duplicate. It picks one row: the
   approved row first, then the oldest. The card uses that row's team.
-- Not confirmed by hand: whether a screen reader makes anything useful of the
-  row link's name.
+- Not confirmed by hand: how a screen reader reads the row link's name (the
+  time, "PM" or "Final", "vs" and the opponent).
 - Assumption: the fallback to the last match is deliberate rather than a
-  side effect, based on the heading and icon changing to match. Nothing in the
-  code says why.
+  side effect, based on the label row reading "Last played" to match. Nothing
+  in the code says why.
 
 Verified against `717rec` commit `ea5c8f4`, and amended alongside the code for
 [B-53](../bug-triage.md#b-53-my-next-match-shows-no-skeleton-on-a-first-load) (the
@@ -262,3 +278,7 @@ The name width, the 24-pixel link and its colour came in the Wave 4 phone polish
 The league-night choice, the overdue rule and the **Score owed** line came on
 2026-12-15. They were written from the change and its tests (fixed clock, league
 time), not from a pass over the running app.
+The fixture rows (time stub, opponent, **Score** or result box), the paper
+label row with its **Schedule** link, and the removal of the icons, the
+next/last headings and "See full schedule" came on 2026-12-16. They were
+written from the change and its tests, not from a pass over the running app.

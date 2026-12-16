@@ -53,8 +53,8 @@ const paperTagShape =
 const paperTagFrame = 'border border-solid';
 
 // The three paper looks. Each lists its hover: and dark: forms, so a caller's
-// hover:bg-* or dark:bg-* (MyMatchRow, TimeBlockTeamsList, the tier variants)
-// cannot show through: cn() drops them.
+// hover:bg-* or dark:bg-* (TimeBlockTeamsList, the tier variants) cannot show
+// through: cn() drops them.
 
 /** The default look: an ink outline on open paper (cream in dark mode). */
 const paperTagOutline =

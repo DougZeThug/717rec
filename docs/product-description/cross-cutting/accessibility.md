@@ -193,9 +193,9 @@ them at rest is what separates them from the muted text they sit in; in the dark
 theme they also lighten, because the app's primary blue is the same value in
 both themes and sits at 3.84:1 on a near-black card.
 
-**Blue text on a pale blue tint has its own shade.** Twelve places put the
+**Blue text on a pale blue tint has its own shade.** Eleven places put the
 primary blue as text on a 10 per cent primary tint: the "Live score this match"
-and "Watch live" buttons on a match card, the home page's "Score live", the
+and "Watch live" buttons on a match card, the
 active admin section in the sidebar and in the phone Sections menu, the admin
 help step numbers, the blind draw "signed up" count, the playoff seed badges, the
 history edit rank badges, the playoff score editor's game badges and the shared
@@ -206,7 +206,9 @@ text-only shade (`text-primary-text`): a slightly deeper blue in light (5.1 to
 dark links already use in dark (6.7:1 or better). Buttons and other blue fills
 keep the brand blue. Measured 2026-11-09 in headless
 Chromium with fake data; three of the twelve were not on screen with that data
-and were measured by placing their markup on a real page.
+and were measured by placing their markup on a real page. The home page's
+"Score live", the twelfth, went on 2026-12-16: the home match card now has an
+orange **Score** button with ink text.
 
 **Coloured figures in an opened history season were corrected.** The Win% and
 Game% figures and the champion's crown now read at 4.5:1 or better. The figures

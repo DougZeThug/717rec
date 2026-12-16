@@ -157,9 +157,9 @@ step. Its six documents start at
   team name on a history phone card or table row, which is a link, and on the
   Champions panel (its rows are 14 pixels apart, so the areas do not overlap).
   The team name on a Teams card, "Forgot password?", the "Sign up" and "Sign in"
-  links under the sign-in form, Home's "See full schedule", and the Performance
-  Charts and Career Power Score Trends headers on Standings have a 44-pixel tap
-  area too, with no change to how they look.
+  links under the sign-in form, and the Performance Charts and Career Power
+  Score Trends headers on Standings have a 44-pixel tap area too, with no change
+  to how they look.
 - A few controls are still under 44 pixels, on purpose: the day cells of a
   calendar are 36 pixels wide and 44 tall (seven must fit a 320-pixel phone), the
   Auto Schedule team checkbox has a tap area 30 pixels wide (its
@@ -230,13 +230,14 @@ step. Its six documents start at
   (the "i" beside Current Standings) is never taller than the room under its
   button and scrolls inside. The League Leaderboard title is one line above the
   three cards below 640 pixels, so the cards get the full width and their rank
-  circles are whole. A next-match team name takes up to 112 pixels (it was cut
-  at 80) and still ends in "…"; on a 320-pixel phone it shrinks, so the arrow
-  stays in the card. Compare shows each team name on up to two lines in its half
+  circles are whole. A next-match team name took up to 112 pixels (it was cut
+  at 80); since 2026-12-16 the home match card prints only the opponent's name,
+  on up to two lines, and has no arrow. Compare shows each team name on up to two lines in its half
   of the row, and a long word breaks instead of running over the other name. A
   Division Matchups row puts its record under the two division names when they
-  do not fit side by side. "Read the full recap" and "See full schedule" are 24
-  pixels tall (they were 20 and 16). The phone hero card no longer adds the
+  do not fit side by side. "Read the full recap" is 24 pixels tall (it was 20).
+  Home's "See full schedule" (then 24, was 16) went on 2026-12-16; the match
+  card's **Schedule** link is 44 pixels tall. The phone hero card no longer adds the
   notch height: the top bar above it already does. That last one is from the
   code; the headless browser has no notch, so it was not seen on a real iPhone.
   Measured in headless Chromium with fake data at 320, 390 and 1280 pixels.
