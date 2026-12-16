@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
 
@@ -23,9 +23,24 @@ import MyMatchesSection from '../MyMatchesSection';
 
 const myTeam: TeamInfo = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
 
-// Thu 17 Dec 2026 at 7 PM, local. Local times keep the night the same day in
-// league time for any US or UTC test machine.
-const THURSDAY_7PM = new Date(2026, 11, 17, 19, 0, 0).toISOString();
+// The label row prints the night in league time; the row and the Score owed
+// line print the browser's own time, as the Schedule page does. Run as a
+// player in the league's zone so both agree on any test machine. Node reads
+// process.env.TZ again whenever it changes.
+const originalTz = process.env.TZ;
+beforeAll(() => {
+  process.env.TZ = 'America/New_York';
+});
+afterAll(() => {
+  process.env.TZ = originalTz;
+});
+
+// Fixed instants, so the league night (America/New_York) is the same on any
+// test machine. December is EST, UTC-5: 7 PM Thu 17 Dec 2026 league time.
+const THURSDAY_7PM = '2026-12-18T00:00:00.000Z';
+// Noon league time on Thu 17 and Tue 15 Dec 2026, for the fake clock.
+const THURSDAY_NOON = new Date('2026-12-17T17:00:00.000Z');
+const TUESDAY_NOON = new Date('2026-12-15T17:00:00.000Z');
 
 const matchInfo: MatchWithOpponent = {
   match: { id: 'match-9', team1Id: 'team-1', team2Id: 'team-2', date: THURSDAY_7PM } as Match,
@@ -49,13 +64,13 @@ const renderSection = (
     </MemoryRouter>
   );
 
-// Last Thursday's match, still unscored. 7 PM on Thu 10 Dec 2026, local.
+// Last Thursday's match, still unscored. 7 PM on Thu 10 Dec 2026, league time.
 const owedMatch: MatchWithOpponent = {
   match: {
     id: 'match-owed',
     team1Id: 'team-1',
     team2Id: 'team-3',
-    date: new Date(2026, 11, 10, 19, 0, 0).toISOString(),
+    date: '2026-12-11T00:00:00.000Z',
     iscompleted: false,
   } as Match,
   opponent: { id: 'team-3', name: 'Corn Stars', logoUrl: null },
@@ -78,7 +93,7 @@ describe('MyMatchesSection label row', () => {
   });
 
   it('names tonight when the night is today in league time', () => {
-    vi.setSystemTime(new Date(2026, 11, 17, 12, 0, 0));
+    vi.setSystemTime(THURSDAY_NOON);
     renderSection();
 
     expect(screen.getByRole('heading', { name: /Your matches/ })).toBeInTheDocument();
@@ -88,7 +103,7 @@ describe('MyMatchesSection label row', () => {
   });
 
   it('prints just the day for a night that is not today', () => {
-    vi.setSystemTime(new Date(2026, 11, 15, 12, 0, 0));
+    vi.setSystemTime(TUESDAY_NOON);
     renderSection();
 
     expect(nightLabel()).toHaveTextContent(/^Thu 12\.17/);
@@ -96,14 +111,14 @@ describe('MyMatchesSection label row', () => {
   });
 
   it('says "Last played" on the last-night fallback', () => {
-    vi.setSystemTime(new Date(2026, 11, 15, 12, 0, 0));
+    vi.setSystemTime(TUESDAY_NOON);
     renderSection([{ ...owedMatch, match: { ...owedMatch.match, iscompleted: true } }], true);
 
     expect(nightLabel()).toHaveTextContent(/^Last played · 12\.10/);
   });
 
   it('links to that night on the schedule', () => {
-    vi.setSystemTime(new Date(2026, 11, 17, 12, 0, 0));
+    vi.setSystemTime(THURSDAY_NOON);
     renderSection();
 
     expect(scheduleAction()).toHaveAttribute('href', '/schedule?date=2026-12-17');
@@ -118,7 +133,7 @@ describe('MyMatchesSection label row', () => {
   });
 
   it('keeps the old "Your Next Match" headings and the "See full schedule" link out', () => {
-    vi.setSystemTime(new Date(2026, 11, 17, 12, 0, 0));
+    vi.setSystemTime(THURSDAY_NOON);
     renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }]);
 
     expect(screen.queryByText(/Your Next Match/i)).not.toBeInTheDocument();
