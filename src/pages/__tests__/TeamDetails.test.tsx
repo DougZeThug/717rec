@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { NotFoundError } from '@/types/errors';
 
@@ -337,6 +337,12 @@ describe('TeamDetails page', () => {
   });
 
   it('shows the next match, linked to the schedule night, for anyone', () => {
+    // The strip now skips a match 16+ hours old, so pin "now" before 8 October.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-08T16:00:00.000Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     mockUseTeamMatches.mockReturnValue({
       pastMatches: [],
       upcomingMatches: [
@@ -359,6 +365,43 @@ describe('TeamDetails page', () => {
       'href',
       expect.stringMatching(/^\/schedule\?date=\d{4}-\d{2}-\d{2}#match-m-next$/)
     );
+  });
+
+  // Last week's match was never scored. It is owed a score, so tonight's match
+  // is the next one, not last week's.
+  it("skips last week's unscored match and shows tonight's as next", () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-15T21:00:00.000Z')); // Thu 15 Oct, 5 PM EDT
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    mockUseTeamMatches.mockReturnValue({
+      pastMatches: [],
+      upcomingMatches: [
+        {
+          id: 'm-last-week',
+          team1Id: 't-1',
+          team2Id: 't-3',
+          date: '2026-10-08T23:30:00.000Z',
+          iscompleted: false,
+          team2Details: { name: 'Owls', image_url: null, logo_url: null },
+        },
+        {
+          id: 'm-tonight',
+          team1Id: 't-1',
+          team2Id: 't-2',
+          date: '2026-10-15T23:30:00.000Z',
+          iscompleted: false,
+          team2Details: { name: 'Hawks', image_url: null, logo_url: null },
+        },
+      ],
+      isLoadingMatches: false,
+    });
+    renderPage();
+
+    const strip = screen.getByRole('region', { name: 'Next match' });
+    expect(strip).toHaveTextContent('vs Hawks');
+    expect(strip).not.toHaveTextContent('Owls');
   });
 
   it('shows no next-match strip when nothing is left to play', () => {

@@ -92,7 +92,10 @@ export const MyNextMatchSection: React.FC = () => {
   const myNextMatch = useMyNextMatch();
 
   if (myNextMatch.isLoading) return <MyNextMatchSkeleton />;
-  if (!myNextMatch.hasTeamMembership || myNextMatch.matches.length === 0 || !myNextMatch.myTeam) {
+  // A team whose only open match is overdue still gets the card, for the
+  // "Score owed" line.
+  const hasAnything = myNextMatch.matches.length > 0 || myNextMatch.overdueMatches.length > 0;
+  if (!myNextMatch.hasTeamMembership || !hasAnything || !myNextMatch.myTeam) {
     return null;
   }
 
@@ -101,6 +104,7 @@ export const MyNextMatchSection: React.FC = () => {
       matches={myNextMatch.matches}
       myTeam={myNextMatch.myTeam}
       isPreviousMatches={myNextMatch.isPreviousMatches}
+      overdueMatches={myNextMatch.overdueMatches}
     />
   );
 };

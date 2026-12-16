@@ -22,6 +22,7 @@ import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
@@ -30,6 +31,7 @@ import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
+import { isMatchOverdue } from '@/utils/myMatchNight';
 import { calculateClutchRecord } from '@/utils/teamDetailsUtils/matchOutcomeUtils';
 import { calculateSweepRate } from '@/utils/teamDetailsUtils/sweepRateUtils';
 import {
@@ -263,6 +265,8 @@ const TeamDetailsPage = () => {
   const { team, isLoading, error: teamError, refetch: refetchTeam } = useTeamDetails(teamId);
   const { pastMatches, upcomingMatches, isLoadingMatches, matchesError, refetchMatches } =
     useTeamMatches(teamId);
+  // Read for the next-match pick below. Moves on when a match turns overdue.
+  const now = useOverdueClock(upcomingMatches);
   const { rankings } = useTeamRankings();
   // The same options useResolveTeamSlug passes, deliberately: same cache key, so
   // arriving by the readable name costs nothing extra, and the same array in the
@@ -386,9 +390,12 @@ const TeamDetailsPage = () => {
 
   const winPct = toPercent(team.win_percentage);
   const gamePct = toPercent(team.game_win_percentage);
-  // The next match still to be played. The list comes back oldest first, as
-  // useMyNextMatch relies on, and postponed or canceled matches drop out.
-  const nextMatch = upcomingMatches.find(isMatchOpenForScoring);
+  // The next match still to be played. The list comes back oldest first, and
+  // postponed or canceled matches drop out. An unscored match 16+ hours old is
+  // owed a score, not "next", so it does not hide tonight's match.
+  const nextMatch = upcomingMatches.find(
+    (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
+  );
   const { matchesOpen, careerOpen } = teamSectionsOpen({
     matchesFailed: Boolean(matchesError),
     playedCount: pastMatches.length,

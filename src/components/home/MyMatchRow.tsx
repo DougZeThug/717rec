@@ -21,7 +21,6 @@ import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 interface MatchRowProps {
   matchInfo: MatchWithOpponent;
   myTeam: TeamInfo;
-  isPrevious: boolean;
 }
 
 // A team's logo above its name.
@@ -210,7 +209,7 @@ const DesktopDateTime = ({
   </div>
 );
 
-export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, isPrevious }) => {
+export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
   const { match, opponent } = matchInfo;
   const rowStyles = DEFAULT_ROW_STYLES;
 
@@ -229,6 +228,8 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, isPreviou
   const isTeam1 = match.team1Id === myTeam.id;
   const myTeamWins = (isTeam1 ? match.team1_game_wins : match.team2_game_wins) ?? 0;
   const opponentWins = (isTeam1 ? match.team2_game_wins : match.team1_game_wins) ?? 0;
+  // Decided per row, not per card: tonight's card can hold a final match next
+  // to one still to play, and the final one shows its score, not Score live.
   const isCompleted = isMatchCompleted(match);
   const didWin = isCompleted && myTeamWins > opponentWins;
   const didLose = isCompleted && myTeamWins < opponentWins;
@@ -252,7 +253,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, isPreviou
           <MatchTeamsRow
             myTeam={myTeam}
             opponent={opponent}
-            isPrevious={isPrevious}
+            isPrevious={isCompleted}
             myTeamWins={myTeamWins}
             opponentWins={opponentWins}
             didWin={didWin}
@@ -281,7 +282,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, isPreviou
   return (
     <div>
       {row}
-      {!isPrevious && canScore && (
+      {!isCompleted && canScore && (
         <Link
           to={`/matches/${match.id}/live`}
           className="mb-2 flex min-h-[44px] items-center justify-center gap-1.5 rounded-lg bg-primary/10 text-sm font-medium text-primary-text transition-colors hover:bg-primary/20"
