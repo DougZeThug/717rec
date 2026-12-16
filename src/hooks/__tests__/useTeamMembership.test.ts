@@ -93,6 +93,29 @@ describe('useTeamMembership', () => {
     await waitFor(() => expect(result.current.error).toBe('Failed to load team membership'));
   });
 
+  it('reports a failed team list and loads it again on retry', async () => {
+    (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
+    (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
+
+    const { result } = renderHook(() => useTeamMembership(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.availableTeamsError).toBeInstanceOf(Error));
+    expect(result.current.availableTeams).toEqual([]);
+    // The membership loaded fine, so its own error stays clear.
+    expect(result.current.error).toBeNull();
+
+    (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockResolvedValue(mockTeams);
+    await act(async () => {
+      await result.current.refetchAvailableTeams();
+    });
+
+    await waitFor(() => expect(result.current.availableTeamsError).toBeNull());
+    expect(result.current.availableTeams).toEqual(mockTeams);
+  });
+
   // B-18: a refused request keeps its row, so `membership` is truthy for
   // somebody with no team. The hook has to tell that apart from an approved or
   // pending membership, both for the wording it shows and for activeMembership,

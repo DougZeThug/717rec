@@ -28,7 +28,11 @@ export function useTeamMembership() {
     enabled: Boolean(user),
   });
 
-  const { data: availableTeams = [] as Team[] } = useQuery({
+  const {
+    data: availableTeams = [] as Team[],
+    error: availableTeamsError,
+    refetch: refetchAvailableTeams,
+  } = useQuery({
     queryKey: ['available-teams'],
     queryFn: fetchAvailableTeams,
     enabled: Boolean(user),
@@ -131,6 +135,10 @@ export function useTeamMembership() {
     membership,
     activeMembership,
     availableTeams,
+    // The team list's own failure, so the join form can say it did not load
+    // instead of "No teams available".
+    availableTeamsError,
+    refetchAvailableTeams,
     isLoading,
     isFetching,
     error,

@@ -96,6 +96,11 @@ export const MyNextMatchSection: React.FC = () => {
   // "Score owed" line.
   const hasAnything = myNextMatch.matches.length > 0 || myNextMatch.overdueMatches.length > 0;
   if (!myNextMatch.hasTeamMembership || !hasAnything || !myNextMatch.myTeam) {
+    // A failed load is not an off-season: say so. Matches held from an earlier
+    // load still show (the branch below), so a failed refresh changes nothing.
+    if (myNextMatch.isError) {
+      return <SectionError title="Your matches" onRetry={myNextMatch.refetch} />;
+    }
     return null;
   }
 

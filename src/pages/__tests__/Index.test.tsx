@@ -364,6 +364,60 @@ describe('Index page', () => {
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
       expect(refetchRecap).toHaveBeenCalledTimes(1);
     });
+
+    it('lets a member retry their matches instead of hiding the card', () => {
+      const refetch = vi.fn();
+      mockUseMyNextMatch.mockReturnValue({
+        isLoading: false,
+        hasTeamMembership: true,
+        matches: [],
+        overdueMatches: [],
+        myTeam: { id: 't-1' },
+        isPreviousMatches: false,
+        isError: true,
+        refetch,
+      });
+      renderPage();
+
+      expect(screen.getByText('Your matches could not load')).toBeInTheDocument();
+      expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the matches it already has when a refresh fails', () => {
+      mockUseMyNextMatch.mockReturnValue({
+        isLoading: false,
+        hasTeamMembership: true,
+        matches: [{ id: 'm1' }],
+        overdueMatches: [],
+        myTeam: { id: 't-1' },
+        isPreviousMatches: false,
+        isError: true,
+        refetch: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText('My Matches')).toBeInTheDocument();
+      expect(screen.queryByText('Your matches could not load')).not.toBeInTheDocument();
+    });
+
+    it('still shows nothing for a member in the off-season', () => {
+      mockUseMyNextMatch.mockReturnValue({
+        isLoading: false,
+        hasTeamMembership: true,
+        matches: [],
+        overdueMatches: [],
+        myTeam: { id: 't-1' },
+        isPreviousMatches: false,
+        isError: false,
+        refetch: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
+      expect(screen.queryByText('Your matches could not load')).not.toBeInTheDocument();
+    });
   });
 
   it('shows the participation card when confirmation is open', async () => {

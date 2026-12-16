@@ -198,4 +198,59 @@ describe('TeamMembershipSection', () => {
       expect(screen.getByRole('button', { name: /request to join/i })).toBeDisabled();
     });
   });
+
+  // A failed load used to look like "no team" (the join form) or "no teams to
+  // join". Each now says it did not load, with a retry.
+  describe('a failed load', () => {
+    it('does not offer the join form when the membership did not load', async () => {
+      const refreshMembership = vi.fn();
+      mockUseTeamMembership.mockReturnValue({
+        ...baseState,
+        error: 'Failed to load team membership',
+        refreshMembership,
+      });
+      render(<TeamMembershipSection />);
+
+      expect(screen.getByText('Your team membership could not load')).toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Team to join' })).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+      expect(refreshMembership).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a membership it already has when a refresh fails', () => {
+      mockUseTeamMembership.mockReturnValue({
+        ...baseState,
+        membership: membership({ is_approved: true }),
+        error: 'Failed to load team membership',
+      });
+      render(<TeamMembershipSection />);
+
+      expect(screen.getByText('Approved')).toBeInTheDocument();
+      expect(screen.queryByText(/could not load/)).not.toBeInTheDocument();
+    });
+
+    it('says the team list did not load instead of "No teams available"', async () => {
+      const refetchAvailableTeams = vi.fn();
+      mockUseTeamMembership.mockReturnValue({
+        ...baseState,
+        availableTeams: [],
+        availableTeamsError: new Error('boom'),
+        refetchAvailableTeams,
+      });
+      render(<TeamMembershipSection />);
+
+      expect(screen.getByText('The team list could not load')).toBeInTheDocument();
+      expect(screen.queryByText('No teams available')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+      expect(refetchAvailableTeams).toHaveBeenCalledTimes(1);
+    });
+
+    it('still says "No teams available" when the list loaded empty', () => {
+      mockUseTeamMembership.mockReturnValue({ ...baseState, availableTeams: [] });
+      render(<TeamMembershipSection />);
+
+      expect(screen.getByText('No teams available')).toBeInTheDocument();
+      expect(screen.queryByText(/could not load/)).not.toBeInTheDocument();
+    });
+  });
 });
