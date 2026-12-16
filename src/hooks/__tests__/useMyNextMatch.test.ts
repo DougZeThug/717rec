@@ -312,7 +312,7 @@ describe('useMyNextMatch', () => {
 
     it('reports a failed membership and retries only that', () => {
       const refreshMembership = vi.fn();
-      const refetchMatches = vi.fn().mockResolvedValue(undefined);
+      const refetchMatches = vi.fn(() => Promise.resolve());
       (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
         membership: null,
         isFetching: false,
@@ -339,7 +339,7 @@ describe('useMyNextMatch', () => {
 
     it("reports a member's failed matches and retries only those", () => {
       const refreshMembership = vi.fn();
-      const refetchMatches = vi.fn().mockResolvedValue(undefined);
+      const refetchMatches = vi.fn(() => Promise.resolve());
       (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
         membership: mockMembership,
         isFetching: false,
