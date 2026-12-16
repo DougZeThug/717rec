@@ -160,7 +160,7 @@ shows a red toast and sends nothing.
 
 | Modifier             | Set at arrival                                                                                                                                                                                                                                        | Changed while editing                                                                                                         |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | Decides two blocks. A signed-in player with an approved membership gets the member masthead and the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page.                               | Signing in elsewhere makes the next-match card appear on the next refetch. Signing out removes it. Nothing else moves.        |
+| The user's role      | Decides two blocks. A signed-in player with an approved membership gets the member masthead and the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page.                               | Signing in elsewhere shows the next-match card on the next refetch. Signing out removes it; the masthead becomes the poster.  |
 | The record's state   | Every block is driven by whether its data exists. A block with no data is absent, not empty.                                                                                                                                                          | A block can appear or disappear under the user when its data refetches, changing the page's height with no warning.           |
 | The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not.                                                                                | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
 | Viewport             | The poster becomes a compact card with one Join the League button, and the member masthead drops its three links. The bottom bar carries Standings, Schedule, Teams and Playoffs; the League History bar stays. The top ten becomes a swipe carousel. | Re-flows on rotation. The persistent choice below is unaffected.                                                              |
@@ -223,9 +223,11 @@ or bookmarked in a particular state.
 
 **On a phone.** The banner becomes a card with one Join the League button. The
 card has 16 pixels of top padding; the top bar above it already makes room for
-the notch. The member masthead is about 125 pixels tall on a phone (256 from
-768 pixels): a 64-pixel logo with 717Rec beside it, and no links, because the
-bottom bar has them. A long season name wraps to two lines in its strip cell. The League History bar stays, so History is one tap from Home (the
+the notch. The member masthead is about 125 pixels tall on a phone (137 below
+360 pixels, 256 from 768 pixels): a 64-pixel logo with 717Rec beside it, and no
+links, because the bottom bar has them. A long season name wraps to two lines in
+its strip cell. Below 360 pixels the strip is always two lines tall, blank or
+not, so the band does not grow when the season name arrives. The League History bar stays, so History is one tap from Home (the
 bottom bar has no History tab). The top ten becomes a swipe carousel
 of ten cards under the words "Swipe to see more →". The published recap's "Read
 the full recap" link is 24 pixels tall. The page reserves space at the bottom
@@ -320,6 +322,8 @@ polish (2026-11-10). The link was measured in headless Chromium with fake data;
 the notch change was not seen on a real iPhone.
 The member masthead and its placeholder band came on 2026-12-16. Their heights
 and the lack of sideways scrolling were measured in headless Chromium with fake
-data at 320, 390, 768 and 1440 pixels; the choice between poster, masthead and
-band is pinned by tests.
+data at 320, 390, 768 and 1440 pixels, then at 320, 340, 359, 360 and 390 with
+"Winter 2 2026 · Week 8" and "Summer 1 2026 · Week 10": band, blank strip and
+loaded masthead were the same height at each width. The choice between poster,
+masthead and band is pinned by tests.
 The scroll behaviour changed after that commit: a link now opens the new page at the top ([B-14](../bug-triage.md#b-14-scroll-position-carries-across-every-in-app-navigation)). It was measured in a real browser against fake data on 2026-11-05; see [navigation](../foundations/navigation.md#open-questions-and-verification).

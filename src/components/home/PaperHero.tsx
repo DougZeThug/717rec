@@ -22,14 +22,18 @@ const INNER_RULE = 'border-paper-cream/35';
 /** The hero runs edge to edge: undo PageLayout's padding (py-3/md:py-5, px-1/sm:px-3/md:px-4/lg:px-5). */
 const BLEED = '-mt-3 md:-mt-5 -mx-1 sm:-mx-3 md:-mx-4 lg:-mx-5';
 
-const CreditsStrip: React.FC<{ items: string[] }> = ({ items }) => (
+const CreditsStrip: React.FC<{ items: string[]; cellClassName?: string }> = ({
+  items,
+  cellClassName,
+}) => (
   <div className={cn('flex border-b', INNER_RULE)} aria-hidden>
     {items.map((item, i) => (
       <div
         key={item}
         className={cn(
           'paper-mono flex-1 px-2.5 py-2 text-[10px] leading-tight',
-          i > 0 && cn('border-l', INNER_RULE)
+          i > 0 && cn('border-l', INNER_RULE),
+          cellClassName
         )}
       >
         {item}
@@ -194,6 +198,14 @@ interface MastheadTeam {
   name: string;
 }
 
+/**
+ * Below 360px a long season name ("Summer 1 2026 · Week 10") wraps to two
+ * lines. The masthead's strip cells are two lines tall there in every state
+ * (placeholder, blank, loaded), so the band does not grow 12px when the name
+ * arrives. 41px = py-2 (16px) + two 12.5px lines (10px, leading-tight).
+ */
+const MASTHEAD_CELL = 'max-[360px]:min-h-[41px]';
+
 /** The logo in its crop marks, at a fixed square size. */
 const MastheadLogo: React.FC<{ size: number; className: string }> = ({ size, className }) => (
   <div className="relative shrink-0">
@@ -228,7 +240,9 @@ export const PaperMemberMasthead: React.FC<{
   team: MastheadTeam | null;
   placeholder?: boolean;
 }> = ({ seasonLabel, team, placeholder = false }) => {
-  const strip = <CreditsStrip items={[seasonLabel, 'Marion Court Room']} />;
+  const strip = (
+    <CreditsStrip items={[seasonLabel, 'Marion Court Room']} cellClassName={MASTHEAD_CELL} />
+  );
   const hidden = placeholder && 'invisible';
   return (
     <div

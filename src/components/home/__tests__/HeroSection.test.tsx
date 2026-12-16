@@ -318,4 +318,35 @@ describe('Member masthead', () => {
     expect(desktop).toHaveClass('hidden', 'md:block', 'paper-ink', 'bg-paper-navy', '-mx-1');
     expect(container.querySelectorAll('.paper-crop')).toHaveLength(2);
   });
+
+  // Below 360px "Summer 1 2026 · Week 10" wraps to two lines. Every state keeps
+  // the strip two lines tall there, so the band does not jump when the name
+  // arrives. The poster shares the strip and must not change.
+  it('keeps the strip two lines tall below 360px in every state, and not on the poster', () => {
+    const TWO_LINES = 'max-[360px]:min-h-[41px]';
+    const firstCell = (container: HTMLElement) =>
+      container.querySelector('section .paper-mono') as HTMLElement;
+
+    const loadedView = renderHero();
+    expect(firstCell(loadedView.container)).toHaveTextContent('Fall 2026 · Week 8');
+    expect(firstCell(loadedView.container)).toHaveClass(TWO_LINES);
+    loadedView.unmount();
+
+    mockActiveSeason.mockReturnValue(pending);
+    const blankView = renderHero();
+    expect(firstCell(blankView.container)).toHaveClass(TWO_LINES);
+    blankView.unmount();
+
+    mockMembership.mockReturnValue({ activeMembership: null, isFetching: true });
+    const placeholderView = renderHero();
+    expect(heroKind(placeholderView.container)).toBe('placeholder');
+    expect(firstCell(placeholderView.container)).toHaveClass(TWO_LINES);
+    placeholderView.unmount();
+
+    setVisitor();
+    const posterView = renderHero();
+    expect(heroKind(posterView.container)).toBe('poster');
+    expect(firstCell(posterView.container)).toHaveTextContent('Cornhole league');
+    expect(firstCell(posterView.container)).not.toHaveClass(TWO_LINES);
+  });
 });
