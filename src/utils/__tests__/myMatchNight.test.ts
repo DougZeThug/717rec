@@ -3,7 +3,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Match } from '@/types';
 
 import { leagueNightKey } from '../leagueNight';
-import { isMatchOverdue, OVERDUE_AFTER_HOURS, pickMyMatchNight } from '../myMatchNight';
+import {
+  isMatchOverdue,
+  nextOverdueBoundary,
+  OVERDUE_AFTER_HOURS,
+  pickMyMatchNight,
+} from '../myMatchNight';
 import { getLeagueTimeUtc } from '../timezone';
 
 /**
@@ -237,5 +242,43 @@ describe('pickMyMatchNight', () => {
 
       expect(ids(result.night)).toEqual(['m-7pm', 'm-10pm']);
     });
+  });
+});
+
+describe('nextOverdueBoundary', () => {
+  const plus16h = (date: Date) => new Date(date.getTime() + OVERDUE_AFTER_HOURS * 60 * 60 * 1000);
+
+  it('returns null with no open matches', () => {
+    expect(nextOverdueBoundary([], et(17, 12))).toBeNull();
+    expect(nextOverdueBoundary([makeMatch('m-final', et(17, 19), true)], et(17, 12))).toBeNull();
+  });
+
+  it('picks the earliest boundary still to come', () => {
+    const boundary = nextOverdueBoundary(
+      [makeMatch('m-830', et(17, 20, 30)), makeMatch('m-700', et(17, 19))],
+      et(17, 18)
+    );
+
+    expect(boundary).toEqual(plus16h(et(17, 19)));
+  });
+
+  it('skips matches already overdue, final, postponed or with no date', () => {
+    const boundary = nextOverdueBoundary(
+      [
+        makeMatch('m-last-week', et(10, 19)),
+        makeMatch('m-final', et(17, 18), true),
+        makeMatch('m-postponed', et(17, 18, 30), false, 'postponed'),
+        makeMatch('m-tbd', null),
+        makeMatch('m-tonight', et(17, 20, 30)),
+      ],
+      et(17, 17)
+    );
+
+    expect(boundary).toEqual(plus16h(et(17, 20, 30)));
+  });
+
+  it('returns null at the exact moment the last match turns overdue', () => {
+    const start = et(17, 19);
+    expect(nextOverdueBoundary([makeMatch('m-7pm', start)], plus16h(start))).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react';
+import { act, renderHook } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
@@ -201,6 +201,33 @@ describe('useMyNextMatch', () => {
       expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-played']);
       expect(result.current.overdueMatches.map((m) => m.match.id)).toEqual(['m-last-week']);
     });
+  });
+
+  it('moves an unscored match to overdue when it passes 16 hours while the page is open', () => {
+    // Fake setTimeout too, so the clock hook's timer can be run forward.
+    vi.useFakeTimers();
+    // Fri 8 May, 10:59 AM EDT. Last night's 7 PM match turns overdue at 11 AM.
+    vi.setSystemTime(new Date('2026-05-08T14:59:00Z'));
+    (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+      upcomingMatches: [makeMatch('m-7pm', '2026-05-07T23:00:00Z')],
+      pastMatches: [makeMatch('m-630', '2026-05-07T22:30:00Z', true)],
+      isLoadingMatches: false,
+    });
+
+    const { result } = renderHook(() => useMyNextMatch());
+    expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-630', 'm-7pm']);
+    expect(result.current.isPreviousMatches).toBe(false);
+    expect(result.current.overdueMatches).toEqual([]);
+
+    act(() => {
+      vi.advanceTimersByTime(61 * 1000);
+    });
+
+    // No active night left: the card falls back to the night already played,
+    // and the unscored match moves to the owed line.
+    expect(result.current.isPreviousMatches).toBe(true);
+    expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-630']);
+    expect(result.current.overdueMatches.map((m) => m.match.id)).toEqual(['m-7pm']);
   });
 
   it('returns no overdue matches while still loading', () => {

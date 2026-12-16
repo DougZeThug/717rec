@@ -2,6 +2,7 @@ import { format, isValid, parseISO } from 'date-fns';
 import { useMemo } from 'react';
 
 import { useAuth } from '@/contexts/auth-context';
+import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { Match } from '@/types';
@@ -62,6 +63,13 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     isLoadingMatches: matchesLoading,
   } = useTeamMatches(myTeamId);
 
+  const allMatches = useMemo(
+    () => [...upcomingMatches, ...completedMatches],
+    [upcomingMatches, completedMatches]
+  );
+  // Moves on when a match crosses the overdue line, so a card left open updates.
+  const now = useOverdueClock(allMatches);
+
   const result = useMemo(() => {
     // No user or still loading
     if (!user || membershipLoading || matchesLoading) {
@@ -117,10 +125,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     // Tonight's league night (played and unplayed), else matches with no date
     // yet, else the last night played. An unscored match from an earlier week
     // no longer becomes "next": it goes to overdueMatches instead.
-    const { night, isPrevious, overdue } = pickMyMatchNight(
-      [...upcomingMatches, ...completedMatches],
-      new Date()
-    );
+    const { night, isPrevious, overdue } = pickMyMatchNight(allMatches, now);
 
     return {
       matches: night.map(buildMatchInfo),
@@ -129,15 +134,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
       isPreviousMatches: isPrevious,
       overdueMatches: overdue.map(buildMatchInfo),
     };
-  }, [
-    user,
-    membership,
-    membershipLoading,
-    matchesLoading,
-    upcomingMatches,
-    completedMatches,
-    myTeamId,
-  ]);
+  }, [user, membership, membershipLoading, matchesLoading, allMatches, now, myTeamId]);
 
   return {
     ...result,

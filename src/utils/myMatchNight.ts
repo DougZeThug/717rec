@@ -30,6 +30,26 @@ export const isMatchOverdue = (match: Match, now: Date): boolean => {
   return start !== null && start <= now.getTime() - OVERDUE_AFTER_MS;
 };
 
+/**
+ * The next instant one of `matches` becomes overdue: the earliest
+ * start + {@link OVERDUE_AFTER_HOURS} hours that is still after `now`, among
+ * open matches with a date. Null when no match will become overdue.
+ *
+ * A page left open uses this to know when to look at the clock again.
+ */
+export const nextOverdueBoundary = (matches: Match[], now: Date): Date | null => {
+  let earliest: number | null = null;
+  for (const match of matches) {
+    if (!isMatchOpenForScoring(match)) continue;
+    const start = startMs(match);
+    if (start === null) continue;
+    const boundary = start + OVERDUE_AFTER_MS;
+    if (boundary <= now.getTime()) continue;
+    if (earliest === null || boundary < earliest) earliest = boundary;
+  }
+  return earliest === null ? null : new Date(earliest);
+};
+
 export interface MyMatchNight {
   /** Every match the card shows, oldest first. */
   night: Match[];

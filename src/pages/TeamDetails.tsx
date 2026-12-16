@@ -22,6 +22,7 @@ import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
@@ -264,6 +265,8 @@ const TeamDetailsPage = () => {
   const { team, isLoading, error: teamError, refetch: refetchTeam } = useTeamDetails(teamId);
   const { pastMatches, upcomingMatches, isLoadingMatches, matchesError, refetchMatches } =
     useTeamMatches(teamId);
+  // Read for the next-match pick below. Moves on when a match turns overdue.
+  const now = useOverdueClock(upcomingMatches);
   const { rankings } = useTeamRankings();
   // The same options useResolveTeamSlug passes, deliberately: same cache key, so
   // arriving by the readable name costs nothing extra, and the same array in the
@@ -390,7 +393,6 @@ const TeamDetailsPage = () => {
   // The next match still to be played. The list comes back oldest first, and
   // postponed or canceled matches drop out. An unscored match 16+ hours old is
   // owed a score, not "next", so it does not hide tonight's match.
-  const now = new Date();
   const nextMatch = upcomingMatches.find(
     (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
   );

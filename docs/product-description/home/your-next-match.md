@@ -70,7 +70,9 @@ match (`src/utils/myMatchNight.ts`):
   (the same rule as Pending Scores, view `v_pending_matches`). So a 9 PM match
   is still "tonight" at 12:30 AM. An overdue match from an earlier week no
   longer becomes "next" and no longer hides tonight's matches. If one match of
-  a night is overdue and another is not, the whole night still shows.
+  a night is overdue and another is not, the whole night still shows. A page
+  left open moves a match to overdue when it passes 16 hours, with no refetch
+  and no reload (`src/hooks/useOverdueClock.ts`).
 - With no such night, open matches with **no date yet** show as upcoming.
 - Else it falls back to the **most recent night** on which the team played, and
   shows every match on it. The icon becomes a trophy and the heading becomes
