@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { checkLighthouseReport } from '../tools/verify-lighthouse-pages.mjs';
 
 /**
- * The CI guard that stops Lighthouse from scoring the not-found page.
- * See tools/verify-lighthouse-pages.mjs.
+ * The CI guard that stops Lighthouse from scoring a page it was not asked for.
+ * See tools/verify-lighthouse-pages.mjs. The page text is checked in a browser
+ * by e2e/lighthouse-pages.spec.ts, because a Lighthouse report does not hold it.
  */
 
-const report = (requestedUrl: string, finalDisplayedUrl: string, body = 'Schedule') =>
-  JSON.stringify({ requestedUrl, finalDisplayedUrl, audits: { title: body } });
+const report = (requestedUrl: string, finalDisplayedUrl: string) =>
+  JSON.stringify({ requestedUrl, finalDisplayedUrl });
 
 describe('checkLighthouseReport', () => {
   it('passes a report that scored the page it asked for', () => {
@@ -33,30 +34,6 @@ describe('checkLighthouseReport', () => {
     );
 
     expect(result.problems).toEqual(['asked for /teams/abc but the page ended on /teams']);
-  });
-
-  it('fails the old CI report that scored the "Missed the board" page', () => {
-    const result = checkLighthouseReport(
-      report(
-        'http://localhost:45123/index.html',
-        'http://localhost:45123/index.html',
-        '<h1>Missed the board</h1>'
-      )
-    );
-
-    expect(result.problems).toEqual(['the page shows "Missed the board"']);
-  });
-
-  it('fails a team page that did not load', () => {
-    const result = checkLighthouseReport(
-      report(
-        'http://localhost:45123/teams/ad4ec289-fd85-4322-8ebb-68647607de23',
-        'http://localhost:45123/teams/ad4ec289-fd85-4322-8ebb-68647607de23',
-        'Team Not Found'
-      )
-    );
-
-    expect(result.problems).toEqual(['the page shows "Team Not Found"']);
   });
 
   it('reads the older finalUrl field when finalDisplayedUrl is missing', () => {

@@ -1,13 +1,14 @@
 /**
  * Fails the Lighthouse run when a report scored the wrong page.
  *
- * The app is a single-page app. If Lighthouse loads a route the build cannot
- * serve, it scores the "Missed the board" not-found screen (or "Team Not Found"
- * for a team id that does not load) and still passes. This check reads every
- * `lhr-*.json` report that `lhci collect` wrote and stops CI when:
+ * The app is a single-page app. This check reads every `lhr-*.json` report that
+ * `lhci collect` wrote and stops CI when the page ended on a different path than
+ * the one asked for (for example, a redirect), or when there are no reports.
  *
- * - the page ended on a different path than the one asked for, or
- * - the report holds the not-found text.
+ * It cannot see the page text: a Lighthouse report does not hold it, and the
+ * "Missed the board" and "Team Not Found" screens keep the address that was
+ * asked for. e2e/lighthouse-pages.spec.ts opens the same pages in a browser
+ * and checks that each one shows its own heading.
  *
  * Usage: node tools/verify-lighthouse-pages.mjs [reportDir]
  * (reportDir defaults to `.lighthouseci`). No dependencies.
@@ -15,9 +16,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-/** Text that only shows on a page that did not load. */
-export const WRONG_PAGE_TEXT = ['Missed the board', 'Team Not Found'];
 
 const pathnameOf = (url) => {
   try {
@@ -56,12 +54,6 @@ export function checkLighthouseReport(text) {
     problems.push('the report has no usable requested or final URL');
   } else if (requestedPath !== finalPath) {
     problems.push(`asked for ${requestedPath} but the page ended on ${finalPath}`);
-  }
-
-  for (const phrase of WRONG_PAGE_TEXT) {
-    if (text.includes(phrase)) {
-      problems.push(`the page shows "${phrase}"`);
-    }
   }
 
   return { url: requestedUrl || '(unknown)', problems };

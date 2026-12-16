@@ -170,8 +170,9 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
 
-      # Collect, then check every report scored the page it asked for (not the
-      # "Missed the board" not-found page), then assert the score floors.
+      # Collect, then check no report ended on another path, then assert the
+      # score floors. e2e/lighthouse-pages.spec.ts (in the smoke step above)
+      # checks that these pages are not the "Missed the board" screen.
       - name: Run Lighthouse CI
         run: |
           npx lhci collect
