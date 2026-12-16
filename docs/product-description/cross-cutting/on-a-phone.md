@@ -565,3 +565,8 @@ Contact Inbox and notification dates came in the Wave 8 phone polish
 (2026-11-11). They were measured in headless Chromium with fake data at 320, 390
 and 1280 pixels, not on a real phone. The team image file picker inside the
 Edit Team drawer was not tried on a real phone.
+The hidden "717Rec" name below 360 pixels, under What changes at 768 pixels,
+came after that commit too (the member home plan, PR 4, 2026-12-16). It was
+measured in headless Chromium on the built app, signed out only, at 320, 360
+and 390 pixels, not on a real phone. The signed-in bar was not measured; the
+logo link does not change when you sign in, so the name hides there too.
