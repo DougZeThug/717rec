@@ -137,6 +137,28 @@ describe('Paper hero', () => {
   });
 });
 
+describe('Poster credits strip', () => {
+  // Doug, 2026-12-15: every league night is at Marion Court. No founding year
+  // is known, so the strip states none ("Est. 717" is gone).
+  it('names the league, the venue and the town on phone and desktop', () => {
+    renderHero();
+
+    for (const cell of ['Cornhole league', 'Marion Court Room', 'Lancaster, PA']) {
+      expect(screen.getAllByText(cell)).toHaveLength(2);
+    }
+    expect(screen.queryByText(/Est\./)).toBeNull();
+    expect(screen.queryByText('Central PA')).toBeNull();
+  });
+
+  // The stamp still says it; the strip no longer does.
+  it('keeps the Thursday nights stamp and drops it from the strip', () => {
+    renderHero();
+
+    expect(screen.getAllByText(/Thursday/)).toHaveLength(2);
+    expect(screen.queryByText('Thursday nights')).toBeNull();
+  });
+});
+
 describe('Paper quick links', () => {
   // The phone bottom nav already links Standings, Schedule and Teams, and the
   // League History bar shows on phones, so the 2x2 grid is gone.
