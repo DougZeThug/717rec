@@ -27,17 +27,24 @@ const pathnameOf = (url) => {
   }
 };
 
+function parseJson(text) {
+  try {
+    return { ok: true, value: JSON.parse(text) };
+  } catch {
+    return { ok: false, value: undefined };
+  }
+}
+
 /**
  * Checks one Lighthouse report (the raw JSON text).
  * Returns the requested URL and a list of problems (empty when it is fine).
  */
 export function checkLighthouseReport(text) {
-  let report;
-  try {
-    report = JSON.parse(text);
-  } catch {
+  const parsed = parseJson(text);
+  if (!parsed.ok) {
     return { url: '(unknown)', problems: ['the report is not valid JSON'] };
   }
+  const report = parsed.value;
 
   const requestedUrl = typeof report?.requestedUrl === 'string' ? report.requestedUrl : '';
   const finalUrl = report?.finalDisplayedUrl ?? report?.finalUrl;
@@ -62,10 +69,8 @@ export function checkLighthouseReport(text) {
 
 async function main() {
   const dir = process.argv[2] ?? '.lighthouseci';
-  let names;
-  try {
-    names = await readdir(dir);
-  } catch {
+  const names = await readdir(dir).catch(() => null);
+  if (names === null) {
     console.error(`FAIL: cannot read ${dir}. Run "npx lhci collect" first.`);
     return 1;
   }
