@@ -106,6 +106,12 @@ GitHub Actions workflows live in `.github/workflows/` (the opt-in `factory-issue
   budgeted on its own so the admin-only exceljs dependency does not count
   against the rest.
 
+Lighthouse audits four pages of the built app: home, `/schedule`, `/stats` and
+one team page (Cuzzo's Clinic). `tools/verify-lighthouse-pages.mjs` then fails
+the job if any report ended on a different path. The report does not hold the
+page text, so `e2e/lighthouse-pages.spec.ts` (in the smoke step) opens the same
+pages in a browser, with Supabase stubbed, and fails if one shows the "Missed
+the board" not-found screen or "Team Not Found" instead of its own heading.
 Lighthouse assertions (`lighthouserc.json`) are error-level and fail the
 `browser` job when breached: performance ≥ 0.25, accessibility ≥ 0.90,
 best-practices ≥ 0.85, SEO ≥ 0.90. Lighthouse runs three times and the
