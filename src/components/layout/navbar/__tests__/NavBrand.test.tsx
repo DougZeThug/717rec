@@ -30,6 +30,17 @@ describe('NavBrand', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/');
   });
 
+  // jsdom has no layout, so this pins the classes. At 320px the four 44px header
+  // buttons ran 12px off screen; hiding the wordmark below 360px makes the room.
+  it('hides the wordmark below 360px but keeps the logo and the link name', () => {
+    renderBrand('/');
+
+    const wordmark = screen.getByText('717Rec');
+    expect(wordmark).toHaveClass('hidden', 'min-[360px]:inline');
+    expect(screen.getByRole('img', { name: '717Rec League Logo' })).toHaveClass('size-8');
+    expect(screen.getByRole('link')).toHaveAccessibleName(/717Rec League Logo/);
+  });
+
   /**
    * The shortest route out of the admin console, and it used to take any
    * unsaved work with it without asking.

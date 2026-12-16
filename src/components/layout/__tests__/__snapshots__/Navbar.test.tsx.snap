@@ -32,7 +32,7 @@ exports[`Navbar > matches snapshot in closed state 1`] = `
               src="/lovable-uploads/faa54084-d274-43b9-9862-5544b188b4ca.png"
             />
             <span
-              class="text-xl font-bebas tracking-wider"
+              class="hidden min-[360px]:inline text-xl font-bebas tracking-wider"
             >
               717Rec
             </span>

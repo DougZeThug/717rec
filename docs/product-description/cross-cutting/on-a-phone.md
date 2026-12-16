@@ -49,6 +49,9 @@ The app has one JavaScript breakpoint: **768 pixels wide**. Below it, the app
 calls itself mobile. Above it, desktop. The stylesheet has more breakpoints —
 480, 640, 768, 1024, 1280, 1536 — and two of them change what is on the screen:
 768 for everything in the table below, and **1024 for the top bar's links alone**.
+A few one-off widths also change one small thing each. In the top bar, the
+"717Rec" name beside the logo shows from 360 pixels up, and the "Sign in" button
+shows its word from 380 pixels up (below that, only its icon).
 
 | Below 768                                                                                                                                                                                                                                                                                                                                      | From 768 up                                                                                                                     |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,6 +72,13 @@ The top bar is the one exception, and it changes later:
 Below 1024 the top bar carries the hamburger **and**, beside it, the login or
 user menu (which holds the Admin Panel), the notification bell and the theme
 button. Only the navigation links fold behind the hamburger.
+
+Below 360 pixels the "717Rec" name beside the logo is hidden, so those four
+44-pixel buttons fit on the screen. The logo stays, and it still goes home; its
+spoken name is "717Rec League Logo". At 320 pixels the hamburger used to end 12
+pixels past the right edge. From 360 pixels up the bar is unchanged. This was
+measured in headless Chromium on the built app, signed out, at 320, 360 and 390
+pixels (2026-12-16).
 
 That gap matters on a tablet. Between 768 and 1023 pixels the bottom tab bar is
 already gone, so the top bar is the only complete way around. Before this was
@@ -558,3 +568,8 @@ Contact Inbox and notification dates came in the Wave 8 phone polish
 (2026-11-11). They were measured in headless Chromium with fake data at 320, 390
 and 1280 pixels, not on a real phone. The team image file picker inside the
 Edit Team drawer was not tried on a real phone.
+The hidden "717Rec" name below 360 pixels, under What changes at 768 pixels,
+came after that commit too (the member home plan, PR 4, 2026-12-16). It was
+measured in headless Chromium on the built app, signed out only, at 320, 360
+and 390 pixels, not on a real phone. The signed-in bar was not measured; the
+logo link does not change when you sign in, so the name hides there too.
