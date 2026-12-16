@@ -75,6 +75,36 @@ const ResultBox = ({ mine, theirs }: { mine: number; theirs: number }) => {
   );
 };
 
+// The opponent: logo, then "vs" over the name. A long name wraps to two lines.
+const OpponentCell = ({
+  opponent,
+  isCompleted,
+}: {
+  opponent: MatchWithOpponent['opponent'];
+  isCompleted: boolean;
+}) => (
+  <div
+    className={cn('flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2', isCompleted && FINAL_DIM)}
+  >
+    <div className="size-10 shrink-0 md:size-12">
+      <TeamLogo
+        imageUrl={opponent.logoUrl}
+        teamName={opponent.name}
+        size="fill"
+        rounded
+        decorative
+        className="border border-paper-ink"
+      />
+    </div>
+    <div className="flex min-w-0 flex-col gap-1">
+      <span className="paper-mono text-[10px] leading-none">vs</span>
+      <span className="paper-display line-clamp-2 break-words text-[20px] leading-none">
+        {opponent.name}
+      </span>
+    </div>
+  </div>
+);
+
 // One match as a printed fixture: [time stub | opponent | action]. The stub
 // and the opponent are one link to the schedule; the action is a sibling, so
 // links never nest.
@@ -115,29 +145,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
         )}
       >
         <TimeStub formattedTime={formattedTime} isCompleted={isCompleted} />
-        <div
-          className={cn(
-            'flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2',
-            isCompleted && FINAL_DIM
-          )}
-        >
-          <div className="size-10 shrink-0 md:size-12">
-            <TeamLogo
-              imageUrl={opponent.logoUrl}
-              teamName={opponent.name}
-              size="fill"
-              rounded
-              decorative
-              className="border border-paper-ink"
-            />
-          </div>
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="paper-mono text-[10px] leading-none">vs</span>
-            <span className="paper-display line-clamp-2 break-words text-[20px] leading-none">
-              {opponent.name}
-            </span>
-          </div>
-        </div>
+        <OpponentCell opponent={opponent} isCompleted={isCompleted} />
       </Link>
 
       {isCompleted ? (
