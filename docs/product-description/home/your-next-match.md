@@ -74,8 +74,10 @@ match (`src/utils/myMatchNight.ts`):
   left open moves a match to overdue when it passes 16 hours, with no refetch
   and no reload (`src/hooks/useOverdueClock.ts`).
 - With no such night, open matches with **no date yet** show as upcoming.
-- Else it falls back to the **most recent night** on which the team played, and
-  shows every match on it. The icon becomes a trophy and the heading becomes
+- Else it falls back to the **most recent night** with a completed match, and
+  shows only the **completed** matches of that night. An overdue match is never
+  a row here, even when it is on that same night: it shows only as a **Score
+  owed** line (below). The icon becomes a trophy and the heading becomes
   **YOUR LAST MATCH** or **YOUR LAST MATCHES**.
 
 **Score owed.** Each overdue match that is not already a row gets one line under
