@@ -49,6 +49,9 @@ The app has one JavaScript breakpoint: **768 pixels wide**. Below it, the app
 calls itself mobile. Above it, desktop. The stylesheet has more breakpoints —
 480, 640, 768, 1024, 1280, 1536 — and two of them change what is on the screen:
 768 for everything in the table below, and **1024 for the top bar's links alone**.
+A few one-off widths also change one small thing each. In the top bar, the
+"717Rec" name beside the logo shows from 360 pixels up, and the "Sign in" button
+shows its word from 380 pixels up (below that, only its icon).
 
 | Below 768                                                                                                                                                                                                                                                                                                                                      | From 768 up                                                                                                                     |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
