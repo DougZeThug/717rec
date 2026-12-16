@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MatchRow } from '@/components/home/MyMatchRow';
 import type { Match } from '@/types';
@@ -40,10 +40,13 @@ const renderRow = (matchInfo = makeMatchInfo()) =>
   );
 
 const scheduleLink = () =>
-  screen
-    .getAllByRole('link')
-    .map((link) => link.getAttribute('href'))
-    .find((href) => href?.startsWith('/schedule'));
+  screen.getAllByRole('link').find((link) => link.getAttribute('href')?.startsWith('/schedule'));
+
+const scoreLink = () => screen.queryByRole('link', { name: /score .* live/i });
+
+beforeEach(() => {
+  mockUseCanScoreMatch.mockReturnValue({ canScore: false });
+});
 
 describe('MyMatchRow link', () => {
   // UX audit SC-04: the row pointed at a bare /schedule, which opens on
@@ -51,84 +54,152 @@ describe('MyMatchRow link', () => {
   it('points at the night the match is on, and the match itself', () => {
     renderRow();
 
-    expect(scheduleLink()).toBe('/schedule?date=2026-09-03#match-match-9');
+    expect(scheduleLink()).toHaveAttribute('href', '/schedule?date=2026-09-03#match-match-9');
   });
 
   it('points at a previous match the same way', () => {
     renderRow(makeMatchInfo({ iscompleted: true }));
 
-    expect(scheduleLink()).toBe('/schedule?date=2026-09-03#match-match-9');
+    expect(scheduleLink()).toHaveAttribute('href', '/schedule?date=2026-09-03#match-match-9');
   });
 
   // "Date TBD" matches exist; the row must still go somewhere sensible.
   it('falls back to the whole schedule when the match has no date', () => {
     renderRow(makeMatchInfo({ date: null as unknown as string }));
 
-    expect(scheduleLink()).toBe('/schedule');
+    expect(scheduleLink()).toHaveAttribute('href', '/schedule');
+    expect(scheduleLink()).toHaveTextContent('TBD');
+  });
+
+  // The stub and the opponent are one link; the Score button sits beside it.
+  it('never puts a link inside another link', () => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    const { container } = renderRow();
+
+    expect(container.querySelectorAll('a a')).toHaveLength(0);
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    expect(scheduleLink()).not.toContainElement(scoreLink());
   });
 });
 
-describe('MyMatchRow Score live button', () => {
-  // jsdom does no layout, so this pins the class. The button was 40px tall, under the 44px tap size.
-  it('is 44px tall to tap', () => {
-    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+describe('MyMatchRow fixture', () => {
+  it('prints the time with PM under it, then vs and the opponent', () => {
     renderRow();
 
-    expect(screen.getByRole('link', { name: /score .* live/i })).toHaveClass('min-h-[44px]');
+    const link = scheduleLink();
+    expect(link).toHaveTextContent(/^7:00PM.*vsBaggin Rights$/);
+    expect(screen.getByText('7:00')).toHaveClass('paper-display');
+    expect(screen.getByText('PM')).toHaveClass('paper-mono');
+  });
+
+  // The label row names the member's team's night; each row names only the opponent.
+  it('does not repeat my own team on the row', () => {
+    renderRow();
+
+    expect(screen.queryByText('Three Amigos')).not.toBeInTheDocument();
+  });
+
+  // jsdom does no layout, so this pins the classes: a long name wraps to two
+  // lines instead of being cut to one.
+  it('lets a long opponent name take two lines', () => {
+    renderRow();
+
+    const name = screen.getByText('Baggin Rights');
+    expect(name).toHaveClass('paper-display', 'line-clamp-2', 'break-words');
+    expect(name).not.toHaveClass('truncate');
+  });
+
+  it('draws no icons', () => {
+    const { container } = renderRow();
+
+    expect(container.querySelector('svg')).not.toBeInTheDocument();
   });
 });
 
-describe('MyMatchRow on a night with a final match', () => {
-  // Tonight's card can hold the 6:30 game, already final, next to the 8:30 game.
-  // Each row decides for itself whether it is played.
-  it('shows the final row with its score and result, and no Score live', () => {
-    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
-    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 1, team2_game_wins: 2 }));
-
-    expect(screen.getByText('Loss')).toBeInTheDocument();
-    expect(screen.queryByText('vs')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /score .* live/i })).not.toBeInTheDocument();
-  });
-
-  it('shows the open row with vs and Score live', () => {
+describe('MyMatchRow Score button', () => {
+  it('links an open match to live scoring for someone who may score it', () => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });
     renderRow(makeMatchInfo({ iscompleted: null }));
 
-    expect(screen.getByText('vs')).toBeInTheDocument();
-    expect(screen.queryByText('Win')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /score .* live/i })).toHaveAttribute(
-      'href',
-      '/matches/match-9/live'
-    );
+    const link = scoreLink();
+    expect(link).toHaveAccessibleName('Score Three Amigos vs Baggin Rights live');
+    expect(link).toHaveTextContent('Score');
+    expect(link).toHaveAttribute('href', '/matches/match-9/live');
+    // jsdom does no layout, so this pins the class: a 44px tap target.
+    expect(link).toHaveClass('min-h-11', 'bg-paper-orange', 'text-paper-ink');
+  });
+
+  it('leaves the action cell empty for someone who may not score it', () => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: false });
+    renderRow();
+
+    expect(scoreLink()).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+  });
+
+  // Tonight's card can hold the 6:30 game, already final, next to the 8:30 game.
+  // Each row decides for itself whether it is played.
+  it('shows the result, not Score, on a final match', () => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 1, team2_game_wins: 2 }));
+
+    expect(scoreLink()).not.toBeInTheDocument();
+    expect(screen.getByText('L 1–2')).toBeInTheDocument();
+    expect(screen.getByText('Final')).toBeInTheDocument();
+    expect(screen.queryByText('PM')).not.toBeInTheDocument();
   });
 });
 
-describe('MyMatchRow team names', () => {
-  // jsdom does no layout, so this pins the class. Names were cut at 80px even when
-  // the row had room; they now take up to 112px and still end in "...".
-  it('lets each team name use up to 112px and cuts it with an ellipsis after that', () => {
+describe('MyMatchRow result box', () => {
+  // Game wins from the member's side, whichever side of the match they are on.
+  it.each([
+    ['team 1, won', { team1_game_wins: 2, team2_game_wins: 1 }, 'W 2–1', 'Win, 2 to 1'],
+    ['team 1, lost', { team1_game_wins: 1, team2_game_wins: 2 }, 'L 1–2', 'Loss, 1 to 2'],
+    ['team 1, tied', { team1_game_wins: 1, team2_game_wins: 1 }, 'T 1–1', 'Tie, 1 to 1'],
+    [
+      'team 2, won',
+      { team1Id: 'team-2', team2Id: 'team-1', team1_game_wins: 0, team2_game_wins: 2 },
+      'W 2–0',
+      'Win, 2 to 0',
+    ],
+    [
+      'team 2, lost',
+      { team1Id: 'team-2', team2Id: 'team-1', team1_game_wins: 2, team2_game_wins: 1 },
+      'L 1–2',
+      'Loss, 1 to 2',
+    ],
+  ])('prints the result for %s', (_case, overrides, printed, spoken) => {
+    renderRow(makeMatchInfo({ iscompleted: true, ...overrides }));
+
+    const box = screen.getByText(printed);
+    expect(box).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(spoken)).toHaveClass('sr-only');
+  });
+
+  it('fills a win with ink and outlines a loss', () => {
+    const { unmount } = renderRow(
+      makeMatchInfo({ iscompleted: true, team1_game_wins: 2, team2_game_wins: 1 })
+    );
+    expect(screen.getByText('W 2–1').parentElement).toHaveClass('bg-paper-ink', 'text-paper-cream');
+    unmount();
+
+    renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 1, team2_game_wins: 2 }));
+    expect(screen.getByText('L 1–2').parentElement).not.toHaveClass('bg-paper-ink');
+    expect(screen.getByText('L 1–2').parentElement).toHaveClass('border-paper-ink');
+  });
+
+  // The time and the opponent print faded; the result keeps full contrast.
+  it('dims a final row but not its result', () => {
     renderRow(makeMatchInfo({ iscompleted: true, team1_game_wins: 2, team2_game_wins: 1 }));
 
-    for (const name of ['Three Amigos', 'Baggin Rights']) {
-      const label = screen.getByText(name);
-      expect(label).toHaveClass('truncate', 'w-full', 'max-w-28');
-      expect(label).not.toHaveClass('max-w-[80px]');
-    }
-    expect(screen.getByText('Win')).toBeInTheDocument();
-
-    // The three-column row may shrink below the two names, so on a 320px phone
-    // they truncate instead of pushing the arrow out of the card.
-    const teamsRow = screen.getByText('Three Amigos').parentElement?.parentElement;
-    expect(teamsRow).toContainElement(screen.getByText('Baggin Rights'));
-    expect(teamsRow).toHaveClass('flex-1', 'min-w-0');
+    expect(screen.getByText('Final').parentElement).toHaveClass('opacity-[0.65]');
+    expect(screen.getByText('Baggin Rights').closest('.opacity-\\[0\\.65\\]')).not.toBeNull();
+    expect(screen.getByText('W 2–1').closest('.opacity-\\[0\\.65\\]')).toBeNull();
   });
-});
 
-describe('MyMatchRow hover glow', () => {
-  // A blurred glow behind my team's logo lit up on hover. Paper has none.
-  it('has no glow behind my logo on paper', () => {
+  it('does not dim an open row', () => {
     const { container } = renderRow();
 
-    expect(container.querySelector('.blur-xl')).not.toBeInTheDocument();
+    expect(container.querySelector('.opacity-\\[0\\.65\\]')).toBeNull();
   });
 });

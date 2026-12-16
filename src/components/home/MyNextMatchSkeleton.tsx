@@ -1,57 +1,38 @@
 import React from 'react';
 
-import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 
-const NextMatchHeaderSkeleton: React.FC = () => (
-  <div className="flex items-center justify-between mb-4">
-    <div className="flex items-center gap-2">
-      <Skeleton className="size-4 rounded-full" />
-      <Skeleton className="h-4 w-28" />
+// One fixture row: [time stub | logo and name | action], 64px tall like MatchRow.
+const FixtureRowSkeleton: React.FC = () => (
+  <div className="flex min-h-16 items-stretch border-t border-paper-ink md:even:border-l dark:border-paper-cream/60">
+    <div className="flex w-[68px] shrink-0 flex-col items-center justify-center gap-1.5 border-r border-dashed border-paper-ink dark:border-paper-cream/60">
+      <Skeleton className="h-6 w-11" />
+      <Skeleton className="h-2.5 w-5" />
     </div>
-    <Skeleton className="h-5 w-16 rounded-full" />
-  </div>
-);
-
-const NextMatchContentSkeleton: React.FC = () => (
-  <div className="flex items-center gap-4 md:gap-6">
-    {/* Team logos */}
-    <div className="flex items-center gap-3">
-      <Skeleton className="size-12 rounded-full" />
-      <Skeleton className="h-4 w-8" />
-      <Skeleton className="size-12 rounded-full" />
-    </div>
-
-    {/* Team names */}
-    <div className="flex-1 min-w-0 space-y-2">
-      <Skeleton className="h-5 w-32" />
-      <Skeleton className="h-4 w-24" />
-    </div>
-
-    {/* Date/time */}
-    <div className="flex flex-col items-end gap-1.5">
-      <Skeleton className="h-4 w-20" />
-      <Skeleton className="h-4 w-16" />
+    <div className="flex min-w-0 flex-1 items-center gap-2.5 px-2.5">
+      <Skeleton className="size-10 shrink-0 md:size-12" />
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <Skeleton className="h-2.5 w-4" />
+        <Skeleton className="h-5 w-32" />
+      </div>
     </div>
   </div>
 );
 
+// The same frame as the loaded card (PaperSection with "Your matches"): a heavy
+// rule, a label row, then two fixture rows, so the swap does not jump.
 const MyNextMatchSkeleton: React.FC = () => {
   return (
-    <Card className="paper-panel relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/5 via-background to-accent/5">
-      <CardContent className="p-4 md:p-6">
-        {/* Header skeleton */}
-        <NextMatchHeaderSkeleton />
-
-        {/* Match content skeleton */}
-        <NextMatchContentSkeleton />
-
-        {/* CTA skeleton */}
-        <div className="mt-4 flex justify-center">
-          <Skeleton className="h-4 w-28" />
-        </div>
-      </CardContent>
-    </Card>
+    <section className="paper-section -mx-5 border-t-2 border-paper-ink sm:-mx-7 md:mx-0 dark:border-paper-cream">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-3">
+        <Skeleton className="h-3 w-40" />
+        <Skeleton className="h-3 w-20" />
+      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2">
+        <FixtureRowSkeleton />
+        <FixtureRowSkeleton />
+      </div>
+    </section>
   );
 };
 

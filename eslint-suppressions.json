@@ -210,11 +210,6 @@
       "count": 1
     }
   },
-  "src/components/home/matchRowStyles.ts": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/layout/PageHeader.tsx": {
     "no-nested-ternary": {
       "count": 1
