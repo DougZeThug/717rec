@@ -240,8 +240,8 @@ an alert, so a screen reader reads it out.
   believed the membership had finished and drew nothing. It now reads the fetch
   signal, and the skeleton covers the wait.
 - Not confirmed by hand: what the card shows for a user with two membership rows.
-  The membership read expects at most one and appears to fail rather than choose,
-  which would show "Your matches could not load".
+  The membership read does not fail on a duplicate. It picks one row: the
+  approved row first, then the oldest. The card uses that row's team.
 - Not confirmed by hand: whether a screen reader makes anything useful of the
   row link's name.
 - Assumption: the fallback to the last match is deliberate rather than a
