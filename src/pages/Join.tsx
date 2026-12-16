@@ -39,7 +39,7 @@ interface InfoSectionProps {
 }
 
 const InfoSection: React.FC<InfoSectionProps> = ({ icon: Icon, title, subtitle, children }) => (
-  // paper-section: a numbered section (01, 02) on a heavy ink rule.
+  // paper-section: a section on a heavy ink rule.
   <section className="paper-section border-t border-border pt-6">
     <div className="mb-4">
       <h2 className="paper-caps flex items-center gap-2 text-xl font-semibold">
