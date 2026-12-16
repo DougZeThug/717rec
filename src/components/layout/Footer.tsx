@@ -71,7 +71,7 @@ const Footer = () => {
             'text-[0.7rem]'
           )}
         >
-          &copy; {currentYear} 717 Rec. All rights reserved.
+          &copy; {currentYear} 717REC
         </div>
       </div>
     </footer>

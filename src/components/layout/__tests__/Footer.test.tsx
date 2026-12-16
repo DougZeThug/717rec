@@ -22,9 +22,8 @@ describe('Footer', () => {
       'mailto:admin@717rec.com'
     );
     expect(screen.getByRole('link', { name: 'Contact us' })).toHaveAttribute('href', '/contact');
-    expect(
-      screen.getByText(`© ${new Date().getFullYear()} 717 Rec. All rights reserved.`)
-    ).toBeInTheDocument();
+    expect(screen.getByText(`© ${new Date().getFullYear()} 717REC`)).toBeInTheDocument();
+    expect(screen.queryByText(/All rights reserved/)).toBeNull();
   });
 
   it('is a contentinfo landmark', () => {
@@ -42,7 +41,7 @@ describe('Footer', () => {
     expect(footer.className).not.toMatch(/\b(bg|border)-(gray|slate)-\d/);
     // Quiet paper small print, with the copyright line sized to fit a phone.
     expect(footer).toHaveClass('paper-footer');
-    expect(screen.getByText(/All rights reserved/)).toHaveClass(
+    expect(screen.getByText(/^© \d{4} 717REC$/)).toHaveClass(
       'text-muted-foreground',
       'text-[0.7rem]'
     );
