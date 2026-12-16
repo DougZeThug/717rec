@@ -245,8 +245,40 @@ describe('TeamMembershipSection', () => {
       expect(refetchAvailableTeams).toHaveBeenCalledTimes(1);
     });
 
+    // Try again clears the error before the list arrives, and an offline retry
+    // waits. Until a read succeeds it is a spinner, never "No teams available".
+    it('shows a spinner, not "No teams available", while the team list loads again', async () => {
+      const refetchAvailableTeams = vi.fn();
+      mockUseTeamMembership.mockReturnValue({
+        ...baseState,
+        availableTeams: [],
+        availableTeamsError: new Error('boom'),
+        refetchAvailableTeams,
+      });
+      const { container, rerender } = render(<TeamMembershipSection />);
+      await userEvent.click(screen.getByRole('button', { name: /try again/i }));
+
+      mockUseTeamMembership.mockReturnValue({
+        ...baseState,
+        availableTeams: [],
+        availableTeamsError: null,
+        availableTeamsPending: true,
+        refetchAvailableTeams,
+      });
+      rerender(<TeamMembershipSection />);
+
+      expect(container.querySelector('.animate-spin')).toBeInTheDocument();
+      expect(screen.queryByText('No teams available')).not.toBeInTheDocument();
+      expect(screen.queryByText(/could not load/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox', { name: 'Team to join' })).not.toBeInTheDocument();
+    });
+
     it('still says "No teams available" when the list loaded empty', () => {
-      mockUseTeamMembership.mockReturnValue({ ...baseState, availableTeams: [] });
+      mockUseTeamMembership.mockReturnValue({
+        ...baseState,
+        availableTeams: [],
+        availableTeamsPending: false,
+      });
       render(<TeamMembershipSection />);
 
       expect(screen.getByText('No teams available')).toBeInTheDocument();

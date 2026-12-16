@@ -31,6 +31,7 @@ export function useTeamMembership() {
   const {
     data: availableTeams = [] as Team[],
     error: availableTeamsError,
+    isPending: availableTeamsPending,
     refetch: refetchAvailableTeams,
   } = useQuery({
     queryKey: ['available-teams'],
@@ -138,6 +139,10 @@ export function useTeamMembership() {
     // The team list's own failure, so the join form can say it did not load
     // instead of "No teams available".
     availableTeamsError,
+    // True while there is no list and no error: the first load, and Try again
+    // after a failure (it clears the error before the list arrives, and waits
+    // while offline). The join form shows a spinner then, not "No teams".
+    availableTeamsPending,
     refetchAvailableTeams,
     isLoading,
     isFetching,

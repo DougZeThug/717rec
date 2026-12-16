@@ -163,11 +163,18 @@ const JoinTeamSelect: React.FC<{
   </Select>
 );
 
+const SectionSpinner: React.FC = () => (
+  <div className="flex justify-center py-4">
+    <Loader2 className="size-6 animate-spin text-muted-foreground" />
+  </div>
+);
+
 const TeamMembershipSection: React.FC = () => {
   const {
     membership,
     availableTeams,
     availableTeamsError,
+    availableTeamsPending,
     refetchAvailableTeams,
     isLoading,
     isFetching,
@@ -184,17 +191,21 @@ const TeamMembershipSection: React.FC = () => {
 
   // A failed load is not "no team" or "no teams": say it did not load. A row
   // held from an earlier load still shows, so a failed refresh changes nothing.
-  let loadError: React.ReactNode = null;
+  // A team list not read yet (first load, or Try again, which clears the error
+  // first and waits while offline) shows the spinner, not "No teams available".
+  let notReady: React.ReactNode = null;
   if (error && !membership) {
-    loadError = <SectionError title="Your team membership" onRetry={refreshMembership} />;
+    notReady = <SectionError title="Your team membership" onRetry={refreshMembership} />;
   } else if (availableTeamsError && availableTeams.length === 0) {
-    loadError = (
+    notReady = (
       <SectionError
         title="The team list"
         error={availableTeamsError}
         onRetry={() => refetchAvailableTeams()}
       />
     );
+  } else if (availableTeamsPending) {
+    notReady = <SectionSpinner />;
   }
 
   const handleJoinTeam = async () => {
@@ -205,11 +216,7 @@ const TeamMembershipSection: React.FC = () => {
   };
 
   if (isFetching) {
-    return (
-      <div className="flex justify-center py-4">
-        <Loader2 className="size-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <SectionSpinner />;
   }
 
   return (
@@ -248,7 +255,7 @@ const TeamMembershipSection: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
-        (loadError ??
+        (notReady ??
         (availableTeams.length === 0 ? (
           <EmptyState
             icon={Users}

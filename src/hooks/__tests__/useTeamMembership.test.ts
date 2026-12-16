@@ -104,16 +104,34 @@ describe('useTeamMembership', () => {
 
     await waitFor(() => expect(result.current.availableTeamsError).toBeInstanceOf(Error));
     expect(result.current.availableTeams).toEqual([]);
+    expect(result.current.availableTeamsPending).toBe(false);
     // The membership loaded fine, so its own error stays clear.
     expect(result.current.error).toBeNull();
 
-    (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockResolvedValue(mockTeams);
+    // The retry clears the error before the list arrives: it reads as pending
+    // again, so the join form does not say "No teams available" meanwhile.
+    let resolveTeams: ((teams: typeof mockTeams) => void) | undefined;
+    (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockReturnValue(
+      new Promise((resolve) => {
+        resolveTeams = resolve;
+      })
+    );
+    let retry: Promise<unknown> = Promise.resolve();
+    act(() => {
+      retry = result.current.refetchAvailableTeams();
+    });
+    await waitFor(() => expect(result.current.availableTeamsPending).toBe(true));
+    expect(result.current.availableTeamsError).toBeNull();
+    expect(result.current.availableTeams).toEqual([]);
+
     await act(async () => {
-      await result.current.refetchAvailableTeams();
+      resolveTeams?.(mockTeams);
+      await retry;
     });
 
     await waitFor(() => expect(result.current.availableTeamsError).toBeNull());
     expect(result.current.availableTeams).toEqual(mockTeams);
+    expect(result.current.availableTeamsPending).toBe(false);
   });
 
   // B-18: a refused request keeps its row, so `membership` is truthy for
