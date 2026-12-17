@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MatchRow } from '@/components/home/MyMatchRow';
 import type { Match } from '@/types';
@@ -22,8 +22,8 @@ const makeMatchInfo = (overrides: Partial<Match> = {}): MatchWithOpponent => ({
     id: 'match-9',
     team1Id: 'team-1',
     team2Id: 'team-2',
-    // 7pm on Thu 3 Sep 2026, local.
-    date: new Date(2026, 8, 3, 19, 0, 0).toISOString(),
+    // 7pm on Thu 3 Sep 2026, league time (EDT, UTC-4).
+    date: '2026-09-03T23:00:00.000Z',
     location: 'Court 1',
     iscompleted: false,
     ...overrides,
@@ -81,6 +81,37 @@ describe('MyMatchRow link', () => {
     expect(scheduleLink()).not.toContainElement(scoreLink());
   });
 });
+
+// The stub and the link read league time (America/New_York), not the device
+// clock, so a player away from Lancaster sees the time the league plays.
+// Node reads process.env.TZ again whenever it changes.
+describe.each(['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+  'MyMatchRow on a device in %s',
+  (zone) => {
+    const originalTz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = zone;
+    });
+    afterAll(() => {
+      process.env.TZ = originalTz;
+    });
+
+    it.each([
+      // 9 PM Thu 17 Dec is stored as 02:00 UTC on Friday.
+      ['2026-12-18T02:00:00.000Z', '9:00', '2026-12-17'],
+      ['2026-12-17T23:30:00.000Z', '6:30', '2026-12-17'],
+      // The first Thursdays after the clocks change (EST, then EDT).
+      ['2026-11-06T02:00:00.000Z', '9:00', '2026-11-05'],
+      ['2026-03-13T01:00:00.000Z', '9:00', '2026-03-12'],
+    ])('prints %s as %s PM on the night %s', (date, clock, night) => {
+      renderRow(makeMatchInfo({ date }));
+
+      expect(screen.getByText(clock)).toBeInTheDocument();
+      expect(screen.getByText('PM')).toBeInTheDocument();
+      expect(scheduleLink()).toHaveAttribute('href', `/schedule?date=${night}#match-match-9`);
+    });
+  }
+);
 
 describe('MyMatchRow fixture', () => {
   it('prints the time with PM under it, then vs and the opponent', () => {
