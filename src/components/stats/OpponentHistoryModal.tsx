@@ -13,7 +13,7 @@ import {
 import { LoadingState } from '@/components/ui/loading-state';
 import { useOpponentHistory } from '@/hooks/useHeadToHead';
 import type { OpponentHistory } from '@/types/headToHead';
-import { formatDatelineDate } from '@/utils/dateline';
+import { formatDatelineDay } from '@/utils/dateline';
 
 interface OpponentHistoryModalProps {
   isOpen: boolean;
@@ -48,7 +48,7 @@ const MatchDateAndLocation: React.FC<{ match: HistoryMatch }> = ({ match }) => (
   <div className="text-sm text-muted-foreground flex flex-wrap items-center gap-x-2">
     <span className="inline-flex items-center gap-2">
       <Calendar className="size-3" />
-      <span>{formatDatelineDate(match.date)}</span>
+      <span>{formatDatelineDay(match.date)}</span>
     </span>
     {match.location && (
       <span className="inline-flex items-center gap-2">

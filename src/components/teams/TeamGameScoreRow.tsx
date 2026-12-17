@@ -4,7 +4,7 @@ import { TransitionLink } from '@/components/transitions/TransitionLink';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
-import { formatDatelineDate } from '@/utils/dateline';
+import { formatDatelineDay } from '@/utils/dateline';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 interface TeamGameScoreRowProps {
@@ -72,7 +72,7 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
   const awayGameWins = match.team2_game_wins ?? 0;
 
   // Format the match date if available
-  const matchDate = match.date ? formatDatelineDate(new Date(match.date)) : null;
+  const matchDate = match.date ? formatDatelineDay(match.date) : null;
 
   // Determine winner/loser for coloring
   let winnerTeamId: string | null = null;

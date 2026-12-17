@@ -27,7 +27,7 @@ import { useHeadToHead } from '@/hooks/useHeadToHead';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
 import type { HeadToHeadRecord } from '@/types/headToHead';
-import { formatDatelineDate } from '@/utils/dateline';
+import { formatDatelineDay } from '@/utils/dateline';
 import { exportHeadToHeadToCSV } from '@/utils/exportUtils';
 import { getRivalryType, rivalryBadgeConfig } from '@/utils/teamDetailsUtils/rivalryUtils';
 
@@ -158,7 +158,7 @@ const LastPlayedCell: React.FC<{ lastPlayedAt: string | null }> = ({ lastPlayedA
   return (
     <div className="flex items-center space-x-1">
       <Calendar className="size-3" />
-      <span>{formatDatelineDate(lastPlayedAt)}</span>
+      <span>{formatDatelineDay(lastPlayedAt)}</span>
     </div>
   );
 };
