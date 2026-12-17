@@ -8,6 +8,10 @@ import { WeeklyPowerScoreTrend } from '@/types/powerScoreSnapshot';
 
 const mockAuth = vi.hoisted(() => vi.fn());
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockAuth() }));
+// No approved team, so the signed-in user still gets the poster.
+vi.mock('@/hooks/useTeamMembership', () => ({
+  useTeamMembership: () => ({ activeMembership: null, isFetching: false }),
+}));
 
 import HeroSection from '../HeroSection';
 import MyNextMatchSkeleton from '../MyNextMatchSkeleton';

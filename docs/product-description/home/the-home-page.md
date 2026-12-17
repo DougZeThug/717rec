@@ -10,15 +10,24 @@ user can see a different page an hour later without anything having been changed
 by hand.
 
 Almost nothing on it depends on being signed in. A visitor and a player see the
-same page apart from one block — [your next match](your-next-match.md). There is
-no separate signed-out home page and no marketing landing page; the route is the
-same and the difference is one card.
+same page apart from two blocks — the band at the top, and
+[your next match](your-next-match.md). There is no separate signed-out home page
+and no marketing landing page; the route is the same and the difference is the
+top band and one card.
 
 ## The simple case
 
-A user opens the app. A dark blue banner fills the top of the screen with the
-717Rec logo, the name, and the line "Where Bags Fly and Beers Flow", and two
-buttons: **View Standings** and **See Schedule**.
+A visitor opens the app. A dark blue banner — the recruitment poster — fills the
+top of the screen with the 717Rec logo, the name, the line "Where Bags Fly and
+Beers Flow", a "Thursday nights" stamp and an orange **Join the League** bar. On
+a wide screen **View Standings** and **See Schedule** sit beside the Join bar.
+
+A player on an approved team gets a compact **member masthead** instead, in the
+same dark blue. A thin strip names the season and "Marion Court Room", then the
+logo sits beside a large 717Rec. There is no tagline, no stamp and no Join bar.
+From 768 pixels wide a bar of three links follows: **View standings**, **See
+schedule**, and the player's own team, which opens that team's page
+(`/teams/<team id>`).
 
 Below it the blocks appear one after another as their data arrives, each fading
 in a beat behind the last. In a typical week that is: the user's own next match,
@@ -43,14 +52,30 @@ stateDiagram-v2
 
 ### Arrive
 
-The banner is drawn immediately, before any data. Everything below it is a
-skeleton or nothing at all.
+For a visitor the banner is drawn immediately, before any data. Everything below
+it is a skeleton or nothing at all.
+
+The page cannot tell a member from a visitor until the sign-in check and the
+membership read have answered. Until then it draws a plain dark blue band the
+height of the masthead, with nothing in it, so a member does not see the tall
+poster flash and collapse. It does this for a signed-in user whose membership
+is still loading, and for a browser that holds a saved sign-in while the check
+runs. A browser with no saved sign-in gets the poster at once. The band then
+becomes the masthead for an approved team member, and the poster for anyone
+else — a pending request, no team, an expired sign-in, or a failed membership
+read.
+
+The masthead's season cell reads **Playoffs** while a playoff season is on.
+Otherwise it reads the active season's name, plus "· Week 8" (the round of the
+player's next league night) when that night is still to come. With no active
+season it reads **Off-season**. It does no date sums, and stays blank while the
+seasons load.
 
 The blocks, in the fixed order they appear:
 
 | Block              | Shown when                                                                           | Reads                                                                  |
 | ------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Banner             | Always                                                                               | Nothing                                                                |
+| Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons   |
 | Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                           |
 | League cards       | The league has published at least one                                                | The published cards, in the order the league set                       |
 | League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                          |
@@ -133,13 +158,13 @@ shows a red toast and sends nothing.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                         | Changed while editing                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | Decides one block only. A signed-in player with an approved membership gets the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page.    | Signing in elsewhere makes the next-match card appear on the next refetch. Signing out removes it. Nothing else moves.        |
-| The record's state   | Every block is driven by whether its data exists. A block with no data is absent, not empty.                                                                                                           | A block can appear or disappear under the user when its data refetches, changing the page's height with no warning.           |
-| The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not.                                 | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
-| Viewport             | The banner becomes a compact card with one Join the League button. The bottom bar carries Standings, Schedule, Teams and Playoffs; the League History bar stays. The top ten becomes a swipe carousel. | Re-flows on rotation. The persistent choice below is unaffected.                                                              |
-| Keys the app honours | No shortcuts. Tab reaches the skip link, then the navigation, then each block in order.                                                                                                                | Enter inside the message form's single-line fields submits it.                                                                |
+| Modifier             | Set at arrival                                                                                                                                                                                                                                        | Changed while editing                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The user's role      | Decides two blocks. A signed-in player with an approved membership gets the member masthead and the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page.                               | Signing in elsewhere shows the next-match card on the next refetch. Signing out removes it; the masthead becomes the poster.  |
+| The record's state   | Every block is driven by whether its data exists. A block with no data is absent, not empty.                                                                                                                                                          | A block can appear or disappear under the user when its data refetches, changing the page's height with no warning.           |
+| The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not.                                                                                | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
+| Viewport             | The poster becomes a compact card with one Join the League button, and the member masthead drops its three links. The bottom bar carries Standings, Schedule, Teams and Playoffs; the League History bar stays. The top ten becomes a swipe carousel. | Re-flows on rotation. The persistent choice below is unaffected.                                                              |
+| Keys the app honours | No shortcuts. Tab reaches the skip link, then the navigation, then each block in order.                                                                                                                                                               | Enter inside the message form's single-line fields submits it.                                                                |
 
 The third mobile bottom-bar button is labelled **Teams** and goes to `/teams`,
 the list of every team in the league. It used to be labelled "My Teams", which promised the
@@ -198,7 +223,11 @@ or bookmarked in a particular state.
 
 **On a phone.** The banner becomes a card with one Join the League button. The
 card has 16 pixels of top padding; the top bar above it already makes room for
-the notch. The League History bar stays, so History is one tap from Home (the
+the notch. The member masthead is about 125 pixels tall on a phone (137 below
+360 pixels, 256 from 768 pixels): a 64-pixel logo with 717Rec beside it, and no
+links, because the bottom bar has them. A long season name wraps to two lines in
+its strip cell. Below 360 pixels the strip is always two lines tall, blank or
+not, so the band does not grow when the season name arrives. The League History bar stays, so History is one tap from Home (the
 bottom bar has no History tab). The top ten becomes a swipe carousel
 of ten cards under the words "Swipe to see more →". The published recap's "Read
 the full recap" link is 24 pixels tall. The page reserves space at the bottom
@@ -207,7 +236,11 @@ for the fixed bottom bar.
 **Accessibility.** The banner's large "717Rec" wordmark is hidden from screen
 readers on desktop and read from a hidden phrase on mobile. Blocks appearing as
 their data arrives are not announced, so a screen reader user is given no signal
-that the page has grown. Every link has a real name.
+that the page has grown. Every link has a real name. The poster and the masthead
+each give the page one level-1 heading, "717Rec — Lancaster's Premier Cornhole
+League": a real one on a wide screen, and a heading role on a phone. The
+masthead's logo is silent, because the heading beside it names the league. The
+empty placeholder band is hidden from screen readers.
 
 **Side effects the user can notice.** Opening the home page records a pageview
 twice, as every route does. Nothing else on the page writes anything until the
@@ -287,4 +320,10 @@ from the change and its tests, not from a fresh pass over the running app.
 The hero card's top padding and the 24-pixel recap link came in the Wave 4 phone
 polish (2026-11-10). The link was measured in headless Chromium with fake data;
 the notch change was not seen on a real iPhone.
+The member masthead and its placeholder band came on 2026-12-16. Their heights
+and the lack of sideways scrolling were measured in headless Chromium with fake
+data at 320, 390, 768 and 1440 pixels, then at 320, 340, 359, 360 and 390 with
+"Winter 2 2026 · Week 8" and "Summer 1 2026 · Week 10": band, blank strip and
+loaded masthead were the same height at each width. The choice between poster,
+masthead and band is pinned by tests.
 The scroll behaviour changed after that commit: a link now opens the new page at the top ([B-14](../bug-triage.md#b-14-scroll-position-carries-across-every-in-app-navigation)). It was measured in a real browser against fake data on 2026-11-05; see [navigation](../foundations/navigation.md#open-questions-and-verification).

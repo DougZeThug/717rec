@@ -1,8 +1,62 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import HeroSection from '../HeroSection';
+
+const mockAuth = vi.hoisted(() => vi.fn());
+const mockMembership = vi.hoisted(() => vi.fn());
+const mockPlayoffSeason = vi.hoisted(() => vi.fn());
+const mockActiveSeason = vi.hoisted(() => vi.fn());
+const mockMyNextMatch = vi.hoisted(() => vi.fn());
+
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockAuth() }));
+vi.mock('@/hooks/useTeamMembership', () => ({ useTeamMembership: () => mockMembership() }));
+vi.mock('@/hooks/useSeasons', () => ({
+  usePlayoffActiveSeason: () => mockPlayoffSeason(),
+  useActiveSeason: () => mockActiveSeason(),
+}));
+vi.mock('@/hooks/useMyNextMatch', () => ({ useMyNextMatch: () => mockMyNextMatch() }));
+
+const SESSION_KEY = 'sb-wcitdamvochthvxvtxyb-auth-token';
+const member = {
+  team_id: 'team-7',
+  is_approved: true,
+  team: { id: 'team-7', name: "Cuzzo's Clinic" },
+};
+const loaded = <T,>(data: T) => ({ data, isPending: false, isError: false });
+const pending = { data: undefined, isPending: true, isError: false };
+
+const setVisitor = () => {
+  mockAuth.mockReturnValue({ user: null, authInitialized: true });
+  mockMembership.mockReturnValue({ activeMembership: null, isFetching: false });
+};
+const setMember = () => {
+  mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
+  mockMembership.mockReturnValue({ activeMembership: member, isFetching: false });
+};
+
+beforeEach(() => {
+  setVisitor();
+  mockPlayoffSeason.mockReturnValue(loaded(null));
+  mockActiveSeason.mockReturnValue(loaded({ id: 's1', name: 'Fall 2026' }));
+  mockMyNextMatch.mockReturnValue({ matches: [{ weekNumber: 8 }], isPreviousMatches: false });
+});
+
+afterEach(() => {
+  localStorage.clear();
+});
+
+const renderHero = () =>
+  render(
+    <MemoryRouter>
+      <HeroSection />
+    </MemoryRouter>
+  );
+
+/** Which top block is on screen: the poster, the masthead or its placeholder. */
+const heroKind = (container: HTMLElement) =>
+  container.querySelector('[data-hero]')?.getAttribute('data-hero') ?? 'poster';
 
 describe('Home join buttons', () => {
   it('links to Join on phone and desktop without removing current links', () => {
@@ -93,5 +147,206 @@ describe('Paper quick links', () => {
       </MemoryRouter>
     );
     expect(screen.queryByRole('navigation', { name: 'Quick links' })).toBeNull();
+  });
+});
+
+describe('Poster or member masthead', () => {
+  it('shows the poster to a signed-out visitor', () => {
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('poster');
+    expect(screen.getAllByRole('link', { name: 'Join the League' })).toHaveLength(2);
+  });
+
+  it('shows the masthead to an approved team member', () => {
+    setMember();
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('masthead');
+    expect(screen.queryByRole('link', { name: 'Join the League' })).toBeNull();
+    expect(screen.queryByText('Where Bags Fly and Beers Flow')).toBeNull();
+    expect(screen.queryByText(/Thursday/)).toBeNull();
+  });
+
+  it('holds the space with a blank band while a signed-in membership loads', () => {
+    mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
+    mockMembership.mockReturnValue({ activeMembership: null, isFetching: true });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('placeholder');
+    expect(container.querySelector('[data-hero]')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
+    expect(screen.queryByText('Join the League')).toBeNull();
+  });
+
+  // The auth check is async. A saved session means a returning member is
+  // likely, so the poster must not flash first.
+  it('holds the space while auth checks a saved session', () => {
+    localStorage.setItem(SESSION_KEY, '{}');
+    mockAuth.mockReturnValue({ user: null, authInitialized: false });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('placeholder');
+  });
+
+  it('shows the poster at once while auth checks and no session is saved', () => {
+    mockAuth.mockReturnValue({ user: null, authInitialized: false });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('poster');
+  });
+
+  // A half-finished Google sign-in leaves only the PKCE key.
+  it('does not count a PKCE code verifier as a saved session', () => {
+    localStorage.setItem(`${SESSION_KEY}-code-verifier`, '"x"');
+    mockAuth.mockReturnValue({ user: null, authInitialized: false });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('poster');
+  });
+
+  // The saved session was expired: auth answered "signed out".
+  it('shows the poster once auth says signed out, even with a saved session', () => {
+    localStorage.setItem(SESSION_KEY, '{}');
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('poster');
+  });
+
+  it('shows the poster to a signed-in user whose request is still pending', () => {
+    mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
+    mockMembership.mockReturnValue({
+      activeMembership: { ...member, is_approved: false },
+      isFetching: false,
+    });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('poster');
+  });
+
+  // A failed or empty membership read leaves activeMembership null.
+  it('shows the poster to a signed-in user with no team, or when the read failed', () => {
+    mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
+    mockMembership.mockReturnValue({ activeMembership: null, isFetching: false });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('poster');
+  });
+});
+
+describe('Member masthead', () => {
+  beforeEach(setMember);
+
+  // The strip is printed twice (phone and desktop) and is decorative.
+  const stripCell = (text: string) => screen.getAllByText(text);
+
+  it('says Playoffs while a playoff season is on', () => {
+    mockPlayoffSeason.mockReturnValue(loaded({ id: 's1', name: 'Fall 2026' }));
+    renderHero();
+
+    expect(stripCell('Playoffs')).toHaveLength(2);
+    expect(screen.queryByText(/Week/)).toBeNull();
+  });
+
+  it("names the season and the week of the member's next night", () => {
+    renderHero();
+
+    expect(stripCell('Fall 2026 · Week 8')).toHaveLength(2);
+    expect(stripCell('Marion Court Room')).toHaveLength(2);
+  });
+
+  it('names the season with no week on the last-night fallback', () => {
+    mockMyNextMatch.mockReturnValue({ matches: [{ weekNumber: 8 }], isPreviousMatches: true });
+    renderHero();
+
+    expect(stripCell('Fall 2026')).toHaveLength(2);
+    expect(screen.queryByText(/Week/)).toBeNull();
+  });
+
+  it('names the season with no week when the member has no match', () => {
+    mockMyNextMatch.mockReturnValue({ matches: [], isPreviousMatches: false });
+    renderHero();
+
+    expect(stripCell('Fall 2026')).toHaveLength(2);
+  });
+
+  it('says Off-season with no active season', () => {
+    mockActiveSeason.mockReturnValue(loaded(null));
+    renderHero();
+
+    expect(stripCell('Off-season')).toHaveLength(2);
+  });
+
+  it('leaves the cell blank, not "Off-season", while the seasons load', () => {
+    mockActiveSeason.mockReturnValue(pending);
+    renderHero();
+
+    expect(screen.queryByText('Off-season')).toBeNull();
+    expect(stripCell('Marion Court Room')).toHaveLength(2);
+  });
+
+  it("links standings, schedule and the member's own team on desktop", () => {
+    renderHero();
+
+    expect(screen.getByRole('link', { name: 'View standings' })).toHaveAttribute('href', '/stats');
+    expect(screen.getByRole('link', { name: 'See schedule' })).toHaveAttribute('href', '/schedule');
+    expect(screen.getByRole('link', { name: "Cuzzo's Clinic" })).toHaveAttribute(
+      'href',
+      '/teams/team-7'
+    );
+    expect(screen.getAllByRole('link')).toHaveLength(3);
+  });
+
+  it('keeps one real h1 plus a level-1 heading on the phone', () => {
+    const { container } = renderHero();
+
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(2);
+    expect(container.querySelectorAll('h1')).toHaveLength(1);
+    for (const heading of headings) {
+      expect(heading).toHaveTextContent("717Rec — Lancaster's Premier Cornhole League");
+    }
+  });
+
+  // jsdom does no layout, so this pins the classes: same navy print block
+  // and the same bleed as the poster.
+  it('prints on the same navy block as the poster', () => {
+    const { container } = renderHero();
+
+    const [phone, desktop] = container.querySelectorAll('section');
+    expect(phone).toHaveClass('md:hidden', 'paper-ink', 'bg-paper-navy', '-mx-1');
+    expect(desktop).toHaveClass('hidden', 'md:block', 'paper-ink', 'bg-paper-navy', '-mx-1');
+    expect(container.querySelectorAll('.paper-crop')).toHaveLength(2);
+  });
+
+  // Below 360px "Summer 1 2026 · Week 10" wraps to two lines. Every state keeps
+  // the strip two lines tall there, so the band does not jump when the name
+  // arrives. The poster shares the strip and must not change.
+  it('keeps the strip two lines tall below 360px in every state, and not on the poster', () => {
+    const TWO_LINES = 'max-[360px]:min-h-[41px]';
+    const firstCell = (container: HTMLElement) =>
+      container.querySelector('section .paper-mono') as HTMLElement;
+
+    const loadedView = renderHero();
+    expect(firstCell(loadedView.container)).toHaveTextContent('Fall 2026 · Week 8');
+    expect(firstCell(loadedView.container)).toHaveClass(TWO_LINES);
+    loadedView.unmount();
+
+    mockActiveSeason.mockReturnValue(pending);
+    const blankView = renderHero();
+    expect(firstCell(blankView.container)).toHaveClass(TWO_LINES);
+    blankView.unmount();
+
+    mockMembership.mockReturnValue({ activeMembership: null, isFetching: true });
+    const placeholderView = renderHero();
+    expect(heroKind(placeholderView.container)).toBe('placeholder');
+    expect(firstCell(placeholderView.container)).toHaveClass(TWO_LINES);
+    placeholderView.unmount();
+
+    setVisitor();
+    const posterView = renderHero();
+    expect(heroKind(posterView.container)).toBe('poster');
+    expect(firstCell(posterView.container)).toHaveTextContent('Cornhole league');
+    expect(firstCell(posterView.container)).not.toHaveClass(TWO_LINES);
   });
 });
