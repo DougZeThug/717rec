@@ -40,11 +40,16 @@ describe('skeleton to content transitions', () => {
     expect(screen.queryByText('Your Next Match')).not.toBeInTheDocument();
   });
 
-  // On paper the loading card is the same ruled panel as the loaded card
-  // (MyMatchesSection), not a tinted gradient box.
-  it('draws MyNextMatchSkeleton as a paper panel', () => {
+  // The loading card has the loaded card's shape (MyMatchesSection in a
+  // PaperSection): a ruled frame, a label row and two 64px fixture rows, with
+  // no rounded white card and no gradient.
+  it('draws MyNextMatchSkeleton as the paper fixture frame', () => {
     const { container } = render(<MyNextMatchSkeleton />);
-    expect(container.firstElementChild).toHaveClass('paper-panel');
+    const frame = container.firstElementChild;
+    expect(frame).toHaveClass('paper-section', 'border-t-2', 'border-paper-ink');
+    expect(frame).not.toHaveClass('paper-panel');
+    expect(frame?.className).not.toMatch(/gradient|rounded/);
+    expect(container.querySelectorAll('.min-h-16')).toHaveLength(2);
   });
 
   it('transitions WeeklyRecapSkeleton to WeeklyRecapCard', () => {

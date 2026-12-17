@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
 
@@ -23,8 +23,27 @@ import MyMatchesSection from '../MyMatchesSection';
 
 const myTeam: TeamInfo = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
 
+// The label row prints the night in league time; the row and the Score owed
+// line print the browser's own time, as the Schedule page does. Run as a
+// player in the league's zone so both agree on any test machine. Node reads
+// process.env.TZ again whenever it changes.
+const originalTz = process.env.TZ;
+beforeAll(() => {
+  process.env.TZ = 'America/New_York';
+});
+afterAll(() => {
+  process.env.TZ = originalTz;
+});
+
+// Fixed instants, so the league night (America/New_York) is the same on any
+// test machine. December is EST, UTC-5: 7 PM Thu 17 Dec 2026 league time.
+const THURSDAY_7PM = '2026-12-18T00:00:00.000Z';
+// Noon league time on Thu 17 and Tue 15 Dec 2026, for the fake clock.
+const THURSDAY_NOON = new Date('2026-12-17T17:00:00.000Z');
+const TUESDAY_NOON = new Date('2026-12-15T17:00:00.000Z');
+
 const matchInfo: MatchWithOpponent = {
-  match: { id: 'match-9', team1Id: 'team-1', team2Id: 'team-2' } as Match,
+  match: { id: 'match-9', team1Id: 'team-1', team2Id: 'team-2', date: THURSDAY_7PM } as Match,
   opponent: { id: 'team-2', name: 'Baggin Rights', logoUrl: null },
   weekNumber: 4,
 };
@@ -45,95 +64,114 @@ const renderSection = (
     </MemoryRouter>
   );
 
-// Last Thursday's match, still unscored. 7 PM on Thu 10 Dec 2026, local.
+// Last Thursday's match, still unscored. 7 PM on Thu 10 Dec 2026, league time.
 const owedMatch: MatchWithOpponent = {
   match: {
     id: 'match-owed',
     team1Id: 'team-1',
     team2Id: 'team-3',
-    date: new Date(2026, 11, 10, 19, 0, 0).toISOString(),
+    date: '2026-12-11T00:00:00.000Z',
     iscompleted: false,
   } as Match,
   opponent: { id: 'team-3', name: 'Corn Stars', logoUrl: null },
   weekNumber: 3,
 };
 
-describe('MyMatchesSection', () => {
+/** The label-row cell between the title and the Schedule link. */
+const nightLabel = () => screen.getByRole('heading', { name: /Your matches/ }).nextElementSibling;
+
+const scheduleAction = () => screen.getByRole('link', { name: 'Schedule' });
+
+describe('MyMatchesSection label row', () => {
+  beforeEach(() => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('names tonight when the night is today in league time', () => {
+    vi.setSystemTime(THURSDAY_NOON);
+    renderSection();
+
+    expect(screen.getByRole('heading', { name: /Your matches/ })).toBeInTheDocument();
+    expect(nightLabel()).toHaveTextContent('Tonight · Thu 12.17');
+    // Screen readers hear the day in words, not "12.17".
+    expect(screen.getByText('Thursday, December 17')).toHaveClass('sr-only');
+  });
+
+  it('prints just the day for a night that is not today', () => {
+    vi.setSystemTime(TUESDAY_NOON);
+    renderSection();
+
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17/);
+    expect(nightLabel()).not.toHaveTextContent('Tonight');
+  });
+
+  it('says "Last played" on the last-night fallback', () => {
+    vi.setSystemTime(TUESDAY_NOON);
+    renderSection([{ ...owedMatch, match: { ...owedMatch.match, iscompleted: true } }], true);
+
+    expect(nightLabel()).toHaveTextContent(/^Last played · 12\.10/);
+  });
+
+  it('links to that night on the schedule', () => {
+    vi.setSystemTime(THURSDAY_NOON);
+    renderSection();
+
+    expect(scheduleAction()).toHaveAttribute('href', '/schedule?date=2026-12-17');
+  });
+
+  // Open matches with no date yet still get a card.
+  it('says "Date TBD" and links the whole schedule for a night with no date', () => {
+    renderSection([{ ...matchInfo, match: { ...matchInfo.match, date: undefined } as Match }]);
+
+    expect(nightLabel()).toHaveTextContent('Date TBD');
+    expect(scheduleAction()).toHaveAttribute('href', '/schedule');
+  });
+
+  it('keeps the old "Your Next Match" headings and the "See full schedule" link out', () => {
+    vi.setSystemTime(THURSDAY_NOON);
+    renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }]);
+
+    expect(screen.queryByText(/Your Next Match/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See full schedule' })).not.toBeInTheDocument();
+  });
+});
+
+describe('MyMatchesSection rows', () => {
   beforeEach(() => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });
   });
 
-  // --primary is a fill colour: as text it read under 4.5:1 in the dark theme.
-  it('writes the section title in the primary text colour', () => {
-    renderSection();
+  it('draws one row per match', () => {
+    renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }]);
 
-    const title = screen.getByText('Your Next Match');
-    expect(title).toHaveClass('text-primary-text');
-    expect(title).not.toHaveClass('text-primary');
-  });
-
-  // jsdom does no layout, so this pins the classes. The link was 16px tall and
-  // drawn in 70% primary, which was too faint to read as text.
-  it('makes "See full schedule" at least 24px tall and readable', () => {
-    renderSection();
-
-    const link = screen.getByRole('link', { name: 'See full schedule' });
-    expect(link).toHaveAttribute('href', '/schedule');
-    expect(link).toHaveClass(
-      // A 44px tap area on top of the 24px drawn height.
-      'hit-area-44',
-      'min-h-6',
-      'inline-flex',
-      'items-center',
-      'text-primary-text',
-      'hover:underline'
-    );
-    expect(link).not.toHaveClass('text-primary/70');
-  });
-
-  // The title icon: a calendar for the next matches, a trophy for the last ones.
-  it.each([
-    [false, 'lucide-calendar'],
-    [true, 'lucide-trophy'],
-  ])('draws the title icon (previous %s)', (isPreviousMatches, iconClass) => {
-    const { container } = renderSection([matchInfo], isPreviousMatches);
-
-    const icon = container.querySelector(`svg.${iconClass}`);
-    expect(icon).toHaveClass('text-primary');
-    expect(icon).not.toHaveClass('transition-all');
-    expect(icon).toHaveAttribute('width', '16');
-    expect(icon).toHaveAttribute('stroke-width', '2');
-  });
-
-  it('names the section for more than one previous match', () => {
-    renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }], true);
-
-    expect(screen.getByText('Your Last Matches')).toBeInTheDocument();
     expect(screen.getAllByTestId('match-row')).toHaveLength(2);
+  });
+
+  // jsdom does no layout, so this pins the classes.
+  it('sets two or more rows in two columns from 768px', () => {
+    renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }]);
+
+    expect(screen.getAllByTestId('match-row')[0].parentElement).toHaveClass(
+      'grid-cols-1',
+      'md:grid-cols-2'
+    );
+  });
+
+  it('keeps a single row in one column', () => {
+    renderSection();
+
+    expect(screen.getByTestId('match-row').parentElement).not.toHaveClass('md:grid-cols-2');
   });
 
   it('renders nothing with no matches', () => {
     const { container } = renderSection([]);
 
     expect(container).toBeEmptyDOMElement();
-  });
-
-  // Tonight's card with the 6:30 game final and the 8:30 game still to play is
-  // neither "next" nor "last".
-  it('names a night with a final match "Your Matches"', () => {
-    renderSection([
-      { ...matchInfo, match: { ...matchInfo.match, id: 'm-630', iscompleted: true } },
-      { ...matchInfo, match: { ...matchInfo.match, id: 'm-830', iscompleted: false } },
-    ]);
-
-    expect(screen.getByText('Your Matches')).toBeInTheDocument();
-    expect(screen.getAllByTestId('match-row')).toHaveLength(2);
-  });
-
-  it('keeps "Your Next Matches" when nothing on the night is final yet', () => {
-    renderSection([matchInfo, { ...matchInfo, match: { ...matchInfo.match, id: 'm-2' } }]);
-
-    expect(screen.getByText('Your Next Matches')).toBeInTheDocument();
   });
 });
 
@@ -146,18 +184,19 @@ describe('MyMatchesSection Score owed line', () => {
     renderSection([matchInfo], false, [owedMatch]);
 
     expect(screen.getByText(/Score owed/)).toHaveTextContent(
-      'Score owed · THU 12.10.26Thursday, December 10, 2026 vs Corn Stars'
+      'Score owed · Thu 12.10Thursday, December 10, 2026 vs Corn Stars'
     );
     const link = screen.getByRole('link', { name: /^Score Three Amigos vs Corn Stars/ });
-    expect(link).toHaveTextContent('Score');
+    expect(link).toHaveTextContent('Score→');
     expect(link).toHaveAttribute('href', '/matches/match-owed/live');
-    expect(link).toHaveClass('hit-area-44', 'text-primary-text');
+    // jsdom does no layout, so this pins the class: a 44px tap area.
+    expect(link).toHaveClass('min-h-11');
+    // The orange left edge marks the line.
+    expect(link.parentElement).toHaveClass('border-l-4', 'border-l-paper-orange', 'paper-mono');
 
-    // Below the rows and above "See full schedule".
+    // Below the rows.
     const row = screen.getByTestId('match-row');
-    const schedule = screen.getByRole('link', { name: 'See full schedule' });
     expect(row.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(link.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('hides the line from someone who may not score the match', () => {
@@ -168,12 +207,15 @@ describe('MyMatchesSection Score owed line', () => {
     expect(screen.getByTestId('match-row')).toBeInTheDocument();
   });
 
-  it('shows the card for an owed score alone, with no match rows or title', () => {
+  it('shows the frame for an owed score alone, with no rows and no night', () => {
     renderSection([], false, [owedMatch]);
 
     expect(screen.getByText(/Score owed/)).toBeInTheDocument();
     expect(screen.queryByTestId('match-row')).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Your /)).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading', { name: /Your matches/ });
+    // Straight from the title to the Schedule link: no night cell.
+    expect(heading.nextElementSibling).toBe(scheduleAction());
+    expect(scheduleAction()).toHaveAttribute('href', '/schedule');
   });
 
   it('shows the owed line under a last-night fallback card too', () => {
@@ -181,7 +223,7 @@ describe('MyMatchesSection Score owed line', () => {
       owedMatch,
     ]);
 
-    expect(screen.getByText('Your Last Match')).toBeInTheDocument();
+    expect(nightLabel()).toHaveTextContent(/^Last played/);
     expect(
       screen.getByRole('link', { name: /^Score Three Amigos vs Corn Stars/ })
     ).toBeInTheDocument();

@@ -1,15 +1,18 @@
-import { Calendar, ChevronRight, Trophy } from 'lucide-react';
+import { format, parseISO } from 'date-fns';
 import React from 'react';
 import { Link } from 'react-router';
 
-import { Card, CardContent } from '@/components/ui/card';
 import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
-import { isMatchCompleted } from '@/utils/matchStatus';
+import { getMatchDateKey } from '@/hooks/useMyNextMatch';
+import { cn } from '@/lib/utils';
+import { formatSpokenDay } from '@/utils/dateline';
+import { leagueNightKey } from '@/utils/leagueNight';
 
-import { matchDateParts } from './matchRowStyles';
+import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
+import PaperSection from './PaperSection';
 
 interface MyMatchesSectionProps {
   matches: MatchWithOpponent[];
@@ -19,40 +22,33 @@ interface MyMatchesSectionProps {
   overdueMatches?: MatchWithOpponent[];
 }
 
-// Section title row (icon + label).
-const SectionHeader = ({
-  headerText,
-  isPreviousMatches,
-}: {
-  headerText: string;
-  isPreviousMatches: boolean;
-}) => {
-  const Icon = isPreviousMatches ? Trophy : Calendar;
+/**
+ * The label-row night: "Tonight · Thu 12.17", "Thu 12.17", or "Last played ·
+ * 12.10" for the last-night fallback. The rows of a card are one league night
+ * (America/New_York, see pickMyMatchNight), so the night and "tonight" are both
+ * read in league time.
+ */
+const NightLabel = ({ date, isPrevious }: { date: string | undefined; isPrevious: boolean }) => {
+  const nightKey = leagueNightKey(date);
+  if (!nightKey) return <>Date TBD</>;
+
+  const night = parseISO(nightKey);
+  const spoken = formatSpokenDay(nightKey);
+  if (isPrevious) {
+    return (
+      <>
+        Last played · <SpokenDate printed={format(night, 'MM.dd')} spoken={spoken} />
+      </>
+    );
+  }
+  const isTonight = nightKey === leagueNightKey(new Date().toISOString());
   return (
-    <div className="flex items-center justify-between mb-2">
-      <div className="flex items-center gap-2">
-        <Icon size={16} strokeWidth={2} className="text-primary" />
-        <span className="text-xs font-semibold uppercase tracking-wider text-primary-text">
-          {headerText}
-        </span>
-      </div>
-    </div>
+    <>
+      {isTonight && 'Tonight · '}
+      <SpokenDate printed={format(night, SHORT_DAY_PATTERN)} spoken={spoken} />
+    </>
   );
 };
-
-// "See full schedule" call-to-action link.
-const ScheduleCtaLink = () => (
-  <div className="mt-3 text-center">
-    <Link
-      to="/schedule"
-      // hit-area-44: a 44px tap area without changing how the link looks.
-      className="hit-area-44 text-xs font-medium transition-colors inline-flex min-h-6 items-center gap-1 text-primary-text hover:underline"
-    >
-      See full schedule
-      <ChevronRight className="size-3" />
-    </Link>
-  </div>
-);
 
 // One past match still waiting for a score, with a link to score it live.
 // Shown only to someone who may score it.
@@ -72,21 +68,25 @@ const ScoreOwedLine = ({
   });
   if (!canScore) return null;
 
-  const { formattedDate, spokenDate } = matchDateParts(match.date);
+  const { shortDate, formattedDate, spokenDate } = matchDateParts(match.date);
   return (
-    <p className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+    <div className="paper-mono flex min-h-12 items-center justify-between gap-3 border-t border-l-4 border-t-paper-ink border-l-paper-orange pl-3 text-[11px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
       <span>
-        Score owed · <SpokenDate printed={formattedDate} spoken={spokenDate} /> vs {opponent.name}
+        Score owed · <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
       </span>
       <Link
         to={`/matches/${match.id}/live`}
-        // hit-area-44: a 44px tap area without changing how the link looks.
-        className="hit-area-44 inline-flex min-h-6 shrink-0 items-center font-medium text-primary-text hover:underline"
+        className={cn(
+          'flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 no-underline',
+          'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+          'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+        )}
         aria-label={`Score ${myTeam.name} vs ${opponent.name}, ${spokenDate ?? formattedDate}`}
       >
         Score
+        <span aria-hidden="true">→</span>
       </Link>
-    </p>
+    </div>
   );
 };
 
@@ -98,43 +98,29 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 }) => {
   if (matches.length === 0 && overdueMatches.length === 0) return null;
 
-  // Determine header text based on count and type. A night that already has a
-  // final match is neither "next" nor "last".
-  const plural = matches.length > 1;
-  let headerText = plural ? 'Your Next Matches' : 'Your Next Match';
-  if (isPreviousMatches) {
-    headerText = plural ? 'Your Last Matches' : 'Your Last Match';
-  } else if (matches.some((matchInfo) => isMatchCompleted(matchInfo.match))) {
-    headerText = 'Your Matches';
-  }
+  // The label row names the night and links to it on the schedule. A card with
+  // only Score owed lines has no night of its own.
+  const first = matches[0]?.match;
+  const dayKey = first ? getMatchDateKey(first) : null;
 
   return (
-    <Card className="relative overflow-hidden paper-panel">
-      <CardContent className="relative p-4 md:p-6">
-        {matches.length > 0 && (
-          <>
-            <SectionHeader headerText={headerText} isPreviousMatches={isPreviousMatches} />
+    <PaperSection
+      title="Your matches"
+      meta={first ? <NightLabel date={first.date} isPrevious={isPreviousMatches} /> : undefined}
+      action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
+    >
+      {matches.length > 0 && (
+        <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
+          {matches.map((matchInfo) => (
+            <MatchRow key={matchInfo.match.id} matchInfo={matchInfo} myTeam={myTeam} />
+          ))}
+        </div>
+      )}
 
-            {/* Match rows */}
-            <div className="divide-y divide-border/50">
-              {matches.map((matchInfo) => (
-                <MatchRow key={matchInfo.match.id} matchInfo={matchInfo} myTeam={myTeam} />
-              ))}
-            </div>
-          </>
-        )}
-
-        {overdueMatches.length > 0 && (
-          <div className="mt-3 space-y-1">
-            {overdueMatches.map((matchInfo) => (
-              <ScoreOwedLine key={matchInfo.match.id} matchInfo={matchInfo} myTeam={myTeam} />
-            ))}
-          </div>
-        )}
-
-        <ScheduleCtaLink />
-      </CardContent>
-    </Card>
+      {overdueMatches.map((matchInfo) => (
+        <ScoreOwedLine key={matchInfo.match.id} matchInfo={matchInfo} myTeam={myTeam} />
+      ))}
+    </PaperSection>
   );
 };
 
