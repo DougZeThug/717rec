@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import type { Match } from '@/types';
 
-import { useMyNextMatch } from '../useMyNextMatch';
+import { getMatchDateKey, useMyNextMatch } from '../useMyNextMatch';
 
 vi.mock('@/contexts/auth-context', () => ({
   useAuth: vi.fn(),
@@ -395,3 +395,34 @@ describe('useMyNextMatch', () => {
     });
   });
 });
+
+// The key names the league night (America/New_York) on any device, so the
+// schedule links from the home card and the team page open the right night.
+describe.each(['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+  'getMatchDateKey on a device in %s',
+  (zone) => {
+    const originalTz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = zone;
+    });
+    afterAll(() => {
+      process.env.TZ = originalTz;
+    });
+
+    it.each([
+      // 9 PM Thu 17 Dec is stored as 02:00 UTC on Friday.
+      ['2026-12-18T02:00:00.000Z', '2026-12-17'],
+      ['2026-12-17T23:30:00.000Z', '2026-12-17'],
+      // The first Thursdays after the clocks change (EST, then EDT).
+      ['2026-11-06T02:00:00.000Z', '2026-11-05'],
+      ['2026-03-13T01:00:00.000Z', '2026-03-12'],
+    ])('keys %s to the night %s', (date, night) => {
+      expect(getMatchDateKey(makeMatch('m', date))).toBe(night);
+    });
+
+    it('gives null for a match with no usable date', () => {
+      expect(getMatchDateKey(makeMatch('m', ''))).toBeNull();
+      expect(getMatchDateKey(makeMatch('m', 'not a date'))).toBeNull();
+    });
+  }
+);

@@ -23,10 +23,10 @@ import MyMatchesSection from '../MyMatchesSection';
 
 const myTeam: TeamInfo = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
 
-// The label row prints the night in league time; the row and the Score owed
-// line print the browser's own time, as the Schedule page does. Run as a
-// player in the league's zone so both agree on any test machine. Node reads
-// process.env.TZ again whenever it changes.
+// The label row, the rows and the Score owed line all print league time
+// (America/New_York). Run as a player in the league's zone on any test
+// machine; the zone cases below run away from it. Node reads process.env.TZ
+// again whenever it changes.
 const originalTz = process.env.TZ;
 beforeAll(() => {
   process.env.TZ = 'America/New_York';
@@ -229,3 +229,47 @@ describe('MyMatchesSection Score owed line', () => {
     ).toBeInTheDocument();
   });
 });
+
+// A 9 PM Thursday game is stored as 02:00 UTC on Friday. Away from Eastern the
+// card still names Thursday and links to Thursday on the schedule.
+describe.each(['America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+  'MyMatchesSection on a device in %s',
+  (zone) => {
+    let zoneBefore: string | undefined;
+    beforeAll(() => {
+      zoneBefore = process.env.TZ;
+      process.env.TZ = zone;
+    });
+    afterAll(() => {
+      process.env.TZ = zoneBefore;
+    });
+    beforeEach(() => {
+      mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(TUESDAY_NOON);
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const lateMatch: MatchWithOpponent = {
+      ...matchInfo,
+      match: { ...matchInfo.match, date: '2026-12-18T02:00:00.000Z' } as Match,
+    };
+    const lateOwed: MatchWithOpponent = {
+      ...owedMatch,
+      // 9 PM Thu 10 Dec 2026, league time.
+      match: { ...owedMatch.match, date: '2026-12-11T02:00:00.000Z' } as Match,
+    };
+
+    it('names and links the league night, and prints the owed day in league time', () => {
+      renderSection([lateMatch], false, [lateOwed]);
+
+      expect(nightLabel()).toHaveTextContent(/^Thu 12\.17/);
+      expect(scheduleAction()).toHaveAttribute('href', '/schedule?date=2026-12-17');
+      expect(screen.getByText(/Score owed/)).toHaveTextContent(
+        'Score owed · Thu 12.10Thursday, December 10, 2026 vs Corn Stars'
+      );
+    });
+  }
+);

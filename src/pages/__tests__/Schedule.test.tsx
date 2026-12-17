@@ -684,6 +684,10 @@ describe('Schedule page', () => {
     const nextNight = () => screen.getByText(/^Next night:/).textContent;
     const lastPlayed = () => screen.getByText(/^Last played:/).textContent;
 
+    // Match dates are stored as UTC instants and keyed by league night
+    // (America/New_York): 6 PM Eastern on the day, as the database stores it.
+    const eveningOf = (day: string) => `${day}T23:00:00.000Z`;
+
     /** An upcoming night: a plain date, or one tagged with a called-off status. */
     type UpcomingNight = string | { date: string; status: 'postponed' | 'canceled' };
 
@@ -701,9 +705,15 @@ describe('Schedule page', () => {
         upcomingMatches: upcoming.map((night, i) => ({
           id: `u${i}`,
           iscompleted: false,
-          ...(typeof night === 'string' ? { date: night } : night),
+          ...(typeof night === 'string'
+            ? { date: eveningOf(night) }
+            : { ...night, date: eveningOf(night.date) }),
         })),
-        completedMatches: completed.map((date, i) => ({ id: `c${i}`, date, iscompleted: true })),
+        completedMatches: completed.map((date, i) => ({
+          id: `c${i}`,
+          date: eveningOf(date),
+          iscompleted: true,
+        })),
       });
       renderPage();
     };
