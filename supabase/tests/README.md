@@ -269,7 +269,8 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   fails the audit on purpose).
 - `match_delete_audit.sql` — asserts the match delete log (`20261121120000`). An admin delete through `delete_match_with_stats_reversal` (an open match, and a completed match that is not archived) and a delete with no signed-in person each write one `match_delete` row in `security_audit_log` with the whole old row (`user_id` empty for the no-person case). `archive_season` and `partial_archive_season` move completed matches into `matches_archive` and write 0 rows; a refused non-admin delete writes 0 rows. A `CHECK (false)` on `security_audit_log` shows the delete still lands when the audit fails (one expected `WARNING:  audit_match_delete failed on matches DELETE: ...` line). It pins the function (SECURITY DEFINER, pinned search path, no EXECUTE for anon or signed-in users) and the trigger (AFTER, row-level, DELETE only, no WHEN, enabled).
 - `match_delete_badges.sql` — asserts that deleting a match re-checks the badges
-  of both teams (`20261211120000`), and that five badges can be earned again in
+  of both teams (`20261211120000`), that the delete runs no dynamic SQL and
+  refuses a signed-in account with no profile (`20261217161809`), and that five badges can be earned again in
   the same season after they were switched off (`20261211120100`). Deleting the
   4th straight win takes away Hot Streak (winner) and Cold Streak (loser).
   Deleting the upset takes away King Slayer; that delete runs as a signed-in

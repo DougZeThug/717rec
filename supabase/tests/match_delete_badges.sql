@@ -104,6 +104,7 @@ DECLARE
   v_ref       jsonb;
   v_result    jsonb;
   v_fn        text;
+  v_refused   boolean;
 BEGIN
   -- Fixture reset (children first, so a re-run on a dirty database works).
   DELETE FROM public.team_badge_events
@@ -280,6 +281,36 @@ BEGIN
     RAISE EXCEPTION 'case 3: a match with one team should run 9 checks, got %', v_result;
   END IF;
 
+  -- Case 4: the delete builds no SQL at run time (20261217161809). Its badge
+  -- checks are static calls, so no EXECUTE statement is left in the body.
+  IF EXISTS (
+    SELECT 1 FROM pg_proc p
+    WHERE p.oid = 'public.delete_match_with_stats_reversal(uuid)'::regprocedure
+      AND p.prosrc ~* '\mEXECUTE\M'
+  ) THEN
+    RAISE EXCEPTION 'case 4: delete_match_with_stats_reversal still runs dynamic SQL (EXECUTE)';
+  END IF;
+
+  -- Case 4: a signed-in account with no profile row is refused. For it
+  -- current_user_is_admin() returns NULL, which the old "IF NOT" check let in.
+  PERFORM pg_temp.mdb_match('00000000-0000-0000-0000-0000009d1009', v_a, NULL, v_a, 2, 0, 9);
+  PERFORM auth.set_test_claims('00000000-0000-0000-0000-0000009d0aff');
+  v_refused := false;
+  BEGIN
+    PERFORM public.delete_match_with_stats_reversal('00000000-0000-0000-0000-0000009d1009');
+  EXCEPTION WHEN OTHERS THEN
+    IF SQLERRM IS DISTINCT FROM 'Admin access required' THEN
+      RAISE;
+    END IF;
+    v_refused := true;
+  END;
+  PERFORM auth.set_test_claims(v_admin);
+  IF NOT v_refused
+     OR NOT EXISTS (SELECT 1 FROM public.matches WHERE id = '00000000-0000-0000-0000-0000009d1009') THEN
+    RAISE EXCEPTION 'case 4: an account with no profile could run the delete';
+  END IF;
+  DELETE FROM public.matches WHERE id = '00000000-0000-0000-0000-0000009d1009';
+
   -- Case 4: who may run what.
   IF has_function_privilege('anon', 'public.delete_match_with_stats_reversal(uuid)', 'EXECUTE') THEN
     RAISE EXCEPTION 'case 4: anon can run delete_match_with_stats_reversal';
@@ -416,7 +447,7 @@ BEGIN
   SELECT string_agg(format('%s: %s, expected %s', e.sig, md5(p.prosrc), e.md5), '; ')
     INTO v_drift
   FROM (VALUES
-    ('public.delete_match_with_stats_reversal(uuid)', 'dafe184226e06bdca6f259f8b0c24ee7'),
+    ('public.delete_match_with_stats_reversal(uuid)', '07b48f7533b81483f44b8f05421544af'),
     ('public.award_broom_crew_badge(uuid)',           'cfa4fe7509cfb801a2b744923554c833'),
     ('public.award_bully_badge(uuid)',                '0561818ea026591a2c0d0b78a32c3e1c'),
     ('public.award_chaos_agent_badge(uuid)',          '089174c1531295dafea10270f1283b1a'),
