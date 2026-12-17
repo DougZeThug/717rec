@@ -224,6 +224,89 @@ const MastheadLogo: React.FC<{ size: number; className: string }> = ({ size, cla
   </div>
 );
 
+/** The logo beside 717Rec. The phone copy keeps level-1 heading semantics. */
+const MastheadTitle: React.FC<{ phone?: boolean }> = ({ phone = false }) =>
+  phone ? (
+    <div className="flex items-center gap-4 px-4 pt-3.5 pb-4">
+      <MastheadLogo size={64} className="h-16 w-16" />
+      {/* min(): 717Rec must fit beside the logo on a 320px phone. */}
+      <div
+        role="heading"
+        aria-level={1}
+        className="paper-display paper-misregister min-w-0"
+        style={{ fontSize: 'min(68px, 21vw)' }}
+      >
+        717Rec
+        {SR_TAGLINE}
+      </div>
+    </div>
+  ) : (
+    <div className="flex items-center gap-7 px-6 pt-[22px] pb-[26px]">
+      <MastheadLogo size={120} className="h-[120px] w-[120px]" />
+      <h1
+        className="paper-display paper-misregister min-w-0 text-paper-cream"
+        style={{ fontSize: '128px' }}
+      >
+        717Rec
+        {SR_TAGLINE}
+      </h1>
+    </div>
+  );
+
+/** The desktop link bar: standings, schedule, then the member's own team. */
+const MastheadLinks: React.FC<{ team: MastheadTeam | null }> = ({ team }) => (
+  <div className="grid grid-cols-3 border-t border-paper-ink">
+    <BarLink to="/stats" label="View standings" className="h-14 px-6" />
+    <BarLink to="/schedule" label="See schedule" className={cn('h-14 px-6 border-l', INNER_RULE)} />
+    {team ? (
+      <BarLink
+        to={`/teams/${team.id}`}
+        label={team.name}
+        className={cn('h-14 min-w-0 px-6 border-l', INNER_RULE)}
+        labelClassName="min-w-0 truncate"
+      />
+    ) : (
+      <div className={cn('h-14 border-l', INNER_RULE)} />
+    )}
+  </div>
+);
+
+interface MastheadBandProps {
+  strip: React.ReactNode;
+  team: MastheadTeam | null;
+  placeholder: boolean;
+}
+
+/** Phone. Only one real <h1> per page: the desktop band owns it. */
+const MastheadPhoneBand: React.FC<Omit<MastheadBandProps, 'team'>> = ({ strip, placeholder }) => (
+  <section
+    className={cn(
+      'md:hidden paper-ink bg-paper-navy text-paper-cream border-b overflow-hidden',
+      RULE,
+      BLEED
+    )}
+  >
+    <div className={cn(placeholder && 'invisible')}>
+      {strip}
+      <MastheadTitle phone />
+    </div>
+  </section>
+);
+
+const MastheadDesktopBand: React.FC<MastheadBandProps> = ({ strip, team, placeholder }) => (
+  <section
+    className={cn('hidden md:block paper-ink bg-paper-navy text-paper-cream border-b', RULE, BLEED)}
+  >
+    <div className="mx-auto max-w-[1280px] lg:border-x lg:border-paper-ink">
+      <div className={cn(placeholder && 'invisible')}>
+        {strip}
+        <MastheadTitle />
+        <MastheadLinks team={team} />
+      </div>
+    </div>
+  </section>
+);
+
 /**
  * The member masthead: an approved team member sees this compact navy band
  * instead of the recruitment poster. A credits strip (season, venue), then the
@@ -243,81 +326,13 @@ export const PaperMemberMasthead: React.FC<{
   const strip = (
     <CreditsStrip items={[seasonLabel, 'Marion Court Room']} cellClassName={MASTHEAD_CELL} />
   );
-  const hidden = placeholder && 'invisible';
   return (
     <div
       aria-hidden={placeholder || undefined}
       data-hero={placeholder ? 'placeholder' : 'masthead'}
     >
-      {/* Phone. Only one real <h1> per page: the desktop band owns it. This copy
-          keeps level-1 heading semantics for screen readers, as on the poster. */}
-      <section
-        className={cn(
-          'md:hidden paper-ink bg-paper-navy text-paper-cream border-b overflow-hidden',
-          RULE,
-          BLEED
-        )}
-      >
-        <div className={cn(hidden)}>
-          {strip}
-          <div className="flex items-center gap-4 px-4 pt-3.5 pb-4">
-            <MastheadLogo size={64} className="h-16 w-16" />
-            {/* min(): 717Rec must fit beside the logo on a 320px phone. */}
-            <div
-              role="heading"
-              aria-level={1}
-              className="paper-display paper-misregister min-w-0"
-              style={{ fontSize: 'min(68px, 21vw)' }}
-            >
-              717Rec
-              {SR_TAGLINE}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Desktop */}
-      <section
-        className={cn(
-          'hidden md:block paper-ink bg-paper-navy text-paper-cream border-b',
-          RULE,
-          BLEED
-        )}
-      >
-        <div className="mx-auto max-w-[1280px] lg:border-x lg:border-paper-ink">
-          <div className={cn(hidden)}>
-            {strip}
-            <div className="flex items-center gap-7 px-6 pt-[22px] pb-[26px]">
-              <MastheadLogo size={120} className="h-[120px] w-[120px]" />
-              <h1
-                className="paper-display paper-misregister min-w-0 text-paper-cream"
-                style={{ fontSize: '128px' }}
-              >
-                717Rec
-                {SR_TAGLINE}
-              </h1>
-            </div>
-            <div className="grid grid-cols-3 border-t border-paper-ink">
-              <BarLink to="/stats" label="View standings" className="h-14 px-6" />
-              <BarLink
-                to="/schedule"
-                label="See schedule"
-                className={cn('h-14 px-6 border-l', INNER_RULE)}
-              />
-              {team ? (
-                <BarLink
-                  to={`/teams/${team.id}`}
-                  label={team.name}
-                  className={cn('h-14 min-w-0 px-6 border-l', INNER_RULE)}
-                  labelClassName="min-w-0 truncate"
-                />
-              ) : (
-                <div className={cn('h-14 border-l', INNER_RULE)} />
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
+      <MastheadPhoneBand strip={strip} placeholder={placeholder} />
+      <MastheadDesktopBand strip={strip} team={team} placeholder={placeholder} />
     </div>
   );
 };
