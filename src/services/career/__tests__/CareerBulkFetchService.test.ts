@@ -122,6 +122,25 @@ describe('fetchAllTeamsCareerData', () => {
     expect(data?.seasonPowerScores[0].power_score).toBe(80);
   });
 
+  // The season start date orders the Team page's "Recent Playoff Finishes" list.
+  it('reads the season start date with the season name', async () => {
+    const base = buildFromMock(successOverrides);
+    const selects: Record<string, unknown[]> = {};
+    mockFrom.mockImplementation((table: string) => {
+      const builder = base(table);
+      return {
+        select: (...args: unknown[]) => {
+          selects[table] = args;
+          return builder.select();
+        },
+      };
+    });
+
+    await fetchAllTeamsCareerData(['t1']);
+
+    expect(String(selects.team_season_stats?.[0])).toContain('seasons!inner(name, start_date)');
+  });
+
   it('includes entry for teamId with no stats (no team weight)', async () => {
     mockFrom.mockImplementation(
       buildFromMock({

@@ -92,7 +92,12 @@ The closed section headers show a summary where they have one: Stats & Report
 Card carries the team's record beside its chevron.
 
 Each **Recent Playoff Finish** in Career & Achievements names its season and
-division, for example `#1 · Fall 2026 (Competitive)`, as a square paper tag. A
+division, for example `#1 · Fall 2026 (Competitive)`, as a square paper tag. The
+list shows the **8 most recent finishes, newest season first** (by the season's
+start date, so Summer 2 2026 comes before Summer 1 2026). Two finishes in seasons
+that start on the same day show the better rank first. Before 2026-12, the list
+showed the 8 best ranks, so a long-ago title could hide recent finishes. Only the
+display order changed: the Career Power Score reads the same finishes as before. A
 badge seal's spoken name adds its season when the badge has one saved, for
 example "Competitive Champion, Fall 2026". On a wide screen the header seals
 have a 44-pixel hit area too, and they do not grow on hover.

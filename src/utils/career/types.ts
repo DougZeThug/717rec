@@ -50,7 +50,8 @@ export interface SeasonStats {
   sos: number | null;
   division_name: string | null;
   power_score?: number | null;
-  seasons?: { name: string } | null;
+  /** start_date orders the Recent Playoff Finishes list (newest first). */
+  seasons?: { name: string; start_date?: string | null } | null;
   season_id?: string | null;
 }
 
@@ -108,6 +109,8 @@ export interface PlayoffFinish {
   rank: number;
   season_name: string;
   division_name: string;
+  /** The season's start date (YYYY-MM-DD). Used only to show the list newest first. */
+  season_start_date?: string | null;
 }
 
 export type DivisionTier = 'competitive' | 'intermediate' | 'recreational';

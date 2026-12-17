@@ -137,6 +137,7 @@ export async function computeTotalsFromCareerData(
         rank: stat.playoff_rank,
         season_name: stat.seasons?.name || 'Unknown Season',
         division_name: stat.division_name || 'Unknown',
+        season_start_date: stat.seasons?.start_date,
       }))
       .sort((a, b) => a.rank - b.rank) || [];
 
