@@ -110,6 +110,19 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     ).not.toBeInTheDocument();
   });
 
+  // Recharts is about 100 KB gzipped: a closed card must not draw (or load) it.
+  it('draws no chart until the card is opened', async () => {
+    const user = userEvent.setup();
+    const { container } = renderChart();
+
+    expect(container.querySelector('.recharts-wrapper')).toBeNull();
+    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+
+    await open(user);
+
+    expect(await screen.findByRole('group')).toBeInTheDocument();
+  });
+
   // The phone header is about 41px tall: the trigger grows its tap area to 44px.
   it('gives the header a 44px tap area', () => {
     renderChart();
@@ -136,7 +149,8 @@ describe('AllTeamsCareerPowerScoreChart', () => {
 
     expect(
       // A group, not an img, so the team links in the tooltip stay reachable.
-      screen.getByRole('group', {
+      // find, not get: the chart code loads only once the card opens.
+      await screen.findByRole('group', {
         name: 'Line chart of career power scores across 2 seasons for 2 teams. Scores in the latest season, Season 2, highest first: Tigers 75.0; Lions 65.0.',
       })
     ).toBeInTheDocument();
@@ -148,7 +162,9 @@ describe('AllTeamsCareerPowerScoreChart', () => {
 
     await open(user);
 
-    expect(container.querySelectorAll('.recharts-line').length).toBe(2);
+    await waitFor(() => {
+      expect(container.querySelectorAll('.recharts-line').length).toBe(2);
+    });
   });
 
   it('lists every team in the picker, in alphabetical order', async () => {
@@ -184,7 +200,12 @@ describe('AllTeamsCareerPowerScoreChart', () => {
      * means this covers the keyboard route a screen-reader user takes.
      */
     const pointAtASeason = async (container: HTMLElement) => {
-      const wrapper = container.querySelector('.recharts-wrapper') as HTMLElement;
+      // The chart code loads only once the card opens.
+      const wrapper = await waitFor(() => {
+        const found = container.querySelector('.recharts-wrapper');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
       fireEvent.focus(wrapper);
       fireEvent.keyDown(wrapper, { key: 'ArrowRight' });
       await waitFor(() => {

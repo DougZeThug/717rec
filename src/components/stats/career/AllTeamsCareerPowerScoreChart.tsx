@@ -1,17 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import React, { useMemo, useState } from 'react';
+import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import type { TooltipContentProps } from 'recharts';
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -21,10 +11,10 @@ import { TeamCareerData, useAllTeamsCareerPowerScores } from '@/hooks/useAllTeam
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
-import { describeChart } from '@/utils/charts/chartAccessibility';
 import { getTeamColor } from '@/utils/colors/teamColors';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import type { CareerChartPoint } from './AllTeamsCareerPowerScoreLineChart';
 import {
   CAREER_HEADER_CLASSES,
   careerCardClasses,
@@ -32,7 +22,11 @@ import {
   careerTitleClasses,
 } from './careerCardStyles';
 
-const transformDataForChart = (teamsData?: TeamCareerData[]) => {
+// Recharts loads only when the reader opens the card. The card starts closed,
+// and Radix does not mount closed content, so a closed card fetches no chart code.
+const PowerScoreLineChart = lazy(() => import('./AllTeamsCareerPowerScoreLineChart'));
+
+const transformDataForChart = (teamsData?: TeamCareerData[]): CareerChartPoint[] => {
   if (!teamsData) return [];
 
   const allSeasons = new Set<string>();
@@ -48,7 +42,7 @@ const transformDataForChart = (teamsData?: TeamCareerData[]) => {
   return Array.from(allSeasons)
     .sort((a, b) => (seasonOrderMap.get(a) || 0) - (seasonOrderMap.get(b) || 0))
     .map((seasonName) => {
-      const dataPoint: Record<string, number | null | string> = { seasonName };
+      const dataPoint: CareerChartPoint = { seasonName };
 
       teamsData.forEach((team) => {
         const seasonStat = team.seasonData.find((s) => s.seasonName === seasonName);
@@ -58,78 +52,6 @@ const transformDataForChart = (teamsData?: TeamCareerData[]) => {
 
       return dataPoint;
     });
-};
-
-/** Text for screen readers: the counts, plus every team's score in the latest season. */
-const describeCareerChart = (
-  chartData: ReturnType<typeof transformDataForChart>,
-  teamsData?: TeamCareerData[]
-): string => {
-  const teams = teamsData ?? [];
-  const intro = `Line chart of career power scores across ${chartData.length} seasons for ${teams.length} teams.`;
-  const latest = chartData[chartData.length - 1];
-  if (!latest) return intro;
-
-  const scores = teams
-    .map((team) => ({ name: team.teamName, value: latest[`team_${team.teamId}`] }))
-    .filter((entry): entry is { name: string; value: number } => typeof entry.value === 'number')
-    .sort((a, b) => b.value - a.value);
-
-  return describeChart(
-    `${intro} Scores in the latest season, ${latest.seasonName}, highest first:`,
-    scores.map((entry) => `${entry.name} ${entry.value.toFixed(1)}`)
-  );
-};
-
-interface CustomTooltipProps {
-  active?: boolean;
-  payload?: TooltipContentProps<number, string>['payload'];
-  teamsData?: TeamCareerData[];
-  selectedTeamIds: string[];
-}
-
-const CustomTooltip: React.FC<CustomTooltipProps> = ({
-  active,
-  payload,
-  teamsData,
-  selectedTeamIds,
-}) => {
-  if (!active || !payload || payload.length === 0) return null;
-
-  const seasonName = payload[0]?.payload?.seasonName;
-
-  // Show only selected teams in tooltip if any are selected, otherwise show all
-  const visibleTeams = (payload ?? [])
-    .filter((p) => p.value !== null)
-    .filter((p) => {
-      if (selectedTeamIds.length === 0) return true;
-      const teamId = String(p.dataKey ?? '').replace('team_', '');
-      return selectedTeamIds.includes(teamId);
-    })
-    .sort((a, b) => (Number(b.value) || 0) - (Number(a.value) || 0));
-
-  return (
-    <div className="bg-card border border-border rounded-lg p-3 shadow-lg max-h-64 overflow-y-auto">
-      <p className="font-semibold text-sm mb-2">{seasonName}</p>
-      {visibleTeams.map((entry) => {
-        const teamId = String(entry.dataKey ?? '').replace('team_', '');
-        const team = teamsData?.find((t: TeamCareerData) => t.teamId === teamId);
-        return (
-          <p key={String(entry.dataKey ?? teamId)} className="text-xs">
-            <Link
-              to={`/teams/${toTeamSlug(team?.teamName || teamId)}`}
-              className="hover:underline transition-colors"
-              style={{ color: entry.stroke }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {team?.teamName}
-            </Link>
-            : <span className="font-bold">{Number(entry.value ?? 0).toFixed(1)}</span>
-          </p>
-        );
-      })}
-    </div>
-  );
 };
 
 /** The card shown while the seasons are still loading. */
@@ -208,65 +130,9 @@ const ChartHeader: React.FC<{
   </CardHeader>
 );
 
-/** The line chart itself, one line per team; selected teams are drawn bold. */
-const PowerScoreLineChart: React.FC<{
-  chartData: ReturnType<typeof transformDataForChart>;
-  teamsData: ReturnType<typeof useAllTeamsCareerPowerScores>['data'];
-  selectedTeamIds: string[];
-  isMobile: boolean;
-  isDark: boolean;
-}> = ({ chartData, teamsData, selectedTeamIds, isMobile, isDark }) => (
-  <div
-    // A group, not an img: an img hides the team links in the tooltip.
-    role="group"
-    aria-label={describeCareerChart(chartData, teamsData)}
-  >
-    <ResponsiveContainer width="100%" height={isMobile ? 300 : 400}>
-      <LineChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
-        <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-        <XAxis
-          dataKey="seasonName"
-          angle={-45}
-          textAnchor="end"
-          height={80}
-          tick={{ fontSize: 11 }}
-        />
-        <YAxis
-          domain={[0, 100]}
-          label={{ value: 'Power Score', angle: -90, position: 'insideLeft' }}
-        />
-        <Tooltip
-          content={<CustomTooltip teamsData={teamsData} selectedTeamIds={selectedTeamIds} />}
-          wrapperStyle={{ pointerEvents: 'auto' }}
-        />
-
-        {teamsData?.map((team) => {
-          const isSelected = selectedTeamIds.includes(team.teamId);
-          const color = isSelected ? getTeamColor(team.teamId, isDark) : '#9ca3af';
-
-          return (
-            <Line
-              key={team.teamId}
-              type="monotone"
-              dataKey={`team_${team.teamId}`}
-              stroke={color}
-              strokeWidth={isSelected ? 3 : 1}
-              opacity={isSelected ? 1 : 0.2}
-              dot={false}
-              connectNulls={false}
-              name={team.teamName}
-              isAnimationActive={false}
-            />
-          );
-        })}
-      </LineChart>
-    </ResponsiveContainer>
-  </div>
-);
-
 /** The collapsible panel: team picker hint, the chart and the colour key. */
 const ChartBody: React.FC<{
-  chartData: ReturnType<typeof transformDataForChart>;
+  chartData: CareerChartPoint[];
   teamsData: ReturnType<typeof useAllTeamsCareerPowerScores>['data'];
   teamOptions: { value: string; label: string }[];
   selectedTeamIds: string[];
@@ -296,13 +162,18 @@ const ChartBody: React.FC<{
         </p>
       )}
 
-      <PowerScoreLineChart
-        chartData={chartData}
-        teamsData={teamsData}
-        selectedTeamIds={selectedTeamIds}
-        isMobile={isMobile}
-        isDark={isDark}
-      />
+      {/* Same height as the chart, so the panel does not jump when it arrives. */}
+      <Suspense
+        fallback={<Skeleton className={cn('w-full', isMobile ? 'h-[300px]' : 'h-[400px]')} />}
+      >
+        <PowerScoreLineChart
+          chartData={chartData}
+          teamsData={teamsData}
+          selectedTeamIds={selectedTeamIds}
+          isMobile={isMobile}
+          isDark={isDark}
+        />
+      </Suspense>
 
       {selectedTeamIds.length > 0 && (
         <SelectedTeamsLegend
