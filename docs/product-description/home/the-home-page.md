@@ -23,7 +23,7 @@ Beers Flow", a "Thursday nights" stamp and an orange **Join the League** bar. On
 a wide screen **View Standings** and **See Schedule** sit beside the Join bar.
 
 A player on an approved team gets a compact **member masthead** instead, in the
-same dark blue. A thin strip names the season and "Marion Court Room", then the
+same dark blue. A thin strip names the season and "Marion Court", then the
 logo sits beside a large 717Rec. There is no tagline, no stamp and no Join bar.
 From 768 pixels wide a bar of three links follows: **View standings**, **See
 schedule**, and the player's own team, which opens that team's page

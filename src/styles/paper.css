@@ -773,25 +773,9 @@ body:has(.paper-ground) {
  * Print details ("Badges + small print" study, Dec 2026).
  */
 
-/* Numbered section heads on the homepage: an orange "01", "02"... before
-   each section title (only sections that render are counted) and a 3px ink
-   rule on top. The number is decoration, so screen readers skip it. */
-.paper-ground {
-  counter-reset: paper-section;
-}
+/* Section heads on the homepage: a 3px ink rule on top. */
 .paper-ground .paper-section {
-  counter-increment: paper-section;
   border-top-width: 3px;
-}
-.paper-ground .paper-section > div > h2::before {
-  content: counter(paper-section, decimal-leading-zero) '  ';
-  content: counter(paper-section, decimal-leading-zero) '  ' / '';
-  white-space: pre;
-  color: #c2560b;
-  font-weight: 700;
-}
-.dark .paper-ground .paper-section > div > h2::before {
-  color: var(--color-paper-orange);
 }
 
 /* Match card as a ticket stub: a dashed tear line under the teams, with a

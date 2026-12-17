@@ -52,7 +52,7 @@ const CropMarks: React.FC = () => (
   </span>
 );
 
-/** "Thursday nights" rubber stamp. Decorative: the strip already says it. */
+/** "Thursday nights" rubber stamp. Decoration only, hidden from screen readers. */
 const Stamp: React.FC<{ className?: string }> = ({ className }) => (
   <div
     aria-hidden
@@ -101,7 +101,7 @@ export const PaperMobileHero: React.FC = () => (
       BLEED
     )}
   >
-    <CreditsStrip items={['Cornhole league', 'Thursday nights', 'Central PA']} />
+    <CreditsStrip items={['Cornhole league', 'Marion Court', 'Lancaster, PA']} />
     <div className="px-4 pt-[18px]">
       <div className="relative inline-block">
         <CropMarks />
@@ -146,7 +146,7 @@ export const PaperDesktopHero: React.FC = () => (
   >
     <div className="mx-auto grid max-w-[1280px] grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:border-x lg:border-paper-ink">
       <div className="flex min-w-0 flex-col overflow-hidden">
-        <CreditsStrip items={['Cornhole league', 'Thursday nights', 'Central PA', 'Est. 717']} />
+        <CreditsStrip items={['Cornhole league', 'Marion Court', 'Lancaster, PA']} />
         <h1
           className="paper-display paper-misregister mt-[26px] ml-[18px] text-paper-cream"
           style={{ fontSize: 'min(19vw, 280px)' }}
@@ -324,7 +324,7 @@ export const PaperMemberMasthead: React.FC<{
   placeholder?: boolean;
 }> = ({ seasonLabel, team, placeholder = false }) => {
   const strip = (
-    <CreditsStrip items={[seasonLabel, 'Marion Court Room']} cellClassName={MASTHEAD_CELL} />
+    <CreditsStrip items={[seasonLabel, 'Marion Court']} cellClassName={MASTHEAD_CELL} />
   );
   return (
     <div

@@ -137,6 +137,28 @@ describe('Paper hero', () => {
   });
 });
 
+describe('Poster credits strip', () => {
+  // Doug, 2026-12-15: every league night is at Marion Court. No founding year
+  // is known, so the strip states none ("Est. 717" is gone).
+  it('names the league, the venue and the town on phone and desktop', () => {
+    renderHero();
+
+    for (const cell of ['Cornhole league', 'Marion Court', 'Lancaster, PA']) {
+      expect(screen.getAllByText(cell)).toHaveLength(2);
+    }
+    expect(screen.queryByText(/Est\./)).toBeNull();
+    expect(screen.queryByText('Central PA')).toBeNull();
+  });
+
+  // The stamp still says it; the strip no longer does.
+  it('keeps the Thursday nights stamp and drops it from the strip', () => {
+    renderHero();
+
+    expect(screen.getAllByText(/Thursday/)).toHaveLength(2);
+    expect(screen.queryByText('Thursday nights')).toBeNull();
+  });
+});
+
 describe('Paper quick links', () => {
   // The phone bottom nav already links Standings, Schedule and Teams, and the
   // League History bar shows on phones, so the 2x2 grid is gone.
@@ -252,7 +274,7 @@ describe('Member masthead', () => {
     renderHero();
 
     expect(stripCell('Fall 2026 · Week 8')).toHaveLength(2);
-    expect(stripCell('Marion Court Room')).toHaveLength(2);
+    expect(stripCell('Marion Court')).toHaveLength(2);
   });
 
   it('names the season with no week on the last-night fallback', () => {
@@ -282,7 +304,7 @@ describe('Member masthead', () => {
     renderHero();
 
     expect(screen.queryByText('Off-season')).toBeNull();
-    expect(stripCell('Marion Court Room')).toHaveLength(2);
+    expect(stripCell('Marion Court')).toHaveLength(2);
   });
 
   it("links standings, schedule and the member's own team on desktop", () => {
