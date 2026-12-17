@@ -8,7 +8,7 @@ let mockTeamsQuery = {
   error: null as Error | null,
 };
 let mockRankingsResult = {
-  rankings: [] as Array<{ teamId: string; teamName: string }>,
+  rankings: [] as Array<{ teamId: string; teamName: string; [key: string]: unknown }>,
   isLoading: false,
   refetch: vi.fn(),
 };
@@ -57,7 +57,9 @@ vi.mock('../career/AllTeamsCareerPowerScoreChart', () => ({
 }));
 
 vi.mock('../career/CareerRankingsSection', () => ({
-  default: () => <div data-testid="career-rankings-section" />,
+  default: ({ defaultOpen }: { defaultOpen?: boolean }) => (
+    <div data-testid="career-rankings-section" data-default-open={String(defaultOpen)} />
+  ),
 }));
 
 vi.mock('@/components/ui/skeleton', () => ({
@@ -145,7 +147,59 @@ describe('StatsContainer', () => {
     expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-my-team', 'alpha');
     expect(screen.getByTestId('stats-charts')).toHaveAttribute('data-count', '2');
     await waitFor(() => expect(screen.getByTestId('career-power-chart')).toBeInTheDocument());
-    expect(screen.getByTestId('career-rankings-section')).toBeInTheDocument();
+    expect(screen.getByTestId('career-rankings-section')).toHaveAttribute(
+      'data-default-open',
+      'false'
+    );
+  });
+
+  // Off-season: every team 0-0 with no Power Score.
+  const unplayed = (teamId: string, teamName: string) => ({
+    teamId,
+    teamName,
+    wins: 0,
+    losses: 0,
+    gamesWon: 0,
+    gamesLost: 0,
+    powerScore: null,
+  });
+
+  it('hides the empty charts and opens Career Statistics when no team has played', async () => {
+    mockRankingsResult = {
+      rankings: [unplayed('alpha', 'Alpha Aces'), unplayed('beta', 'Beta Bears')],
+      isLoading: false,
+      refetch: vi.fn(),
+    };
+
+    render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+    expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-count', '2');
+    expect(screen.queryByTestId('stats-charts')).not.toBeInTheDocument();
+    // Career Power Score Trends stays as it is.
+    await waitFor(() => expect(screen.getByTestId('career-power-chart')).toBeInTheDocument());
+    expect(screen.getByTestId('career-rankings-section')).toHaveAttribute(
+      'data-default-open',
+      'true'
+    );
+  });
+
+  it('keeps the charts and a closed Career Statistics once one team has played', () => {
+    mockRankingsResult = {
+      rankings: [
+        { ...unplayed('alpha', 'Alpha Aces'), wins: 1, gamesWon: 2, powerScore: 61 },
+        unplayed('beta', 'Beta Bears'),
+      ],
+      isLoading: false,
+      refetch: vi.fn(),
+    };
+
+    render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+    expect(screen.getByTestId('stats-charts')).toBeInTheDocument();
+    expect(screen.getByTestId('career-rankings-section')).toHaveAttribute(
+      'data-default-open',
+      'false'
+    );
   });
 
   it('passes teams and matches into useTeamRankings and withholds unapproved membership team id', () => {

@@ -77,6 +77,41 @@ describe('RankingsDesktopView', () => {
     expect(screen.getByTestId('division-Recreational')).toHaveAttribute('data-count', '1');
   });
 
+  // Partly started season: a division with no games is one line, not a box.
+  it('collapses a division with no games into the ruled line below the tables', () => {
+    const unplayed = (teamId: string): Ranking => ({
+      ...makeRanking(teamId, 'Recreational'),
+      wins: 0,
+      losses: 0,
+      gamesWon: 0,
+      gamesLost: 0,
+      powerScore: null,
+    });
+    render(
+      <RankingsDesktopView
+        rankings={[makeRanking('a', 'Competitive'), unplayed('b'), unplayed('c')]}
+        {...defaultProps}
+      />
+    );
+
+    expect(screen.getByTestId('division-Competitive')).toHaveAttribute('data-count', '1');
+    expect(screen.queryByTestId('division-Recreational')).not.toBeInTheDocument();
+    const line = screen.getByTestId('divisions-without-games');
+    expect(line).toHaveTextContent('No games yet');
+    expect(line).toHaveTextContent('Recreational 2 teams');
+  });
+
+  it('shows no ruled line when every division has played', () => {
+    render(
+      <RankingsDesktopView
+        rankings={[makeRanking('a', 'Competitive'), makeRanking('b', 'Recreational')]}
+        {...defaultProps}
+      />
+    );
+
+    expect(screen.queryByTestId('divisions-without-games')).not.toBeInTheDocument();
+  });
+
   it('groups teams without a division under "Unassigned"', () => {
     render(<RankingsDesktopView rankings={[makeRanking('a')]} {...defaultProps} />);
     expect(screen.getByTestId('division-Unassigned')).toHaveAttribute('data-count', '1');

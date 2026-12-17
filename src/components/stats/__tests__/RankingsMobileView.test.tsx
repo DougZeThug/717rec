@@ -220,7 +220,7 @@ describe('RankingsMobileView', () => {
       powerScore: null,
     });
 
-    it('says "No games yet" under each division heading and hides the leaderboard', () => {
+    it('lists the divisions on one "No games yet" line and hides the leaderboard', () => {
       const preseason = [
         fresh('a', 'Competitive'),
         fresh('b', 'Competitive'),
@@ -230,7 +230,12 @@ describe('RankingsMobileView', () => {
 
       expect(screen.getByText('Competitive')).toBeInTheDocument();
       expect(screen.getByText('Recreational')).toBeInTheDocument();
-      expect(screen.getAllByText('No games yet')).toHaveLength(2);
+      // One ruled block for both divisions, not an empty box per division.
+      expect(screen.getAllByText('No games yet')).toHaveLength(1);
+      expect(screen.getByTestId('divisions-without-games')).toHaveTextContent(
+        'Competitive 2 teams·Recreational 1 teams'
+      );
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
       expect(screen.queryByTestId('card-a')).not.toBeInTheDocument();
       expect(screen.queryByTestId('leaderboard-carousel')).not.toBeInTheDocument();
     });
@@ -245,7 +250,7 @@ describe('RankingsMobileView', () => {
       expect(screen.queryByText('Compact')).not.toBeInTheDocument();
       expect(screen.queryByText('Detailed')).not.toBeInTheDocument();
       expect(screen.queryByText('Win %')).not.toBeInTheDocument();
-      expect(screen.getAllByText('No games yet')).toHaveLength(2);
+      expect(screen.getAllByText('No games yet')).toHaveLength(1);
     });
 
     it('says it once in the all-teams view', () => {
@@ -255,7 +260,7 @@ describe('RankingsMobileView', () => {
       expect(screen.getAllByText('No games yet')).toHaveLength(1);
     });
 
-    it('shows a division that has played and keeps the note on one that has not', () => {
+    it('shows a division that has played and collapses one that has not into a line', () => {
       const mixed = [
         makeRanking('a', 'Competitive', 90),
         fresh('b', 'Competitive'),
@@ -269,6 +274,10 @@ describe('RankingsMobileView', () => {
       expect(screen.getByTestId('card-b')).toBeInTheDocument();
       expect(screen.queryByTestId('card-c')).not.toBeInTheDocument();
       expect(screen.getAllByText('No games yet')).toHaveLength(1);
+      // The waiting division is a line in the block, not a heading of its own.
+      expect(screen.getByRole('heading', { name: /Competitive/ })).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: /Recreational/ })).not.toBeInTheDocument();
+      expect(screen.getByTestId('divisions-without-games')).toHaveTextContent('Recreational 1');
       // One division has played, so the controls stay.
       expect(screen.getByText('Compact')).toBeInTheDocument();
     });

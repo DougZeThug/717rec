@@ -5,6 +5,14 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 let mockIsMobile = false;
+let mockActiveSeason: {
+  data?: { start_date: string } | null;
+  isSuccess: boolean;
+} = { data: null, isSuccess: true };
+
+vi.mock('@/hooks/useSeasons', () => ({
+  useActiveSeason: () => mockActiveSeason,
+}));
 
 vi.mock('@/hooks/usePowerScoreWeights', () => ({
   usePowerScoreWeights: () => ({ win: 40, sos: 45, game: 15 }),
@@ -156,36 +164,67 @@ describe('FullRankings', () => {
     expect(screen.getByTestId('rankings-table')).toHaveAttribute('data-view', 'all');
   });
 
-  // Off-season: every division says "No games yet", so the toggle would change nothing.
-  it('hides the Division/All toggle on a desktop when no team has played', () => {
-    const fresh = rankings.map((r) => ({
-      ...r,
-      wins: 0,
-      losses: 0,
-      gamesWon: 0,
-      gamesLost: 0,
-      powerScore: null,
-    }));
-    renderRankings(<FullRankings rankings={fresh} />);
+  // Off-season: no division has a game, so the toggle would change nothing.
+  describe('before any division has a game', () => {
+    const fresh = () =>
+      rankings.map((r) => ({
+        ...r,
+        wins: 0,
+        losses: 0,
+        gamesWon: 0,
+        gamesLost: 0,
+        powerScore: null,
+        // Real names, so the league's division order applies (input lists
+        // Recreational first).
+        divisionName: r.divisionName === 'Classic' ? 'Recreational' : 'Competitive',
+      }));
 
-    expect(screen.queryByRole('radio', { name: 'View All Teams' })).not.toBeInTheDocument();
-    expect(screen.getByTestId('rankings-table')).toHaveAttribute('data-view', 'division');
-  });
+    beforeEach(() => {
+      mockActiveSeason = { data: null, isSuccess: true };
+    });
 
-  it('shows the division notices when the address asks for All and no team has played', () => {
-    const fresh = rankings.map((r) => ({
-      ...r,
-      wins: 0,
-      losses: 0,
-      gamesWon: 0,
-      gamesLost: 0,
-      powerScore: null,
-    }));
-    renderRankings(<FullRankings rankings={fresh} />, '/stats?view=all');
+    it('hides the Division/All toggle and the table, and shows one ruled block', () => {
+      renderRankings(<FullRankings rankings={fresh()} />);
 
-    const table = screen.getByTestId('rankings-table');
-    expect(table).toHaveAttribute('data-view', 'division');
-    expect(table).toHaveAttribute('data-unified', 'false');
+      expect(screen.queryByRole('radio', { name: 'View All Teams' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('rankings-table')).not.toBeInTheDocument();
+      expect(screen.getAllByTestId('divisions-without-games')).toHaveLength(1);
+    });
+
+    it('says off-season with the team count per division, in division order', () => {
+      renderRankings(<FullRankings rankings={fresh()} />, '/stats?view=all');
+
+      expect(screen.getByText('Off-season · No games yet')).toBeInTheDocument();
+      const items = screen.getAllByRole('listitem').map((li) => li.textContent);
+      expect(items).toEqual(['·Competitive 2 teams', '·Recreational 1 teams']);
+      expect(screen.getByRole('link', { name: /Last season.s champions/ })).toHaveAttribute(
+        'href',
+        '/history'
+      );
+    });
+
+    it('says the season has not started when the active season starts later', () => {
+      mockActiveSeason = { data: { start_date: '2999-01-01' }, isSuccess: true };
+      renderRankings(<FullRankings rankings={fresh()} />);
+
+      expect(screen.getByText('Season not started')).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('says only "No games yet" once the active season has started', () => {
+      mockActiveSeason = { data: { start_date: '2000-01-01' }, isSuccess: true };
+      renderRankings(<FullRankings rankings={fresh()} />);
+
+      expect(screen.getByText('No games yet')).toBeInTheDocument();
+    });
+
+    it('says only "No games yet" while the season loads or fails', () => {
+      mockActiveSeason = { data: undefined, isSuccess: false };
+      renderRankings(<FullRankings rankings={fresh()} />);
+
+      expect(screen.getByText('No games yet')).toBeInTheDocument();
+      expect(screen.queryByText(/Off-season/)).not.toBeInTheDocument();
+    });
   });
 
   it('keeps the Division/All toggle once one team has played', () => {
