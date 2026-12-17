@@ -31,7 +31,9 @@ const LOADING_HEADING = <h1 className="sr-only">Standings</h1>;
 const NoTeamsAvailable = () => (
   <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs font-inter">
     <CardHeader>
-      <CardTitle className="paper-title font-bold">No teams available</CardTitle>
+      <CardTitle as="h2" className="paper-title font-bold">
+        No teams available
+      </CardTitle>
       <CardDescription>There are no teams to show right now.</CardDescription>
     </CardHeader>
     <CardContent>

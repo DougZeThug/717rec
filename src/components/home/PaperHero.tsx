@@ -28,24 +28,44 @@ const INNER_RULE = 'border-paper-cream/35';
 /** The hero runs edge to edge: undo PageLayout's padding (py-3/md:py-5, px-1/sm:px-3/md:px-4/lg:px-5). */
 const BLEED = '-mt-3 md:-mt-5 -mx-1 sm:-mx-3 md:-mx-4 lg:-mx-5';
 
-const CreditsStrip: React.FC<{ items: string[]; cellClassName?: string }> = ({
+/** What a screen reader hears for the visitor heroes' credits strip. */
+const VISITOR_CREDITS = 'Cornhole league at Marion Court, Lancaster, PA.';
+
+/**
+ * The member masthead's strip as one sentence: "Fall 2026, Week 8, at Marion
+ * Court." A blank label (seasons still loading) leaves just the venue.
+ */
+const mastheadCredits = (seasonLabel: string): string => {
+  const label = seasonLabel.trim().replaceAll(' · ', ', ');
+  return label ? `${label}, at Marion Court.` : 'At Marion Court.';
+};
+
+/**
+ * The mono cells are hidden from screen readers (read cell by cell they make
+ * no sentence); `srText` says the same thing as one sentence instead.
+ */
+const CreditsStrip: React.FC<{ items: string[]; srText: string; cellClassName?: string }> = ({
   items,
+  srText,
   cellClassName,
 }) => (
-  <div className={cn('flex border-b', INNER_RULE)} aria-hidden>
-    {items.map((item, i) => (
-      <div
-        key={item}
-        className={cn(
-          'paper-mono flex-1 px-2.5 py-2 text-[10px] leading-tight',
-          i > 0 && cn('border-l', INNER_RULE),
-          cellClassName
-        )}
-      >
-        {item}
-      </div>
-    ))}
-  </div>
+  <>
+    <p className="sr-only">{srText}</p>
+    <div className={cn('flex border-b', INNER_RULE)} aria-hidden>
+      {items.map((item, i) => (
+        <div
+          key={item}
+          className={cn(
+            'paper-mono flex-1 px-2.5 py-2 text-[10px] leading-tight',
+            i > 0 && cn('border-l', INNER_RULE),
+            cellClassName
+          )}
+        >
+          {item}
+        </div>
+      ))}
+    </div>
+  </>
 );
 
 /** Printer's crop marks at the four corners of the parent (decoration only). */
@@ -107,7 +127,10 @@ export const PaperMobileHero: React.FC = () => (
       BLEED
     )}
   >
-    <CreditsStrip items={['Cornhole league', 'Marion Court', 'Lancaster, PA']} />
+    <CreditsStrip
+      items={['Cornhole league', 'Marion Court', 'Lancaster, PA']}
+      srText={VISITOR_CREDITS}
+    />
     <div className="px-4 pt-[18px]">
       <div className="relative inline-block">
         <CropMarks />
@@ -154,7 +177,10 @@ export const PaperDesktopHero: React.FC = () => (
   >
     <div className="mx-auto grid max-w-[1280px] grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:border-x lg:border-paper-ink">
       <div className="flex min-w-0 flex-col overflow-hidden">
-        <CreditsStrip items={['Cornhole league', 'Marion Court', 'Lancaster, PA']} />
+        <CreditsStrip
+          items={['Cornhole league', 'Marion Court', 'Lancaster, PA']}
+          srText={VISITOR_CREDITS}
+        />
         <h1
           className="paper-display paper-misregister mt-[26px] ml-[18px] text-paper-cream"
           style={{ fontSize: 'min(19vw, 280px)' }}
@@ -336,7 +362,11 @@ export const PaperMemberMasthead: React.FC<{
   placeholder?: boolean;
 }> = ({ seasonLabel, team, placeholder = false }) => {
   const strip = (
-    <CreditsStrip items={[seasonLabel, 'Marion Court']} cellClassName={MASTHEAD_CELL} />
+    <CreditsStrip
+      items={[seasonLabel, 'Marion Court']}
+      srText={mastheadCredits(seasonLabel)}
+      cellClassName={MASTHEAD_CELL}
+    />
   );
   return (
     <div

@@ -24,7 +24,11 @@ interface CareerRankingsHeaderProps {
 /** The card heading. */
 const HeaderTitle: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
   <div>
-    <CardTitle className={cn(careerTitleClasses(isMobile))} style={{ letterSpacing: '0.5px' }}>
+    <CardTitle
+      as="h2"
+      className={cn(careerTitleClasses(isMobile))}
+      style={{ letterSpacing: '0.5px' }}
+    >
       Career Statistics
     </CardTitle>
   </div>
@@ -51,7 +55,9 @@ const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ isOpen, rankings }
           e.stopPropagation();
           exportCareerStatsToCSV(rankings);
         }}
-        className={cn('paper-button h-8 px-3 gap-2', CAREER_EXPORT_BUTTON_CLASSES)}
+        // hit-area-44: the button is drawn 32px tall; this makes the tap area
+        // 44px without changing how it looks.
+        className={cn('paper-button hit-area-44 h-8 px-3 gap-2', CAREER_EXPORT_BUTTON_CLASSES)}
         title="Export to CSV"
       >
         <Download className="size-4" />

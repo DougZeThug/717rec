@@ -2,9 +2,12 @@ import React, { useId } from 'react';
 
 import { STAMP_FILTER_ID, STAMP_PATHS } from '@/components/ui/stampPaths';
 import { cn } from '@/lib/utils';
-import type { BadgeType, ChampionshipBadgeMetadata, TeamBadgeEvent } from '@/types/badges';
+import type { BadgeType, TeamBadgeEvent } from '@/types/badges';
 
 import { BADGE_STAMP_PATHS } from './badgeStampPaths';
+import { type Placement, placementOf, PLACEMENTS, sealFacts } from './sealFacts';
+
+export type { Placement } from './sealFacts';
 
 /**
  * Team badges in the "quiet paper" look (Dec 2026, "Badges + small print"
@@ -20,14 +23,7 @@ type BadgeIcon = keyof typeof ICON_PATHS;
 // cream logo tiles too, so outlined marks get this solid backing.
 const PAPER_BACKING = 'fill-[#efe7d6] dark:fill-[#16182a]';
 
-export type Placement = 'champion' | 'runner_up' | 'third_place';
 type WordTone = 'ink' | 'orange' | 'navy';
-
-const PLACEMENTS: ReadonlyArray<readonly [Placement, string]> = [
-  ['champion', 'Champion'],
-  ['runner_up', 'Runner-up'],
-  ['third_place', 'Third place'],
-];
 
 /** Seal colours. `disc` paints the round seal, `fg` paints the rings, text and icon. */
 const SEAL_TONES: Record<Placement, { disc: string; fg: string }> = {
@@ -65,12 +61,6 @@ const WORD_STAMPS: Partial<Record<BadgeType, { word: string; icon: BadgeIcon; to
   bully: { word: 'Bully', icon: 'gavel', tone: 'ink' },
 };
 
-const DIVISION_SHORT: ReadonlyArray<readonly [string, string]> = [
-  ['recreational', 'Rec'],
-  ['intermediate', 'Int'],
-  ['competitive', 'Comp'],
-];
-
 // About 21 mono characters fit on the bottom arc of the seal.
 const ARC_MAX = 21;
 
@@ -83,32 +73,12 @@ const tiltFor = (id: string): number => {
   return TILTS[sum % TILTS.length];
 };
 
-const placementOf = (badgeType: string): Placement | undefined =>
-  PLACEMENTS.find(([key]) => badgeType.includes(key))?.[0];
-
-const shortDivision = (name: string): string =>
-  DIVISION_SHORT.reduce((text, [long, short]) => text.replace(new RegExp(long, 'i'), short), name);
-
 /**
  * The bottom arc of a seal: the division and the season, for example
- * "INT HIGH · FALL 2025". Uses the badge metadata, else the badge type and the
- * year it was given. Drops the division when the text is too long.
+ * "INT HIGH · FALL 2025". Drops the division when the text is too long.
  */
 const sealBottomText = (badge: TeamBadgeEvent): string => {
-  // Saved badges use `division` and `season_name` (older ones: `season`); the
-  // type names them `division_name` and `season_name`.
-  const meta = (badge.metadata ?? {}) as Partial<ChampionshipBadgeMetadata> & {
-    division?: string;
-    season?: string;
-  };
-  const division = shortDivision(
-    meta.division_name ||
-      meta.division ||
-      DIVISION_SHORT.find(([long]) => badge.badge_type.includes(long))?.[0] ||
-      ''
-  );
-  const season =
-    meta.season_name || meta.season || String(new Date(badge.awarded_at).getFullYear());
+  const { division, season } = sealFacts(badge);
   const full = [division, season].filter(Boolean).join(' · ').toUpperCase();
   if (full.length <= ARC_MAX) return full;
   return season.toUpperCase().slice(0, ARC_MAX);

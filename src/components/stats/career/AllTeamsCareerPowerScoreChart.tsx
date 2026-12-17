@@ -121,7 +121,11 @@ const ChartHeader: React.FC<{
   >
     <div className="flex items-center justify-between">
       <div className="text-left">
-        <CardTitle className={cn(careerTitleClasses(isMobile))} style={{ letterSpacing: '0.5px' }}>
+        <CardTitle
+          as="div"
+          className={cn(careerTitleClasses(isMobile))}
+          style={{ letterSpacing: '0.5px' }}
+        >
           Career Power Score Trends
         </CardTitle>
       </div>
@@ -225,10 +229,15 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
           careerCardClasses({ isLight })
         )}
       >
-        {/* hit-area-44: the phone header is about 41px tall; this makes the tap area 44px. */}
-        <CollapsibleTrigger className="hit-area-44 w-full">
-          <ChartHeader isMobile={isMobile} isOpen={isOpen} />
-        </CollapsibleTrigger>
+        {/* The h2 wraps the button: a heading inside a button is not announced
+            as a heading. `block` keeps the button off the h2's text line, so
+            the header keeps its height. */}
+        <h2>
+          {/* hit-area-44: the phone header is about 41px tall; this makes the tap area 44px. */}
+          <CollapsibleTrigger className="hit-area-44 block w-full">
+            <ChartHeader isMobile={isMobile} isOpen={isOpen} />
+          </CollapsibleTrigger>
+        </h2>
 
         <ChartBody
           chartData={chartData}

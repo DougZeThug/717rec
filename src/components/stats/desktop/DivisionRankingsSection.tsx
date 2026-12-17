@@ -170,7 +170,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
 
   return (
     <div className="mb-6 sm:mb-8">
-      <h2
+      <h3
         className={cn(
           'paper-label mb-3 sm:mb-4 text-xl font-bebas tracking-widest',
           'pl-3 py-1',
@@ -179,7 +179,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
         )}
       >
         {divisionName}
-      </h2>
+      </h3>
       <div className="paper-panel overflow-auto rounded-lg border shadow-xs border-border dark:bg-muted/50">
         {noGamesYet ? (
           <InlineEmptyState message="No games yet" />

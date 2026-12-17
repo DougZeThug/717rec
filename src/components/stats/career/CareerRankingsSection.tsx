@@ -19,7 +19,7 @@ import CareerRankingsTable from './CareerRankingsTable';
 const CareerRankingsError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
   <Card className="mb-4">
     <CardHeader>
-      <CardTitle className="flex items-center gap-2">
+      <CardTitle as="h2" className="flex items-center gap-2">
         <Trophy className="size-5" />
         Career Statistics
       </CardTitle>

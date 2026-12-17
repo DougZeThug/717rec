@@ -201,6 +201,18 @@ describe('StatsCharts', () => {
     expect(screen.getByText((content) => content.includes('+4.5'))).toBeInTheDocument();
   });
 
+  // The h2 wraps the button. A heading inside a button is not announced as a
+  // heading, so screen-reader users could not jump to this section.
+  it('puts the title in an h2 that wraps the collapse button', () => {
+    render(<StatsCharts rankings={rankings} chartLimit={8} />);
+
+    const heading = screen.getByRole('heading', { level: 2, name: 'Performance Charts' });
+    const button = screen.getByRole('button', { name: 'Performance Charts' });
+    expect(heading).toContainElement(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+  });
+
   // The phone header is about 41px tall: the trigger grows its tap area to 44px.
   it('gives the collapsible header a 44px tap area', async () => {
     mockIsMobile = true;

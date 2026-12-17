@@ -150,6 +150,20 @@ describe('Poster credits strip', () => {
     expect(screen.queryByText('Central PA')).toBeNull();
   });
 
+  // The printed cells are hidden from screen readers (read one by one they
+  // make no sentence), so one visually hidden sentence says the same thing.
+  it('gives screen readers the strip as one sentence, with no founding year', () => {
+    renderHero();
+
+    const sentences = screen.getAllByText('Cornhole league at Marion Court, Lancaster, PA.');
+    expect(sentences).toHaveLength(2);
+    for (const sentence of sentences) {
+      expect(sentence).toHaveClass('sr-only');
+      expect(sentence.closest('[aria-hidden]')).toBeNull();
+    }
+    expect(screen.getAllByText('Marion Court')[0].closest('[aria-hidden]')).not.toBeNull();
+  });
+
   // The stamp still says it; the strip no longer does.
   it('keeps the Thursday nights stamp and drops it from the strip', () => {
     renderHero();
@@ -305,6 +319,28 @@ describe('Member masthead', () => {
 
     expect(screen.queryByText('Off-season')).toBeNull();
     expect(stripCell('Marion Court')).toHaveLength(2);
+    expect(stripCell('At Marion Court.')[0]).toHaveClass('sr-only');
+  });
+
+  // The strip is hidden from screen readers; one hidden sentence says it.
+  it('gives screen readers the season and venue as one sentence', () => {
+    const { unmount } = renderHero();
+    const sentence = stripCell('Fall 2026, Week 8, at Marion Court.');
+    expect(sentence).toHaveLength(2);
+    expect(sentence[0]).toHaveClass('sr-only');
+    expect(sentence[0].closest('[aria-hidden]')).toBeNull();
+    unmount();
+
+    mockActiveSeason.mockReturnValue(loaded(null));
+    renderHero();
+    expect(stripCell('Off-season, at Marion Court.')).toHaveLength(2);
+  });
+
+  it('says Playoffs in the hidden sentence too', () => {
+    mockPlayoffSeason.mockReturnValue(loaded({ id: 's1', name: 'Fall 2026' }));
+    renderHero();
+
+    expect(stripCell('Playoffs, at Marion Court.')).toHaveLength(2);
   });
 
   it("links standings, schedule and the member's own team on desktop", () => {

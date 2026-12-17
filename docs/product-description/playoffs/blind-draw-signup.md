@@ -27,8 +27,9 @@ with the event's name, the date, a countdown reading something like "3h 20m unti
 start", the check-in time, the buy-in, and the payouts. Past winners are listed
 under that.
 
-At the bottom of the card is a small panel headed "Sign Up" with two boxes: a
-wide one marked "First Name" and a narrow one marked "L.I.". Above it, once at
+At the bottom of the card is a small panel headed "Sign Up" with two boxes, each
+with a small capital label above it: a wide one labelled "First name" and a
+narrow one labelled "Last initial". Above it, once at
 least one person has signed up, a pill reads "7 signed up".
 
 The player types their first name and a single letter, and presses "Sign Up". The
@@ -103,12 +104,12 @@ character typed and shows it in upper case.
 Pressing "Sign Up" checks both fields at once and, if either fails, shows a small
 red message under it and sends nothing:
 
-| Field      | Rule                                | Message shown   |
-| ---------- | ----------------------------------- | --------------- |
-| First Name | at least 1 character after trimming | "Name required" |
-| First Name | at most 30 characters               | "Too long"      |
-| L.I.       | exactly one character               | "Single letter" |
-| L.I.       | a letter, not a digit or symbol     | "Letter only"   |
+| Field        | Rule                                | Message shown   |
+| ------------ | ----------------------------------- | --------------- |
+| First Name   | at least 1 character after trimming | "Name required" |
+| First Name   | at most 30 characters               | "Too long"      |
+| Last initial | exactly one character               | "Single letter" |
+| Last initial | a letter, not a digit or symbol     | "Letter only"   |
 
 The messages clear on the next press, not as the field is corrected.
 
@@ -162,7 +163,7 @@ on the confirmation panel that says so.
 | The record's state    | No effect. Each press creates a new row; there is no existing record to be in a state.                                                                                                          | No effect.                                                                               |
 | The season's state    | No effect. A blind draw is not attached to a season, a division, or a bracket. Whether the panel appears depends on the hero card alone, not on `playoffs_active`.                              | No effect.                                                                               |
 | Viewport              | The card is one column on a phone and two on a wide screen. The two boxes stay side by side at every width, and both are sized for a thumb.                                                     | No effect beyond re-flowing on rotation.                                                 |
-| Keys the form honours | Tab reaches First Name, then L.I., then Sign Up.                                                                                                                                                | Enter in either box submits the form, because both are single-line. Escape does nothing. |
+| Keys the form honours | Tab reaches First name, then Last initial, then Sign Up.                                                                                                                                        | Enter in either box submits the form, because both are single-line. Escape does nothing. |
 
 ## Cancel and interrupt
 
@@ -219,11 +220,10 @@ linked to, bookmarked, or shared.
 this form is used standing at a venue. Nothing else changes. See
 [`cross-cutting/on-a-phone.md`](../cross-cutting/on-a-phone.md).
 
-**Accessibility.** Neither box has a real label — both rely on placeholder text
-alone, which disappears as soon as the player types and is not reliably announced
-by a screen reader. The error messages are plain text next to the field rather
-than being tied to it. Replacing the panel with the confirmation is not
-announced.
+**Accessibility.** Each box has a real, visible label ("First name", "Last
+initial") that stays on screen while the player types. Each error message is
+tied to its box, so a screen reader reads it with the field. Replacing the panel
+with the confirmation is not announced.
 
 **Side effects the user can notice.** One row appears on the admin's blind-draw
 list and the public count goes up by one. Nothing else in the app changes.
@@ -260,9 +260,8 @@ list and the public count goes up by one. Nothing else in the app changes.
 - **There is no way for a player to withdraw, and nothing says so.** The panel
   confirms the signup and offers nothing else — no "made a mistake?" line, no
   contact link. **May be worth treating as a bug rather than documenting.**
-- **Neither field has a real label.** "First Name" and "L.I." are placeholders
-  only, which fails the same standard the rest of the app's forms meet. **May be
-  worth treating as a bug rather than documenting.**
+- Resolved: **neither field had a real label.** "First Name" and "L.I." were
+  placeholders only. Both boxes now have a small visible label above them.
 - **Duplicate signups are silently accepted.** Whether that is a problem depends
   on how the league runs the draw, and that is a decision for the league.
 - Not confirmed by hand: whether the hero card is normally switched on and off by
@@ -274,7 +273,6 @@ list and the public count goes up by one. Nothing else in the app changes.
   and clears one night. See the Night picker above.
 - Not confirmed by hand: whether the count pill updates for a player who signs up
   — the mutation invalidates it, so it should, but only for their own browser.
-- Assumption: "L.I." is understood by players to mean last initial. Nothing on
-  the panel expands it.
+- Resolved: "L.I." was not spelled out. The label now reads "Last initial".
 
 Verified against `717rec` commit `ea5c8f4`.

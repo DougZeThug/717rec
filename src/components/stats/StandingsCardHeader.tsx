@@ -30,16 +30,22 @@ const HeaderTitle: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
         description, so the explainer button sits beside it, not alone. */}
     {isMobile ? (
       <CardTitle
+        as="h2"
         className={cn('font-bebas uppercase tracking-wide text-lg', STANDINGS_TITLE_CLASSES)}
         style={{ letterSpacing: '0.5px' }}
       >
         Current Standings
       </CardTitle>
     ) : (
-      <CardDescription className="line-clamp-2 font-inter">
-        Based on opponent-weighted win percentage, strength of schedule (SOS), and game-level
-        performance
-      </CardDescription>
+      <>
+        {/* Hidden on a desktop (the page title says it), but screen readers
+            still need an h2 here: the division names below it are h3. */}
+        <h2 className="sr-only">Current Standings</h2>
+        <CardDescription className="line-clamp-2 font-inter">
+          Based on opponent-weighted win percentage, strength of schedule (SOS), and game-level
+          performance
+        </CardDescription>
+      </>
     )}
     {/* On both layouts: the description is desktop-only, so a phone would
         otherwise have no explanation at all. */}

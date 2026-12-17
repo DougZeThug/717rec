@@ -34,6 +34,12 @@ interface SignupNameFieldsProps {
 const PAPER_INPUT =
   'rounded-none border-paper-ink bg-paper-cream text-paper-ink placeholder:text-paper-ink/60';
 
+// A tiny mono caps label above each field, like the hero's credits strip. A
+// placeholder alone ("L.I.") vanished as soon as you typed, and did not say
+// what it meant.
+const FIELD_LABEL =
+  'paper-mono mb-1 block whitespace-nowrap text-[10px] leading-tight text-paper-cream';
+
 const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
   firstName,
   lastInitial,
@@ -42,11 +48,13 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
   onLastInitialChange,
 }) => (
   <div className="flex gap-2">
-    <div className="flex-1">
+    <div className="min-w-0 flex-1">
+      <label htmlFor="blind-draw-first-name" className={FIELD_LABEL}>
+        First name
+      </label>
       <Input
+        id="blind-draw-first-name"
         type="text"
-        placeholder="First Name"
-        aria-label="First name"
         aria-invalid={errors.firstName ? true : undefined}
         aria-describedby={errors.firstName ? 'blind-draw-first-name-error' : undefined}
         value={firstName}
@@ -62,11 +70,15 @@ const SignupNameFields: React.FC<SignupNameFieldsProps> = ({
       )}
     </div>
 
-    <div className="w-14">
+    {/* w-min: as wide as its label, so "Last initial" stays on one line at
+        320px; the field takes the same width (never under the old 56px). */}
+    <div className="w-min min-w-14 shrink-0">
+      <label htmlFor="blind-draw-last-initial" className={FIELD_LABEL}>
+        Last initial
+      </label>
       <Input
+        id="blind-draw-last-initial"
         type="text"
-        placeholder="L.I."
-        aria-label="Last initial"
         aria-invalid={errors.lastInitial ? true : undefined}
         aria-describedby={errors.lastInitial ? 'blind-draw-last-initial-error' : undefined}
         value={lastInitial}
