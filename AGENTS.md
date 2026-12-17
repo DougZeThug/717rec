@@ -139,6 +139,7 @@ See `TESTING.md`. Default fast gate is `npm run test:coverage`; serial fallback 
 
 ## More project conventions
 
+- `supabase/functions/mcp/` and `mcp-public/` are compiled output of `src/lib/mcp/` (types stripped by the SDK). `npm run typecheck` checks the source; never `deno check` the output or hand-edit it, because it reports implicit-any noise that no gate enforces.
 - Keep division override notes internal; grant public reads only for rateable scoring keys so public scores still work.
 - Keep Power Score unification workers owner-only; the admin entry points must reject missing profiles before calling them.
 
