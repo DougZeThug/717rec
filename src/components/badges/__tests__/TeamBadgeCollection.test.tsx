@@ -172,16 +172,18 @@ describe('TeamBadgeCollection', () => {
       expect(screen.queryByText('No achievements yet')).not.toBeInTheDocument();
     });
 
+    // The same size as the badge that replaces it (TeamBadge: bigger on a
+    // phone), so the team page does not jump down when the trophy case loads.
     it.each([
-      ['sm', 'size-5'],
-      ['md', 'size-6'],
-      ['lg', 'size-8'],
-    ] as const)('sizes each placeholder like a %s badge', (size, sizeClass) => {
+      ['sm', ['size-8', 'md:size-6']],
+      ['md', ['size-10', 'md:size-8']],
+      ['lg', ['size-8']],
+    ] as const)('sizes each placeholder like a %s badge', (size, sizeClasses) => {
       const { container } = render(<TeamBadgeCollection teamId="team-1" size={size} />);
 
       // Each is a skeleton (square dotted print on paper, so no rounded-lg check).
       for (const placeholder of container.firstElementChild?.children ?? []) {
-        expect(placeholder).toHaveClass(sizeClass, 'paper-skel');
+        expect(placeholder).toHaveClass(...sizeClasses, 'paper-skel');
       }
     });
 
