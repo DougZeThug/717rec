@@ -10,7 +10,7 @@ export const SHORT_DAY_PATTERN = 'EEE MM.dd';
 // Human-readable date/time parts for a match, or sensible fallbacks.
 // League time (America/New_York), not the device clock: a 9 PM Thursday game is
 // stored as 02:00 UTC Friday, and every viewer must see Thursday, 9:00 PM.
-export const matchDateParts = (dateStr: string | undefined) => {
+export const matchDateParts = (dateStr?: string) => {
   const matchDate = dateStr ? parseISO(dateStr) : null;
   const nightKey = matchDate && isValid(matchDate) ? leagueNightKey(dateStr) : null;
   if (!matchDate || !nightKey) {

@@ -77,7 +77,7 @@ describe('fallbacks', () => {
       spokenDate: null,
       formattedTime: null,
     };
-    expect(matchDateParts(undefined)).toEqual(empty);
+    expect(matchDateParts()).toEqual(empty);
     expect(matchDateParts('not a date')).toEqual(empty);
   });
 
