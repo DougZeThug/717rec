@@ -223,8 +223,11 @@ load" card is an alert, so a screen reader reads it out.
 - **A tie prints as `T`.** A match marked completed with no winner shows `T`
   and its game wins, such as `T 1–1`, in an ink outline, the same look as a
   loss, and is read as "Tie, 1 to 1". The letter always comes from the
-  recorded winner, not from the game wins: a result an admin recorded without
-  game wins prints `W 0–0` or `L 0–0`.
+  recorded winner, not from the game wins. Game wins print only when they agree
+  with the result (the winner has more, or a tie is level). A result recorded
+  without game wins, with 0–0, or with counts the wrong way round prints
+  `W · FINAL`, `L · FINAL` or `T · FINAL`, read as "Win, final, game score not
+  recorded". The rule lives in `src/utils/matchResult.ts`.
 - **An opponent that has not been set reads "TBD"** with a placeholder logo.
 - **A match with no date** prints "TBD" in the time stub with nothing under
   it, and the label row's night reads "Date TBD".

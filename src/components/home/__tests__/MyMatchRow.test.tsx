@@ -237,10 +237,39 @@ describe('MyMatchRow result box', () => {
   });
 
   // The letter comes from the recorded winner, not the game counts. An admin
-  // can record a 1–0 result while the game counts stay 0–0.
+  // can record a 1–0 result while the game counts stay empty or 0–0. Counts
+  // that do not agree with the result are hidden: the box reads FINAL.
   it.each([
-    ['a recorded win with no game counts', { winnerId: 'team-1' }, 'W 0–0', 'Win, 0 to 0'],
-    ['a recorded loss with no game counts', { winnerId: 'team-2' }, 'L 0–0', 'Loss, 0 to 0'],
+    [
+      'a recorded win with no game counts',
+      { winnerId: 'team-1' },
+      'W · FINAL',
+      'Win, final, game score not recorded',
+    ],
+    [
+      'a recorded loss with no game counts',
+      { winnerId: 'team-2' },
+      'L · FINAL',
+      'Loss, final, game score not recorded',
+    ],
+    [
+      'a recorded win with 0–0 game counts',
+      { winnerId: 'team-1', team1_game_wins: 0, team2_game_wins: 0 },
+      'W · FINAL',
+      'Win, final, game score not recorded',
+    ],
+    [
+      'a recorded win with counts that contradict it',
+      { winnerId: 'team-1', team1_game_wins: 1, team2_game_wins: 2 },
+      'W · FINAL',
+      'Win, final, game score not recorded',
+    ],
+    [
+      'a completed match with no winner and no game counts',
+      {},
+      'T · FINAL',
+      'Tie, final, game score not recorded',
+    ],
     [
       'a completed match with no winner',
       { team1_game_wins: 1, team2_game_wins: 1 },

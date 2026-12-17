@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { formatDatelineDay } from '@/utils/dateline';
+import { readMatchResult } from '@/utils/matchResult';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 interface TeamGameScoreRowProps {
@@ -67,9 +68,9 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
   const homeLogo = homeTeam.image_url || homeTeam.logo_url || '';
   const awayLogo = awayTeam.image_url || awayTeam.logo_url || '';
 
-  // Get game wins from match fields
-  const homeGameWins = match.team1_game_wins ?? 0;
-  const awayGameWins = match.team2_game_wins ?? 0;
+  // The result: the winner comes from the recorded winner, and the game wins
+  // show only when they agree with it (src/utils/matchResult.ts).
+  const result = readMatchResult(match);
 
   // Format the match date if available
   const matchDate = match.date ? formatDatelineDay(match.date) : null;
@@ -77,14 +78,27 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
   // Determine winner/loser for coloring
   let winnerTeamId: string | null = null;
   let loserTeamId: string | null = null;
-  if (typeof homeGameWins === 'number' && typeof awayGameWins === 'number') {
-    if (homeGameWins > awayGameWins) {
-      winnerTeamId = homeTeamId;
-      loserTeamId = awayTeamId;
-    } else if (awayGameWins > homeGameWins) {
-      winnerTeamId = awayTeamId;
-      loserTeamId = homeTeamId;
-    }
+  if (result?.winnerSide === 'team1') {
+    winnerTeamId = homeTeamId;
+    loserTeamId = awayTeamId;
+  } else if (result?.winnerSide === 'team2') {
+    winnerTeamId = awayTeamId;
+    loserTeamId = homeTeamId;
+  }
+
+  // A finished match with no usable game counts reads "Final", not a made-up
+  // 0–0. A match not yet finished keeps its stored counts, or 0.
+  let scoreText: React.ReactNode;
+  if (result && !result.games) {
+    scoreText = <span className="text-sm uppercase tracking-wider">Final</span>;
+  } else {
+    const home = result?.games ? result.games.team1 : (match.team1_game_wins ?? 0);
+    const away = result?.games ? result.games.team2 : (match.team2_game_wins ?? 0);
+    scoreText = (
+      <>
+        {home} <span className="mx-1">–</span> {away}
+      </>
+    );
   }
 
   return (
@@ -116,7 +130,7 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
             'font-mono'
           )}
         >
-          {homeGameWins} <span className="mx-1">–</span> {awayGameWins}
+          {scoreText}
         </div>
         {/* Away - Right side */}
         <div className="flex items-center min-w-0 gap-x-2 flex-1 justify-end">
