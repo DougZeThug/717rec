@@ -20,4 +20,14 @@ describe('base.css install button', () => {
       'body:has([data-sticky-submit-bar]) .progressier-widget .progressier-widget-icon'
     );
   });
+
+  it('gives the Home footer room so the button never covers its last links', () => {
+    expect(baseCss).toContain(
+      'body:has([data-page="home"]) footer.paper-footer {\n  padding-bottom: calc(var(--bottom-nav-h) + 12px + 52px + 1rem);\n}'
+    );
+  });
+
+  it('leaves the install banner to the Progressier dashboard', () => {
+    expect(baseCss).not.toContain('.progressier-install-banner');
+  });
 });

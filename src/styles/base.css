@@ -54,6 +54,14 @@ body:not(:has([data-page="home"])) .progressier-widget {
   display: none !important;
 }
 
+/* On Home the install button floats over the end of the page. The footer is
+   the last thing on the page, so give it extra bottom room: the button's
+   height (52px), its 12px lift and 1rem of air. Then the last links can be
+   scrolled clear of the button. */
+body:has([data-page="home"]) footer.paper-footer {
+  padding-bottom: calc(var(--bottom-nav-h) + 12px + 52px + 1rem);
+}
+
 /* Theme transition for smooth theme switching */
 html {
   transition: background-color var(--theme-transition-duration) ease;

@@ -89,6 +89,18 @@ describe('MobileMenu', () => {
     });
   });
 
+  it('offers an Install app row that the install service can find', async () => {
+    const user = userEvent.setup();
+    renderMenu();
+
+    await user.click(getTrigger());
+
+    const install = screen.getByRole('button', { name: 'Install app' });
+    expect(install).toHaveClass('progressier-install-button');
+    expect(install).toHaveAttribute('type', 'button');
+    expect(install).toHaveClass('min-h-11');
+  });
+
   it('has no accessibility violations when open', async () => {
     const user = userEvent.setup();
     const { container } = renderMenu();
