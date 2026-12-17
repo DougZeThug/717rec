@@ -155,7 +155,13 @@ caches the shell. That makes an offline visit _open_ rather than fail, which is
 arguably worse: the app looks alive and nothing works.
 
 That service's orange install button shows on the Home page only (since
-2026-12-14). On other pages it covered content, so it is hidden there.
+2026-12-14). On other pages it covered content, so it is hidden there. On Home
+the footer has extra bottom room, so the last links can scroll clear of the
+button. The phone menu (the hamburger) also has an "Install app" row on every
+page. The row appears only after the service loads, so if the service fails to
+load there is no row. The service writes the row's text, hides the row inside
+the installed app, and shows it greyed out when the browser cannot install. The
+service's own automatic install banner is turned off in its dashboard.
 
 > **Technical note:** the app used to carry a helper that turned a failure whose
 > message mentioned the network into "Network error. Please check your connection

@@ -114,6 +114,23 @@ const MobileMenu: React.FC = React.memo(() => {
                 side. 5rem leaves room for the top bar. */}
             <div className="pt-2 pb-3 space-y-1 max-h-[calc(100vh-5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain">
               <NavLinks isMobile onLinkClick={handleLinkClose} />
+              {/* Install entry. The install service loaded in index.html
+                  (Progressier) finds any element with the class
+                  progressier-install-button and runs the install on a tap.
+                  It replaces everything inside the button with its own text
+                  (data-install, or data-installed once the app is installed),
+                  so React must render nothing inside it: React children here
+                  would be removed under React and crash a later re-render.
+                  The row stays hidden until the service marks it
+                  `initialized`, and paper.css styles the service's text like
+                  the NavLinks rows. */}
+              <button
+                type="button"
+                className="progressier-install-button flex items-center w-full min-h-11 px-4 py-3 text-sm font-medium text-white hover:bg-white/10 rounded-md transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cornhole-navy"
+                data-icons="false"
+                data-install="Install app"
+                data-installed="Open app"
+              />
             </div>
           </m.div>
         )}
