@@ -158,16 +158,18 @@ const toInternalPath = (url: string): string | null => {
 interface EventCtaButtonProps {
   label: string;
   url: string;
+  className?: string;
 }
 
-const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url }) => {
+const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url, className: extra }) => {
   const className = cn(
     'group inline-flex items-center gap-2 w-full',
     'px-4 py-2.5 min-h-11 text-sm',
     'transition-colors duration-200',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-transparent',
     // Quiet paper: a square cream bar with ink text.
-    'paper-mono justify-between bg-paper-cream text-paper-ink hover:bg-white'
+    'paper-mono justify-between bg-paper-cream text-paper-ink hover:bg-white',
+    extra
   );
   const content = (
     <>
@@ -192,115 +194,133 @@ const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url }) => {
   );
 };
 
+/**
+ * Where the night is. "before": sign-up open, countdown running. "during": the
+ * start time has passed but the admin has not closed the event yet. "after":
+ * the admin has closed the event (is_active_event false).
+ */
+type EventPhase = 'before' | 'during' | 'after';
+
+const getEventPhase = (isActiveEvent: boolean, started: boolean): EventPhase => {
+  if (!isActiveEvent) return 'after';
+  return started ? 'during' : 'before';
+};
+
 interface EventColumnProps {
   card: HeroCard;
   meta: EventMetadata;
+  phase: EventPhase;
   startCountdown: StartCountdown;
-  showCountdown: boolean;
-}
-
-// Left Column - Header, Date, Countdown (desktop)
-const EventLeftColumn: React.FC<EventColumnProps> = ({
-  card,
-  meta: { isActiveEvent, checkInTimeStr, startTimeStr },
-  startCountdown,
-  showCountdown,
-}) => (
-  <div className="flex flex-col space-y-3 md:w-1/3 md:shrink-0 items-start text-left">
-    {/* Quiet paper: the event name as big condensed poster type. */}
-    <h2 className="paper-display text-balance text-[52px] md:text-[64px] lg:text-[76px]">
-      {card.title}
-    </h2>
-
-    <EventSubtitleBadge
-      subtitle={card.subtitle}
-      isActiveEvent={isActiveEvent}
-      checkInTimeStr={checkInTimeStr}
-      startTimeStr={startTimeStr}
-    />
-
-    {showCountdown && (
-      <EventCountdown
-        text={startCountdown.text}
-        percent={startCountdown.percent}
-        className="hidden md:block w-full mt-2"
-      />
-    )}
-  </div>
-);
-
-interface EventRightColumnProps extends EventColumnProps {
   eventDate: string | null;
   signupCount: number | undefined;
 }
 
-// Right Column - Details, Winners, Signup
-const EventRightColumn: React.FC<EventRightColumnProps> = ({
+// Countdown and sign-up: only before the start. Online sign-up closes at the
+// start time, so the card's own button is then the one main action.
+const EventBeforeStart: React.FC<EventColumnProps> = ({
+  card,
+  meta: { startTimeStr },
+  phase,
+  startCountdown,
+  eventDate,
+  signupCount,
+}) => {
+  if (phase !== 'before') return null;
+  const showSignup = card.slug === 'blind-draw' && Boolean(eventDate);
+  if (!startTimeStr && !showSignup) return null;
+
+  return (
+    // Phone: after the details (order-1). Desktop: under the title and date.
+    <div className="order-1 md:order-none w-full">
+      {startTimeStr && (
+        <EventCountdown
+          text={startCountdown.text}
+          percent={startCountdown.percent}
+          className="w-full mt-2"
+        />
+      )}
+      {showSignup && eventDate && (
+        <BlindDrawSignupSection eventDate={eventDate} signupCount={signupCount} />
+      )}
+    </div>
+  );
+};
+
+// Left column (desktop): title, date, and before the start the countdown and
+// sign-up. On a phone the column wrapper drops away (`contents`), so its
+// blocks sort in with the right column's by their `order` class.
+const EventLeftColumn: React.FC<EventColumnProps> = (props) => {
+  const { card, meta } = props;
+  return (
+    <div className="contents md:flex md:flex-col md:gap-3 md:w-1/3 md:shrink-0 text-left">
+      <div className="order-first md:order-none flex flex-col space-y-3 items-start">
+        {/* Quiet paper: the event name as big condensed poster type. */}
+        <h2 className="paper-display text-balance text-[52px] md:text-[64px] lg:text-[76px]">
+          {card.title}
+        </h2>
+
+        <EventSubtitleBadge
+          subtitle={card.subtitle}
+          isActiveEvent={meta.isActiveEvent}
+          checkInTimeStr={meta.checkInTimeStr}
+          startTimeStr={meta.startTimeStr}
+        />
+      </div>
+
+      <EventBeforeStart {...props} />
+    </div>
+  );
+};
+
+// Right column: details, button and past winners, in an order that fits the
+// phase. Before the start, the button and past winners sit after the sign-up
+// on a phone (order-2).
+const EventRightColumn: React.FC<EventColumnProps> = ({
   card,
   meta: { isActiveEvent, checkInTimeStr, startTimeStr, buyIn, payouts, pastWinners },
-  startCountdown,
-  showCountdown,
-  eventDate,
-  signupCount,
-}) => (
-  <div className="flex-1 flex flex-col space-y-3 mt-4 md:mt-0 items-stretch">
-    {isActiveEvent && (
-      <EventDetails
-        checkInTimeStr={checkInTimeStr}
-        startTimeStr={startTimeStr}
-        buyIn={buyIn}
-        payouts={payouts}
-      />
-    )}
+  phase,
+}) => {
+  const tail = phase === 'before' ? 'order-2 md:order-none' : undefined;
+  const ctaLabel = card.cta_label?.trim();
+  const ctaUrl = card.cta_url?.trim();
 
-    <PastWinnersDisplay pastWinners={pastWinners} />
+  const details = isActiveEvent && (
+    <EventDetails
+      key="details"
+      checkInTimeStr={checkInTimeStr}
+      startTimeStr={startTimeStr}
+      buyIn={buyIn}
+      payouts={payouts}
+    />
+  );
+  const body = card.body && (
+    <p key="body" className="text-sm font-inter text-left">
+      {card.body}
+    </p>
+  );
+  const cta = ctaLabel && ctaUrl && (
+    <EventCtaButton key="cta" label={ctaLabel} url={ctaUrl} className={tail} />
+  );
+  const winners = <PastWinnersDisplay key="winners" pastWinners={pastWinners} className={tail} />;
 
-    {card.body && <p className="text-sm font-inter text-left">{card.body}</p>}
+  const blocks = {
+    before: [details, body, cta, winners],
+    // Live: the button ("View Live Blind Draw") comes right after the details.
+    during: [details, cta, body, winners],
+    // Closed: the results come first.
+    after: [winners, details, body, cta],
+  }[phase];
 
-    {showCountdown && (
-      <EventCountdown
-        text={startCountdown.text}
-        percent={startCountdown.percent}
-        className="md:hidden w-full mt-2"
-      />
-    )}
+  return (
+    <div className="contents md:flex md:flex-1 md:flex-col md:gap-3 md:items-stretch">{blocks}</div>
+  );
+};
 
-    {/* Online sign-up closes at the start time. The card's own button (for
-        example "View Live Blind Draw") is then the one main action. */}
-    {isActiveEvent && card.slug === 'blind-draw' && eventDate && !startCountdown.started && (
-      <BlindDrawSignupSection eventDate={eventDate} signupCount={signupCount} />
-    )}
-
-    {card.cta_label?.trim() && card.cta_url?.trim() && (
-      <EventCtaButton label={card.cta_label.trim()} url={card.cta_url.trim()} />
-    )}
-  </div>
-);
-
-const EventCardContent: React.FC<EventRightColumnProps> = ({
-  card,
-  meta,
-  startCountdown,
-  showCountdown,
-  eventDate,
-  signupCount,
-}) => (
+const EventCardContent: React.FC<EventColumnProps> = (props) => (
   <CardContent className="relative z-10 p-4 md:p-6">
-    <div className="flex flex-col md:flex-row md:gap-8 text-paper-cream">
-      <EventLeftColumn
-        card={card}
-        meta={meta}
-        startCountdown={startCountdown}
-        showCountdown={showCountdown}
-      />
-      <EventRightColumn
-        card={card}
-        meta={meta}
-        startCountdown={startCountdown}
-        showCountdown={showCountdown}
-        eventDate={eventDate}
-        signupCount={signupCount}
-      />
+    <div className="flex flex-col gap-3 md:flex-row md:gap-8 text-paper-cream">
+      <EventLeftColumn {...props} />
+      <EventRightColumn {...props} />
     </div>
   </CardContent>
 );
@@ -312,8 +332,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   const eventDate = startTimeStr ? getEventDateEST(startTimeStr) : null;
   const { data: signupCount } = useBlindDrawSignupCount(eventDate ?? undefined);
   const startCountdown = useStartCountdown(startTimeStr);
-
-  const showCountdown = isActiveEvent && Boolean(startTimeStr);
+  const phase = getEventPhase(isActiveEvent, startCountdown.started);
 
   return (
     // The quiet paper card is a flat print block: it does not lift on hover.
@@ -332,8 +351,8 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
         <EventCardContent
           card={card}
           meta={eventMeta}
+          phase={phase}
           startCountdown={startCountdown}
-          showCountdown={showCountdown}
           eventDate={eventDate}
           signupCount={signupCount}
         />

@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
+import { cn } from '@/lib/utils';
 
 interface Winner {
   place: number;
@@ -14,6 +15,7 @@ interface WeekWinners {
 
 interface PastWinnersDisplayProps {
   pastWinners: WeekWinners[];
+  className?: string;
 }
 
 const PAPER_PLACES: { seal: Placement; label: string }[] = [
@@ -35,8 +37,8 @@ const PaperPlace: React.FC<{ place: number }> = ({ place }) => {
 };
 
 /** Quiet paper look: ruled rows, a mono week label, plain names. */
-const PaperPastWinners: React.FC<{ pastWinners: WeekWinners[] }> = ({ pastWinners }) => (
-  <div className="w-full">
+const PaperPastWinners: React.FC<PastWinnersDisplayProps> = ({ pastWinners, className }) => (
+  <div className={cn('w-full', className)}>
     <div className="paper-mono border-b border-paper-cream/40 pb-1.5 text-xs">Past Winners</div>
     <ul>
       {pastWinners.map((weekData) => (
@@ -63,9 +65,9 @@ const PaperPastWinners: React.FC<{ pastWinners: WeekWinners[] }> = ({ pastWinner
   </div>
 );
 
-const PastWinnersDisplay: React.FC<PastWinnersDisplayProps> = ({ pastWinners }) => {
+const PastWinnersDisplay: React.FC<PastWinnersDisplayProps> = ({ pastWinners, className }) => {
   if (pastWinners.length === 0) return null;
-  return <PaperPastWinners pastWinners={pastWinners} />;
+  return <PaperPastWinners pastWinners={pastWinners} className={className} />;
 };
 
 export default PastWinnersDisplay;
