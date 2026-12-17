@@ -166,7 +166,10 @@ async function handleRequest(req: Request): Promise<Response> {
   try {
     const client = new Anthropic({ apiKey });
 
-    const response = await client.messages.create({
+    // The API supports effort, but the pinned SDK predates this request field.
+    const messageParams: Anthropic.MessageCreateParamsNonStreaming & {
+      output_config: { effort: 'low' };
+    } = {
       model: MODEL,
       max_tokens: request.maxTokens,
       // A caption is a simple task. Do NOT disable thinking on this model —
@@ -174,7 +177,8 @@ async function handleRequest(req: Request): Promise<Response> {
       output_config: { effort: 'low' },
       system: request.system,
       messages: [{ role: 'user', content: request.content }],
-    });
+    };
+    const response = await client.messages.create(messageParams);
 
     // Check why it stopped before reading the text. A caption cut off at the
     // token cap must never be shipped as if it were finished.
@@ -196,8 +200,7 @@ async function handleRequest(req: Request): Promise<Response> {
     }
 
     const text = response.content
-      .filter((block): block is { type: 'text'; text: string } => block.type === 'text')
-      .map((block) => block.text)
+      .flatMap((block) => (block.type === 'text' ? [block.text] : []))
       .join('\n')
       .trim();
 

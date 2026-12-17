@@ -55,7 +55,17 @@ function reset() {
 // Stub the two lookups requireAdmin makes, so no real network call happens.
 const originalFetch = globalThis.fetch;
 
-function stubFetch({ isAdmin = true, rpcAllows = true } = {}) {
+function stubFetch({
+  isAdmin = true,
+  rpcAllows = true,
+  modelReply,
+  onModelRequest,
+}: {
+  isAdmin?: boolean;
+  rpcAllows?: boolean;
+  modelReply?: unknown;
+  onModelRequest?: (body: Record<string, unknown>) => void;
+} = {}) {
   const json = (body: unknown, status = 200) =>
     Promise.resolve(
       new Response(JSON.stringify(body), {
@@ -64,7 +74,7 @@ function stubFetch({ isAdmin = true, rpcAllows = true } = {}) {
       })
     );
 
-  globalThis.fetch = ((input: RequestInfo | URL) => {
+  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof input === 'string' ? input : input.toString();
     // auth.getUser(jwt) -> GET /auth/v1/user; the body IS the user object.
     if (url.includes('/auth/v1/user')) {
@@ -77,6 +87,12 @@ function stubFetch({ isAdmin = true, rpcAllows = true } = {}) {
     // check_rate_limit returns a bare boolean: true means "under the cap".
     if (url.includes('/rest/v1/rpc/check_rate_limit')) {
       return json(rpcAllows);
+    }
+    if (url.startsWith('https://api.anthropic.com/')) {
+      if (typeof init?.body === 'string') {
+        onModelRequest?.(JSON.parse(init.body) as Record<string, unknown>);
+      }
+      return json(modelReply);
     }
     return Promise.resolve(new Response('{}', { status: 200 }));
   }) as typeof fetch;
@@ -213,3 +229,74 @@ Deno.test('a GET is refused as method not allowed', async () => {
   );
   assertEquals(res.status, 405);
 });
+
+Deno.test({
+  name: 'caption keeps low effort and reads only text blocks in order',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    allowAll();
+    Deno.env.set('ANTHROPIC_API_KEY', 'test-only-model-key');
+    let modelCalls = 0;
+    stubFetch({
+      onModelRequest: (body) => {
+        modelCalls += 1;
+        assertEquals(body.output_config, { effort: 'low' });
+        assertEquals(body.model, 'claude-opus-5');
+        assertEquals(body.max_tokens, 4000);
+      },
+      modelReply: {
+        stop_reason: 'end_turn',
+        content: [
+          { type: 'thinking', thinking: 'Do not show this.', signature: 'test' },
+          { type: 'text', text: ' First line. ', citations: null },
+          { type: 'tool_use', id: 'test', name: 'ignored', input: {} },
+          { type: 'text', text: 'Second line. ', citations: null },
+        ],
+      },
+    });
+    try {
+      const res = await handleRequest(makeReq());
+      assertEquals(res.status, 200);
+      assertEquals(modelCalls, 1);
+      const body = await res.json();
+      assertEquals(body.caption, 'First line. \nSecond line.');
+    } finally {
+      Deno.env.delete('ANTHROPIC_API_KEY');
+      restoreFetch();
+      reset();
+    }
+  },
+});
+
+for (const [stopReason, expectedCode] of [
+  ['end_turn', 'caption_empty'],
+  ['max_tokens', 'caption_truncated'],
+  ['refusal', 'caption_refused'],
+] as const) {
+  Deno.test({
+    name: `caption rejects ${expectedCode} after a non-text model reply`,
+    sanitizeOps: false,
+    sanitizeResources: false,
+    fn: async () => {
+      allowAll();
+      Deno.env.set('ANTHROPIC_API_KEY', 'test-only-model-key');
+      stubFetch({
+        modelReply: {
+          stop_reason: stopReason,
+          content: [{ type: 'thinking', thinking: 'Do not show this.', signature: 'test' }],
+        },
+      });
+      try {
+        const res = await handleRequest(makeReq());
+        assertEquals(res.status, 502);
+        const body = await res.json();
+        assertEquals(body.code, expectedCode);
+      } finally {
+        Deno.env.delete('ANTHROPIC_API_KEY');
+        restoreFetch();
+        reset();
+      }
+    },
+  });
+}

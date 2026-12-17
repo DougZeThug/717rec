@@ -143,7 +143,7 @@ Deno.test({
       assertEquals(res.status, 200);
       const body = await res.json();
       assertEquals(body.success, true);
-      assertEquals(body.duplicate);
+      assertEquals('duplicate' in body, false);
       assertEquals(pending.length, 1);
     } finally {
       restoreFetch();
