@@ -1059,6 +1059,43 @@ body:has(.paper-ground) {
 .paper-nav.paper-nav .paper-menu-panel a span {
   font-size: inherit;
 }
+/* Phone menu "Install app" row (MobileMenu.tsx). Progressier fills the button
+   with its own spans and marks it `initialized`. Until then the button is
+   empty, so keep it hidden: if the service never loads, no blank row shows.
+   Progressier hides it (inline display:none) in the installed app and greys
+   it (inline opacity) when the browser cannot install. */
+.paper-menu-panel .progressier-install-button:not(.initialized) {
+  display: none;
+}
+/* Look like the link rows above, not like the square top-bar buttons. */
+.paper-nav.paper-nav .paper-menu-panel .progressier-install-button {
+  border: 0;
+  background-color: transparent;
+  color: inherit;
+  font-family: var(--font-archivo);
+  word-spacing: 0.08em;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: uppercase;
+  padding: 0.95rem 1.25rem;
+}
+.paper-nav.paper-nav .paper-menu-panel .progressier-install-button:hover {
+  background-color: rgb(22 24 47 / 0.08);
+  color: inherit;
+}
+.dark .paper-nav.paper-nav .paper-menu-panel .progressier-install-button:hover {
+  background-color: rgb(244 241 234 / 0.1);
+}
+/* Progressier's inline styles centre the text and pad it 15px; left-align it
+   like the other rows. */
+.paper-menu-panel .progressier-install-button > span {
+  justify-content: flex-start !important;
+}
+.paper-menu-panel .progressier-install-button span span {
+  padding: 0 !important;
+}
 .paper-nav.paper-nav :is(a, button):focus-visible {
   outline: 2px solid #c2560b;
   outline-offset: 2px;

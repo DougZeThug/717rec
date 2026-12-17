@@ -95,10 +95,45 @@ describe('MobileMenu', () => {
 
     await user.click(getTrigger());
 
-    const install = screen.getByRole('button', { name: 'Install app' });
-    expect(install).toHaveClass('progressier-install-button');
+    const install = document.querySelector('.progressier-install-button');
+    expect(install).toBeInstanceOf(HTMLButtonElement);
     expect(install).toHaveAttribute('type', 'button');
+    expect(install).toHaveAttribute('data-install', 'Install app');
+    expect(install).toHaveAttribute('data-icons', 'false');
     expect(install).toHaveClass('min-h-11');
+  });
+
+  // Progressier replaces the button's innerHTML. React must own no children
+  // there, or a later re-render or unmount fails on nodes that are gone.
+  it('renders nothing inside the install button', async () => {
+    const user = userEvent.setup();
+    renderMenu();
+
+    await user.click(getTrigger());
+
+    const install = document.querySelector('.progressier-install-button');
+    expect(install?.childNodes).toHaveLength(0);
+  });
+
+  it('survives the install service filling the button, across open and close', async () => {
+    const user = userEvent.setup();
+    const { container } = renderMenu();
+
+    for (let i = 0; i < 3; i += 1) {
+      await user.click(getTrigger());
+      const install = document.querySelector('.progressier-install-button');
+      if (!install) throw new Error('install button missing');
+      // What Progressier writes (data-install text, no icon).
+      install.classList.add('captured', 'initialized');
+      install.innerHTML =
+        '<span style="display:flex;justify-content:center;align-items:center;height:100%;"><span style="padding:0px 15px;">Install app</span></span>';
+
+      expect(screen.getByRole('button', { name: 'Install app' })).toBe(install);
+      await expectNoAxeViolations(container);
+
+      await user.click(getTrigger());
+      expect(document.querySelector('.progressier-install-button')).toBeNull();
+    }
   });
 
   it('has no accessibility violations when open', async () => {
@@ -106,6 +141,11 @@ describe('MobileMenu', () => {
     const { container } = renderMenu();
 
     await user.click(getTrigger());
+    // jsdom loads no CSS. In the browser, paper.css hides the empty install
+    // button until Progressier fills it, so hide it here too. The filled
+    // button is checked in the test above.
+    const install = document.querySelector<HTMLElement>('.progressier-install-button');
+    if (install) install.style.display = 'none';
 
     await expectNoAxeViolations(container);
   });

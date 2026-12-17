@@ -1,10 +1,9 @@
 import { AnimatePresence, m } from 'framer-motion';
-import { Download, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { ICON_SIZES, ICON_STROKE } from '@/styles/icon-system';
 
 import NavActions from './NavActions';
 import NavLinks from './NavLinks';
@@ -117,24 +116,21 @@ const MobileMenu: React.FC = React.memo(() => {
               <NavLinks isMobile onLinkClick={handleLinkClose} />
               {/* Install entry. The install service loaded in index.html
                   (Progressier) finds any element with the class
-                  progressier-install-button, runs the install on a tap, and
-                  hides it when the app cannot be installed. The text is set
-                  here so the row is not blank before the service loads. The
-                  classes match the NavLinks phone rows. */}
+                  progressier-install-button and runs the install on a tap.
+                  It replaces everything inside the button with its own text
+                  (data-install, or data-installed once the app is installed),
+                  so React must render nothing inside it: React children here
+                  would be removed under React and crash a later re-render.
+                  The row stays hidden until the service marks it
+                  `initialized`, and paper.css styles the service's text like
+                  the NavLinks rows. */}
               <button
                 type="button"
                 className="progressier-install-button flex items-center w-full min-h-11 px-4 py-3 text-sm font-medium text-white hover:bg-white/10 rounded-md transition-colors duration-150 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-cornhole-navy"
                 data-icons="false"
                 data-install="Install app"
-              >
-                <Download
-                  size={ICON_SIZES.md}
-                  strokeWidth={ICON_STROKE.normal}
-                  className="mr-3"
-                  aria-hidden="true"
-                />
-                <span className="text-base">Install app</span>
-              </button>
+                data-installed="Open app"
+              />
             </div>
           </m.div>
         )}
