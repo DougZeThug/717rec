@@ -1089,12 +1089,13 @@ body:has(.paper-ground) {
   background-color: rgb(244 241 234 / 0.1);
 }
 /* Progressier's inline styles centre the text and pad it 15px; left-align it
-   like the other rows. */
+   like the other rows, with the text on the same line as theirs (past the
+   20px icon and its 8px gap; this row has no icon). */
 .paper-menu-panel .progressier-install-button > span {
   justify-content: flex-start !important;
 }
 .paper-menu-panel .progressier-install-button span span {
-  padding: 0 !important;
+  padding: 0 0 0 28px !important;
 }
 .paper-nav.paper-nav :is(a, button):focus-visible {
   outline: 2px solid #c2560b;
