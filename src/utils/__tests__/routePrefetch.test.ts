@@ -145,6 +145,36 @@ describe('preloadCoreRoutes', () => {
     expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
   });
 
+  // On a slow phone the page's own chunks are still downloading before 'load'.
+  // The preload must not start (or start its idle timeout) until then.
+  it('waits for the window load event before it asks for idle time', () => {
+    const loaders = registerFakeLoaders();
+    const readyState = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
+    const requestIdleCallback = vi.fn((callback: IdleRequestCallback) => {
+      callback(IDLE_DEADLINE);
+      return 1;
+    });
+    vi.stubGlobal('requestIdleCallback', requestIdleCallback);
+
+    try {
+      preloadCoreRoutes();
+
+      expect(requestIdleCallback).not.toHaveBeenCalled();
+      expect(callCounts(loaders)).toEqual({});
+
+      window.dispatchEvent(new Event('load'));
+
+      expect(requestIdleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 3000 });
+      expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+
+      // A second load event (it should not happen) does not preload again.
+      window.dispatchEvent(new Event('load'));
+      expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+    } finally {
+      readyState.mockRestore();
+    }
+  });
+
   // Safari had no requestIdleCallback for years; the timer is the fallback.
   it('falls back to a timer where requestIdleCallback is missing', () => {
     const loaders = registerFakeLoaders();

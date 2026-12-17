@@ -50,9 +50,20 @@ export const preloadCoreRoutes = (): void => {
   // Use requestIdleCallback to not block initial render
   // Only preload lightweight pages - heavy pages (stats, playoffs) are NOT preloaded
   // to reduce unused JavaScript and improve TTI
-  if ('requestIdleCallback' in window) {
-    requestIdleCallback(preloadLight, { timeout: 3000 });
+  const whenIdle = () => {
+    if ('requestIdleCallback' in window) {
+      requestIdleCallback(preloadLight, { timeout: 3000 });
+    } else {
+      setTimeout(preloadLight, 2000);
+    }
+  };
+
+  // Wait for the window 'load' event first. On a slow phone the idle timeout
+  // could fire while the current page's own chunks were still downloading, and
+  // the prefetch then competed with them. The timeout now counts from 'load'.
+  if (document.readyState === 'complete') {
+    whenIdle();
   } else {
-    setTimeout(preloadLight, 2000);
+    window.addEventListener('load', whenIdle, { once: true });
   }
 };
