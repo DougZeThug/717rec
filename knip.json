@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["index.html", "e2e/**/*.spec.ts", "src/lib/mcp/**/*.ts"],
+  "entry": ["e2e/**/*.spec.ts", "src/lib/mcp/**/*.ts"],
   "project": ["src/**/*.{ts,tsx,css}"],
-  "ignore": ["src/integrations/supabase/types.ts"],
+  "ignore": ["src/integrations/supabase/types.ts", "supabase/functions/**"],
   "ignoreDependencies": [
     "events",
     "@lovable.dev/vite-plugin-dev-server-bridge",
