@@ -143,7 +143,7 @@ describe('Poster credits strip', () => {
   it('names the league, the venue and the town on phone and desktop', () => {
     renderHero();
 
-    for (const cell of ['Cornhole league', 'Marion Court Room', 'Lancaster, PA']) {
+    for (const cell of ['Cornhole league', 'Marion Court', 'Lancaster, PA']) {
       expect(screen.getAllByText(cell)).toHaveLength(2);
     }
     expect(screen.queryByText(/Est\./)).toBeNull();
@@ -274,7 +274,7 @@ describe('Member masthead', () => {
     renderHero();
 
     expect(stripCell('Fall 2026 · Week 8')).toHaveLength(2);
-    expect(stripCell('Marion Court Room')).toHaveLength(2);
+    expect(stripCell('Marion Court')).toHaveLength(2);
   });
 
   it('names the season with no week on the last-night fallback', () => {
@@ -304,7 +304,7 @@ describe('Member masthead', () => {
     renderHero();
 
     expect(screen.queryByText('Off-season')).toBeNull();
-    expect(stripCell('Marion Court Room')).toHaveLength(2);
+    expect(stripCell('Marion Court')).toHaveLength(2);
   });
 
   it("links standings, schedule and the member's own team on desktop", () => {
