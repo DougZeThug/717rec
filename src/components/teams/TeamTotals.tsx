@@ -1,4 +1,4 @@
-import { BarChart, Shield, Star, Users } from 'lucide-react';
+import { BarChart } from 'lucide-react';
 import React from 'react';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
@@ -74,20 +74,17 @@ const CareerStatTile: React.FC<CareerStatTileProps> = ({
 
 interface DivisionRecordCardProps {
   name: string;
-  icon: React.ReactNode;
   record: { wins: number; losses: number };
 }
 
 // Win-loss record in one division; hidden until the team has played in it
-const DivisionRecordCard: React.FC<DivisionRecordCardProps> = ({ name, icon, record }) => {
+const DivisionRecordCard: React.FC<DivisionRecordCardProps> = ({ name, record }) => {
   if (record.wins + record.losses <= 0) return null;
 
   return (
     <div className="paper-panel flex flex-col p-3 rounded-lg bg-muted/50 border border-border">
-      <div className="flex items-center gap-2 mb-1">
-        {icon}
-        <span className="text-xs font-medium text-muted-foreground">{name}</span>
-      </div>
+      {/* The name says which division; no coloured icon beside it. */}
+      <span className="text-xs font-medium text-muted-foreground mb-1">{name}</span>
       <div className="font-mono text-base md:text-lg font-semibold tabular-nums">
         {record.wins}-{record.losses}
       </div>
@@ -264,21 +261,9 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
             Records by Division
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
-            <DivisionRecordCard
-              name="Competitive"
-              icon={<Shield size={14} className="text-red-500" />}
-              record={totals.division_records.competitive}
-            />
-            <DivisionRecordCard
-              name="Intermediate"
-              icon={<Users size={14} className="text-blue-500" />}
-              record={totals.division_records.intermediate}
-            />
-            <DivisionRecordCard
-              name="Recreational"
-              icon={<Star size={14} className="text-green-500" />}
-              record={totals.division_records.recreational}
-            />
+            <DivisionRecordCard name="Competitive" record={totals.division_records.competitive} />
+            <DivisionRecordCard name="Intermediate" record={totals.division_records.intermediate} />
+            <DivisionRecordCard name="Recreational" record={totals.division_records.recreational} />
           </div>
         </div>
       )}

@@ -131,6 +131,19 @@ describe('TeamTotals records by division layout', () => {
     expect(grid).toHaveClass('grid-cols-1', 'sm:grid-cols-3');
     expect(grid).not.toHaveClass('grid-cols-3');
   });
+
+  // The division name already says which division; no coloured icon repeats it.
+  it('names each division with no coloured icon', () => {
+    mockUseTeamTotals.mockReturnValue(
+      totalsWith({ wins: 7, losses: 3 }, { wins: 5, losses: 5 }, { wins: 4, losses: 6 })
+    );
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const grid = screen.getByText('Competitive').closest('.grid');
+    expect(grid?.querySelector('svg')).toBeNull();
+    expect(screen.getByText('Intermediate')).toBeInTheDocument();
+    expect(screen.getByText('Recreational')).toBeInTheDocument();
+  });
 });
 
 describe('TeamTotals loading and empty states', () => {
