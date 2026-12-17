@@ -1,9 +1,12 @@
 import { format } from 'date-fns';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   isLeagueNightNow,
+  leagueDayDate,
   leagueNightKey,
+  leagueToday,
+  leagueTodayKey,
   LIVE_REFETCH_MS,
   liveRefetchInterval,
   nextThursday,
@@ -155,3 +158,36 @@ describe('leagueNightKey', () => {
     expect(leagueNightKey('not-a-date')).toBeNull();
   });
 });
+
+// Today is the league day for every viewer. Node reads process.env.TZ again
+// whenever it changes.
+describe.each(['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+  'league today on a device in %s',
+  (zone) => {
+    const originalTz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = zone;
+    });
+    afterAll(() => {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    });
+
+    it('is still Thursday at 9 PM Eastern (Friday in UTC and Tokyo)', () => {
+      const ninePm = leagueTime(2026, 12, 17, 21);
+      expect(leagueTodayKey(ninePm)).toBe('2026-12-17');
+      expect(dayKey(leagueToday(ninePm))).toBe('2026-12-17');
+    });
+
+    it('is Thursday from just after midnight Eastern (Wednesday in Los Angeles)', () => {
+      const earlyThursday = new Date(getLeagueMidnightUtc(2026, 12, 17).getTime() + 60_000);
+      expect(leagueTodayKey(earlyThursday)).toBe('2026-12-17');
+    });
+
+    it('carries a day key as local midnight on that day', () => {
+      const day = leagueDayDate('2026-03-12');
+      expect(dayKey(day)).toBe('2026-03-12');
+      expect([day.getHours(), day.getMinutes()]).toEqual([0, 0]);
+    });
+  }
+);

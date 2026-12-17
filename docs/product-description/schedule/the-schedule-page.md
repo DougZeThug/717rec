@@ -58,6 +58,15 @@ date shows at a time, and each date opens with its first time group showing.
 
 The Completed tab is the same, newest date first, and every card reads "Final".
 
+**Every date and time is the league's, in Eastern time (America/New_York)**, for
+every viewer (Doug, 2026-12). A match is filed under the night it is played in
+Eastern, and its time group is its Eastern start time: a 9:00 PM Thursday game
+shows under Thursday in "9:00 PM" for a viewer in Los Angeles, London or Tokyo
+too. "Today" (the ring on the date strip, the open date group, the first
+selected Thursday, "Watch live") is today in Eastern. A `?date=YYYY-MM-DD` link
+names an Eastern league night and opens on that night everywhere. Times are
+still stored in UTC; only what is shown changed.
+
 Typing in the search box narrows the list to matches whose team name or location
 contains what was typed.
 

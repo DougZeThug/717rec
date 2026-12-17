@@ -21,6 +21,33 @@ export const leagueNightKey = (date?: string | null): string | null => {
 };
 
 /**
+ * Today's league night key: today's date in league time (America/New_York).
+ *
+ * Compare it with `leagueNightKey(match.date)` to ask "is this match tonight?".
+ * A device's own calendar is the wrong answer outside Eastern: at 9 PM Eastern
+ * on a Thursday a phone in Tokyo already reads Friday.
+ */
+export const leagueTodayKey = (now: Date = new Date()): string => {
+  const { year, month, day } = getLeagueCalendarDate(now);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+};
+
+/**
+ * A `YYYY-MM-DD` league day as local midnight on that calendar day.
+ *
+ * The Schedule's date strip, its day groups and its `?date=` link all hold a
+ * league day as a local-midnight Date, so `format(date, 'yyyy-MM-dd')` gives the
+ * key straight back in every time zone. This builds that carrier from a key.
+ */
+export const leagueDayDate = (key: string): Date => {
+  const [year, month, day] = key.split('-').map(Number);
+  return new Date(year, month - 1, day);
+};
+
+/** Today's league day (America/New_York), as a local-midnight carrier. */
+export const leagueToday = (now: Date = new Date()): Date => leagueDayDate(leagueTodayKey(now));
+
+/**
  * League night is Thursday.
  *
  * The admin screens that set up a night — Match Creation and Timeslots — should

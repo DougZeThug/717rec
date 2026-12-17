@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { format } from 'date-fns';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { getLeagueTimeUtc } from '@/utils/timezone';
 
 import Schedule from '../Schedule';
 
@@ -561,7 +563,7 @@ describe('Schedule page', () => {
 
     it('moves to a night the user picks, and stops correcting the date after', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 11, 17, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 12, 17, 9, 0));
       matchManagement();
       renderPage();
 
@@ -698,7 +700,7 @@ describe('Schedule page', () => {
     ) => {
       vi.useFakeTimers();
       // Thursday Dec 17, league night, morning.
-      vi.setSystemTime(new Date(2026, 11, 17, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 12, 17, 9, 0));
       mockUseMatchDates.mockReturnValue(new Set(matchDates));
       mockUseScheduleData.mockReturnValue({
         ...baseScheduleData,
@@ -804,7 +806,8 @@ describe('Schedule page', () => {
         const calledOff = spec.status !== undefined;
         return {
           id: `m${i}`,
-          date: spec.date,
+          // Stored as a UTC instant: 6 PM Eastern on the league night.
+          date: `${spec.date}T22:00:00.000Z`,
           iscompleted: !calledOff && (spec.played ?? true),
           status: spec.status ?? null,
         };
@@ -822,13 +825,13 @@ describe('Schedule page', () => {
           .sort((a, b) => b.date.localeCompare(a.date)),
         ...overrides,
       });
-      mockUseMatchDates.mockReturnValue(new Set(rows.map((row) => row.date)));
+      mockUseMatchDates.mockReturnValue(new Set(rows.map((row) => row.date.slice(0, 10))));
     };
 
     it('falls back to the last night played when the upcoming Thursday is empty', () => {
       // Friday Sep 4. The guess is Thu Sep 10; the last night played is Thu Sep 3.
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-08-27', '2026-09-03']);
 
       renderPage();
@@ -843,7 +846,7 @@ describe('Schedule page', () => {
       // Thursday Sep 10. Tonight is empty; last played is Sep 3, next
       // scheduled is Sep 17.
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 10, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 9, 0));
       onNights(['2026-09-03', { date: '2026-09-17', played: false }]);
 
       renderPage();
@@ -853,7 +856,7 @@ describe('Schedule page', () => {
 
     it('stays on tonight when tonight has matches', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 10, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 9, 0));
       onNights(['2026-09-03', { date: '2026-09-10', played: false }]);
 
       renderPage();
@@ -865,7 +868,7 @@ describe('Schedule page', () => {
     // stay on tonight rather than falling back to last week's results.
     it('stays on tonight when only tonight timeslots are posted', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 10, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 9, 0));
       onNights(['2026-09-03']);
       mockUseTimeslotDates.mockReturnValue({
         timeslotDates: ['2026-09-10', '2026-09-03'],
@@ -882,7 +885,7 @@ describe('Schedule page', () => {
     it('opens on the newest posted timeslot night when no match night fits', () => {
       // Saturday Sep 12. Slots posted for Sep 10, no matches at all.
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 12, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 12, 9, 0));
       onNights([]);
       mockUseTimeslotDates.mockReturnValue({
         timeslotDates: ['2026-09-10', '2026-09-03'],
@@ -897,7 +900,7 @@ describe('Schedule page', () => {
 
     it('keeps the upcoming Thursday when it does have matches', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-09-03', { date: '2026-09-10', played: false }]);
 
       renderPage();
@@ -909,7 +912,7 @@ describe('Schedule page', () => {
     // survive the SC-01 "open on a night with something on it" correction.
     it('opens on the night the address names', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-08-27', '2026-09-03']);
 
       renderPage('/schedule?date=2026-08-27');
@@ -919,7 +922,7 @@ describe('Schedule page', () => {
 
     it('keeps an empty night the address names rather than correcting it', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-08-27', '2026-09-03']);
 
       // Nothing is on that night, but it was asked for by name.
@@ -930,7 +933,7 @@ describe('Schedule page', () => {
 
     it('still corrects the guess when the address names no night', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-08-27', '2026-09-03']);
 
       renderPage('/schedule?q=amigos');
@@ -940,7 +943,7 @@ describe('Schedule page', () => {
 
     it('uses the next scheduled night before a season has been played', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 4, 1, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 5, 1, 9, 0));
       onNights([
         { date: '2026-06-18', played: false },
         { date: '2026-06-25', played: false },
@@ -953,7 +956,7 @@ describe('Schedule page', () => {
 
     it('leaves the date alone while the matches are still loading', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-09-03'], { matchesLoading: true });
 
       renderPage();
@@ -964,7 +967,7 @@ describe('Schedule page', () => {
 
     it('leaves the guess alone when the read failed, and picks after a retry', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       onNights(['2026-09-03'], { matchesError: true, matchesErrorMessage: 'boom' });
 
       const { rerender } = renderPage();
@@ -985,7 +988,7 @@ describe('Schedule page', () => {
     // night, and a blank one, on the evening the slots were there to be seen.
     it('leaves the guess alone when the timeslots read failed, and picks after a retry', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 10, 9, 0, 0)); // Thursday 10 September 2026
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 9, 0)); // Thursday 10 September 2026
       onNights(['2026-09-03']);
       mockUseTimeslotDates.mockReturnValue({
         timeslotDates: [],
@@ -1012,7 +1015,7 @@ describe('Schedule page', () => {
       it('is not the last night played, the morning after', () => {
         // Friday Sep 4. Thursday Sep 3 was called off; Aug 27 was played.
         vi.useFakeTimers();
-        vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
         onNights(['2026-08-27', { date: '2026-09-03', status: 'canceled' }]);
 
         renderPage();
@@ -1024,7 +1027,7 @@ describe('Schedule page', () => {
         // Thursday Sep 10, nothing on tonight. Sep 17 is called off, so the
         // page falls back to the last night played rather than opening on it.
         vi.useFakeTimers();
-        vi.setSystemTime(new Date(2026, 8, 10, 9, 0, 0));
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 9, 0));
         onNights(['2026-09-03', { date: '2026-09-17', status: 'canceled' }]);
 
         renderPage();
@@ -1034,7 +1037,7 @@ describe('Schedule page', () => {
 
       it('is skipped when it was postponed rather than canceled', () => {
         vi.useFakeTimers();
-        vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
         onNights(['2026-08-27', { date: '2026-09-03', status: 'postponed' }]);
 
         renderPage();
@@ -1045,7 +1048,7 @@ describe('Schedule page', () => {
       // One called-off match does not call off the night.
       it('still counts when one of its matches was played', () => {
         vi.useFakeTimers();
-        vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
         onNights(['2026-08-27', { date: '2026-09-03', status: 'canceled' }, '2026-09-03']);
 
         renderPage();
@@ -1058,7 +1061,7 @@ describe('Schedule page', () => {
       // "something was arranged here", not "this was played".
       it('can still be reached through its posted timeslots', () => {
         vi.useFakeTimers();
-        vi.setSystemTime(new Date(2026, 8, 12, 9, 0, 0));
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 12, 9, 0));
         onNights([{ date: '2026-09-10', status: 'canceled' }]);
         mockUseTimeslotDates.mockReturnValue({
           timeslotDates: ['2026-09-10'],
@@ -1076,7 +1079,7 @@ describe('Schedule page', () => {
     // depended on them while setting state would loop forever.
     it('settles instead of re-rendering forever', () => {
       vi.useFakeTimers();
-      vi.setSystemTime(new Date(2026, 8, 4, 9, 0, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
       // The query data keeps one identity, as react-query's does.
       const matchesData = [{ id: 'm0', date: '2026-09-03', iscompleted: true, status: null }];
       mockUseScheduleData.mockImplementation(() => ({
@@ -1092,6 +1095,43 @@ describe('Schedule page', () => {
 
       expect(mockUseMatchTimeslots.mock.calls.length).toBeLessThan(10);
     });
+
+    // Doug, 2026-12: league nights are Eastern for every viewer. At 9 PM
+    // Eastern on a Thursday a phone in UTC or Tokyo already reads Friday; it
+    // must still open on tonight, not fall back to last week's results.
+    describe.each(['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+      'on a device in %s',
+      (zone) => {
+        const originalTz = process.env.TZ;
+        beforeAll(() => {
+          process.env.TZ = zone;
+        });
+        afterAll(() => {
+          if (originalTz === undefined) delete process.env.TZ;
+          else process.env.TZ = originalTz;
+        });
+
+        it('opens on tonight at 9 PM Eastern on league night', () => {
+          vi.useFakeTimers();
+          vi.setSystemTime(getLeagueTimeUtc(2026, 12, 17, 21, 0));
+          onNights(['2026-12-10', { date: '2026-12-17', played: false }]);
+
+          renderPage();
+
+          expect(asKey(selectedDate())).toBe('2026-12-17');
+        });
+
+        it('opens on last night results the morning after, Eastern', () => {
+          vi.useFakeTimers();
+          vi.setSystemTime(getLeagueTimeUtc(2026, 12, 18, 9, 0));
+          onNights(['2026-12-10', '2026-12-17']);
+
+          renderPage();
+
+          expect(asKey(selectedDate())).toBe('2026-12-17');
+        });
+      }
+    );
   });
 
   // UX audit SC-04: Home's "my match" row links to /schedule?date=...#match-<id>.

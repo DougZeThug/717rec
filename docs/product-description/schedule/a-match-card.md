@@ -113,8 +113,9 @@ there is [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-mat
 
 **Watch live** appears in the same place for everyone who cannot score the match,
 signed out or not, when all of this is true: the match is still open for a score,
-its date is today, and both teams are set. "Today" is the viewer's own calendar
-day, the same one the date strip marks. Nothing is drawn while the app is still
+its date is today, and both teams are set. "Today" is the league's day in
+Eastern time (America/New_York), the same one the date strip marks, wherever the
+viewer's device is. Nothing is drawn while the app is still
 working out whether the viewer may score, so a scorer never sees "Watch live"
 flash before "Live score this match". It navigates to the same
 `/matches/:matchId/live`, which opens view only. Doug decided this on 2026-11-09:
@@ -274,8 +275,10 @@ reverses the statistics that match produced.
 - **"Watch live" shows all day**, from the morning of the match, not only once
   the first round is scored. Before a scorer starts a game the live page says it
   is waiting for a scorekeeper.
-- **"Watch live" goes by the viewer's own clock.** A viewer whose device is set to
-  another day, or another time zone near midnight, sees it on that day instead.
+- **"Watch live" goes by the league's clock (Eastern).** A viewer in another
+  time zone sees it on the league night too, even where their device has already
+  moved to the next day (Doug, 2026-12). A device whose clock itself is wrong
+  still sees it on the wrong day.
 - **A match finished elsewhere keeps "Watch live"** until the schedule is
   re-fetched, as it keeps "Live score this match". The live page then shows the
   finished match.

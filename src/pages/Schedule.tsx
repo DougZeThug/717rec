@@ -1,4 +1,4 @@
-import { format, parseISO } from 'date-fns';
+import { format } from 'date-fns';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
@@ -25,6 +25,13 @@ import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
+import {
+  leagueDayDate,
+  leagueNightKey,
+  leagueToday,
+  leagueTodayKey,
+  nextThursday,
+} from '@/utils/leagueNight';
 import { errorLog, scheduleLog } from '@/utils/logger';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 
@@ -32,42 +39,24 @@ import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 // reset its state on every render while matches load, looping forever.
 const NO_MATCHES: Match[] = [];
 
-// Get upcoming Thursday (or today if it's Thursday)
+// The upcoming Thursday in league time (today when today is Thursday there),
+// as local midnight on that day. League time, so a phone in Tokyo on Friday
+// morning still opens on the Thursday night being played in Eastern.
 const getUpcomingThursday = () => {
-  const today = new Date();
-  const dayOfWeek = today.getDay(); // 0 = Sunday, 4 = Thursday
-
-  let targetDate: Date;
-  if (dayOfWeek === 4) {
-    // Today is Thursday
-    targetDate = today;
-  } else {
-    // Calculate days until next Thursday
-    const daysUntilThursday =
-      dayOfWeek < 4
-        ? 4 - dayOfWeek // This week's Thursday
-        : 7 - dayOfWeek + 4; // Next week's Thursday
-
-    targetDate = new Date(today);
-    targetDate.setDate(today.getDate() + daysUntilThursday);
-  }
-
-  // Normalize to midnight local time to prevent time-of-day inconsistencies
-  return new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate());
+  const thursday = nextThursday();
+  return new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate());
 };
 
 /** 'yyyy-MM-dd' to a local-midnight Date. */
-const dayKeyToDate = (key: string): Date => {
-  const [year, month, day] = key.split('-').map(Number);
-  return new Date(year, month - 1, day);
-};
+const dayKeyToDate = leagueDayDate;
 
 /**
  * Every night holding a match the predicate accepts, oldest first.
  *
  * Takes the raw query data rather than the tab's lists, so the result is stable
- * enough to feed an effect that sets state. Date parsing matches useMatchDates:
- * a match whose date cannot be read is not a night the page can open on.
+ * enough to feed an effect that sets state. Nights are league nights, as in
+ * useMatchDates: a match whose date cannot be read is not a night the page can
+ * open on.
  */
 const nightsMatching = (
   matches: Match[] | undefined,
@@ -77,12 +66,9 @@ const nightsMatching = (
 
   matches?.forEach((match) => {
     if (!match.date || !predicate(match)) return;
-    try {
-      const date = typeof match.date === 'string' ? parseISO(match.date) : match.date;
-      keys.add(format(date, 'yyyy-MM-dd'));
-    } catch (error) {
-      errorLog('Failed to parse match date "%s":', match.date, error);
-    }
+    const key = leagueNightKey(match.date);
+    if (key) keys.add(key);
+    else errorLog('Failed to parse match date "%s"', match.date);
   });
 
   return [...keys].sort().map(dayKeyToDate);
@@ -171,7 +157,7 @@ const Schedule = () => {
   // results to look at. Keyed on day strings so the Dates handed downstream
   // stay referentially stable between renders.
   const lastPlayedKey = useMemo(() => {
-    const todayKey = format(new Date(), 'yyyy-MM-dd');
+    const todayKey = leagueTodayKey();
     // completedMatches is sorted most-recent-first by useScheduleData.
     return (
       completedMatches
@@ -185,7 +171,7 @@ const Schedule = () => {
   }, [completedMatches]);
 
   const nextScheduledKey = useMemo(() => {
-    const todayKey = format(new Date(), 'yyyy-MM-dd');
+    const todayKey = leagueTodayKey();
     // upcomingMatches is sorted soonest-first by useScheduleData.
     //
     // Inclusive of today, to match lastPlayedKey above. A match that has not
@@ -246,8 +232,9 @@ const Schedule = () => {
     // A night with posted timeslots is a real night, even with no match rows.
     if (scheduleDates.has(format(selectedDate, 'yyyy-MM-dd'))) return;
 
-    const today = new Date();
-    const todayKey = format(today, 'yyyy-MM-dd');
+    // Today and its weekday in league time, not on the phone's calendar.
+    const today = leagueToday();
+    const todayKey = leagueTodayKey();
     const lastPlayed = [...playedNights]
       .reverse()
       .find((night) => format(night, 'yyyy-MM-dd') <= todayKey);

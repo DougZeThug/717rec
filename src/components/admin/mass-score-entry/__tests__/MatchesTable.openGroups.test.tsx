@@ -8,6 +8,8 @@ vi.mock('@/components/admin/mass-score-entry/MatchRow', () => ({
   default: ({ match }: { match: { id: string } }) => <div data-testid={`row-${match.id}`} />,
 }));
 
+import { getLeagueTimeUtc } from '@/utils/timezone';
+
 import DateMatchGroup from '../components/DateMatchGroup';
 import TimeSlotMatchGroup from '../components/TimeSlotMatchGroup';
 import MatchesTable from '../MatchesTable';
@@ -30,10 +32,11 @@ const makeMatch = (id: string, date: string): MatchWithTeams => ({
 });
 
 /**
- * A local-time ISO string. The date groups and the slot labels both read the local clock, so
- * local times keep the night and the slot the same in every time zone the tests run in.
+ * A league-time (America/New_York) instant on an October 2026 day. The slot labels read league
+ * time; the date groups read the device's clock, so an evening slot stays on its own day on a
+ * device in Eastern or in UTC (the test runner).
  */
-const at = (day: number, hour: number) => new Date(2026, 9, day, hour, 0).toISOString();
+const at = (day: number, hour: number) => getLeagueTimeUtc(2026, 10, day, hour, 0).toISOString();
 
 /** One match per night at 6 PM. Days are October 2026. */
 const nights = (days: number[]) => days.map((d, i) => makeMatch(`n${i}`, at(d, 18)));

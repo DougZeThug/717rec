@@ -1,15 +1,9 @@
-import {
-  addDays,
-  differenceInCalendarDays,
-  format,
-  isSameDay,
-  isToday,
-  startOfDay,
-} from 'date-fns';
+import { addDays, differenceInCalendarDays, format, isSameDay, startOfDay } from 'date-fns';
 import React, { useEffect, useRef } from 'react';
 
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/lib/utils';
+import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 
 const DAYS_BEFORE_TODAY = 3;
 const DAYS_AFTER_TODAY = 10;
@@ -30,12 +24,17 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
   // include the selected date, because the page can open on the last night that
   // was played, which may be further back than three days. Without this the
   // selected day would simply not be in the strip. See UX audit SC-01.
+  //
+  // Each chip is local midnight on a league day. "Today" is today in league
+  // time (America/New_York), so a phone in Tokyo on Friday morning still marks
+  // Thursday while Thursday's night is being played.
+  const todayKey = leagueTodayKey();
   const dates = React.useMemo(() => {
-    const today = startOfDay(new Date());
+    const todayChip = leagueDayDate(todayKey);
     const selected = startOfDay(selectedDate);
 
-    let start = addDays(today, -DAYS_BEFORE_TODAY);
-    let end = addDays(today, DAYS_AFTER_TODAY);
+    let start = addDays(todayChip, -DAYS_BEFORE_TODAY);
+    let end = addDays(todayChip, DAYS_AFTER_TODAY);
 
     if (selected < start) start = selected;
     if (selected > end) end = selected;
@@ -52,7 +51,7 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
       result.push(day);
     }
     return result;
-  }, [selectedDate]);
+  }, [selectedDate, todayKey]);
 
   useEffect(() => {
     if (selectedRef.current) {
@@ -88,7 +87,7 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
       <div className="flex gap-1 px-1.5 py-1.5 after:w-0.5 after:shrink-0">
         {dates.map((date) => {
           const isSelected = isSameDay(date, selectedDate);
-          const isTodayDate = isToday(date);
+          const isTodayDate = format(date, 'yyyy-MM-dd') === todayKey;
           const hasMatches = hasMatchesOnDate(date);
           // The 1st of a month and the selected day show the month ("NOV") in
           // place of the weekday, so the strip always tells which month it is.

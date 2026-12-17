@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
+import { leagueToday } from '@/utils/leagueNight';
+
 const SCHEDULE_TAB_KEY = 'scheduleActiveTab';
 
 interface UseScheduleTabsOptions {
@@ -82,8 +84,10 @@ export const useScheduleTabs = ({
       ? null
       : tabHoldingMatch(linkedMatchId, upcomingMatches, completedMatches);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // Today in league time (America/New_York), as local midnight like the
+    // selected date: a phone in Tokyo on Friday morning is still on Thursday's
+    // night while it is being played.
+    const today = leagueToday();
 
     const selected = new Date(selectedDate);
     selected.setHours(0, 0, 0, 0);

@@ -98,11 +98,10 @@ export const getLeagueMidnightUtc = (year: number, month: number, day: number): 
  * Read an instant's league-time wall clock as a '7:30 PM' string — the shape the
  * match form's slot buttons and the league's posted slots use.
  *
- * Deliberately separate from extractTimeSlotFromUTC, which reads the
- * *viewer's* clock for schedule grouping. Only the admin match form uses this
- * one, where the slot being edited is a league time by definition. Keeping them
- * apart is what stops a form fix re-grouping the schedule for every reader
- * outside Eastern.
+ * Separate from extractTimeSlotFromUTC, which also reads league time (Doug,
+ * 2026-12: every viewer sees league times) but snaps the clock to the nearest
+ * standard slot for schedule grouping. This one gives the exact time, for the
+ * admin match form, where the slot being edited is a league time by definition.
  *
  * Built from formatToParts plus formatTimeString rather than from Intl's own
  * 12-hour output: some ICU builds separate the time from AM/PM with U+202F, and
