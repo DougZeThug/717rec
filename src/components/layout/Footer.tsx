@@ -11,7 +11,9 @@ const footerLinkClasses =
 const FooterLogo = () => (
   <div className="flex items-center" style={{ width: '40px', height: '40px', flexShrink: 0 }}>
     <img
-      src="/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png"
+      src="/images/logo/logo-717rec-96.webp"
+      srcSet="/images/logo/logo-717rec-96.webp 96w, /images/logo/logo-717rec-192.webp 192w"
+      sizes="40px"
       alt="717 Rec Logo"
       width={40}
       height={40}
