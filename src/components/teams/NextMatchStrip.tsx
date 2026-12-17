@@ -95,7 +95,8 @@ const NextMatchLink: React.FC<NextMatchLinkProps> = ({
  * had no way to see when a team plays next without finding the Schedule page
  * and searching. The data was already fetched for the page and thrown away.
  *
- * Times use the same clock as the Schedule page it links to, so the two agree.
+ * Day and time are league time (America/New_York), so every viewer sees the
+ * night and the start time the league plays, wherever their device is.
  */
 const NextMatchStrip: React.FC<NextMatchStripProps> = ({ match, teamId }) => {
   const isTeam1 = match.team1Id === teamId;

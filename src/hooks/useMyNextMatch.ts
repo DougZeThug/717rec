@@ -1,4 +1,3 @@
-import { format, isValid, parseISO } from 'date-fns';
 import { useMemo } from 'react';
 
 import { useAuth } from '@/contexts/auth-context';
@@ -6,6 +5,7 @@ import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { Match } from '@/types';
+import { leagueNightKey } from '@/utils/leagueNight';
 import { pickMyMatchNight } from '@/utils/myMatchNight';
 
 interface TeamInfo {
@@ -36,17 +36,11 @@ interface MyNextMatchResult {
 
 /**
  * Helper to get the date string (YYYY-MM-DD) from a match date.
- * Match times are stored as UTC timestamps, so the key must be built in local
- * time — otherwise a late-evening game that falls after UTC midnight gets a
- * different key from earlier games on the same local day and is dropped from
- * the group. Local time also matches the day the UI renders for the match.
+ * Match times are stored as UTC timestamps, and a late-evening game falls after
+ * UTC midnight. The key is the league night (America/New_York), so every
+ * viewer, in any time zone, gets the night the match is played on.
  */
-export const getMatchDateKey = (match: Match): string | null => {
-  if (!match.date) return null;
-  const matchDate = parseISO(match.date);
-  if (!isValid(matchDate)) return null;
-  return format(matchDate, 'yyyy-MM-dd');
-};
+export const getMatchDateKey = (match: Match): string | null => leagueNightKey(match.date);
 
 /**
  * Hook to get the logged-in user's matches for the home card.
