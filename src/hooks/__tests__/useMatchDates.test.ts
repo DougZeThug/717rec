@@ -46,7 +46,7 @@ describe.each(ZONES)('useMatchDates on a device in %s', (zone) => {
   });
 
   it('gives an empty set while matches load', () => {
-    const { result } = renderHook(() => useMatchDates(undefined));
+    const { result } = renderHook(() => useMatchDates());
 
     expect(result.current.size).toBe(0);
   });

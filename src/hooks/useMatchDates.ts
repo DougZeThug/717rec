@@ -12,7 +12,7 @@ import { errorLog } from '@/utils/logger';
  * the phone is in, so the date strip puts a 9 PM Thursday game on Thursday
  * for every viewer.
  */
-export const useMatchDates = (matchesData: Match[] | undefined): Set<string> => {
+export const useMatchDates = (matchesData?: Match[]): Set<string> => {
   return useMemo(() => {
     if (!matchesData) return new Set<string>();
 
