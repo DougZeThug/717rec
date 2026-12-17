@@ -2008,6 +2008,13 @@ app change goes with it.
   No badge rule changes. Placing badges and Cool Fun Team are not touched. A delete runs the
   same checks that a score save already runs.
 
+**Later change, 2026-12-17 (`20261217161809`, applied on production through Lovable).** The
+delete function was replaced once more for a security finding. It now calls the 9 badge
+checks by fixed name (no SQL built at run time), and its admin check also refuses an account
+that has no profile. No behaviour change for admins. The step 4 value for the delete below is
+the md5 of this newer body. The step 2 value and the step 1 rollback text describe the older
+bodies.
+
 **Safe to apply.** The two files only replace 6 functions. Applying them writes no rows and
 locks no table. Nobody can safely test a real delete on live data, so the proof is the
 function checks below, not a test delete. The repo test `supabase/tests/match_delete_badges.sql`
@@ -2166,7 +2173,7 @@ If a row says `false`:
 ```sql
 with fn(sig, new_md5) as (
   values
-    ('public.delete_match_with_stats_reversal(uuid)', 'dafe184226e06bdca6f259f8b0c24ee7'),
+    ('public.delete_match_with_stats_reversal(uuid)', '07b48f7533b81483f44b8f05421544af'),
     ('public.award_broom_crew_badge(uuid)',           'cfa4fe7509cfb801a2b744923554c833'),
     ('public.award_bully_badge(uuid)',                '0561818ea026591a2c0d0b78a32c3e1c'),
     ('public.award_chaos_agent_badge(uuid)',          '089174c1531295dafea10270f1283b1a'),
