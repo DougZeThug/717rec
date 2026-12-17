@@ -67,10 +67,10 @@ describe('TeamTotals division win percentage colour', () => {
   });
 });
 
-// The career tile icons and the clutch figure were raw purple, blue, yellow
-// and orange. They now print in the value ink, like the other tiles.
+// The career tiles carry no icons: the label names the number. Plain counts
+// print in ink; only meaning colours (Power Score tier, sweep rate, SOS) stay.
 describe('TeamTotals career tile colours', () => {
-  it('prints the tile icons and the clutch figure in ink', () => {
+  it('prints the plain tiles in ink with no icon', () => {
     const result = totalsWith({ wins: 1, losses: 0 });
     mockUseTeamTotals.mockReturnValue({
       ...result,
@@ -85,14 +85,27 @@ describe('TeamTotals career tile colours', () => {
       'Playoff Record',
       'Championships',
       'Runner-ups',
+      'Career Clutch Win %',
     ]) {
       expect(value(label)).toHaveClass('text-foreground');
-      expect(value(label)?.querySelector('svg')?.getAttribute('class')).not.toMatch(
-        /\btext-[a-z]+-\d{3}\b/
-      );
+      expect(value(label)?.querySelector('svg')).toBeNull();
     }
-    expect(value('Career Clutch Win %')).toHaveClass('text-foreground');
     expect(value('Career Clutch Win %')).not.toHaveClass('text-purple-500');
+  });
+
+  // Headline numbers print large in poster type; the rest stay small mono.
+  it('prints the record, titles and Power Score larger than the other tiles', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 1, losses: 0 }));
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    for (const label of ['Career Record', 'Championships', 'Career Power Score']) {
+      expect(value(label)).toHaveClass('paper-num', 'sm:text-2xl');
+    }
+    for (const label of ['Career Games', 'Playoff Record', 'Runner-ups', 'Career SOS']) {
+      expect(value(label)).toHaveClass('text-base');
+      expect(value(label)).not.toHaveClass('paper-num');
+    }
   });
 
   // Small labels print as mono caps on the paper page (paper.css .paper-caps).

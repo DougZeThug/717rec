@@ -1,17 +1,4 @@
-import {
-  Award,
-  BarChart,
-  Scale,
-  Shield,
-  Star,
-  Swords,
-  Target,
-  TrendingUp,
-  Trophy,
-  Users,
-  Wind,
-  Zap,
-} from 'lucide-react';
+import { BarChart, Shield, Star, Users } from 'lucide-react';
 import React from 'react';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
@@ -47,24 +34,40 @@ const getWinPctColor = (wins: number, losses: number): string => {
 
 interface CareerStatTileProps {
   label: string;
-  valueClassName: string;
+  /** Colour and layout extras for the value line. */
+  valueClassName?: string;
+  /** Headline numbers (record, titles, Power Score) print large. */
+  primary?: boolean;
   children: React.ReactNode;
   /** Extra line under the value. */
   footer?: React.ReactNode;
 }
 
+// Value type: big poster numbers for the headline stats, mono for the rest.
+const PRIMARY_VALUE =
+  'paper-num font-mono font-semibold text-xl sm:text-2xl md:text-3xl leading-none tabular-nums mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1';
+const SECONDARY_VALUE =
+  'font-mono text-base font-medium tabular-nums mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1';
+
 // One labelled career number
 const CareerStatTile: React.FC<CareerStatTileProps> = ({
   label,
-  valueClassName,
+  valueClassName = 'text-foreground',
+  primary = false,
   children,
   footer,
 }) => (
-  <div className="flex flex-col">
-    <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground">
+  <div className="flex flex-col min-w-0">
+    {/* A headline label keeps two lines of room on a phone, so the big
+        numbers in the row line up when one label wraps. */}
+    <span
+      className={`paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground ${primary ? 'min-h-8 sm:min-h-0' : ''}`}
+    >
       {label}
     </span>
-    <div className={valueClassName}>{children}</div>
+    <div className={`${primary ? PRIMARY_VALUE : SECONDARY_VALUE} ${valueClassName}`}>
+      {children}
+    </div>
     {footer}
   </div>
 );
@@ -117,12 +120,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
       );
     }
     return (
-      <CollapsibleSection
-        title="Career Statistics"
-        icon={BarChart}
-        iconColor="text-purple-500"
-        defaultOpen={false}
-      >
+      <CollapsibleSection title="Career Statistics" icon={BarChart} defaultOpen={false}>
         <div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {['totals-cs-skel-1', 'totals-cs-skel-2', 'totals-cs-skel-3', 'totals-cs-skel-4'].map(
@@ -151,12 +149,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
     );
     if (standalone) return errorContent;
     return (
-      <CollapsibleSection
-        title="Career Statistics"
-        icon={BarChart}
-        iconColor="text-purple-500"
-        defaultOpen={false}
-      >
+      <CollapsibleSection title="Career Statistics" icon={BarChart} defaultOpen={false}>
         {errorContent}
       </CollapsibleSection>
     );
@@ -174,12 +167,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
     );
     if (standalone) return emptyContent;
     return (
-      <CollapsibleSection
-        title="Career Statistics"
-        icon={BarChart}
-        iconColor="text-purple-500"
-        defaultOpen={false}
-      >
+      <CollapsibleSection title="Career Statistics" icon={BarChart} defaultOpen={false}>
         {emptyContent}
       </CollapsibleSection>
     );
@@ -193,64 +181,45 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
 
   const mainContent = (
     <>
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-4 md:gap-6">
-        <CareerStatTile
-          label="Career Record"
-          valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center gap-2"
-        >
-          <Trophy size={16} className="shrink-0" />
+      {/* Headline numbers first, large; the supporting numbers below, smaller. */}
+      <div className="grid grid-cols-3 gap-4 md:gap-6 pb-4 border-b border-border">
+        <CareerStatTile label="Career Record" primary>
           {totals.career_match_wins}-{totals.career_match_losses}
           {percentiles && (
             <PercentileFromResult result={percentiles.winPercentage} statName="Win %" />
           )}
         </CareerStatTile>
 
-        <CareerStatTile
-          label="Career Games"
-          valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
-        >
-          <Target size={16} className="mr-2" />
-          {totals.career_game_wins}-{totals.career_game_losses}
-        </CareerStatTile>
-
-        <CareerStatTile
-          label="Playoff Record"
-          valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
-        >
-          <Trophy size={16} className="mr-2" />
-          {totals.career_playoff_wins}-{totals.career_playoff_losses}
-        </CareerStatTile>
-
-        <CareerStatTile
-          label="Championships"
-          valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
-        >
-          <Award size={16} className="mr-2" />
+        <CareerStatTile label="Championships" primary>
           {totals.championships || 0}
         </CareerStatTile>
 
         <CareerStatTile
-          label="Runner-ups"
-          valueClassName="font-mono text-base md:text-lg font-medium tabular-nums text-foreground flex items-center"
-        >
-          <TrendingUp size={16} className="mr-2" />
-          {totals.runner_ups || 0}
-        </CareerStatTile>
-
-        <CareerStatTile
           label="Career Power Score"
-          valueClassName={`font-mono text-base md:text-lg font-medium tabular-nums flex items-center gap-2 ${getPowerScoreColor(totals.career_power_score)}`}
+          primary
+          valueClassName={getPowerScoreColor(totals.career_power_score)}
         >
-          <Zap size={16} className="shrink-0" />
           {totals.career_power_score.toFixed(1)}
           {percentiles && (
             <PercentileFromResult result={percentiles.powerScore} statName="Power Score" />
           )}
         </CareerStatTile>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6 mt-4">
+        <CareerStatTile label="Career Games">
+          {totals.career_game_wins}-{totals.career_game_losses}
+        </CareerStatTile>
+
+        <CareerStatTile label="Playoff Record">
+          {totals.career_playoff_wins}-{totals.career_playoff_losses}
+        </CareerStatTile>
+
+        <CareerStatTile label="Runner-ups">{totals.runner_ups || 0}</CareerStatTile>
 
         <CareerStatTile
           label="Career Sweep Rate"
-          valueClassName={`font-mono text-base md:text-lg font-medium tabular-nums flex items-center gap-2 ${getSweepRateColor(totals.career_sweep_rate)}`}
+          valueClassName={getSweepRateColor(totals.career_sweep_rate)}
           footer={
             <span className="text-xs tabular-nums text-muted-foreground mt-1">
               {totals.career_sweeps} sweeps /{' '}
@@ -258,30 +227,28 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
             </span>
           }
         >
-          <Wind size={16} className="shrink-0" />
           {totals.career_sweep_rate.toFixed(1)}%
         </CareerStatTile>
 
         {totals.career_clutch_game3s > 0 && (
           <CareerStatTile
             label="Career Clutch Win %"
-            valueClassName="font-mono text-base md:text-lg font-medium tabular-nums flex items-center gap-2 text-foreground"
             footer={
               <span className="text-xs tabular-nums text-muted-foreground mt-1">
                 {totals.career_clutch_wins} wins / {totals.career_clutch_game3s} game-3s
               </span>
             }
           >
-            <Swords size={16} className="shrink-0" />
             {totals.career_clutch_win_pct.toFixed(1)}%
           </CareerStatTile>
         )}
 
         <CareerStatTile
           label="Career SOS"
-          valueClassName={`font-mono text-base md:text-lg font-medium tabular-nums flex items-center gap-2 ${totals.career_sos > 0 ? getSosColor(totals.career_sos) : 'text-muted-foreground'}`}
+          valueClassName={
+            totals.career_sos > 0 ? getSosColor(totals.career_sos) : 'text-muted-foreground'
+          }
         >
-          <Scale size={16} className="shrink-0" />
           {totals.career_match_wins + totals.career_match_losses > 0
             ? totals.career_sos.toFixed(3)
             : 'N/A'}
@@ -344,7 +311,6 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
     <CollapsibleSection
       title="Career Statistics"
       icon={BarChart}
-      iconColor="text-purple-500"
       defaultOpen={false}
       headingId="career-heading"
     >
