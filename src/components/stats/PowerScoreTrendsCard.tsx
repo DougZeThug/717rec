@@ -150,7 +150,7 @@ const PowerScoreTrendsCard: React.FC = () => {
                       alt={trend.teamName}
                       loading="lazy"
                       decoding="async"
-                      className="size-8 rounded-full object-cover shrink-0"
+                      className="size-8 object-contain shrink-0"
                     />
                   )}
 

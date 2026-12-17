@@ -67,7 +67,6 @@ const MembershipSummary: React.FC<MembershipSummaryProps> = ({ membership }) => 
           imageUrl={membership.team.image_url || membership.team.logo_url}
           teamName={membership.team.name}
           size="sm"
-          rounded
         />
         <span className="min-w-0 wrap-break-word font-medium">{membership.team.name}</span>
       </div>

@@ -45,7 +45,6 @@ const OpponentLine: React.FC<{ opponent: Opponent; opponentName: string }> = ({
       imageUrl={opponent?.image_url || opponent?.logo_url}
       teamName={opponentName}
       size="sm"
-      rounded
     />
     <p className="truncate font-semibold">vs {opponentName}</p>
   </div>

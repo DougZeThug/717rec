@@ -49,6 +49,17 @@ describe('TeamLogo', () => {
     expect(container.firstElementChild).toHaveClass('size-36');
   });
 
+  // Team logos are square images. A circle crop cut off their corners (Doug, 2026-12-17).
+  it('draws the logo as a square, never a circle', () => {
+    const { container } = render(
+      <TeamLogo imageUrl="https://example.test/a.webp" teamName="Corn Stars" size="sm" />
+    );
+
+    expect(container.firstElementChild).not.toHaveClass('rounded-full');
+    expect(screen.getByAltText('Corn Stars')).toHaveClass('rounded-none', 'object-contain');
+    expect(screen.getByAltText('Corn Stars')).not.toHaveClass('rounded-full');
+  });
+
   // Inside a link that already shows the team name, the logo would make a
   // screen reader say the name twice (and the link name not start with it).
   it('hides a decorative logo from screen readers', () => {

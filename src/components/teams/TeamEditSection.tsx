@@ -109,7 +109,6 @@ const TeamEditSection: React.FC = () => {
                 imageUrl={membership.team.imageUrl || membership.team.logoUrl}
                 teamName={membership.team.name}
                 size="lg"
-                rounded
               />
               <div className="min-w-0 flex-1 basis-40">
                 <h3 className="wrap-break-word text-lg font-semibold">{membership.team.name}</h3>
@@ -154,12 +153,7 @@ const TeamEditSection: React.FC = () => {
               <div className="space-y-2">
                 <Label>Preview</Label>
                 <div className="flex items-center gap-2">
-                  <TeamLogo
-                    imageUrl={formData.image_url}
-                    teamName={formData.name}
-                    size="md"
-                    rounded
-                  />
+                  <TeamLogo imageUrl={formData.image_url} teamName={formData.name} size="md" />
                   <span className="text-sm">{formData.name}</span>
                 </div>
               </div>

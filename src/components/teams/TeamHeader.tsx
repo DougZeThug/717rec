@@ -26,7 +26,6 @@ const TeamHeader = ({
           imageUrl={team?.imageUrl || team?.logoUrl}
           teamName={team?.name}
           size="lg"
-          rounded={false}
           className="size-28 md:size-52"
         />
       </div>

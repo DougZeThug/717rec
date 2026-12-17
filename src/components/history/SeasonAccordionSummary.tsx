@@ -39,7 +39,6 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({ championTea
                 imageUrl={champ.team_logo_url || champ.team_image_url}
                 teamName={champ.team_name}
                 size="xs"
-                rounded
               />
               <PaperPlacementSeal
                 placement="champion"

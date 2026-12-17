@@ -11,7 +11,6 @@ export interface TeamLogoProps {
   teamId?: string;
   /** `fill` takes the size of the box it sits in (a fixed-size preview), instead of a size of its own. */
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'fill';
-  rounded?: boolean;
   clickable?: boolean;
   className?: string;
   fallbackText?: string;
@@ -37,7 +36,6 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   teamName,
   teamId,
   size = 'md',
-  rounded = false,
   clickable = false,
   className,
   fallbackText,
@@ -48,9 +46,10 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
 
+  // Always square: team logos are square images, so a circle would cut off
+  // their corners. There is no round option on purpose.
   const containerClasses = cn(
     'flex items-center justify-center bg-muted',
-    rounded && 'rounded-full overflow-hidden',
     sizeClasses[size],
     className
   );
@@ -61,11 +60,7 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
         <img
           src={imageUrl ?? undefined}
           alt={teamName}
-          className={cn(
-            'object-contain',
-            sizeClasses[size],
-            rounded ? 'rounded-full' : 'rounded-none'
-          )}
+          className={cn('object-contain rounded-none', sizeClasses[size])}
           onError={() => {
             imageErrorLog(teamName, imageUrl);
             setFailedUrl(imageUrl ?? null);

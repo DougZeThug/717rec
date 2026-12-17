@@ -39,10 +39,10 @@ const TeamAvatar = ({ team }: { team: Team }) =>
     <img
       src={team.logoUrl || team.imageUrl || undefined}
       alt={team.name}
-      className="size-6 rounded-full object-cover shrink-0"
+      className="size-6 object-contain shrink-0"
     />
   ) : (
-    <div className="size-6 rounded-full bg-muted flex items-center justify-center shrink-0">
+    <div className="size-6 bg-muted flex items-center justify-center shrink-0">
       <Users className="size-3 text-muted-foreground" />
     </div>
   );

@@ -58,9 +58,9 @@ const TeamLogoLink: React.FC<{ name: string; logo: string }> = ({ name, logo }) 
     aria-hidden="true"
     tabIndex={-1}
   >
-    <Avatar className="size-7 md:size-8">
-      <AvatarImage src={logo} alt={name} />
-      <AvatarFallback>{name.charAt(0)}</AvatarFallback>
+    <Avatar className="size-7 rounded-none md:size-8">
+      <AvatarImage src={logo} alt={name} className="object-contain" />
+      <AvatarFallback className="rounded-none">{name.charAt(0)}</AvatarFallback>
     </Avatar>
   </TransitionLink>
 );

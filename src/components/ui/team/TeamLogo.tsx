@@ -10,7 +10,6 @@ export interface TeamLogoProps {
   teamName: string;
   teamId?: string;
   size?: 'sm' | 'md' | 'lg';
-  rounded?: boolean;
   clickable?: boolean;
   className?: string;
   fallbackText?: string;
@@ -28,14 +27,14 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   teamName,
   teamId,
   size = 'md',
-  rounded = false,
   clickable = false,
   className,
   fallbackText,
 }) => {
+  // Always square: team logos are square images, so a circle would cut off
+  // their corners. There is no round option on purpose.
   const containerClasses = cn(
     'flex items-center justify-center bg-muted',
-    rounded && 'rounded-full overflow-hidden',
     sizeClasses[size],
     className
   );
@@ -47,7 +46,7 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
         <img
           src={imageUrl}
           alt={teamName}
-          className={cn('size-full object-contain', rounded ? 'rounded-full' : 'rounded-none')}
+          className="size-full object-contain rounded-none"
           onError={(e) => {
             imageErrorLog(teamName, imageUrl);
             (e.target as HTMLImageElement).style.display = 'none';
