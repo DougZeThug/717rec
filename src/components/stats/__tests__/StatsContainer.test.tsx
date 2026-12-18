@@ -18,6 +18,9 @@ vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => mockTeamsQuery,
 }));
 
+vi.mock('@/hooks/useSeasons', () => ({
+  useActiveSeason: () => ({ data: null }),
+}));
 vi.mock('@/hooks/useTeamRankings', () => ({
   useTeamRankings: vi.fn(() => mockRankingsResult),
 }));

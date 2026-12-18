@@ -1,9 +1,8 @@
-import { ChevronDown } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { lazy, Suspense, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -15,12 +14,8 @@ import { getTeamColor } from '@/utils/colors/teamColors';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 import type { CareerChartPoint } from './AllTeamsCareerPowerScoreLineChart';
-import {
-  CAREER_HEADER_CLASSES,
-  careerCardClasses,
-  careerHeaderPadding,
-  careerTitleClasses,
-} from './careerCardStyles';
+import { careerCardClasses } from './careerCardStyles';
+import { CareerChartHeader, CareerChartPlaceholder } from './CareerChartHeader';
 
 // Recharts loads only when the reader opens the card. The card starts closed,
 // and Radix does not mount closed content, so a closed card fetches no chart code.
@@ -53,18 +48,6 @@ const transformDataForChart = (teamsData?: TeamCareerData[]): CareerChartPoint[]
       return dataPoint;
     });
 };
-
-/** The card shown while the seasons are still loading. */
-const ChartSkeleton: React.FC = () => (
-  <Card className="mb-4">
-    <CardHeader>
-      <Skeleton className="h-6 w-64" />
-    </CardHeader>
-    <CardContent>
-      <Skeleton className="h-[400px] w-full" />
-    </CardContent>
-  </Card>
-);
 
 /** The colour key under the chart, one row per highlighted team. */
 const SelectedTeamsLegend: React.FC<{
@@ -105,33 +88,6 @@ const TeamHighlightPicker: React.FC<{
       placeholder="Select teams to highlight..."
     />
   </div>
-);
-
-/** The clickable card header: title, short description and the open/close arrow. */
-const ChartHeader: React.FC<{
-  isMobile: boolean;
-  isOpen: boolean;
-}> = ({ isMobile, isOpen }) => (
-  <CardHeader
-    className={cn(
-      careerHeaderPadding(isMobile),
-      CAREER_HEADER_CLASSES,
-      'rounded-t-lg cursor-pointer hover:bg-muted/50 transition-colors'
-    )}
-  >
-    <div className="flex items-center justify-between">
-      <div className="text-left">
-        <CardTitle
-          as="div"
-          className={cn(careerTitleClasses(isMobile))}
-          style={{ letterSpacing: '0.5px' }}
-        >
-          Career Power Score Trends
-        </CardTitle>
-      </div>
-      <ChevronDown className={cn('size-5 transition-transform', isOpen && 'rotate-180')} />
-    </div>
-  </CardHeader>
 );
 
 /** The collapsible panel: team picker hint, the chart and the colour key. */
@@ -213,7 +169,7 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
   );
 
   if (isLoading) {
-    return <ChartSkeleton />;
+    return <CareerChartPlaceholder />;
   }
 
   if (!teamsData || teamsData.length === 0) {
@@ -235,7 +191,7 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
         <h2>
           {/* hit-area-44: the phone header is about 41px tall; this makes the tap area 44px. */}
           <CollapsibleTrigger className="hit-area-44 block w-full">
-            <ChartHeader isMobile={isMobile} isOpen={isOpen} />
+            <CareerChartHeader isMobile={isMobile} isOpen={isOpen} />
           </CollapsibleTrigger>
         </h2>
 

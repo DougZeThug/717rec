@@ -1,13 +1,14 @@
 import { lazy, Suspense } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { Match } from '@/types';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
+import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
 import StatsErrorState from '../StatsErrorState';
 import FullRankingsSection from './FullRankingsSection';
@@ -69,6 +70,10 @@ const StatsContainer = ({
   } = useTeamsQuery(undefined, true);
   const { rankings, isLoading: isLoadingRankings, refetch } = useTeamRankings(teams, matches);
   const { membership } = useTeamMembership();
+  // Start the season fetch with the teams, not after them. The off-season line
+  // and its history link wait for it; started late, it arrived after the page
+  // had drawn and pushed the cards below it down.
+  useActiveSeason();
 
   // Only pass myTeamId if user has approved membership
   const myTeamId = membership?.is_approved ? membership.team_id : null;
@@ -120,7 +125,8 @@ const StatsContainer = ({
             {/* Before the first game the charts have nothing to draw. */}
             {!noGamesYet && <StatsChartsSection rankings={rankings} />}
 
-            <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
+            {/* The closed card's own size, so nothing below moves when it arrives. */}
+            <Suspense fallback={<CareerChartPlaceholder />}>
               <AllTeamsCareerPowerScoreChart />
             </Suspense>
 

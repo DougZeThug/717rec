@@ -38,13 +38,13 @@ import CareerRankingsSection from '../CareerRankingsSection';
 
 // The rankings table links to team pages, so the subtree needs a router as
 // well as a query client — the same two it has in the app.
-const renderSection = () =>
+const renderSection = (props: { defaultOpen?: boolean } = {}) =>
   render(
     <MemoryRouter>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <CareerRankingsSection />
+        <CareerRankingsSection {...props} />
       </QueryClientProvider>
     </MemoryRouter>
   );
@@ -156,6 +156,18 @@ describe('CareerRankingsSection', () => {
 
     expect(screen.getByRole('status')).toHaveTextContent('Loading career stats...');
     expect(screen.queryByText('No career statistics available.')).not.toBeInTheDocument();
+  });
+
+  // Off-season the card opens at once. A short spinner that grew into 51 rows
+  // moved the page; the first rows are held at their real height instead.
+  it('holds eight rows of the real height while loading, not a short spinner', () => {
+    teamsLoading();
+
+    renderSection({ defaultOpen: true });
+
+    const status = screen.getByRole('status');
+    const rows = status.querySelectorAll('.h-14, .h-\\[65px\\]');
+    expect(rows).toHaveLength(8);
   });
 
   /**

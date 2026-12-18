@@ -5,7 +5,7 @@ import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { ErrorDisplay } from '@/components/ui/error-display';
-import { LoadingState } from '@/components/ui/loading-state';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
@@ -34,12 +34,37 @@ const CareerRankingsError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => 
   </Card>
 );
 
+const SKELETON_ROWS = ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8'];
+
+/**
+ * Grey rows the size of the real first rows (56px cards on a phone, 65px table
+ * rows wider), so the card opens at about its real height while the numbers
+ * load, instead of as a short spinner that then grows.
+ */
+const CareerRowsSkeleton: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
+  <div role="status" aria-live="polite">
+    <span className="sr-only">Loading career stats...</span>
+    <div aria-hidden="true">
+      <Skeleton className={cn('mb-2 ml-auto w-36', isMobile ? 'h-[34px]' : 'h-12 w-full')} />
+      <div className={cn(isMobile && 'space-y-1.5')}>
+        {SKELETON_ROWS.map((key) => (
+          <Skeleton
+            key={key}
+            className={cn('w-full', isMobile ? 'h-14' : 'h-[65px] rounded-none border-b')}
+          />
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
 /** Loading, the table, or the line that says there is nothing yet. */
 const CareerRankingsBody: React.FC<{
   isLoading: boolean;
+  isMobile: boolean;
   rankings: CareerRanking[] | undefined;
-}> = ({ isLoading, rankings }) => {
-  if (isLoading) return <LoadingState variant="section" message="Loading career stats..." />;
+}> = ({ isLoading, isMobile, rankings }) => {
+  if (isLoading) return <CareerRowsSkeleton isMobile={isMobile} />;
   if (rankings && rankings.length > 0) return <CareerRankingsTable rankings={rankings} />;
   return (
     <div className="text-center py-12 text-muted-foreground">No career statistics available.</div>
@@ -49,11 +74,12 @@ const CareerRankingsBody: React.FC<{
 /** The collapsible panel: loading, the table, or the empty line. */
 const CareerRankingsContent: React.FC<{
   isLoading: boolean;
+  isMobile: boolean;
   rankings: CareerRanking[] | undefined;
-}> = ({ isLoading, rankings }) => (
+}> = ({ isLoading, isMobile, rankings }) => (
   <CollapsibleContent>
     <CardContent className={cn('p-2 sm:p-4', CAREER_CONTENT_CLASSES)}>
-      <CareerRankingsBody isLoading={isLoading} rankings={rankings} />
+      <CareerRankingsBody isLoading={isLoading} isMobile={isMobile} rankings={rankings} />
     </CardContent>
   </CollapsibleContent>
 );
@@ -93,7 +119,11 @@ const CareerRankingsSection: React.FC<CareerRankingsSectionProps> = ({ defaultOp
       >
         <CareerRankingsHeader isMobile={isMobile} isOpen={isOpen} rankings={careerRankings} />
 
-        <CareerRankingsContent isLoading={isLoading} rankings={careerRankings} />
+        <CareerRankingsContent
+          isLoading={isLoading}
+          isMobile={isMobile}
+          rankings={careerRankings}
+        />
       </Card>
     </Collapsible>
   );
