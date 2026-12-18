@@ -41,6 +41,9 @@ place. It opens the same live page, view only.
 
 A completed match replaces all of that. A "Final" badge sits at the top. The score
 pill shows **games won**, not points, and the winner's number and name are green.
+The winner comes from the recorded result, never from the game wins. When the
+game wins are missing or do not agree with the result, the pill reads "Final"
+instead of a made-up "0 – 0"; the winner still gets its green name and "Won" tag.
 The score prints as bare numbers on the card, with no grey pill behind them.
 Under it, if the match was scored live, is a **"View match recap"** button. At the
 bottom sit a comment count and a row of emoji reactions.
@@ -241,7 +244,8 @@ reverses the statistics that match produced.
   shows before completion is the match-score field, which is only ever set to 0 or
   1 when a result is entered.
 - **A completed card shows game wins, not points.** "2 – 1" is games, never
-  points; a game's points are only visible on the live scoring screen.
+  points; a game's points are only visible on the live scoring screen. Without
+  usable game wins it reads "Final" twice: the badge and the score area.
 - **A postponed or cancelled match keeps its badge and loses its live-scoring
   button**, but keeps its countdown and its prediction, so a cancelled match can
   still count down to a match nobody is playing.

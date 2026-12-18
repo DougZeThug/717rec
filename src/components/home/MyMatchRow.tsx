@@ -5,6 +5,11 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { cn } from '@/lib/utils';
+import {
+  formatTeamMatchResult,
+  readTeamMatchResult,
+  type TeamMatchResult,
+} from '@/utils/matchResult';
 import { isMatchCompleted } from '@/utils/matchStatus';
 
 import { matchDateParts } from './matchRowStyles';
@@ -46,38 +51,21 @@ const TimeStub = ({
 };
 
 // The result from the member's side: W, L or T, then the game wins, as in
-// "W 2–1". The letter comes from the recorded winner, not from the game
-// counts: an admin can record a result without game counts, and a match
-// marked completed with no winner is a tie (docs/agents/LEAGUE_CONTEXT.md).
-type Outcome = 'W' | 'L' | 'T';
-const SPOKEN_OUTCOME: Record<Outcome, string> = { W: 'Win', L: 'Loss', T: 'Tie' };
-
-const ResultBox = ({
-  outcome,
-  mine,
-  theirs,
-}: {
-  outcome: Outcome;
-  mine: number;
-  theirs: number;
-}) => {
-  const letter = outcome;
-  const spoken = SPOKEN_OUTCOME[outcome];
+// "W 2–1", or "W · FINAL" when the game counts are missing or do not agree
+// with the recorded result. The rules live in src/utils/matchResult.ts.
+const ResultBox = ({ result }: { result: TeamMatchResult }) => {
+  const { printed, spoken } = formatTeamMatchResult(result);
   return (
     <span
       className={cn(
-        'paper-mono flex h-9 min-w-[76px] items-center justify-center border px-2 text-[13px] tabular-nums',
-        letter === 'W'
+        'paper-mono flex h-9 min-w-[76px] items-center justify-center whitespace-nowrap border px-2 text-[13px] tabular-nums',
+        result.outcome === 'W'
           ? 'border-paper-ink bg-paper-ink text-paper-cream dark:border-paper-cream dark:bg-paper-cream dark:text-paper-ink'
           : 'border-paper-ink text-paper-ink dark:border-paper-cream dark:text-paper-cream'
       )}
     >
-      <span aria-hidden="true">
-        {letter} {mine}–{theirs}
-      </span>
-      <span className="sr-only">
-        {spoken}, {mine} to {theirs}
-      </span>
+      <span aria-hidden="true">{printed}</span>
+      <span className="sr-only">{spoken}</span>
     </span>
   );
 };
@@ -127,12 +115,8 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
 
   const { formattedTime } = matchDateParts(match.date);
 
-  // Determine if user's team won (for completed matches)
-  const isTeam1 = match.team1Id === myTeam.id;
-  const myTeamWins = (isTeam1 ? match.team1_game_wins : match.team2_game_wins) ?? 0;
-  const opponentWins = (isTeam1 ? match.team2_game_wins : match.team1_game_wins) ?? 0;
-  let outcome: Outcome = 'T';
-  if (match.winnerId) outcome = match.winnerId === myTeam.id ? 'W' : 'L';
+  // The member's result. Null until the match is final.
+  const result = readTeamMatchResult(match, myTeam.id);
   // Decided per row, not per card: tonight's card can hold a final match next
   // to one still to play, and the final one shows its result, not Score.
   const isCompleted = isMatchCompleted(match);
@@ -157,9 +141,9 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
         <OpponentCell opponent={opponent} isCompleted={isCompleted} />
       </Link>
 
-      {isCompleted ? (
+      {isCompleted && result ? (
         <div className="flex shrink-0 items-center pr-2.5">
-          <ResultBox outcome={outcome} mine={myTeamWins} theirs={opponentWins} />
+          <ResultBox result={result} />
         </div>
       ) : (
         canScore && (

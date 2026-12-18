@@ -22,7 +22,7 @@ consequences a user can notice, and they are set out below.
 
 A user taps a team anywhere in the app. The page shows a skeleton for a moment,
 then the team's logo, its name in large letters, its division as a badge, a line
-reading "Last match: W 2-1 vs Off Dogs", and a row of small round **badges** for
+reading "Last match: W 2–1 vs Off Dogs" (the game wins), and a row of small round **badges** for
 what the team has won.
 
 Under that, two cards side by side: **Power Score**, with a gauge and the team's
@@ -239,9 +239,10 @@ data and writes nothing.
 - **Two teams whose names reduce to the same address collide.** The first match
   by name order wins and the other team is unreachable by name. Its id still
   works.
-- **A tie in the last match is shown as a loss.** The last-match line reads W
-  only when the team is recorded as the winner, so a match completed with no
-  winner reads L with the two scores beside it.
+- **A tie in the last match reads T.** The letter comes from the recorded
+  winner: W, L, or T when the match was completed with no winner. Beside it
+  are the game wins, or FINAL when they were not recorded or do not agree with
+  the result (`src/utils/matchResult.ts`).
 - **The last-match line links to the opponent by name.** If the opponent is
   missing it reads "Unknown" and links to a page that does not exist.
 - **The section bar's buttons scroll to closed sections.** Three of the five

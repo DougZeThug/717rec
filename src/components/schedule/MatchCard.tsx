@@ -7,6 +7,7 @@ import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
 import { useMatchPrediction } from '@/hooks/useMatchPrediction';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
+import { type MatchResult, readMatchResult } from '@/utils/matchResult';
 import { deriveMatchStatus } from '@/utils/matchStatus';
 
 import { MatchCardAdminActions } from './match-card/MatchCardAdminActions';
@@ -32,15 +33,11 @@ interface MatchCardProps {
   liveScoredMatchIds?: ReadonlySet<string>;
 }
 
-/** Which side won, from game wins. Neither, on a tie or an unfinished match. */
-const winnerSides = (match: Match, isCompleted: boolean) => {
-  const hasGameWins = match.team1_game_wins !== undefined && match.team2_game_wins !== undefined;
-  if (!isCompleted || !hasGameWins) return { team1: false, team2: false };
-
-  const team1 = match.team1_game_wins || 0;
-  const team2 = match.team2_game_wins || 0;
-  return { team1: team1 > team2, team2: team2 > team1 };
-};
+/** Which side won, from the recorded winner. Neither, on a tie or an unfinished match. */
+const winnerSides = (result: MatchResult | null) => ({
+  team1: result?.winnerSide === 'team1',
+  team2: result?.winnerSide === 'team2',
+});
 
 const teamNames = (match: Match) => ({
   team1Name: match.team1Details?.name || 'Unknown Team',
@@ -76,7 +73,8 @@ const MatchCard: React.FC<MatchCardProps> = ({
     prefetchedH2H,
   });
 
-  const winners = winnerSides(match, isCompleted);
+  const result = readMatchResult(match);
+  const winners = winnerSides(result);
   const isAnimating = useScoreAnimation(match.team1Score, match.team2Score);
 
   const { canScore, isLoading: isScoringAccessLoading } = useCanScoreMatch({
@@ -110,6 +108,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
             team2Name={team2Name}
             isCompleted={isCompleted}
             winners={winners}
+            games={result?.games ?? null}
             isAnimating={isAnimating}
           />
 

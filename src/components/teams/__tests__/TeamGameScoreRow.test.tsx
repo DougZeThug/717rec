@@ -13,6 +13,8 @@ const match = (overrides: Partial<Match> = {}) =>
     team2Id: 'team-b',
     team1Details: { name: 'Rail Riders', image_url: 'https://example.com/rr.png' },
     team2Details: { name: 'Bag Bandits', logo_url: null },
+    iscompleted: true,
+    winnerId: 'team-a',
     team1_game_wins: 2,
     team2_game_wins: 1,
     date: '2026-06-10T18:00:00',
@@ -104,14 +106,41 @@ describe('TeamGameScoreRow', () => {
     expect(screen.getByText('Bag Bandits')).toHaveClass('text-destructive-text');
   });
 
-  it('colours the away winner green when the away team takes more games', () => {
+  it('colours the away winner green when the away team wins', () => {
     renderRow({
       highlightWinnerLoser: true,
-      match: match({ team1_game_wins: 0, team2_game_wins: 2 }),
+      match: match({ winnerId: 'team-b', team1_game_wins: 0, team2_game_wins: 2 }),
     });
 
     expect(screen.getByText('Bag Bandits')).toHaveClass('text-success');
     expect(screen.getByText('Rail Riders')).toHaveClass('text-destructive-text');
+  });
+
+  // The winner comes from the recorded winner, never the game counts. With no
+  // usable counts the row prints "Final", not a made-up 0–0.
+  it.each([
+    ['no game counts', { team1_game_wins: undefined, team2_game_wins: undefined }],
+    ['0–0 game counts', { team1_game_wins: 0, team2_game_wins: 0 }],
+    ['counts that contradict the winner', { team1_game_wins: 1, team2_game_wins: 2 }],
+  ])('colours the recorded winner and prints Final with %s', (_case, counts) => {
+    renderRow({ highlightWinnerLoser: true, match: match(counts) });
+
+    expect(screen.getByText('Final')).toBeInTheDocument();
+    expect(screen.queryByText('–')).not.toBeInTheDocument();
+    expect(screen.getByText('Rail Riders')).toHaveClass('text-success');
+    expect(screen.getByText('Bag Bandits')).toHaveClass('text-destructive-text');
+  });
+
+  it('colours nobody on a tie and prints the level game counts', () => {
+    renderRow({
+      highlightWinnerLoser: true,
+      match: match({ winnerId: undefined, team1_game_wins: 1, team2_game_wins: 1 }),
+    });
+
+    expect(screen.getByText('–').parentElement).toHaveTextContent('1 – 1');
+    for (const name of ['Rail Riders', 'Bag Bandits']) {
+      expect(screen.getByText(name)).not.toHaveClass('text-success', 'text-destructive-text');
+    }
   });
 
   // Team names print in poster type on the paper page (paper.css .paper-num);

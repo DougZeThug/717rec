@@ -42,6 +42,8 @@ const makeMatch = (index: number): Match =>
     team2Id: 'team-b',
     team1Details: { name: `Home ${index}`, image_url: null, logo_url: null },
     team2Details: { name: `Away ${index}`, image_url: null, logo_url: null },
+    iscompleted: true,
+    winnerId: 'team-a',
     team1_game_wins: 2,
     team2_game_wins: 1,
     date: '2026-06-10T18:00:00',

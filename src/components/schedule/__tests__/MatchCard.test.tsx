@@ -229,6 +229,41 @@ describe('MatchCard', () => {
     expect(screen.queryByText('Won')).not.toBeInTheDocument();
   });
 
+  // The winner comes from the recorded winner, never the game counts. With no
+  // usable counts the card prints "Final", not a made-up 0–0.
+  it.each([
+    ['no game counts', {}],
+    ['0–0 game counts', { team1_game_wins: 0, team2_game_wins: 0 }],
+    ['counts that contradict the winner', { team1_game_wins: 1, team2_game_wins: 2 }],
+  ])('marks the recorded winner and prints Final with %s', (_case, counts) => {
+    render(
+      <MatchCard
+        {...noH2H}
+        match={{ ...baseMatch, iscompleted: true, winnerId: 't1', ...counts }}
+      />
+    );
+
+    const wonTags = screen.getAllByText('Won');
+    expect(wonTags).toHaveLength(1);
+    expect(wonTags[0].parentElement).toHaveTextContent('Team Alpha');
+    // The status badge and the score area both read Final.
+    expect(screen.getAllByText('Final')).toHaveLength(2);
+    expect(screen.queryByText('0')).not.toBeInTheDocument();
+    expect(screen.queryByText('2')).not.toBeInTheDocument();
+  });
+
+  it('marks nobody on a tie and prints the level game counts', () => {
+    render(
+      <MatchCard
+        {...noH2H}
+        match={{ ...baseMatch, iscompleted: true, team1_game_wins: 1, team2_game_wins: 1 }}
+      />
+    );
+
+    expect(screen.queryByText('Won')).not.toBeInTheDocument();
+    expect(screen.getAllByText('1')).toHaveLength(2);
+  });
+
   it('fires onEdit and onDelete for an upcoming match when admin access is granted', () => {
     const onEdit = vi.fn();
     const onDelete = vi.fn();
