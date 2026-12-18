@@ -99,8 +99,10 @@ that start on the same day show the better rank first. Before 2026-12, the list
 showed the 8 best ranks, so a long-ago title could hide recent finishes. Only the
 display order changed: the Career Power Score reads the same finishes as before. A
 badge seal's spoken name adds its season when the badge has one saved, for
-example "Competitive Champion, Fall 2026". On a wide screen the header seals
-have a 44-pixel hit area too, and they do not grow on hover.
+example "Competitive Champion, Fall 2026". A large seal (Career & Achievements)
+is named with the words printed on it instead, for example "Champion, Comp,
+Fall 2026", so a voice-control user can say what they see. On a wide screen
+the header seals have a 44-pixel hit area too, and they do not grow on hover.
 
 Inside Stats & Report Card, the Core tab's tile reads **Win %** and the Game
 tab's tile reads **Game Win %** (changed 2026-11-10; they read "Win Percentage"

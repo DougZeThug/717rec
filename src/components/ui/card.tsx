@@ -39,9 +39,11 @@ CardHeader.displayName = 'CardHeader';
 interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
   /**
    * Heading level. Defaults to h3. Pass "h1" on a card that is the page's own
-   * title, so the page has an h1 instead of starting at h3.
+   * title, so the page has an h1 instead of starting at h3. Pass "div" when the
+   * title sits inside a button that a heading already wraps: a heading inside a
+   * button is not announced as a heading.
    */
-  as?: 'h1' | 'h2' | 'h3' | 'h4';
+  as?: 'h1' | 'h2' | 'h3' | 'h4' | 'div';
 }
 
 const CardTitle = React.forwardRef<HTMLParagraphElement, CardTitleProps>(

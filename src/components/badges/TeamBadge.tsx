@@ -14,6 +14,7 @@ import { BadgeConfig, TeamBadgeEvent } from '@/types/badges';
 import { getBadgeConfig } from '@/utils/badgeConfig';
 
 import { PaperBadgeMark } from './PaperBadge';
+import { largeSealName } from './sealFacts';
 
 interface TeamBadgeProps {
   badge: TeamBadgeEvent;
@@ -211,8 +212,10 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
 
   const description = describeBadge(badge, config);
   // Two seals of the same kind read the same to a screen reader without the season.
+  // A large seal prints its words, so its name uses those words (label in name).
   const season = savedSeason(badge);
-  const accessibleName = season ? `${config.name}, ${season}` : config.name;
+  const accessibleName =
+    (size === 'lg' && largeSealName(badge)) || (season ? `${config.name}, ${season}` : config.name);
   const { opensDialog, showsTooltip } = getBadgeMode(interactive, isMobile);
 
   const badgeClassName = buildBadgeClassName({ size, isMobile, opensDialog, className });

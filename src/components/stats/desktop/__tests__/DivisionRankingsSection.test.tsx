@@ -88,9 +88,10 @@ describe('DivisionRankingsSection', () => {
     mockAllBadges = undefined;
   });
 
+  // h3: it sits under the "Current Standings" h2, as on a phone.
   it('renders the division heading', () => {
     render(<DivisionRankingsSection {...defaultProps} />);
-    expect(screen.getByRole('heading', { name: 'Competitive' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'Competitive' })).toBeInTheDocument();
   });
 
   it('renders a row for each team with the global index from allRankings', () => {

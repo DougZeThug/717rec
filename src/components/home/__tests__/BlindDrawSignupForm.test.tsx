@@ -50,6 +50,19 @@ describe('BlindDrawSignupForm', () => {
     expect(screen.getByRole('textbox', { name: 'Last initial' })).toBeInTheDocument();
   });
 
+  // "L.I." was only a placeholder: it vanished on typing and did not say what
+  // it meant. Each field now has a small visible label above it.
+  it('shows a visible label above each field, not just a placeholder', () => {
+    render(<BlindDrawSignupForm eventDate="2026-10-08" />);
+
+    const initial = screen.getByLabelText('Last initial');
+    expect(screen.getByText('Last initial').tagName).toBe('LABEL');
+    expect(screen.getByText('First name').tagName).toBe('LABEL');
+    expect(initial).not.toHaveAttribute('placeholder');
+    expect(screen.queryByPlaceholderText('L.I.')).not.toBeInTheDocument();
+    expect(screen.getByText('Last initial')).toHaveClass('whitespace-nowrap');
+  });
+
   it('ties each error to its field for screen readers', async () => {
     const user = userEvent.setup();
     render(<BlindDrawSignupForm eventDate="2026-10-08" />);

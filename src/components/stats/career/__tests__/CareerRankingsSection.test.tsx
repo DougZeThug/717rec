@@ -178,7 +178,10 @@ describe('CareerRankingsSection', () => {
     renderSection();
 
     await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
-    await userEvent.click(await screen.findByRole('button', { name: /export/i }));
+    const exportButton = await screen.findByRole('button', { name: /export/i });
+    // Drawn 32px tall; hit-area-44 makes the tap area 44px.
+    expect(exportButton).toHaveClass('hit-area-44');
+    await userEvent.click(exportButton);
 
     const [header, row] = (await readCsv()).split('\n');
     expect(header.split(',')[2]).toBe('Division');
@@ -245,7 +248,10 @@ describe('CareerRankingsSection', () => {
 
     renderSection();
 
-    expect(screen.getByText('Career Statistics')).toBeInTheDocument();
+    // h2: a section of the Standings page (h1), like the cards above it.
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Career Statistics' })
+    ).toBeInTheDocument();
     expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument();
   });
 

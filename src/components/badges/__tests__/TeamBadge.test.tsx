@@ -336,6 +336,36 @@ describe('TeamBadge paper look', () => {
     ).toBeInTheDocument();
   });
 
+  // Label in name: the large seal prints "CHAMPION" and "INT HIGH · FALL 2025"
+  // (hidden from screen readers), so its button name uses those same words.
+  it('names a large seal with the words printed on it', () => {
+    const { unmount } = render(
+      <TeamBadge
+        badge={badge({
+          badge_type: 'intermediate_champion',
+          metadata: { division_name: 'Intermediate High', season_name: 'Fall 2025' },
+        })}
+        size="lg"
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Champion, Int High, Fall 2025' });
+    expect(button.querySelector('svg text')?.textContent).toBe('CHAMPION');
+    expect(button.querySelectorAll('svg text')[1]?.textContent).toBe('INT HIGH · FALL 2025');
+    unmount();
+
+    // No saved season: the seal prints the award year, and so does the name.
+    render(<TeamBadge badge={badge({ badge_type: 'competitive_runner_up' })} size="lg" />);
+    expect(screen.getByRole('button', { name: 'Runner-up, Comp, 2025' })).toBeInTheDocument();
+  });
+
+  // A small seal prints no words, so it keeps the full name.
+  it('keeps the full name on a small seal', () => {
+    render(<TeamBadge badge={badge({ metadata: { season_name: 'Fall 2026' } })} size="sm" />);
+    expect(
+      screen.getByRole('button', { name: 'Recreational Champion, Fall 2026' })
+    ).toBeInTheDocument();
+  });
+
   it('lets a large paper stamp size itself', () => {
     render(<TeamBadge badge={badge({ badge_type: 'hot_streak' })} size="lg" />);
     const button = screen.getByRole('button', { name: 'Hot Streak' });

@@ -114,8 +114,9 @@ describe('RankingsMobileView', () => {
 
   it('shows division headers with team counts', () => {
     render(<RankingsMobileView {...defaultProps} />);
-    expect(screen.getByText('Competitive')).toBeInTheDocument();
-    expect(screen.getByText('Recreational')).toBeInTheDocument();
+    // h3: they sit under the "Current Standings" h2.
+    expect(screen.getByRole('heading', { level: 3, name: /Competitive/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: /Recreational/ })).toBeInTheDocument();
     expect(screen.getByText('(2)')).toBeInTheDocument();
     expect(screen.getByText('(1)')).toBeInTheDocument();
   });

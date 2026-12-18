@@ -16,11 +16,14 @@ const renderHeader = (isMobile: boolean) =>
   );
 
 describe('StandingsCardHeader', () => {
-  // On a desktop the page's "Standings" heading sits right above the card.
-  it('drops the "Current Standings" title on a desktop, keeping the explainer and the line', () => {
+  // On a desktop the page's "Standings" heading sits right above the card, so
+  // the title is hidden; screen readers still get it as the h2 above the
+  // division names (h3).
+  it('hides the "Current Standings" title on a desktop, keeping the explainer and the line', () => {
     renderHeader(false);
 
-    expect(screen.queryByText('Current Standings')).not.toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 2, name: 'Current Standings' });
+    expect(heading).toHaveClass('sr-only');
     expect(screen.getByRole('button', { name: 'What is Power Score?' })).toBeInTheDocument();
     expect(screen.getByText(/Based on opponent-weighted win percentage/)).toBeInTheDocument();
   });
@@ -43,7 +46,8 @@ describe('StandingsCardHeader', () => {
   it('keeps the "Current Standings" title on a phone', () => {
     renderHeader(true);
 
-    expect(screen.getByText('Current Standings')).toBeInTheDocument();
+    const heading = screen.getByRole('heading', { level: 2, name: 'Current Standings' });
+    expect(heading).not.toHaveClass('sr-only');
     expect(screen.getByRole('button', { name: 'What is Power Score?' })).toBeInTheDocument();
   });
 });

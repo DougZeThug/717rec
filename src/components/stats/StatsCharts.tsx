@@ -40,6 +40,7 @@ const ChartsHeader = ({ isMobile, isLight, isOpen }: ChartsHeaderProps) => (
     <div className="flex items-center justify-between">
       <div>
         <CardTitle
+          as="div"
           className={cn(
             'font-bebas uppercase tracking-wide',
             isMobile ? 'text-lg' : 'text-xl sm:text-2xl',
@@ -195,14 +196,19 @@ const StatsCharts = ({ rankings, chartLimit }: StatsChartsProps) => {
           isLight ? gradients.card.blueOrange : ''
         )}
       >
-        {/* hit-area-44: the phone header is about 41px tall; this makes the tap area 44px
-            without changing how it looks. */}
-        <CollapsibleTrigger className="hit-area-44 block w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-          {/* The whole chart header is the trigger and has no focusable descendants.
-              Avoid `asChild` here so Radix Slot does not inspect the child ref,
-              which can emit React's "ref is not a prop" warning on /stats. */}
-          <ChartsHeader isMobile={isMobile} isLight={isLight} isOpen={isOpen} />
-        </CollapsibleTrigger>
+        {/* The h2 wraps the button (not the other way round): a heading inside
+            a button is not announced as a heading. Its size comes from the
+            title's own classes, so it looks the same. */}
+        <h2>
+          {/* hit-area-44: the phone header is about 41px tall; this makes the tap area 44px
+              without changing how it looks. */}
+          <CollapsibleTrigger className="hit-area-44 block w-full text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+            {/* The whole chart header is the trigger and has no focusable descendants.
+                Avoid `asChild` here so Radix Slot does not inspect the child ref,
+                which can emit React's "ref is not a prop" warning on /stats. */}
+            <ChartsHeader isMobile={isMobile} isLight={isLight} isOpen={isOpen} />
+          </CollapsibleTrigger>
+        </h2>
         <CollapsibleContent>
           <ChartsBody
             isMobile={isMobile}
