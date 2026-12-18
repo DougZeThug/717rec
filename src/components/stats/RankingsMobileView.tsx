@@ -3,7 +3,6 @@ import { ArrowDown, ArrowUp, Bolt, Scale } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
-import { InlineEmptyState } from '@/components/ui/inline-empty-state';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLazyRef } from '@/hooks/useLazyRef';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
@@ -15,6 +14,7 @@ import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
+import { DivisionsWithoutGames } from './DivisionsWithoutGames';
 import LeagueLeaderboardCarousel from './LeagueLeaderboardCarousel';
 import RankingCard from './RankingCard';
 import { SortOptions } from './types';
@@ -137,6 +137,11 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
   // Before the first game of the season no division has games: there is no
   // leader to show and nothing for the view, card or sort controls to change.
   const noGamesAnywhere = hasNoGamesYet(rankings);
+  // A division that has not played yet collapses into one ruled line below the
+  // others, instead of a big empty box of its own.
+  const divisions = sortHistoryDivisions(Object.entries(rankingsByDivision));
+  const waiting = divisions.filter(([, rows]) => hasNoGamesYet(rows));
+  const played = divisions.filter(([, rows]) => !hasNoGamesYet(rows));
 
   return (
     <div className="font-inter">
@@ -212,57 +217,58 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
       )}
 
       <div className="space-y-2">
-        {sortHistoryDivisions(Object.entries(rankingsByDivision)).map(
-          ([displayDivision, divisionRankings]) => {
-            // Before this division's first game every card reads 0-0: say so instead.
-            const noGames = hasNoGamesYet(divisionRankings);
-            return (
-              <div key={displayDivision} className="space-y-1">
-                {!showUnified && (
-                  <h3 className="paper-label text-lg font-medium flex items-center font-inter text-foreground border-l-4 border-primary pl-2">
-                    {displayDivision}{' '}
-                    <span className="ml-2 text-xs text-muted-foreground font-inter">
-                      ({divisionRankings.length})
-                    </span>
-                  </h3>
-                )}
-                <div className="space-y-1">
-                  {noGames && <InlineEmptyState message="No games yet" />}
-                  {!noGames &&
-                    divisionRankings.map((ranking) => {
-                      const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);
-                      return (
-                        <m.div
-                          key={ranking.teamId}
-                          ref={(el) => {
-                            if (el) teamRefs.current.set(ranking.teamId, el);
-                          }}
-                          // layout: rows slide to their new place when the order
-                          // changes or a card above opens. No entrance fade.
-                          transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-                          layout
-                          className={cn(
-                            'transition-[opacity,transform,box-shadow] duration-300',
-                            highlightedTeamId === ranking.teamId &&
-                              'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
-                          )}
-                        >
-                          <RankingCard
-                            ranking={ranking}
-                            index={globalIndex}
-                            expandedTeam={expandedTeam}
-                            onToggleExpand={toggleExpand}
-                            compactView={!detailedView}
-                            showDivision={showUnified}
-                            prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
-                          />
-                        </m.div>
-                      );
-                    })}
-                </div>
+        {played.map(([displayDivision, divisionRankings]) => {
+          return (
+            <div key={displayDivision} className="space-y-1">
+              {!showUnified && (
+                <h3 className="paper-label text-lg font-medium flex items-center font-inter text-foreground border-l-4 border-primary pl-2">
+                  {displayDivision}{' '}
+                  <span className="ml-2 text-xs text-muted-foreground font-inter">
+                    ({divisionRankings.length})
+                  </span>
+                </h3>
+              )}
+              <div className="space-y-1">
+                {divisionRankings.map((ranking) => {
+                  const globalIndex = rankings.findIndex((r) => r.teamId === ranking.teamId);
+                  return (
+                    <m.div
+                      key={ranking.teamId}
+                      ref={(el) => {
+                        if (el) teamRefs.current.set(ranking.teamId, el);
+                      }}
+                      // layout: rows slide to their new place when the order
+                      // changes or a card above opens. No entrance fade.
+                      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+                      layout
+                      className={cn(
+                        'transition-[opacity,transform,box-shadow] duration-300',
+                        highlightedTeamId === ranking.teamId &&
+                          'ring-2 ring-primary ring-offset-2 ring-offset-background rounded-lg animate-pulse'
+                      )}
+                    >
+                      <RankingCard
+                        ranking={ranking}
+                        index={globalIndex}
+                        expandedTeam={expandedTeam}
+                        onToggleExpand={toggleExpand}
+                        compactView={!detailedView}
+                        showDivision={showUnified}
+                        prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
+                      />
+                    </m.div>
+                  );
+                })}
               </div>
-            );
-          }
+            </div>
+          );
+        })}
+        {waiting.length > 0 && (
+          <DivisionsWithoutGames
+            status="No games yet"
+            className="mt-2 border-t"
+            divisions={waiting.map(([name, rows]) => ({ name, teams: rows.length }))}
+          />
         )}
       </div>
     </div>

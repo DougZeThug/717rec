@@ -6,6 +6,7 @@ import { useTeamsQuery } from '@/hooks/teams';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { Match } from '@/types';
+import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import CareerRankingsSection from '../career/CareerRankingsSection';
 import StatsErrorState from '../StatsErrorState';
@@ -72,6 +73,8 @@ const StatsContainer = ({
   // Only pass myTeamId if user has approved membership
   const myTeamId = membership?.is_approved ? membership.team_id : null;
 
+  const noGamesYet = rankings.length > 0 && hasNoGamesYet(rankings);
+
   const isLoading = isLoadingTeams || isLoadingMatches || isLoadingRankings;
   const hasError = teamsError || matchesError;
 
@@ -114,13 +117,15 @@ const StatsContainer = ({
           <>
             <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
 
-            <StatsChartsSection rankings={rankings} />
+            {/* Before the first game the charts have nothing to draw. */}
+            {!noGamesYet && <StatsChartsSection rankings={rankings} />}
 
             <Suspense fallback={<Skeleton className="h-64 w-full rounded-xl" />}>
               <AllTeamsCareerPowerScoreChart />
             </Suspense>
 
-            <CareerRankingsSection />
+            {/* Off-season, career totals are the live content: open them. */}
+            <CareerRankingsSection defaultOpen={noGamesYet} />
           </>
         ) : (
           <NoTeamsAvailable />

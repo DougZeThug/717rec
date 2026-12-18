@@ -58,7 +58,12 @@ const CareerRankingsContent: React.FC<{
   </CollapsibleContent>
 );
 
-const CareerRankingsSection: React.FC = () => {
+interface CareerRankingsSectionProps {
+  /** Start open (off-season, when there are no current standings to read). */
+  defaultOpen?: boolean;
+}
+
+const CareerRankingsSection: React.FC<CareerRankingsSectionProps> = ({ defaultOpen = false }) => {
   const isMobile = useIsMobile();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
@@ -68,7 +73,7 @@ const CareerRankingsSection: React.FC = () => {
     error,
     refetch,
   } = useCareerRankings({ includeHidden: true });
-  const [isOpen, setIsOpen] = React.useState(false);
+  const [isOpen, setIsOpen] = React.useState(defaultOpen);
 
   // A failed fetch is not a league with no history. The rankings query stays
   // disabled until the team list arrives, so the failure reported here is often

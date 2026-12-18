@@ -10,6 +10,7 @@ import { Ranking } from '@/types';
 import { sortRankings } from '@/utils/rankingUtils';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
+import { OffSeasonStandings } from './DivisionsWithoutGames';
 import { STANDINGS_CONTENT_CLASSES, standingsCardClasses } from './fullRankingsStyles';
 import RankingsTable from './RankingsTable';
 import { StandingsCardHeader } from './StandingsCardHeader';
@@ -26,16 +27,22 @@ const StandingsBody: React.FC<{
   myTeamId?: string | null;
   view: 'division' | 'all';
   onViewChange: (view: 'division' | 'all') => void;
-}> = ({ isMobile, rankings, myTeamId, view, onViewChange }) => (
+  noGamesYet: boolean;
+}> = ({ isMobile, rankings, myTeamId, view, onViewChange, noGamesYet }) => (
   <CollapsibleContent>
     <CardContent className={cn(isMobile ? 'p-1 pt-0.5' : 'p-2 sm:p-4', STANDINGS_CONTENT_CLASSES)}>
-      <RankingsTable
-        rankings={rankings}
-        showUnified={view === 'all'}
-        myTeamId={myTeamId}
-        view={view}
-        onViewChange={onViewChange}
-      />
+      {/* No division has a game: one ruled block, not an empty box per division. */}
+      {noGamesYet ? (
+        <OffSeasonStandings rankings={rankings} />
+      ) : (
+        <RankingsTable
+          rankings={rankings}
+          showUnified={view === 'all'}
+          myTeamId={myTeamId}
+          view={view}
+          onViewChange={onViewChange}
+        />
+      )}
     </CardContent>
   </CollapsibleContent>
 );
@@ -43,9 +50,8 @@ const StandingsBody: React.FC<{
 const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
   // In the address, so the whole-league table can be linked to. UX audit X-14.
   const [view, setView] = useStandingsViewParam();
-  // Off-season: every division says "No games yet", so Division/All changes
-  // nothing and the toggle hides. Show the division notices even when the
-  // address asks for All.
+  // Off-season: no division has a game, so Division/All changes nothing and
+  // the toggle hides. The body shows one ruled "no games yet" block.
   const noGamesYet = hasNoGamesYet(rankings);
   const shownView = noGamesYet ? 'division' : view;
   const [isOpen, setIsOpen] = useState(true); // Start uncollapsed
@@ -81,6 +87,7 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
           myTeamId={myTeamId}
           view={shownView}
           onViewChange={setView}
+          noGamesYet={noGamesYet}
         />
       </Card>
     </Collapsible>
