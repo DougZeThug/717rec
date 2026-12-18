@@ -60,8 +60,8 @@ vi.mock('../EventDetails', () => ({
 }));
 
 vi.mock('../PastWinnersDisplay', () => ({
-  default: ({ pastWinners }: { pastWinners: unknown[] }) => (
-    <div data-testid="past-winners" data-count={pastWinners.length} />
+  default: ({ pastWinners, className }: { pastWinners: unknown[]; className?: string }) => (
+    <div data-testid="past-winners" data-count={pastWinners.length} className={className} />
   ),
 }));
 
@@ -302,11 +302,11 @@ describe('EventHeroCard', () => {
       expect(countdowns()[0].dataset.percent).toBe('100');
     });
 
-    it('says Event started once the start time has passed', () => {
+    // A countdown that reads "Event started" goes stale as the night goes on.
+    it('drops the countdown once the start time has passed', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(-MINUTE) })} />);
 
-      expect(countdowns()[0]).toHaveTextContent(/Event started(?!!)/);
-      expect(countdowns()[0].dataset.percent).toBe('100');
+      expect(countdowns()).toHaveLength(0);
     });
 
     it('starts at 0% when the start is more than 12 hours away', () => {
@@ -316,15 +316,12 @@ describe('EventHeroCard', () => {
       expect(countdowns()[0].dataset.percent).toBe('0');
     });
 
-    it('shows a desktop copy and a mobile copy that read the same', () => {
+    // One countdown for phone and desktop: the layout moves it, not a copy.
+    it('shows one countdown', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(2 * HOUR) })} />);
 
-      const [desktop, mobile] = countdowns();
-      expect(countdowns()).toHaveLength(2);
-      expect(desktop).toHaveClass('hidden', 'md:block');
-      expect(mobile).toHaveClass('md:hidden');
-      expect(desktop.textContent).toBe(mobile.textContent);
-      expect(desktop.dataset.percent).toBe(mobile.dataset.percent);
+      expect(countdowns()).toHaveLength(1);
+      expect(countdowns()[0]).not.toHaveClass('hidden');
     });
 
     it('shows no countdown without a start time', () => {
@@ -354,7 +351,7 @@ describe('EventHeroCard', () => {
       expect(countdowns()[0]).toHaveTextContent('5h 30m until start');
     });
 
-    it('switches to Event started when the start time arrives', () => {
+    it('drops the countdown when the start time arrives', () => {
       render(<EventHeroCard card={activeCard({ start_time: at(2 * MINUTE) })} />);
       expect(countdowns()[0]).toHaveTextContent('2m until start');
 
@@ -362,7 +359,7 @@ describe('EventHeroCard', () => {
         vi.advanceTimersByTime(2 * MINUTE);
       });
 
-      expect(countdowns()[0]).toHaveTextContent(/Event started(?!!)/);
+      expect(countdowns()).toHaveLength(0);
     });
 
     it('restarts the countdown when the start time changes', () => {
@@ -466,7 +463,7 @@ describe('EventHeroCard', () => {
       });
 
       expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
-      expect(countdowns()[0]).toHaveTextContent(/Event started(?!!)/);
+      expect(countdowns()).toHaveLength(0);
     });
 
     it('adds no button of its own after the start when the card has no link', () => {
@@ -489,6 +486,87 @@ describe('EventHeroCard', () => {
 
       expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
       expect(mocks.useBlindDrawSignupCount.mock.lastCall).toEqual([undefined]);
+    });
+  });
+
+  // The card shows its blocks in the order that fits the night: sign up before
+  // the start, the live link during it, the results after it.
+  describe('block order by phase', () => {
+    const CTA = 'View Live Blind Draw';
+    const winners = [{ week: 2, winners: [{ place: 1, names: 'A & B' }] }];
+
+    const renderPhase = (metadata: Record<string, unknown>) =>
+      render(
+        <MemoryRouter>
+          <EventHeroCard
+            card={makeCard(
+              { slug: 'blind-draw', cta_label: CTA, cta_url: 'https://717rec.app/live' },
+              { past_winners: winners, ...metadata }
+            )}
+          />
+        </MemoryRouter>
+      );
+
+    /** The blocks in DOM order, then in phone order (CSS `order`, ties keep DOM order). */
+    const blocks = (container: HTMLElement) => {
+      const found = [
+        ['title', screen.getByRole('heading')],
+        ['details', screen.queryByTestId('event-details')],
+        ['countdown', screen.queryByTestId('countdown')],
+        ['signup', screen.queryByTestId('signup-form')],
+        ['cta', screen.queryByRole('link', { name: CTA })],
+        ['winners', screen.queryByTestId('past-winners')],
+      ].filter((entry): entry is [string, HTMLElement] => entry[1] !== null);
+
+      const dom = [...found].sort(([, a], [, b]) =>
+        a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1
+      );
+
+      // On a phone the column wrappers are `display: contents`, so each block's
+      // flex item is the nearest ancestor that sits directly in a column wrapper.
+      const columns = [...container.querySelectorAll<HTMLElement>('.contents')];
+      const phoneOrder = (el: HTMLElement) => {
+        let item = el;
+        while (item.parentElement && !columns.includes(item.parentElement)) {
+          item = item.parentElement;
+        }
+        const cls = item.classList;
+        if (cls.contains('order-first')) return -9999;
+        if (cls.contains('order-1')) return 1;
+        if (cls.contains('order-2')) return 2;
+        return 0;
+      };
+      const phone = dom
+        .map(([name, el], i) => ({ name, i, order: phoneOrder(el) }))
+        .sort((a, b) => a.order - b.order || a.i - b.i)
+        .map(({ name }) => name);
+
+      return { dom: dom.map(([name]) => name), phone };
+    };
+
+    it('before the start: details, countdown, sign-up, button, then past winners', () => {
+      const { container } = renderPhase({ is_active_event: true, start_time: at(2 * HOUR) });
+
+      const { dom, phone } = blocks(container);
+      expect(phone).toEqual(['title', 'details', 'countdown', 'signup', 'cta', 'winners']);
+      // Desktop: the countdown and sign-up sit in the left column, under the title.
+      expect(dom).toEqual(['title', 'countdown', 'signup', 'details', 'cta', 'winners']);
+    });
+
+    it('during the night: details, the live button, then past winners; no countdown or sign-up', () => {
+      const { container } = renderPhase({ is_active_event: true, start_time: at(-HOUR) });
+
+      const { dom, phone } = blocks(container);
+      expect(phone).toEqual(['title', 'details', 'cta', 'winners']);
+      expect(dom).toEqual(phone);
+    });
+
+    it('after the night: past winners come first, right after the title', () => {
+      const { container } = renderPhase({ is_active_event: false, start_time: at(-HOUR) });
+
+      const { dom, phone } = blocks(container);
+      expect(phone).toEqual(['title', 'winners', 'cta']);
+      expect(dom).toEqual(phone);
     });
   });
 

@@ -22,15 +22,27 @@ Blind Draw") is the one main action.
 
 ## The simple case
 
-A player opens the home page during blind-draw week. Near the top is a green card
-with the event's name, the date, a countdown reading something like "3h 20m until
-start", the check-in time, the buy-in, and the payouts. Past winners are listed
-under that.
+A player opens the home page during blind-draw week. Near the top is the orange
+Blind Draw card with the event's name, the date, the check-in time, the buy-in,
+and the payouts. Then come a countdown reading something like "3h 20m until
+start", the signed-up count, and the sign-up panel. **Past winners come last.**
+On a wide screen the countdown and the sign-up sit in the left column under the
+title and date.
 
-At the bottom of the card is a small panel headed "Sign Up" with two boxes, each
-with a small capital label above it: a wide one labelled "First name" and a
-narrow one labelled "Last initial". Above it, once at
-least one person has signed up, a pill reads "7 signed up".
+The sign-up panel is headed "Sign Up" and has two boxes, each with a small
+capital label above it: a wide one labelled "First name" and a narrow one
+labelled "Last initial". Above it, once at least one person has signed up, a
+pill reads "7 signed up".
+
+The card orders its blocks by the event's phase:
+
+- **Before the start:** details, countdown, signed-up count, sign-up, button,
+  then past winners.
+- **During the event** (started, still active): details, then the card's button
+  (for example "View Live Blind Draw"), then past winners. No countdown and no
+  sign-up.
+- **After the event** (the league closed it): past winners come first, right
+  after the title.
 
 The player types their first name and a single letter, and presses "Sign Up". The
 button shows a spinner. A second later the whole panel is replaced by a tick and
