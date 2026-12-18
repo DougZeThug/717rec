@@ -23,6 +23,13 @@ interface DivisionBracketsCardProps {
    * plain sentence, which is what the card's own tests render.
    */
   emptyStateSlot?: React.ReactNode;
+  /**
+   * The season on screen is being played now. Only then is an unfinished
+   * bracket shown as live (the orange button). Left out, or false, an
+   * unfinished bracket gets a plain "View Bracket": a past season's bracket
+   * that was never marked complete is not live.
+   */
+  seasonInPlay?: boolean;
 }
 
 const getDivisionBorderColor = (division: string): string =>
@@ -67,7 +74,18 @@ interface BracketRowProps {
   division: string;
   onViewBracket?: (bracketId: string) => void;
   onDeleteBracket?: (id: string, name: string) => void;
+  seasonInPlay: boolean;
 }
+
+/**
+ * The View button's wording. Completed: final results. Unfinished and the
+ * season is being played: live (orange). Unfinished in any other season: the
+ * record may just be stale, so the button says nothing about play.
+ */
+const viewLabel = (isCompleted: boolean, isLive: boolean): string => {
+  if (isCompleted) return 'View Final Results';
+  return isLive ? 'View Live Bracket' : 'View Bracket';
+};
 
 /** One bracket inside a division card. Split out to keep the card's JSX shallow. */
 const BracketRow: React.FC<BracketRowProps> = ({
@@ -75,8 +93,10 @@ const BracketRow: React.FC<BracketRowProps> = ({
   division,
   onViewBracket,
   onDeleteBracket,
+  seasonInPlay,
 }) => {
   const isCompleted = bracket.state === BRACKET_STATES.COMPLETED;
+  const isLive = !isCompleted && seasonInPlay;
   // One value for the tag and the button: the viewer draws brackets-manager
   // brackets only.
   const isLegacy = isLegacyBracket(bracket);
@@ -107,10 +127,10 @@ const BracketRow: React.FC<BracketRowProps> = ({
               size="sm"
               // Paper: a square ink button; a live bracket is the orange one.
               className={cn('paper-button flex-1 text-xs h-8', getDivisionButtonClass(division))}
-              data-active={isCompleted ? undefined : 'true'}
+              data-active={isLive ? 'true' : undefined}
               onClick={handleViewBracket}
             >
-              {isCompleted ? 'View Final Results' : 'View Live Bracket'}
+              {viewLabel(isCompleted, isLive)}
             </Button>
           )}
           {onDeleteBracket && (
@@ -136,6 +156,7 @@ const DivisionBracketsCard: React.FC<DivisionBracketsCardProps> = ({
   onViewBracket,
   onDeleteBracket,
   emptyStateSlot,
+  seasonInPlay = false,
 }) => {
   return (
     <div
@@ -169,6 +190,7 @@ const DivisionBracketsCard: React.FC<DivisionBracketsCardProps> = ({
                 division={division}
                 onViewBracket={onViewBracket}
                 onDeleteBracket={onDeleteBracket}
+                seasonInPlay={seasonInPlay}
               />
             ))}
             {brackets.some(isLegacyBracket) && (

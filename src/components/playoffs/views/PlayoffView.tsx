@@ -72,6 +72,7 @@ const PlayoffListPanel: React.FC<PlayoffListPanelProps> = ({
       onViewBracket={(id) => data.setSelectedBracketId(id)}
       onDeleteBracket={data.isAdmin ? onDeleteBracket : undefined}
       isLoading={data.isLoading}
+      seasonInPlay={data.seasonInPlay}
       // Same test the wrapper's `hidden` class uses: while a bracket is
       // open the list is still mounted, and no season means the projected
       // seeds behind it stay unfetched.

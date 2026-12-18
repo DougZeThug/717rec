@@ -52,6 +52,12 @@ export interface PlayoffPageData {
   isLoading: boolean;
   selectedSeasonId: string | null;
   setSelectedSeasonId: (id: string) => void;
+  /**
+   * The season on screen is the one being played now: its playoffs are still
+   * open, or it is the active season. Only then can an unfinished bracket be
+   * live. A past season's bracket that was never marked complete is not.
+   */
+  seasonInPlay?: boolean;
 }
 
 export function usePlayoffPageData(): PlayoffPageData {
@@ -487,5 +493,8 @@ export function usePlayoffPageData(): PlayoffPageData {
     isLoading,
     selectedSeasonId,
     setSelectedSeasonId: selectSeason,
+    seasonInPlay:
+      Boolean(selectedSeasonId) &&
+      (selectedSeasonId === playoffSeason?.id || selectedSeasonId === activeSeason?.id),
   };
 }
