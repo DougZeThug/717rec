@@ -21,7 +21,7 @@ export interface MatchResultInput extends MatchStatusInput {
   team2_game_wins?: number | null;
 }
 
-export type MatchOutcome = 'W' | 'L' | 'T';
+type MatchOutcome = 'W' | 'L' | 'T';
 
 export interface MatchResult {
   /** The side that won, from `winnerId`. Null on a tie. */
