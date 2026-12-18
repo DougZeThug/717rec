@@ -72,4 +72,34 @@ describe('useBalancedRows', () => {
 
     expect(maxWidth(container)).toBe('179px');
   });
+
+  it('follows a ResizeObserver on the parent and stops on unmount', () => {
+    let notify: () => void = vi.fn();
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          notify = callback;
+        }
+        observe = observe;
+        disconnect = disconnect;
+      }
+    );
+    layout(380);
+    const { container, unmount } = render(<Row count={8} />);
+    expect(observe).toHaveBeenCalledTimes(1);
+    expect(maxWidth(container)).toBe('');
+
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(288);
+    act(() => {
+      notify();
+    });
+    expect(maxWidth(container)).toBe('179px');
+
+    unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
 });
