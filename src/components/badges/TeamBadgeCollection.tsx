@@ -24,6 +24,15 @@ interface TeamBadgeCollectionProps {
   badgeClassName?: string;
 }
 
+// A placeholder as big as the badge that replaces it (TeamBadge's SIZE_CLASSES:
+// bigger on a phone, below md). A smaller one let the team page jump down when
+// the trophy case arrived. A large stamp sizes itself, so lg keeps its square.
+const SKELETON_SIZE = {
+  sm: 'size-8 md:size-6',
+  md: 'size-10 md:size-8',
+  lg: 'size-8',
+} as const;
+
 const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
   teamId,
   size = 'md',
@@ -54,13 +63,7 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
         )}
       >
         {['badge-skel-1', 'badge-skel-2', 'badge-skel-3'].map((sk) => (
-          <Skeleton
-            key={sk}
-            className={cn(
-              size === 'sm' ? 'size-5' : size === 'md' ? 'size-6' : 'size-8',
-              'rounded-lg'
-            )}
-          />
+          <Skeleton key={sk} className={cn(SKELETON_SIZE[size], 'rounded-lg')} />
         ))}
       </div>
     );

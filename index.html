@@ -41,7 +41,27 @@
     <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/archivo-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
 
-    <link rel="manifest" href="https://progressier.app/zSi8fMHT6esPjglbvDZn/progressier.json"/>
+    <!-- Paper texture: every page paints on it (.paper-ground in
+         src/styles/paper.css), and Lighthouse picks that page box as the
+         largest paint. CSS only asks for the image once React has drawn the
+         page, so start it now. Only the theme's own stock is fetched:
+         next-themes keeps the choice in localStorage "theme", dark by default.
+         tests/paperTexturePreload.test.ts keeps these paths in step with paper.css. -->
+    <script>
+      (function () {
+        var dark = true;
+        try {
+          dark = localStorage.getItem('theme') !== 'light';
+        } catch (e) {}
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'image';
+        link.href = dark ? '/images/paper/stock-dark.webp' : '/images/paper/stock.webp';
+        document.head.appendChild(link);
+      })();
+    </script>
+
+    <link rel="manifest"href="https://progressier.app/zSi8fMHT6esPjglbvDZn/progressier.json"/>
     <script defer src="https://progressier.app/zSi8fMHT6esPjglbvDZn/script.js"></script>
     
     <!-- brackets-viewer script loaded dynamically only on bracket pages -->
