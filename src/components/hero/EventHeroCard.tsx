@@ -6,10 +6,12 @@ import BlindDrawSignupForm from '@/components/home/BlindDrawSignupForm';
 import { Card, CardContent } from '@/components/ui/card';
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { useBlindDrawSignupCount } from '@/hooks/useBlindDrawSignups';
+import { useScoreholioLiveSettings } from '@/hooks/useScoreholioLive';
 import { type StartCountdown, useStartCountdown } from '@/hooks/useStartCountdown';
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
 import { formatDateline, formatSpokenDay } from '@/utils/dateline';
+import { hasLiveContent } from '@/utils/scoreholioUrl';
 
 import EventCountdown from './EventCountdown';
 import EventDetails from './EventDetails';
@@ -195,6 +197,32 @@ const EventCtaButton: React.FC<EventCtaButtonProps> = ({ label, url, className: 
 };
 
 /**
+ * A button that points at the live page, or says it is live. Admins save one
+ * button for the card and it stays through every phase, so a "View Live Blind
+ * Draw" saved for draw night was still offered after the night was closed.
+ * Any other button (rules, a sign-up form) is the admin's own and shows as saved.
+ */
+const isLiveCta = (label: string, url: string): boolean => {
+  const path = toInternalPath(url)?.split(/[?#]/)[0].replace(/\/+$/, '');
+  return path === '/live' || /\blive\b/i.test(label);
+};
+
+/**
+ * What a live button may say in this phase, or null to leave it out.
+ *
+ * `liveAvailable` is the live page's own test: the admin has switched it on
+ * and given it something to show. Before play, sign-up is the one action and
+ * nothing is live yet, so the button waits. During play it keeps its saved
+ * label when live is really on. After the close it becomes "View results"
+ * only if the page still shows the night's bracket; otherwise it would lead to
+ * "No live blind draw right now", so it is left out.
+ */
+const liveCtaLabel = (label: string, phase: EventPhase, liveAvailable: boolean): string | null => {
+  if (phase === 'before' || !liveAvailable) return null;
+  return phase === 'after' ? 'View results' : label;
+};
+
+/**
  * Where the night is. "before": sign-up open, countdown running. "during": the
  * start time has passed but the admin has not closed the event yet. "after":
  * the admin has closed the event (is_active_event false).
@@ -213,6 +241,8 @@ interface EventColumnProps {
   startCountdown: StartCountdown;
   eventDate: string | null;
   signupCount: number | undefined;
+  /** The card's button, after the phase rules; null when it is left out. */
+  cta: { label: string; url: string } | null;
 }
 
 // Countdown and sign-up: only before the start. Online sign-up closes at the
@@ -279,10 +309,9 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   card,
   meta: { isActiveEvent, checkInTimeStr, startTimeStr, buyIn, payouts, pastWinners },
   phase,
+  cta: shownCta,
 }) => {
   const tail = phase === 'before' ? 'order-2 md:order-none' : undefined;
-  const ctaLabel = card.cta_label?.trim();
-  const ctaUrl = card.cta_url?.trim();
 
   const details = isActiveEvent && (
     <EventDetails
@@ -298,8 +327,8 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
       {card.body}
     </p>
   );
-  const cta = ctaLabel && ctaUrl && (
-    <EventCtaButton key="cta" label={ctaLabel} url={ctaUrl} className={tail} />
+  const cta = shownCta && (
+    <EventCtaButton key="cta" label={shownCta.label} url={shownCta.url} className={tail} />
   );
   const winners = <PastWinnersDisplay key="winners" pastWinners={pastWinners} className={tail} />;
 
@@ -325,6 +354,21 @@ const EventCardContent: React.FC<EventColumnProps> = (props) => (
   </CardContent>
 );
 
+/** The card's saved button as it should show now, or null. */
+const useShownCta = (card: HeroCard, phase: EventPhase): { label: string; url: string } | null => {
+  const label = card.cta_label?.trim() ?? '';
+  const url = card.cta_url?.trim() ?? '';
+  const live = Boolean(label && url) && isLiveCta(label, url);
+  // Asked only for a live button. While it loads, the button waits: a live
+  // link that might lead to an empty page is worse than one that arrives late.
+  const { data: settings } = useScoreholioLiveSettings('public', live);
+  if (!label || !url) return null;
+  if (!live) return { label, url };
+  const liveAvailable = Boolean(settings?.enabled && hasLiveContent(settings));
+  const shown = liveCtaLabel(label, phase, liveAvailable);
+  return shown ? { label: shown, url } : null;
+};
+
 const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   const eventMeta = parseEventMetadata(card);
   const { isActiveEvent, startTimeStr } = eventMeta;
@@ -333,6 +377,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   const { data: signupCount } = useBlindDrawSignupCount(eventDate ?? undefined);
   const startCountdown = useStartCountdown(startTimeStr);
   const phase = getEventPhase(isActiveEvent, startCountdown.started);
+  const cta = useShownCta(card, phase);
 
   return (
     // The quiet paper card is a flat print block: it does not lift on hover.
@@ -355,6 +400,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
           startCountdown={startCountdown}
           eventDate={eventDate}
           signupCount={signupCount}
+          cta={cta}
         />
       </Card>
     </div>
