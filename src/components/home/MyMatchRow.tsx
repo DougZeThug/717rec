@@ -86,7 +86,6 @@ const OpponentCell = ({
         imageUrl={opponent.logoUrl}
         teamName={opponent.name}
         size="fill"
-        rounded
         decorative
         className="border border-paper-ink"
       />

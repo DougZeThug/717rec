@@ -22,7 +22,7 @@ const TeamDisplay: React.FC<TeamDisplayProps> = ({ team, align = 'left', classNa
 
   return (
     <div className={containerClassName}>
-      <TeamLogo imageUrl={team?.logoUrl} teamName={team?.name || 'TBD'} size="sm" rounded />
+      <TeamLogo imageUrl={team?.logoUrl} teamName={team?.name || 'TBD'} size="sm" />
       <span
         className={cn(
           'font-medium text-sm leading-tight',

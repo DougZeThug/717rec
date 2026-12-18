@@ -23,9 +23,9 @@ interface TeamCompareSelectorProps {
 
 const TeamOption: React.FC<{ team: Team }> = ({ team }) => (
   <div className="flex items-center gap-2">
-    <Avatar className="size-6">
-      <AvatarImage src={team.logoUrl || undefined} alt={team.name} />
-      <AvatarFallback className="text-xs bg-muted">
+    <Avatar className="size-6 rounded-none">
+      <AvatarImage src={team.logoUrl || undefined} alt={team.name} className="object-contain" />
+      <AvatarFallback className="rounded-none text-xs bg-muted">
         {team.name.substring(0, 2).toUpperCase()}
       </AvatarFallback>
     </Avatar>

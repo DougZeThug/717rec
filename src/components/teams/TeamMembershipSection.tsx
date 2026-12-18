@@ -37,7 +37,6 @@ const MembershipIdentity: React.FC<{ membership: Membership }> = ({ membership }
       imageUrl={membership.team?.imageUrl || membership.team?.logoUrl}
       teamName={membership.team?.name || 'Team'}
       size="md"
-      rounded
       className="shrink-0"
     />
     <div className="min-w-0">
@@ -149,12 +148,7 @@ const JoinTeamSelect: React.FC<{
       {teams.map((team) => (
         <SelectItem key={team.id} value={team.id}>
           <div className="flex items-center gap-2">
-            <TeamLogo
-              imageUrl={team.logoUrl || team.imageUrl}
-              teamName={team.name}
-              size="sm"
-              rounded
-            />
+            <TeamLogo imageUrl={team.logoUrl || team.imageUrl} teamName={team.name} size="sm" />
             <span>{team.name}</span>
           </div>
         </SelectItem>

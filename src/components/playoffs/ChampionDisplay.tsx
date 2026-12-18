@@ -26,7 +26,7 @@ const ChampionCard: React.FC<ChampionCardProps> = ({ champion, isLight }) => (
         : 'bg-gray-800/50 border border-amber-900/30'
     )}
   >
-    <div className="size-12 rounded-full overflow-hidden bg-gray-200">
+    <div className="size-12 overflow-hidden bg-gray-200">
       {(champion.imageUrl || champion.logoUrl) && (
         <img
           src={champion.imageUrl || champion.logoUrl || undefined}

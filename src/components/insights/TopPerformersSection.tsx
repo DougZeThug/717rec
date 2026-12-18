@@ -41,11 +41,7 @@ const TopPerformersSection: React.FC<TopPerformersSectionProps> = ({ performers 
             )}
           >
             {performer.logoUrl && (
-              <img
-                src={performer.logoUrl}
-                alt=""
-                className="size-10 rounded-full object-cover shrink-0"
-              />
+              <img src={performer.logoUrl} alt="" className="size-10 object-contain shrink-0" />
             )}
             <div className="flex-1 min-w-0">
               <p className="text-xs text-muted-foreground uppercase tracking-wide">

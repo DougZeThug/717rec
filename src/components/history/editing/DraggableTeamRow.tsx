@@ -86,7 +86,7 @@ const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, rank }) => {
       {/* Team Info */}
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {team.team_image_url || team.team_logo_url ? (
-          <div className="size-7 rounded-full overflow-hidden bg-muted shrink-0">
+          <div className="size-7 overflow-hidden bg-muted shrink-0">
             <img
               src={team.team_image_url || team.team_logo_url || ''}
               alt={`${team.team_name} logo`}
@@ -99,7 +99,7 @@ const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, rank }) => {
             />
           </div>
         ) : (
-          <div className="size-7 rounded-full bg-muted flex items-center justify-center shrink-0">
+          <div className="size-7 bg-muted flex items-center justify-center shrink-0">
             <Users className="size-4 text-muted-foreground" />
           </div>
         )}

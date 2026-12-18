@@ -50,7 +50,7 @@ const ScoreMatchInfo: React.FC<{ match: PendingMatch }> = ({ match }) => (
           <img
             src={match.team1_logo}
             alt={`${match.team1_name} logo`}
-            className="size-6 rounded-full object-cover"
+            className="size-6 object-contain"
           />
         )}
         <span className="font-medium text-sm">{match.team1_name}</span>
@@ -62,7 +62,7 @@ const ScoreMatchInfo: React.FC<{ match: PendingMatch }> = ({ match }) => (
           <img
             src={match.team2_logo}
             alt={`${match.team2_name} logo`}
-            className="size-6 rounded-full object-cover"
+            className="size-6 object-contain"
           />
         )}
       </div>

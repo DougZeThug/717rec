@@ -37,7 +37,7 @@ type TeamDivisionCardProps = Pick<
 /** A team's logo and name. */
 const TeamIdentity: React.FC<{ team: Team }> = ({ team }) => (
   <div className="flex items-center">
-    <div className="size-10 rounded-full overflow-hidden bg-muted mr-2">
+    <div className="size-10 overflow-hidden bg-muted mr-2">
       {team.logoUrl ? (
         <img
           src={team.logoUrl}

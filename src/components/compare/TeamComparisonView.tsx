@@ -31,9 +31,9 @@ const TeamHeader: React.FC<{ team: TeamComparisonSide; align: 'left' | 'right' }
   align,
 }) => (
   <div className={`flex items-center gap-3 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
-    <Avatar className="size-12 sm:size-16 border-2 border-border">
-      <AvatarImage src={team.logoUrl || undefined} alt={team.name} />
-      <AvatarFallback className="text-lg font-bold bg-muted">
+    <Avatar className="size-12 sm:size-16 rounded-none border-2 border-border">
+      <AvatarImage src={team.logoUrl || undefined} alt={team.name} className="object-contain" />
+      <AvatarFallback className="rounded-none text-lg font-bold bg-muted">
         {team.name.substring(0, 2).toUpperCase()}
       </AvatarFallback>
     </Avatar>
