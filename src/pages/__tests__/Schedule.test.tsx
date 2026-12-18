@@ -1190,8 +1190,8 @@ describe('Schedule page', () => {
       renderPage();
 
       // Competitive High and Competitive Low are one chip.
-      expect(screen.getByRole('button', { name: 'Competitive' })).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Intermediate' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\(Competitive\)$/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /\(Intermediate\)$/ })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Competitive High' })).not.toBeInTheDocument();
     });
 
@@ -1199,7 +1199,7 @@ describe('Schedule page', () => {
       withMatches();
       renderPage();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
 
       // The all-Intermediate match and the cross-division one.
       expect(screen.getByText('Showing 2 matches')).toBeInTheDocument();
@@ -1212,10 +1212,10 @@ describe('Schedule page', () => {
       });
       renderPage();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Competitive' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Competitive\)$/ }));
       expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
       expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
     });
 
@@ -1223,9 +1223,9 @@ describe('Schedule page', () => {
       withMatches();
       renderPage();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
 
-      expect(screen.getByRole('button', { name: 'Intermediate' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: /\(Intermediate\)$/ })).toHaveAttribute(
         'aria-pressed',
         'true'
       );
@@ -1237,7 +1237,7 @@ describe('Schedule page', () => {
       renderPage('/schedule?division=intermediate');
 
       expect(screen.getByText('Showing 2 matches')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Intermediate' })).toHaveAttribute(
+      expect(screen.getByRole('button', { name: /\(Intermediate\)$/ })).toHaveAttribute(
         'aria-pressed',
         'true'
       );
@@ -1284,7 +1284,7 @@ describe('Schedule page', () => {
       withMatches();
       renderPage();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Competitive' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Competitive\)$/ }));
       // The mocked header types "alpha", which only the first match carries.
       fireEvent.click(screen.getByText('Filter Alpha'));
 
@@ -1305,7 +1305,7 @@ describe('Schedule page', () => {
 
       expect(screen.getByText('Timeslot rows: 2')).toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
 
       expect(screen.getByText('Timeslot rows: 1')).toBeInTheDocument();
     });
@@ -1314,7 +1314,7 @@ describe('Schedule page', () => {
       withMatches();
       renderPage();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+      fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
       expect(screen.getByText('Filters on: yes')).toBeInTheDocument();
 
       fireEvent.click(screen.getByText('Clear filters'));
