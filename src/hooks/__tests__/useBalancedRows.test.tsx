@@ -77,16 +77,12 @@ describe('useBalancedRows', () => {
     let notify: () => void = vi.fn();
     const observe = vi.fn();
     const disconnect = vi.fn();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          notify = callback;
-        }
-        observe = observe;
-        disconnect = disconnect;
-      }
-    );
+    // A mock constructor: it keeps the callback so the test can fire it.
+    const FakeResizeObserver = vi.fn(function fakeResizeObserver(callback: () => void) {
+      notify = callback;
+      return { observe, unobserve: vi.fn(), disconnect };
+    });
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     layout(380);
     const { container, unmount } = render(<Row count={8} />);
     expect(observe).toHaveBeenCalledTimes(1);
