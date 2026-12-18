@@ -5,7 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { formatDatelineDay } from '@/utils/dateline';
-import { readMatchResult } from '@/utils/matchResult';
+import { type MatchResult, readMatchResult } from '@/utils/matchResult';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 interface TeamGameScoreRowProps {
@@ -21,6 +21,32 @@ interface TeamDetails {
   logo_url?: string | null;
   divisionname?: string | null;
 }
+
+// Winner and loser team ids for colouring. Both null on a tie or an open match.
+const rowWinnerLoser = (
+  result: MatchResult | null,
+  homeTeamId: string,
+  awayTeamId: string
+): { winnerTeamId: string | null; loserTeamId: string | null } => {
+  if (result?.winnerSide === 'team1') return { winnerTeamId: homeTeamId, loserTeamId: awayTeamId };
+  if (result?.winnerSide === 'team2') return { winnerTeamId: awayTeamId, loserTeamId: homeTeamId };
+  return { winnerTeamId: null, loserTeamId: null };
+};
+
+// A finished match with no usable game counts reads "Final", not a made-up
+// 0–0. A match not yet finished keeps its stored counts, or 0.
+const ScoreText: React.FC<{ result: MatchResult | null; match: Match }> = ({ result, match }) => {
+  if (result && !result.games) {
+    return <span className="text-sm uppercase tracking-wider">Final</span>;
+  }
+  const home = result?.games ? result.games.team1 : (match.team1_game_wins ?? 0);
+  const away = result?.games ? result.games.team2 : (match.team2_game_wins ?? 0);
+  return (
+    <>
+      {home} <span className="mx-1">–</span> {away}
+    </>
+  );
+};
 
 // Team logo that links to the team page. The name link beside it goes to the same
 // place, so the logo link stays out of the tab order and the screen reader list.
@@ -75,31 +101,8 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
   // Format the match date if available
   const matchDate = match.date ? formatDatelineDay(match.date) : null;
 
-  // Determine winner/loser for coloring
-  let winnerTeamId: string | null = null;
-  let loserTeamId: string | null = null;
-  if (result?.winnerSide === 'team1') {
-    winnerTeamId = homeTeamId;
-    loserTeamId = awayTeamId;
-  } else if (result?.winnerSide === 'team2') {
-    winnerTeamId = awayTeamId;
-    loserTeamId = homeTeamId;
-  }
-
-  // A finished match with no usable game counts reads "Final", not a made-up
-  // 0–0. A match not yet finished keeps its stored counts, or 0.
-  let scoreText: React.ReactNode;
-  if (result && !result.games) {
-    scoreText = <span className="text-sm uppercase tracking-wider">Final</span>;
-  } else {
-    const home = result?.games ? result.games.team1 : (match.team1_game_wins ?? 0);
-    const away = result?.games ? result.games.team2 : (match.team2_game_wins ?? 0);
-    scoreText = (
-      <>
-        {home} <span className="mx-1">–</span> {away}
-      </>
-    );
-  }
+  // Winner and loser for colouring, from the recorded winner.
+  const { winnerTeamId, loserTeamId } = rowWinnerLoser(result, homeTeamId, awayTeamId);
 
   return (
     <div className="flex flex-col w-full py-2">
@@ -130,7 +133,7 @@ const TeamGameScoreRowComponent: React.FC<TeamGameScoreRowProps> = ({
             'font-mono'
           )}
         >
-          {scoreText}
+          <ScoreText result={result} match={match} />
         </div>
         {/* Away - Right side */}
         <div className="flex items-center min-w-0 gap-x-2 flex-1 justify-end">
