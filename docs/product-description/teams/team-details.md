@@ -104,6 +104,13 @@ is named with the words printed on it instead, for example "Champion, Comp,
 Fall 2026", so a voice-control user can say what they see. On a wide screen
 the header seals have a 44-pixel hit area too, and they do not grow on hover.
 
+At the top of Career & Achievements, **Career Record, Championships and Career
+Power Score print large** in poster type, in their own row. The other career
+numbers print smaller below them. The career tiles carry no decorative icons,
+and the division names in Records by Division have no coloured icons (changed
+2026-12-18). Colours that carry meaning stay: the Power Score tier, sweep rate,
+SOS, percentile pills and division win %.
+
 Inside Stats & Report Card, the Core tab's tile reads **Win %** and the Game
 tab's tile reads **Game Win %** (changed 2026-11-10; they read "Win Percentage"
 and "Game Win Percentage", which were cut off in a half-width tile on a
