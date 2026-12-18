@@ -1,10 +1,11 @@
-import { format, isSameDay, isToday } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { AnimatePresence, m, PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import React, { useEffect } from 'react';
 
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
+import { leagueTodayKey } from '@/utils/leagueNight';
 
 import DateMatchGroup from './DateMatchGroup';
 
@@ -65,7 +66,10 @@ const SwipeableGroupPanel: React.FC<SwipeableGroupPanelProps> = ({
         <DateMatchGroup
           date={group.date}
           matches={group.matches}
-          isCurrentDay={isToday(group.date) || isSameDay(group.date, selectedDate)}
+          isCurrentDay={
+            format(group.date, 'yyyy-MM-dd') === leagueTodayKey() ||
+            isSameDay(group.date, selectedDate)
+          }
           // The carousel shows one date at a time, so the date on screen is the
           // first group the reader sees. Opening only index 0 left every later
           // date as a closed header over a blank screen.

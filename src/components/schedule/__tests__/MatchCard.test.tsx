@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
+import { getLeagueTimeUtc } from '@/utils/timezone';
 
 const mockUseTheme = vi.hoisted(() => vi.fn());
 const mockUseAdminAccess = vi.hoisted(() => vi.fn());
@@ -299,16 +300,17 @@ describe('MatchCard', () => {
   // Doug, 2026-11-09: on match night everyone who cannot score a match can
   // still open its live page, view only.
   describe('Watch live', () => {
-    // Built in local time, so "today" does not depend on the test machine's zone.
+    // Built in league time: "today" is the league night, whatever the test
+    // machine's zone (MatchCardCtas.leagueNight.test.tsx runs four of them).
     const matchDay: Match = {
       ...baseMatch,
       iscompleted: false,
-      date: new Date(2026, 7, 1, 18, 30).toISOString(),
+      date: getLeagueTimeUtc(2026, 8, 1, 18, 30).toISOString(),
     };
 
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date(2026, 7, 1, 12, 0));
+      vi.setSystemTime(getLeagueTimeUtc(2026, 8, 1, 12, 0));
     });
 
     afterEach(() => {

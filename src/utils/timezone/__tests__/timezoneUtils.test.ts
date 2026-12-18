@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
   createEveningAwareDateRange,
@@ -181,12 +181,40 @@ describe('league wall-clock conversions', () => {
     expect(formatLeagueTimeString(getLeagueTimeUtc(2026, 8, 20, 20, 30))).toBe('8:30 PM');
   });
 
-  // Scope guard. The form fix deliberately left the schedule's time-slot grouping
-  // on the reader's own clock, so fixing an admin form cannot silently re-group
-  // the schedule for every reader outside Eastern. Built from the runner's clock,
-  // so it is 7 PM wherever the test runs: a function reading the viewer's clock
-  // answers 7:00 PM in every timezone, and one switched to league time would not.
-  it('leaves extractTimeSlotFromUTC reading the viewer clock', () => {
-    expect(extractTimeSlotFromUTC(new Date(2026, 7, 20, 19, 0))).toBe('7:00 PM');
+  // Doug, 2026-12: every viewer sees league times, so the schedule's slot
+  // headers read league time too. 23:00Z on 20 Aug 2026 is 7 PM EDT; a function
+  // still on the runner's clock (UTC here) would answer 11:00 PM.
+  it('reads extractTimeSlotFromUTC in league time', () => {
+    expect(extractTimeSlotFromUTC(new Date('2026-08-20T23:00:00.000Z'))).toBe('7:00 PM');
   });
 });
+
+// League slots stored as UTC instants. The EDT week is the first Thursday after
+// daylight saving time starts (Sun 8 Mar 2026); the EST week the first after it
+// ends (Sun 1 Nov 2026).
+const SLOT_CASES = [
+  { name: '6:30 PM EDT Thu 12 Mar 2026', iso: '2026-03-12T22:30:00.000Z', slot: '6:30 PM' },
+  { name: '7:30 PM EDT Thu 12 Mar 2026', iso: '2026-03-12T23:30:00.000Z', slot: '7:30 PM' },
+  { name: '9:00 PM EDT Thu 12 Mar 2026', iso: '2026-03-13T01:00:00.000Z', slot: '9:00 PM' },
+  { name: '6:30 PM EST Thu 5 Nov 2026', iso: '2026-11-05T23:30:00.000Z', slot: '6:30 PM' },
+  { name: '7:30 PM EST Thu 5 Nov 2026', iso: '2026-11-06T00:30:00.000Z', slot: '7:30 PM' },
+  { name: '9:00 PM EST Thu 5 Nov 2026', iso: '2026-11-06T02:00:00.000Z', slot: '9:00 PM' },
+];
+
+describe.each(['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
+  'extractTimeSlotFromUTC on a device in %s',
+  (zone) => {
+    const originalTz = process.env.TZ;
+    beforeAll(() => {
+      process.env.TZ = zone;
+    });
+    afterAll(() => {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
+    });
+
+    it.each(SLOT_CASES)('puts $name in the $slot slot', ({ iso, slot }) => {
+      expect(extractTimeSlotFromUTC(iso)).toBe(slot);
+    });
+  }
+);

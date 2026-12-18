@@ -1,10 +1,10 @@
-import { isToday, parseISO } from 'date-fns';
 import { ClipboardList, Eye, Radio } from 'lucide-react';
 import React from 'react';
 
 import { MatchRecapDialog } from '@/components/live-scoring/MatchRecapDialog';
 import { TransitionLink } from '@/components/transitions/TransitionLink';
 import { Match } from '@/types';
+import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 
 // 44px tall, like every other button: these two were 40px.
@@ -57,8 +57,10 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
 
   // Not while the scorer check loads: a scorer would see "Watch live" flash
   // before "Live score this match". Both teams must be set to have a match to
-  // watch, and "today" is the date strip's today (DateStrip.tsx).
-  const isMatchDay = match.date ? isToday(parseISO(match.date)) : false;
+  // watch. "Today" is the league night: the match's date in league time
+  // (America/New_York) is today there, like the date strip's today
+  // (DateStrip.tsx). A phone in Tokyo still sees "Watch live" at 9 PM Eastern.
+  const isMatchDay = leagueNightKey(match.date) === leagueTodayKey();
   const isWatchable =
     isMatchOpenForScoring(match) &&
     !canScore &&

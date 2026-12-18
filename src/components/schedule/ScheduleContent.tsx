@@ -1,4 +1,4 @@
-import { format, isSameDay, isToday, parseISO } from 'date-fns';
+import { format, isSameDay, parseISO } from 'date-fns';
 import { CalendarDays, CheckCircle, Search, Trophy, X } from 'lucide-react';
 import React, { useCallback, useMemo, useState } from 'react';
 
@@ -8,6 +8,7 @@ import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchId
 import { useIsMobile } from '@/hooks/useMobile';
 import { Match, Team, TeamTimeslot } from '@/types';
 import { formatDatelineDate } from '@/utils/dateline';
+import { leagueDayDate, leagueNightKey, leagueToday, leagueTodayKey } from '@/utils/leagueNight';
 import { isMatchCompleted } from '@/utils/matchStatus';
 
 import DateMatchGroup from './DateMatchGroup';
@@ -150,17 +151,18 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       (match) => isMatchCompleted(match) === isCompletedTab
     );
 
-    // Group by date
+    // Group by league night: the match's date in league time (America/New_York),
+    // whatever zone the phone is in. A 9 PM Thursday game is stored as Friday
+    // UTC and is Friday morning in Tokyo, but it is still Thursday's night.
+    // The group's Date is local midnight on that day, like the date strip's.
     const groups = matchesForTab.reduce(
       (acc, match) => {
-        if (!match.date) return acc;
-
-        const matchDate = parseISO(match.date);
-        const dateStr = format(matchDate, 'yyyy-MM-dd');
+        const dateStr = leagueNightKey(match.date);
+        if (!dateStr) return acc;
 
         if (!acc[dateStr]) {
           acc[dateStr] = {
-            date: matchDate,
+            date: leagueDayDate(dateStr),
             matches: [],
           };
         }
@@ -189,13 +191,9 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const upcomingDefaultIndex = useMemo(() => {
     if (activeTab !== 'upcoming' || groupedMatches.length === 0) return 0;
     if (selectedGroupIndex !== -1) return selectedGroupIndex;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const idx = groupedMatches.findIndex((g) => {
-      const groupDate = new Date(g.date);
-      groupDate.setHours(0, 0, 0, 0);
-      return groupDate.getTime() >= today.getTime();
-    });
+    // Today in league time, as the same local-midnight carrier the groups use.
+    const today = leagueToday();
+    const idx = groupedMatches.findIndex((g) => g.date.getTime() >= today.getTime());
     return idx === -1 ? groupedMatches.length - 1 : idx;
   }, [activeTab, groupedMatches, selectedGroupIndex]);
 
@@ -415,7 +413,10 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
             key={format(group.date, 'yyyy-MM-dd')}
             date={group.date}
             matches={group.matches}
-            isCurrentDay={isToday(group.date) || isSameDay(group.date, selectedDate)}
+            isCurrentDay={
+              format(group.date, 'yyyy-MM-dd') === leagueTodayKey() ||
+              isSameDay(group.date, selectedDate)
+            }
             isFirstGroup={index === 0}
             onEditMatch={onEditMatch}
             onDeleteMatch={onDeleteMatch}

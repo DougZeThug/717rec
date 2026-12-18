@@ -19,10 +19,13 @@ export const formatTimeString = (hours: number, minutes: number, use24Hour = fal
 };
 
 // Built once: constructing an Intl.DateTimeFormat is slow and this runs for
-// every match on the schedule. It reads the viewer's clock. Matching on Intl's
-// own 12-hour text breaks in locales that write 'p. m.' or use non-Latin
-// digits, so the slot label is rebuilt from numeric parts instead.
-const SLOT_CLOCK_FORMATTER = new Intl.DateTimeFormat(undefined, {
+// every match on the schedule. It reads the league clock (America/New_York),
+// so every viewer sees the slot the league posted: a 6:30 PM game is the
+// 6:30 PM slot in Los Angeles and Tokyo too (Doug, 2026-12). Matching on
+// Intl's own 12-hour text breaks in locales that write 'p. m.' or use
+// non-Latin digits, so the slot label is rebuilt from numeric parts instead.
+const SLOT_CLOCK_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
   hour: 'numeric',
   minute: '2-digit',
   hour12: false,
@@ -30,7 +33,8 @@ const SLOT_CLOCK_FORMATTER = new Intl.DateTimeFormat(undefined, {
 });
 
 /**
- * Extract a standardized time slot from a UTC date
+ * Extract a standardized time slot from a UTC date, read in league time
+ * (America/New_York) whatever zone the viewer is in.
  * Useful for grouping matches by time slot
  */
 export const extractTimeSlotFromUTC = (date: Date | string): string => {

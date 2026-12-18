@@ -2,7 +2,7 @@ import { Calendar, Swords } from 'lucide-react';
 import React from 'react';
 
 import { cn } from '@/lib/utils';
-import { formatDatelineDate } from '@/utils/dateline';
+import { formatDatelineDay } from '@/utils/dateline';
 
 interface HeadToHeadSectionProps {
   team1Name: string;
@@ -122,7 +122,7 @@ export const HeadToHeadSection: React.FC<HeadToHeadSectionProps> = ({
       {lastPlayed && (
         <div className="flex items-center justify-center gap-2 pt-3 border-t border-border text-sm text-muted-foreground">
           <Calendar className="size-4" />
-          <span>Last played: {formatDatelineDate(lastPlayed)}</span>
+          <span>Last played: {formatDatelineDay(lastPlayed)}</span>
         </div>
       )}
     </div>

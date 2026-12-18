@@ -6,9 +6,10 @@ import { useSearchParams } from 'react-router';
 /**
  * Local midnight on the same day, with any time of day stripped.
  *
- * Never `new Date(iso)`: the day this page shows is the local one, and the
- * `yyyy-MM-dd` it writes to the address must round-trip to the same night in
- * every timezone.
+ * The page holds a league night (a day in America/New_York) as local midnight
+ * on that calendar day, so the `yyyy-MM-dd` it writes to the address reads
+ * back as the same league night in every timezone. Never `new Date(iso)`: that
+ * would move the day for a phone west of UTC.
  */
 const toLocalMidnight = (date: Date): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate());
