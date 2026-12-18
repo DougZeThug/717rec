@@ -1,4 +1,4 @@
-import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, useLayoutEffect, useState } from 'react';
 
 /**
  * Even rows for a centred, wrapping row of equal items (a team's seals).
@@ -9,15 +9,15 @@ import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
  * eight, 3 + 3 + 3 for nine on two short lines, and so on. When every item
  * fits on one line, nothing is capped.
  *
- * Returns a ref for the row and the style to put on it. The first measure
- * happens before paint; with no layout (jsdom) the style stays empty.
+ * Returns a ref for the row and the style to put on it. The ref is a callback
+ * ref, so a row that unmounts and comes back is measured again. The first
+ * measure happens before paint; with no layout (jsdom) the style stays empty.
  */
 export function useBalancedRows<T extends HTMLElement>(count: number) {
-  const ref = useRef<T>(null);
+  const [row, ref] = useState<T | null>(null);
   const [maxWidth, setMaxWidth] = useState<number | null>(null);
 
   useLayoutEffect(() => {
-    const row = ref.current;
     const parent = row?.parentElement;
     if (!row || !parent) return undefined;
 
@@ -49,7 +49,7 @@ export function useBalancedRows<T extends HTMLElement>(count: number) {
     const observer = new ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [count]);
+  }, [row, count]);
 
   const style: CSSProperties | undefined = maxWidth === null ? undefined : { maxWidth };
   return { ref, style };

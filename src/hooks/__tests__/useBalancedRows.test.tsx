@@ -98,4 +98,26 @@ describe('useBalancedRows', () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
     vi.unstubAllGlobals();
   });
+
+  it('measures a row that unmounts and comes back with the same count', () => {
+    const Toggle: React.FC<{ shown: boolean }> = ({ shown }) => {
+      const { ref, style } = useBalancedRows<HTMLDivElement>(8);
+      return (
+        <div>
+          {shown && (
+            <div ref={ref} style={{ columnGap: '6px', ...style }} data-testid="row">
+              {Array.from({ length: 8 }, (_, i) => (
+                <button key={i} type="button" aria-label={`Seal ${i + 1}`} />
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    };
+    layout(288);
+    const { container, rerender } = render(<Toggle shown={false} />);
+    rerender(<Toggle shown />);
+
+    expect(maxWidth(container)).toBe('179px');
+  });
 });
