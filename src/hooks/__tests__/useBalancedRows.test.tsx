@@ -1,0 +1,75 @@
+import { act, render } from '@testing-library/react';
+import React from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { useBalancedRows } from '../useBalancedRows';
+
+// jsdom does no layout: the room and the seal size are given here. Seals are
+// 40px with a 6px gap, as in the team header on a phone.
+const layout = (room: number, item = 40) => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(room);
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(item);
+};
+
+const Row: React.FC<{ count: number }> = ({ count }) => {
+  const { ref, style } = useBalancedRows<HTMLDivElement>(count);
+  return (
+    <div>
+      <div ref={ref} style={{ columnGap: '6px', ...style }} data-testid="row">
+        {Array.from({ length: count }, (_, i) => (
+          <button key={i} type="button" aria-label={`Seal ${i + 1}`} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const maxWidth = (container: HTMLElement) =>
+  (container.querySelector('[data-testid="row"]') as HTMLElement).style.maxWidth;
+
+describe('useBalancedRows', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Cuzzo's Clinic: eight seals came out 6 + 2 at 320px and 7 + 1 at 390px.
+  it.each([
+    [288, 8, 4, '179px'], // 320 phone: 6 fit, so 4 + 4
+    [358, 8, 4, '179px'], // 390 phone: 7 fit, so 4 + 4
+    [288, 7, 4, '179px'], // 4 + 3
+    [288, 9, 5, '225px'], // 5 + 4
+    [150, 9, 3, '133px'], // 3 fit: 3 + 3 + 3
+  ])('in %ipx, %i seals wrap evenly, %i to a line', (room, count, _perLine, expected) => {
+    layout(room);
+    const { container } = render(<Row count={count} />);
+
+    expect(maxWidth(container)).toBe(expected);
+  });
+
+  it('keeps one line when every seal fits (eight at 412px)', () => {
+    layout(380);
+    const { container } = render(<Row count={8} />);
+
+    expect(maxWidth(container)).toBe('');
+  });
+
+  it('leaves the row alone with no layout to measure', () => {
+    layout(0, 0);
+    const { container } = render(<Row count={8} />);
+
+    expect(maxWidth(container)).toBe('');
+  });
+
+  it('measures again when the window is resized', () => {
+    layout(380);
+    const { container } = render(<Row count={8} />);
+    expect(maxWidth(container)).toBe('');
+
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(288);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    expect(maxWidth(container)).toBe('179px');
+  });
+});

@@ -33,7 +33,7 @@ const getWinPctColor = (wins: number, losses: number): string => {
 };
 
 interface CareerStatTileProps {
-  label: string;
+  label: React.ReactNode;
   /** Colour and layout extras for the value line. */
   valueClassName?: string;
   /** Headline numbers (record, titles, Power Score) print large. */
@@ -59,9 +59,10 @@ const CareerStatTile: React.FC<CareerStatTileProps> = ({
 }) => (
   <div className="flex flex-col min-w-0">
     {/* A headline label keeps two lines of room on a phone, so the big
-        numbers in the row line up when one label wraps. */}
+        numbers in the row line up when one label wraps. Under 360px "Career
+        Power Score" takes three lines, so the room is three there. */}
     <span
-      className={`paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground ${primary ? 'min-h-8 sm:min-h-0' : ''}`}
+      className={`paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground ${primary ? 'min-h-12 min-[360px]:min-h-8 sm:min-h-0' : ''}`}
     >
       {label}
     </span>
@@ -187,7 +188,20 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           )}
         </CareerStatTile>
 
-        <CareerStatTile label="Championships" primary>
+        {/* "Championships" is wider than a third of a 320-390px phone and ran
+            into the next label; the phone prints "Titles", as the Standings
+            table does. Screen readers hear the full word. */}
+        <CareerStatTile
+          label={
+            <>
+              <span aria-hidden="true" className="sm:hidden">
+                Titles
+              </span>
+              <span className="sr-only sm:not-sr-only">Championships</span>
+            </>
+          }
+          primary
+        >
           {totals.championships || 0}
         </CareerStatTile>
 
