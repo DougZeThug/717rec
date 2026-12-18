@@ -33,15 +33,28 @@ shows the team's rank inside its division with its overall rank in brackets, its
 logo, its name, any badges it has earned, then Power, W-L, Win %, Games, Game %,
 SOS, Streak, and a trend arrow.
 
-**Before a division's first game** its table is replaced by a short note, "No
-games yet", under the division heading. It shows while every team in that
-division is 0-0 with no games and no power score. As soon as one team in the
-division has played (a tie counts), the whole table shows, zeros included. On a
-phone, while no team in the league has played, the "League Leaderboard" strip is
-hidden too. Nothing about the ranking changes; only what is drawn.
+**Before a division's first game** it gets no table. A division counts as
+not started while every team in it is 0-0 with no games and no power score. As
+soon as one team in the division has played (a tie counts), the whole table
+shows, zeros included. Nothing about the ranking changes; only what is drawn.
+
+- **While no division has a game** (off-season or before the first league
+  night), the card shows one ruled block instead of a box per division: a mono
+  status line, then one row of division names with their team counts
+  (for example "· Int High 6"). The status line reads "Off-season · No
+  games yet" when there is no active season, "Season not started" when the
+  active season's start date is still ahead, and "No games yet" otherwise. In
+  the off-season a plain link "Last season's champions →" goes to `/history`.
+  On a phone the "League Leaderboard" strip is hidden too.
+- **In a partly started season** the divisions that have played show their
+  tables, and the divisions that have not collapse into the same block, headed
+  "No games yet", below the tables.
 
 Below the standings are three more cards, all collapsed: "Performance Charts",
-an all-teams career power score chart, and "Career Statistics".
+an all-teams career power score chart, and "Career Statistics". While no
+division has a game, "Performance Charts" is not shown (it has nothing to draw)
+and "Career Statistics" starts open, because career totals are the only live
+numbers.
 
 ## The interaction, event by event
 
@@ -285,8 +298,8 @@ nothing, records nothing, and writes no snapshot.
   in its "N teams" label. Before any team in the league has played, the strip is
   not shown at all.
 - **"No games yet" goes per division.** On the first league night one division
-  can show its table while another still shows the note, until its first game
-  is entered. While no division has games at all, the Division/All toggle and
+  can show its table while another is still listed in the "No games yet" block,
+  until its first game is entered. While no division has games at all, the Division/All toggle and
   the phone's Compact/Detailed toggle and sort buttons are hidden: they would
   change nothing.
 - **The Trend column is blank for a team that has never been ranked and for a
