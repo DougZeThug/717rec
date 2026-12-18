@@ -1,4 +1,4 @@
-import { ArrowLeft, BarChart3, GraduationCap, Swords, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowLeft, BarChart3, GraduationCap, Swords, TrendingUp } from 'lucide-react';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
@@ -196,7 +196,6 @@ const TeamCareerSection = ({
     <CollapsibleSection
       title="Career & Achievements"
       icon={TrendingUp}
-      iconColor="text-purple-500"
       defaultOpen={defaultOpen}
       headingId="career-heading"
     >
@@ -210,8 +209,7 @@ const TeamCareerSection = ({
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <Trophy size={16} className="paper-icon text-amber-500" />
+          <h3 className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3">
             Achievements
           </h3>
           <TeamBadgeCollection
