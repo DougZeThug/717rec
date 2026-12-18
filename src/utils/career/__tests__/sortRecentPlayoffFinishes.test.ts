@@ -10,7 +10,7 @@ import type { PlayoffFinish } from '../types';
 const finish = (
   rank: number,
   season_name: string,
-  season_start_date: string | null | undefined,
+  season_start_date?: string | null,
   division_name = 'Competitive'
 ): PlayoffFinish => ({ rank, season_name, division_name, season_start_date });
 
@@ -91,7 +91,7 @@ describe('sortRecentPlayoffFinishes', () => {
 
   it('puts a finish with no start date last', () => {
     const input = [
-      finish(1, 'Unknown Season', undefined),
+      finish(1, 'Unknown Season'),
       finish(2, 'Old', null),
       finish(4, 'Spring 2024', '2024-03-04'),
     ];
