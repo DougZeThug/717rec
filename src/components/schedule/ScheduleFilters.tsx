@@ -100,7 +100,14 @@ export const ScheduleFilters: React.FC<ScheduleFiltersProps> = ({
             <FilterChip
               key={option.value}
               label={option.shortLabel}
-              accessibleLabel={option.label}
+              // The printed short name first, then the full one: a voice user
+              // says what they see ("Comp"), a screen reader still hears
+              // "Competitive" (WCAG 2.5.3, label in name).
+              accessibleLabel={
+                option.shortLabel === option.label
+                  ? undefined
+                  : `${option.shortLabel} (${option.label})`
+              }
               pressed={known && division === option.value}
               onClick={() => onDivisionChange(option.value)}
               // The division's own colour, the one this page already uses on
