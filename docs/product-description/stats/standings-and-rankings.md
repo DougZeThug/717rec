@@ -54,7 +54,15 @@ Below the standings are three more cards, all collapsed: "Performance Charts",
 an all-teams career power score chart, and "Career Statistics". While no
 division has a game, "Performance Charts" is not shown (it has nothing to draw)
 and "Career Statistics" starts open, because career totals are the only live
-numbers.
+numbers. On a cold load the page keeps each card's size while it loads (the
+closed chart card, eight grey career rows), so nothing below moves.
+
+"Career Statistics" picks its layout from the room in its own card, not the
+window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel
+tablet) it shows the phone's cards instead. On a tablet those cards also show
+the playoff record and offer a sort for every table column. Logos in the list
+are small copies, and those past the first eight rows load when they come
+within about a screen.
 
 ## The interaction, event by event
 
