@@ -9,7 +9,13 @@ import { cn } from '@/lib/utils';
  * with an off-register orange copy, and square orange link bars.
  */
 
-const LOGO_SRC = '/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png';
+/* Resized WebP copies of the 1920px logo PNG (public/images/logo/). The PNG
+   stays for social previews. The browser picks the smallest copy that is
+   sharp at the screen's pixel density, so a phone gets 2 KB to 5 KB, not 156 KB. */
+const LOGO_SRC = '/images/logo/logo-717rec-300.webp';
+const LOGO_SRCSET = [96, 192, 300, 600]
+  .map((w) => `/images/logo/logo-717rec-${w}.webp ${w}w`)
+  .join(', ');
 const LOGO_ALT = '717REC cornhole league logo';
 
 const SR_TAGLINE = <span className="sr-only"> — Lancaster&apos;s Premier Cornhole League</span>;
@@ -107,6 +113,8 @@ export const PaperMobileHero: React.FC = () => (
         <CropMarks />
         <img
           src={LOGO_SRC}
+          srcSet={LOGO_SRCSET}
+          sizes="96px"
           alt={LOGO_ALT}
           width={96}
           height={96}
@@ -176,6 +184,8 @@ export const PaperDesktopHero: React.FC = () => (
           <CropMarks />
           <img
             src={LOGO_SRC}
+            srcSet={LOGO_SRCSET}
+            sizes="300px"
             alt={LOGO_ALT}
             width={300}
             height={300}
@@ -213,6 +223,8 @@ const MastheadLogo: React.FC<{ size: number; className: string }> = ({ size, cla
     {/* alt="": the 717Rec heading beside it already names the league. */}
     <img
       src={LOGO_SRC}
+      srcSet={LOGO_SRCSET}
+      sizes={`${size}px`}
       alt=""
       width={size}
       height={size}

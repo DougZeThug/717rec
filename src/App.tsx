@@ -140,8 +140,14 @@ const MainRegion = ({
     <RouteErrorBoundary routeName="this page" resetKey={pathname}>
       <Suspense
         fallback={
-          <div className="flex items-center justify-center min-h-[60vh] py-8">
-            <LoadingState message="Loading page..." size="lg" />
+          // The outer min-h-screen pushes the footer below the fold while the
+          // page's code loads. With only the 60vh box the footer painted on
+          // screen, then jumped down when the page arrived (layout shift).
+          // The inner box keeps the spinner where it was.
+          <div className="min-h-screen">
+            <div className="flex items-center justify-center min-h-[60vh] py-8">
+              <LoadingState message="Loading page..." size="lg" />
+            </div>
           </div>
         }
       >

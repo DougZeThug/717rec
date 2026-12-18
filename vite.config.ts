@@ -74,6 +74,17 @@ export default defineConfig(({ mode }) => ({
             // use-sound loads Howler with a dynamic import on first render, so the
             // same naming applies: keep it from being called `index-*.js`.
             { name: 'vendor-howler', test: /[\\/]node_modules[\\/]howler[\\/]/ },
+            // @capacitor/core is a static import of nativeAuth.ts (isNativePlatform
+            // runs on every page through useNativePlatform), and Vite's preload
+            // helper is imported by every chunk that has a dynamic import. The
+            // plugin group below pulls in its dependencies, so both used to land
+            // in the plugin chunk, which made that whole 68 KB chunk eager. Their
+            // own small groups, listed first so they win, keep the plugin lazy.
+            {
+              name: 'vendor-capacitor-core',
+              test: /[\\/]node_modules[\\/]@capacitor[\\/]core[\\/]/,
+            },
+            { name: 'preload-helper', test: /vite[\\/]preload-helper/ },
             // Same trick for the native Google login plugin: it is only reached
             // through a dynamic import in services/auth/nativeAuth.ts, so naming it keeps
             // its chunk from being called `index-*.js` and miscounted as main.

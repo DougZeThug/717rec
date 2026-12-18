@@ -15,7 +15,9 @@ const JoinHeader: React.FC = () => (
   // poster title (src/styles/paper.css).
   <div className="paper-flyer flex flex-col items-center text-center mb-8 md:mb-12">
     <img
-      src="/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png"
+      src="/images/logo/logo-717rec-300.webp"
+      srcSet="/images/logo/logo-717rec-96.webp 96w, /images/logo/logo-717rec-192.webp 192w, /images/logo/logo-717rec-300.webp 300w, /images/logo/logo-717rec-600.webp 600w"
+      sizes="(min-width: 768px) 128px, 96px"
       alt="717REC Logo"
       className="w-24 h-24 mb-6 md:w-32 md:h-32 drop-shadow-md"
     />

@@ -35,12 +35,11 @@
     <link rel="preconnect" href="https://progressier.app" crossorigin />
     <link rel="dns-prefetch" href="https://wcitdamvochthvxvtxyb.supabase.co" />
 
-    <!-- Preload critical above-the-fold image for faster LCP -->
-    <link rel="preload" href="/lovable-uploads/59ad55fe-8358-4e10-8e93-3e13a6a46a58.png" as="image" fetchpriority="high" type="image/png" />
-
-    <!-- Preload self-hosted fonts used above the fold -->
+    <!-- Preload self-hosted fonts used above the fold. Archivo Condensed is the
+         quiet paper display type (nav brand, Home hero, page titles). Bebas is
+         not preloaded: paper.css swaps it for Archivo on every first-paint use. -->
     <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/bebas-neue-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/archivo-condensed-900.woff2" as="font" type="font/woff2" crossorigin />
 
     <link rel="manifest" href="https://progressier.app/zSi8fMHT6esPjglbvDZn/progressier.json"/>
     <script defer src="https://progressier.app/zSi8fMHT6esPjglbvDZn/script.js"></script>
