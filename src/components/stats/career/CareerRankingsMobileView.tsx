@@ -21,9 +21,23 @@ interface CareerRankingsMobileViewProps {
   rankings: CareerRanking[];
   sortOptions: CareerSortOptions;
   onSortChange: (field: string) => void;
+  /**
+   * The cards stand in for the table on a window too narrow for it (a
+   * tablet). They then show every column the table has (the playoff record
+   * too) and offer a sort for each, in both views.
+   */
+  wide?: boolean;
 }
 
 const formatPercentage = (value: number) => `${(value * 100).toFixed(1)}%`;
+
+/**
+ * Rows from here on load their logo only as they near the screen. The first
+ * rows fill a phone screen and show their logos at once; the rest of the 51
+ * wait, so a cold load does not fetch every logo up front.
+ */
+const EAGER_LOGO_ROWS = 8;
+const logoLoading = (rank: number): 'eager' | 'lazy' => (rank > EAGER_LOGO_ROWS ? 'lazy' : 'eager');
 
 const gameWinPercentageColorClass = (pct: number) => {
   const val = pct * 100;
@@ -50,8 +64,9 @@ const CompactRecord: React.FC<{
 // Team logo, name and record, linked to the team page (compact card)
 const CompactTeamLink: React.FC<{
   ranking: CareerRanking;
+  rank: number;
   formatPercentage: (v: number) => string;
-}> = ({ ranking, formatPercentage }) => (
+}> = ({ ranking, rank, formatPercentage }) => (
   <Link
     to={`/teams/${toTeamSlug(ranking.teamName)}`}
     className="flex items-center gap-2 flex-1 min-w-0 group"
@@ -63,6 +78,7 @@ const CompactTeamLink: React.FC<{
       size="sm"
       className="shrink-0"
       decorative
+      loading={logoLoading(rank)}
     />
     <div className="min-w-0 flex-1">
       <h3 className="text-sm font-semibold leading-tight text-foreground group-hover:text-primary transition-colors">
@@ -74,7 +90,10 @@ const CompactTeamLink: React.FC<{
 );
 
 // Team logo and name, linked to the team page (detailed card)
-const DetailedTeamLink: React.FC<{ ranking: CareerRanking }> = ({ ranking }) => (
+const DetailedTeamLink: React.FC<{ ranking: CareerRanking; rank: number }> = ({
+  ranking,
+  rank,
+}) => (
   <Link
     to={`/teams/${toTeamSlug(ranking.teamName)}`}
     className="flex items-center gap-2 min-w-0 group"
@@ -85,6 +104,7 @@ const DetailedTeamLink: React.FC<{ ranking: CareerRanking }> = ({ ranking }) => 
       size="sm"
       className="shrink-0"
       decorative
+      loading={logoLoading(rank)}
     />
     <div className="min-w-0">
       <h3 className="font-semibold text-sm transition-colors truncate text-foreground group-hover:text-primary">
@@ -99,8 +119,9 @@ const DetailedStatGrid: React.FC<{
   ranking: CareerRanking;
   formatPercentage: (v: number) => string;
   gameWinPercentageColorClass: (pct: number) => string;
-}> = ({ ranking, formatPercentage, gameWinPercentageColorClass }) => (
-  <div className="grid grid-cols-2 gap-1.5 flex-1 min-w-0">
+  wide: boolean;
+}> = ({ ranking, formatPercentage, gameWinPercentageColorClass, wide }) => (
+  <div className={cn('grid gap-1.5 flex-1 min-w-0', wide ? 'grid-cols-5' : 'grid-cols-2')}>
     <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
       <p className="text-xs text-muted-foreground leading-tight">Win %</p>
       <p
@@ -140,6 +161,16 @@ const DetailedStatGrid: React.FC<{
         {formatPercentage(ranking.careerGameWinPercentage)}
       </p>
     </div>
+    {wide && (
+      <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
+        <p className="text-xs text-muted-foreground leading-tight">Playoff</p>
+        <p className="text-sm font-bold tabular-nums text-foreground leading-tight">
+          {ranking.careerPlayoffWins > 0 || ranking.careerPlayoffLosses > 0
+            ? `${ranking.careerPlayoffWins}-${ranking.careerPlayoffLosses}`
+            : '-'}
+        </p>
+      </div>
+    )}
   </div>
 );
 
@@ -158,7 +189,7 @@ const CareerCompactCard: React.FC<{
         </div>
 
         {/* Team logo + name + record */}
-        <CompactTeamLink ranking={ranking} formatPercentage={formatPercentage} />
+        <CompactTeamLink ranking={ranking} rank={rank} formatPercentage={formatPercentage} />
 
         {/* Championship trophies */}
         {ranking.championships > 0 && (
@@ -190,7 +221,8 @@ const CareerDetailedCard: React.FC<{
   rank: number;
   formatPercentage: (v: number) => string;
   gameWinPercentageColorClass: (pct: number) => string;
-}> = ({ ranking, rank, formatPercentage, gameWinPercentageColorClass }) => {
+  wide: boolean;
+}> = ({ ranking, rank, formatPercentage, gameWinPercentageColorClass, wide }) => {
   return (
     <EntityCard className="paper-panel ranking-card p-3" withGradient={false}>
       {/* Top row: Rank + championship trophies */}
@@ -221,7 +253,7 @@ const CareerDetailedCard: React.FC<{
 
       {/* Team row: logo + name + record */}
       <div className="flex items-center justify-between mb-2">
-        <DetailedTeamLink ranking={ranking} />
+        <DetailedTeamLink ranking={ranking} rank={rank} />
         <span className="text-base font-bold tabular-nums text-foreground shrink-0">
           {ranking.careerMatchWins}-{ranking.careerMatchLosses}
         </span>
@@ -239,6 +271,7 @@ const CareerDetailedCard: React.FC<{
           ranking={ranking}
           formatPercentage={formatPercentage}
           gameWinPercentageColorClass={gameWinPercentageColorClass}
+          wide={wide}
         />
       </div>
     </EntityCard>
@@ -268,10 +301,23 @@ const sortableFields: { id: string; label: React.ReactNode }[] = [
   { id: 'championships', label: 'Titles' },
 ];
 
+/** Every column the table sorts by, in the table's order (cards on a tablet). */
+const wideSortableFields: { id: string; label: React.ReactNode }[] = [
+  sortableFields[0],
+  { id: 'careerMatchWins', label: 'Record' },
+  { id: 'careerWinPercentage', label: 'Win %' },
+  { id: 'careerGameWins', label: 'Games' },
+  { id: 'careerGameWinPercentage', label: 'GW %' },
+  { id: 'careerPlayoffWins', label: 'Playoff' },
+  { id: 'championships', label: 'Titles' },
+  sortableFields[2],
+];
+
 const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
   rankings,
   sortOptions,
   onSortChange,
+  wide = false,
 }) => {
   const [detailedView, setDetailedView] = useState(() => {
     const saved = localStorage.getItem('careerRankingsDetailedView');
@@ -320,12 +366,12 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
         </ToggleGroup>
       </div>
 
-      {/* Sort pills - only visible in detailed view */}
-      {detailedView && (
+      {/* Sort pills: in the detailed view, and in both views on a tablet */}
+      {(detailedView || wide) && (
         <div className="mb-2">
           <div className="overflow-x-auto pb-1.5 touch-pan-x -mx-1 px-1">
             <div className="flex space-x-2">
-              {sortableFields.map((field) => (
+              {(wide ? wideSortableFields : sortableFields).map((field) => (
                 <Button
                   key={field.id}
                   variant={sortOptions.field === field.id ? 'blueOrange' : 'outlinePainted'}
@@ -362,6 +408,7 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
               rank={index + 1}
               formatPercentage={formatPercentage}
               gameWinPercentageColorClass={gameWinPercentageColorClass}
+              wide={wide}
             />
           ) : (
             <CareerCompactCard

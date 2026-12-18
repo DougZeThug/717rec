@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import CareerRankingsDesktopView from '@/components/stats/career/CareerRankingsDesktopView';
-import type { CareerSortOptions } from '@/components/stats/career/types';
+import { CAREER_TABLE_MIN_WIDTH, type CareerSortOptions } from '@/components/stats/career/types';
 import type { CareerRanking } from '@/types/career';
 
 vi.mock('@/components/shared/TeamLogo', () => ({
@@ -38,6 +38,33 @@ const ranking = (teamId: string, teamName: string): CareerRanking => ({
 const sortOptions: CareerSortOptions = { field: 'careerPowerScore', direction: 'desc' };
 
 describe('CareerRankingsDesktopView', () => {
+  // CareerRankingsTable shows this table only when the card is at least
+  // CAREER_TABLE_MIN_WIDTH wide. If a column grows and the number does not,
+  // the tablet overlap (Team over Power, names gone) comes back.
+  it('needs exactly CAREER_TABLE_MIN_WIDTH: the fixed columns plus the Team minimum', () => {
+    render(
+      <MemoryRouter>
+        <CareerRankingsDesktopView
+          rankings={[ranking('t1', 'Rail Riders')]}
+          sortOptions={sortOptions}
+          onSortChange={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    const px: Record<string, number> = { 'w-10': 40 };
+    const widths = screen.getAllByRole('columnheader').map((th) => {
+      const cls = th.className;
+      const fixed = /(?:^|\s)w-\[(\d+)px\]/.exec(cls)?.[1];
+      const min = /min-w-\[(\d+)px\]/.exec(cls)?.[1];
+      const named = Object.keys(px).find((k) => cls.split(/\s+/).includes(k));
+      return Number(fixed ?? min ?? (named ? px[named] : NaN));
+    });
+
+    expect(widths.every(Number.isFinite)).toBe(true);
+    expect(widths.reduce((a, b) => a + b, 0)).toBe(CAREER_TABLE_MIN_WIDTH);
+  });
+
   it('colours the rank: gold for 1st, primary for 2nd-3rd, muted after that', () => {
     render(
       <MemoryRouter>

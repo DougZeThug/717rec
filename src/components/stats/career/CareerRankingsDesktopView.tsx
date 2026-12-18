@@ -158,6 +158,8 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                       teamName={ranking.teamName}
                       size="sm"
                       className="shrink-0"
+                      // The first rows show at once; the rest load near the screen.
+                      loading={rank > 8 ? 'lazy' : 'eager'}
                     />
                     <span className="font-medium truncate group-hover:text-primary transition-colors">
                       {ranking.teamName}
