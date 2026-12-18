@@ -68,6 +68,13 @@ describe('LastMatchHighlight', () => {
     expect(screen.getByText('Win, final, game score not recorded')).toHaveClass('sr-only');
   });
 
+  it('shows nothing when the last match is not final yet', () => {
+    const { container } = renderIt([
+      match(undefined, { iscompleted: false, team1_game_wins: 0, team2_game_wins: 0 }),
+    ]);
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('shows nothing with no past matches', () => {
     const { container } = renderIt([]);
     expect(container).toBeEmptyDOMElement();
