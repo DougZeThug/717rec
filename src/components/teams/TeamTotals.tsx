@@ -20,6 +20,7 @@ import { PercentileFromResult } from '@/components/ui/PercentileBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamTotalsComputed } from '@/hooks/career/useTeamTotalsComputed';
 import { useLeaguePercentiles } from '@/hooks/useLeaguePercentiles';
+import { selectRecentPlayoffFinishes } from '@/utils/career/sortRecentPlayoffFinishes';
 import { getPowerScoreColor, getSosColor, getSweepRateColor } from '@/utils/colors';
 
 interface TeamTotalsProps {
@@ -321,7 +322,8 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
             Recent Playoff Finishes
           </span>
           <div className="flex flex-wrap gap-2">
-            {totals.playoff_finishes.slice(0, 8).map((finish) => (
+            {/* Newest season first; the stored list is in rank order for the Power Score. */}
+            {selectRecentPlayoffFinishes(totals.playoff_finishes).map((finish) => (
               <div
                 key={`${finish.season_name}-${finish.division_name}-${finish.rank}`}
                 className="paper-tag px-2 py-1 text-xs border"

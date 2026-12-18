@@ -37,7 +37,7 @@ interface RawSeasonStatsRow {
   season_id: string | null;
   power_score: number | null;
   career_power_score: number | null;
-  seasons: { name: string } | null;
+  seasons: { name: string; start_date?: string | null } | null;
 }
 
 /** Per-team data extracted from bulk queries, plus power score prefetch data */
@@ -263,7 +263,7 @@ export const fetchAllTeamsCareerData = async (
         season_id,
         power_score,
         career_power_score,
-        seasons!inner(name)
+        seasons!inner(name, start_date)
       `
       )
       .in('team_id', teamIds),

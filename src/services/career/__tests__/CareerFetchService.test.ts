@@ -227,7 +227,9 @@ describe('fetchCareerData query flow', () => {
       await fetchCareerData(TEAM_ID);
 
       expect(callsOn('teams', 'select')[0][0]).toBe('divisions(division_weight)');
-      expect(callsOn('team_season_stats', 'select')[0][0]).toContain('seasons!inner(name)');
+      expect(callsOn('team_season_stats', 'select')[0][0]).toContain(
+        'seasons!inner(name, start_date)'
+      );
       expect(callsOn('matches', 'select')[0][0]).toContain('team1:teams!matches_team1_id_fkey');
       expect(callsOn('matches_archive', 'select')[0][0]).toContain('team2_game_wins');
       expect(callsOn('team_details_archive', 'select')[0][0]).toBe(
