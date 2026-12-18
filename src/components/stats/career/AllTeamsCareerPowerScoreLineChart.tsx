@@ -97,7 +97,7 @@ const CustomTooltip: React.FC<CustomTooltipProps> = ({
   );
 };
 
-export interface PowerScoreLineChartProps {
+interface PowerScoreLineChartProps {
   chartData: CareerChartPoint[];
   teamsData?: TeamCareerData[];
   selectedTeamIds: string[];
