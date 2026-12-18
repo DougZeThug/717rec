@@ -240,6 +240,23 @@ describe('AllTeamsCareerPowerScoreChart', () => {
       expect(within(tip).getByText('Lions').closest('a')).toHaveAttribute('href', '/teams/lions');
     });
 
+    it('keeps a tap on a tooltip team link from reaching the chart', async () => {
+      const user = userEvent.setup();
+      const { container } = renderChart();
+
+      await open(user);
+      const tip = await pointAtASeason(container);
+      // React handles clicks at its root, so a stopped click never reaches
+      // the document above it.
+      const pageClick = vi.fn();
+      document.addEventListener('click', pageClick);
+
+      fireEvent.click(within(tip).getByText('Tigers'));
+      document.removeEventListener('click', pageClick);
+
+      expect(pageClick).not.toHaveBeenCalled();
+    });
+
     it('narrows to the highlighted teams once some are picked', async () => {
       const user = userEvent.setup();
       const { container } = renderChart();
