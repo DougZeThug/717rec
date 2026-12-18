@@ -42,7 +42,8 @@ describe('useFitsWidth', () => {
   });
 
   it('measures again on window resize when there is no ResizeObserver', () => {
-    vi.stubGlobal('ResizeObserver', undefined);
+    // jsdom has no ResizeObserver, so the hook falls back to window resize.
+    expect(globalThis.ResizeObserver).toBeUndefined();
     width(1000);
     render(<Box min={858} />);
     expect(screen.getByTestId('box')).toHaveTextContent('table');
