@@ -113,8 +113,10 @@ and its message clears when it becomes valid.
 
 ### Submit
 
-The Submit button reads "Submitting…" and both it and Cancel go dead. The three
-fields stay editable.
+The Submit button reads "Submitting…" and both it and Cancel go dead, from the
+first press: while the form checks its fields, and while the request is out. A
+fast second press sends nothing (it used to send a second report in the moment
+before the request started). The three fields stay editable.
 
 What is sent is one request to a league server function carrying the match id, the
 name, the team, and the message. It does not write to the database directly.

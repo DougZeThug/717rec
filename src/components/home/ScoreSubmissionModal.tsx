@@ -194,16 +194,20 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
     }
   };
 
+  // Busy from the first tap, not only once the request starts: the form
+  // checks its fields first, and a second tap in that gap sent a second report.
+  const busy = isSubmitting || form.formState.isSubmitting;
+
   const handleClose = () => {
     // Esc, an overlay click or a swipe must not close the modal mid-send: the
     // form would reset and a failed report would be lost.
-    if (isSubmitting) return;
+    if (busy) return;
     form.reset();
     onClose();
   };
 
   return (
-    <ResponsiveDialog open={open} onOpenChange={handleClose} dismissible={!isSubmitting}>
+    <ResponsiveDialog open={open} onOpenChange={handleClose} dismissible={!busy}>
       <ResponsiveDialogContent className="sm:max-w-md">
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>Report Match Score</ResponsiveDialogTitle>
@@ -217,7 +221,7 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
         <ScoreSubmissionForm
           form={form}
           onSubmit={handleSubmit}
-          isSubmitting={isSubmitting}
+          isSubmitting={busy}
           onCancel={handleClose}
         />
       </ResponsiveDialogContent>
