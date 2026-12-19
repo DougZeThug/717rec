@@ -161,7 +161,9 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                       // The first rows show at once; the rest load near the screen.
                       loading={rank > 8 ? 'lazy' : 'eager'}
                     />
-                    <span className="font-medium truncate group-hover:text-primary transition-colors">
+                    {/* At the table's narrowest (858px, Team column 150px) a long
+                        name wraps to two lines instead of being cut to one. */}
+                    <span className="min-w-0 font-medium line-clamp-2 [overflow-wrap:anywhere] group-hover:text-primary transition-colors">
                       {ranking.teamName}
                     </span>
                   </Link>

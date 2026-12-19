@@ -61,7 +61,10 @@ closed chart card, eight grey career rows), so nothing below moves.
 window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel
 tablet) it shows the phone's cards instead. On a tablet those cards offer a
 sort for every table column, and the Detailed view also shows the playoff
-record. The cards keep the Compact or Detailed choice saved on the device. Logos in the list
+record. At the table's narrowest the Team column is 150 pixels, so a long name
+wraps to two lines there instead of being cut (measured 2026-12-19 in headless
+Chromium on live public data: 857 pixels of room shows the cards, 858 the table
+with no cut cell). The cards keep the Compact or Detailed choice saved on the device. Logos in the list
 are small copies, and those past the first eight rows load when they come
 within about a screen.
 
