@@ -112,8 +112,20 @@ a plain toast says "Match already finalized — The official result was already
 recorded." **This is not treated as an error**, and the screen still moves to the
 review.
 
-**Failed.** A red toast says "Could not finalize match" with the reason, and the
-alert appears in the panel. Nothing is written and the scorer can try again.
+**Failed.** Before it says so, the app reads the match back, because a save can
+land on the server and only the reply be lost (a phone on gym wifi). The button
+keeps reading "Saving result…" while it checks, so it cannot be pressed twice.
+
+- If the match now has a result, the save did land. A toast says "Match result
+  saved — The connection dropped, but the result was saved. Standings updated."
+  The match, the schedule, the standings and every team record are re-fetched,
+  and the screen becomes the review.
+- If it has no result, a red toast says "Could not finalize match" with the
+  reason, and the alert appears in the panel. Nothing is written and the scorer
+  can try again.
+
+If the read-back also fails (still no connection), the app cannot tell, so it
+reports the failure. Pressing Save again is safe (see the note below).
 
 > **Technical note:** saving is idempotent — asking twice records the result
 > once. That is what makes the "already finalized" case safe rather than
@@ -162,18 +174,18 @@ themselves say it is at, and scoring is possible again.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                               | While editing or submitting                                                                                                                                                  |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | Nothing to cancel.                                                                  | **Escape closes either dialog and nothing is written.** It cannot stop a save already sent.                                                                                  |
-| In-app navigation away, or switching tab within the page    | The match stays decided-but-unsaved, indefinitely.                                  | A save already sent still completes. The scorer never sees the toast, but the result is recorded and the standings have moved.                                               |
-| Browser back or forward                                     | As above.                                                                           | As above.                                                                                                                                                                    |
-| Reload, or the tab closed                                   | The decided panel returns, worked out from the games.                               | A sent save may have landed. Reloading shows which: the review means it did.                                                                                                 |
-| Network lost mid-request                                    | The match will not load.                                                            | "Could not finalize match" with the reason, and the alert stays in the panel. Nothing is written and nothing is queued.                                                      |
-| The request fails or times out                              | Not applicable.                                                                     | As above. The persistent alert means the scorer still knows about it after the toast has gone.                                                                               |
-| The session expires                                         | Watching still works.                                                               | The write fails with the league's refusal as the message.                                                                                                                    |
-| The same record changed in another tab, or by another user  | The other scorer may reopen a game from under this panel, withdrawing the decision. | **If the other scorer saves first, this save does nothing and says "Match already finalized".** Nothing is double-counted. This is the case the idempotent write exists for. |
-| Browser autofill or a password manager writes into the form | No effect.                                                                          | No effect.                                                                                                                                                                   |
-| The window loses focus                                      | No effect.                                                                          | No effect.                                                                                                                                                                   |
+| Event                                                       | Before the first edit                                                               | While editing or submitting                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | Nothing to cancel.                                                                  | **Escape closes either dialog and nothing is written.** It cannot stop a save already sent.                                                                                                                                  |
+| In-app navigation away, or switching tab within the page    | The match stays decided-but-unsaved, indefinitely.                                  | A save already sent still completes. The scorer never sees the toast, but the result is recorded and the standings have moved.                                                                                               |
+| Browser back or forward                                     | As above.                                                                           | As above.                                                                                                                                                                                                                    |
+| Reload, or the tab closed                                   | The decided panel returns, worked out from the games.                               | A sent save may have landed. Reloading shows which: the review means it did.                                                                                                                                                 |
+| Network lost mid-request                                    | The match will not load.                                                            | If the save landed and only the reply was lost, the read-back finds the result and the screen becomes the review. Otherwise "Could not finalize match" with the reason, and the alert stays in the panel. Nothing is queued. |
+| The request fails or times out                              | Not applicable.                                                                     | As above. The persistent alert means the scorer still knows about it after the toast has gone.                                                                                                                               |
+| The session expires                                         | Watching still works.                                                               | The write fails with the league's refusal as the message.                                                                                                                                                                    |
+| The same record changed in another tab, or by another user  | The other scorer may reopen a game from under this panel, withdrawing the decision. | **If the other scorer saves first, this save does nothing and says "Match already finalized".** Nothing is double-counted. This is the case the idempotent write exists for.                                                 |
+| Browser autofill or a password manager writes into the form | No effect.                                                                          | No effect.                                                                                                                                                                                                                   |
+| The window loses focus                                      | No effect.                                                                          | No effect.                                                                                                                                                                                                                   |
 
 After an interrupt, whether the result was saved is answered by the screen: the
 review means yes, the decided panel means no. There is no third state.
