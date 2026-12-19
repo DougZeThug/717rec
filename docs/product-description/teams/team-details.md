@@ -37,6 +37,21 @@ A team with no match played this season (off-season, or before its first match)
 gets the other way round: Match History closed and Career & Achievements open,
 unless the address names a section.
 
+**A team with no result this season (2026-12-19).** When the team has no match
+won or lost this season and no Power Score yet (the off-season, or before its
+first match), the two summary cards would only say 0-0 and "—". The page now
+puts **last season** there instead, under a label that names it: "Last season ·
+Fall 2026", plus the stored finish when there is one ("· Champion", "· Runner-up",
+"· Third place", "· 5th in the playoffs"). The two cards show that season's
+**record** (with its division) and its **stored Power Score**. There is no
+standings place: the app does not store a past season's standings rank, so it
+does not invent one. This is the one place where the page marks a number as not
+from the active season. A team with no past season says "First season — no
+results yet". If the past seasons cannot be read, the page keeps the plain cards.
+The Stats & Report Card header drops its "0-0" in this state. Career &
+Achievements still opens on arrival. A team with only ties has a Power Score, so
+it keeps the current cards.
+
 Once the user scrolls past the header, a bar drops in at the top of the window
 with five buttons: Overview, Stats, Matchups, Matches, Career. Tapping one
 scrolls to that section.

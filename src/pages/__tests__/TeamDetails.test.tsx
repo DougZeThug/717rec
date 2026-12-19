@@ -72,18 +72,28 @@ vi.mock('@/components/teams/TeamHeader', () => ({
 vi.mock('@/components/teams/TeamPerformanceCards', () => ({
   default: () => <p>Performance Cards</p>,
 }));
+vi.mock('@/components/teams/LastSeasonCards', () => ({
+  default: ({ teamId, fallback }: { teamId: string; fallback: React.ReactNode }) => (
+    <div>
+      <p>Last Season Cards {teamId}</p>
+      <div data-testid="last-season-fallback">{fallback}</div>
+    </div>
+  ),
+}));
 vi.mock('@/components/teams/PlayerList', () => ({ default: () => <p>Roster Section</p> }));
 vi.mock('@/components/ui/CollapsibleSection', () => ({
   CollapsibleSection: ({
     title,
     children,
     defaultOpen,
+    summaryValue,
   }: {
     title: string;
     children: React.ReactNode;
     defaultOpen?: boolean;
+    summaryValue?: string;
   }) => (
-    <section data-open={defaultOpen ? 'true' : 'false'}>
+    <section data-open={defaultOpen ? 'true' : 'false'} data-summary={summaryValue ?? ''}>
       <h2>{title}</h2>
       {children}
     </section>
@@ -187,6 +197,63 @@ describe('TeamDetails page', () => {
     expect(screen.getByText('Match History Loaded')).toBeInTheDocument();
     expect(mockTeamHeader).toHaveBeenCalled();
     expect(mockAdvancedStatsSection).toHaveBeenCalledWith('t-1');
+  });
+
+  describe('a team with no result this season', () => {
+    const noResults = {
+      id: 't-1',
+      name: 'Falcons',
+      wins: 0,
+      losses: 0,
+      players: [],
+      power_score: null,
+      sos: null,
+      game_wins: 0,
+      game_losses: 0,
+      close_match_losses: 0,
+      win_percentage: 0,
+      game_win_percentage: 0,
+    };
+
+    it('shows last season in place of the empty cards, and no 0-0 in the stats header', () => {
+      mockUseTeamDetails.mockReturnValue({ team: noResults, isLoading: false });
+      mockUseTeamMatches.mockReturnValue({
+        pastMatches: [],
+        upcomingMatches: [],
+        isLoadingMatches: false,
+      });
+      renderPage();
+
+      expect(screen.getByText('Last Season Cards t-1')).toBeInTheDocument();
+      // The plain cards are only the fallback for a failed read.
+      expect(screen.getByTestId('last-season-fallback')).toHaveTextContent('Performance Cards');
+      const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
+      expect(stats).toHaveAttribute('data-summary', '');
+      // Career still opens by default.
+      const career = screen
+        .getByRole('heading', { name: 'Career & Achievements' })
+        .closest('section');
+      expect(career).toHaveAttribute('data-open', 'true');
+    });
+
+    it('keeps the current cards for a team with only ties (it has a Power Score)', () => {
+      mockUseTeamDetails.mockReturnValue({
+        team: { ...noResults, power_score: 41.5 },
+        isLoading: false,
+      });
+      renderPage();
+
+      expect(screen.queryByText(/Last Season Cards/)).not.toBeInTheDocument();
+      expect(screen.getByText('Performance Cards')).toBeInTheDocument();
+    });
+  });
+
+  it('keeps the current cards and the record in the stats header once the team has played', () => {
+    renderPage();
+
+    expect(screen.queryByText(/Last Season Cards/)).not.toBeInTheDocument();
+    const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
+    expect(stats).toHaveAttribute('data-summary', '4-2');
   });
 
   it('shows loading UI and hides success modules while data is loading', () => {
