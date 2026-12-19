@@ -22,6 +22,8 @@ interface ScheduleHeaderProps {
   updatedAt?: number;
   isRefreshing?: boolean;
   onRefresh?: () => void;
+  /** The last refresh failed; the matches on screen are the last that loaded. */
+  refreshFailed?: boolean;
 }
 
 // The shared calendar draws its month arrows with `absolute` and no anchor, so
@@ -62,6 +64,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   updatedAt,
   isRefreshing = false,
   onRefresh,
+  refreshFailed = false,
 }) => {
   // Controlled, so a pick can close the pop-up. onOpenChange keeps Escape,
   // an outside press and the trigger button working.
@@ -123,7 +126,12 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
         {filters}
 
         {onRefresh && updatedAt !== undefined && (
-          <LastUpdated updatedAt={updatedAt} isRefreshing={isRefreshing} onRefresh={onRefresh} />
+          <LastUpdated
+            updatedAt={updatedAt}
+            isRefreshing={isRefreshing}
+            onRefresh={onRefresh}
+            refreshFailed={refreshFailed}
+          />
         )}
       </div>
     </header>

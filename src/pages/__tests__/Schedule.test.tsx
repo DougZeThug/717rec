@@ -76,14 +76,17 @@ vi.mock('@/components/schedule/ScheduleHeader', () => ({
     setSearchTerm,
     filters,
     onRefresh,
+    refreshFailed,
   }: {
     setSearchTerm: (term: string) => void;
     filters?: React.ReactNode;
     onRefresh?: () => void;
+    refreshFailed?: boolean;
   }) => (
     <div>
       <button onClick={() => setSearchTerm('alpha')}>Filter Alpha</button>
       <button onClick={onRefresh}>Refresh schedule</button>
+      <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
       {filters}
     </div>
   ),
@@ -645,7 +648,9 @@ describe('Schedule page', () => {
       matchManagement();
       mockUseScheduleData.mockReturnValue({
         ...baseScheduleData,
-        matchesError: new Error('boom'),
+        // A first load that failed has no data at all.
+        matchesData: undefined,
+        matchesError: true,
         matchesErrorMessage: 'Failed to load schedule.',
         refetchMatches,
       });
@@ -654,6 +659,29 @@ describe('Schedule page', () => {
       fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
 
       expect(refetchMatches).toHaveBeenCalled();
+    });
+
+    // A background refetch that fails after a good load keeps the matches and
+    // sets the error beside them. On league night the page polls every minute,
+    // so one dropped poll used to swap the whole night for the error card.
+    it('keeps the matches on screen when a refresh fails after a good load', () => {
+      matchManagement();
+      const shown = { id: 'm1', team1Details: { name: 'Alpha' }, team2Details: { name: 'Beta' } };
+      mockUseScheduleData.mockReturnValue({
+        ...baseScheduleData,
+        matchesData: [shown],
+        upcomingMatches: [shown],
+        matchesError: true,
+        matchesErrorMessage: 'Failed to fetch',
+        refetchMatches: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
+      expect(screen.queryByText('Loading schedule')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      // The header's "Updated" line is told, so it can say the data is the last that loaded.
+      expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
     });
   });
 

@@ -418,6 +418,7 @@ const Schedule = () => {
           onRefresh={() => {
             refetchMatches();
           }}
+          refreshFailed={matchesError}
           filters={
             <ScheduleFilters
               options={divisionOptions}
@@ -431,9 +432,14 @@ const Schedule = () => {
         />
 
         {/* Matches section with Timeslots tab */}
+        {/* The error card only when there is nothing to show. A refetch that
+            fails after a good load keeps the matches and sets the error beside
+            them; the matches stay, and the header's "Updated" line says the
+            refresh failed. This page refetches on focus and every minute on
+            league night, so one blip on venue wifi used to blank the night. */}
         {isLoading ? (
           <ScheduleContentSkeleton activeTab={activeTab} />
-        ) : matchesError ? (
+        ) : matchesError && !matchesData ? (
           <ErrorDisplay
             variant="card"
             context="Loading schedule"

@@ -11,6 +11,12 @@ interface LastUpdatedProps {
   /** True while a refresh is under way. */
   isRefreshing: boolean;
   onRefresh: () => void;
+  /**
+   * The last refresh failed, and what is on screen is the last data that
+   * loaded. The line says so, with a Try again button, so the page can keep
+   * showing that data instead of swapping it for an error.
+   */
+  refreshFailed?: boolean;
   className?: string;
 }
 
@@ -20,36 +26,59 @@ interface LastUpdatedProps {
  * League night is when these pages matter most, and the data moves under them.
  * Without this a page gave no hint how old it was and no way to ask for new
  * numbers short of reloading.
+ *
+ * After a failed refresh it reads "Could not refresh. Showing the last loaded
+ * data (2:41 PM)." instead. A dropped poll on venue wifi used to replace the
+ * whole page with an error card, although the data it already had was fine.
  */
 export const LastUpdated: React.FC<LastUpdatedProps> = ({
   updatedAt,
   isRefreshing,
   onRefresh,
+  refreshFailed = false,
   className,
 }) => {
   if (!updatedAt) return null;
+
+  const shownAt = format(new Date(updatedAt), 'h:mm a');
+  const failedLine = `Could not refresh. Showing the last loaded data (${shownAt}).`;
 
   return (
     <div
       className={cn('flex items-center justify-end gap-1 text-xs text-muted-foreground', className)}
     >
-      <span aria-hidden="true">Updated {format(new Date(updatedAt), 'h:mm a')}</span>
+      <span aria-hidden="true">{refreshFailed ? failedLine : `Updated ${shownAt}`}</span>
       {/* For a screen reader. Seconds are in the text on purpose: the visible
           time changes only on the minute, so two refreshes inside one minute
-          would read the same and the second would never be announced. */}
+          would read the same and the second would never be announced. One
+          region for both lines, so a failed refresh is announced too. */}
       <span role="status" aria-live="polite" className="sr-only">
-        Updated {format(new Date(updatedAt), 'h:mm:ss a')}
+        {refreshFailed ? failedLine : `Updated ${format(new Date(updatedAt), 'h:mm:ss a')}`}
       </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        onClick={onRefresh}
-        disabled={isRefreshing}
-        aria-label="Refresh"
-      >
-        <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin')} aria-hidden="true" />
-      </Button>
+      {refreshFailed ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          className="gap-1 text-xs"
+        >
+          <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin')} aria-hidden="true" />
+          Try again
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          onClick={onRefresh}
+          disabled={isRefreshing}
+          aria-label="Refresh"
+        >
+          <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin')} aria-hidden="true" />
+        </Button>
+      )}
     </div>
   );
 };

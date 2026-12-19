@@ -44,6 +44,26 @@ describe('LastUpdated', () => {
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled();
   });
 
+  it('after a failed refresh, says the data on screen is the last that loaded, with Try again', () => {
+    const onRefresh = vi.fn();
+    const at = new Date(2026, 9, 8, 14, 41).getTime();
+    render(<LastUpdated updatedAt={at} isRefreshing={false} onRefresh={onRefresh} refreshFailed />);
+
+    const line = `Could not refresh. Showing the last loaded data (${format(at, 'h:mm a')}).`;
+    expect(screen.getByText(line, { selector: '[aria-hidden="true"]' })).toBeInTheDocument();
+    // Polite, in the same region as the normal line: nothing is shouted.
+    expect(screen.getByRole('status')).toHaveTextContent(line);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('turns Try again off while the retry is under way', () => {
+    render(<LastUpdated updatedAt={Date.now()} isRefreshing onRefresh={vi.fn()} refreshFailed />);
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeDisabled();
+  });
+
   it('says nothing before any data has arrived', () => {
     const { container } = render(
       <LastUpdated updatedAt={0} isRefreshing={false} onRefresh={vi.fn()} />
