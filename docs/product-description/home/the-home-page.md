@@ -73,18 +73,18 @@ seasons load.
 
 The blocks, in the fixed order they appear:
 
-| Block              | Shown when                                                                           | Reads                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons   |
-| Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                           |
-| League cards       | The league has published at least one                                                | The published cards, in the order the league set                       |
-| League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                          |
-| Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                 |
-| Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                              |
-| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | This week's published edition (off-season: last season's, dated), or the week's results live |
-| Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                              |
-| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                      |
-| Send us a message  | Always                                                                               | The signed-in profile, to prefill                                      |
+| Block              | Shown when                                                                           | Reads                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons                                        |
+| Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                                                                |
+| League cards       | The league has published at least one                                                | The published cards, in the order the league set                                                            |
+| League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                                                               |
+| Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                                                      |
+| Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                                                                   |
+| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The active season's newest published edition (off-season: last season's, dated), or the week's results live |
+| Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                                                                   |
+| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                                                           |
+| Send us a message  | Always                                                                               | The signed-in profile, to prefill                                                                           |
 
 The Weekly Recap block prefers a **published edition** when the league has made
 one. A published edition is frozen: it shows what was true at the end of that
@@ -98,15 +98,17 @@ the latest season by start date, then the latest week. Before, it was the one
 published last, so a correction to an old week (which re-publishes it) put that
 old week back on Home.
 
-**A published edition shows only for this week (2026-12-19).** In a live
-season the block shows the edition only when it is for the active season's
-latest week with a final match, the week the live reading would describe. Once a
-later week has a final match, the live reading for that week takes over, so last
-week's recap is not read as this week's. In the off-season (no active season)
-the block keeps last season's final edition, and names the season beside the
-week ("Week 12 Recap · Summer 2026") instead of "Published". The same dated form
-shows if the active season cannot be read. Before 2026-12-19 the newest edition
-stayed on Home until the next one was published.
+**A published edition shows only in its own season (2026-12-19).** In a live
+season the block shows the active season's newest published edition, and it
+stays until the league publishes the next week. An older season's edition is
+not shown: the live reading takes its place. The choice looks at the season
+only, so the edition stays on Home through the playoffs and when the live
+reading fails to load. With no active season (the off-season, or playoffs after
+the regular season was archived) the block keeps last season's final edition,
+and names the season beside the week ("Week 12 Recap · Summer 2026") instead of
+"Published". The same dated form shows if the active season cannot be read.
+Before 2026-12-19 the newest edition stayed on Home, from any season, until the
+next one was published.
 
 **A quiet week collapses the page to four blocks**: the banner, the history bar,
 the top ten, and the message form. Nothing explains the difference, and nothing

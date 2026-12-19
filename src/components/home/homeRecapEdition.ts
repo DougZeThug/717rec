@@ -10,10 +10,14 @@ export interface HomeRecapEdition {
 /**
  * Which published edition, if any, the Weekly Recap block shows.
  *
- * - In a live season: only the edition for the active season's latest week
- *   with a final match (`recapWeek`, the week the automatic card would
- *   describe). An older week's edition gives way to the automatic card, so
- *   last week's recap is not read as this week's.
+ * `published` is the newest edition by season, then week, so in a live season
+ * it is the active season's latest published week when that season has one.
+ *
+ * - In a live season: the edition, when it is the active season's. An older
+ *   season's edition gives way to the automatic card, so it is not read as
+ *   this season's. This does not look at the automatic recap's week: that
+ *   read hides its failures and has no week in the playoffs, which made a
+ *   published edition drop off Home with no message.
  * - In the off-season (no active season): the newest edition, which is last
  *   season's final one, with its season named.
  * - When the active season could not be read: the newest edition, dated, so
@@ -23,15 +27,11 @@ export interface HomeRecapEdition {
  */
 export const pickHomeRecapEdition = (
   published: RecapEditionWithVersion | null | undefined,
-  activeSeason: { id: string } | null | undefined,
-  recapWeek: number | null | undefined
+  activeSeason: { id: string } | null | undefined
 ): HomeRecapEdition | null => {
   if (!published) return null;
   if (!activeSeason) return { edition: published, dated: true };
-  const isCurrentWeek =
-    published.edition.season_id === activeSeason.id &&
-    recapWeek !== null &&
-    recapWeek !== undefined &&
-    published.edition.week_number === recapWeek;
-  return isCurrentWeek ? { edition: published, dated: false } : null;
+  return published.edition.season_id === activeSeason.id
+    ? { edition: published, dated: false }
+    : null;
 };

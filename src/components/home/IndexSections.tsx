@@ -204,12 +204,11 @@ export const WeeklyRecapSection: React.FC = () => {
   ) {
     return <WeeklyRecapSkeleton />;
   }
-  // A published edition shows only for this week (or, off-season, dated);
-  // otherwise the automatic card describes the latest week.
+  // A published edition shows only for the active season (or, off-season,
+  // dated); otherwise the automatic card describes the latest week.
   const shownEdition = pickHomeRecapEdition(
     publishedRecap,
-    activeSeason.isError ? undefined : activeSeason.data,
-    recapData?.weekNumber
+    activeSeason.isError ? undefined : activeSeason.data
   );
   if (shownEdition) {
     return <PublishedRecapCard edition={shownEdition.edition} dated={shownEdition.dated} />;

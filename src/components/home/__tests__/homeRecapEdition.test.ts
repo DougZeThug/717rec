@@ -14,41 +14,30 @@ const edition = (seasonId: string, week: number) =>
 const FALL = { id: 's-fall' };
 
 describe('pickHomeRecapEdition', () => {
-  it("shows the edition for the active season's latest week, undated", () => {
+  it("shows the active season's newest edition, undated", () => {
     const published = edition('s-fall', 7);
-    expect(pickHomeRecapEdition(published, FALL, 7)).toEqual({ edition: published, dated: false });
-  });
-
-  it('gives way to the automatic card once a later week has a final match', () => {
-    expect(pickHomeRecapEdition(edition('s-fall', 7), FALL, 8)).toBeNull();
+    expect(pickHomeRecapEdition(published, FALL)).toEqual({ edition: published, dated: false });
   });
 
   it('gives way when the edition is from another season, even with the same week number', () => {
-    expect(pickHomeRecapEdition(edition('s-summer', 7), FALL, 7)).toBeNull();
-  });
-
-  it('gives way when the active season has no final match yet, or is in its playoffs', () => {
-    expect(pickHomeRecapEdition(edition('s-fall', 7), FALL, null)).toBeNull();
+    expect(pickHomeRecapEdition(edition('s-summer', 7), FALL)).toBeNull();
   });
 
   it("keeps last season's final edition in the off-season, with its season named", () => {
     const published = edition('s-summer', 12);
-    expect(pickHomeRecapEdition(published, null, null)).toEqual({
-      edition: published,
-      dated: true,
-    });
+    expect(pickHomeRecapEdition(published, null)).toEqual({ edition: published, dated: true });
   });
 
   it('dates the edition when the active season could not be read', () => {
     const published = edition('s-fall', 7);
-    expect(pickHomeRecapEdition(published, undefined, 7)).toEqual({
+    expect(pickHomeRecapEdition(published, undefined)).toEqual({
       edition: published,
       dated: true,
     });
   });
 
   it('shows nothing when nothing is published', () => {
-    expect(pickHomeRecapEdition(null, FALL, 7)).toBeNull();
-    expect(pickHomeRecapEdition(undefined, null, null)).toBeNull();
+    expect(pickHomeRecapEdition(null, FALL)).toBeNull();
+    expect(pickHomeRecapEdition(undefined, null)).toBeNull();
   });
 });

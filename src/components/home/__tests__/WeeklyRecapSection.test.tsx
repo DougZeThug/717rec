@@ -8,8 +8,20 @@ import type { RecapEditionWithVersion } from '@/services/recapEditions/RecapEdit
 const mocks = vi.hoisted(() => ({
   published: null as unknown,
   activeSeason: { data: null as unknown, isPending: false, isError: false },
-  recapWeek: 8 as number | null,
+  recap: {
+    data: null as unknown,
+    isError: false,
+  },
 }));
+
+// What useWeeklyRecap hands back: the automatic recap for the latest week.
+const automaticRecap = (weekNumber: number | null, mode = 'regular', hasData = true) => ({
+  weekNumber,
+  mode,
+  upsets: [],
+  hotStreaks: [],
+  hasData,
+});
 
 vi.mock('@/hooks/useRecapEditions', () => ({
   usePublishedRecapEdition: () => ({ data: mocks.published, isLoading: false }),
@@ -19,16 +31,10 @@ vi.mock('@/hooks/useSeasons', () => ({
 }));
 vi.mock('@/hooks/useWeeklyRecap', () => ({
   useWeeklyRecap: () => ({
-    data: {
-      weekNumber: mocks.recapWeek,
-      mode: 'regular',
-      upsets: [],
-      hotStreaks: [],
-      hasData: true,
-    },
+    data: mocks.recap.data,
     isLoading: false,
-    isError: false,
-    error: null,
+    isError: mocks.recap.isError,
+    error: mocks.recap.isError ? new Error('Network down') : null,
     refetch: vi.fn(),
   }),
 }));
@@ -65,10 +71,10 @@ describe('WeeklyRecapSection: which recap Home shows', () => {
   beforeEach(() => {
     mocks.published = null;
     mocks.activeSeason = { data: { id: 's-fall' }, isPending: false, isError: false };
-    mocks.recapWeek = 8;
+    mocks.recap = { data: automaticRecap(8), isError: false };
   });
 
-  it("shows the published edition for this week's recap", () => {
+  it("shows the active season's published edition", () => {
     mocks.published = edition('s-fall', 8);
     renderSection();
 
@@ -77,13 +83,45 @@ describe('WeeklyRecapSection: which recap Home shows', () => {
     expect(screen.queryByText(/Automatic recap/)).not.toBeInTheDocument();
   });
 
-  // A week-7 edition published on Friday stays only until a week-8 match is final.
-  it('shows the automatic card once a later week has a final match', () => {
+  // The newest published week stays until the league publishes the next one.
+  it("keeps the season's newest edition after a later week has a final match", () => {
     mocks.published = edition('s-fall', 7);
     renderSection();
 
-    expect(screen.getByText('Automatic recap, week 8')).toBeInTheDocument();
-    expect(screen.queryByText('Week 7 headline')).not.toBeInTheDocument();
+    expect(screen.getByText('Week 7 headline')).toBeInTheDocument();
+    expect(screen.getByText('Published')).toBeInTheDocument();
+    expect(screen.queryByText(/Automatic recap/)).not.toBeInTheDocument();
+  });
+
+  // fetchWeeklyRecap hides a failed read: it hands back an empty recap with no
+  // week. The edition must not depend on it.
+  it('shows the edition when the automatic recap read failed', () => {
+    mocks.published = edition('s-fall', 7);
+    mocks.recap = { data: automaticRecap(null, 'regular', false), isError: false };
+    renderSection();
+
+    expect(screen.getByText('Week 7 headline')).toBeInTheDocument();
+    expect(screen.getByText('Published')).toBeInTheDocument();
+  });
+
+  it('shows the edition when the automatic recap query reports an error', () => {
+    mocks.published = edition('s-fall', 7);
+    mocks.recap = { data: undefined, isError: true };
+    renderSection();
+
+    expect(screen.getByText('Week 7 headline')).toBeInTheDocument();
+    expect(screen.queryByText(/try again/i)).not.toBeInTheDocument();
+  });
+
+  // In the playoffs the automatic recap describes the bracket and has no week.
+  it('shows the edition through the playoffs', () => {
+    mocks.published = edition('s-fall', 12);
+    mocks.recap = { data: automaticRecap(null, 'playoffs'), isError: false };
+    renderSection();
+
+    expect(screen.getByText('Week 12 headline')).toBeInTheDocument();
+    expect(screen.getByText('Published')).toBeInTheDocument();
+    expect(screen.queryByText(/Automatic recap/)).not.toBeInTheDocument();
   });
 
   it("does not show last season's edition in a new season", () => {
@@ -97,7 +135,7 @@ describe('WeeklyRecapSection: which recap Home shows', () => {
   it("keeps last season's final edition in the off-season, dated by season and week", () => {
     mocks.published = edition('s-summer', 12, 'Summer 2026');
     mocks.activeSeason = { data: null, isPending: false, isError: false };
-    mocks.recapWeek = null;
+    mocks.recap = { data: automaticRecap(null, 'regular', false), isError: false };
     renderSection();
 
     expect(screen.getByText('Week 12 Recap')).toBeInTheDocument();
