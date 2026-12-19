@@ -38,8 +38,11 @@ export const StatBlock: React.FC<StatBlockProps> = ({
     'text-muted-foreground'
   );
 
-  // Apply gradient to the value text based on variant
-  const valueClasses = cn('font-mono text-base sm:text-lg font-medium', 'text-foreground');
+  // A statistic: same-width digits, so values line up across blocks.
+  const valueClasses = cn(
+    'font-mono text-base sm:text-lg font-medium tabular-nums',
+    'text-foreground'
+  );
 
   if (orientation === 'horizontal') {
     return (

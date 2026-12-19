@@ -7,6 +7,26 @@
    Note: Preflight comes after this file and resets heading font-size and
    font-weight to `inherit`, so only the letter-spacing and line-height here
    take effect (as in v3). */
+
+/* Type hierarchy (Quiet Paper). Six roles: pick the role, then its type.
+   1. Display: poster and page titles, the team header, big times and scores.
+      Archivo Condensed black capitals (.paper-display, .paper-num).
+   2. Section heading: a card or section title. Archivo Condensed black
+      capitals, 18-20px (.paper-card-title). Home sections use the mono label
+      row of PaperSection instead.
+   3. Control: buttons, tabs, sort pills, "Score →" links. IBM Plex Mono 600
+      capitals, 12-14px (.paper-mono, .paper-caps).
+   4. Body: instructions and any sentence, including one that holds a team or
+      player name. Inter, mixed case, 13-16px.
+   5. Metadata: short labels such as a date, "Week 7" or a division tag. Plex
+      Mono capitals, 11-12px, in full ink or text-muted-foreground (4.5:1 or
+      more; do not dim with opacity). A label longer than a few words is body.
+   6. Statistic: ranks, records, scores, percentages. Same-width digits
+      (tabular-nums: the Archivo, Inter and Plex Mono files have them, Oswald
+      does not), so a column does not shift. Keep the existing precision.
+   Condensed capitals are for short labels only. A name may print in capitals
+   through text-transform, but its spelling is never changed. */
+
 h1, h2, h3, h4, h5, h6 {
   line-height: 1.25;
   letter-spacing: -0.025em;

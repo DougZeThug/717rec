@@ -310,6 +310,8 @@ body:has(.paper-ground) {
   font-weight: 900;
   font-size: 1.25rem;
   line-height: 1;
+  /* Ranks stack in a column: same-width digits (the Archivo file has them). */
+  font-variant-numeric: tabular-nums;
 }
 /* Small buttons that sit on the paper (Insights, sort pills): square ink
    outline, ink fill when chosen (aria-pressed or data-active). */
