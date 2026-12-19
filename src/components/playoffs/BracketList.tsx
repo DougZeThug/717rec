@@ -21,6 +21,8 @@ interface BracketListProps {
    * views do that while a bracket is open, so nothing fetches behind it.
    */
   seasonId?: string | null;
+  /** The season on screen is being played now (see `PlayoffPageData`). */
+  seasonInPlay?: boolean;
 }
 
 const BracketList: React.FC<BracketListProps> = ({
@@ -31,6 +33,7 @@ const BracketList: React.FC<BracketListProps> = ({
   onDeleteBracket,
   isLoading,
   seasonId = null,
+  seasonInPlay = false,
 }) => {
   if (isLoading) {
     return (
@@ -78,6 +81,7 @@ const BracketList: React.FC<BracketListProps> = ({
           onViewBracket={onViewBracket}
           onCreateBracket={onCreateBracket}
           onDeleteBracket={onDeleteBracket}
+          seasonInPlay={seasonInPlay}
           // An element, not a rendered tree: the card only renders it when the
           // division has no brackets, so the seeds hook — and the three queries
           // behind it — never mount for a division that already has one.

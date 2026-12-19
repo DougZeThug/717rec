@@ -10,10 +10,13 @@ import { getUIErrorMessage } from '@/utils/errorHandler';
 const ROOT = ['scoreholio-live'];
 
 /** `scope` keeps public and admin results apart: RLS returns different rows to each. */
-export const useScoreholioLiveSettings = (scope: 'public' | 'admin' = 'public') =>
+export const useScoreholioLiveSettings = (scope: 'public' | 'admin' = 'public', enabled = true) =>
   useQuery({
     queryKey: [...ROOT, 'settings', scope],
     queryFn: ScoreholioLiveService.fetchSettings,
+    // Off when the caller does not need it (Home's event card asks only when
+    // its button points at the live page).
+    enabled,
     staleTime: 1000 * 60,
     // A new weekly link reaches open pages without a reload.
     refetchInterval: 1000 * 60 * 2,

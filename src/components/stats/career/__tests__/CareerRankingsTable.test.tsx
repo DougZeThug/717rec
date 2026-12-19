@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
@@ -47,11 +47,14 @@ vi.mock('@/components/stats/career/CareerRankingsMobileView', () => ({
   default: ({
     sortOptions,
     onSortChange,
+    wide,
   }: {
     sortOptions: { field: string; direction: string };
     onSortChange: (field: string) => void;
+    wide?: boolean;
   }) => (
     <div
+      data-wide={String(Boolean(wide))}
       data-testid="career-mobile-view"
       data-sort-field={sortOptions.field}
       data-sort-direction={sortOptions.direction}
@@ -117,6 +120,59 @@ describe('CareerRankingsTable', () => {
       render(<CareerRankingsTable rankings={[]} />);
       expect(screen.getByTestId('career-mobile-view')).toBeInTheDocument();
       expect(screen.queryByTestId('career-desktop-view')).not.toBeInTheDocument();
+    });
+  });
+
+  // Regression (tablet, 2026-12-18): at a 768px window the card has about
+  // 672px, the table needs 858px, and the Team and Power columns overlapped
+  // and names vanished. The choice now follows the card's own width.
+  describe('room for the table', () => {
+    const setRoom = (width: number) =>
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it.each([672, 724, 816, 857])(
+      'shows the cards, with every column, when the card is %ipx wide',
+      (width) => {
+        setRoom(width);
+        render(<CareerRankingsTable rankings={[]} />);
+
+        expect(screen.getByTestId('career-mobile-view')).toHaveAttribute('data-wide', 'true');
+        expect(screen.queryByTestId('career-desktop-view')).not.toBeInTheDocument();
+      }
+    );
+
+    it.each([858, 920, 1216])('shows the table when the card is %ipx wide', (width) => {
+      setRoom(width);
+      render(<CareerRankingsTable rankings={[]} />);
+
+      expect(screen.getByTestId('career-desktop-view')).toBeInTheDocument();
+    });
+
+    it('keeps the plain phone cards on a phone, whatever the width', () => {
+      mockIsMobile = true;
+      setRoom(1216);
+      render(<CareerRankingsTable rankings={[]} />);
+
+      expect(screen.getByTestId('career-mobile-view')).toHaveAttribute('data-wide', 'false');
+    });
+
+    it('keeps the sort when the window narrows from the table to the cards', async () => {
+      const room = setRoom(1216);
+      render(<CareerRankingsTable rankings={[]} />);
+      await userEvent.click(screen.getByTestId('sort-careerMatchWins'));
+
+      room.mockReturnValue(672);
+      act(() => {
+        window.dispatchEvent(new Event('resize'));
+      });
+
+      const cards = screen.getByTestId('career-mobile-view');
+      expect(cards.dataset.sortField).toBe('careerMatchWins');
+      expect(cards.dataset.sortDirection).toBe('desc');
     });
   });
 

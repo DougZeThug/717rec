@@ -86,12 +86,17 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     };
   });
 
-  it('shows placeholders while the seasons load', () => {
+  // The card starts closed, so while the seasons load it holds the closed
+  // card's own size. A tall grey box here shrank to the header when the data
+  // came and pulled Career Statistics up the page (Standings layout shift).
+  it('holds the closed card while the seasons load, with nothing to press yet', () => {
     query = { data: undefined, isLoading: true };
     const { container } = renderChart();
 
-    expect(container.querySelectorAll('.paper-skel').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Career Power Score Trends')).not.toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(screen.getByText('Career Power Score Trends')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(container.querySelector('.h-\\[400px\\]')).not.toBeInTheDocument();
   });
 
   it('renders nothing when no team has a career yet', () => {

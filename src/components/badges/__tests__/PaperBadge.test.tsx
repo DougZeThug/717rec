@@ -38,6 +38,19 @@ describe('PaperBadgeMark seals', () => {
     expect(container.querySelector('[data-paper-badge="seal"]')).not.toBeNull();
   });
 
+  // The seal's text is the visible label of the team page's seal buttons.
+  // With no space between the arcs it read "CHAMPIONCOMP · ...", and
+  // Lighthouse flagged every button's name (label in name, WCAG 2.5.3).
+  it('keeps a space between the two arcs, so the printed words stay apart', () => {
+    const { container } = render(
+      <PaperBadgeMark
+        badge={badge('competitive_champion', { division: 'Competitive', season_name: 'Fall 2026' })}
+        large
+      />
+    );
+    expect(container.querySelector('svg')?.textContent).toBe('CHAMPION COMP · FALL 2026');
+  });
+
   it('paints the champion orange, the runner-up navy and third place as an outline', () => {
     const disc = (type: BadgeType) =>
       render(<PaperBadgeMark badge={badge(type)} />).container.querySelector('circle');

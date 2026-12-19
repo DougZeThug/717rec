@@ -36,7 +36,9 @@ const EventDetails: React.FC<EventDetailsProps> = ({
   ];
   return (
     // One rule on top, no box per cell, so the card does not read as a grid of boxes.
-    <dl className="grid w-full grid-cols-2 gap-x-3 border-t border-paper-cream/40 md:grid-cols-4">
+    // Two columns until xl (1280px): in four, a 768px tablet gave each time
+    // about 90px and "6:30 PM EST" stacked on three lines (two up to 1024px).
+    <dl className="grid w-full grid-cols-2 gap-x-3 border-t border-paper-cream/40 xl:grid-cols-4">
       {cells.map(({ label, value }) => (
         <div key={label} className="flex flex-col gap-1.5 py-3">
           <dt className="paper-mono flex min-h-5 items-center gap-2 text-xs">

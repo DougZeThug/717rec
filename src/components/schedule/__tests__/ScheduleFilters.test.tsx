@@ -33,14 +33,25 @@ describe('ScheduleFilters', () => {
     renderFilters();
 
     expect(screen.getByRole('button', { name: 'All' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Competitive' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Intermediate' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /\(Competitive\)$/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /\(Intermediate\)$/ })).toBeInTheDocument();
+  });
+
+  // WCAG 2.5.3 (label in name): the name starts with the printed short label,
+  // so a voice user can say what they see, and still carries the full name.
+  it('names each division chip by its printed label, then the full division', () => {
+    renderFilters();
+
+    for (const option of options) {
+      const chip = screen.getByRole('button', { name: `${option.shortLabel} (${option.label})` });
+      expect(chip).toHaveTextContent(option.shortLabel);
+    }
   });
 
   it('says which chip is on, so it is not colour alone', () => {
     renderFilters({ division: 'intermediate' });
 
-    expect(screen.getByRole('button', { name: 'Intermediate' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /\(Intermediate\)$/ })).toHaveAttribute(
       'aria-pressed',
       'true'
     );
@@ -56,7 +67,7 @@ describe('ScheduleFilters', () => {
   it('reports the division that was tapped', async () => {
     renderFilters();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Intermediate' }));
+    await userEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
 
     expect(onDivisionChange).toHaveBeenCalledWith('intermediate');
   });

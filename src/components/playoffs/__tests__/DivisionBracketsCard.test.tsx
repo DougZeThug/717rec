@@ -53,6 +53,7 @@ describe('DivisionBracketsCard', () => {
         division="Intermediate"
         brackets={[bracket('live', 'in_progress')]}
         onViewBracket={vi.fn()}
+        seasonInPlay
       />
     );
 
@@ -60,6 +61,53 @@ describe('DivisionBracketsCard', () => {
     expect(screen.getByRole('button', { name: 'View Live Bracket' })).toHaveAttribute(
       'data-active',
       'true'
+    );
+  });
+
+  // Competitive Winter 2 2026 is still saved as "pending" though later
+  // seasons have finished (Doug, 2026-12-18). Not finished is not live.
+  it.each(['pending', 'in_progress'])(
+    'shows a plain View Bracket for a %s bracket when its season is not being played',
+    (state) => {
+      render(
+        <DivisionBracketsCard
+          division="Competitive"
+          brackets={[bracket('old', state)]}
+          onViewBracket={vi.fn()}
+          seasonInPlay={false}
+        />
+      );
+
+      const button = screen.getByRole('button', { name: 'View Bracket' });
+      expect(button).not.toHaveAttribute('data-active');
+      expect(screen.queryByText(/Live/)).not.toBeInTheDocument();
+    }
+  );
+
+  it('treats an unknown season as not live', () => {
+    render(
+      <DivisionBracketsCard
+        division="Competitive"
+        brackets={[bracket('old', 'pending')]}
+        onViewBracket={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'View Bracket' })).not.toHaveAttribute('data-active');
+  });
+
+  it('keeps View Final Results for a completed bracket in the season being played', () => {
+    render(
+      <DivisionBracketsCard
+        division="Competitive"
+        brackets={[bracket('done', 'completed')]}
+        onViewBracket={vi.fn()}
+        seasonInPlay
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'View Final Results' })).not.toHaveAttribute(
+      'data-active'
     );
   });
 
@@ -122,7 +170,7 @@ describe('DivisionBracketsCard', () => {
     );
 
     expect(screen.queryByText('Projected seeds go here')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^View (Live )?Bracket$/ })).toBeInTheDocument();
   });
 
   // Double elimination is the form's default, so the row only names another format.
@@ -185,7 +233,7 @@ describe('DivisionBracketsCard', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^View (Live )?Bracket$/ })).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
       expect(screen.queryByText('Legacy')).not.toBeInTheDocument();
     });
@@ -200,7 +248,7 @@ describe('DivisionBracketsCard', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^View (Live )?Bracket$/ })).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
       // One rule for the tag and the button: no flag means not Legacy.
       expect(screen.queryByText('Legacy')).not.toBeInTheDocument();

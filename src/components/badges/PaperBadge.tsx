@@ -184,6 +184,9 @@ const LargeSeal: React.FC<{ placement: Placement; bottom: string; rotate: number
           {top}
         </textPath>
       </text>
+      {/* A space between the two arcs. SVG draws nothing for it, but without
+          it the seal's text reads "CHAMPIONCOMP · FALL 2026", and the button's
+          name ("Champion, Comp, Fall 2026") then fails label-in-name. */}{' '}
       <text {...textProps}>
         <textPath href={`#${id}-bottom`} startOffset="50%" textAnchor="middle">
           {bottom}

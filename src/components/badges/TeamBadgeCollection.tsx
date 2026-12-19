@@ -2,6 +2,7 @@ import { Trophy } from 'lucide-react';
 import React from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
+import { useBalancedRows } from '@/hooks/useBalancedRows';
 import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { TeamBadgeEvent } from '@/types/badges';
@@ -22,6 +23,11 @@ interface TeamBadgeCollectionProps {
   interactive?: boolean;
   /** Extra classes for each badge, e.g. a 44px hit area where the gap allows it. */
   badgeClassName?: string;
+  /**
+   * Split a wrapping row into even lines (eight seals: 4 + 4, not 6 + 2).
+   * One line stays one line. For a centred trophy case; see useBalancedRows.
+   */
+  balanceRows?: boolean;
 }
 
 // A placeholder as big as the badge that replaces it (TeamBadge's SIZE_CLASSES:
@@ -43,6 +49,7 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
   prefetchedBadges,
   interactive = true,
   badgeClassName,
+  balanceRows = false,
 }) => {
   // Skip the per-team query when prefetched data is provided
   const {
@@ -52,6 +59,11 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
   } = useTeamBadges(prefetchedBadges !== undefined ? '' : teamId);
 
   const badges = prefetchedBadges ?? fetchedBadges;
+  // Before the early returns: a hook must run on every render. It counts what
+  // is drawn, so it is 0 (no capping) while the badges load.
+  const allCount = badges?.length ?? 0;
+  const shownCount = maxDisplay ? Math.min(maxDisplay, allCount) : allCount;
+  const balanced = useBalancedRows<HTMLDivElement>(balanceRows ? shownCount : 0);
 
   if (!prefetchedBadges && isLoading) {
     return (
@@ -108,6 +120,8 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
 
   return (
     <div
+      ref={balanceRows ? balanced.ref : undefined}
+      style={balanceRows ? balanced.style : undefined}
       className={cn(
         'flex gap-1 items-center',
         orientation === 'vertical' ? 'flex-col' : 'flex-row flex-wrap',

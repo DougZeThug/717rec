@@ -20,6 +20,14 @@ it, no link to it, and no way to reach it once the card is off.
 "signed up" pill are gone, and the card's own button (for example "View Live
 Blind Draw") is the one main action.
 
+**A live button follows the live page.** A button that points at `/live`, or
+says "live", shows only while the live page is switched on and has something to
+show. Before the start it is left out (sign-up is the action). During the event
+it keeps its saved words. After the league closes the event it reads "View
+results" on the same link if the live page still shows the night, and is left
+out otherwise. Any other button the admin saves (rules, a form) shows as saved
+in every phase.
+
 ## The simple case
 
 A player opens the home page during blind-draw week. Near the top is the orange
@@ -36,8 +44,8 @@ pill reads "7 signed up".
 
 The card orders its blocks by the event's phase:
 
-- **Before the start:** details, countdown, signed-up count, sign-up, button,
-  then past winners.
+- **Before the start:** details, countdown, signed-up count, sign-up, button
+  (not a live one), then past winners.
 - **During the event** (started, still active): details, then the card's button
   (for example "View Live Blind Draw"), then past winners. No countdown and no
   sign-up.

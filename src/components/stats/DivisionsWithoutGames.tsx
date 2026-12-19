@@ -32,6 +32,12 @@ interface DivisionsWithoutGamesProps {
   divisions: DivisionCount[];
   /** Off-season only: a plain link to last season's champions. */
   showHistoryLink?: boolean;
+  /**
+   * Keep the link's line empty while the season is still loading. The link
+   * shows in the off-season, which is not known until the season arrives; a
+   * line that appeared then pushed everything below it down the page.
+   */
+  reserveHistoryLink?: boolean;
   className?: string;
 }
 
@@ -44,6 +50,7 @@ export const DivisionsWithoutGames: React.FC<DivisionsWithoutGamesProps> = ({
   status,
   divisions,
   showHistoryLink = false,
+  reserveHistoryLink = false,
   className,
 }) => (
   <div
@@ -75,28 +82,34 @@ export const DivisionsWithoutGames: React.FC<DivisionsWithoutGamesProps> = ({
         Last season&apos;s champions →
       </Link>
     )}
+    {!showHistoryLink && reserveHistoryLink && (
+      <div aria-hidden="true" data-testid="history-link-space" className="mt-1 min-h-11" />
+    )}
   </div>
 );
 
 /** The status line before any division has a game, from the active season. */
-const useOffSeasonStatus = (): string => {
-  const { data: season, isSuccess } = useActiveSeason();
+const useOffSeasonStatus = (): { status: string; isPending: boolean } => {
+  const { data: season, isSuccess, isPending } = useActiveSeason();
   // While the season loads (or if it fails) say only what the standings show.
-  if (!isSuccess) return 'No games yet';
-  if (!season) return 'Off-season · No games yet';
+  if (!isSuccess) return { status: 'No games yet', isPending };
+  if (!season) return { status: 'Off-season · No games yet', isPending: false };
   const today = format(new Date(), 'yyyy-MM-dd');
-  if (season.start_date && season.start_date > today) return 'Season not started';
-  return 'No games yet';
+  if (season.start_date && season.start_date > today) {
+    return { status: 'Season not started', isPending: false };
+  }
+  return { status: 'No games yet', isPending: false };
 };
 
 /** Current Standings before the first game of the season, in every division. */
 export const OffSeasonStandings: React.FC<{ rankings: Ranking[] }> = ({ rankings }) => {
-  const status = useOffSeasonStatus();
+  const { status, isPending } = useOffSeasonStatus();
   return (
     <DivisionsWithoutGames
       status={status}
       divisions={countDivisions(rankings)}
       showHistoryLink={status.startsWith('Off-season')}
+      reserveHistoryLink={isPending}
     />
   );
 };

@@ -78,7 +78,8 @@ describe('TeamTotals career tile colours', () => {
     });
     render(<TeamTotals teamId="team-1" standalone />);
 
-    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    const value = (label: string) =>
+      screen.getByText(label).closest('.paper-caps')?.nextElementSibling;
     for (const label of [
       'Career Record',
       'Career Games',
@@ -98,7 +99,8 @@ describe('TeamTotals career tile colours', () => {
     mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 1, losses: 0 }));
     render(<TeamTotals teamId="team-1" standalone />);
 
-    const value = (label: string) => screen.getByText(label).nextElementSibling;
+    const value = (label: string) =>
+      screen.getByText(label).closest('.paper-caps')?.nextElementSibling;
     for (const label of ['Career Record', 'Championships', 'Career Power Score']) {
       expect(value(label)).toHaveClass('paper-num', 'sm:text-2xl');
     }
@@ -106,6 +108,19 @@ describe('TeamTotals career tile colours', () => {
       expect(value(label)).toHaveClass('text-base');
       expect(value(label)).not.toHaveClass('paper-num');
     }
+  });
+
+  // "Championships" is wider than a third of a 320px phone and ran into
+  // "Career Power Score". The phone prints "Titles"; the full word is kept for
+  // screen readers and shows from 640px (sm).
+  it('prints Titles on a phone and Championships from sm, with the full word for screen readers', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 1, losses: 0 }));
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    const short = screen.getByText('Titles');
+    expect(short).toHaveClass('sm:hidden');
+    expect(short).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText('Championships')).toHaveClass('sr-only', 'sm:not-sr-only');
   });
 
   // Small labels print as mono caps on the paper page (paper.css .paper-caps).

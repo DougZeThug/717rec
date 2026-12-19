@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { TeamLogo } from '../TeamLogo';
 
@@ -75,5 +75,88 @@ describe('TeamLogo', () => {
     const { container } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" />);
 
     expect(container.firstElementChild).not.toHaveAttribute('aria-hidden');
+  });
+
+  // Standings drew 51 logos at 32px from files of 300px and more (about
+  // 1.2 MB). Storage logos now come as small copies, sized and kept in place.
+  describe('small copies of Storage logos', () => {
+    const STORAGE = 'https://abc.supabase.co/storage/v1/object/public/teams/t1/logo.webp';
+    const SMALL =
+      'https://abc.supabase.co/storage/v1/render/image/public/teams/t1/logo.webp?width=64&height=64&resize=contain';
+
+    it('asks for a copy at twice the drawn size, and keeps its box with width and height', () => {
+      render(<TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" />);
+
+      const img = screen.getByAltText('Corn Stars');
+      expect(img).toHaveAttribute('src', SMALL);
+      expect(img).toHaveAttribute('width', '32');
+      expect(img).toHaveAttribute('height', '32');
+      expect(img).toHaveAttribute('decoding', 'async');
+    });
+
+    it('falls back to the original file when the small copy fails, then to the initials', () => {
+      render(<TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" />);
+
+      fireEvent.error(screen.getByAltText('Corn Stars'));
+      expect(screen.getByAltText('Corn Stars')).toHaveAttribute('src', STORAGE);
+
+      fireEvent.error(screen.getByAltText('Corn Stars'));
+      expect(screen.queryByAltText('Corn Stars')).not.toBeInTheDocument();
+      expect(screen.getByText('Co')).toBeInTheDocument();
+    });
+
+    it('gives a new logo a fresh try', () => {
+      const { rerender } = render(<TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" />);
+      fireEvent.error(screen.getByAltText('Corn Stars'));
+      fireEvent.error(screen.getByAltText('Corn Stars'));
+
+      rerender(<TeamLogo imageUrl={`${STORAGE}?v=2`} teamName="Corn Stars" size="sm" />);
+      expect(screen.getByAltText('Corn Stars').getAttribute('src')).toContain('/render/image/');
+    });
+
+    it('keeps the original file for the large and fill sizes', () => {
+      render(<TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="lg" />);
+
+      const img = screen.getByAltText('Corn Stars');
+      expect(img).toHaveAttribute('src', STORAGE);
+      expect(img).not.toHaveAttribute('width');
+    });
+
+    it('loads at once by default', () => {
+      render(<TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" />);
+      expect(screen.getByAltText('Corn Stars')).toHaveAttribute('loading', 'eager');
+    });
+
+    // Standings fetched all 51 logos on a cold phone load: the browser's own
+    // lazy loading counted the whole list as near.
+    it('keeps a lazy logo as an empty square of its size until it is about a screen away', () => {
+      let reportNear: (near: boolean) => void = () => undefined;
+      let margin = '';
+      const Real = globalThis.IntersectionObserver;
+      globalThis.IntersectionObserver = class {
+        constructor(cb: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+          margin = options?.rootMargin ?? '';
+          reportNear = (near) =>
+            cb([{ isIntersecting: near } as IntersectionObserverEntry], this as never);
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      } as unknown as typeof IntersectionObserver;
+
+      try {
+        const { container } = render(
+          <TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" loading="lazy" />
+        );
+        expect(screen.queryByAltText('Corn Stars')).not.toBeInTheDocument();
+        expect(screen.queryByText('Co')).not.toBeInTheDocument();
+        expect(container.firstElementChild).toHaveClass('size-8');
+        expect(margin).toBe('600px 0px');
+
+        act(() => reportNear(true));
+        expect(screen.getByAltText('Corn Stars')).toHaveAttribute('loading', 'lazy');
+      } finally {
+        globalThis.IntersectionObserver = Real;
+      }
+    });
   });
 });

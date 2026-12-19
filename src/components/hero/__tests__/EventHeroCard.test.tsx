@@ -5,10 +5,30 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { HeroCard } from '@/types/heroCard';
 
+// The live page's settings. Default: switched on with a link, so a live
+// button is "really live" unless a test says otherwise.
+const LIVE_ON = {
+  enabled: true,
+  dashboardUrl: 'https://app.scoreholio.com/x',
+  bracketUrl: null,
+  courtUrls: [] as string[],
+  overlayGameId: null,
+  overlayCourts: [] as number[],
+};
+
 const mocks = vi.hoisted(() => ({
   signupCount: undefined as number | undefined,
   useBlindDrawSignupCount: vi.fn(),
   signupFormRender: vi.fn(),
+  liveSettings: undefined as unknown,
+  useScoreholioLiveSettings: vi.fn(),
+}));
+
+vi.mock('@/hooks/useScoreholioLive', () => ({
+  useScoreholioLiveSettings: (scope: string, enabled: boolean) => {
+    mocks.useScoreholioLiveSettings(scope, enabled);
+    return { data: enabled ? mocks.liveSettings : undefined };
+  },
 }));
 
 vi.mock('@/hooks/useBlindDrawSignups', () => ({
@@ -97,6 +117,7 @@ const countdowns = () => screen.queryAllByTestId('countdown');
 
 describe('EventHeroCard', () => {
   beforeEach(() => {
+    mocks.liveSettings = LIVE_ON;
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     mocks.signupCount = undefined;
@@ -514,7 +535,7 @@ describe('EventHeroCard', () => {
         ['details', screen.queryByTestId('event-details')],
         ['countdown', screen.queryByTestId('countdown')],
         ['signup', screen.queryByTestId('signup-form')],
-        ['cta', screen.queryByRole('link', { name: CTA })],
+        ['cta', screen.queryByRole('link', { name: new RegExp(`${CTA}|View results`) })],
         ['winners', screen.queryByTestId('past-winners')],
       ].filter((entry): entry is [string, HTMLElement] => entry[1] !== null);
 
@@ -544,13 +565,13 @@ describe('EventHeroCard', () => {
       return { dom: dom.map(([name]) => name), phone };
     };
 
-    it('before the start: details, countdown, sign-up, button, then past winners', () => {
+    it('before the start: details, countdown, sign-up, then past winners; no live button yet', () => {
       const { container } = renderPhase({ is_active_event: true, start_time: at(2 * HOUR) });
 
       const { dom, phone } = blocks(container);
-      expect(phone).toEqual(['title', 'details', 'countdown', 'signup', 'cta', 'winners']);
+      expect(phone).toEqual(['title', 'details', 'countdown', 'signup', 'winners']);
       // Desktop: the countdown and sign-up sit in the left column, under the title.
-      expect(dom).toEqual(['title', 'countdown', 'signup', 'details', 'cta', 'winners']);
+      expect(dom).toEqual(['title', 'countdown', 'signup', 'details', 'winners']);
     });
 
     it('during the night: details, the live button, then past winners; no countdown or sign-up', () => {
@@ -602,7 +623,7 @@ describe('EventHeroCard', () => {
     it('turns a full 717rec.app link into an in-app link', () => {
       renderWithRouter(
         activeCard(
-          { start_time: at(2 * HOUR) },
+          { start_time: at(-HOUR) },
           {
             slug: 'blind-draw',
             cta_label: 'View Live Blind Draw',
@@ -644,6 +665,89 @@ describe('EventHeroCard', () => {
       const link = screen.getByRole('link', { name: 'Rules' });
       expect(link).toHaveAttribute('href', 'not a url');
       expect(link).toHaveAttribute('target', '_blank');
+    });
+  });
+
+  // The saved button stays through every phase; live wording must match the
+  // live page (Doug, 2026-12-18: a closed night still offered the live draw).
+  describe('live button follows the live page', () => {
+    const LIVE = { cta_label: 'View Live Blind Draw', cta_url: 'https://717rec.app/live' };
+    const renderCard = (metadata: Record<string, unknown>, overrides: Partial<HeroCard> = LIVE) =>
+      render(
+        <MemoryRouter>
+          <EventHeroCard
+            card={makeCard(
+              { slug: 'blind-draw', ...overrides },
+              { start_time: at(-HOUR), ...metadata }
+            )}
+          />
+        </MemoryRouter>
+      );
+
+    it('before the start, leaves the live button out: sign-up comes first', () => {
+      renderCard({ is_active_event: true, start_time: at(2 * HOUR) });
+
+      expect(screen.getByTestId('signup-form')).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('during play, shows the saved live button when the live page is on', () => {
+      renderCard({ is_active_event: true });
+
+      expect(screen.getByRole('link', { name: 'View Live Blind Draw' })).toHaveAttribute(
+        'href',
+        '/live'
+      );
+    });
+
+    it.each([
+      ['the live page is off', null],
+      ['the live page is switched off', { ...LIVE_ON, enabled: false }],
+      ['the live page has nothing to show', { ...LIVE_ON, dashboardUrl: null }],
+      ['the live settings are still loading', undefined],
+    ])('during play, leaves the live button out when %s', (_case, settings) => {
+      mocks.liveSettings = settings;
+      renderCard({ is_active_event: true });
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('after the close, offers "View results" on the same link when the page still shows the night', () => {
+      renderCard({ is_active_event: false });
+
+      expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'View results' })).toHaveAttribute('href', '/live');
+    });
+
+    it('after the close, leaves the stale live button out when the live page is off', () => {
+      mocks.liveSettings = null;
+      renderCard({ is_active_event: false });
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.getByTestId('past-winners')).toBeInTheDocument();
+    });
+
+    it('treats a button that says live as live, wherever it points', () => {
+      mocks.liveSettings = null;
+      renderCard(
+        { is_active_event: true },
+        { cta_label: 'Watch live scores', cta_url: 'https://app.scoreholio.com/x' }
+      );
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['before the start', { is_active_event: true, start_time: at(2 * HOUR) }],
+      ['during play', { is_active_event: true }],
+      ['after the close', { is_active_event: false }],
+    ])("keeps the admin's own button as saved %s, and never asks for the live page", (_p, meta) => {
+      mocks.liveSettings = null;
+      renderCard(meta, { cta_label: 'Rules', cta_url: '/help' });
+
+      expect(screen.getByRole('link', { name: 'Rules' })).toHaveAttribute('href', '/help');
+      expect(mocks.useScoreholioLiveSettings).toHaveBeenCalledWith('public', false);
+      expect(mocks.useScoreholioLiveSettings).not.toHaveBeenCalledWith('public', true);
     });
   });
 });

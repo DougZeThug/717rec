@@ -69,6 +69,8 @@ const TeamHeader = ({
             // trophy case wraps on phones, so its rows stay centred.
             className="justify-center gap-1.5 md:gap-3"
             badgeClassName="hit-area-44"
+            // Wrapped lines split evenly (eight seals: 4 + 4, not 6 + 2).
+            balanceRows
           />
         </div>
       </div>

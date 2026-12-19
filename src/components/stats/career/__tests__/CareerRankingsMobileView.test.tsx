@@ -9,9 +9,15 @@ import type { CareerSortOptions } from '@/components/stats/career/types';
 import type { CareerRanking } from '@/types/career';
 
 vi.mock('@/components/shared/TeamLogo', () => ({
-  TeamLogo: ({ teamName, decorative }: { teamName: string; decorative?: boolean }) => (
-    <img alt={teamName} src="" aria-hidden={decorative || undefined} />
-  ),
+  TeamLogo: ({
+    teamName,
+    decorative,
+    loading,
+  }: {
+    teamName: string;
+    decorative?: boolean;
+    loading?: string;
+  }) => <img alt={teamName} src="" aria-hidden={decorative || undefined} data-loading={loading} />,
 }));
 
 // Radix ToggleGroup drives the compact/detailed switch, and jsdom implements
@@ -263,5 +269,59 @@ describe('CareerRankingsMobileView', () => {
 
       unmount();
     }
+  });
+
+  // On a tablet the cards stand in for the table (too narrow for it), so they
+  // must not lose anything the table had: every column, and a sort for each.
+  describe('wide (cards in place of the table)', () => {
+    const TABLE_SORTS = ['Power', 'Record', 'Win %', 'Games', 'GW %', 'Playoff', 'Titles', 'SOS'];
+
+    it.each([
+      ['compact', 'false'],
+      ['detailed', 'true'],
+    ])('offers every table sort in the %s view', (_view, saved) => {
+      localStorage.setItem('careerRankingsDetailedView', saved);
+      renderView({ wide: true });
+
+      for (const name of TABLE_SORTS) {
+        expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveClass(
+          'min-h-[44px]'
+        );
+      }
+    });
+
+    it('sorts by a column the phone cards do not offer', async () => {
+      const { onSortChange } = renderView({ wide: true });
+
+      await userEvent.click(screen.getByRole('button', { name: /^Playoff/ }));
+
+      expect(onSortChange).toHaveBeenCalledWith('careerPlayoffWins');
+    });
+
+    it('shows the playoff record in the detailed card, as the table does', () => {
+      localStorage.setItem('careerRankingsDetailedView', 'true');
+      renderView({ wide: true });
+
+      expect(screen.getAllByText('Playoff')).not.toHaveLength(0);
+      expect(screen.getAllByText('3-1')).toHaveLength(2);
+    });
+
+    it('leaves the phone cards as they were', () => {
+      localStorage.setItem('careerRankingsDetailedView', 'true');
+      renderView();
+
+      expect(screen.queryByText('3-1')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Record/ })).not.toBeInTheDocument();
+    });
+
+    it('loads the first eight logos at once and the rest near the screen', () => {
+      const many = Array.from({ length: 10 }, (_, i) =>
+        ranking({ teamId: `t${i}`, teamName: `Team ${i}` })
+      );
+      const { container } = renderView({ rankings: many });
+
+      const loading = [...container.querySelectorAll('img')].map((img) => img.dataset.loading);
+      expect(loading).toEqual([...Array(8).fill('eager'), 'lazy', 'lazy']);
+    });
   });
 });
