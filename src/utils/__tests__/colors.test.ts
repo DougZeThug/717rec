@@ -17,11 +17,11 @@ describe('src/utils/colors/index.ts', () => {
   it.each([
     { label: 'null value', input: null, expected: 'text-muted-foreground' },
     { label: 'undefined value', input: undefined, expected: 'text-muted-foreground' },
-    { label: 'elite boundary', input: 70, expected: 'text-yellow-600 dark:text-yellow-500' },
-    { label: 'excellent boundary', input: 55, expected: 'text-green-600 dark:text-green-500' },
-    { label: 'good boundary', input: 40, expected: 'text-blue-600 dark:text-blue-500' },
-    { label: 'average boundary', input: 25, expected: 'text-orange-500 dark:text-orange-400' },
-    { label: 'below average fallback', input: 24, expected: 'text-red-600 dark:text-red-500' },
+    { label: 'elite boundary', input: 70, expected: 'text-yellow-800 dark:text-yellow-500' },
+    { label: 'excellent boundary', input: 55, expected: 'text-green-800 dark:text-green-500' },
+    { label: 'good boundary', input: 40, expected: 'text-blue-700 dark:text-blue-400' },
+    { label: 'average boundary', input: 25, expected: 'text-orange-800 dark:text-orange-400' },
+    { label: 'below average fallback', input: 24, expected: 'text-red-700 dark:text-red-400' },
   ])('getSweepRateColor: $label', ({ input, expected }) => {
     expect(getSweepRateColor(input)).toBe(expected);
   });

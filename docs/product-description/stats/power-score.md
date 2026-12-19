@@ -234,8 +234,10 @@ darker; in dark, blue, purple and red are one step lighter, as they measured
 checks every band). The hues, their order and the band floors did not change.
 In light, the gold (85 and up) and amber (40 to 49) shades both look brown. Doug (2026-11-11) chose to leave them as they are:
 the number and the band name (in the legend, on hover and for a screen
-reader) tell the two apart. The sweep rate colours stay as
-they are too.
+reader) tell the two apart. The sweep rate colours were left as they were
+then too. On the cream paper (2026-12-19) they measured 2.4 to 4.3:1 in light
+(gold 2.4) and blue and red 4.3:1 in dark, so each now uses the shade of the
+Power Score band of the same hue. The sweep bands themselves did not change.
 
 ## Modifiers
 

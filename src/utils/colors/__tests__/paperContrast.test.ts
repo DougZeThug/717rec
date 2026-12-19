@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { getSosColor } from '../index';
+import { getSosColor, getSweepRateColor } from '../index';
 import { getPowerScoreColor } from '../powerScoreColors';
 
 // Performance colours are text on the paper. jsdom does no styling, so this
@@ -72,6 +72,7 @@ const shades = (classes: string) => ({
 const MAPS: Array<[string, (v: number) => string, number[]]> = [
   ['getPowerScoreColor', getPowerScoreColor, [90, 75, 65, 55, 45, 35, 25, 10]],
   ['getSosColor', getSosColor, [0.9, 0.8, 0.6, 0.4]],
+  ['getSweepRateColor', getSweepRateColor, [80, 60, 45, 30, 10]],
 ];
 
 const cases = MAPS.flatMap(([name, fn, inputs]) =>
