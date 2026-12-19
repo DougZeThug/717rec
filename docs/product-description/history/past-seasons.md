@@ -299,7 +299,10 @@ for the phone cards and the desktop rows. The coloured Win% and Game% figures an
 the champion's crown were changed to read at 4.5 to 1 or better: darker green,
 orange and amber in the light theme, and lighter blue and red in the dark theme.
 The ratios were measured when the change was made. The desktop rows use the same
-colours. The SOS figure and the power score dial were not changed.
+colours. The SOS figure and the power score dial were not changed. On the cream
+paper (2026-12-19) the Win% and Game% figures take one shade darker again in
+light (green, blue, orange and red), the same shades as the shared Win % colours,
+so they read at 4.5:1 on the paper.
 
 **Side effects the user can notice.** Saving a division change rewrites both the
 season's standings and the archived team record behind them, so a team's division

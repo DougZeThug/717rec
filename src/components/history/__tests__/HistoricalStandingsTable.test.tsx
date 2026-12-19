@@ -487,10 +487,10 @@ describe('HistoricalStandingsTable', () => {
         />
       );
 
-      expect(screen.getByText('80.0%')).toHaveClass('text-green-700');
-      expect(screen.getByText('60.0%')).toHaveClass('text-blue-600');
-      expect(screen.getByText('50.0%')).toHaveClass('text-orange-700');
-      expect(screen.getByText('10.0%')).toHaveClass('text-red-600');
+      expect(screen.getByText('80.0%')).toHaveClass('text-green-800');
+      expect(screen.getByText('60.0%')).toHaveClass('text-blue-700');
+      expect(screen.getByText('50.0%')).toHaveClass('text-orange-800');
+      expect(screen.getByText('10.0%')).toHaveClass('text-red-700');
     });
 
     it('shows 0.0% for a team that has played no matches or games', () => {

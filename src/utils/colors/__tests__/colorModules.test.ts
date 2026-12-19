@@ -250,19 +250,19 @@ describe('color modules table-driven coverage', () => {
   it.each([
     {
       input: 0.8,
-      winColor: 'text-green-700 dark:text-green-500',
+      winColor: 'text-green-800 dark:text-green-500',
     },
     {
       input: 0.6,
-      winColor: 'text-blue-600 dark:text-blue-500',
+      winColor: 'text-blue-700 dark:text-blue-400',
     },
     {
       input: 0.45,
-      winColor: 'text-orange-700 dark:text-orange-400',
+      winColor: 'text-orange-800 dark:text-orange-400',
     },
     {
       input: 0.2,
-      winColor: 'text-red-700 dark:text-red-500',
+      winColor: 'text-red-700 dark:text-red-400',
     },
   ])('win% buckets for $input', ({ input, winColor }) => {
     expect(getWinPercentageColor(input)).toBe(winColor);
@@ -272,15 +272,15 @@ describe('color modules table-driven coverage', () => {
   // getWinPercentageColor runs on 0-1 and breaks at 45. Pinning both boundaries
   // is what stops the two drifting back together.
   it.each([
-    { input: 100, expected: 'text-green-700 dark:text-green-500' },
-    { input: 75, expected: 'text-green-700 dark:text-green-500' },
-    { input: 74.9, expected: 'text-blue-600 dark:text-blue-500' },
-    { input: 60, expected: 'text-blue-600 dark:text-blue-500' },
-    { input: 59.9, expected: 'text-orange-700 dark:text-orange-400' },
-    { input: 45, expected: 'text-orange-700 dark:text-orange-400' },
-    { input: 40, expected: 'text-orange-700 dark:text-orange-400' },
-    { input: 39.9, expected: 'text-red-700 dark:text-red-500' },
-    { input: 0, expected: 'text-red-700 dark:text-red-500' },
+    { input: 100, expected: 'text-green-800 dark:text-green-500' },
+    { input: 75, expected: 'text-green-800 dark:text-green-500' },
+    { input: 74.9, expected: 'text-blue-700 dark:text-blue-400' },
+    { input: 60, expected: 'text-blue-700 dark:text-blue-400' },
+    { input: 59.9, expected: 'text-orange-800 dark:text-orange-400' },
+    { input: 45, expected: 'text-orange-800 dark:text-orange-400' },
+    { input: 40, expected: 'text-orange-800 dark:text-orange-400' },
+    { input: 39.9, expected: 'text-red-700 dark:text-red-400' },
+    { input: 0, expected: 'text-red-700 dark:text-red-400' },
   ])('standings percentage buckets for $input', ({ input, expected }) => {
     expect(getStandingsPercentageColor(input)).toBe(expected);
   });

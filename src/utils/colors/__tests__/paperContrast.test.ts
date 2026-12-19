@@ -6,6 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import { getSosColor, getSweepRateColor } from '../index';
 import { getPowerScoreColor } from '../powerScoreColors';
+import { getStandingsPercentageColor } from '../standingsColors';
+import { getWinPercentageColor } from '../winPercentageColors';
 
 // Performance colours are text on the paper. jsdom does no styling, so this
 // works the contrast out from Tailwind's own OKLCH values and the paper
@@ -73,6 +75,8 @@ const MAPS: Array<[string, (v: number) => string, number[]]> = [
   ['getPowerScoreColor', getPowerScoreColor, [90, 75, 65, 55, 45, 35, 25, 10]],
   ['getSosColor', getSosColor, [0.9, 0.8, 0.6, 0.4]],
   ['getSweepRateColor', getSweepRateColor, [80, 60, 45, 30, 10]],
+  ['getWinPercentageColor', getWinPercentageColor, [0.9, 0.6, 0.45, 0.2]],
+  ['getStandingsPercentageColor', getStandingsPercentageColor, [80, 65, 50, 20]],
 ];
 
 const cases = MAPS.flatMap(([name, fn, inputs]) =>

@@ -39,12 +39,13 @@ const formatPercentage = (value: number) => `${(value * 100).toFixed(1)}%`;
 const EAGER_LOGO_ROWS = 8;
 const logoLoading = (rank: number): 'eager' | 'lazy' => (rank > EAGER_LOGO_ROWS ? 'lazy' : 'eager');
 
+// Same shades as the shared win % colours (4.5:1 or more on the paper).
 const gameWinPercentageColorClass = (pct: number) => {
   const val = pct * 100;
-  if (val >= 75) return 'text-green-600 dark:text-green-500';
-  if (val >= 60) return 'text-blue-600 dark:text-blue-500';
-  if (val >= 40) return 'text-orange-500 dark:text-orange-400';
-  return 'text-red-600 dark:text-red-500';
+  if (val >= 75) return 'text-green-800 dark:text-green-500';
+  if (val >= 60) return 'text-blue-700 dark:text-blue-400';
+  if (val >= 40) return 'text-orange-800 dark:text-orange-400';
+  return 'text-red-700 dark:text-red-400';
 };
 
 const CompactRecord: React.FC<{

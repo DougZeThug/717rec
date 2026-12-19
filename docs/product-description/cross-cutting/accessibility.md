@@ -216,7 +216,9 @@ orange **Score** button with ink text.
 **Coloured figures in an opened history season were corrected.** The Win% and
 Game% figures and the champion's crown now read at 4.5:1 or better. The figures
 use four colours by value, green from 75 percent, blue from 60, orange from 40 and
-red below: darker shades in the light theme, lighter shades in the dark theme. The
+red below: darker shades in the light theme, lighter shades in the dark theme
+(one step darker again in light since 2026-12-19, to reach 4.5:1 on the cream
+paper). The
 crown is dark amber in the light theme and yellow in the dark theme.
 The ratios were measured when the change was made. The SOS figure and the power
 score dial in the same cards keep colours shared with other pages and were not

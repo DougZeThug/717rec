@@ -302,10 +302,12 @@ uses a darker green (easy), orange (moderate) and red (hard), and a still deeper
 red for a very hard schedule. On the cream paper (2026-12-19) the SOS green and
 orange take one shade darker again, and in dark the two reds are one shade
 lighter (very hard stays the deeper of the two), so SOS reads at 4.5:1 or more
-on the paper and on a paper card in both themes. The band floors did not change.
-The same colours are used on the team pages and the home page team stats. The
-career rankings phone cards keep their own copy of the old Game Win % colours,
-so there those figures are still under 4.5:1 in light (a known gap).
+on the paper and on a paper card in both themes. Win % takes the same step on
+the paper: green and orange one shade darker, blue one shade darker (it measured
+4.3:1 on the paper), and in dark blue and red one shade lighter. The band floors
+did not change. The same colours are used on the team pages and the home page
+team stats. The career rankings phone cards keep their own copy of the Game
+Win % colours, now with the same shades, so they read at 4.5:1 too.
 
 **Side effects the user can notice.** None. Opening the standings changes
 nothing, records nothing, and writes no snapshot.
@@ -355,8 +357,8 @@ nothing, records nothing, and writes no snapshot.
   rather than of the sort order.
 - Known, kept for now: the career rankings phone cards
   (`CareerRankingsMobileView.tsx`) colour Game Win % with their own copy of the
-  old light shades (green-600, orange-500, red-600), so they did not get the
-  2026-11-11 contrast fix.
+  colours. Since 2026-12-19 the copy uses the shared shades, so it reads at
+  4.5:1 on the paper; it still breaks at 40 rather than 45.
 
 Verified against `717rec` commit `ea5c8f4`, except the sorting and keyboard
 behaviour above, which was changed after that commit — see

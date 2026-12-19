@@ -252,10 +252,10 @@ describe('CareerRankingsMobileView', () => {
   it('colours the game-win percentage by band', () => {
     localStorage.setItem('careerRankingsDetailedView', 'true');
     const bands: Array<[number, string]> = [
-      [0.8, 'text-green-600'],
-      [0.65, 'text-blue-600'],
-      [0.45, 'text-orange-500'],
-      [0.2, 'text-red-600'],
+      [0.8, 'text-green-800'],
+      [0.65, 'text-blue-700'],
+      [0.45, 'text-orange-800'],
+      [0.2, 'text-red-700'],
     ];
 
     for (const [pct, expectedClass] of bands) {
