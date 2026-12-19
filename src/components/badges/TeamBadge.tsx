@@ -15,7 +15,7 @@ import { getBadgeConfig } from '@/utils/badgeConfig';
 
 import { PaperBadgeMark } from './PaperBadge';
 import SealBracketLink from './SealBracketLink';
-import { largeSealName } from './sealFacts';
+import { largeSealName, sealSeasonName } from './sealFacts';
 
 interface TeamBadgeProps {
   badge: TeamBadgeEvent;
@@ -92,17 +92,14 @@ const metaText = (badge: TeamBadgeEvent, key: string): string => {
   return typeof meta[key] === 'string' ? meta[key] : '';
 };
 
-/** The season saved on the badge (as `season_name` or `season`), or ''. */
-const savedSeason = (badge: TeamBadgeEvent): string =>
-  metaText(badge, 'season_name') || metaText(badge, 'season');
-
 // Format championship badge description with season context
 const describeChampionship = (badge: TeamBadgeEvent): string => {
-  // Season and division from the badge metadata (saved as `season_name` or
-  // `season`, and `division`), else the award year and the badge type. The
-  // paper seal prints the same facts on its ring, so this is its text version.
+  // The season from sealSeasonName (the linked season, else the metadata),
+  // else the award year; the division from the metadata (`division`), else the
+  // badge type. The paper seal prints the same facts on its ring, so this is
+  // its text version.
   const text = (key: string): string => metaText(badge, key);
-  const seasonName = savedSeason(badge) || `${new Date(badge.awarded_at).getFullYear()}`;
+  const seasonName = sealSeasonName(badge) || `${new Date(badge.awarded_at).getFullYear()}`;
   const division =
     text('division_name') || text('division') || findLabel(badge.badge_type, DIVISION_LABELS);
   const placement = findLabel(badge.badge_type, PLACEMENT_LABELS);
@@ -217,7 +214,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
   const description = describeBadge(badge, config);
   // Two seals of the same kind read the same to a screen reader without the season.
   // A large seal prints its words, so its name uses those words (label in name).
-  const season = savedSeason(badge);
+  const season = sealSeasonName(badge);
   const accessibleName =
     (size === 'lg' && largeSealName(badge)) || (season ? `${config.name}, ${season}` : config.name);
   const { opensDialog, showsTooltip } = getBadgeMode(interactive, isMobile);

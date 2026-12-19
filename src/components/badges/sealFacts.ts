@@ -27,16 +27,27 @@ const shortDivision = (name: string): string =>
   DIVISION_SHORT.reduce((text, [long, short]) => text.replace(new RegExp(long, 'i'), short), name);
 
 /**
+ * The season a seal names: its linked season's name, else the name saved in
+ * the badge metadata (`season_name`, older ones `season`), else ''. Some old
+ * titles saved no season name, so without the linked name two titles of one
+ * kind read the same.
+ */
+export const sealSeasonName = (badge: TeamBadgeEvent): string => {
+  if (badge.season_name) return badge.season_name;
+  const meta = (badge.metadata ?? {}) as Record<string, unknown>;
+  const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+  return text(meta.season_name) || text(meta.season);
+};
+
+/**
  * The short division and the season a seal prints, for example "Int High" and
- * "Fall 2025". Uses the badge metadata, else the badge type and the year it was
- * given.
+ * "Fall 2025". Uses the badge metadata, else the badge type; the season from
+ * sealSeasonName, else the year the badge was given.
  */
 export const sealFacts = (badge: TeamBadgeEvent): { division: string; season: string } => {
-  // Saved badges use `division` and `season_name` (older ones: `season`); the
-  // type names them `division_name` and `season_name`.
+  // Saved badges use `division` (the type names it `division_name`).
   const meta = (badge.metadata ?? {}) as Partial<ChampionshipBadgeMetadata> & {
     division?: string;
-    season?: string;
   };
   const division = shortDivision(
     meta.division_name ||
@@ -44,8 +55,7 @@ export const sealFacts = (badge: TeamBadgeEvent): { division: string; season: st
       DIVISION_SHORT.find(([long]) => badge.badge_type.includes(long))?.[0] ||
       ''
   );
-  const season =
-    meta.season_name || meta.season || String(new Date(badge.awarded_at).getFullYear());
+  const season = sealSeasonName(badge) || String(new Date(badge.awarded_at).getFullYear());
   return { division, season };
 };
 

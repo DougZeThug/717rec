@@ -179,10 +179,14 @@ played in that season can be drawn (not for a legacy bracket); see
 Streak badges pulse slowly; championship badges glow on hover.
 
 For a placing badge the tooltip's description is replaced by a line built at
-display time: the **year of the date the badge was awarded**, the division taken
-from the badge's own type, and the placing. So a badge reads "2026 Recreational
-Champion" — where 2026 is the year the season was archived, not necessarily the
-year in the season's name.
+display time: the season, the division (saved on the badge, else taken from the
+badge's own type), and the placing, for example "Summer 2 2025 Competitive
+Champion". The season is the **name of the badge's season** (read with the
+badge), else the season name saved on the badge, else the **year the badge was
+awarded**. The large seal prints the same season on its ring, and the seal's
+spoken name adds it, so two titles of one kind never read the same when they
+have a season. Before 2026-12-19 a badge with no saved season name showed only
+the award year: two of Cuzzo's Clinic's Competitive titles both read "2025".
 
 ## Modifiers
 
@@ -263,9 +267,10 @@ used to be.
 
 ## Edge cases
 
-- **A championship badge's tooltip can show the wrong year.** It uses the year
+- **A championship badge with no season can show the wrong year.** Only a
+  badge with no linked season and no saved season name falls back to the year
   the badge was written, which is the day the season was archived. A season
-  called "Fall 2025" archived in January reads "2026".
+  called "Fall 2025" archived in January would read "2026".
 - **Ice Cold and Broom Crew look at the last three matches by the order the rows
   were created**, not by match date. A batch of results entered out of order can
   award or withhold either badge wrongly.

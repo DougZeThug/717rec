@@ -403,6 +403,92 @@ describe('TeamBadge paper look', () => {
   });
 });
 
+// Cuzzo's Clinic (2026-12-19): two Competitive titles saved no season name,
+// so both read "Competitive Champion" and both printed the award year, 2025.
+// The linked season's name, read with the badge, tells them apart.
+describe('two titles of one kind with no season saved on the badge', () => {
+  const summer = badge({
+    id: 'b-summer',
+    badge_type: 'competitive_champion',
+    season_id: 's-summer',
+    season_name: 'Summer 2 2025',
+  });
+  const fall = badge({
+    id: 'b-fall',
+    badge_type: 'competitive_champion',
+    season_id: 's-fall',
+    season_name: 'Fall 2025',
+    awarded_at: '2025-11-20T12:00:00Z',
+  });
+
+  beforeEach(() => {
+    mockIsMobile.value = true;
+  });
+
+  it('names each small seal with its own season', () => {
+    render(
+      <>
+        <TeamBadge badge={summer} />
+        <TeamBadge badge={fall} />
+      </>
+    );
+    expect(
+      screen.getByRole('button', { name: 'Competitive Champion, Summer 2 2025' })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Competitive Champion, Fall 2025' })
+    ).toBeInTheDocument();
+  });
+
+  it('prints its own season on each large seal, not the award year', () => {
+    render(
+      <>
+        <TeamBadge badge={summer} size="lg" />
+        <TeamBadge badge={fall} size="lg" />
+      </>
+    );
+    const printed = (name: string) =>
+      screen.getByRole('button', { name }).querySelectorAll('svg text')[1]?.textContent;
+    expect(printed('Champion, Comp, Summer 2 2025')).toBe('COMP · SUMMER 2 2025');
+    expect(printed('Champion, Comp, Fall 2025')).toBe('COMP · FALL 2025');
+  });
+
+  it('names the season in the dialog', async () => {
+    const user = userEvent.setup();
+    render(<TeamBadge badge={summer} />);
+    await user.click(screen.getByRole('button', { name: 'Competitive Champion, Summer 2 2025' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Summer 2 2025 Competitive Champion');
+    expect(dialog.querySelectorAll('svg text')[1]?.textContent).toBe('COMP · SUMMER 2 2025');
+  });
+
+  it('prefers the linked season to a different name saved on the badge', () => {
+    render(<TeamBadge badge={{ ...summer, metadata: { season_name: 'Old name' } }} />);
+    expect(
+      screen.getByRole('button', { name: 'Competitive Champion, Summer 2 2025' })
+    ).toBeInTheDocument();
+  });
+
+  it('keeps the saved season, then the award year, when no season is linked', () => {
+    const { unmount } = render(
+      <TeamBadge
+        badge={{
+          ...summer,
+          season_id: null,
+          season_name: null,
+          metadata: { season: 'Spring 2025' },
+        }}
+        size="lg"
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Champion, Comp, Spring 2025' })).toBeInTheDocument();
+    unmount();
+
+    render(<TeamBadge badge={{ ...summer, season_id: null, season_name: null }} size="lg" />);
+    expect(screen.getByRole('button', { name: 'Champion, Comp, 2025' })).toBeInTheDocument();
+  });
+});
+
 // A placing seal says which season's bracket it is from; the dialog links
 // there when the bracket can be drawn.
 describe('TeamBadge seal dialog bracket link', () => {

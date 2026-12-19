@@ -14,12 +14,15 @@ interface RawBadgeData {
   metadata: Json;
   is_active: boolean;
   created_at: string;
-  seasons: { start_date: string | null } | null;
+  seasons: { start_date: string | null; name: string | null } | null;
 }
 
-/** The badge columns plus its season's start date (the seal order). */
+/**
+ * The badge columns plus its season's start date (the seal order) and name
+ * (the season each seal names, so two titles of one kind tell apart).
+ */
 const BADGE_COLUMNS =
-  'id, team_id, badge_type, season_id, awarded_at, metadata, is_active, created_at, seasons(start_date)';
+  'id, team_id, badge_type, season_id, awarded_at, metadata, is_active, created_at, seasons(start_date, name)';
 
 function transformBadge(badge: RawBadgeData): TeamBadgeEvent {
   return {
@@ -28,6 +31,7 @@ function transformBadge(badge: RawBadgeData): TeamBadgeEvent {
     badge_type: badge.badge_type,
     season_id: badge.season_id,
     season_start_date: badge.seasons?.start_date ?? null,
+    season_name: badge.seasons?.name ?? null,
     awarded_at: badge.awarded_at,
     metadata: badge.metadata || {},
     is_active: badge.is_active,

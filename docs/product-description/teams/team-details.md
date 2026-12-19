@@ -128,8 +128,9 @@ as before; the dialog now ends with a **View bracket** button to the same
 bracket, under the same rule (no button for a legacy bracket, or while the
 lookup loads). The seals are ordered championships first, then newest season
 first (see [badges](../stats/badges.md)). A
-badge seal's spoken name adds its season when the badge has one saved, for
-example "Competitive Champion, Fall 2026". A large seal (Career & Achievements)
+badge seal's spoken name adds its season when the badge has one (the name of
+its season, else the name saved on the badge), for example "Competitive
+Champion, Fall 2026". A large seal (Career & Achievements)
 is named with the words printed on it instead, for example "Champion, Comp,
 Fall 2026", so a voice-control user can say what they see. On a wide screen
 the header seals have a 44-pixel hit area too, and they do not grow on hover.
