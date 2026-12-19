@@ -72,7 +72,9 @@ test.describe('Home: a section that fails its first load', () => {
     await page.goto('/');
 
     const failed = page.getByRole('alert').filter({ hasText: 'Your matches could not load' });
-    await expect(failed).toBeVisible();
+    // Two failed reads and the app's one-second retry: allow longer than the
+    // default five seconds, as the Schedule refresh test below does.
+    await expect(failed).toBeVisible({ timeout: 10_000 });
     // The rest of Home is there and works while that one section is down.
     await expect(page.getByRole('heading', { name: 'Top Teams' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Schedule' }).first()).toBeEnabled();
