@@ -161,7 +161,7 @@ const StreakRecord: React.FC<{
       title={title}
       value={String(record.value)}
       unit={record.value === 1 ? 'win in a row' : 'wins in a row'}
-      scope={`Match wins in a row inside one season: the regular season by date, then the playoffs. A tie or a bye does not count and does not end a run. From ${book.coverage.streakFirstSeasonName ?? 'the first season with results'}.`}
+      scope={`Match wins in a row inside one season: the regular season by date, then the playoffs. A tie or a bye does not count and does not end a run. When a win and a loss share one recorded time, their order is unknown, so the run breaks there. From ${book.coverage.streakFirstSeasonName ?? 'the first season with results'}.`}
     >
       {record.holders.map((holder) => (
         <li key={holderKey(holder)}>

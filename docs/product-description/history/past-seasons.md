@@ -98,7 +98,9 @@ compared as stored, never as rounded for display.
   the same stored time, nobody knows which came first. Those matches count as
   **one loss**: a win at that time adds to no run. Wins that share a time with
   no loss all count. Without this rule, the live record's holders changed with
-  an arbitrary order (checked 2026-12-19: 70 such team-times).
+  an arbitrary order (checked 2026-12-19: 70 such team-times). The record's
+  line on the page says so: "When a win and a loss share one recorded time,
+  their order is unknown, so the run breaks there."
 - **Ties and byes.** A tie (no winner) neither counts nor ends a run, like the
   Standings streak. A bye (a playoff row with no opponent) is not a match: it
   is dropped.

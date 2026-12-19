@@ -158,6 +158,12 @@ describe('RecordBookSection', () => {
       'href',
       '/playoffs?season=s-fall'
     );
+    // The scope line says how a win and a loss at one recorded time count.
+    expect(
+      streak.getByText(
+        /When a win and a loss share one recorded time, their order is unknown, so the run breaks there\./
+      )
+    ).toBeInTheDocument();
     // A run in the regular season only has no playoffs link.
     expect(streak.getByText(/Spring 2026, regular season$/)).toBeInTheDocument();
     expect(streak.queryByRole('link', { name: 'Spring 2026 playoffs' })).toBeNull();
