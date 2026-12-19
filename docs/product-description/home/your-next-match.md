@@ -53,10 +53,12 @@ stateDiagram-v2
     [*] --> deciding : signed in with an approved membership
     deciding --> next_match : at least one match still to play
     deciding --> last_match : none left to play, at least one played
+    deciding --> finished_night : the latest night is all final, within last start + 16 h
     deciding --> absent : the team has no matches this season
     next_match --> [*] : follow the row to the schedule
     next_match --> [*] : follow Score to the live match
     last_match --> [*] : follow the row to the schedule
+    finished_night --> [*] : follow Next to the next night
 ```
 
 ### Arrive
@@ -90,6 +92,21 @@ match (`src/utils/myMatchNight.ts`):
   shows only the **completed** matches of that night. An overdue match is never
   a row here, even when it is on that same night: it shows only as a **Score
   owed** line (below). The label row's night reads "Last played · 12.10".
+- **A finished night stays for its results window** (a separate step after the
+  pick above, `holdFinishedNight` in `src/utils/myMatchNight.ts`). When every
+  match of the most recent night that has begun (today or earlier, league time)
+  is final, that night stays on the card until its **last start + 16 hours**,
+  the same line a score turns overdue at. A 7:00 and 8:30 PM Thursday stays
+  until 12:30 PM Friday, in EST and in EDT alike. This holds even when next
+  week's matches are already posted (before 2026-12-19 tonight's results
+  vanished the moment they were). The label row reads the day and the night's
+  record: "Thu 12.17 · 1-1" (wins-losses from the recorded winners; ties last,
+  "1-0-1"), spoken as "night record 1 win, 1 loss". One **Next** line under the
+  rows, "Next · Thu 12.24", links to the next night on the schedule. It never
+  hides tonight: a night that is today in league time always wins. Time passing
+  never makes a match final or scorable: only a night that is already all final
+  is held, and a page left open wakes at the window's end
+  (`nextMyMatchCardBoundary`).
 
 **Score owed.** Each overdue match that is not already a row gets one line under
 the rows, with an orange left edge: "Score owed · Thu 12.10 vs opponent", a
@@ -283,6 +300,10 @@ The **Score live** button height (44 pixels, was 40) changed after that (commit 
 The name width, the 24-pixel link and its colour came in the Wave 4 phone polish
 (2026-11-10). They were measured in headless Chromium with fake data at 320 and
 390 pixels and are pinned by tests.
+The finished-night results window, the night record and the **Next** line
+came on 2026-12-19. They were written from the change and its tests (fixed
+clock, league time), and seen in headless Chromium at 390 pixels with fake
+member data.
 The league-night choice, the overdue rule and the **Score owed** line came on
 2026-12-15. They were written from the change and its tests (fixed clock, league
 time), not from a pass over the running app.

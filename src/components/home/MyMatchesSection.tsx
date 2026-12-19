@@ -8,6 +8,7 @@ import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
 import { leagueNightKey } from '@/utils/leagueNight';
+import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
 
 import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
@@ -18,22 +19,70 @@ interface MyMatchesSectionProps {
   matches: MatchWithOpponent[];
   myTeam: TeamInfo;
   isPreviousMatches: boolean;
+  /** `matches` is a finished night held for its results window: print its record. */
+  isFinishedNight?: boolean;
+  /** The next night to play, while a finished night is held. */
+  nextMatches?: MatchWithOpponent[];
   /** Unscored matches 16+ hours old that are not in `matches`. */
   overdueMatches?: MatchWithOpponent[];
 }
 
+/** The day of a league night: "Thu 12.17", "Tonight · Thu 12.17" or "Date TBD". */
+const NightDay = ({ date }: { date: string | undefined }) => {
+  const nightKey = leagueNightKey(date);
+  if (!nightKey) return <>Date TBD</>;
+  const isTonight = nightKey === leagueNightKey(new Date().toISOString());
+  return (
+    <>
+      {isTonight && 'Tonight · '}
+      <SpokenDate
+        printed={format(parseISO(nightKey), SHORT_DAY_PATTERN)}
+        spoken={formatSpokenDay(nightKey)}
+      />
+    </>
+  );
+};
+
 /**
  * The label-row night: "Tonight · Thu 12.17", "Thu 12.17", or "Last played ·
- * 12.10" for the last-night fallback. The rows of a card are one league night
+ * 12.10" for the last-night fallback. A finished night held for its results
+ * reads "Thu 12.17 · 1-1": the day, then the night's record (wins-losses, ties
+ * last when there are any). The rows of a card are one league night
  * (America/New_York, see pickMyMatchNight), so the night and "tonight" are both
  * read in league time.
  */
-const NightLabel = ({ date, isPrevious }: { date: string | undefined; isPrevious: boolean }) => {
+const NightLabel = ({
+  matches,
+  myTeam,
+  isPrevious,
+  isFinished,
+}: {
+  matches: MatchWithOpponent[];
+  myTeam: TeamInfo;
+  isPrevious: boolean;
+  isFinished: boolean;
+}) => {
+  const date = matches[0]?.match.date;
   const nightKey = leagueNightKey(date);
   if (!nightKey) return <>Date TBD</>;
 
   const night = parseISO(nightKey);
   const spoken = formatSpokenDay(nightKey);
+  if (isFinished) {
+    const record = formatNightRecord(
+      readNightRecord(
+        matches.map(({ match }) => match),
+        myTeam.id
+      )
+    );
+    return (
+      <>
+        <SpokenDate printed={format(night, SHORT_DAY_PATTERN)} spoken={spoken} /> ·{' '}
+        <span aria-hidden="true">{record.printed}</span>
+        <span className="sr-only">night record {record.spoken}</span>
+      </>
+    );
+  }
   if (isPrevious) {
     return (
       <>
@@ -41,12 +90,28 @@ const NightLabel = ({ date, isPrevious }: { date: string | undefined; isPrevious
       </>
     );
   }
-  const isTonight = nightKey === leagueNightKey(new Date().toISOString());
+  return <NightDay date={date} />;
+};
+
+// While a finished night is held, one line points at the next night to play.
+const NextNightLine = ({ next }: { next: MatchWithOpponent[] }) => {
+  const first = next[0]?.match;
+  if (!first) return null;
+  const dayKey = getMatchDateKey(first);
   return (
-    <>
-      {isTonight && 'Tonight · '}
-      <SpokenDate printed={format(night, SHORT_DAY_PATTERN)} spoken={spoken} />
-    </>
+    <Link
+      to={dayKey ? `/schedule?date=${dayKey}` : '/schedule'}
+      className={cn(
+        'paper-mono flex min-h-11 items-center justify-between gap-3 border-t border-paper-ink px-3 text-xs text-paper-ink no-underline dark:border-paper-cream/60 dark:text-paper-cream',
+        'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+        'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+      )}
+    >
+      <span>
+        Next · <NightDay date={first.date} />
+      </span>
+      <span aria-hidden="true">→</span>
+    </Link>
   );
 };
 
@@ -96,6 +161,8 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   matches,
   myTeam,
   isPreviousMatches,
+  isFinishedNight = false,
+  nextMatches = [],
   overdueMatches = [],
 }) => {
   if (matches.length === 0 && overdueMatches.length === 0) return null;
@@ -108,7 +175,16 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   return (
     <PaperSection
       title="Your matches"
-      meta={first ? <NightLabel date={first.date} isPrevious={isPreviousMatches} /> : undefined}
+      meta={
+        first ? (
+          <NightLabel
+            matches={matches}
+            myTeam={myTeam}
+            isPrevious={isPreviousMatches}
+            isFinished={isFinishedNight}
+          />
+        ) : undefined
+      }
       action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
     >
       {matches.length > 0 && (
@@ -118,6 +194,8 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
           ))}
         </div>
       )}
+
+      {isFinishedNight && <NextNightLine next={nextMatches} />}
 
       {overdueMatches.map((matchInfo) => (
         <ScoreOwedLine key={matchInfo.match.id} matchInfo={matchInfo} myTeam={myTeam} />

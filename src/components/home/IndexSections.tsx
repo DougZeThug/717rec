@@ -109,6 +109,8 @@ export const MyNextMatchSection: React.FC = () => {
       matches={myNextMatch.matches}
       myTeam={myNextMatch.myTeam}
       isPreviousMatches={myNextMatch.isPreviousMatches}
+      isFinishedNight={myNextMatch.isFinishedNight}
+      nextMatches={myNextMatch.nextMatches}
       overdueMatches={myNextMatch.overdueMatches}
     />
   );

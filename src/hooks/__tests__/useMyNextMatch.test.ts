@@ -230,6 +230,38 @@ describe('useMyNextMatch', () => {
     expect(result.current.overdueMatches.map((m) => m.match.id)).toEqual(['m-7pm']);
   });
 
+  it('keeps a finished night until its last start + 16 h, then moves on with the page open', () => {
+    vi.useFakeTimers();
+    // Thu 17 Dec 2026, 10 PM EST: both matches final, next week posted.
+    vi.setSystemTime(new Date('2026-12-18T03:00:00Z'));
+    (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+      upcomingMatches: [makeMatch('m-next', '2026-12-25T00:00:00Z')],
+      pastMatches: [
+        makeMatch('m-700', '2026-12-18T00:00:00Z', true),
+        makeMatch('m-830', '2026-12-18T01:30:00Z', true),
+      ],
+      isLoadingMatches: false,
+    });
+
+    const { result } = renderHook(() => useMyNextMatch());
+    expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-700', 'm-830']);
+    expect(result.current.isFinishedNight).toBe(true);
+    expect(result.current.nextMatches.map((m) => m.match.id)).toEqual(['m-next']);
+    expect(result.current.nextMatches[0].opponent.name).toBe('Beta');
+
+    // To 12:30 PM Friday (8:30 PM + 16 h), plus a moment. The clock waits at
+    // most 6 hours at a time, so the page is woken three times on the way.
+    for (const minutes of [6 * 60, 6 * 60, 2 * 60 + 30]) {
+      act(() => {
+        vi.advanceTimersByTime(minutes * 60 * 1000 + 1000);
+      });
+    }
+
+    expect(result.current.isFinishedNight).toBe(false);
+    expect(result.current.matches.map((m) => m.match.id)).toEqual(['m-next']);
+    expect(result.current.nextMatches).toEqual([]);
+  });
+
   it('returns no overdue matches while still loading', () => {
     (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
       upcomingMatches: [makeMatch('m-old', '2026-03-01T23:00:00Z')],

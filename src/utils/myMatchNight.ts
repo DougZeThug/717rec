@@ -1,5 +1,5 @@
 import type { Match } from '@/types';
-import { leagueNightKey } from '@/utils/leagueNight';
+import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 
 /**
@@ -120,4 +120,118 @@ export const pickMyMatchNight = (matches: Match[], now: Date): MyMatchNight => {
   const overdue = sorted.filter((match) => isMatchOverdue(match, now) && !onCard.has(match.id));
 
   return { night, isPrevious, overdue };
+};
+
+export interface MyMatchCard extends MyMatchNight {
+  /**
+   * True when `night` is a finished night held on the card for its results
+   * window (see holdFinishedNight). The label then prints the night's record.
+   */
+  isFinished: boolean;
+  /** The next night to play, while a finished night is held. Empty otherwise. */
+  next: Match[];
+}
+
+/** The latest start among `night`, as epoch milliseconds, or null. */
+const lastStartMs = (night: Match[]): number | null => {
+  let latest: number | null = null;
+  for (const match of night) {
+    const start = startMs(match);
+    if (start !== null && (latest === null || start > latest)) latest = start;
+  }
+  return latest;
+};
+
+/**
+ * The most recent league night that has begun (today or earlier, league time)
+ * with a match on the card, when every one of those matches is final. Null when
+ * that night still has a match to play, or there is none.
+ */
+const latestFinishedNight = (matches: Match[], now: Date): Match[] | null => {
+  const today = leagueTodayKey(now);
+  const byNight = new Map<string, Match[]>();
+  for (const match of [...matches].sort(byStart)) {
+    if (!isMatchCompleted(match) && !isMatchOpenForScoring(match)) continue;
+    const key = leagueNightKey(match.date);
+    if (!key || key > today) continue;
+    byNight.set(key, [...(byNight.get(key) ?? []), match]);
+  }
+  if (byNight.size === 0) return null;
+  const latestKey = [...byNight.keys()].reduce((latest, key) => (key > latest ? key : latest));
+  const night = byNight.get(latestKey) ?? [];
+  return night.every(isMatchCompleted) ? night : null;
+};
+
+/**
+ * The end of a finished night's results window: its last start plus
+ * {@link OVERDUE_AFTER_HOURS} hours, the same line a score turns overdue at.
+ */
+const resultsWindowEndMs = (night: Match[]): number | null => {
+  const last = lastStartMs(night);
+  return last === null ? null : last + OVERDUE_AFTER_MS;
+};
+
+/**
+ * A separate step after pickMyMatchNight: a night whose matches are all final
+ * stays on the card until its last start + {@link OVERDUE_AFTER_HOURS} hours
+ * (a 7:00 and 8:30 PM Thursday stays until 12:30 PM Friday), so the night's
+ * results do not vanish the moment next week's matches are posted. The night
+ * that would have shown is returned as `next`, for one "Next" line.
+ *
+ * It never decides that a match is final or may be scored: it only moves a
+ * night that is already all final to the front. Tonight's fixtures always win:
+ * nothing is held over a night that is today in league time.
+ */
+export const holdFinishedNight = (pick: MyMatchNight, matches: Match[], now: Date): MyMatchCard => {
+  const unchanged: MyMatchCard = { ...pick, isFinished: false, next: [] };
+  const finished = latestFinishedNight(matches, now);
+  const windowEnd = finished ? resultsWindowEndMs(finished) : null;
+  if (!finished || windowEnd === null || now.getTime() >= windowEnd) return unchanged;
+
+  const finishedKey = leagueNightKey(finished[0].date);
+  const pickKey = pick.night.length > 0 ? leagueNightKey(pick.night[0].date) : null;
+
+  // No later night: the card already falls back to this night. Print its record.
+  if (pick.isPrevious) {
+    return pickKey === finishedKey ? { ...unchanged, isFinished: true } : unchanged;
+  }
+  if (pick.night.length === 0) return unchanged;
+  // The card is on a later night (or on matches with no date yet). Hold the
+  // finished night in front of it, unless that later night is tonight.
+  if (
+    pickKey !== null &&
+    (pickKey === leagueTodayKey(now) || !finishedKey || pickKey <= finishedKey)
+  ) {
+    return unchanged;
+  }
+
+  const onCard = new Set(finished.map((match) => match.id));
+  return {
+    night: finished,
+    isPrevious: false,
+    overdue: [...matches]
+      .sort(byStart)
+      .filter((match) => isMatchOverdue(match, now) && !onCard.has(match.id)),
+    isFinished: true,
+    next: pick.night,
+  };
+};
+
+/** What the home card shows: pickMyMatchNight, then holdFinishedNight. */
+export const pickMyMatchCard = (matches: Match[], now: Date): MyMatchCard =>
+  holdFinishedNight(pickMyMatchNight(matches, now), matches, now);
+
+/**
+ * The next instant the home card can change by the clock alone: the next
+ * overdue boundary, or the end of a finished night's results window, whichever
+ * comes first. Null when neither is still to come.
+ */
+export const nextMyMatchCardBoundary = (matches: Match[], now: Date): Date | null => {
+  const overdue = nextOverdueBoundary(matches, now)?.getTime() ?? null;
+  const finished = latestFinishedNight(matches, now);
+  const windowEnd = finished ? resultsWindowEndMs(finished) : null;
+  const future = [overdue, windowEnd].filter(
+    (ms): ms is number => ms !== null && ms > now.getTime()
+  );
+  return future.length > 0 ? new Date(Math.min(...future)) : null;
 };

@@ -145,6 +145,87 @@ describe('MyMatchesSection label row', () => {
   });
 });
 
+// A finished night held for its results window (pickMyMatchCard).
+describe('MyMatchesSection finished night', () => {
+  const FRIDAY_9AM = new Date('2026-12-18T14:00:00.000Z');
+  const finalRow = (id: string, winnerId: string | null, games: [number, number]) => ({
+    ...matchInfo,
+    match: {
+      ...matchInfo.match,
+      id,
+      iscompleted: true,
+      winnerId,
+      team1_game_wins: games[0],
+      team2_game_wins: games[1],
+    } as Match,
+  });
+  const nextRow: MatchWithOpponent = {
+    ...matchInfo,
+    match: { ...matchInfo.match, id: 'm-next', date: '2026-12-25T00:00:00.000Z' } as Match,
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FRIDAY_9AM);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const renderFinished = (rows: MatchWithOpponent[], next: MatchWithOpponent[] = [nextRow]) =>
+    render(
+      <MemoryRouter>
+        <MyMatchesSection
+          matches={rows}
+          myTeam={myTeam}
+          isPreviousMatches={false}
+          isFinishedNight
+          nextMatches={next}
+        />
+      </MemoryRouter>
+    );
+
+  it("prints the night's record after the day, and says it in words", () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 1]), finalRow('m-2', 'team-2', [1, 2])]);
+
+    // The printed day, its spoken form for screen readers, then the record.
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-1/);
+    expect(screen.getByText('night record 1 win, 1 loss')).toHaveClass('sr-only');
+    expect(screen.getAllByTestId('match-row')).toHaveLength(2);
+  });
+
+  it('prints a tie as the third number', () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 0]), finalRow('m-2', null, [1, 1])]);
+
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-0-1/);
+  });
+
+  it('adds one Next line to the next night on the schedule', () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 1])]);
+
+    const next = screen.getByRole('link', { name: 'Next · Thursday, December 24' });
+    expect(next).toHaveTextContent(/^Next · Thu 12\.24/);
+    expect(next).toHaveAttribute('href', '/schedule?date=2026-12-24');
+    expect(screen.getAllByRole('link', { name: /^Next/ })).toHaveLength(1);
+    // The label row still opens the finished night.
+    expect(scheduleAction()).toHaveAttribute('href', '/schedule?date=2026-12-17');
+  });
+
+  it('draws no Next line when no next night is posted', () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 1])], []);
+
+    expect(screen.queryByRole('link', { name: /^Next/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the plain label when the night is not held', () => {
+    renderSection([finalRow('m-1', 'team-1', [2, 1]), { ...nextRow }]);
+
+    expect(nightLabel()).not.toHaveTextContent('1-0');
+    expect(screen.queryByRole('link', { name: /^Next/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('MyMatchesSection rows', () => {
   beforeEach(() => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });

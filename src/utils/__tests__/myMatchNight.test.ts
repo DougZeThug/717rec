@@ -3,10 +3,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Match } from '@/types';
 
 import { leagueNightKey } from '../leagueNight';
+import { isMatchCompleted, isMatchOpenForScoring } from '../matchStatus';
 import {
+  holdFinishedNight,
   isMatchOverdue,
+  nextMyMatchCardBoundary,
   nextOverdueBoundary,
   OVERDUE_AFTER_HOURS,
+  pickMyMatchCard,
   pickMyMatchNight,
 } from '../myMatchNight';
 import { getLeagueTimeUtc } from '../timezone';
@@ -280,5 +284,230 @@ describe('nextOverdueBoundary', () => {
   it('returns null at the exact moment the last match turns overdue', () => {
     const start = et(17, 19);
     expect(nextOverdueBoundary([makeMatch('m-7pm', start)], plus16h(start))).toBeNull();
+  });
+});
+
+/**
+ * The results window (holdFinishedNight). Thursday 17 December 2026 (EST): two
+ * final matches at 7:00 and 8:30 PM, and next Thursday already posted. The
+ * window ends at the last start + 16 h: 12:30 PM Friday.
+ */
+describe('pickMyMatchCard: a finished night stays for its results window', () => {
+  const tonightFinal = () => [
+    makeMatch('m-700', et(17, 19), true),
+    makeMatch('m-830', et(17, 20, 30), true),
+  ];
+  const nextWeek = () => [
+    makeMatch('m-next-700', et(24, 19)),
+    makeMatch('m-next-830', et(24, 20, 30)),
+  ];
+  const lastStartPlus16h = (minutes: number) =>
+    new Date(et(17, 20, 30).getTime() + (OVERDUE_AFTER_HOURS * 60 + minutes) * 60 * 1000);
+
+  it('keeps tonight at 10 PM Thursday, with next week as the Next line', () => {
+    const card = pickMyMatchCard([...nextWeek(), ...tonightFinal()], et(17, 22));
+
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+    expect(card.isFinished).toBe(true);
+    expect(card.isPrevious).toBe(false);
+    expect(ids(card.next)).toEqual(['m-next-700', 'm-next-830']);
+    expect(card.overdue).toEqual([]);
+  });
+
+  it('still holds it the following morning (Fri 9 AM)', () => {
+    const card = pickMyMatchCard([...tonightFinal(), ...nextWeek()], et(18, 9));
+
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+    expect(ids(card.next)).toEqual(['m-next-700', 'm-next-830']);
+  });
+
+  it('moves on to the next night one minute after the last start + 16 h, not before', () => {
+    const matches = [...tonightFinal(), ...nextWeek()];
+
+    const justBefore = pickMyMatchCard(matches, lastStartPlus16h(-1));
+    expect(justBefore.isFinished).toBe(true);
+    expect(ids(justBefore.night)).toEqual(['m-700', 'm-830']);
+
+    const atEnd = pickMyMatchCard(matches, lastStartPlus16h(0));
+    expect(atEnd.isFinished).toBe(false);
+    expect(ids(atEnd.night)).toEqual(['m-next-700', 'm-next-830']);
+
+    const after = pickMyMatchCard(matches, lastStartPlus16h(1));
+    expect(after.isFinished).toBe(false);
+    expect(after.next).toEqual([]);
+    expect(ids(after.night)).toEqual(['m-next-700', 'm-next-830']);
+    // The same as the card before this step existed.
+    expect(after).toEqual({
+      ...pickMyMatchNight(matches, lastStartPlus16h(1)),
+      isFinished: false,
+      next: [],
+    });
+  });
+
+  it('ends the window at 12:30 PM EST in December', () => {
+    expect(lastStartPlus16h(0).toISOString()).toBe('2026-12-18T17:30:00.000Z');
+  });
+
+  it('ends the window at 12:30 PM EDT in July', () => {
+    // Thu 16 July 2026 is EDT (UTC-4).
+    const july = [
+      makeMatch('m-jul-700', et(16, 19, 0, 7), true),
+      makeMatch('m-jul-830', et(16, 20, 30, 7), true),
+    ];
+    const posted = [makeMatch('m-jul-next', et(23, 19, 0, 7))];
+    const matches = [...july, ...posted];
+
+    expect(pickMyMatchCard(matches, et(17, 12, 29, 7)).isFinished).toBe(true);
+    const atEnd = pickMyMatchCard(matches, et(17, 12, 30, 7));
+    expect(atEnd.isFinished).toBe(false);
+    expect(ids(atEnd.night)).toEqual(['m-jul-next']);
+    expect(et(17, 12, 30, 7).toISOString()).toBe('2026-07-17T16:30:00.000Z');
+  });
+
+  it('holds a night of one match', () => {
+    const card = pickMyMatchCard(
+      [makeMatch('m-only', et(17, 19), true), makeMatch('m-next', et(24, 19))],
+      et(17, 21)
+    );
+
+    expect(ids(card.night)).toEqual(['m-only']);
+    expect(ids(card.next)).toEqual(['m-next']);
+  });
+
+  it('holds a night of more than two matches, all of them', () => {
+    const card = pickMyMatchCard(
+      [
+        makeMatch('m-3', et(17, 21), true),
+        makeMatch('m-1', et(17, 18, 30), true),
+        makeMatch('m-2', et(17, 19, 45), true),
+        makeMatch('m-next', et(24, 19)),
+      ],
+      et(17, 23)
+    );
+
+    expect(ids(card.night)).toEqual(['m-1', 'm-2', 'm-3']);
+  });
+
+  it('holds a night that ended in a tie (completed, no winner)', () => {
+    const tie = makeMatch('m-tie', et(17, 19), true);
+    const card = pickMyMatchCard([tie, makeMatch('m-next', et(24, 19))], et(17, 22));
+
+    expect(ids(card.night)).toEqual(['m-tie']);
+    expect(card.isFinished).toBe(true);
+  });
+
+  it('does not hold a night with a match still to score: that night stays as it is', () => {
+    const matches = [
+      makeMatch('m-700', et(17, 19), true),
+      makeMatch('m-830', et(17, 20, 30)),
+      ...nextWeek(),
+    ];
+
+    const card = pickMyMatchCard(matches, et(17, 22));
+    expect(card.isFinished).toBe(false);
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+    expect(card.next).toEqual([]);
+  });
+
+  it('never makes a match final or scorable because time passed', () => {
+    const matches = [
+      makeMatch('m-700', et(17, 19), true),
+      makeMatch('m-830', et(17, 20, 30)),
+      ...nextWeek(),
+    ];
+    const before = matches.map((match) => [
+      match.id,
+      isMatchCompleted(match),
+      isMatchOpenForScoring(match),
+    ]);
+
+    for (const now of [et(17, 22), et(18, 9), lastStartPlus16h(1), et(24, 23)]) {
+      const card = pickMyMatchCard(matches, now);
+      // The unscored 8:30 match is never on the card as a final row, and the
+      // finished night is never held while it is open.
+      expect(card.isFinished).toBe(false);
+      for (const match of [...card.night, ...card.next, ...card.overdue]) {
+        expect(isMatchCompleted(match)).toBe(match.id === 'm-700');
+      }
+    }
+    // Overdue at 12:30 PM Friday: a Score owed line, still open, never final.
+    const owed = pickMyMatchCard(matches, lastStartPlus16h(1));
+    expect(ids(owed.overdue)).toEqual(['m-830']);
+    expect(
+      matches.map((match) => [match.id, isMatchCompleted(match), isMatchOpenForScoring(match)])
+    ).toEqual(before);
+  });
+
+  it('never holds a finished night over tonight', () => {
+    // Thursday was final; Friday (today) has a match of its own.
+    const card = pickMyMatchCard(
+      [makeMatch('m-thu', et(17, 21), true), makeMatch('m-fri', et(18, 19))],
+      et(18, 10)
+    );
+
+    expect(card.isFinished).toBe(false);
+    expect(ids(card.night)).toEqual(['m-fri']);
+  });
+
+  it('prints the record on the last-played fallback when no next night is posted', () => {
+    const card = pickMyMatchCard(tonightFinal(), et(17, 22));
+
+    expect(card.isFinished).toBe(true);
+    expect(card.isPrevious).toBe(true);
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+    expect(card.next).toEqual([]);
+
+    const later = pickMyMatchCard(tonightFinal(), lastStartPlus16h(1));
+    expect(later.isFinished).toBe(false);
+    expect(later.isPrevious).toBe(true);
+  });
+
+  it('keeps an older owed score as a Score owed line while the night is held', () => {
+    const card = pickMyMatchCard(
+      [makeMatch('m-owed', et(10, 19)), ...tonightFinal(), ...nextWeek()],
+      et(17, 22)
+    );
+
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+    expect(ids(card.overdue)).toEqual(['m-owed']);
+  });
+
+  it('holds over matches with no date yet', () => {
+    const card = pickMyMatchCard([...tonightFinal(), makeMatch('m-tbd', null)], et(17, 22));
+
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+    expect(ids(card.next)).toEqual(['m-tbd']);
+  });
+
+  it('is a separate step: the pick before it is unchanged', () => {
+    const matches = [...tonightFinal(), ...nextWeek()];
+    const pick = pickMyMatchNight(matches, et(17, 22));
+
+    expect(ids(pick.night)).toEqual(['m-next-700', 'm-next-830']);
+    expect(holdFinishedNight(pick, matches, et(17, 22)).next).toBe(pick.night);
+  });
+});
+
+describe('nextMyMatchCardBoundary', () => {
+  it('wakes the card at the end of the results window', () => {
+    const matches = [
+      makeMatch('m-700', et(17, 19), true),
+      makeMatch('m-830', et(17, 20, 30), true),
+      makeMatch('m-next', et(24, 19)),
+    ];
+
+    expect(nextMyMatchCardBoundary(matches, et(17, 22))).toEqual(et(18, 12, 30));
+  });
+
+  it('wakes at an overdue boundary when that comes first', () => {
+    const matches = [makeMatch('m-700', et(17, 19)), makeMatch('m-830', et(17, 20, 30))];
+
+    expect(nextMyMatchCardBoundary(matches, et(17, 18))).toEqual(
+      nextOverdueBoundary(matches, et(17, 18))
+    );
+  });
+
+  it('returns null when nothing changes by the clock', () => {
+    expect(nextMyMatchCardBoundary([makeMatch('m-old', et(3, 19), true)], et(17, 12))).toBeNull();
   });
 });

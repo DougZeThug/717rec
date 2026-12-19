@@ -95,4 +95,20 @@ describe('useOverdueClock', () => {
     });
     expect(result.current).not.toBe(first);
   });
+
+  it('wakes at the boundary a caller passes in, not only the overdue one', () => {
+    vi.setSystemTime(new Date(BOUNDARY - 10 * 60 * 1000));
+    const matches: Match[] = [];
+    const wake = new Date(BOUNDARY);
+    const nextBoundary = (_m: Match[], now: Date) => (now < wake ? wake : null);
+    const { result } = renderHook(() => useOverdueClock(matches, nextBoundary));
+    const first = result.current;
+
+    act(() => {
+      vi.advanceTimersByTime(10 * 60 * 1000 + 1000);
+    });
+
+    expect(result.current).not.toBe(first);
+    expect(result.current.getTime()).toBeGreaterThanOrEqual(BOUNDARY);
+  });
 });
