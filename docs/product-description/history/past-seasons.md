@@ -63,7 +63,9 @@ A closed panel above the seasons, headed **League Record Book**. Closed, it
 reads nothing and is one row tall, so the season list never waits for it. The
 reader presses it to open it. Its code loads only then (a separate download),
 and its data loads only then: one cached read set (kept 30 minutes) plus the
-career totals the Standings career table already uses. It remembers being open
+career totals the Standings career table already uses. A saved or corrected
+score marks both out of date, like every other match-derived screen, so an
+open book reads them again. It remembers being open
 for this browser tab, like the seasons, so Back from a holder's team page
 returns to it open. A failed read shows "The record book did not load." and
 **Try again**. If only the career totals fail, the other three records stay.

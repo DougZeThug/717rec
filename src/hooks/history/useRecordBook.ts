@@ -8,9 +8,6 @@ import { buildRecordBook, type RecordBook } from '@/utils/history/recordBook';
 /** Past results change only when an admin edits history; a long cache is safe. */
 const STALE_TIME = 30 * 60 * 1000;
 
-/** The one cache key of the Record Book's own reads. */
-const RECORD_BOOK_QUERY_KEY = ['history', 'record-book'] as const;
-
 interface RecordBookState {
   book: RecordBook | null;
   isLoading: boolean;
@@ -30,7 +27,9 @@ interface RecordBookState {
  */
 export const useRecordBook = (enabled: boolean): RecordBookState => {
   const source = useQuery({
-    queryKey: RECORD_BOOK_QUERY_KEY,
+    // One cache key. A literal root, so the query-root guard sees it; a score
+    // save marks it stale (MATCH_RELATED_QUERY_ROOTS), as it does the career rankings.
+    queryKey: ['record-book'],
     queryFn: fetchRecordBookSource,
     enabled,
     staleTime: STALE_TIME,
