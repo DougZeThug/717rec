@@ -93,6 +93,11 @@ page at `/recap/<season>/week-<n>`. With nothing published, the block falls back
 to the live reading it has always shown, which is also what unpublishing an
 edition restores.
 
+**Which edition is newest (2026-12-19).** The newest by the league's calendar:
+the latest season by start date, then the latest week. Before, it was the one
+published last, so a correction to an old week (which re-publishes it) put that
+old week back on Home.
+
 **A quiet week collapses the page to four blocks**: the banner, the history bar,
 the top ten, and the message form. Nothing explains the difference, and nothing
 holds the space.

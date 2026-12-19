@@ -218,6 +218,40 @@ describe('RecapEditionService', () => {
 
       await expect(RecapEditionService.fetchLatestPublished()).rejects.toThrow(DatabaseError);
     });
+
+    // A correction re-publishes an old week and moves its published_at, so
+    // published_at must not decide which edition is newest.
+    it('picks the newest by season start date, then week, not by when it was published', async () => {
+      createSupabaseMock({
+        recap_editions: [
+          {
+            data: {
+              ...editionRow({ status: 'published', published_version_id: 'v-2' }),
+              seasons: { start_date: '2026-09-03' },
+            },
+            error: null,
+          },
+        ],
+        recap_edition_versions: [
+          { data: { id: 'v-2', version: 2, facts: { weekNumber: 6 } }, error: null },
+        ],
+      });
+
+      const result = await RecapEditionService.fetchLatestPublished();
+
+      const query = mockFrom.mock.results[0].value.select.mock.results[0].value;
+      expect(mockFrom.mock.results[0].value.select).toHaveBeenCalledWith(
+        expect.stringContaining('seasons(start_date)')
+      );
+      expect(query.order.mock.calls).toEqual([
+        ['seasons(start_date)', { ascending: false, nullsFirst: false }],
+        ['week_number', { ascending: false }],
+        ['published_at', { ascending: false }],
+      ]);
+      // The season was only for the order: the edition handed on is the plain row.
+      expect(result?.edition).not.toHaveProperty('seasons');
+      expect(result?.edition.week_number).toBe(6);
+    });
   });
 
   describe('ensureEdition', () => {

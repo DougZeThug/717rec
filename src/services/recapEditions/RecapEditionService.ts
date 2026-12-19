@@ -10,6 +10,9 @@ type VersionRow = Tables<'recap_edition_versions'>;
 const EDITION_COLUMNS =
   'id, season_id, week_number, season_slug, season_name, status, published_version_id, first_published_at, published_at, published_by, created_at, created_by, updated_at';
 
+// The newest edition is picked by its season's start date, so the season comes along.
+const LATEST_EDITION_COLUMNS = `${EDITION_COLUMNS}, seasons(start_date)` as const;
+
 const VERSION_COLUMNS =
   'id, edition_id, version, facts, facts_schema_version, headline, caption, caption_source, caption_model, blurbs, blurbs_source, commissioner_note, correction_note, graphic_url, created_at, created_by';
 
@@ -188,19 +191,27 @@ export const RecapEditionService = {
   /**
    * The newest published edition, for the home page. Returns null rather than
    * throwing when nothing has been published — that is a state, not a failure.
+   *
+   * Newest by the league's calendar: the latest season (by start date), then
+   * the latest week. Not by published_at: a correction re-publishes an old
+   * week and moves its published_at, which put last month's recap back on Home.
    */
   fetchLatestPublished: async (): Promise<RecapEditionWithVersion | null> => {
-    const { data: edition, error } = await supabase
+    const { data, error } = await supabase
       .from('recap_editions')
-      .select(EDITION_COLUMNS)
+      .select(LATEST_EDITION_COLUMNS)
       .eq('status', 'published')
+      .order('seasons(start_date)', { ascending: false, nullsFirst: false })
+      .order('week_number', { ascending: false })
       .order('published_at', { ascending: false })
       .limit(1)
       .maybeSingle();
 
     if (error) handleDatabaseError(error, 'Failed to fetch the published recap');
-    if (!edition?.published_version_id) return null;
+    if (!data?.published_version_id) return null;
 
+    // The season was only needed for the order.
+    const { seasons: _season, ...edition } = data;
     return RecapEditionService.fetchPublishedVersion(edition);
   },
 
