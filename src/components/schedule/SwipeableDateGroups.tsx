@@ -27,6 +27,9 @@ interface SwipeableDateGroupsProps {
   activeIndex: number;
   onIndexChange: (index: number) => void;
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** The time group the address names; only the selected night's group uses it. */
+  openSlot?: string | null;
+  onSlotToggle?: (timeSlot: string, open: boolean) => void;
 }
 
 interface SwipeableGroupPanelProps {
@@ -36,6 +39,8 @@ interface SwipeableGroupPanelProps {
   onEditMatch?: (match: Match) => void;
   onDeleteMatch?: (matchId: string) => void;
   liveScoredMatchIds?: ReadonlySet<string>;
+  openSlot?: string | null;
+  onSlotToggle?: (timeSlot: string, open: boolean) => void;
   onDragEnd: (event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => void;
 }
 
@@ -47,6 +52,8 @@ const SwipeableGroupPanel: React.FC<SwipeableGroupPanelProps> = ({
   onEditMatch,
   onDeleteMatch,
   liveScoredMatchIds,
+  openSlot = null,
+  onSlotToggle,
   onDragEnd,
 }) => (
   <div className="overflow-hidden touch-pan-y">
@@ -77,6 +84,9 @@ const SwipeableGroupPanel: React.FC<SwipeableGroupPanelProps> = ({
           onEditMatch={onEditMatch}
           onDeleteMatch={onDeleteMatch}
           liveScoredMatchIds={liveScoredMatchIds}
+          // Only the selected night keeps a time group in the address.
+          openSlot={isSameDay(group.date, selectedDate) ? openSlot : null}
+          onSlotToggle={isSameDay(group.date, selectedDate) ? onSlotToggle : undefined}
         />
       </m.div>
     </AnimatePresence>
@@ -91,6 +101,8 @@ const SwipeableDateGroups: React.FC<SwipeableDateGroupsProps> = ({
   activeIndex,
   onIndexChange,
   liveScoredMatchIds,
+  openSlot = null,
+  onSlotToggle,
 }) => {
   // Reset index when it goes out of bounds (e.g., after filtering or tab change)
   useEffect(() => {
@@ -212,6 +224,8 @@ const SwipeableDateGroups: React.FC<SwipeableDateGroupsProps> = ({
           onEditMatch={onEditMatch}
           onDeleteMatch={onDeleteMatch}
           liveScoredMatchIds={liveScoredMatchIds}
+          openSlot={openSlot}
+          onSlotToggle={onSlotToggle}
           onDragEnd={handleDragEnd}
         />
 

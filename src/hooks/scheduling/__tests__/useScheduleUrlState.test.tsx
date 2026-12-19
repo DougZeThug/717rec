@@ -71,6 +71,8 @@ const Probe = () => {
       <button onClick={() => state.setDivision('all')}>every division</button>
       <button onClick={() => state.setTeam('mine')}>my team</button>
       <button onClick={() => state.clearFilters()}>clear filters</button>
+      <button onClick={() => state.setSlot('8:00 PM')}>open slot</button>
+      <button onClick={() => state.setSlot(null)}>close slot</button>
       <div data-testid="has-filters">{state.hasFilters ? 'yes' : 'no'}</div>
     </>
   );
@@ -229,5 +231,48 @@ describe('useScheduleUrlState filters', () => {
 
     expect(url()).toContain('ref=email');
     expect(url()).toContain('team=mine');
+  });
+});
+
+// Back from a team page used to open the night with only its first time group,
+// whichever one the reader had open. The slot they opened is in the address now.
+describe('useScheduleUrlState open time group', () => {
+  const renderProbe = (initialPath = '/schedule') =>
+    render(
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Probe />
+      </MemoryRouter>
+    );
+
+  const url = () => screen.getByTestId('url').textContent;
+
+  it('reads the slot from the address, and none when it names none', () => {
+    expect(renderState('/schedule?slot=8%3A00+PM').result.current.slot).toBe('8:00 PM');
+    expect(renderState('/schedule?slot=BYE').result.current.slot).toBe('BYE');
+    expect(renderState('/schedule').result.current.slot).toBeNull();
+  });
+
+  it('ignores a slot value that could not be a time label', () => {
+    expect(renderState('/schedule?slot=%3Cscript%3E').result.current.slot).toBeNull();
+    expect(renderState('/schedule?slot=').result.current.slot).toBeNull();
+    expect(renderState(`/schedule?slot=${'9'.repeat(30)}`).result.current.slot).toBeNull();
+  });
+
+  it('writes the slot beside the night and the chips, and drops it when closed', () => {
+    renderProbe('/schedule?date=2026-09-03&division=intermediate');
+
+    act(() => screen.getByText('open slot').click());
+    expect(url()).toBe('/schedule?date=2026-09-03&division=intermediate&slot=8%3A00+PM');
+
+    act(() => screen.getByText('close slot').click());
+    expect(url()).toBe('/schedule?date=2026-09-03&division=intermediate');
+  });
+
+  it('keeps the slot when a chip changes', () => {
+    renderProbe('/schedule?date=2026-09-03&slot=8%3A00+PM');
+
+    act(() => screen.getByText('pick division').click());
+
+    expect(url()).toBe('/schedule?date=2026-09-03&slot=8%3A00+PM&division=intermediate');
   });
 });

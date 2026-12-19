@@ -113,6 +113,8 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     onEditMatch,
     onDeleteMatch,
     onDateSelect,
+    openSlot,
+    onSlotToggle,
   }: {
     filteredMatches: Array<{
       id: string;
@@ -131,8 +133,14 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     onEditMatch?: (match: { id: string }) => void;
     onDeleteMatch?: (matchId: string) => void;
     onDateSelect?: (date: Date) => void;
+    openSlot?: string | null;
+    onSlotToggle?: (timeSlot: string, open: boolean) => void;
   }) => (
     <section>
+      <p>Open slot: {openSlot ?? 'none'}</p>
+      <button onClick={() => onSlotToggle?.('8:00 PM', true)}>Open 8 PM</button>
+      <button onClick={() => onSlotToggle?.('7:00 PM', false)}>Close 7 PM</button>
+      <button onClick={() => onSlotToggle?.('8:00 PM', false)}>Close 8 PM</button>
       <p>Active tab: {activeTab}</p>
       {filteredMatches.length === 0 ? (
         <p>No matches found</p>
@@ -448,6 +456,36 @@ describe('Schedule page', () => {
     expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
       expect.objectContaining({ linkedMatchId: undefined })
     );
+  });
+
+  // Back from a team page opens the slot the reader had open, from the address.
+  describe('the open time group', () => {
+    it('opens the slot the address names', () => {
+      renderPage('/schedule?date=2026-11-05&slot=9%3A00+PM');
+      expect(screen.getByText('Open slot: 9:00 PM')).toBeInTheDocument();
+    });
+
+    it('keeps the slot the reader opens, and forgets it when they close it', () => {
+      renderPage('/schedule?date=2026-11-05');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open 8 PM' }));
+      expect(screen.getByText('Open slot: 8:00 PM')).toBeInTheDocument();
+
+      // Closing another slot leaves the kept one alone.
+      fireEvent.click(screen.getByRole('button', { name: 'Close 7 PM' }));
+      expect(screen.getByText('Open slot: 8:00 PM')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close 8 PM' }));
+      expect(screen.getByText('Open slot: none')).toBeInTheDocument();
+    });
+
+    it('forgets the slot when the reader picks another night', () => {
+      renderPage('/schedule?date=2026-11-05&slot=9%3A00+PM');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+
+      expect(screen.getByText('Open slot: none')).toBeInTheDocument();
+    });
   });
 
   // A fresh arrival is not a return, so the tab is picked for the night.

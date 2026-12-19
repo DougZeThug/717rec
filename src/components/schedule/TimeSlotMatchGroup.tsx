@@ -18,6 +18,10 @@ interface TimeSlotMatchGroupProps {
   onDeleteMatch?: (matchId: string) => void;
   isFirstTimeSlot?: boolean;
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** The address names this slot (the reader opened it before leaving): start open. */
+  startOpen?: boolean;
+  /** Told when the reader opens or closes this slot, so the address can keep it. */
+  onSlotToggle?: (timeSlot: string, open: boolean) => void;
 }
 
 const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
@@ -27,18 +31,27 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   onDeleteMatch,
   isFirstTimeSlot = false,
   liveScoredMatchIds,
+  startOpen = false,
+  onSlotToggle,
 }) => {
   // A link to one match (`/schedule?date=…#match-<id>`) must find its card, and
   // a closed group renders no cards. So the group that holds the named match
-  // starts open too. The address is read for the first state only: the reader
-  // still opens and closes the group by hand after that.
+  // starts open too, and so does the slot the address names (Back). The
+  // address is read for the first state only: the reader still opens and
+  // closes the group by hand after that.
   const { hash } = useLocation();
   const [isOpen, setIsOpen] = React.useState(
     () =>
       isFirstTimeSlot ||
+      startOpen ||
       (hash.startsWith('#match-') &&
         matches.some((match) => match.id === hash.slice('#match-'.length)))
   );
+
+  const handleOpenChange = (open: boolean) => {
+    setIsOpen(open);
+    onSlotToggle?.(timeSlot, open);
+  };
 
   // Extract all team pairs for batch H2H query
   const teamPairs = useMemo(
@@ -59,7 +72,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   } = useBatchHeadToHead(teamPairs, isOpen);
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-2 overflow-hidden">
+    <Collapsible open={isOpen} onOpenChange={handleOpenChange} className="mb-2 overflow-hidden">
       <CollapsibleTrigger
         className={cn(
           'flex w-full min-h-11 md:min-h-0 items-center justify-between p-2 text-left text-sm rounded transition-all',

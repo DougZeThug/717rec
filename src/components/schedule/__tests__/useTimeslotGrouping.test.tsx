@@ -79,4 +79,96 @@ describe('useTimeslotGrouping', () => {
     act(() => result.current.toggleTimeslot('9:00 PM'));
     expect(result.current.expandedTimeslots['9:00 PM']).toBe(true);
   });
+
+  // The Timeslots tab polls every minute, and a division chip narrows the
+  // night. Both used to rebuild the default, so the slot the reader had opened
+  // snapped shut whenever a booking moved.
+  describe("keeping the reader's open slots", () => {
+    const night: Record<string, TeamTimeslot[]> = {
+      '7:00 PM': [makeSlot('1', '7:00 PM', 'A')],
+      '8:00 PM': [makeSlot('2', '8:00 PM', 'B')],
+      '9:00 PM': [makeSlot('3', '9:00 PM', 'C')],
+    };
+
+    it('keeps a slot the reader opened when the night is fetched again', () => {
+      const { result, rerender } = renderHook(({ grouped }) => useTimeslotGrouping(grouped), {
+        initialProps: { grouped: night },
+      });
+      act(() => result.current.toggleTimeslot('7:00 PM'));
+      act(() => result.current.toggleTimeslot('9:00 PM'));
+
+      // A refetch brings a new object, and one more booking at 8:00.
+      rerender({
+        grouped: { ...night, '8:00 PM': [...night['8:00 PM'], makeSlot('4', '8:00 PM', 'D')] },
+      });
+
+      expect(result.current.expandedTimeslots).toEqual({
+        '7:00 PM': false,
+        '8:00 PM': false,
+        '9:00 PM': true,
+      });
+    });
+
+    it('keeps it when a chip hides other slots, and a slot that comes back starts closed', () => {
+      const { result, rerender } = renderHook(({ grouped }) => useTimeslotGrouping(grouped), {
+        initialProps: { grouped: night },
+      });
+      act(() => result.current.toggleTimeslot('9:00 PM'));
+
+      rerender({ grouped: { '9:00 PM': night['9:00 PM'] } });
+      expect(result.current.expandedTimeslots).toEqual({ '9:00 PM': true });
+
+      rerender({ grouped: night });
+      expect(result.current.expandedTimeslots).toEqual({
+        '7:00 PM': false,
+        '8:00 PM': false,
+        '9:00 PM': true,
+      });
+    });
+
+    it('falls back to the first slot when none of the open ones is left', () => {
+      const { result, rerender } = renderHook(({ grouped }) => useTimeslotGrouping(grouped), {
+        initialProps: { grouped: night },
+      });
+      act(() => result.current.toggleTimeslot('7:00 PM'));
+      act(() => result.current.toggleTimeslot('9:00 PM'));
+
+      rerender({ grouped: { '7:00 PM': night['7:00 PM'], '8:00 PM': night['8:00 PM'] } });
+
+      expect(result.current.expandedTimeslots).toEqual({ '7:00 PM': true, '8:00 PM': false });
+    });
+
+    // Back from a team page: the address names the slot the reader had open.
+    it('opens the slot the address names, with the first', () => {
+      const { result } = renderHook(() => useTimeslotGrouping(night, '9:00 PM'));
+
+      expect(result.current.expandedTimeslots).toEqual({
+        '7:00 PM': true,
+        '8:00 PM': false,
+        '9:00 PM': true,
+      });
+    });
+
+    it('opens the named slot when the night arrives after the first draw', () => {
+      const { result, rerender } = renderHook(
+        ({ grouped }) => useTimeslotGrouping(grouped, '9:00 PM'),
+        { initialProps: { grouped: {} as Record<string, TeamTimeslot[]> } }
+      );
+
+      rerender({ grouped: night });
+
+      expect(result.current.expandedTimeslots['9:00 PM']).toBe(true);
+      expect(result.current.expandedTimeslots['7:00 PM']).toBe(true);
+    });
+
+    it('ignores a named slot the night does not have', () => {
+      const { result } = renderHook(() => useTimeslotGrouping(night, '6:00 PM'));
+
+      expect(result.current.expandedTimeslots).toEqual({
+        '7:00 PM': true,
+        '8:00 PM': false,
+        '9:00 PM': false,
+      });
+    });
+  });
 });

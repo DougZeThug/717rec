@@ -20,6 +20,10 @@ interface DateMatchGroupProps {
   onEditMatch?: (match: Match) => void;
   onDeleteMatch?: (matchId: string) => void;
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** The time group the address names. Only the selected night's group gets one. */
+  openSlot?: string | null;
+  /** Told when the reader opens or closes a time group, so the address can keep it. */
+  onSlotToggle?: (timeSlot: string, open: boolean) => void;
 }
 
 const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
@@ -30,6 +34,8 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
   onEditMatch,
   onDeleteMatch,
   liveScoredMatchIds,
+  openSlot = null,
+  onSlotToggle,
 }) => {
   const [isOpen, setIsOpen] = React.useState(isCurrentDay || isFirstGroup);
   const { resolvedTheme } = useTheme();
@@ -91,6 +97,8 @@ const DateMatchGroup: React.FC<DateMatchGroupProps> = ({
                 onDeleteMatch={onDeleteMatch}
                 isFirstTimeSlot={index === 0 && isOpen}
                 liveScoredMatchIds={liveScoredMatchIds}
+                startOpen={timeSlot === openSlot}
+                onSlotToggle={onSlotToggle}
               />
             ))
           ) : (

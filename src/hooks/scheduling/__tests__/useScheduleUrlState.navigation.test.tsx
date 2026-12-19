@@ -26,6 +26,7 @@ const Probe = () => {
       <div data-testid="search">{state.searchTerm}</div>
       <div data-testid="division">{state.division}</div>
       <div data-testid="team">{state.team}</div>
+      <div data-testid="slot">{state.slot ?? 'none'}</div>
       <button onClick={() => navigate('/schedule')}>nav schedule</button>
       <button onClick={() => navigate('/schedule?date=2026-09-17')}>nav other night</button>
       <button onClick={() => navigate('/schedule?division=advanced')}>nav division</button>
@@ -119,5 +120,17 @@ describe('useScheduleUrlState history traversal', () => {
 
     expect(screen.getByTestId('date')).toHaveTextContent('2026-09-03');
     expect(screen.getByTestId('url')).toHaveTextContent('/schedule?date=2026-09-03');
+  });
+
+  it('brings the open time group back with Back, and drops it for a bare Schedule link', () => {
+    renderProbe('/schedule?date=2026-09-03&slot=8%3A00+PM');
+    expect(screen.getByTestId('slot')).toHaveTextContent('8:00 PM');
+
+    fireEvent.click(screen.getByText('nav schedule'));
+    expect(screen.getByTestId('slot')).toHaveTextContent('none');
+
+    fireEvent.click(screen.getByText('back'));
+    expect(screen.getByTestId('slot')).toHaveTextContent('8:00 PM');
+    expect(screen.getByTestId('url')).toHaveTextContent('slot=8%3A00+PM');
   });
 });

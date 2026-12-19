@@ -1,5 +1,5 @@
-import { format } from 'date-fns';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { format, isSameDay } from 'date-fns';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';
@@ -97,7 +97,22 @@ const Schedule = () => {
     setTeam: setTeamFilter,
     hasFilters,
     clearFilters,
+    slot: openSlot,
+    setSlot,
   } = useScheduleUrlState(getUpcomingThursday);
+
+  // The time group the reader opened last, kept in the address so Back opens
+  // it again. Closing it forgets it. Stable, so the memoised timeslot list
+  // does not redraw for it.
+  const handleSlotToggle = useCallback(
+    (timeSlot: string, open: boolean) => {
+      setSlot((current) => {
+        if (open) return timeSlot;
+        return current === timeSlot ? null : current;
+      });
+    },
+    [setSlot]
+  );
 
   // Log date for debugging
   useEffect(() => {
@@ -345,6 +360,8 @@ const Schedule = () => {
   const handleDateSelect = (date: Date) => {
     scheduleLog('Date selection changed:', date);
     hasAutoPickedDate.current = true;
+    // Another night starts from its own first time group, so the kept one goes.
+    if (!isSameDay(date, selectedDate)) setSlot(null);
     setSelectedDate(date);
   };
 
@@ -479,6 +496,8 @@ const Schedule = () => {
             onDateSelect={handleDateSelect}
             onEditMatch={(match) => handleOpenForm(match)}
             onDeleteMatch={(matchId) => setDeleteMatchId(matchId)}
+            openSlot={openSlot}
+            onSlotToggle={handleSlotToggle}
           />
         )}
       </div>
