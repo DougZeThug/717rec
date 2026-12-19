@@ -35,35 +35,46 @@ export const prefetchRoute = (path: string): void => {
   }
 };
 
-// Preload core navigation pages after initial render
-// NOTE: Only preload lightweight pages to avoid loading heavy chunks (recharts, brackets)
-// that hurt TTI and increase unused JavaScript on initial load
-export const preloadCoreRoutes = (): void => {
-  /** Import the lightweight Teams, Schedule, and History page chunks ahead of navigation. */
+// The longest the preload waits for the open page to finish loading its data.
+const SETTLE_LIMIT_MS = 15000;
+
+/**
+ * Preload the light Teams, Schedule and History chunks once the open page has
+ * what it needs. The nav links still prefetch on touch, hover and focus.
+ *
+ * App calls it once, after the first page has rendered. `isSettled` says
+ * whether that page has finished loading its own data ("no query is
+ * fetching"). Until it does, or for at most SETTLE_LIMIT_MS, the preload
+ * waits, so the next page's code never competes with this page's code, data
+ * and images. A repeat call is harmless: a chunk is only downloaded once.
+ */
+export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void => {
   const preloadLight = () => {
-    // Only preload pages with minimal dependencies
     prefetchRoute('/teams');
     prefetchRoute('/schedule');
     prefetchRoute('/history');
   };
 
-  // Use requestIdleCallback to not block initial render
-  // Only preload lightweight pages - heavy pages (stats, playoffs) are NOT preloaded
-  // to reduce unused JavaScript and improve TTI
-  const whenIdle = () => {
+  const startedAt = Date.now();
+  const nextIdle = (run: () => void) => {
     if ('requestIdleCallback' in window) {
-      requestIdleCallback(preloadLight, { timeout: 3000 });
+      requestIdleCallback(run, { timeout: 1000 });
     } else {
-      setTimeout(preloadLight, 2000);
+      setTimeout(run, 500);
     }
   };
+  const whenSettled = () => {
+    if (isSettled() || Date.now() - startedAt > SETTLE_LIMIT_MS) {
+      preloadLight();
+      return;
+    }
+    nextIdle(whenSettled);
+  };
 
-  // Wait for the window 'load' event first. On a slow phone the idle timeout
-  // could fire while the current page's own chunks were still downloading, and
-  // the prefetch then competed with them. The timeout now counts from 'load'.
+  // Wait for the window 'load' event first, then for the page's own data.
   if (document.readyState === 'complete') {
-    whenIdle();
+    nextIdle(whenSettled);
   } else {
-    window.addEventListener('load', whenIdle, { once: true });
+    window.addEventListener('load', () => nextIdle(whenSettled), { once: true });
   }
 };
