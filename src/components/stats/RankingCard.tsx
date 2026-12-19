@@ -12,6 +12,7 @@ import { getStandingsPercentageColor } from '@/utils/colors/standingsColors';
 import { formatRankDisplay } from '@/utils/standings/rankLabels';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { YourTeamTag } from './FindMyTeamButton';
 import { RankingCardCompact } from './RankingCardCompact';
 import RankTrendIndicator from './RankTrendIndicator';
 
@@ -23,9 +24,14 @@ interface RankingCardProps {
   compactView?: boolean;
   showDivision?: boolean;
   prefetchedBadges?: import('@/types/badges').TeamBadgeEvent[];
+  /** The signed-in member's own team: a "Your team" tag and an orange edge. */
+  isMyTeam?: boolean;
 }
 
-const TeamIdentityLink: React.FC<{ ranking: Ranking }> = ({ ranking }) => (
+const TeamIdentityLink: React.FC<{ ranking: Ranking; isMyTeam: boolean }> = ({
+  ranking,
+  isMyTeam,
+}) => (
   <Link
     to={`/teams/${toTeamSlug(ranking.teamName)}`}
     state={{ from: '/stats' }}
@@ -42,7 +48,10 @@ const TeamIdentityLink: React.FC<{ ranking: Ranking }> = ({ ranking }) => (
       <h3 className="font-semibold text-sm transition-colors truncate text-foreground group-hover:text-primary">
         {ranking.teamName}
       </h3>
-      <p className="text-xs text-muted-foreground">{ranking.divisionName}</p>
+      <p className="text-xs text-muted-foreground">
+        {ranking.divisionName}
+        {isMyTeam && <YourTeamTag className="ml-1.5" />}
+      </p>
     </div>
   </Link>
 );
@@ -66,6 +75,7 @@ const RankingCard: React.FC<RankingCardProps> = ({
   compactView = false,
   showDivision = false,
   prefetchedBadges,
+  isMyTeam = false,
 }) => {
   const globalRank = index + 1;
   const divisionRank = ranking.divisionRank;
@@ -99,12 +109,16 @@ const RankingCard: React.FC<RankingCardProps> = ({
         isExpanded={isExpanded}
         onToggleExpand={handleToggleExpand}
         prefetchedBadges={prefetchedBadges}
+        isMyTeam={isMyTeam}
       />
     );
   }
 
   return (
-    <EntityCard className="paper-panel ranking-card p-3" withGradient={false}>
+    <EntityCard
+      className={cn('paper-panel ranking-card p-3', isMyTeam && 'border-l-4 border-l-paper-orange')}
+      withGradient={false}
+    >
       {/* Top row: Rank + trend left, badges right */}
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
@@ -123,7 +137,7 @@ const RankingCard: React.FC<RankingCardProps> = ({
 
       {/* Team row: logo + name + division */}
       <div className="flex items-center justify-between mb-2">
-        <TeamIdentityLink ranking={ranking} />
+        <TeamIdentityLink ranking={ranking} isMyTeam={isMyTeam} />
         <span className="text-base font-bold tabular-nums text-foreground shrink-0">
           {ranking.wins}-{ranking.losses}
         </span>

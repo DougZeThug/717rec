@@ -272,6 +272,18 @@ power; detailed adds a power gauge and a four-box grid of Games, Win %, SOS and
 Game %. The choice is remembered between visits. See
 [`cross-cutting/on-a-phone.md`](../cross-cutting/on-a-phone.md).
 
+**Your team (2026-12-19).** For a signed-in member with an approved team that
+has a row in the current standings, that row carries a small "YOUR TEAM" tag in
+words (inside its team link, so a screen reader hears it with the name) and an
+orange left edge, in the desktop table and in the phone's Compact and Detailed
+cards. One small **Find my team** button (beside the phone's view switches;
+above the desktop tables) scrolls that row to the middle of the screen
+(instantly when the reader asks for reduced motion) and moves keyboard focus to
+its team link. It never reorders the list: the official order is the same
+signed in and signed out (`RankingsTable.findMyTeam.test.tsx`). Visitors, members
+waiting for approval, and members whose team has no row (a division with no
+games yet is one ruled line) see neither.
+
 **Accessibility.** Each sortable column heading is a button inside the header
 cell, so it is a Tab stop and sorts on Enter or Space; the cell carries a sort
 state that a screen reader announces. Each rank cell has a spoken label

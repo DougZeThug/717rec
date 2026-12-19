@@ -101,6 +101,7 @@ const RankingsTable: React.FC<RankingsTableProps> = ({
       sortOptions={sortOptions}
       onSortChange={handleSortChange}
       showUnified={showUnified}
+      myTeamId={myTeamId}
     />
   );
 };

@@ -18,6 +18,7 @@ import {
 import { getStandingsPercentageColor } from '@/utils/colors/standingsColors';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { YourTeamTag } from './FindMyTeamButton';
 import RankTrendIndicator from './RankTrendIndicator';
 
 interface RankingCardCompactProps {
@@ -28,6 +29,8 @@ interface RankingCardCompactProps {
   isExpanded: boolean;
   onToggleExpand: () => void;
   prefetchedBadges?: TeamBadgeEvent[];
+  /** The signed-in member's own team: a "Your team" tag and an orange edge. */
+  isMyTeam?: boolean;
 }
 
 const stopCardToggle = (event: React.MouseEvent) => event.stopPropagation();
@@ -93,9 +96,10 @@ const RankColumn: React.FC<{
 );
 
 /** Logo, team name, and the record with the division behind it. */
-const TeamColumn: React.FC<{ ranking: Ranking; showDivision: boolean }> = ({
+const TeamColumn: React.FC<{ ranking: Ranking; showDivision: boolean; isMyTeam: boolean }> = ({
   ranking,
   showDivision,
+  isMyTeam,
 }) => (
   <Link
     to={`/teams/${toTeamSlug(ranking.teamName)}`}
@@ -119,6 +123,7 @@ const TeamColumn: React.FC<{ ranking: Ranking; showDivision: boolean }> = ({
         {showDivision && ranking.divisionName && (
           <span className="ml-1.5">· {ranking.divisionName}</span>
         )}
+        {isMyTeam && <YourTeamTag className="ml-1.5" />}
       </p>
     </div>
   </Link>
@@ -133,13 +138,17 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
   isExpanded,
   onToggleExpand,
   prefetchedBadges,
+  isMyTeam = false,
 }) => {
   const powerScoreBand = getPowerScoreDescription(ranking.powerScore);
   const panelId = useId();
 
   return (
     <EntityCard
-      className={cn('paper-panel ranking-card p-2.5 cursor-pointer')}
+      className={cn(
+        'paper-panel ranking-card p-2.5 cursor-pointer',
+        isMyTeam && 'border-l-4 border-l-paper-orange'
+      )}
       onClick={onToggleExpand}
       withGradient={false}
     >
@@ -150,7 +159,7 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
           showRankChange={showRankChange}
         />
 
-        <TeamColumn ranking={ranking} showDivision={showDivision} />
+        <TeamColumn ranking={ranking} showDivision={showDivision} isMyTeam={isMyTeam} />
 
         {/* Badges. A badge opens its own dialog, so a tap here, and any tap
             inside that dialog, must not also expand the card (React passes
