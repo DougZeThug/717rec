@@ -1,12 +1,20 @@
 import { Clock } from 'lucide-react';
 import { useState } from 'react';
 
+import { DeferredForm } from '@/components/shared/DeferredForm';
+import { createFormLoader } from '@/components/shared/formLoader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 
-import { ScoreSubmissionModal } from './ScoreSubmissionModal';
 import { formatDate, formatTime } from './utils';
+
+// The score form (form library, schema checks, phone drawer) loads when a
+// player first opens it, not with the home page. A touch or focus on Report
+// starts the download early.
+const scoreForm = createFormLoader(() =>
+  import('./ScoreSubmissionModal').then((m) => m.ScoreSubmissionModal)
+);
 
 const PendingScoresTitle = () => (
   <CardTitle className="flex items-center gap-2">
@@ -87,7 +95,13 @@ const PendingMatchRow = ({ match, onReport }: { match: PendingMatch; onReport: (
         <div>{formatDate(match.date)}</div>
         <div>{formatTime(match.date)}</div>
       </div>
-      <Button size="sm" variant="outline" onClick={onReport}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={onReport}
+        onPointerDown={scoreForm.preload}
+        onFocus={scoreForm.preload}
+      >
         Report
       </Button>
     </div>
@@ -158,11 +172,19 @@ const PendingScoresCard = () => {
       </Card>
 
       {selectedMatch && (
-        <ScoreSubmissionModal
-          match={selectedMatch}
-          open={Boolean(selectedMatchId)}
-          onClose={() => setSelectedMatchId(null)}
-        />
+        <DeferredForm
+          loader={scoreForm}
+          name="score form"
+          onDismiss={() => setSelectedMatchId(null)}
+        >
+          {(ScoreSubmissionModal) => (
+            <ScoreSubmissionModal
+              match={selectedMatch}
+              open={Boolean(selectedMatchId)}
+              onClose={() => setSelectedMatchId(null)}
+            />
+          )}
+        </DeferredForm>
       )}
     </>
   );

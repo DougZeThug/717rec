@@ -71,9 +71,14 @@ The list is capped at ten, is re-fetched on every trigger rather than cached, an
 is **not scoped to a season**, so a match left incomplete in an old season sits in
 it forever. See [`pending-scores.md`](pending-scores.md).
 
-Opening the dialog fetches nothing. All three fields start empty, **nothing is
-focused**, and nothing is prefilled — not even for a signed-in user whose name and
-team the league already knows.
+Opening the dialog fetches no data. The form's own code is not part of the home
+page: it downloads the first time a Report button is touched, focused or pressed.
+Until it arrives, a small notice reads "Opening the score form…" (top of a phone,
+bottom right of a wider screen). If it cannot download, a card reads "The score
+form could not load" with **Try again** and **Close**; the rest of the home page
+stays as it was. All three fields start empty, **nothing is focused**, and nothing
+is prefilled — not even for a signed-in user whose name and team the league
+already knows.
 
 **Nothing is recorded by opening the dialog.**
 

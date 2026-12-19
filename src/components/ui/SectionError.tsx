@@ -11,8 +11,17 @@ interface SectionErrorProps {
   /** The thrown value. Reduced to a safe sentence before it is shown. */
   error?: unknown;
   onRetry: () => void;
+  /** Adds a Close button, for a card that floats over the page. */
+  onDismiss?: () => void;
   className?: string;
 }
+
+const RetryButton: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
+  <Button variant="outline" size="sm" onClick={onRetry} className="shrink-0 gap-2">
+    <RefreshCw className="size-4" aria-hidden="true" />
+    Try again
+  </Button>
+);
 
 /**
  * A compact "this part did not load, try again" card for one section of a page.
@@ -23,7 +32,13 @@ interface SectionErrorProps {
  * honest card where the section would have been, with a retry that affects only
  * that section. Use `ErrorDisplay` when the whole page failed.
  */
-export const SectionError: React.FC<SectionErrorProps> = ({ title, error, onRetry, className }) => (
+export const SectionError: React.FC<SectionErrorProps> = ({
+  title,
+  error,
+  onRetry,
+  onDismiss,
+  className,
+}) => (
   <div
     role="alert"
     className={cn(
@@ -38,9 +53,15 @@ export const SectionError: React.FC<SectionErrorProps> = ({ title, error, onRetr
         <p className="text-sm text-muted-foreground">{getUIErrorMessage(error)}</p>
       </div>
     </div>
-    <Button variant="outline" size="sm" onClick={onRetry} className="shrink-0 gap-2">
-      <RefreshCw className="size-4" aria-hidden="true" />
-      Try again
-    </Button>
+    {onDismiss ? (
+      <div className="flex shrink-0 gap-2">
+        <RetryButton onRetry={onRetry} />
+        <Button variant="ghost" size="sm" onClick={onDismiss} className="shrink-0">
+          Close
+        </Button>
+      </div>
+    ) : (
+      <RetryButton onRetry={onRetry} />
+    )}
   </div>
 );

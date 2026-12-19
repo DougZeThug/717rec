@@ -4,12 +4,13 @@ import { useLocation } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
-import MatchFormDialog from '@/components/schedule/MatchFormDialog';
 import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
 import { ScheduleFilters } from '@/components/schedule/ScheduleFilters';
 import ScheduleHeader from '@/components/schedule/ScheduleHeader';
 import SeoHead from '@/components/seo/SeoHead';
+import { DeferredForm } from '@/components/shared/DeferredForm';
+import { createFormLoader } from '@/components/shared/formLoader';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
@@ -34,6 +35,12 @@ import {
 } from '@/utils/leagueNight';
 import { errorLog, scheduleLog } from '@/utils/logger';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
+
+// Only an admin opens the match form. Its form library, date picker and
+// select load when it is first opened, not with the public page.
+const matchForm = createFormLoader(() =>
+  import('@/components/schedule/MatchFormDialog').then((m) => m.default)
+);
 
 // One shared empty list. A fresh `[]` each render made useMatchManagement
 // reset its state on every render while matches load, looping forever.
@@ -308,6 +315,9 @@ const Schedule = () => {
     handleDeleteMatch,
   } = useMatchManagement(matchesData ?? NO_MATCHES);
 
+  // Mount the lazy form from its first opening on, so it can animate closed.
+  const formWasOpened = isFormOpen || shouldLoadTeams;
+
   // Trigger teams loading when form is about to open
   const handleOpenForm = (match?: typeof editingMatch) => {
     setShouldLoadTeams(true);
@@ -456,16 +466,27 @@ const Schedule = () => {
         )}
       </div>
 
-      <MatchFormDialog
-        isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        match={editingMatch}
-        teams={teams || []}
-        onSubmit={editingMatch ? handleUpdateMatchAdapter : handleCreateMatchAdapter}
-        isLoadingTeams={teamsLoading}
-        isUpdating={isUpdating}
-        isCreating={isCreating}
-      />
+      {formWasOpened && (
+        <DeferredForm
+          loader={matchForm}
+          name="match form"
+          open={isFormOpen}
+          onDismiss={() => setIsFormOpen(false)}
+        >
+          {(MatchFormDialog) => (
+            <MatchFormDialog
+              isOpen={isFormOpen}
+              onClose={() => setIsFormOpen(false)}
+              match={editingMatch}
+              teams={teams || []}
+              onSubmit={editingMatch ? handleUpdateMatchAdapter : handleCreateMatchAdapter}
+              isLoadingTeams={teamsLoading}
+              isUpdating={isUpdating}
+              isCreating={isCreating}
+            />
+          )}
+        </DeferredForm>
+      )}
 
       <DeleteMatchDialog
         isOpen={deleteMatchId !== null}

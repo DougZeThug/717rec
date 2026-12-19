@@ -111,6 +111,13 @@ the exception — it is held, and its taps are kept on the phone.
   it on every later attempt, so there is nothing to retry in place. Instead the
   app loads the document again as soon as the connection returns, which is the
   only thing that clears that cache.
+- **Three forms download on first open and fail in place.** The score report
+  form (Home), the match form (Schedule) and the team edit form (Teams) are not
+  part of their page's code. While one downloads, a small notice reads "Opening
+  the … form…". If it cannot download, a card reads "The … form could not load"
+  with **Try again** and **Close**, and the rest of the page stays as it was. Try
+  again starts a new download; a browser that keeps refusing still needs a page
+  reload.
 
 ## Offline
 
