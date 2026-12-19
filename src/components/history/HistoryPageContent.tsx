@@ -11,6 +11,30 @@ import { clearOpenState } from '@/utils/historyOpenState';
 
 import RecordBookSection from './RecordBookSection';
 import SeasonAccordion from './SeasonAccordion';
+import type { Season } from './seasonAccordionTypes';
+
+/**
+ * One labelled group of season cards. The season being played and the
+ * finished ones sit under their own headings, so a running season's moving
+ * numbers are never read as a final result.
+ */
+const SeasonGroup: React.FC<{ id: string; title: string; seasons: Season[] }> = ({
+  id,
+  title,
+  seasons,
+}) => (
+  <section aria-labelledby={id} className="space-y-2 md:space-y-4">
+    <h2
+      id={id}
+      className="paper-kicker pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+    >
+      {title}
+    </h2>
+    {seasons.map((season) => (
+      <SeasonAccordion key={season.id} season={season} />
+    ))}
+  </section>
+);
 
 const HistoryPageContent: React.FC = () => {
   const navigate = useNavigate();
@@ -93,12 +117,18 @@ const HistoryPageContent: React.FC = () => {
     );
   }
 
+  const playing = seasons.filter((season) => season.is_active);
+  const completed = seasons.filter((season) => !season.is_active);
+
   return (
     <div className="space-y-2 md:space-y-4">
       <RecordBookSection />
-      {seasons.map((season) => (
-        <SeasonAccordion key={season.id} season={season} />
-      ))}
+      {playing.length > 0 && (
+        <SeasonGroup id="history-now-playing" title="Now playing" seasons={playing} />
+      )}
+      {completed.length > 0 && (
+        <SeasonGroup id="history-completed" title="Completed seasons" seasons={completed} />
+      )}
     </div>
   );
 };

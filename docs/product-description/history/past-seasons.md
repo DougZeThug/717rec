@@ -26,13 +26,22 @@ recomputes every season, archived included. See
 The user opens `/history` and sees a card headed "Loading historical data..." for
 a moment, then a stack of season cards with the most recent at the top.
 
-Each card gives the season's name, the months it ran, and a line reading
-something like "12 teams · 66 matches". Under that sit two small panels side by
-side: **Champions**, listing each division's winning team with its record, and
-**Highlights**, giving Most Wins, Best Power Score, and Most Game Wins. On the
-Champions panel each team name is a link to that team's page, except "Unknown
-Team", which is plain text because it has no page. The Highlights panel has no
-links.
+The cards sit under two headings: **Now playing** (the season the league is
+playing, when there is one) and **Completed seasons** (every finished season).
+A running season's numbers still move, so they never sit among the final ones.
+
+Each card gives the season's name, the days it ran, and a line reading
+something like "12 teams · 66 matches". The days are the season's own stored
+start and end dates, printed like "APR 24 – JUN 5, 2025" (both years when a
+season crosses New Year; "FROM OCT 1, 2026" when there is no end date yet).
+Under that sit two small panels side by side: **Champions**, listing each
+division's winning team with its record, and **Highlights**, giving Most Wins,
+Best Power Score, and Most Game Wins. On the Champions panel each team name is a
+link to that team's page, except "Unknown Team", which is plain text because it
+has no page. Under the champions, a **Playoff brackets** link opens that
+season's list on the Playoffs page (`/playoffs?season=<id>`), where a Legacy
+bracket is listed with its note. A season with no champion gets no link. The
+Highlights panel has no links.
 
 At the foot of every card is a strip reading **Full Season Recap**. Pressing it
 slides open the final standings, one panel per division, ordered Competitive
@@ -138,8 +147,9 @@ Then one request fetches every season's name, dates, and active flag, ordered by
 start date with the newest first.
 
 **Every season is listed, not only the archived ones.** The season the league is
-playing right now appears at the top with a green **Active** badge. A finished
-season gets no badge: its Champions panel already says who won.
+playing right now appears at the top, under **Now playing**, with a green
+**Active** badge. Finished seasons follow under **Completed seasons**, with no
+badge: their Champions panel already says who won.
 
 Each season card then fetches its own standings as soon as it appears —
 **before** anything is expanded, and for every card on the page at once. Ten
@@ -478,3 +488,4 @@ The History phone polish changed the passages on the phone start state, the divi
 The History page then changed again: an opened season is one column at every width, every team name is a link (not "Unknown Team"), a phone card shows the playoff rank as "#N", and the page remembers which seasons and divisions are open for Back, Forward and a reload. This changed the passages on the simple case, leaving the page, beginning, the viewport and keys rows, back and reload, URL state, on a phone, accessibility and the rank column. The scroll restore on Back then changed on this branch (not yet live): it is no longer best effort, and the passages on leaving the page, Back or Forward and the open questions say what was measured on 2026-11-06.
 The History edit toolbar then changed: below 1024 pixels wide the drag hint is hidden, so Save Changes no longer runs past the toolbar at 640 to 669 pixels (commit `ce136a4`) and the hint no longer wraps to several lines from 700 to 900 (the fix for the PR 1730 review). It was measured in a desktop browser window against fake data, not on a real phone or tablet.
 The League Record Book was added on 2026-12-19 (Summary and [The League Record Book](#the-league-record-book)). Its live values were checked against the league's real public data, not by hand on a phone.
+The season cards then changed on 2026-12-19: they sit under Now playing and Completed seasons, print the season's exact stored dates instead of months, and link to the season's playoff brackets under the champions (the simple case and Arrive).

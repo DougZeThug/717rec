@@ -1,5 +1,6 @@
 import { TrendingUp } from 'lucide-react';
 import React from 'react';
+import { Link } from 'react-router';
 
 import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
 import { TeamLogo } from '@/components/shared/TeamLogo';
@@ -12,10 +13,37 @@ import TeamNameLink from './TeamNameLink';
 import { SeasonData } from './useSeasonAccordionViewModel';
 
 interface ChampionsSummaryCardProps {
+  seasonId: string;
+  seasonName: string;
   championTeams: SeasonData[];
 }
 
-const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({ championTeams }) => (
+/**
+ * The season's brackets on the Playoffs page (its list for that season; a
+ * Legacy bracket is listed there with its note). Only when the season has a
+ * champion, so a season with no playoffs gets no dead link. The 14px gap above
+ * keeps its 44px tap area clear of the last name's.
+ */
+const SeasonBracketsLink: React.FC<{ seasonId: string; seasonName: string }> = ({
+  seasonId,
+  seasonName,
+}) => (
+  <p className="mt-3.5 text-xs leading-tight">
+    <Link
+      to={`/playoffs?season=${seasonId}`}
+      aria-label={`${seasonName} playoff brackets`}
+      className="hit-area-44 rounded-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      Playoff brackets
+    </Link>
+  </p>
+);
+
+const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
+  seasonId,
+  seasonName,
+  championTeams,
+}) => (
   <div className="paper-panel rounded-lg p-2.5 md:p-3 bg-muted/50 border border-border">
     {/* Plain ink. A small trophy stamp marks the champions (paper look). */}
     <p className="text-xs font-semibold uppercase tracking-wider mb-1.5 text-foreground">
@@ -62,6 +90,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({ championTea
     ) : (
       <p className="text-xs italic text-muted-foreground">No champion</p>
     )}
+    {championTeams.length > 0 && <SeasonBracketsLink seasonId={seasonId} seasonName={seasonName} />}
   </div>
 );
 
@@ -131,6 +160,8 @@ const HighlightsSummaryCard: React.FC<HighlightsSummaryCardProps> = ({ highlight
 );
 
 interface SeasonAccordionSummaryProps {
+  seasonId: string;
+  seasonName: string;
   isLoading: boolean;
   seasonData?: SeasonData[];
   championTeams: SeasonData[];
@@ -138,6 +169,8 @@ interface SeasonAccordionSummaryProps {
 }
 
 const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
+  seasonId,
+  seasonName,
   isLoading,
   seasonData,
   championTeams,
@@ -153,7 +186,11 @@ const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
   ) : seasonData && seasonData.length > 0 ? (
     <div className="px-3 py-2.5 md:px-6 md:py-4">
       <div className="grid grid-cols-2 gap-2 md:gap-4">
-        <ChampionsSummaryCard championTeams={championTeams} />
+        <ChampionsSummaryCard
+          seasonId={seasonId}
+          seasonName={seasonName}
+          championTeams={championTeams}
+        />
         <HighlightsSummaryCard highlights={highlights} />
       </div>
     </div>
