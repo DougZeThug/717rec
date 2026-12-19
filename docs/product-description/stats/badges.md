@@ -165,8 +165,10 @@ winning one.
 | A standings card, phone, compact  | 1, then "+N"                  |
 | A team's page, "Achievements"     | Up to 12, with an empty state |
 
-They are always ordered the same way: **championships first, then most recently
-awarded first**. The "+N" chip is not pressable and there is no way to see the
+They are always ordered the same way: **championships first, then newest
+season first**, by the start date of the badge's season (a badge with no season
+goes by the date it was awarded). Re-awarding an old title moves its award date,
+not its season, so it stays in its season's place. The "+N" chip is not pressable and there is no way to see the
 badges it hides except on the team's own page.
 
 Hovering a badge on a desktop shows its name and description in a tooltip.

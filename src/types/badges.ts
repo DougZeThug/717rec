@@ -10,6 +10,11 @@ export interface TeamBadgeEvent {
   team_id: string;
   badge_type: BadgeType;
   season_id: string | null;
+  /**
+   * The start date (YYYY-MM-DD) of the badge's season, read with the badge.
+   * Orders the seals by season: a re-award moves awarded_at, not this.
+   */
+  season_start_date?: string | null;
   awarded_at: string;
   metadata: Json;
   is_active: boolean;
