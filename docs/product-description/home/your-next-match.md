@@ -45,6 +45,40 @@ The **Score** button is a separate link beside the row link, so links never
 nest. It opens the match at
 [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-match.md).
 
+## What shows first, moment by moment
+
+**Decision table (2026-12-19).** What an approved member sees first on Home at
+each moment of a league week. The example is a team with a 7:00 PM and an 8:30
+PM match on Thursday 12.17, and next week's matches already posted for Thursday
+12.24. All times are league time (America/New_York). The masthead line above
+the card reads the season and week ("Fall 2026 · Week 7"), "Playoffs" in a
+playoff season, or "Off-season" (`useSeasonLabel` in
+`src/components/home/HeroSection.tsx`). "Score" shows only to a user who may
+score the match (an approved member of either team, or an admin); it does not
+depend on the date (`useCanScoreMatch`).
+
+| Moment                                                     | Card label row                                                                                | Rows                                                                               | Under the rows                                                                     | Decided by                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Several days before (Mon 12.14)                            | "Thu 12.17"                                                                                   | Both matches: time stub, opponent, **Score**                                       | nothing                                                                            | `pickMyMatchNight`: earliest night with an open match not overdue                        |
+| League day (Thu 12.17, noon)                               | "Tonight · Thu 12.17"                                                                         | Same two rows                                                                      | nothing                                                                            | same; "Tonight" from `NightDay` in `MyMatchesSection.tsx`                                |
+| Shortly before (Thu 6:45 PM)                               | "Tonight · Thu 12.17"                                                                         | Same two rows. There is no countdown                                               | nothing                                                                            | same                                                                                     |
+| Between matches (Thu 8:00 PM, first one final)             | "Tonight · Thu 12.17"                                                                         | 7:00 row: result box (`W 2–1`); 8:30 row: **Score**                                | nothing                                                                            | same; each row decides for itself (`MyMatchRow.tsx`)                                     |
+| Both finished (Thu 10:00 PM)                               | "Thu 12.17 · 1-1" (the night's record)                                                        | Both result boxes                                                                  | "Next · Thu 12.24 →"                                                               | `holdFinishedNight`: held until the last start + 16 h                                    |
+| Following morning (Fri 9:00 AM)                            | "Thu 12.17 · 1-1"                                                                             | Both result boxes                                                                  | "Next · Thu 12.24 →"                                                               | same; the window ends Fri 12:30 PM (8:30 PM + 16 h)                                      |
+| After the window (Fri 12:31 PM)                            | "Thu 12.24"                                                                                   | Next week's rows with **Score**                                                    | nothing                                                                            | `pickMyMatchNight` again; a page left open wakes at 12:30 (`useOverdueClock`)            |
+| Following morning, one match not scored (Fri 9:00 AM)      | "Thu 12.17"                                                                                   | 7:00 row: result box; 8:30 row still **Score** (it turns overdue only at 12:30 PM) | nothing                                                                            | `isMatchOverdue`: no result 16 h after its start                                         |
+| An older overdue match (a 12.10 match never scored)        | the current night, as above                                                                   | the current night's rows                                                           | "Score owed · Thu 12.10 vs _opponent_ Score →"; Pending Scores below leaves it out | `pickMyMatchNight` `overdue`; `ownScoreActionIds` in `ownScoreActions.ts`                |
+| The only open match is overdue, no later night posted      | "Last played · 12.03": the last night with a final match (no night at all when none is final) | that night's final rows                                                            | the "Score owed" line                                                              | `pickMyMatchNight` fallback, with `overdue`                                              |
+| Season over, nothing more posted, after the results window | "Last played · 12.17"                                                                         | the last night's final rows                                                        | nothing                                                                            | `pickMyMatchNight` fallback (`isPrevious`); within the window it reads "Thu 12.17 · 1-1" |
+| Off-season (no active season)                              | no card                                                                                       | none                                                                               | one line: "Off-season · _Team_ career →" to `/teams/<slug>#career`                 | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
+| Loading                                                    | a skeleton of the card                                                                        | none                                                                               | nothing                                                                            | `MyNextMatchSkeleton`                                                                    |
+| The read failed (after one retry)                          | "Your matches could not load" with **Try again**                                              | none (rows from an earlier load stay)                                              | nothing                                                                            | `SectionError` in `MyNextMatchSection`                                                   |
+
+The held night never beats tonight: if next week's night were today, today's
+rows would show. Time passing never makes a match final or scorable; it only
+moves a night that is already all final to the front, or moves an unscored
+match to "Score owed" at 16 hours.
+
 ## The interaction, event by event
 
 ```mermaid

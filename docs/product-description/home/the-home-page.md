@@ -259,6 +259,11 @@ message form is submitted, which creates a request an admin will see.
   [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips).
 - **The top ten includes every division together.** It is a straight sort by
   power score, so a Recreational team can outrank a Competitive one.
+- **Top Teams and Standings can disagree, on purpose.** Top Teams sorts by the
+  raw power score. Standings sorts by the score as shown (one decimal), then the
+  higher division, then win %, then name. Two teams that both show 71.0 can be
+  in one order here and the other order on Standings. A fixture test pins both
+  orders (`src/components/home/__tests__/TopTeamsVsStandings.test.tsx`).
 - **A team with no power score sorts as zero**, so unrated teams sit at the
   bottom rather than being left out.
 - **The Pending Scores card only appears when there is something in it.** Its
