@@ -45,9 +45,10 @@ each page does is in each page's document. A failed read is retried **once** and
 then abandoned.
 
 **A refresh fails after a good load.** The data already on screen stays. The
-Schedule keeps its matches, and its "Updated" line reads "Could not refresh.
-Showing the last loaded data (2:41 PM)." with **Try again**. The full error card
-is only for a first load that brought nothing (changed 2026-12-19).
+Schedule keeps its matches and Standings keeps its table, and the "Updated" line
+on each reads "Could not refresh. Showing the last loaded data (2:41 PM)." with
+**Try again**. The full error card is only for a first load that brought nothing
+(changed 2026-12-19).
 
 **A write fails.** Always reported, because every service throws rather than
 returning a quiet empty result. The report is a red toast worded for the feature

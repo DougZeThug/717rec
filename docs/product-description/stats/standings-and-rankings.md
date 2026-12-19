@@ -76,6 +76,7 @@ stateDiagram-v2
     failed --> loading : press Try again
     table --> table : change division/all, change sort, expand a row
     table --> table : a refetch changes the numbers underneath
+    table --> table : a refetch fails (the table stays, the Updated line says so)
 ```
 
 ### Arrive
@@ -207,7 +208,7 @@ first playoff match shows `L1` even after a winning regular season.
 | In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                | The sort and the expanded row are lost. The division-or-all choice is in the address as `?view=all`: it comes back with Back and with a reload, not when the reader returns by a link to plain `/stats`. The compact/detailed choice on a phone survives, because it is stored in the browser.                                                       |
 | Browser back or forward                                     | Returns to the previous page.                                                                                                                                                   | Coming back from a team page restores the scroll position and the view, but not the sort (a top-bar link landed at the top in the one test that tried it; see the last paragraph of this document). A user who sorted by SOS, opened a team, and came back is looking at a differently-ordered table at the same scroll offset.                      |
 | Reload, or the tab closed                                   | Reloads everything.                                                                                                                                                             | After a reload the sort and the expanded row are lost, the view stays (it is in the address), and the scroll position stays where it was (300px before, 300px after in the 2026-11-05 test). A closed tab was not tested. The page keeps its scroll position in the tab's memory, and a new visit to `/stats` starts from the default sort and view. |
-| Network lost mid-request                                    | The page shows a full-screen red panel: "There was an error loading the statistics data. Please try refreshing the page", with the underlying message and a "Try again" button. | Nothing in flight to lose. A background refetch that fails leaves the old numbers on screen with no sign that it failed.                                                                                                                                                                                                                             |
+| Network lost mid-request                                    | The page shows a full-screen red panel: "There was an error loading the statistics data. Please try refreshing the page", with the underlying message and a "Try again" button. | Nothing in flight to lose. A background refetch that fails leaves the old numbers on screen, and the "Updated" line reads "Could not refresh. Showing the last loaded data (2:41 PM)." with **Try again**.                                                                                                                                           |
 | The request fails or times out                              | As above. Reads are retried once before the panel appears.                                                                                                                      | As above.                                                                                                                                                                                                                                                                                                                                            |
 | The session expires                                         | No effect. The standings are public.                                                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                                                           |
 | The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                                                 | **There is no realtime here.** A score approved by an admin does not reach the table until something causes a refetch — returning to the tab, or remounting the page. Numbers then change under the user with no announcement and no highlight.                                                                                                      |
@@ -223,9 +224,12 @@ first playoff match shows `L1` even after a winning regular season.
 active season. The career cards say so in their headings. See
 [`foundations/seasons.md`](../foundations/seasons.md).
 
-**Validation and error display.** Nothing to validate. A failure to load teams or
-matches replaces the whole page; a failure inside the career or chart cards is
-contained to that card.
+**Validation and error display.** Nothing to validate. A first load of the teams
+or matches that fails replaces the whole page. A refresh that fails after a good
+load keeps the table, and the "Updated" line says the refresh failed, with **Try
+again** (changed 2026-12-19). Before, any failed refresh, such as one dropped
+league-night poll, replaced the table with the error panel. A failure inside the
+career or chart cards is contained to that card.
 
 **Unsaved changes.** None.
 
