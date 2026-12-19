@@ -1,8 +1,5 @@
 import type { PlayoffFinish } from './types';
 
-/** How many finishes the "Recent Playoff Finishes" list shows. */
-export const RECENT_PLAYOFF_FINISHES_LIMIT = 8;
-
 /**
  * Orders playoff finishes for DISPLAY only: newest season first (by start
  * date), then best rank, then season name so equal rows keep a stable order.
@@ -25,9 +22,4 @@ export function sortRecentPlayoffFinishes(finishes: readonly PlayoffFinish[]): P
     if (a.rank !== b.rank) return a.rank - b.rank;
     return a.season_name.localeCompare(b.season_name);
   });
-}
-
-/** The newest finishes, at most RECENT_PLAYOFF_FINISHES_LIMIT of them. */
-export function selectRecentPlayoffFinishes(finishes: readonly PlayoffFinish[]): PlayoffFinish[] {
-  return sortRecentPlayoffFinishes(finishes).slice(0, RECENT_PLAYOFF_FINISHES_LIMIT);
 }

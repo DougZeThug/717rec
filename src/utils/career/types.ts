@@ -111,6 +111,16 @@ export interface PlayoffFinish {
   division_name: string;
   /** The season's start date (YYYY-MM-DD). Used only to show the list newest first. */
   season_start_date?: string | null;
+  /** The season, for the link to its bracket. Display only. */
+  season_id?: string | null;
+  /**
+   * The stored title and runner-up flags of that season row. The finish word
+   * reads them first, so the list agrees with the Championships and
+   * Runner-ups counts. Display only: the career Power Score reads the
+   * division names, not these.
+   */
+  champion?: boolean | null;
+  runner_up?: boolean | null;
 }
 
 export type DivisionTier = 'competitive' | 'intermediate' | 'recreational';

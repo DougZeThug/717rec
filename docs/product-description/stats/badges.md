@@ -173,6 +173,9 @@ badges it hides except on the team's own page.
 
 Hovering a badge on a desktop shows its name and description in a tooltip.
 Tapping one on a phone opens a dialog with the same words and a larger icon.
+A placing badge's dialog also offers **View bracket** when the bracket the team
+played in that season can be drawn (not for a legacy bracket); see
+[a team's page](../teams/team-details.md).
 Streak badges pulse slowly; championship badges glow on hover.
 
 For a placing badge the tooltip's description is replaced by a line built at

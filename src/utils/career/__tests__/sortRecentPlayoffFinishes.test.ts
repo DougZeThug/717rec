@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  RECENT_PLAYOFF_FINISHES_LIMIT,
-  selectRecentPlayoffFinishes,
-  sortRecentPlayoffFinishes,
-} from '../sortRecentPlayoffFinishes';
+import { sortRecentPlayoffFinishes } from '../sortRecentPlayoffFinishes';
 import type { PlayoffFinish } from '../types';
 
 const finish = (
@@ -110,20 +106,5 @@ describe('sortRecentPlayoffFinishes', () => {
     sortRecentPlayoffFinishes(input);
 
     expect(input).toEqual(before);
-  });
-});
-
-describe('selectRecentPlayoffFinishes', () => {
-  it('shows only the 8 newest finishes, newest first', () => {
-    const input = Array.from({ length: 11 }, (_, i) =>
-      finish((i % 4) + 1, `Season ${2015 + i}`, `${2015 + i}-03-01`)
-    );
-
-    const result = selectRecentPlayoffFinishes(input);
-
-    expect(RECENT_PLAYOFF_FINISHES_LIMIT).toBe(8);
-    expect(result).toHaveLength(8);
-    expect(result[0].season_name).toBe('Season 2025');
-    expect(result[7].season_name).toBe('Season 2018');
   });
 });

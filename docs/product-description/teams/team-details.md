@@ -106,13 +106,28 @@ as opened, and pays that cost on arrival.
 The closed section headers show a summary where they have one: Stats & Report
 Card carries the team's record beside its chevron.
 
-Each **Recent Playoff Finish** in Career & Achievements names its season and
-division, for example `#1 · Fall 2026 (Competitive)`, as a square paper tag. The
-list shows the **8 most recent finishes, newest season first** (by the season's
-start date, so Summer 2 2026 comes before Summer 1 2026). Two finishes in seasons
-that start on the same day show the better rank first. Before 2026-12, the list
-showed the 8 best ranks, so a long-ago title could hide recent finishes. Only the
-display order changed: the Career Power Score reads the same finishes as before. A
+**Playoff History** in Career & Achievements lists **every** playoff finish the
+team has, **newest season first** (by the season's start date, so Summer 2 2026
+comes before Summer 1 2026), one ruled line each: season, division, and the
+finish: "Champion", "Runner-up" (each with its small seal) or a place such as
+"3rd place". Two finishes in seasons that start on the same day show the better
+rank first. The finish word reads the stored title and runner-up flags first,
+so the list says "Champion" exactly as often as the Championships number above
+it (one live row, Summer 2 2025 Intermediate 1, has the title flag on a stored
+3rd place; it reads "Champion"). A line links to its **bracket** on the
+Playoffs page (`/playoffs?season=<id>&bracket=<id>`) when the team played in
+exactly one bracket that season and it can be drawn; a legacy bracket (the 2025
+seasons) gets no link. A team with no finish reads "No playoff finishes yet."
+The bracket lookup is one read of the team's playoff matches, made only when
+the section is open. Before 2026-12-19 this was "Recent Playoff Finishes": the 8
+newest as tags such as `#1 · Fall 2026 (Competitive)`, with no links. Only the
+display changed: the Career Power Score reads the same finishes as before.
+
+Pressing a **placing seal** (champion, runner-up, third place) opens its dialog
+as before; the dialog now ends with a **View bracket** button to the same
+bracket, under the same rule (no button for a legacy bracket, or while the
+lookup loads). The seals are ordered championships first, then newest season
+first (see [badges](../stats/badges.md)). A
 badge seal's spoken name adds its season when the badge has one saved, for
 example "Competitive Champion, Fall 2026". A large seal (Career & Achievements)
 is named with the words printed on it instead, for example "Champion, Comp,

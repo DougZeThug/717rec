@@ -11,6 +11,10 @@ const league = vi.hoisted(() => ({ percentiles: null as unknown }));
 vi.mock('@/hooks/career/useTeamTotalsComputed', () => ({
   useTeamTotalsComputed: () => mockUseTeamTotals(),
 }));
+// The Playoff History list reads the team's brackets; no network here.
+vi.mock('@/hooks/history/useTeamPlayoffBrackets', () => ({
+  useTeamPlayoffBrackets: () => ({ data: undefined }),
+}));
 vi.mock('@/hooks/useLeaguePercentiles', () => ({
   useLeaguePercentiles: () => ({ getTeamPercentiles: () => league.percentiles }),
 }));

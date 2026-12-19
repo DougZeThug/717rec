@@ -1,10 +1,18 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockIsMobile = vi.hoisted(() => ({ value: true }));
+// The brackets the team played in, for the seal dialog's "View bracket".
+const mockBrackets = vi.hoisted(() => ({
+  value: undefined as Array<{ bracketId: string; seasonId: string; drawable: boolean }> | undefined,
+}));
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile.value }));
+vi.mock('@/hooks/history/useTeamPlayoffBrackets', () => ({
+  useTeamPlayoffBrackets: () => ({ data: mockBrackets.value }),
+}));
 
 import type { TeamBadgeEvent } from '@/types/badges';
 
@@ -392,5 +400,57 @@ describe('TeamBadge paper look', () => {
     const title = await screen.findByRole('heading', { name: 'Recreational Champion' });
     expect(title).toHaveClass('font-black', 'text-lg');
     expect(title).not.toHaveClass('font-semibold');
+  });
+});
+
+// A placing seal says which season's bracket it is from; the dialog links
+// there when the bracket can be drawn.
+describe('TeamBadge seal dialog bracket link', () => {
+  beforeEach(() => {
+    mockIsMobile.value = true;
+    mockBrackets.value = undefined;
+  });
+
+  const openDialog = async (b: TeamBadgeEvent) => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <TeamBadge badge={b} />
+      </MemoryRouter>
+    );
+    await user.click(screen.getByRole('button'));
+    return screen.findByRole('dialog');
+  };
+
+  it('links a title seal to the bracket the team played in that season', async () => {
+    mockBrackets.value = [
+      { bracketId: 'bracket-old', seasonId: 'season-0', drawable: true },
+      { bracketId: 'bracket-1', seasonId: 'season-1', drawable: true },
+    ];
+    const dialog = await openDialog(badge());
+
+    expect(within(dialog).getByRole('link', { name: 'View bracket' })).toHaveAttribute(
+      'href',
+      '/playoffs?season=season-1&bracket=bracket-1'
+    );
+  });
+
+  it('gives a legacy bracket no link, since it cannot be drawn', async () => {
+    mockBrackets.value = [{ bracketId: 'bracket-1', seasonId: 'season-1', drawable: false }];
+    const dialog = await openDialog(badge());
+
+    expect(within(dialog).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('gives no link while the brackets load', async () => {
+    const loading = await openDialog(badge());
+    expect(within(loading).queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('never links a streak badge', async () => {
+    mockBrackets.value = [{ bracketId: 'bracket-1', seasonId: 'season-1', drawable: true }];
+    const dialog = await openDialog(badge({ badge_type: 'hot_streak' }));
+
+    expect(within(dialog).queryByRole('link')).not.toBeInTheDocument();
   });
 });

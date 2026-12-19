@@ -14,6 +14,7 @@ import { BadgeConfig, TeamBadgeEvent } from '@/types/badges';
 import { getBadgeConfig } from '@/utils/badgeConfig';
 
 import { PaperBadgeMark } from './PaperBadge';
+import SealBracketLink from './SealBracketLink';
 import { largeSealName } from './sealFacts';
 
 interface TeamBadgeProps {
@@ -35,7 +36,9 @@ const BadgeDialogBody: React.FC<{
   name: string;
   description: string;
   onCloseAutoFocus: (event: Event) => void;
-}> = ({ icon, name, description, onCloseAutoFocus }) => (
+  /** Under the words: the "View bracket" link of a placing seal. */
+  footer?: React.ReactNode;
+}> = ({ icon, name, description, onCloseAutoFocus, footer }) => (
   <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
     <DialogHeader className="text-center">
       {icon}
@@ -45,6 +48,7 @@ const BadgeDialogBody: React.FC<{
         {description}
       </DialogDescription>
     </DialogHeader>
+    {footer}
   </DialogContent>
 );
 
@@ -249,6 +253,12 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
         name={config.name}
         description={description}
         onCloseAutoFocus={handleCloseAutoFocus}
+        footer={
+          // A placing seal names a season's bracket; it links there when it can.
+          isChampionshipType(badge.badge_type) && badge.season_id ? (
+            <SealBracketLink teamId={badge.team_id} seasonId={badge.season_id} />
+          ) : undefined
+        }
       />
     </Dialog>
   );

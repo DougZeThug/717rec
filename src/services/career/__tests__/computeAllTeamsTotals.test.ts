@@ -262,9 +262,24 @@ describe('computeAllTeamsTotals', () => {
     const plain = result.get('t2');
     expect(honoured?.championships).toBe(1);
     expect(honoured?.runner_ups).toBe(1);
+    // The title and runner-up flags ride along for the Playoff History words.
     expect(honoured?.playoff_finishes).toEqual([
-      { rank: 1, season_name: 'Unknown Season', division_name: 'Unknown' },
-      { rank: 2, season_name: 'Autumn 2025', division_name: 'Unknown' },
+      {
+        rank: 1,
+        season_name: 'Unknown Season',
+        division_name: 'Unknown',
+        season_id: 'season-1',
+        champion: true,
+        runner_up: false,
+      },
+      {
+        rank: 2,
+        season_name: 'Autumn 2025',
+        division_name: 'Unknown',
+        season_id: 'season-2',
+        champion: false,
+        runner_up: true,
+      },
     ]);
     expect(plain?.championships).toBe(0);
     expect(plain?.playoff_finishes).toEqual([]);
