@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { BRACKET_STATES } from '@/constants/brackets';
+import { readBracketStatus } from './bracketStatus';
 
 interface BracketStatusLineProps {
   /** The bracket's stored state: pending, in_progress or completed. */
@@ -10,33 +10,6 @@ interface BracketStatusLineProps {
   /** The realtime channel is open, so the drawing redraws on a new score. */
   liveUpdates: boolean;
 }
-
-type Status = { label: string; detail?: string; live: boolean };
-
-/**
- * What the line says, with the same rule as the list's View button: completed
- * is final; unfinished in the season being played is live (in progress) or
- * upcoming (not started); unfinished in any other season says nothing about
- * play, because the record may just be stale.
- */
-const readStatus = (
-  state: BracketStatusLineProps['state'],
-  seasonInPlay: boolean,
-  liveUpdates: boolean
-): Status | null => {
-  // No stored state: nothing to say.
-  if (!state) return null;
-  if (state === BRACKET_STATES.COMPLETED) return { label: 'Final results', live: false };
-  if (!seasonInPlay) return null;
-  if (state === BRACKET_STATES.IN_PROGRESS) {
-    return {
-      label: 'Live',
-      detail: liveUpdates ? 'updates as scores come in' : undefined,
-      live: true,
-    };
-  }
-  return { label: 'Upcoming', detail: 'not started', live: false };
-};
 
 /**
  * One line above the bracket that says where it stands: "Final results",
@@ -50,12 +23,13 @@ const BracketStatusLine: React.FC<BracketStatusLineProps> = ({
   seasonInPlay,
   liveUpdates,
 }) => {
-  const status = readStatus(state, seasonInPlay, liveUpdates);
+  // Same rule as the list's View button (bracketStatus.ts).
+  const status = readBracketStatus(state, seasonInPlay, liveUpdates);
   if (!status) return null;
 
   return (
     <p data-testid="bracket-status" className="flex items-center gap-1.5 text-xs">
-      {status.live && (
+      {status.kind === 'live' && (
         <span
           aria-hidden="true"
           className={

@@ -64,6 +64,25 @@ describe('DivisionBracketsCard', () => {
     );
   });
 
+  // The open bracket says "Upcoming · not started" (BracketStatusLine), so
+  // the list button must not call it live.
+  it('calls a not-started bracket in the season being played upcoming, not live', () => {
+    render(
+      <DivisionBracketsCard
+        division="Intermediate"
+        brackets={[bracket('next', 'pending')]}
+        onViewBracket={vi.fn()}
+        seasonInPlay
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'View Live Bracket' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View Upcoming Bracket' })).toHaveAttribute(
+      'data-active',
+      'true'
+    );
+  });
+
   // Competitive Winter 2 2026 is still saved as "pending" though later
   // seasons have finished (Doug, 2026-12-18). Not finished is not live.
   it.each(['pending', 'in_progress'])(
