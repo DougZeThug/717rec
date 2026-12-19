@@ -20,7 +20,9 @@ as a block on `/`.
 A player signs in and opens the home page. Below the league's cards a section
 appears in the paper frame: a heavy ink rule on top, then one
 label row in small mono capitals — **YOUR MATCHES**, the night, and a
-**Schedule →** link. There is no box, no icon and no chevron. The night reads
+**Schedule →** link. There is no box, no icon and no chevron. The night is in
+full ink, in a lighter weight than the title (it was dimmed until 2026-12-19;
+every home section's second label, such as "Week 7", is the same). The night reads
 "Tonight · Thu 12.17" when the night is today in league time, and "Thu 12.17"
 otherwise. The **Schedule** link opens that night on the schedule,
 `/schedule?date=2026-12-17`.
@@ -90,8 +92,9 @@ match (`src/utils/myMatchNight.ts`):
   owed** line (below). The label row's night reads "Last played · 12.10".
 
 **Score owed.** Each overdue match that is not already a row gets one line under
-the rows, in the same mono type with an orange left edge: "Score owed · Thu
-12.10 vs opponent", with a **Score →** link to its live scoring screen
+the rows, with an orange left edge: "Score owed · Thu 12.10 vs opponent", a
+sentence in readable mixed case at 13 pixels (mono capitals at 11 pixels until
+2026-12-19), with a **Score →** link in mono capitals to its live scoring screen
 (`/matches/<id>/live`). The line shows only to a user who may score that match.
 A team whose only open match is overdue still gets the card, with just these
 lines. That card has no night in its label row, and its **Schedule** link opens

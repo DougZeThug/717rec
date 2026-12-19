@@ -70,14 +70,16 @@ const ScoreOwedLine = ({
 
   const { shortDate, formattedDate, spokenDate } = matchDateParts(match.date);
   return (
-    <div className="paper-mono flex min-h-12 items-center justify-between gap-3 border-t border-l-4 border-t-paper-ink border-l-paper-orange pl-3 text-[11px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
+    // A sentence with a team name: readable mixed case, not mono caps. The
+    // Score link keeps the mono caps of the other controls.
+    <div className="flex min-h-12 items-center justify-between gap-3 border-t border-l-4 border-t-paper-ink border-l-paper-orange pl-3 text-[13px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
       <span>
         Score owed · <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
       </span>
       <Link
         to={`/matches/${match.id}/live`}
         className={cn(
-          'flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 no-underline',
+          'paper-mono flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 text-xs no-underline',
           'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
           'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
         )}

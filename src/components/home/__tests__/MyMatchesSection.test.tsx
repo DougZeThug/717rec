@@ -98,6 +98,10 @@ describe('MyMatchesSection label row', () => {
 
     expect(screen.getByRole('heading', { name: /Your matches/ })).toBeInTheDocument();
     expect(nightLabel()).toHaveTextContent('Tonight · Thu 12.17');
+    // Full ink, not dimmed: the night is the point of the row. A lighter
+    // weight than the title keeps the order.
+    expect(nightLabel()).not.toHaveClass('opacity-70');
+    expect(nightLabel()).toHaveClass('font-normal');
     // Screen readers hear the day in words, not "12.17".
     expect(screen.getByText('Thursday, December 17')).toHaveClass('sr-only');
   });
@@ -191,8 +195,12 @@ describe('MyMatchesSection Score owed line', () => {
     expect(link).toHaveAttribute('href', '/matches/match-owed/live');
     // jsdom does no layout, so this pins the class: a 44px tap area.
     expect(link).toHaveClass('min-h-11');
-    // The orange left edge marks the line.
-    expect(link.parentElement).toHaveClass('border-l-4', 'border-l-paper-orange', 'paper-mono');
+    // The orange left edge marks the line. The sentence is readable mixed
+    // case at 13px; only the Score link keeps the mono caps of a control.
+    expect(link.parentElement).toHaveClass('border-l-4', 'border-l-paper-orange', 'text-[13px]');
+    expect(link.parentElement).not.toHaveClass('paper-mono');
+    expect(screen.getByText(/Score owed/)).not.toHaveClass('paper-mono', 'uppercase');
+    expect(link).toHaveClass('paper-mono', 'text-xs');
 
     // Below the rows.
     const row = screen.getByTestId('match-row');
