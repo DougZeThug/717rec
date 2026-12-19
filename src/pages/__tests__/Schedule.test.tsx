@@ -450,6 +450,33 @@ describe('Schedule page', () => {
     );
   });
 
+  // A fresh arrival is not a return, so the tab is picked for the night.
+  it('tells the tab picker a fresh arrival is not a return', () => {
+    renderPage('/schedule?date=2026-11-05');
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isReturning: false })
+    );
+  });
+
+  // Back onto an entry this visit made (its key is not 'default'): the tab the
+  // reader left is kept.
+  it('tells the tab picker when the reader comes Back', () => {
+    const queryClient = createTestQueryClient();
+    testQueryClients.push(queryClient);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/', '/schedule?date=2026-11-05']} initialIndex={1}>
+          <Schedule />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isReturning: true })
+    );
+  });
+
   // The page publishes its upcoming matches as schema.org SportsEvent data for
   // search engines. Nothing on screen shows it, so only a test that reads the
   // script tag covers the builder — and with an empty match list its per-match

@@ -298,6 +298,7 @@ const Schedule = () => {
     upcomingMatches,
     completedMatches,
     linkedMatchId,
+    isReturning,
   });
 
   // After useScheduleTabs: the card may only appear once the tab has settled.
