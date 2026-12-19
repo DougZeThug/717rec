@@ -1,20 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import RivalryHighlights from '@/components/teams/RivalryHighlights';
 import type { HeadToHeadRecord } from '@/types/headToHead';
 
-const mockNavigate = vi.fn();
 const mockUseHeadToHead = vi.fn();
-
-// Only useNavigate is stubbed; the rest of the module stays real.
-vi.mock('react-router', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('react-router')>()),
-  useNavigate: () => mockNavigate,
-}));
 
 vi.mock('@/hooks/useHeadToHead', () => ({
   useHeadToHead: (teamId: string) => mockUseHeadToHead(teamId),
@@ -144,19 +137,42 @@ describe('RivalryHighlights', () => {
     expect(screen.getByText('Tough Matchup')).toBeInTheDocument();
   });
 
-  it('navigates to the opponent behind whichever card is clicked', async () => {
-    const user = userEvent.setup();
+  // They were buttons that navigated in code: no new tab, no long-press, no
+  // address for a screen reader to read out.
+  it('makes each card a real link to the opponent', () => {
     setRecords([evenRival, lopsidedWin(90), lopsidedLoss(10)]);
     renderHighlights({ standalone: true });
 
-    await user.click(screen.getByRole('button', { name: /Rail Riders/ }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/teams/rail-riders');
+    expect(screen.getByRole('link', { name: /Rail Riders/ })).toHaveAttribute(
+      'href',
+      '/teams/rail-riders'
+    );
+    expect(screen.getByRole('link', { name: /Bag Bandits/ })).toHaveAttribute(
+      'href',
+      '/teams/bag-bandits'
+    );
+    expect(screen.getByRole('link', { name: /Corn Stars/ })).toHaveAttribute(
+      'href',
+      '/teams/corn-stars'
+    );
+    expect(screen.queryByRole('button', { name: /Rail Riders/ })).not.toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole('button', { name: /Bag Bandits/ }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/teams/bag-bandits');
+  it('opens the opponent when a card is pressed', async () => {
+    const user = userEvent.setup();
+    setRecords([evenRival]);
+    render(
+      <MemoryRouter initialEntries={['/teams/me']}>
+        <Routes>
+          <Route path="/teams/me" element={<RivalryHighlights teamId="me" standalone />} />
+          <Route path="/teams/:slug" element={<p>Opened team page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
 
-    await user.click(screen.getByRole('button', { name: /Corn Stars/ }));
-    expect(mockNavigate).toHaveBeenLastCalledWith('/teams/corn-stars');
+    await user.click(screen.getByRole('link', { name: /Rail Riders/ }));
+
+    expect(screen.getByText('Opened team page')).toBeInTheDocument();
   });
 
   it('wraps the cards in a collapsible section that names the top rival when not standalone', async () => {

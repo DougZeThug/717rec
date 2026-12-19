@@ -23,6 +23,8 @@ every opponent it has met.
 
 At the top are up to three cards — Top Rival, one for a matchup the team wins,
 and one for a matchup it loses — each naming an opponent and an all-time record.
+Each card is a link to that opponent's team page, so it can also be opened in a
+new tab or long-pressed to copy (it was a button until 2026-12).
 Under them is a table, one row per opponent: name, wins and losses, win
 percentage, matches played, game record, and the date they last met. It is sorted
 by wins, most first.

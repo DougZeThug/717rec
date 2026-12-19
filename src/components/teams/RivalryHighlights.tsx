@@ -1,6 +1,6 @@
 import { Crown, ShieldAlert, Swords } from 'lucide-react';
 import React, { useMemo } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { TeamLogo } from '@/components/ui/team';
@@ -18,7 +18,6 @@ interface RivalryCardProps {
   icon: React.ReactNode;
   borderColor: string;
   bgColor: string;
-  onClick: () => void;
 }
 
 const RivalryCard: React.FC<RivalryCardProps> = ({
@@ -30,11 +29,11 @@ const RivalryCard: React.FC<RivalryCardProps> = ({
   icon,
   borderColor,
   bgColor,
-  onClick,
 }) => (
-  <button
-    type="button"
-    onClick={onClick}
+  // A real link, so it can be opened in a new tab, long-pressed and shared,
+  // and a screen reader says where it goes.
+  <Link
+    to={`/teams/${toTeamSlug(opponentName)}`}
     className={cn(
       'paper-rival-card flex items-center gap-3 p-3 rounded-lg border transition-colors text-left w-full',
       'hover:bg-muted/50',
@@ -56,7 +55,7 @@ const RivalryCard: React.FC<RivalryCardProps> = ({
       <div className="font-medium text-sm truncate">{opponentName}</div>
       <div className="text-xs text-muted-foreground">{sublabel}</div>
     </div>
-  </button>
+  </Link>
 );
 
 interface RivalryHighlightsProps {
@@ -66,7 +65,6 @@ interface RivalryHighlightsProps {
 
 const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalone = false }) => {
   const { data: records, isLoading } = useHeadToHead(teamId);
-  const navigate = useNavigate();
 
   const rivalries: RivalryResults = useMemo(() => {
     return classifyRivalries(records || []);
@@ -92,7 +90,6 @@ const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalon
           icon={<Swords size={14} className="text-amber-500" />}
           borderColor="border-amber-500/30"
           bgColor="bg-amber-500/5"
-          onClick={() => navigate(`/teams/${toTeamSlug(topRival.opponent_name)}`)}
         />
       )}
       {topDominated && (
@@ -110,7 +107,6 @@ const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalon
           }
           borderColor={topDominated.win_pct >= 83 ? 'border-emerald-500/30' : 'border-teal-500/30'}
           bgColor={topDominated.win_pct >= 83 ? 'bg-emerald-500/5' : 'bg-teal-500/5'}
-          onClick={() => navigate(`/teams/${toTeamSlug(topDominated.opponent_name)}`)}
         />
       )}
       {topNemesis && (
@@ -128,7 +124,6 @@ const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalon
           }
           borderColor={topNemesis.win_pct <= 18 ? 'border-red-500/30' : 'border-orange-500/30'}
           bgColor={topNemesis.win_pct <= 18 ? 'bg-red-500/5' : 'bg-orange-500/5'}
-          onClick={() => navigate(`/teams/${toTeamSlug(topNemesis.opponent_name)}`)}
         />
       )}
     </div>
