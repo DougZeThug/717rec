@@ -11,6 +11,7 @@ import {
   type TeamMatchResult,
 } from '@/utils/matchResult';
 import { isMatchCompleted } from '@/utils/matchStatus';
+import type { SeriesLine } from '@/utils/teamDetailsUtils/seriesLine';
 
 import { matchDateParts } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
@@ -18,6 +19,12 @@ import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 interface MatchRowProps {
   matchInfo: MatchWithOpponent;
   myTeam: TeamInfo;
+  /**
+   * The all-time series with this opponent, for a match still to play. It
+   * arrives after the row (one batched read for the whole card), so the row
+   * never waits for it. Null: no line.
+   */
+  seriesLine?: SeriesLine | null;
 }
 
 // Final rows print faded. 65%, not less: ink on the light paper stays over
@@ -71,12 +78,15 @@ const ResultBox = ({ result }: { result: TeamMatchResult }) => {
 };
 
 // The opponent: logo, then "vs" over the name. A long name wraps to two lines.
+// Under the name, for a match still to play, the series line (when there is one).
 const OpponentCell = ({
   opponent,
   isCompleted,
+  seriesLine,
 }: {
   opponent: MatchWithOpponent['opponent'];
   isCompleted: boolean;
+  seriesLine?: SeriesLine | null;
 }) => (
   <div
     className={cn('flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2', isCompleted && FINAL_DIM)}
@@ -95,6 +105,13 @@ const OpponentCell = ({
       <span className="paper-display line-clamp-2 break-words text-[20px] leading-none">
         {opponent.name}
       </span>
+      {/* A sentence: readable mixed case, full ink (no fade on a match to play). */}
+      {seriesLine && (
+        <span data-testid="series-line" className="text-[11px] leading-tight">
+          <span aria-hidden="true">{seriesLine.printed}</span>
+          <span className="sr-only">{seriesLine.spoken}</span>
+        </span>
+      )}
     </div>
   </div>
 );
@@ -102,7 +119,7 @@ const OpponentCell = ({
 // One match as a printed fixture: [time stub | opponent | action]. The stub
 // and the opponent are one link to the schedule; the action is a sibling, so
 // links never nest.
-export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
+export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, seriesLine = null }) => {
   const { match, opponent } = matchInfo;
 
   const { canScore } = useCanScoreMatch({
@@ -137,7 +154,11 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam }) => {
         )}
       >
         <TimeStub formattedTime={formattedTime} isCompleted={isCompleted} />
-        <OpponentCell opponent={opponent} isCompleted={isCompleted} />
+        <OpponentCell
+          opponent={opponent}
+          isCompleted={isCompleted}
+          seriesLine={isCompleted ? null : seriesLine}
+        />
       </Link>
 
       {isCompleted && result ? (

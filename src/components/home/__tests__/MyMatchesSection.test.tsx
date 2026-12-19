@@ -6,11 +6,32 @@ import type { Match } from '@/types';
 
 import type { MatchWithOpponent, TeamInfo } from '../myMatchesTypes';
 
-// Stub the row so its own data hooks are never pulled into this render.
+// Stub the row so its own data hooks are never pulled into this render. It
+// prints the series line it is handed, so the card's choice can be read.
 vi.mock('../MyMatchRow', () => ({
-  MatchRow: ({ matchInfo }: { matchInfo: MatchWithOpponent }) => (
-    <div data-testid="match-row">{matchInfo.opponent.name}</div>
+  MatchRow: ({
+    matchInfo,
+    seriesLine,
+  }: {
+    matchInfo: MatchWithOpponent;
+    seriesLine?: { printed: string } | null;
+  }) => (
+    <div data-testid="match-row">
+      {matchInfo.opponent.name}
+      {seriesLine && <span data-testid="series">{seriesLine.printed}</span>}
+    </div>
   ),
+}));
+
+// The card's one batched head-to-head read. Records the pairs it asks for.
+const mockUseBatchHeadToHead = vi.hoisted(() =>
+  vi.fn((_pairs: unknown[], _enabled: boolean) => ({
+    getHeadToHead: (_a: string, _b: string): unknown => null,
+  }))
+);
+
+vi.mock('@/hooks/useBatchHeadToHead', () => ({
+  useBatchHeadToHead: mockUseBatchHeadToHead,
 }));
 
 const mockUseCanScoreMatch = vi.hoisted(() => vi.fn(() => ({ canScore: true })));
@@ -375,5 +396,69 @@ describe('OffSeasonCareerLine', () => {
     expect(link).toHaveAttribute('href', '/teams/cuzzos-clinic#career');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+});
+
+// The rivalry line: one batched read for the card's matches still to play.
+describe('MyMatchesSection series line', () => {
+  const doneMatch: MatchWithOpponent = {
+    match: {
+      id: 'match-done',
+      team1Id: 'team-1',
+      team2Id: 'team-4',
+      date: THURSDAY_7PM,
+      iscompleted: true,
+      winner_id: 'team-1',
+    } as Match,
+    opponent: { id: 'team-4', name: 'Sack Lunch', logoUrl: null },
+    weekNumber: 4,
+  };
+
+  const records: Record<string, { team1Wins: number; team2Wins: number }> = {
+    'team-1-team-2': { team1Wins: 4, team2Wins: 2 },
+    'team-1-team-4': { team1Wins: 5, team2Wins: 0 },
+  };
+
+  beforeEach(() => {
+    mockUseBatchHeadToHead.mockImplementation(() => ({
+      getHeadToHead: (a: string, b: string) => records[`${a}-${b}`] ?? null,
+    }));
+  });
+
+  it('asks once, for the matches still to play only, and prints the line on those rows', () => {
+    renderSection([matchInfo, doneMatch]);
+
+    const lastCall = mockUseBatchHeadToHead.mock.calls.at(-1);
+    expect(lastCall?.[0]).toEqual([{ team1Id: 'team-1', team2Id: 'team-2' }]);
+    expect(lastCall?.[1]).toBe(true);
+    // Only the row still to play carries a line; the final row does not.
+    expect(screen.getAllByTestId('series')).toHaveLength(1);
+    expect(screen.getByTestId('series')).toHaveTextContent(
+      'Series: you lead 4–2 (decided matches)'
+    );
+  });
+
+  it('asks for nothing and prints no line on a past night', () => {
+    renderSection([matchInfo], true);
+
+    expect(mockUseBatchHeadToHead.mock.calls.at(-1)).toEqual([[], false]);
+    expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+  });
+
+  it('prints no line while the read is out (the rows do not wait)', () => {
+    mockUseBatchHeadToHead.mockImplementation(() => ({ getHeadToHead: () => null }));
+    renderSection([matchInfo]);
+
+    expect(screen.getByTestId('match-row')).toHaveTextContent('Baggin Rights');
+    expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+  });
+
+  it('prints no line under three decided meetings', () => {
+    mockUseBatchHeadToHead.mockImplementation(() => ({
+      getHeadToHead: () => ({ team1Wins: 1, team2Wins: 1 }),
+    }));
+    renderSection([matchInfo]);
+
+    expect(screen.queryByTestId('series')).not.toBeInTheDocument();
   });
 });

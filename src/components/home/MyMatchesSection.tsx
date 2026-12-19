@@ -1,14 +1,17 @@
 import { format, parseISO } from 'date-fns';
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router';
 
 import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
+import { useBatchHeadToHead } from '@/hooks/useBatchHeadToHead';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
 import { leagueNightKey } from '@/utils/leagueNight';
 import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
+import { isMatchCompleted } from '@/utils/matchStatus';
+import { formatSeriesLine, type SeriesLine } from '@/utils/teamDetailsUtils/seriesLine';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
@@ -177,6 +180,41 @@ export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
   </Link>
 );
 
+/**
+ * The series line of each match still to play on this card, keyed by match id.
+ * One batched head-to-head read for the whole card (cached; it never runs per
+ * row), started with the rows and never awaited by them. A past night, a held
+ * finished night and a final row get no line. On a failed or slow read the
+ * rows simply have none.
+ */
+const useSeriesLines = (
+  matches: MatchWithOpponent[],
+  myTeam: TeamInfo,
+  showSeries: boolean
+): Map<string, SeriesLine | null> => {
+  const upcoming = useMemo(
+    () => (showSeries ? matches.filter(({ match }) => !isMatchCompleted(match)) : []),
+    [matches, showSeries]
+  );
+  const pairs = useMemo(
+    () => upcoming.map(({ opponent }) => ({ team1Id: myTeam.id, team2Id: opponent.id })),
+    [upcoming, myTeam.id]
+  );
+  const { getHeadToHead } = useBatchHeadToHead(pairs, pairs.length > 0);
+
+  return useMemo(() => {
+    const lines = new Map<string, SeriesLine | null>();
+    for (const { match, opponent } of upcoming) {
+      const h2h = getHeadToHead(myTeam.id, opponent.id);
+      lines.set(
+        match.id,
+        formatSeriesLine(h2h && { myWins: h2h.team1Wins, theirWins: h2h.team2Wins })
+      );
+    }
+    return lines;
+  }, [upcoming, getHeadToHead, myTeam.id]);
+};
+
 const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   matches,
   myTeam,
@@ -185,6 +223,9 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   nextMatches = [],
   overdueMatches = [],
 }) => {
+  // Before the early return: a hook runs on every render.
+  const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
+
   if (matches.length === 0 && overdueMatches.length === 0) return null;
 
   // The label row names the night and links to it on the schedule. A card with
@@ -210,7 +251,12 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       {matches.length > 0 && (
         <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
           {matches.map((matchInfo) => (
-            <MatchRow key={matchInfo.match.id} matchInfo={matchInfo} myTeam={myTeam} />
+            <MatchRow
+              key={matchInfo.match.id}
+              matchInfo={matchInfo}
+              myTeam={myTeam}
+              seriesLine={seriesLines.get(matchInfo.match.id) ?? null}
+            />
           ))}
         </div>
       )}

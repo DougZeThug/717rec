@@ -32,7 +32,20 @@ Under the label row, each match is one ruled row printed like a fixture:
 - a **time stub** on the left: the time in large poster type ("7:00") over "PM",
   with a dashed (perforated) edge on its right;
 - the opponent's logo, a small "vs", and the opponent's name in poster type. The
-  player's own team is not repeated on the row;
+  player's own team is not repeated on the row. Under the name, on a match
+  **still to play**, one short **series line** when the two teams have met at
+  least **3 times with a winner**: "Series: you lead 4–2 (decided matches)",
+  "Series: they lead 3–1 (decided matches)" or "Series: level 2–2 (decided
+  matches)". It counts every season, regular season and playoffs; a tie has no
+  winner and is not counted, and the line says so (a screen reader hears "4 wins
+  to 2 losses. Ties are not counted."). Under 3 decided meetings there is no
+  line: one or two results are not a rivalry (`MIN_MATCHES`,
+  `src/utils/teamDetailsUtils/rivalryUtils.ts`). A final row, a "Last played"
+  night and a held finished night have no line. It comes from **one** batched
+  head-to-head read for the card (`get_batch_head_to_head`, cached), started
+  with the rows and never awaited by them: the rows show first and the line
+  appears when the read returns; if it fails, there is simply no line. Deeper
+  history (Game 3s, last meeting) stays on the team and compare pages;
 - an action on the right: an orange **Score** button for an open match the
   player may score, a result box for a final match, or nothing.
 
