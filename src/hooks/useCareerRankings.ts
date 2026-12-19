@@ -8,10 +8,13 @@ import { useTeamsQuery } from './teams';
 
 interface CareerRankingsOptions {
   includeHidden?: boolean;
+  /** False holds the career read back (a closed section). Default true. */
+  enabled?: boolean;
 }
 
 export function useCareerRankings(options?: CareerRankingsOptions) {
   const includeHidden = options?.includeHidden ?? false;
+  const enabled = options?.enabled ?? true;
   const {
     data: teams,
     isLoading: isLoadingTeams,
@@ -90,7 +93,7 @@ export function useCareerRankings(options?: CareerRankingsOptions) {
       // Sort by career power score (descending)
       return rankings.sort((a, b) => b.careerPowerScore - a.careerPowerScore);
     },
-    enabled: Boolean(teams) && !isLoadingTeams && !teamsError,
+    enabled: enabled && Boolean(teams) && !isLoadingTeams && !teamsError,
     staleTime: 1000 * 60 * 10, // 10 minutes - career data is extremely static
   });
 

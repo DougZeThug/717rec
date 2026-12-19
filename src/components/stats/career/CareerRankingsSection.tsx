@@ -93,13 +93,15 @@ const CareerRankingsSection: React.FC<CareerRankingsSectionProps> = ({ defaultOp
   const isMobile = useIsMobile();
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
+  const [isOpen, setIsOpen] = React.useState(defaultOpen);
+  // The career read is large (every season's matches) and a closed card shows
+  // none of it, so it waits until the card is opened.
   const {
     data: careerRankings,
     isLoading,
     error,
     refetch,
-  } = useCareerRankings({ includeHidden: true });
-  const [isOpen, setIsOpen] = React.useState(defaultOpen);
+  } = useCareerRankings({ includeHidden: true, enabled: isOpen });
 
   // A failed fetch is not a league with no history. The rankings query stays
   // disabled until the team list arrives, so the failure reported here is often
