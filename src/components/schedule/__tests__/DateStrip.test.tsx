@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { addDays, format, isSameDay } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { leagueToday, leagueTodayKey } from '@/utils/leagueNight';
+
 import DateStrip from '../DateStrip';
 
 // Radix ScrollArea measures itself via ResizeObserver, which jsdom lacks.
@@ -15,11 +17,22 @@ globalThis.ResizeObserver =
   } as unknown as typeof ResizeObserver);
 
 describe('DateStrip', () => {
-  const today = new Date();
-  const tomorrow = addDays(today, 1);
+  // A fixed clock: 2026-12-17 at 5 PM Eastern (22:00 UTC), so UTC and league
+  // time (America/New_York) read the same calendar day. "Today" comes from the
+  // league date helpers, the same source DateStrip uses, never from the
+  // machine's own calendar. The suite below covers the hours when they differ.
+  let today: Date;
+  let tomorrow: Date;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-17T22:00:00Z'));
+    today = leagueToday();
+    tomorrow = addDays(today, 1);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders 14 day buttons with today highlighted and the seeded match dot', () => {
@@ -112,12 +125,50 @@ describe('DateStrip', () => {
     expect(selected).toBeDefined();
   });
 
+  // CI runs in UTC. Between UTC midnight and Eastern midnight the machine's
+  // calendar is a day ahead of league time. The strip must still use the league
+  // day: today-3 .. today+10 around the Eastern date, stretched to a selection
+  // six league days back.
+  describe('after UTC midnight but before Eastern midnight', () => {
+    const label = (button: HTMLElement) => button.textContent;
+
+    it.each([
+      // Standard time (EST, UTC-5): 9:30 PM Thursday 17 Dec in Eastern.
+      { season: 'standard time', now: '2026-12-18T02:30:00Z', leagueKey: '2026-12-17' },
+      // Daylight saving time (EDT, UTC-4): 10:30 PM Thursday 16 Jul in Eastern.
+      { season: 'daylight saving time', now: '2026-07-17T02:30:00Z', leagueKey: '2026-07-16' },
+    ])('uses the Eastern date in $season', ({ now, leagueKey }) => {
+      vi.setSystemTime(new Date(now));
+      expect(leagueTodayKey()).toBe(leagueKey);
+
+      const leagueDay = leagueToday();
+      const sixDaysAgo = addDays(leagueDay, -6);
+
+      render(<DateStrip selectedDate={sixDaysAgo} onDateSelect={vi.fn()} matchDates={new Set()} />);
+
+      // League today-6 .. league today+10 inclusive.
+      const buttons = screen.getAllByRole('button');
+      expect(buttons).toHaveLength(17);
+
+      // The first chip is the selected day; the last is league today + 10.
+      expect(buttons[0]).toHaveAttribute('data-selected', 'true');
+      expect(label(buttons[0])).toBe(format(sixDaysAgo, 'MMMd'));
+      expect(label(buttons[16])).toBe(format(addDays(leagueDay, 10), 'EEEd'));
+
+      // The "today" ring sits on the Eastern date, six chips after the selection.
+      const ringed = buttons.filter((button) => button.classList.contains('ring-1'));
+      expect(ringed).toEqual([buttons[6]]);
+      expect(label(buttons[6])).toBe(format(leagueDay, 'EEEd'));
+    });
+  });
+
   // The strip must always tell the month: on the selected day and on each 1st.
   describe('month label', () => {
     // A fixed window: 2026-10-27 .. 2026-11-09 holds Nov 1 and no other 1st.
+    // Noon Eastern (16:00 UTC), so league today is 30 Oct in every time zone.
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date(2026, 9, 30, 12));
+      vi.setSystemTime(new Date('2026-10-30T16:00:00Z'));
     });
     afterEach(() => {
       vi.useRealTimers();
