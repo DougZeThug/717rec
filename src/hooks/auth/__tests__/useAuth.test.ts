@@ -1,7 +1,16 @@
 import { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import {
+  MutationObserver,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { liveScoringKeys } from '@/hooks/live-scoring/liveScoringKeys';
+import { usePausedRoundCount } from '@/hooks/live-scoring/usePausedRoundCount';
 import { UserProfile } from '@/types/user';
 
 import { useAuth } from '../index';
@@ -77,6 +86,11 @@ vi.mock('@/hooks/useToast', () => ({
 const makeSession = (id: string, email = `${id}@example.com`) =>
   ({ user: { id, email } }) as Session;
 
+// useAuth drops cached reads when the account changes, so it needs a client.
+let queryClient: QueryClient;
+const wrapper = ({ children }: { children: React.ReactNode }) =>
+  React.createElement(QueryClientProvider, { client: queryClient }, children);
+
 const setupUseAuthProfileMock = () => {
   mockUseAuthProfile.mockImplementation(() => ({
     profile: profileState,
@@ -94,6 +108,7 @@ const setupUseAuthProfileMock = () => {
 describe('useAuth', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
     profileState = null;
     isProfileLoadingState = false;
@@ -124,7 +139,7 @@ describe('useAuth', () => {
   it('handles no initial session by clearing profile and ending loading', async () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -158,7 +173,7 @@ describe('useAuth', () => {
     mockGetAuthSession.mockResolvedValue({ data: { session }, error: null });
     fetchProfileSpy.mockResolvedValue(profile);
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -177,7 +192,7 @@ describe('useAuth', () => {
     vi.useFakeTimers();
     mockGetAuthSession.mockRejectedValue(new Error('session down'));
 
-    const { result } = renderHook(() => useAuth());
+    const { result } = renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
       await Promise.resolve();
@@ -209,7 +224,7 @@ describe('useAuth', () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
     fetchProfileSpy.mockResolvedValue({ username: 'event-user' });
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
       await Promise.resolve();
@@ -243,7 +258,7 @@ describe('useAuth', () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
     fetchProfileSpy.mockRejectedValue(new Error('profile failed'));
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
       await Promise.resolve();
@@ -269,7 +284,7 @@ describe('useAuth', () => {
     fetchProfileSpy.mockResolvedValueOnce(loaded);
     fetchProfileSpy.mockRejectedValueOnce(new Error('profile failed'));
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
       await Promise.resolve();
@@ -295,7 +310,7 @@ describe('useAuth', () => {
   it('resets profile when auth session becomes null', async () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => {
       expect(authStateCallback).toBeTruthy();
@@ -311,7 +326,7 @@ describe('useAuth', () => {
 
   it('says so when a session ends that the person did not end', async () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
     await waitFor(() => {
       expect(authStateCallback).toBeTruthy();
     });
@@ -330,7 +345,7 @@ describe('useAuth', () => {
 
   it('stays quiet when the person signed out themselves', async () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
     await waitFor(() => {
       expect(authStateCallback).toBeTruthy();
     });
@@ -350,7 +365,7 @@ describe('useAuth', () => {
 
   it('stays quiet for a visitor who was never signed in', async () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
     await waitFor(() => {
       expect(authStateCallback).toBeTruthy();
     });
@@ -369,7 +384,7 @@ describe('useAuth', () => {
       Promise.resolve({ username: userId } as UserProfile)
     );
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
 
     await act(async () => {
       await Promise.resolve();
@@ -397,7 +412,7 @@ describe('useAuth', () => {
       Promise.resolve({ id: userId, is_admin: false } as unknown as UserProfile)
     );
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await Promise.resolve();
     });
@@ -425,7 +440,7 @@ describe('useAuth', () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
     fetchProfileSpy.mockRejectedValue(new Error('profile failed'));
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await Promise.resolve();
     });
@@ -457,7 +472,7 @@ describe('useAuth', () => {
       Promise.resolve({ id: userId, is_admin: false } as unknown as UserProfile)
     );
 
-    const { unmount } = renderHook(() => useAuth());
+    const { unmount } = renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await Promise.resolve();
     });
@@ -484,7 +499,7 @@ describe('useAuth', () => {
 
     profileState = { id: 'admin-a', is_admin: true } as unknown as UserProfile;
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
 
     await waitFor(() => expect(profileLoadFailedState).toBe(true));
     expect(profileState).toBeNull();
@@ -498,7 +513,7 @@ describe('useAuth', () => {
     mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
     fetchProfileSpy.mockRejectedValue(new Error('profile failed'));
 
-    renderHook(() => useAuth());
+    renderHook(() => useAuth(), { wrapper });
     await act(async () => {
       await Promise.resolve();
     });
@@ -514,6 +529,104 @@ describe('useAuth', () => {
     expect(profileState).toBe(held);
   });
 
+  // What one account fetched must not be drawn for the next one.
+  describe('cached reads when the account changes', () => {
+    const MY_TEAM = ['my-team'];
+    const STANDINGS = ['standings', 'season-1'];
+
+    const startSignedIn = async (userId: string) => {
+      mockGetAuthSession.mockResolvedValue({ data: { session: makeSession(userId) }, error: null });
+      renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(authStateCallback).toBeTruthy());
+      await act(async () => {
+        await authStateCallback?.('INITIAL_SESSION', makeSession(userId));
+      });
+      queryClient.setQueryData(MY_TEAM, { teamId: `team-of-${userId}` });
+      queryClient.setQueryData(STANDINGS, [{ team: 'Alpha' }]);
+    };
+
+    afterEach(() => {
+      onlineManager.setOnline(true);
+    });
+
+    it('drops every cached read on sign-out', async () => {
+      await startSignedIn('user-a');
+
+      await act(async () => {
+        await authStateCallback?.('SIGNED_OUT', null);
+      });
+
+      expect(queryClient.getQueryData(MY_TEAM)).toBeUndefined();
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+    });
+
+    it('drops them when another account signs in without a sign-out first', async () => {
+      await startSignedIn('user-a');
+
+      await act(async () => {
+        await authStateCallback?.('SIGNED_IN', makeSession('user-b'));
+      });
+
+      expect(queryClient.getQueryData(MY_TEAM)).toBeUndefined();
+    });
+
+    it('keeps them on a token refresh or a repeat event for the same user', async () => {
+      await startSignedIn('user-a');
+
+      await act(async () => {
+        await authStateCallback?.('TOKEN_REFRESHED', makeSession('user-a'));
+        await authStateCallback?.('INITIAL_SESSION', makeSession('user-a'));
+        await authStateCallback?.('SIGNED_IN', makeSession('user-a'));
+      });
+
+      expect(queryClient.getQueryData(MY_TEAM)).toEqual({ teamId: 'team-of-user-a' });
+      expect(queryClient.getQueryData(STANDINGS)).toEqual([{ team: 'Alpha' }]);
+    });
+
+    it('keeps the public reads when a visitor signs in', async () => {
+      mockGetAuthSession.mockResolvedValue({ data: { session: null }, error: null });
+      renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(authStateCallback).toBeTruthy());
+      queryClient.setQueryData(STANDINGS, [{ team: 'Alpha' }]);
+
+      await act(async () => {
+        await authStateCallback?.('SIGNED_IN', makeSession('user-a'));
+      });
+
+      expect(queryClient.getQueryData(STANDINGS)).toEqual([{ team: 'Alpha' }]);
+    });
+
+    // A scorer at a venue with no signal: the round waits in the mutation cache.
+    // Signing out must not throw it away, and it still sends when the signal returns.
+    it('keeps a live-scoring round that is held offline', async () => {
+      await startSignedIn('user-a');
+      const sendRound = vi.fn((round: { points: number }) => Promise.resolve(round));
+      onlineManager.setOnline(false);
+      const held = new MutationObserver(queryClient, {
+        mutationKey: liveScoringKeys.submitRound('match-1'),
+        mutationFn: sendRound,
+      });
+      const sent = held.mutate({ points: 3 });
+      const { result: pausedCount } = renderHook(() => usePausedRoundCount('match-1'), {
+        wrapper,
+      });
+      await waitFor(() => expect(pausedCount.current).toBe(1));
+
+      await act(async () => {
+        await authStateCallback?.('SIGNED_OUT', null);
+      });
+
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      expect(pausedCount.current).toBe(1);
+      expect(queryClient.getMutationCache().getAll()).toHaveLength(1);
+      expect(sendRound).not.toHaveBeenCalled();
+
+      onlineManager.setOnline(true);
+      await expect(sent).resolves.toEqual({ points: 3 });
+      expect(sendRound).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('unsubscribes on cleanup and suppresses updates after unmount', async () => {
     vi.useFakeTimers();
     const delayedSession = new Promise((resolve) => {
@@ -521,7 +634,7 @@ describe('useAuth', () => {
     });
     mockGetAuthSession.mockReturnValue(delayedSession);
 
-    const { unmount } = renderHook(() => useAuth());
+    const { unmount } = renderHook(() => useAuth(), { wrapper });
 
     unmount();
 
