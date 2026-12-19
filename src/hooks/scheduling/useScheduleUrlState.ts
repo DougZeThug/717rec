@@ -144,6 +144,15 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
   // allocate a fresh Date every call, so comparing by identity would set state
   // on every pass, write the address, come back here and do it again — a loop
   // that ends in a hung test rather than a clean failure.
+  //
+  // A field takes the address's value only while it still shows what was on
+  // screen when the address changed (`selectedDate`, `division` and the rest
+  // below are that render's values, on purpose). A tap can land between that
+  // commit and this effect, most often just after the writer's own write comes
+  // back. That tap is newer than the address, so it stays, and the writer puts
+  // it in the address. Comparing with the current value alone set the address's
+  // older value over the tap in the same render: the tap was never drawn and
+  // never written, so a date or division chip tap could be lost.
   useEffect(() => {
     const incomingDate = parseDayKey(searchParams.get('date')) ?? toLocalMidnight(defaultDate());
     const incomingSearch = searchParams.get('q') ?? '';
@@ -152,19 +161,22 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     const incomingSlot = parseSlot(searchParams.get('slot'));
 
     // Syncing state from the address is what this effect is for. Each setter
-    // returns the current value unchanged when it already matches, so a pass
-    // that has nothing to apply schedules no render.
+    // returns the current value unchanged when nothing applies, so a pass that
+    // has nothing to apply schedules no render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedDateState((current) =>
-      current.getTime() === incomingDate.getTime() ? current : incomingDate
+      current.getTime() === selectedDate.getTime() && current.getTime() !== incomingDate.getTime()
+        ? incomingDate
+        : current
     );
-    setSearchTerm((current) => (current === incomingSearch ? current : incomingSearch));
-    setDivision((current) => (current === incomingDivision ? current : incomingDivision));
-    setTeam((current) => (current === incomingTeam ? current : incomingTeam));
-    setSlot((current) => (current === incomingSlot ? current : incomingSlot));
-    // `defaultDate` is deliberately not a dependency: callers pass an inline
-    // lambda, which would run this on every render of a hook that re-renders
-    // per keystroke.
+    setSearchTerm((current) => (current === searchTerm ? incomingSearch : current));
+    setDivision((current) => (current === division ? incomingDivision : current));
+    setTeam((current) => (current === team ? incomingTeam : current));
+    setSlot((current) => (current === slot ? incomingSlot : current));
+    // Only the address is a dependency. The on-screen values are read from the
+    // render in which it changed (see above), and `defaultDate` is left out
+    // because callers pass an inline lambda, which would run this on every
+    // render of a hook that re-renders per keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 

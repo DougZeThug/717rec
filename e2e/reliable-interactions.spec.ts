@@ -102,18 +102,11 @@ test.describe('Schedule on a phone: Back from a team page', () => {
     // the page happened to open there).
     const opened = new URL(page.url()).searchParams.get('date');
     const night = opened === NIGHTS[1] ? NIGHTS[0] : NIGHTS[1];
-    // Known issue, not what this test is about: under heavy load a chip tap made
-    // within a moment of the page's previous address write can be lost (seen on
-    // the code before these changes too). Both taps are safe to repeat, so tap
-    // again until the address shows the choice.
-    await expect(async () => {
-      await dateChip(page, night).click();
-      await expect(page).toHaveURL(new RegExp(`date=${night}`), { timeout: 1000 });
-    }).toPass();
-    await expect(async () => {
-      await page.getByRole('button', { name: 'Comp (Competitive)' }).click();
-      await expect(page).toHaveURL(/division=competitive/, { timeout: 1000 });
-    }).toPass();
+    // One tap each, straight after the page's own address write: a tap in that
+    // moment used to be lost (useScheduleUrlState.tapRace.test.tsx).
+    await dateChip(page, night).click();
+    await page.getByRole('button', { name: 'Comp (Competitive)' }).click();
+    await expect(page).toHaveURL(new RegExp(`date=${night}.*division=competitive`));
 
     // Open the last time group of the night.
     const lateSlot = page.getByRole('button', { name: /^8:30 PM/ });
