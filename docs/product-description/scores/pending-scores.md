@@ -251,9 +251,9 @@ so numbers elsewhere move some time afterwards.
   dialog offering the four results a best-of-three match can end in, writes the
   chosen one to the match, and only then stamps the submission. A failed write
   leaves the submission pending.
-- **The Pending Scores card fails silently.** A failed fetch shows a toast that is
-  raised from the home page's own copy of the query, but the card itself simply
-  does not appear, so the reader has no idea a list is missing.
+- **Fixed: the Pending Scores card no longer fails silently.** A failed first
+  load shows "Pending scores could not load" with **Try again** in the card's
+  place on Home. It raises no toast, so the failure is said once.
 - **None of the three queues is season-scoped**, so they accumulate across seasons
   with nothing to clear them.
 - Not confirmed by hand: whether the league in practice enters results by live

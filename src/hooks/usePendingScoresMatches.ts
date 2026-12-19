@@ -32,12 +32,11 @@ export function usePendingScoresMatches() {
 
   const { data, isLoading, isError, refetch } = useQuery<PendingMatch[]>({
     queryKey: ['matches', 'pending-scores'],
-    // The failure toast is raised once by the QueryCache onError in App.tsx.
-    // It used to sit in this catch, which react-query re-runs on every retry,
-    // so one failed load raised two — and a retry that succeeded still raised
-    // one. This hook is also mounted three times on the home page, so a hook
-    // effect would toast once per mount.
-    meta: { errorToast: 'Failed to load pending matches' },
+    // No failure toast (no `meta.errorToast`). A failed first load already
+    // shows "Pending scores could not load" with Try again in the card's place
+    // on Home (PendingScoresSection), so a red toast said the same thing twice.
+    // A refresh that fails after a good load keeps the list, like the other
+    // Home sections.
     queryFn: async () => {
       const data = await fetchPendingScoresMatches();
 
