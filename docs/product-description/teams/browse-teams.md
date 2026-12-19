@@ -180,8 +180,8 @@ that belongs to the admin document.
 are all invisible to the address, so no arrangement of this page can be shared,
 bookmarked, or reached by a link.
 
-**On a phone.** Grid cards drop to two per row and carry only a logo, a name,
-and a record, with no "…" menu — so an admin on a phone must switch to List
+**On a phone.** Grid cards drop to two per row and carry only a logo, a name
+(up to two lines), and a record, with no "…" menu — so an admin on a phone must switch to List
 before they can edit or delete. Grouping defaults to By Division on a first
 visit. Each division header bar is 44 pixels tall on a phone (it was 40), and the
 team name on a card is a link with a 32-pixel box (it was 20); the scan read about 26 pixels of it answering a tap, because the text below takes the rest.
@@ -252,8 +252,13 @@ browser on arrival even if nothing is touched. Nothing is sent to the league.
   in a browser.
 - Not confirmed by hand: whether the division that opens first looks arbitrary
   to a user.
-- Not confirmed by hand: what a very long team name does to a phone grid card,
-  where names are truncated.
+- Measured 2026-12-19 (headless Chromium, live public data with two names
+  swapped in, 320 and 1440 pixels): a long name on a grid card ("Burning Holes &
+  Taking Souls", or a 40-character word with no space) wraps to two lines
+  instead of being cut to one, and the record (and on a wide screen the division
+  and stats) sits at the foot of the card, level with the next card. A name too
+  long for two lines ends in "…"; the full name is in its tooltip. Not tried on a
+  real phone.
 - The page's own test replaces the whole list with a stub, so everything above
   about layout, grouping, and sorting is read from the components rather than
   from a passing test.

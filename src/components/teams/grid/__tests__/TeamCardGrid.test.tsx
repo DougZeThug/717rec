@@ -72,6 +72,20 @@ describe('TeamCardGrid', () => {
       expect(heading.closest('a')).toHaveAttribute('href', '/teams/bag-fumblers');
     });
 
+    // jsdom does no layout, so this pins the classes. A long name ("Burning Holes &
+    // Taking Souls", or one long unbroken word) wraps to two lines instead of being cut
+    // to one, and the record sits at the foot of the card, level with its neighbours.
+    it.each([false, true])('lets a long name wrap to two lines (phone: %s)', (phone) => {
+      isMobile = phone;
+      renderCard({ team: makeTeam({ name: 'Burning Holes & Taking Souls' }) });
+
+      const heading = screen.getByRole('heading', { name: 'Burning Holes & Taking Souls' });
+      expect(heading).toHaveClass('line-clamp-2', '[overflow-wrap:anywhere]');
+      expect(heading).not.toHaveClass('truncate');
+      expect(heading).toHaveAttribute('title', 'Burning Holes & Taking Souls');
+      expect(screen.getByText('5-2').closest('.mt-auto')).not.toBeNull();
+    });
+
     // jsdom does no layout, so this pins the classes. The link was about 25px tall on a phone;
     // hit-area-44 grows the tap area, and the negative margin cancels the padding so the card
     // does not grow.

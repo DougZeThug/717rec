@@ -74,7 +74,7 @@ What is shown once it resolves, in order:
 
 | Section               | State                                                            | What it holds                                                                                 |
 | --------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Header                | always drawn                                                     | logo, name, division badge, last match line, badges                                           |
+| Header                | always drawn                                                     | logo, name (wraps; a long word with no space breaks), division badge, last match line, badges |
 | Overview              | always drawn                                                     | Power Score with the season record; Ranking out of the field, with the change since last week |
 | Roster                | **open**                                                         | one chip per player, or "No players registered"                                               |
 | Player Stats          | **absent** unless live scoring has recorded rounds for this team | per-player points and bags per round                                                          |

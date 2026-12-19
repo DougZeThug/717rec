@@ -42,9 +42,11 @@ const TeamCardTitle: React.FC<{ team: Team; isMobile: boolean }> = ({ team, isMo
     to={`/teams/${toTeamSlug(team.name)}`}
     className="hit-area-44 hover:underline flex-1 min-w-0 py-1.5 -my-1.5"
   >
+    {/* A long name wraps to two lines instead of being cut to one; a long
+        unbroken name breaks anywhere rather than running out of the card. */}
     <h3
       className={cn(
-        'paper-title font-bebas font-normal uppercase tracking-wide truncate text-foreground',
+        'paper-title font-bebas font-normal uppercase tracking-wide line-clamp-2 [overflow-wrap:anywhere] text-foreground',
         isMobile ? 'text-sm' : 'text-base sm:text-lg'
       )}
       title={team.name}
@@ -112,7 +114,9 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = (props) => (
 );
 
 const TeamCardStats: React.FC<{ team: Team }> = ({ team }) => (
-  <>
+  // mt-auto: the stats sit at the foot of the card, level with the next card's
+  // even when one name takes two lines.
+  <div className="mt-auto flex flex-col">
     {team.divisionName && (
       <Badge
         variant={divisionBadgeVariant(team.divisionName)}
@@ -148,7 +152,7 @@ const TeamCardStats: React.FC<{ team: Team }> = ({ team }) => (
         <span className="font-mono text-sm">{formatPowerScore(team.power_score)}</span>
       </div>
     </div>
-  </>
+  </div>
 );
 
 export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEdit }) => {
@@ -159,7 +163,10 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
   const contentGradient = 'bg-gradient-to-br from-muted to-card';
 
   return (
-    <EntityCard division={team.divisionName ?? undefined} className="paper-panel paper-box">
+    <EntityCard
+      division={team.divisionName ?? undefined}
+      className="paper-panel paper-box flex flex-col"
+    >
       <Link to={`/teams/${toTeamSlug(team.name)}`} className="block">
         <div
           className={cn(
@@ -197,9 +204,9 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
           )}
         </div>
 
-        {/* Mobile: Single line of info (record only) */}
+        {/* Mobile: Single line of info (record only), at the foot of the card */}
         {isMobile ? (
-          <span className="text-xs text-muted-foreground font-mono">
+          <span className="mt-auto text-xs text-muted-foreground font-mono">
             {team.wins}-{team.losses}
           </span>
         ) : (
