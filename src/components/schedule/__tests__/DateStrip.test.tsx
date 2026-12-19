@@ -82,6 +82,29 @@ describe('DateStrip', () => {
     expect(row).toHaveClass('px-1.5', 'after:w-0.5', 'after:shrink-0');
   });
 
+  // scrollIntoView also scrolled the page to show the strip, so coming Back to a
+  // Schedule scrolled down the page jumped it to the top and fought the restore.
+  it('centres the selected day by scrolling the strip sideways, never the page', () => {
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+      return 0;
+    });
+    const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
+    const stripScroll = vi.spyOn(Element.prototype, 'scrollTo');
+
+    render(<DateStrip selectedDate={today} onDateSelect={vi.fn()} matchDates={new Set()} />);
+
+    const strip = screen.getAllByRole('button')[0].parentElement?.parentElement;
+    expect(stripScroll).toHaveBeenCalledTimes(1);
+    expect(stripScroll.mock.contexts[0]).toBe(strip);
+    expect(stripScroll).toHaveBeenCalledWith(expect.objectContaining({ left: 0 }));
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    rafSpy.mockRestore();
+    scrollIntoView.mockRestore();
+    stripScroll.mockRestore();
+  });
+
   it('makes a chip without a match dot as tall as one with it', () => {
     const matchDates = new Set<string>([format(tomorrow, 'yyyy-MM-dd')]);
     render(<DateStrip selectedDate={today} onDateSelect={vi.fn()} matchDates={matchDates} />);

@@ -99,8 +99,9 @@ reduced motion on read the same list, and with reduced motion the site turns smo
 scrolling off. The cause was not isolated. See [Open questions](#open-questions-and-verification).
 
 Browser Back and Forward are not reset, which leaves the browser free to put the
-user back where they were. Four routes also have code of their own that does it:
-**`/teams`, `/stats`, `/history`, and `/insights`**. While one of them is open it
+user back where they were. Five routes also have code of their own that does it:
+**`/teams`, `/stats`, `/history`, `/insights` and `/schedule`** (`/schedule` since
+2026-12-19). While one of them is open it
 remembers how far the reader has scrolled, one place per route, for that tab. On
 Back or Forward it then:
 
@@ -136,9 +137,14 @@ address has changed, is not saved.
 The measurements, the limits, and what was not tested are in
 [Open questions](#open-questions-and-verification).
 
-Every other route — the home page, the schedule, a team's page, the playoffs, the
-message board, live scoring — does not save or restore its own scroll position; the
-schedule came back at the top in the 2026-11-05 test.
+On `/schedule`, a link from outside the app that names one match (`#match-<id>`)
+is an explicit place to go: its scroll to that card wins over a position left by
+an earlier visit. Coming Back to that same entry, the reader's own position wins
+and the page does not scroll to the card again.
+
+Every other route — the home page, a team's page, the playoffs, the message
+board, live scoring — does not save or restore its own scroll position. The
+schedule came back at the top in the 2026-11-05 test, before it had its own.
 
 Nothing is prefilled or focused by arriving, beyond the main-content focus move
 above. Three lightweight pages — teams, schedule, and history — are fetched
@@ -151,7 +157,7 @@ still fetches its page at once on touch, hover or focus.
 ### Leave without changing anything
 
 Nothing is recorded beyond the pageview that already happened on arrival, except
-that the four routes that restore their scroll position keep that position in the
+that the five routes that restore their scroll position keep that position in the
 tab so Back can return to it. No page in the app keeps a draft of anything on
 leaving.
 

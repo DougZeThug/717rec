@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigationType } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
@@ -22,6 +22,7 @@ import { useMatchTimeslots } from '@/hooks/useMatchTimeslots';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
+import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
@@ -278,8 +279,17 @@ const Schedule = () => {
   const { groupedTimeslots, isLoading: timeslotsLoading } = useMatchTimeslots(selectedDate);
 
   // A shared link to one match (`#match-<id>`) opens the tab that holds it.
-  const { hash } = useLocation();
+  const { hash, key: locationKey } = useLocation();
   const linkedMatchId = hash.startsWith('#match-') ? hash.slice('#match-'.length) : undefined;
+
+  // Back, Forward or a reload onto an entry this visit made: the reader is
+  // returning to a place they left, so their own scroll position wins. The
+  // router gives an entry it never pushed the key 'default' (a link opened
+  // from outside, or typed): that is a fresh arrival, and a link naming one
+  // match is an explicit place to go, so its scroll to the card wins instead.
+  const navigationType = useNavigationType();
+  const isReturning = navigationType === 'POP' && locationKey !== 'default';
+  useScrollRestoration('/schedule', isReturning || !linkedMatchId);
 
   const { activeTab, handleTabChange } = useScheduleTabs({
     selectedDate,
@@ -291,7 +301,7 @@ const Schedule = () => {
   });
 
   // After useScheduleTabs: the card may only appear once the tab has settled.
-  useScrollToLinkedMatch(matchesLoading, activeTab);
+  useScrollToLinkedMatch(matchesLoading, activeTab, !isReturning);
 
   // Lazy load teams only when form dialog is open (for team selection dropdown)
   const [shouldLoadTeams, setShouldLoadTeams] = useState(false);

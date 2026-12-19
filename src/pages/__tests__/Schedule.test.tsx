@@ -1177,6 +1177,34 @@ describe('Schedule page', () => {
       card.remove();
     });
 
+    // Back from the team page lands on the same #match- entry. The reader's own
+    // scroll position is restored then; scrolling to the card again would fight it.
+    it('leaves the scroll to the restored position when the reader comes Back', () => {
+      const scrollIntoView = vi.fn();
+      vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(scrollIntoView);
+      const card = document.createElement('div');
+      card.id = 'match-m1';
+      document.body.appendChild(card);
+      const queryClient = createTestQueryClient();
+      testQueryClients.push(queryClient);
+
+      // The second entry is one this visit made (its key is not 'default'),
+      // and the router opens it as a POP, as Back does.
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter
+            initialEntries={['/', '/schedule?date=2026-09-03#match-m1']}
+            initialIndex={1}
+          >
+            <Schedule />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      card.remove();
+    });
+
     // The match may be on the other tab, or on a night the link did not name.
     // Forcing a tab change would fight the page's own choice of tab.
     it('does nothing when the card is not on the page', () => {

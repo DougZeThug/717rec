@@ -41,8 +41,11 @@ const jumpTo = (top: number) => {
  * The restore keeps trying until the page is long enough to reach the saved
  * position. It then keeps watching for a short while, because late content can
  * move the page again. It stops as soon as the reader scrolls on their own.
+ *
+ * `restore: false` keeps saving but skips the restore, for an arrival that has
+ * its own place to go (a link that names one match on the Schedule).
  */
-const useScrollRestoration = (routeKey?: string) => {
+const useScrollRestoration = (routeKey?: string, restore = true) => {
   const location = useLocation();
   const navigationType = useNavigationType();
   const key = routeKey || location.pathname;
@@ -91,7 +94,7 @@ const useScrollRestoration = (routeKey?: string) => {
   useLayoutEffect(() => {
     // Only restore on back/forward (POP) navigation within the SPA
     const isBackNavigation = navigationType === 'POP';
-    if (!isBackNavigation) return undefined;
+    if (!isBackNavigation || !restore) return undefined;
 
     // The address this page lives at. If it changes, the page is being left and must not be scrolled.
     const startPath = window.location.pathname;
@@ -212,7 +215,7 @@ const useScrollRestoration = (routeKey?: string) => {
 
     // Cancel everything on unmount so a later page is never scrolled by this one
     return stop;
-  }, [key, navigationType]);
+  }, [key, navigationType, restore]);
 };
 
 export default useScrollRestoration;
