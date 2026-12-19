@@ -44,17 +44,18 @@ function buildFromMock(overrides: Record<string, { data: unknown; error: unknown
   const defaultResult = { data: null, error: null };
   return (table: string) => {
     const result = overrides[table] ?? defaultResult;
-    // eq() is thenable (matches, matches_archive end at .eq()) and has .maybeSingle() (seasons)
-    const eqResult = Object.assign(Promise.resolve(result), {
-      maybeSingle: () => Promise.resolve(result),
-    });
-    // select() is thenable (team_details_archive) and has .in()/.eq()/.not()
-    const selectResult = Object.assign(Promise.resolve(result), {
-      in: () => Promise.resolve(result),
-      eq: () => eqResult,
-      not: () => Promise.resolve(result),
-    });
-    return { select: () => selectResult };
+    // One thenable chain for every read: teams ends at .in(), seasons at
+    // .maybeSingle(), and the paged reads at .order().range().
+    const makeChain = (): object =>
+      Object.assign(Promise.resolve(result), {
+        in: makeChain,
+        eq: makeChain,
+        not: makeChain,
+        order: makeChain,
+        range: () => Promise.resolve(result),
+        maybeSingle: () => Promise.resolve(result),
+      });
+    return { select: makeChain };
   };
 }
 
@@ -216,6 +217,66 @@ describe('fetchAllTeamsCareerData', () => {
     mockFrom.mockImplementation(buildFromMock(successOverrides));
     const result = await fetchAllTeamsCareerData(['t1']);
     expect(result.has('t-other')).toBe(false);
+  });
+
+  // matches_archive holds 1,680 rows live; one PostgREST response stops at
+  // 1,000, so an unpaged read silently lost 680 archived matches.
+  it('pages the archived matches past 1,000 rows, ordered by id', async () => {
+    const archived = Array.from({ length: 1003 }, (_, i) => ({
+      winner_id: 't1',
+      loser_id: 't2',
+      team1_game_wins: 2,
+      team2_game_wins: 0,
+      team1_id: 't1',
+      team2_id: 't2',
+      season_id: `s-${i}`,
+    }));
+    const base = buildFromMock(successOverrides);
+    const ranges: Array<[number, number]> = [];
+    const orders: unknown[] = [];
+    mockFrom.mockImplementation((table: string) => {
+      if (table !== 'matches_archive') return base(table);
+      const chain: Record<string, unknown> = {
+        eq: () => chain,
+        order: (...args: unknown[]) => {
+          orders.push(args);
+          return chain;
+        },
+        range: (from: number, to: number) => {
+          ranges.push([from, to]);
+          return Promise.resolve({ data: archived.slice(from, to + 1), error: null });
+        },
+      };
+      return { select: () => chain };
+    });
+
+    const result = await fetchAllTeamsCareerData(['t1']);
+
+    expect(result.get('t1')?.archivedMatches).toHaveLength(1003);
+    expect(ranges).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+    expect(orders[0]).toEqual(['id', { ascending: true }]);
+  });
+
+  it('throws when a later page of archived matches fails', async () => {
+    const base = buildFromMock(successOverrides);
+    mockFrom.mockImplementation((table: string) => {
+      if (table !== 'matches_archive') return base(table);
+      const full = Array.from({ length: 1000 }, () => ({ team1_id: 't1', team2_id: 't2' }));
+      const chain: Record<string, unknown> = {
+        eq: () => chain,
+        order: () => chain,
+        range: (from: number) =>
+          Promise.resolve(
+            from === 0 ? { data: full, error: null } : { data: null, error: pgError('page 2') }
+          ),
+      };
+      return { select: () => chain };
+    });
+
+    await expect(fetchAllTeamsCareerData(['t1'])).rejects.toThrow(DatabaseError);
   });
 });
 

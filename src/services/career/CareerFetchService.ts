@@ -1,5 +1,6 @@
 import { supabase } from '@/integrations/supabase/client';
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
+import { fetchAllPages } from '@/services/shared/pagination';
 import { MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
@@ -66,8 +67,20 @@ const runCareerQueries = (teamId: string) =>
       )
       .or(`team1_id.eq.${teamId},team2_id.eq.${teamId}`)
       .eq('iscompleted', true),
-    // Fetch historical team divisions from team_details_archive (authoritative source for past seasons)
-    supabase.from('team_details_archive').select('team_id, season_id, divisionname'),
+    // Fetch historical team divisions from team_details_archive (authoritative
+    // source for past seasons). Every team's rows, so it is paged: one
+    // PostgREST response stops at 1,000 rows. (season_id, team_id) is unique.
+    // fetchAllPages throws on an error itself.
+    fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('team_details_archive')
+          .select('team_id, season_id, divisionname')
+          .order('season_id', { ascending: true })
+          .order('team_id', { ascending: true })
+          .range(from, to),
+      'Failed to fetch team division history'
+    ),
     // Get playoff matches with bracket information
     supabase
       .from('playoff_matches')
@@ -102,7 +115,7 @@ const reportCareerQueryErrors = ([
   seasonStatsResult,
   currentMatchesResult,
   archivedMatchesResult,
-  teamDetailsArchiveResult,
+  _teamDetailsArchive, // paged: fetchAllPages throws on an error itself
   playoffMatchesResult,
   activeSeasonResult,
 ]: CareerQueryResults): void => {
@@ -118,9 +131,6 @@ const reportCareerQueryErrors = ([
   }
   if (archivedMatchesResult.error) {
     handleDatabaseError(archivedMatchesResult.error, 'Failed to fetch archived matches');
-  }
-  if (teamDetailsArchiveResult.error) {
-    handleDatabaseError(teamDetailsArchiveResult.error, 'Failed to fetch team division history');
   }
   if (playoffMatchesResult.error) {
     handleDatabaseError(playoffMatchesResult.error, 'Failed to fetch playoff matches');
@@ -222,7 +232,7 @@ export const fetchCareerData = async (teamId: string): Promise<CareerData | null
     seasonStatsResult,
     currentMatchesResult,
     archivedMatchesResult,
-    allTeamSeasonStatsResult,
+    allTeamDetailsArchive,
     playoffMatchesResult,
     activeSeasonResult,
   ] = results;
@@ -231,7 +241,6 @@ export const fetchCareerData = async (teamId: string): Promise<CareerData | null
   const seasonStats = seasonStatsResult.data as SeasonStats[] | null;
   const currentMatches = currentMatchesResult.data as unknown as MatchData[] | null;
   const archivedMatches = archivedMatchesResult.data;
-  const allTeamDetailsArchive = allTeamSeasonStatsResult.data;
   const playoffMatches = playoffMatchesResult.data;
   const activeSeason = activeSeasonResult.data;
 
