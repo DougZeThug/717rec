@@ -81,7 +81,7 @@ The blocks, in the fixed order they appear:
 | League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                          |
 | Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                 |
 | Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                              |
-| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The newest published edition, or — with none — the week's results live |
+| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | This week's published edition (off-season: last season's, dated), or the week's results live |
 | Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                              |
 | Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                      |
 | Send us a message  | Always                                                                               | The signed-in profile, to prefill                                      |
@@ -97,6 +97,16 @@ edition restores.
 the latest season by start date, then the latest week. Before, it was the one
 published last, so a correction to an old week (which re-publishes it) put that
 old week back on Home.
+
+**A published edition shows only for this week (2026-12-19).** In a live
+season the block shows the edition only when it is for the active season's
+latest week with a final match, the week the live reading would describe. Once a
+later week has a final match, the live reading for that week takes over, so last
+week's recap is not read as this week's. In the off-season (no active season)
+the block keeps last season's final edition, and names the season beside the
+week ("Week 12 Recap · Summer 2026") instead of "Published". The same dated form
+shows if the active season cannot be read. Before 2026-12-19 the newest edition
+stayed on Home until the next one was published.
 
 **A quiet week collapses the page to four blocks**: the banner, the history bar,
 the top ten, and the message form. Nothing explains the difference, and nothing

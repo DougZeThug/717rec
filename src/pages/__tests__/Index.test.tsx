@@ -15,6 +15,7 @@ const mockUsePublishedRecapEdition = vi.fn();
 const mockUseConfirmationSeason = vi.fn();
 const mockUseMyNextMatch = vi.fn();
 const mockUseIsMobile = vi.fn();
+const mockUseActiveSeason = vi.fn();
 
 vi.mock('@/hooks/useTeams', () => ({ useTeams: () => mockUseTeams() }));
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/hooks/useSeasonParticipation', () => ({
   useConfirmationSeason: () => mockUseConfirmationSeason(),
 }));
 vi.mock('@/hooks/useMyNextMatch', () => ({ useMyNextMatch: () => mockUseMyNextMatch() }));
+vi.mock('@/hooks/useSeasons', () => ({ useActiveSeason: () => mockUseActiveSeason() }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
 vi.mock('@/components/seo/SeoHead', () => ({ default: () => null }));
@@ -97,6 +99,7 @@ describe('Index page', () => {
     // Default: nothing published, so the page shows the live recap card.
     mockUsePublishedRecapEdition.mockReturnValue({ data: null, isLoading: false });
     mockUseConfirmationSeason.mockReturnValue({ data: null });
+    mockUseActiveSeason.mockReturnValue({ data: { id: 's-1' }, isPending: false, isError: false });
     mockUseMyNextMatch.mockReturnValue({
       isLoading: false,
       hasTeamMembership: false,
@@ -253,12 +256,15 @@ describe('Index page', () => {
       expect(screen.getByText('Weekly Recap')).toBeInTheDocument();
     });
 
-    it('shows the published edition instead of the live card when one exists', () => {
-      mockUseWeeklyRecap.mockReturnValue({ data: { hasData: true }, isLoading: false });
+    it("shows this week's published edition instead of the live card", () => {
+      mockUseWeeklyRecap.mockReturnValue({
+        data: { hasData: true, weekNumber: 6 },
+        isLoading: false,
+      });
       withTrends([mover('a', 2.1)], []);
       mockUsePublishedRecapEdition.mockReturnValue({
         data: {
-          edition: { id: 'e-1', status: 'published' },
+          edition: { id: 'e-1', status: 'published', season_id: 's-1', week_number: 6 },
           version: { id: 'v-1', headline: 'Corn Stars stay top', caption: 'Week 6 recap.' },
           facts: { seasonSlug: 'fall-2026', weekNumber: 6 },
         },

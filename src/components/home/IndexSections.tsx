@@ -1,6 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
+import { pickHomeRecapEdition } from '@/components/home/homeRecapEdition';
 import MyMatchesSection, { OffSeasonCareerLine } from '@/components/home/MyMatchesSection';
 import MyNextMatchSkeleton from '@/components/home/MyNextMatchSkeleton';
 import { ownScoreActionIds } from '@/components/home/ownScoreActions';
@@ -17,6 +18,7 @@ import { useMyNextMatch } from '@/hooks/useMyNextMatch';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
 import { useConfirmationSeason } from '@/hooks/useSeasonParticipation';
+import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeams } from '@/hooks/useTeams';
 import { useWeeklyPowerScoreTrends } from '@/hooks/useWeeklyPowerScoreTrends';
 import { useWeeklyRecap } from '@/hooks/useWeeklyRecap';
@@ -175,6 +177,7 @@ export const WeeklyRecapSection: React.FC = () => {
     refetch: refetchRecap,
   } = useWeeklyRecap();
   const { data: publishedRecap, isLoading: publishedRecapLoading } = usePublishedRecapEdition();
+  const activeSeason = useActiveSeason();
 
   // The top riser is Team of the Week's, so the recap starts at the second.
   const topGainer = pickTeamOfTheWeek(trendData?.trends ?? []);
@@ -192,11 +195,24 @@ export const WeeklyRecapSection: React.FC = () => {
       />
     );
   }
-  if (recapLoading || trendLoading || fallerLoading || publishedRecapLoading) {
+  if (
+    recapLoading ||
+    trendLoading ||
+    fallerLoading ||
+    publishedRecapLoading ||
+    activeSeason.isPending
+  ) {
     return <WeeklyRecapSkeleton />;
   }
-  if (publishedRecap) {
-    return <PublishedRecapCard edition={publishedRecap} />;
+  // A published edition shows only for this week (or, off-season, dated);
+  // otherwise the automatic card describes the latest week.
+  const shownEdition = pickHomeRecapEdition(
+    publishedRecap,
+    activeSeason.isError ? undefined : activeSeason.data,
+    recapData?.weekNumber
+  );
+  if (shownEdition) {
+    return <PublishedRecapCard edition={shownEdition.edition} dated={shownEdition.dated} />;
   }
   if (!hasRecapToShow(recapData, risers, faller)) return null;
 
