@@ -22,8 +22,8 @@
       Mono capitals, 11-12px, in full ink or text-muted-foreground (4.5:1 or
       more; do not dim with opacity). A label longer than a few words is body.
    6. Statistic: ranks, records, scores, percentages. Same-width digits
-      (tabular-nums: the Archivo, Inter and Plex Mono files have them, Oswald
-      does not), so a column does not shift. Keep the existing precision.
+      (tabular-nums: the Archivo, Inter and Plex Mono files have them), so a
+      column does not shift. Keep the existing precision.
    Condensed capitals are for short labels only. A name may print in capitals
    through text-transform, but its spelling is never changed. */
 
