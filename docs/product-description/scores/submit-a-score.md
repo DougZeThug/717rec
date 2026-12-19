@@ -62,7 +62,9 @@ stateDiagram-v2
 ### Arrive
 
 The Pending Scores card appears on the home page **only when there is at least one
-match waiting**. What counts as waiting is narrow and worth stating exactly:
+match waiting**. If the list could not load, its place says "Pending scores could
+not load" with **Try again** instead. What counts as waiting is narrow and worth
+stating exactly:
 
 > A match with two teams and a date, **not marked completed**, whose start time
 > was **more than sixteen hours ago**.

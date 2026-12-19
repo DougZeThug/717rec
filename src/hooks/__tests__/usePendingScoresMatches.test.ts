@@ -78,6 +78,33 @@ describe('usePendingScoresMatches', () => {
     expect(result.current.matches).toEqual([]);
   });
 
+  describe('failedToLoad', () => {
+    it('is true when the first load fails', async () => {
+      mockFetchPendingScoresMatches.mockRejectedValue(new Error('boom'));
+
+      const { result } = renderHook(() => usePendingScoresMatches(), {
+        wrapper: createWrapper(false),
+      });
+
+      await waitFor(() => expect(result.current.failedToLoad).toBe(true));
+      expect(result.current.matches).toEqual([]);
+    });
+
+    it('stays false when a refresh fails after a good load', async () => {
+      mockFetchPendingScoresMatches.mockResolvedValueOnce([]).mockRejectedValue(new Error('boom'));
+
+      const { result } = renderHook(() => usePendingScoresMatches(), {
+        wrapper: createWrapper(false),
+      });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await result.current.refetch();
+
+      await waitFor(() => expect(mockFetchPendingScoresMatches).toHaveBeenCalledTimes(2));
+      expect(result.current.failedToLoad).toBe(false);
+    });
+  });
+
   it('maps the rows it loads onto the shape the card renders', async () => {
     mockFetchPendingScoresMatches.mockResolvedValue([
       {

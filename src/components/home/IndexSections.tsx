@@ -196,8 +196,20 @@ export const WeeklyRecapSection: React.FC = () => {
 };
 
 export const PendingScoresSection: React.FC = () => {
-  const { matches, isLoading } = usePendingScoresMatches();
+  const { matches, isLoading, failedToLoad, refetch } = usePendingScoresMatches();
 
+  // A failed load is not "no scores to report": say so, with Try again. It
+  // used to hide, so a dropped connection looked like a quiet week.
+  if (failedToLoad) {
+    return (
+      <SectionError
+        title="Pending scores"
+        onRetry={() => {
+          void refetch();
+        }}
+      />
+    );
+  }
   if (isLoading || matches.length === 0) return null;
 
   return <PendingScoresCard />;

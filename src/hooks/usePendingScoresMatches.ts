@@ -24,15 +24,13 @@ export interface ScoreSubmission {
   message: string;
 }
 
+const NO_PENDING_MATCHES: PendingMatch[] = [];
+
 export function usePendingScoresMatches() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const {
-    data: matches = [],
-    isLoading,
-    refetch,
-  } = useQuery<PendingMatch[]>({
+  const { data, isLoading, isError, refetch } = useQuery<PendingMatch[]>({
     queryKey: ['matches', 'pending-scores'],
     // The failure toast is raised once by the QueryCache onError in App.tsx.
     // It used to sit in this catch, which react-query re-runs on every retry,
@@ -57,6 +55,7 @@ export function usePendingScoresMatches() {
     },
     staleTime: 0, // Always fresh - instant updates
   });
+  const matches = data ?? NO_PENDING_MATCHES;
 
   const submitMutation = useMutation({
     mutationFn: async ({
@@ -112,6 +111,9 @@ export function usePendingScoresMatches() {
   return {
     matches,
     isLoading,
+    // The first load failed, so there is no list to show. A refresh that fails
+    // after a good load keeps the list and is not this.
+    failedToLoad: isError && data === undefined,
     isSubmitting: submitMutation.isPending,
     submitScore,
     refetch,
