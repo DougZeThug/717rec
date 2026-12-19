@@ -84,16 +84,18 @@ const runCareerQueries = (teamId: string) =>
       )
       .or(`team1_id.eq.${teamId},team2_id.eq.${teamId}`)
       .not('winner_id', 'is', null),
-    // Get the current active season (authoritative source)
-    supabase.from('seasons').select('id').eq('is_active', true).single(),
+    // Get the current active season (authoritative source). maybeSingle():
+    // between seasons there is no row, and single() would answer 406.
+    supabase.from('seasons').select('id').eq('is_active', true).maybeSingle(),
   ]);
 
 type CareerQueryResults = Awaited<ReturnType<typeof runCareerQueries>>;
 
 /**
  * A failed read must not look like "no stats yet", so every read throws.
- * The only quiet cases are "no row" answers (PGRST116) on the two single-row
- * reads: a missing team row or no active season is a valid empty state.
+ * The only quiet cases are "no row" answers on the two single-row reads: a
+ * missing team row (PGRST116) or no active season (null data, no error) is a
+ * valid empty state.
  */
 const reportCareerQueryErrors = ([
   teamResult,
@@ -124,8 +126,9 @@ const reportCareerQueryErrors = ([
     handleDatabaseError(playoffMatchesResult.error, 'Failed to fetch playoff matches');
   }
 
-  // Active season lookup: PGRST116 (no rows) is a valid empty state; any other
-  // error must surface so callers don't silently render stale/empty data.
+  // Active season lookup: no row is a valid empty state (null data). PGRST116
+  // now only means more than one active row, which stays quiet as before; any
+  // other error must surface so callers don't silently render stale/empty data.
   if (activeSeasonResult.error && activeSeasonResult.error.code !== 'PGRST116') {
     handleDatabaseError(activeSeasonResult.error, 'Failed to fetch active season');
   }

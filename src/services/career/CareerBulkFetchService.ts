@@ -316,8 +316,9 @@ export const fetchAllTeamsCareerData = async (
       `
       )
       .not('winner_id', 'is', null),
-    // Active season (just one row)
-    supabase.from('seasons').select('id').eq('is_active', true).single(),
+    // Active season (just one row). maybeSingle(): between seasons there is
+    // no row, and single() would answer 406.
+    supabase.from('seasons').select('id').eq('is_active', true).maybeSingle(),
     // Real division of dropped-out teams: one read for the whole run, never throws
     fetchRealDivisionOverrides(),
   ]);
@@ -352,8 +353,9 @@ export const fetchAllTeamsCareerData = async (
     realDivisions
   );
 
-  // Active season lookup: PGRST116 (no rows) is a valid empty state; any other
-  // error must surface so callers don't silently render corrupted data.
+  // Active season lookup: no row is a valid empty state (null data). PGRST116
+  // now only means more than one active row, which stays quiet as before; any
+  // other error must surface so callers don't silently render corrupted data.
   if (activeSeasonResult.error && activeSeasonResult.error.code !== 'PGRST116') {
     handleDatabaseError(activeSeasonResult.error, 'Failed to fetch active season');
   }

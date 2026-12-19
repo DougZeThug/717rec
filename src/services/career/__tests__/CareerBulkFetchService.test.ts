@@ -44,9 +44,9 @@ function buildFromMock(overrides: Record<string, { data: unknown; error: unknown
   const defaultResult = { data: null, error: null };
   return (table: string) => {
     const result = overrides[table] ?? defaultResult;
-    // eq() is thenable (matches, matches_archive end at .eq()) and has .single()
+    // eq() is thenable (matches, matches_archive end at .eq()) and has .maybeSingle() (seasons)
     const eqResult = Object.assign(Promise.resolve(result), {
-      single: () => Promise.resolve(result),
+      maybeSingle: () => Promise.resolve(result),
     });
     // select() is thenable (team_details_archive) and has .in()/.eq()/.not()
     const selectResult = Object.assign(Promise.resolve(result), {

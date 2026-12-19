@@ -78,7 +78,9 @@ export const SeasonQueryService = {
       )
       .eq('is_active', true)
       .eq('confirmation_open', true)
-      .single();
+      // maybeSingle(): with confirmation closed there is no row, and single()
+      // would answer 406 on every Home visit.
+      .maybeSingle();
 
     if (error && error.code !== 'PGRST116') {
       handleDatabaseError(error, 'Failed to fetch confirmation season');

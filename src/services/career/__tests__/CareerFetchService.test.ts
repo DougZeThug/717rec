@@ -67,9 +67,11 @@ describe('fetchCareerData', () => {
 
   // Builds a fully-thenable chain that covers all query shapes in CareerFetchService
   function makeSelectChain(result: { data: unknown; error: unknown }) {
-    // eq() is itself thenable (team_season_stats ends at .eq()) and has .single()/.not()
+    // eq() is itself thenable (team_season_stats ends at .eq()) and has
+    // .single() (teams), .maybeSingle() (seasons) and .not()
     const eqResult = Object.assign(Promise.resolve(result), {
       single: () => Promise.resolve(result),
+      maybeSingle: () => Promise.resolve(result),
       not: () => Promise.resolve(result),
     });
     // select() is thenable (team_details_archive awaits it directly) and has .eq()/.or()
@@ -255,7 +257,9 @@ describe('fetchCareerData query flow', () => {
       expect(callsOn('playoff_matches', 'or')).toEqual([[teamFilter]]);
       expect(callsOn('playoff_matches', 'not')).toEqual([['winner_id', 'is', null]]);
       expect(callsOn('seasons', 'eq')).toEqual([['is_active', true]]);
-      expect(callsOn('seasons', 'single')).toHaveLength(1);
+      // maybeSingle(): no active season (between seasons) is no row, not a 406.
+      expect(callsOn('seasons', 'maybeSingle')).toHaveLength(1);
+      expect(callsOn('seasons', 'single')).toHaveLength(0);
     });
 
     it('passes the raw rows through', async () => {

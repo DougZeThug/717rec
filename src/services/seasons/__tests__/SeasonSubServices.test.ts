@@ -122,7 +122,7 @@ describe('SeasonQueryService.fetchConfirmationSeason', () => {
   beforeEach(() => vi.clearAllMocks());
 
   const chain = (result: { data: unknown; error: unknown }) => ({
-    select: () => ({ eq: () => ({ eq: () => ({ single: () => Promise.resolve(result) }) }) }),
+    select: () => ({ eq: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(result) }) }) }),
   });
 
   it('returns season when confirmation is open', async () => {
@@ -131,8 +131,14 @@ describe('SeasonQueryService.fetchConfirmationSeason', () => {
     expect(result).toMatchObject({ confirmation_open: true });
   });
 
-  it('returns null when PGRST116 (no rows)', async () => {
-    mockFrom.mockReturnValue(chain({ data: null, error: pgError('no rows', 'PGRST116') }));
+  // maybeSingle(): with confirmation closed there is no row and no error (single() was a 406).
+  it('returns null when confirmation is closed (no row)', async () => {
+    mockFrom.mockReturnValue(chain({ data: null, error: null }));
+    expect(await SeasonQueryService.fetchConfirmationSeason()).toBeNull();
+  });
+
+  it('returns null when PGRST116 (more than one row), as before', async () => {
+    mockFrom.mockReturnValue(chain({ data: null, error: pgError('two rows', 'PGRST116') }));
     expect(await SeasonQueryService.fetchConfirmationSeason()).toBeNull();
   });
 
