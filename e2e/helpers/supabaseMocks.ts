@@ -11,7 +11,7 @@ import type { Page, Route } from '@playwright/test';
  */
 
 /** Project ref baked into the client fallback; the auth storage key derives from it. */
-const AUTH_STORAGE_KEY = 'sb-wcitdamvochthvxvtxyb-auth-token';
+export const AUTH_STORAGE_KEY = 'sb-wcitdamvochthvxvtxyb-auth-token';
 
 /**
  * supabase-js sends a preflight for every call, so a fulfilled response without
