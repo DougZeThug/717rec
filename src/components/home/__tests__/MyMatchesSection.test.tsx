@@ -19,7 +19,7 @@ vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({
   useCanScoreMatch: mockUseCanScoreMatch,
 }));
 
-import MyMatchesSection from '../MyMatchesSection';
+import MyMatchesSection, { OffSeasonCareerLine } from '../MyMatchesSection';
 
 const myTeam: TeamInfo = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
 
@@ -362,3 +362,18 @@ describe.each(['America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
     });
   }
 );
+
+describe('OffSeasonCareerLine', () => {
+  it("is one line to the team's career on its page", () => {
+    render(
+      <MemoryRouter>
+        <OffSeasonCareerLine team={{ id: 'team-1', name: "Cuzzo's Clinic", logoUrl: null }} />
+      </MemoryRouter>
+    );
+
+    const link = screen.getByRole('link', { name: "Off-season · Cuzzo's Clinic career" });
+    expect(link).toHaveAttribute('href', '/teams/cuzzos-clinic#career');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+});

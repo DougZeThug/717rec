@@ -1,7 +1,7 @@
 import React, { lazy, Suspense } from 'react';
 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
-import MyMatchesSection from '@/components/home/MyMatchesSection';
+import MyMatchesSection, { OffSeasonCareerLine } from '@/components/home/MyMatchesSection';
 import MyNextMatchSkeleton from '@/components/home/MyNextMatchSkeleton';
 import { ownScoreActionIds } from '@/components/home/ownScoreActions';
 import PendingScoresCard from '@/components/home/PendingScoresCard';
@@ -101,6 +101,11 @@ export const MyNextMatchSection: React.FC = () => {
     // load still show (the branch below), so a failed refresh changes nothing.
     if (myNextMatch.isError) {
       return <SectionError title="Your matches" onRetry={myNextMatch.refetch} />;
+    }
+    // Off-season (no active season): one quiet line to the team's career, not
+    // an empty block. A team with no matches in a live season still shows nothing.
+    if (myNextMatch.isOffSeason && myNextMatch.myTeam) {
+      return <OffSeasonCareerLine team={myNextMatch.myTeam} />;
     }
     return null;
   }

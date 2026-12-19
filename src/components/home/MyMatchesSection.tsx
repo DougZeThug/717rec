@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
 import { leagueNightKey } from '@/utils/leagueNight';
 import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
+import { toTeamSlug } from '@/utils/teamSlug';
 
 import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
@@ -156,6 +157,25 @@ const ScoreOwedLine = ({
     </div>
   );
 };
+
+/**
+ * Off-season (no active season): the Your matches slot is one quiet line to the
+ * team's career on its page, instead of an empty block. `#career` opens that
+ * section (TeamDetails reads the hash once, at arrival).
+ */
+export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
+  <Link
+    to={`/teams/${toTeamSlug(team.name)}#career`}
+    className={cn(
+      'paper-mono -mx-5 flex min-h-11 items-center justify-between gap-3 border-t-2 border-paper-ink px-3 py-2 text-xs text-paper-ink no-underline sm:-mx-7 md:mx-0 dark:border-paper-cream dark:text-paper-cream',
+      'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+      'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+    )}
+  >
+    <span className="min-w-0 break-words">Off-season · {team.name} career</span>
+    <span aria-hidden="true">→</span>
+  </Link>
+);
 
 const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   matches,

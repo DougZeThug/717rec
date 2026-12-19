@@ -32,6 +32,8 @@ interface MyNextMatchResult {
   nextMatches: MatchWithOpponent[];
   /** Unscored matches 16+ hours old that are not in `matches`, oldest first. */
   overdueMatches: MatchWithOpponent[];
+  /** An approved member, matches loaded, and no active season: the off-season. */
+  isOffSeason: boolean;
   /** The membership or the matches failed to load. */
   isError: boolean;
   /** Loads again whichever of the two failed. */
@@ -69,6 +71,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     pastMatches: completedMatches,
     isLoadingMatches: matchesLoading,
     isMatchesError,
+    isOffSeason: noActiveSeason,
     refetchMatches,
   } = useTeamMatches(myTeamId);
 
@@ -163,6 +166,9 @@ export const useMyNextMatch = (): MyNextMatchResult => {
   return {
     ...result,
     isLoading: !user ? false : membershipLoading || matchesLoading,
+    isOffSeason: Boolean(
+      result.hasTeamMembership && noActiveSeason && !isMatchesError && !membershipError
+    ),
     // Matches only count for an approved member: nobody else gets the card.
     isError: Boolean(user && (membershipError || (isMatchesError && membership?.is_approved))),
     refetch,

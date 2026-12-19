@@ -103,6 +103,18 @@ describe('useTeamMatches', () => {
     await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
     expect(result.current.upcomingMatches).toEqual([]);
     expect(result.current.pastMatches).toEqual([]);
+    // Null is "no active season": the off-season, not a failure.
+    expect(result.current.isOffSeason).toBe(true);
+    expect(result.current.isMatchesError).toBe(false);
+  });
+
+  it('is not the off-season when the active season has matches', async () => {
+    (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    const { result } = renderHook(() => useTeamMatches('team-a'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
+    expect(result.current.isOffSeason).toBe(false);
   });
 
   it('propagates service errors to query error state', async () => {
@@ -113,5 +125,6 @@ describe('useTeamMatches', () => {
     await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
     expect(result.current.upcomingMatches).toEqual([]);
     expect(result.current.pastMatches).toEqual([]);
+    expect(result.current.isOffSeason).toBe(false);
   });
 });

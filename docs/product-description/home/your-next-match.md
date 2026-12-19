@@ -66,7 +66,9 @@ stateDiagram-v2
 The card needs three things, in order: a signed-in user, an **approved**
 membership of a team, and at least one match for that team in the active season.
 Missing any one of them removes the card completely — there is no empty state,
-no "you are not on a team yet", and nothing to explain the absence.
+no "you are not on a team yet", and nothing to explain the absence. One
+exception: in the off-season (no active season at all) an approved member gets
+one quiet line instead, "Off-season · _Team_ career →" (see Modifiers).
 
 An unapproved membership counts as no membership. A player who has asked to join
 a team and is waiting sees exactly what a visitor sees.
@@ -160,7 +162,7 @@ Not applicable. The card writes nothing. Every action on it is a navigation.
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score** button appears on every open match the card shows, because an admin may score any open match. | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
 | The record's state   | Whether any match is unplayed decides which of the two cards is drawn.                                                                                                                                                                                                                                        | A match completed elsewhere flips the card from next to last on the next refetch.                                                          |
-| The season's state   | Only the active season is read. With no active season the card is absent, because the team has no matches.                                                                                                                                                                                                    | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
+| The season's state   | Only the active season is read. With no active season (the off-season) the card is replaced by one quiet line, "Off-season · Cuzzo's Clinic career →", which opens the team page at its Career section (`/teams/<slug>#career`). A team with no matches in a live season still shows nothing.                 | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
 | Viewport             | Below 768 pixels the rows stack in one column. From 768 pixels two or more rows sit side by side in two columns; a single row keeps the full width.                                                                                                                                                           | Re-flows on rotation.                                                                                                                      |
 | Keys the app honours | Tab reaches the label row's **Schedule** link, then each row link followed by its **Score** button if it is there, then each **Score owed** line's **Score** link. Enter follows the focused link.                                                                                                            | No shortcuts.                                                                                                                              |
 
@@ -238,7 +240,10 @@ load" card is an alert, so a screen reader reads it out.
 ## Edge cases
 
 - **The card cannot say "you have no matches".** A team with an empty schedule
-  and a signed-out visitor produce exactly the same page.
+  in a live season and a signed-out visitor produce exactly the same page. The
+  off-season is told apart (2026-12-19): the services answer "no active season"
+  (`fetchTeamMatchesData` returns null, `useTeamMatches` reports `isOffSeason`),
+  and the slot becomes the off-season career line.
 - **An unapproved membership shows nothing.** A player waiting for approval gets
   no acknowledgement here that they have asked; that lives on
   [`my-team`](../teams/my-team.md).

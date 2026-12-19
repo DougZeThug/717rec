@@ -8,12 +8,13 @@ export const useTeamMatches = (teamId: string | undefined) => {
   const matchesQuery = useQuery({
     queryKey: ['team-matches', teamId],
     queryFn: async () => {
-      if (!teamId) return { upcomingMatches: [], pastMatches: [] };
+      if (!teamId) return { upcomingMatches: [], pastMatches: [], noActiveSeason: false };
 
       const data = await fetchTeamMatchesData(teamId);
 
+      // Null is the service's "no active season" (off-season), not a failure.
       if (!data) {
-        return { upcomingMatches: [], pastMatches: [] };
+        return { upcomingMatches: [], pastMatches: [], noActiveSeason: true };
       }
 
       const matchData = data;
@@ -47,6 +48,7 @@ export const useTeamMatches = (teamId: string | undefined) => {
       return {
         upcomingMatches: mappedMatches.filter((m) => !isMatchCompleted(m)),
         pastMatches: mappedMatches.filter(isMatchCompleted),
+        noActiveSeason: false,
       };
     },
     enabled: Boolean(teamId),
@@ -57,6 +59,8 @@ export const useTeamMatches = (teamId: string | undefined) => {
     upcomingMatches: matchesQuery.data?.upcomingMatches ?? [],
     pastMatches: matchesQuery.data?.pastMatches ?? [],
     isLoadingMatches: matchesQuery.isLoading,
+    /** The read worked and there is no active season: the off-season. */
+    isOffSeason: matchesQuery.data?.noActiveSeason === true,
     matchesError: matchesQuery.error,
     isMatchesError: matchesQuery.isError,
     refetchMatches: matchesQuery.refetch,

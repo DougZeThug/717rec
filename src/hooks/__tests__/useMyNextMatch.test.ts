@@ -262,6 +262,58 @@ describe('useMyNextMatch', () => {
     expect(result.current.nextMatches).toEqual([]);
   });
 
+  describe('the off-season', () => {
+    it('says so for an approved member when there is no active season', () => {
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isOffSeason: true,
+      });
+      const { result } = renderHook(() => useMyNextMatch());
+
+      expect(result.current.isOffSeason).toBe(true);
+      expect(result.current.matches).toEqual([]);
+      expect(result.current.myTeam?.name).toBe('Alpha');
+    });
+
+    it('does not say so for a request still waiting for approval', () => {
+      (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
+        membership: { ...mockMembership, is_approved: false },
+        isFetching: false,
+        isLoading: false,
+      });
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isOffSeason: true,
+      });
+      const { result } = renderHook(() => useMyNextMatch());
+
+      expect(result.current.isOffSeason).toBe(false);
+    });
+
+    it('does not say so while the matches are loading or after they failed', () => {
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: true,
+        isOffSeason: false,
+      });
+      expect(renderHook(() => useMyNextMatch()).result.current.isOffSeason).toBe(false);
+
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isMatchesError: true,
+        isOffSeason: false,
+      });
+      expect(renderHook(() => useMyNextMatch()).result.current.isOffSeason).toBe(false);
+    });
+  });
+
   it('returns no overdue matches while still loading', () => {
     (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
       upcomingMatches: [makeMatch('m-old', '2026-03-01T23:00:00Z')],
