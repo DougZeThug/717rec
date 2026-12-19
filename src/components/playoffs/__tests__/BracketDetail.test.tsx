@@ -101,29 +101,68 @@ const bracket = (state: BracketState): PlayoffBracket =>
     matches: [],
   }) as unknown as PlayoffBracket;
 
-const renderDetail = (state: BracketState) =>
+const renderDetail = (
+  state: BracketState,
+  {
+    seasonInPlay = true,
+    liveUpdates = false,
+  }: { seasonInPlay?: boolean; liveUpdates?: boolean } = {}
+) =>
   render(
-    <BracketDetail bracketId="b1" bracket={bracket(state)} teams={[]} bracketLoading={false} />
+    <BracketDetail
+      bracketId="b1"
+      bracket={bracket(state)}
+      teams={[]}
+      bracketLoading={false}
+      seasonInPlay={seasonInPlay}
+      liveUpdates={liveUpdates}
+    />
   );
 
-describe('BracketDetail status tag', () => {
-  it('reads "Live" on a bracket that is being played, not "In_progress"', () => {
+describe('BracketDetail status line, above the bracket', () => {
+  const status = () => screen.queryByTestId('bracket-status');
+
+  it('reads "Live" on a bracket being played this season, not "In_progress"', () => {
     renderDetail('in_progress');
 
-    expect(screen.getByText('Live')).toHaveClass('paper-tag');
+    expect(status()).toHaveTextContent(/^Live$/);
     expect(screen.queryByText(/In_progress/i)).not.toBeInTheDocument();
   });
 
-  it('reads "Pending" before the first match', () => {
-    renderDetail('pending');
+  it('adds "updates as scores come in" while the realtime channel is open', () => {
+    renderDetail('in_progress', { liveUpdates: true });
 
-    expect(screen.getByText('Pending')).toHaveClass('paper-tag');
+    expect(status()).toHaveTextContent('Live· updates as scores come in');
   });
 
-  it('reads "Completed" on a finished bracket', () => {
-    renderDetail('completed');
+  it('reads "Upcoming · not started" before the first match this season', () => {
+    renderDetail('pending');
 
-    expect(screen.getByText('Completed')).toHaveClass('paper-tag');
+    expect(status()).toHaveTextContent('Upcoming· not started');
+  });
+
+  it('reads "Final results" on a finished bracket, in any season', () => {
+    renderDetail('completed', { seasonInPlay: false });
+
+    expect(status()).toHaveTextContent(/^Final results$/);
+  });
+
+  it.each(['in_progress', 'pending'] as const)(
+    'says nothing about play on an unfinished %s bracket from another season',
+    (state) => {
+      renderDetail(state, { seasonInPlay: false, liveUpdates: true });
+
+      expect(status()).not.toBeInTheDocument();
+      expect(screen.queryByText(/Live|Upcoming|Pending/)).not.toBeInTheDocument();
+    }
+  );
+
+  it('sits above the bracket name and the bracket', () => {
+    renderDetail('in_progress');
+
+    const line = screen.getByTestId('bracket-status');
+    const title = screen.getByText('Competitive Playoffs');
+    expect(line.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
 
@@ -231,7 +270,7 @@ describe('BracketDetail admin tools', () => {
     expect(dialog).toHaveTextContent('State: pending');
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
     // No state means no status tag in the title.
-    expect(screen.queryByText('Pending')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pending|Upcoming/)).not.toBeInTheDocument();
   });
 
   it('opens the rearrange dialog', async () => {

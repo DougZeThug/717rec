@@ -14,6 +14,8 @@ interface Props {
   onCreateBracket: () => void;
   onDeleteBracket: (bracketId: string, bracketName: string) => void;
   data: PlayoffPageData;
+  /** The page's realtime channel is open for the open bracket. */
+  liveUpdates?: boolean;
 }
 
 export const PlayoffViewSelector: React.FC<Props> = ({
@@ -23,6 +25,7 @@ export const PlayoffViewSelector: React.FC<Props> = ({
   onCreateBracket,
   onDeleteBracket,
   data,
+  liveUpdates = false,
 }) => {
   switch (view) {
     case 'loading':
@@ -35,6 +38,7 @@ export const PlayoffViewSelector: React.FC<Props> = ({
           onCreateBracket={onCreateBracket}
           onDeleteBracket={onDeleteBracket}
           data={data}
+          liveUpdates={liveUpdates}
         />
       );
     case 'public':
@@ -45,6 +49,7 @@ export const PlayoffViewSelector: React.FC<Props> = ({
           onCreateBracket={onCreateBracket}
           onDeleteBracket={onDeleteBracket}
           data={data}
+          liveUpdates={liveUpdates}
         />
       );
     default:
@@ -56,6 +61,7 @@ export const PlayoffViewSelector: React.FC<Props> = ({
           onCreateBracket={onCreateBracket}
           onDeleteBracket={onDeleteBracket}
           data={data}
+          liveUpdates={liveUpdates}
         />
       );
   }

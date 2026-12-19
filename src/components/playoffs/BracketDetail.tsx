@@ -2,6 +2,7 @@ import { Loader2 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { useState } from 'react';
 
+import BracketStatusLine from '@/components/playoffs/BracketStatusLine';
 import BracketView from '@/components/playoffs/BracketView';
 import ChampionDisplay from '@/components/playoffs/ChampionDisplay';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -23,6 +24,10 @@ interface BracketDetailProps {
   teams: Team[];
   bracketLoading: boolean;
   onDeleteBracket?: (bracketId: string, bracketName: string) => void;
+  /** The bracket's season is the one being played; decides live vs neutral. */
+  seasonInPlay?: boolean;
+  /** The page's realtime channel is open for this bracket. */
+  liveUpdates?: boolean;
 }
 
 // Softer, league-standard tier accent for the bracket card top border
@@ -32,9 +37,19 @@ const getDivisionColorClass = (division: string) => getDivisionSoftClasses(divis
 // pushes the admin menu past the card's clipped right edge on a phone.
 // The description wraps between its parts, and each part stays on one line.
 // A bullet travels with the value after it, so a bullet can lead a line but
-// never ends one.
-const BracketTitleBlock: React.FC<{ bracket: PlayoffBracket }> = ({ bracket }) => (
+// never ends one. The status line sits first, above the name: it is the answer
+// to "is this live?", so it is read before the bracket.
+const BracketTitleBlock: React.FC<{
+  bracket: PlayoffBracket;
+  seasonInPlay: boolean;
+  liveUpdates: boolean;
+}> = ({ bracket, seasonInPlay, liveUpdates }) => (
   <div className="min-w-0">
+    <BracketStatusLine
+      state={bracket.state}
+      seasonInPlay={seasonInPlay}
+      liveUpdates={liveUpdates}
+    />
     <CardTitle
       className={cn('paper-title', blueAmber.text.heading, 'text-2xl font-bold tracking-tight')}
     >
@@ -46,26 +61,6 @@ const BracketTitleBlock: React.FC<{ bracket: PlayoffBracket }> = ({ bracket }) =
         <span className="text-muted-foreground">•</span>
         <span>{bracket.format}</span>
       </span>
-      {bracket.state && (
-        <span className="inline-flex items-center gap-x-2 whitespace-nowrap">
-          <span className="text-muted-foreground">•</span>
-          {/* paper-tag: a square mono tag on paper, like every other status tag. */}
-          <span
-            className={cn(
-              'paper-tag px-2 py-0.5 rounded-full text-xs font-medium',
-              bracket.state === 'pending'
-                ? 'bg-muted text-muted-foreground'
-                : bracket.state === 'in_progress'
-                  ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-                  : 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-            )}
-          >
-            {bracket.state === 'in_progress'
-              ? 'Live'
-              : bracket.state.charAt(0).toUpperCase() + bracket.state.slice(1)}
-          </span>
-        </span>
-      )}
     </CardDescription>
   </div>
 );
@@ -76,6 +71,8 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   teams,
   bracketLoading,
   onDeleteBracket,
+  seasonInPlay = false,
+  liveUpdates = false,
 }) => {
   const { isAdminAccessGranted } = useAdminAccess();
   const { resolvedTheme } = useTheme();
@@ -112,7 +109,11 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
     >
       <CardHeader className="paper-panel-head bg-gradient-to-r from-transparent via-blue-50/30 to-amber-50/20 dark:from-transparent dark:via-gray-800/30 dark:to-gray-900/80">
         <div className="flex justify-between items-center gap-2">
-          <BracketTitleBlock bracket={bracket} />
+          <BracketTitleBlock
+            bracket={bracket}
+            seasonInPlay={seasonInPlay}
+            liveUpdates={liveUpdates}
+          />
           {isAdminAccessGranted && (
             <BracketAdminToolbar
               bracket={bracket}

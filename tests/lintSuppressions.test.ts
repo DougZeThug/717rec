@@ -48,7 +48,7 @@ describe('eslint-suppressions.json', () => {
       '@typescript-eslint/no-unnecessary-type-assertion': 4,
       '@typescript-eslint/no-unused-vars': 1,
       'no-console': 1,
-      'no-nested-ternary': 132,
+      'no-nested-ternary': 131,
     });
   });
 });

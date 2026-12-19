@@ -310,7 +310,7 @@ describe('bracket display and admin interaction views', () => {
     );
 
     expect(screen.getAllByText('Rec Championship').length).toBeGreaterThan(0);
-    expect(screen.getByText('Completed')).toBeInTheDocument();
+    expect(screen.getByText('Final results')).toBeInTheDocument();
     expect(screen.getByTestId('champion-display')).toHaveTextContent('Champion: Alpha');
   });
 });

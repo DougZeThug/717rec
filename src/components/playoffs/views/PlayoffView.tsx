@@ -15,6 +15,8 @@ interface PlayoffViewProps {
   onCreateBracket: () => void;
   onDeleteBracket: (bracketId: string, bracketName: string) => void;
   data: PlayoffPageData;
+  /** The page's realtime channel is open for the open bracket. */
+  liveUpdates?: boolean;
 }
 
 // A bracket was chosen and its data is still on the way. `undefined` is "not
@@ -87,6 +89,7 @@ const PlayoffView: React.FC<PlayoffViewProps> = ({
   onCreateBracket,
   onDeleteBracket,
   data,
+  liveUpdates = false,
 }) => {
   const handleCreateBracketClick = () => {
     onCreateBracket();
@@ -124,6 +127,8 @@ const PlayoffView: React.FC<PlayoffViewProps> = ({
           bracket={openBracket as unknown as PlayoffBracket}
           teams={data.teams}
           bracketLoading={data.isLoading}
+          seasonInPlay={data.seasonInPlay}
+          liveUpdates={liveUpdates}
         />
       )}
     </>

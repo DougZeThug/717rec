@@ -2,7 +2,6 @@ import React from 'react';
 
 import PlayoffDialogs from '@/components/playoffs/dialogs/PlayoffDialogs';
 import { ChallongeFallback } from '@/components/playoffs/embeds/ChallongeFallback';
-import RealtimeIndicator from '@/components/playoffs/indicators/RealtimeIndicator';
 import PlayoffHeader from '@/components/playoffs/PlayoffHeader';
 import SeasonSelector from '@/components/playoffs/SeasonSelector';
 import { BRACKET_STATES } from '@/constants/brackets';
@@ -27,6 +26,12 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
 
   // Subscribe to real-time updates for the match table (brackets-manager)
   const { realtimeEnabled } = useBracketsManagerRealtime(data.selectedBracketId, stageId);
+  // Said on the bracket's status line, above the bracket. A finished bracket
+  // has nothing left to update, so it never claims live updates.
+  const liveUpdates =
+    Boolean(realtimeEnabled) &&
+    Boolean(data.selectedBracketId) &&
+    data.bracket?.state !== BRACKET_STATES.COMPLETED;
 
   const { data: challongeConfig } = useChallongeFallbackConfig();
   const showChallongeFallback =
@@ -62,16 +67,7 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
           onCreateBracket={view.handleCreateBracket}
           onDeleteBracket={view.handleDeleteBracket}
           data={data}
-        />
-
-        {/* Realtime indicator. A finished bracket has nothing left to update,
-            so "Live updates enabled" is not shown on it. */}
-        <RealtimeIndicator
-          enabled={
-            Boolean(realtimeEnabled) &&
-            Boolean(data.selectedBracketId) &&
-            data.bracket?.state !== BRACKET_STATES.COMPLETED
-          }
+          liveUpdates={liveUpdates}
         />
       </div>
 
