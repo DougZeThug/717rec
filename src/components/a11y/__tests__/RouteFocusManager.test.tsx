@@ -1,7 +1,16 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import {
+  createBrowserRouter,
+  Link,
+  MemoryRouter,
+  Outlet,
+  Route,
+  RouterProvider,
+  Routes,
+  useNavigate,
+} from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { RouteFocusManager } from '../RouteFocusManager';
@@ -213,6 +222,51 @@ describe('RouteFocusManager', () => {
       await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus(), {
         timeout: 2000,
       });
+    });
+
+    it('finds the link when the page tidied its address just before the press', async () => {
+      // The Schedule writes an opened slot to its address with `replace`, which
+      // gives the entry a new key. The router writes that key to the browser
+      // history at once; React draws it a moment later. A press in between was
+      // filed under the old key, so Back (to the new key) found nothing.
+      window.history.replaceState(null, '', '/schedule');
+      const Shell: React.FC = () => {
+        const mainRef = useRef<HTMLElement>(null);
+        return (
+          <main ref={mainRef} id="main-content" tabIndex={-1} data-testid="main">
+            <Outlet />
+            <RouteFocusManager mainRef={mainRef} />
+          </main>
+        );
+      };
+      const router = createBrowserRouter([
+        {
+          element: <Shell />,
+          children: [
+            { path: '/schedule', element: <TeamList delayMs={0} /> },
+            { path: '/teams/:slug', element: <TeamPage /> },
+          ],
+        },
+      ]);
+      const user = userEvent.setup();
+      render(<RouterProvider router={router} />);
+      await screen.findByRole('link', { name: 'Pin Pals' });
+
+      // The tidy write as the router makes it, before React has drawn it.
+      const state: unknown = window.history.state;
+      window.history.replaceState(
+        { ...(typeof state === 'object' ? state : null), key: 'tidied' },
+        '',
+        '/schedule?slot=open'
+      );
+
+      await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+      await screen.findByRole('heading', { name: 'Team' });
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      await waitFor(() => expect(router.state.location.key).toBe('tidied'));
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
+      router.dispose();
     });
 
     it('restores nothing when the reader left the page without a link', async () => {

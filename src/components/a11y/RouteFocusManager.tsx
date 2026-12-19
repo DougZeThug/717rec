@@ -29,6 +29,17 @@ const cancelPendingFocus = (work: PendingFocus) => {
   work.timer = undefined;
 };
 
+/**
+ * The current entry's key in the browser history. React Router writes it to
+ * `history.state.key` the moment it navigates, before React draws the page.
+ * Undefined in a memory router, which never touches the browser history.
+ */
+const historyEntryKey = (): string | undefined => {
+  const state: unknown = window.history.state;
+  if (typeof state !== 'object' || state === null || !('key' in state)) return undefined;
+  return typeof state.key === 'string' ? state.key : undefined;
+};
+
 const linksTo = (href: string) =>
   Array.from(document.querySelectorAll('a[href]')).filter(
     (link) => link.getAttribute('href') === href
@@ -55,7 +66,11 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
   const currentKey = useRef(key);
   // History entry key -> the link pressed to leave that entry.
   const pressedLinks = useRef(new Map<string, PressedLink>());
-  const lastPress = useRef<{ key: string; link: PressedLink } | null>(null);
+  // `key` is the entry the router last drew; `entryKey` is the entry's key in
+  // the browser history at the press. They differ when a page tidied its
+  // address (a `replace`, with a new key) and the press came before the router
+  // drew it. Back returns to `entryKey`, so the press is filed under it.
+  const lastPress = useRef<{ key: string; entryKey: string; link: PressedLink } | null>(null);
   // Focus work waiting on the next frame or on the page drawing its links.
   // Only a new page or unmount cancels it: a page that tidies its address
   // (a `replace` with a new key) must not.
@@ -74,6 +89,7 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
       if (!link || !href || link.getAttribute('target') === '_blank') return;
       lastPress.current = {
         key: currentKey.current,
+        entryKey: historyEntryKey() ?? currentKey.current,
         link: { href, index: linksTo(href).indexOf(link) },
       };
     };
@@ -94,8 +110,11 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
 
     const work = pending.current;
     cancelPendingFocus(work);
-    if (lastPress.current?.key === leftKey) {
-      pressedLinks.current.set(leftKey, lastPress.current.link);
+    // The press belongs to the entry being left when either key names it: the
+    // router can draw the tidied entry between the press and this effect.
+    const press = lastPress.current;
+    if (press && (press.key === leftKey || press.entryKey === leftKey)) {
+      pressedLinks.current.set(press.entryKey, press.link);
     }
     lastPress.current = null;
 
