@@ -108,13 +108,14 @@ Card carries the team's record beside its chevron.
 
 **Playoff History** in Career & Achievements lists **every** playoff finish the
 team has, **newest season first** (by the season's start date, so Summer 2 2026
-comes before Summer 1 2026), one ruled line each: season, division, and the
-finish: "Champion", "Runner-up" (each with its small seal) or a place such as
-"3rd place". Two finishes in seasons that start on the same day show the better
+comes before Summer 1 2026), one ruled row each. Every row has the same two
+lines at every width: the season and the finish ("Champion", "Runner-up" (each
+with its small seal) or a place such as "3rd place"), then the division and the
+bracket link. Long names wrap; nothing is cut off. Two finishes in seasons that start on the same day show the better
 rank first. The finish word reads the stored title and runner-up flags first,
 so the list says "Champion" exactly as often as the Championships number above
 it (one live row, Summer 2 2025 Intermediate 1, has the title flag on a stored
-3rd place; it reads "Champion"). A line links to its **bracket** on the
+3rd place; it reads "Champion"). A row links to its **bracket** on the
 Playoffs page (`/playoffs?season=<id>&bracket=<id>`) when the team played in
 exactly one bracket that season and it can be drawn; a legacy bracket (the 2025
 seasons) gets no link. A team with no finish reads "No playoff finishes yet."

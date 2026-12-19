@@ -22,8 +22,10 @@ const finishSeal = (finish: PlayoffFinish): 'champion' | 'runner_up' | null => {
 
 /**
  * Every playoff finish the team has, newest season first (the established
- * order), one ruled line each: season, division, finish, and a link to the
- * bracket when it can be drawn. A team with none gets one plain line. The
+ * order), one ruled row each. Every row has the same two lines at every
+ * width: season and finish, then division and a link to the bracket when it
+ * can be drawn. A free wrap broke some rows and not others on a phone. Names
+ * wrap, never truncate. A team with none gets one plain line. The
  * Championships number above counts the same title flags this list reads.
  */
 const PlayoffHistoryList: React.FC<PlayoffHistoryListProps> = ({ teamId, finishes }) => {
@@ -42,27 +44,27 @@ const PlayoffHistoryList: React.FC<PlayoffHistoryListProps> = ({ teamId, finishe
         return (
           <li
             key={`${finish.season_id ?? finish.season_name}-${finish.division_name}-${finish.rank}`}
-            className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2 text-sm"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 py-2"
           >
-            <span className="min-w-0">
-              <span className="font-medium text-foreground">{finish.season_name}</span>
-              <span className="text-muted-foreground"> · {finish.division_name}</span>
+            <span className="wrap-break-word text-sm font-medium text-foreground">
+              {finish.season_name}
             </span>
-            <span className="flex items-center gap-3 shrink-0">
-              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                {seal && <PaperPlacementSeal placement={seal} className="size-4" />}
-                {playoffFinishLabel(finish)}
-              </span>
-              {href && (
-                <Link
-                  to={href}
-                  aria-label={`${finish.season_name} bracket`}
-                  className="hit-area-44 text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
-                >
-                  Bracket
-                </Link>
-              )}
+            <span className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap text-sm font-medium text-foreground">
+              {seal && <PaperPlacementSeal placement={seal} className="size-4" />}
+              {playoffFinishLabel(finish)}
             </span>
+            <span className="wrap-break-word text-xs text-muted-foreground">
+              {finish.division_name}
+            </span>
+            {href && (
+              <Link
+                to={href}
+                aria-label={`${finish.season_name} bracket`}
+                className="hit-area-44 justify-self-end text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              >
+                Bracket
+              </Link>
+            )}
           </li>
         );
       })}

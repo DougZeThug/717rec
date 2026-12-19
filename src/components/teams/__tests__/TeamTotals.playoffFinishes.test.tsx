@@ -76,10 +76,11 @@ const renderTotals = () =>
     </MemoryRouter>
   );
 
+// Each row's cells in order: season, finish, division (then the bracket link).
 const rows = () =>
   within(screen.getByRole('list'))
     .getAllByRole('listitem')
-    .map((li) => li.textContent);
+    .map((li) => Array.from(li.children, (cell) => cell.textContent).join(' | '));
 
 describe('TeamTotals Playoff History', () => {
   let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -125,16 +126,16 @@ describe('TeamTotals Playoff History', () => {
     renderTotals();
 
     expect(rows()).toEqual([
-      'Summer 2 2026 · Competitive3rd place',
-      'Summer 1 2026 · CompetitiveChampion',
-      'Fall 2025 · Competitive4th place',
-      'Spring 2025 · CompetitiveRunner-up',
-      'Fall 2024 · CompetitiveRunner-up',
-      'Spring 2023 · IntermediateChampion',
-      'Spring 2022 · Intermediate4th place',
-      'Fall 2021 · Intermediate3rd place',
-      'Spring 2020 · IntermediateRunner-up',
-      'Fall 2019 · CompetitiveChampion',
+      'Summer 2 2026 | 3rd place | Competitive',
+      'Summer 1 2026 | Champion | Competitive',
+      'Fall 2025 | 4th place | Competitive',
+      'Spring 2025 | Runner-up | Competitive',
+      'Fall 2024 | Runner-up | Competitive',
+      'Spring 2023 | Champion | Intermediate',
+      'Spring 2022 | 4th place | Intermediate',
+      'Fall 2021 | 3rd place | Intermediate',
+      'Spring 2020 | Runner-up | Intermediate',
+      'Fall 2019 | Champion | Competitive',
     ]);
   });
 
@@ -151,13 +152,13 @@ describe('TeamTotals Playoff History', () => {
     renderTotals();
 
     const labels = rows();
-    expect(labels.filter((text) => text?.endsWith('Champion'))).toHaveLength(
+    expect(labels.filter((text) => text.split(' | ')[1] === 'Champion')).toHaveLength(
       totalsExtra.championships
     );
     expect(labels).toEqual([
-      'Fall 2025 · CompetitiveChampion',
-      'Summer 2 2025 · CompetitiveChampion',
-      'Spring 2025 · CompetitiveRunner-up',
+      'Fall 2025 | Champion | Competitive',
+      'Summer 2 2025 | Champion | Competitive',
+      'Spring 2025 | Runner-up | Competitive',
     ]);
   });
 
@@ -177,6 +178,35 @@ describe('TeamTotals Playoff History', () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName('Fall 2026 bracket');
     expect(links[0]).toHaveAttribute('href', '/playoffs?season=s-fall&bracket=b-fall');
+  });
+
+  // On a 390 px phone a free wrap broke some rows and not others. Every row
+  // is now the same two-column grid: season and finish on line 1, division
+  // and the bracket link on line 2. Long names wrap; nothing truncates.
+  it('lays out every row the same way, with or without a bracket link', () => {
+    finishes.current = [
+      finish(1, 'Fall 2026', '2026-10-01', { season_id: 's-fall' }),
+      finish(2, 'Summer 2 2025', '2025-07-24', {
+        season_id: 's-sum',
+        division_name: 'Intermediate High',
+      }),
+    ];
+    brackets.current = [{ bracketId: 'b-fall', seasonId: 's-fall', drawable: true }];
+    renderTotals();
+
+    expect(rows()).toEqual([
+      'Fall 2026 | Champion | Competitive | Bracket',
+      'Summer 2 2025 | Runner-up | Intermediate High',
+    ]);
+    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    for (const item of items) {
+      expect(item).toHaveClass('grid', 'grid-cols-[minmax(0,1fr)_auto]');
+      expect(item.querySelector('.truncate')).toBeNull();
+    }
+    expect(screen.getByRole('link', { name: 'Fall 2026 bracket' })).toHaveClass(
+      'hit-area-44',
+      'justify-self-end'
+    );
   });
 
   it('does not warn about duplicate keys when finishes share division and rank', () => {
