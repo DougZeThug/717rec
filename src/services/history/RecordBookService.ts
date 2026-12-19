@@ -44,7 +44,7 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
 export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
   const [seasonsResult, teamsResult, bracketsResult, seasonStats, current, archived, playoffs] =
     await Promise.all([
-      supabase.from('seasons').select('id, name, start_date, end_date, is_active'),
+      supabase.from('seasons').select('id, name, start_date, end_date, is_active, playoffs_active'),
       // Every team, Hidden included: a record holder may have dropped out since.
       supabase.from('teams').select('id, name'),
       supabase.from('brackets').select('id, season_id'),
@@ -107,6 +107,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       startDate: row.start_date,
       endDate: row.end_date,
       isActive: row.is_active === true,
+      playoffsActive: row.playoffs_active === true,
     })),
     teams: (teamsResult.data ?? []).map((row) => ({ id: row.id, name: row.name })),
     brackets: (bracketsResult.data ?? []).map((row) => ({ id: row.id, seasonId: row.season_id })),

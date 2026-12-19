@@ -15,6 +15,11 @@ export interface RecordSeason {
   startDate: string | null;
   endDate: string | null;
   isActive: boolean;
+  /**
+   * True while the playoffs are open. A partial archive sets is_active false
+   * but keeps this true, and the season's scores can still move.
+   */
+  playoffsActive: boolean;
 }
 
 interface RecordTeam {
@@ -147,6 +152,10 @@ const sortSeasons = (seasons: readonly RecordSeason[]): RecordSeason[] =>
   [...seasons].sort(
     (a, b) => timeOf(a.startDate) - timeOf(b.startDate) || a.name.localeCompare(b.name)
   );
+
+/** Finished: not the active season, and its playoffs are closed. */
+const isCompletedSeason = (season: RecordSeason): boolean =>
+  !season.isActive && !season.playoffsActive;
 
 const makeTeamRef = (teams: ReadonlyMap<string, string>, teamId: string): TeamRef => {
   const name = teams.get(teamId);
@@ -389,19 +398,18 @@ const computeSeasonRuns = (source: RecordBookSource): SeasonRun[] => {
 
 /**
  * Highest season Power Score: the stored team_season_stats.power_score of a
- * completed season (the active season is still moving). Joint holders share
- * the same STORED value; two scores that print the same to one decimal but
- * differ when stored are not joint. A Power Score weight save recomputes
- * every season, so the record is "under current weights".
+ * completed season (the active season, and a partly archived season whose
+ * playoffs are still open, can still move). Joint holders share the same
+ * STORED value; two scores that print the same to one decimal but differ when
+ * stored are not joint. A Power Score weight save recomputes every season, so
+ * the record is "under current weights".
  */
 export const computeHighestSeasonPowerScore = (
   seasonStats: readonly RecordSeasonStat[],
   seasons: readonly RecordSeason[],
   teams: ReadonlyMap<string, string>
 ): LeagueRecord<PowerScoreHolder> | null => {
-  const completed = new Map(
-    seasons.filter((season) => !season.isActive).map((season) => [season.id, season])
-  );
+  const completed = new Map(seasons.filter(isCompletedSeason).map((season) => [season.id, season]));
   const rows = seasonStats.filter(
     (stat): stat is RecordSeasonStat & { powerScore: number } =>
       stat.powerScore !== null && Number.isFinite(stat.powerScore) && completed.has(stat.seasonId)
@@ -480,7 +488,7 @@ export const buildRecordBook = (
       firstSeasonName: seasons[0]?.name ?? null,
       latestSeasonName: seasons[seasons.length - 1]?.name ?? null,
       streakFirstSeasonName: firstWithResults?.name ?? null,
-      completedSeasonCount: seasons.filter((season) => !season.isActive).length,
+      completedSeasonCount: seasons.filter(isCompletedSeason).length,
     },
   };
 };

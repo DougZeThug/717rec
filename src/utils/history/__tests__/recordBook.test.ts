@@ -8,6 +8,7 @@ import {
   type RecordBookSource,
   type RecordPlayoffMatch,
   type RecordRegularMatch,
+  type RecordSeason,
   type RecordSeasonStat,
 } from '../recordBook';
 
@@ -56,22 +57,18 @@ import {
  *   -> Highest season Power Score: 0.875, C and H, joint (Spring 2025).
  */
 
-const S0 = {
-  id: 's0',
-  name: 'Spring 2024',
-  startDate: '2024-03-01',
-  endDate: null,
-  isActive: false,
-};
-const S1 = { id: 's1', name: 'Fall 2024', startDate: '2024-09-01', endDate: null, isActive: false };
-const S2 = {
-  id: 's2',
-  name: 'Spring 2025',
-  startDate: '2025-03-01',
-  endDate: null,
-  isActive: false,
-};
-const S3 = { id: 's3', name: 'Fall 2025', startDate: '2025-09-01', endDate: null, isActive: true };
+const season = (
+  id: string,
+  name: string,
+  startDate: string,
+  isActive = false,
+  playoffsActive = false
+): RecordSeason => ({ id, name, startDate, endDate: null, isActive, playoffsActive });
+
+const S0 = season('s0', 'Spring 2024', '2024-03-01');
+const S1 = season('s1', 'Fall 2024', '2024-09-01');
+const S2 = season('s2', 'Spring 2025', '2025-03-01');
+const S3 = season('s3', 'Fall 2025', '2025-09-01', true);
 
 const stat = (
   teamId: string,
@@ -385,6 +382,23 @@ describe('computeHighestSeasonPowerScore', () => {
       teams
     );
     expect(record?.holders.map((h) => h.teamId)).toEqual(['A', 'B']);
+  });
+
+  it('leaves out a partly archived season whose playoffs are still open', () => {
+    // A partial archive sets is_active false but keeps playoffs_active true:
+    // its playoff results can still move the score, so it is not completed.
+    const openPlayoffs = season('s4', 'Winter 2025', '2025-12-01', false, true);
+    const record = computeHighestSeasonPowerScore(
+      [stat('A', 's1', false, 0.8), stat('B', 's4', false, 0.95)],
+      [S1, openPlayoffs],
+      teams
+    );
+    expect(record?.value).toBe(0.8);
+    expect(record?.holders.map((h) => [h.teamId, h.seasonName])).toEqual([['A', 'Fall 2024']]);
+    expect(
+      buildRecordBook({ ...source(), seasons: [...source().seasons, openPlayoffs] }).coverage
+        .completedSeasonCount
+    ).toBe(3);
   });
 
   it('has no record when no completed season has a score', () => {

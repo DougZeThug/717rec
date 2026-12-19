@@ -52,7 +52,7 @@ describe('fetchRecordBookSource', () => {
   it('reads only the columns the records need, never metadata, players or admin fields', async () => {
     await fetchRecordBookSource();
 
-    expect(selectOf('seasons')).toBe('id, name, start_date, end_date, is_active');
+    expect(selectOf('seasons')).toBe('id, name, start_date, end_date, is_active, playoffs_active');
     expect(selectOf('teams')).toBe('id, name');
     expect(selectOf('brackets')).toBe('id, season_id');
     expect(selectOf('team_season_stats')).toBe(
@@ -102,6 +102,7 @@ describe('fetchRecordBookSource', () => {
             start_date: '2026-09-01',
             end_date: null,
             is_active: null,
+            playoffs_active: null,
           },
         ]),
       ],
@@ -133,6 +134,7 @@ describe('fetchRecordBookSource', () => {
     expect(calls.get('matches_archive')).toContainEqual(['range', [1000, 1999]]);
     // A null flag reads as "no": not active, not champion.
     expect(source.seasons[0].isActive).toBe(false);
+    expect(source.seasons[0].playoffsActive).toBe(false);
     expect(source.seasonStats[0]).toEqual({
       teamId: 'a',
       seasonId: 's1',
