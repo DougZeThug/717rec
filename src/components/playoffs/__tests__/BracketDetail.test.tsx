@@ -157,6 +157,45 @@ describe('BracketDetail status line, above the bracket', () => {
     }
   );
 
+  // The old "Live updates enabled" pill was a role="status" region; the live
+  // text took its place, so a screen reader still hears the connection change.
+  it('announces a connection drop and restore on a live bracket', () => {
+    const { rerender } = renderDetail('in_progress', { liveUpdates: true });
+    const region = screen.getByRole('status');
+    expect(region).toHaveTextContent(/^Live· updates as scores come in$/);
+
+    const redraw = (liveUpdates: boolean) =>
+      rerender(
+        <BracketDetail
+          bracketId="b1"
+          bracket={bracket('in_progress')}
+          teams={[]}
+          bracketLoading={false}
+          seasonInPlay
+          liveUpdates={liveUpdates}
+        />
+      );
+
+    // The same region stays in the page, so the change in its text is read.
+    redraw(false);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent(/^Live$/);
+
+    redraw(true);
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent(/^Live· updates as scores come in$/);
+  });
+
+  it.each([
+    ['completed', 'Final results'],
+    ['pending', 'Upcoming'],
+  ] as const)('does not announce the fixed %s line', (state, label) => {
+    renderDetail(state, { liveUpdates: true });
+
+    expect(status()).toHaveTextContent(label);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('sits above the bracket name and the bracket', () => {
     renderDetail('in_progress');
 

@@ -27,6 +27,13 @@ const BracketStatusLine: React.FC<BracketStatusLineProps> = ({
   const status = readBracketStatus(state, seasonInPlay, liveUpdates);
   if (!status) return null;
 
+  const text = (
+    <>
+      <span className="paper-mono text-foreground">{status.label}</span>
+      {status.detail && <span className="text-muted-foreground">· {status.detail}</span>}
+    </>
+  );
+
   return (
     <p data-testid="bracket-status" className="flex items-center gap-1.5 text-xs">
       {status.kind === 'live' && (
@@ -39,8 +46,16 @@ const BracketStatusLine: React.FC<BracketStatusLineProps> = ({
           }
         />
       )}
-      <span className="paper-mono text-foreground">{status.label}</span>
-      {status.detail && <span className="text-muted-foreground">· {status.detail}</span>}
+      {/* A live bracket's text is a polite live region, as the old pill was:
+          a screen reader hears it when the connection drops or comes back.
+          It stays mounted while the bracket is live, so the change is read. */}
+      {status.kind === 'live' ? (
+        <span role="status" className="flex items-center gap-1.5">
+          {text}
+        </span>
+      ) : (
+        text
+      )}
     </p>
   );
 };

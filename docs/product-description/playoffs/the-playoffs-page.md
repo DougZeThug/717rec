@@ -192,7 +192,10 @@ button:
 - An unfinished bracket in the season being played reads "Live" when it is in
   progress, or "Upcoming · not started" when it is pending. While the realtime
   subscription is open, the live line has a pulsing green dot and adds "·
-  updates as scores come in".
+  updates as scores come in". The live line's words are a polite live region
+  (`role="status"`), as the old pill was, so a screen reader reads the line
+  again when the connection drops ("Live") or comes back. "Final results" and
+  "Upcoming" are not announced.
 - An unfinished bracket in any other season (a neutral, historical bracket)
   gets no status line: its record may just be stale, so the page says nothing
   about play.
