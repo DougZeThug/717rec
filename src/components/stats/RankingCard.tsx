@@ -116,7 +116,10 @@ const RankingCard: React.FC<RankingCardProps> = ({
 
   return (
     <EntityCard
-      className={cn('paper-panel ranking-card p-3', isMyTeam && 'border-l-4 border-l-paper-orange')}
+      className={cn(
+        'paper-panel ranking-card p-3',
+        isMyTeam && 'border-l-4 border-l-paper-orange paper-edge-mine'
+      )}
       withGradient={false}
     >
       {/* Top row: Rank + trend left, badges right */}

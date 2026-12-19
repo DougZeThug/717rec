@@ -147,7 +147,7 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
     <EntityCard
       className={cn(
         'paper-panel ranking-card p-2.5 cursor-pointer',
-        isMyTeam && 'border-l-4 border-l-paper-orange'
+        isMyTeam && 'border-l-4 border-l-paper-orange paper-edge-mine'
       )}
       onClick={onToggleExpand}
       withGradient={false}

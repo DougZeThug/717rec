@@ -120,6 +120,12 @@ describe('Standings: find my team', () => {
       const myLink = tags[0].closest('a');
       expect(myLink).toHaveAttribute('href', '/teams/sack-attack');
       expect(myLink).toHaveAccessibleName(/Sack Attack/);
+      // The orange edge: on a phone card it needs the paper class, because the
+      // paper style's border: 0 outweighs Tailwind's border-l-* there.
+      if (isMobile) {
+        expect(myLink?.closest('.paper-panel')).toHaveClass('paper-edge-mine');
+        expect(document.querySelectorAll('.paper-edge-mine')).toHaveLength(1);
+      }
     });
 
     it('scrolls to the member row and moves focus to it', async () => {

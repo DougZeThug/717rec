@@ -166,6 +166,13 @@ body:has(.paper-ground) {
 .dark .paper-ground .paper-panel {
   border-color: var(--color-paper-cream);
 }
+/* Standings phone cards: the member's own team keeps a thick orange left edge
+   beside its "Your team" tag. The .paper-panel rules above set border: 0 and
+   (dark) the border colour with more weight than a Tailwind border-l-*
+   class, so the edge is set here, after them. */
+.paper-ground .paper-panel.paper-edge-mine {
+  border-left: 4px solid var(--color-paper-orange);
+}
 
 /* PaperSection (components/home/PaperSection.tsx) adds .paper-section.
    Scoped under .paper-ground like the rest: the Standings page puts
