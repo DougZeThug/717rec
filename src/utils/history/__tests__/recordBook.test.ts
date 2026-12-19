@@ -1,0 +1,375 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  buildRecordBook,
+  computeHighestSeasonPowerScore,
+  computeMostCareerWins,
+  computeMostTitles,
+  type RecordBookSource,
+  type RecordPlayoffMatch,
+  type RecordRegularMatch,
+  type RecordSeasonStat,
+} from '../recordBook';
+
+/*
+ * A small league, worked out by hand.
+ *
+ * Seasons, oldest first:
+ *   S0 "Spring 2024"  only season totals were kept (no match rows)
+ *   S1 "Fall 2024"    match rows + a double-elimination bracket b1
+ *   S2 "Spring 2025"  match rows, no bracket
+ *   S3 "Fall 2025"    the active season (still being played)
+ *
+ * Teams: A "Aces (renamed)" (renamed since its titles; same id), B "Bags",
+ *        C "Corn", H "Hidden Hitters" (moved to Hidden since; its games are
+ *        real and count).
+ *
+ * Titles (champion flag): A in S0 and S2, B in S0 and S1, C in S2.
+ *   -> Most championships: A and B, joint, 2.
+ *
+ * S1 regular season, by date:
+ *   A beats H, A beats C, A ties B (no winner), A beats B, C beats A,
+ *   B beats C (a winner-only result), B beats H.
+ *   A: W W (tie skipped) W L     -> run 3.
+ *   B: (tie skipped) L W W.
+ * S1 playoffs (stored scrambled on purpose; a team plays winners, then
+ *   losers, then finals):
+ *   winners r1 p1 B beats C        winners r1 p2 A has a bye (no opponent)
+ *   winners r2 p1 A beats B        losers  r1 p1 B beats C
+ *   losers  r2 p1 B beats H        finals  r1 p1 B beats A (forces a reset)
+ *   finals  r2 p1 B beats A (the reset final: a second real match)
+ *   B: W L W W W W                 -> playoff run 4 (its regular W W runs
+ *                                     into the first playoff W for 3).
+ *   A: (bye dropped) W L L         -> its best stays the regular 3.
+ *   Read "round, position" alone, B would be W W W (all round 1, finals
+ *   first) then W W L: a false 5.
+ *
+ * S2 regular season: A beats C, A beats H, A beats B, H beats C, H beats B.
+ *   A: W W W -> 3.   H: W W -> 2.
+ *
+ * Longest streak in one season: 4, B in Fall 2024 (playoffs). Unique.
+ *
+ * Power Score (stored 0-1), completed seasons only:
+ *   S1: A 0.87349, B 0.8731   (both print "87.3"; neither is the record)
+ *   S2: C 0.875, H 0.875      (equal stored: joint)
+ *   S3 (active): B 0.99       (not counted)
+ *   -> Highest season Power Score: 0.875, C and H, joint (Spring 2025).
+ */
+
+const S0 = {
+  id: 's0',
+  name: 'Spring 2024',
+  startDate: '2024-03-01',
+  endDate: null,
+  isActive: false,
+};
+const S1 = { id: 's1', name: 'Fall 2024', startDate: '2024-09-01', endDate: null, isActive: false };
+const S2 = {
+  id: 's2',
+  name: 'Spring 2025',
+  startDate: '2025-03-01',
+  endDate: null,
+  isActive: false,
+};
+const S3 = { id: 's3', name: 'Fall 2025', startDate: '2025-09-01', endDate: null, isActive: true };
+
+const stat = (
+  teamId: string,
+  seasonId: string,
+  champion: boolean,
+  powerScore: number | null,
+  matchWins = 5,
+  matchLosses = 3
+): RecordSeasonStat => ({ teamId, seasonId, champion, powerScore, matchWins, matchLosses });
+
+let regularId = 0;
+const reg = (
+  seasonId: string,
+  date: string,
+  team1Id: string,
+  team2Id: string,
+  winnerId: string | null
+): RecordRegularMatch => {
+  regularId += 1;
+  return {
+    id: `m${String(regularId).padStart(2, '0')}`,
+    seasonId,
+    date,
+    team1Id,
+    team2Id,
+    winnerId,
+  };
+};
+
+const po = (
+  id: string,
+  matchType: string,
+  round: number,
+  position: number,
+  team1Id: string | null,
+  team2Id: string | null,
+  winnerId: string | null
+): RecordPlayoffMatch => ({
+  id,
+  bracketId: 'b1',
+  matchType,
+  round,
+  position,
+  team1Id,
+  team2Id,
+  winnerId,
+});
+
+const source = (): RecordBookSource => ({
+  seasons: [S3, S1, S0, S2], // any order: the book sorts by start date
+  teams: [
+    { id: 'A', name: 'Aces (renamed)' },
+    { id: 'B', name: 'Bags' },
+    { id: 'C', name: 'Corn' },
+    { id: 'H', name: 'Hidden Hitters' },
+  ],
+  seasonStats: [
+    stat('A', 's0', true, null),
+    stat('B', 's0', true, null),
+    stat('A', 's1', false, 0.87349, 6, 3),
+    stat('B', 's1', true, 0.8731, 8, 2),
+    stat('C', 's1', false, 0.5),
+    stat('A', 's2', true, 0.8, 3, 0),
+    stat('C', 's2', true, 0.875, 4, 4),
+    stat('H', 's2', false, 0.875, 2, 1),
+    stat('B', 's3', false, 0.99, 1, 0),
+  ],
+  regularMatches: [
+    reg('s1', '2024-09-05T23:00:00Z', 'A', 'H', 'A'),
+    reg('s1', '2024-09-12T23:00:00Z', 'C', 'A', 'A'),
+    reg('s1', '2024-09-19T23:00:00Z', 'A', 'B', null), // a tie: skipped
+    reg('s1', '2024-09-26T23:00:00Z', 'B', 'A', 'A'),
+    reg('s1', '2024-10-03T23:00:00Z', 'A', 'C', 'C'),
+    reg('s1', '2024-10-03T23:30:00Z', 'B', 'C', 'B'), // winner only, no game counts
+    reg('s1', '2024-10-10T23:00:00Z', 'H', 'B', 'B'),
+    reg('s2', '2025-03-05T23:00:00Z', 'A', 'C', 'A'),
+    reg('s2', '2025-03-12T23:00:00Z', 'H', 'A', 'A'),
+    reg('s2', '2025-03-19T23:00:00Z', 'A', 'B', 'A'),
+    reg('s2', '2025-03-05T23:30:00Z', 'H', 'C', 'H'),
+    reg('s2', '2025-03-12T23:30:00Z', 'B', 'H', 'H'),
+  ],
+  playoffMatches: [
+    po('p7', 'finals', 2, 1, 'A', 'B', 'B'), // the reset final
+    po('p6', 'finals', 1, 1, 'A', 'B', 'B'),
+    po('p5', 'losers', 2, 1, 'B', 'H', 'B'),
+    po('p4', 'losers', 1, 1, 'C', 'B', 'B'),
+    po('p3', 'winners', 2, 1, 'A', 'B', 'A'),
+    po('p2', 'winners', 1, 2, 'A', null, 'A'), // a bye
+    po('p1', 'winners', 1, 1, 'B', 'C', 'B'),
+  ],
+  brackets: [{ id: 'b1', seasonId: 's1' }],
+});
+
+describe('buildRecordBook on the hand-worked league', () => {
+  const book = buildRecordBook(source(), [
+    { teamId: 'A', wins: 20, losses: 6 },
+    { teamId: 'H', wins: 20, losses: 9 },
+    { teamId: 'B', wins: 19, losses: 4 },
+  ]);
+
+  it('shares Most championships between every team on the top count', () => {
+    expect(book.titles?.value).toBe(2);
+    expect(
+      book.titles?.holders.map((h) => [h.teamName, h.firstSeasonName, h.latestSeasonName])
+    ).toEqual([
+      // The renamed team shows its current name; its titles stay under its id.
+      ['Aces (renamed)', 'Spring 2024', 'Spring 2025'],
+      ['Bags', 'Spring 2024', 'Fall 2024'],
+    ]);
+  });
+
+  it('counts a title from a season that kept only totals', () => {
+    // Spring 2024 has no match rows; both of its titles still count.
+    expect(book.titles?.holders.every((h) => h.firstSeasonName === 'Spring 2024')).toBe(true);
+  });
+
+  it('gives the longest one-season streak to B in Fall 2024, played in the playoffs', () => {
+    expect(book.streak).toEqual({
+      value: 4,
+      holders: [
+        {
+          teamId: 'B',
+          teamName: 'Bags',
+          hasPage: true,
+          seasonId: 's1',
+          seasonName: 'Fall 2024',
+          part: 'playoffs',
+        },
+      ],
+    });
+  });
+
+  it('skips a tie inside a run, counts a win over a now-Hidden team, and drops a bye', () => {
+    // A in Fall 2024: beat H, beat C, tie with B (skipped), beat B = 3, then a loss.
+    // The playoff bye is not a game, so A's playoff run is 1 (beat B), not 2.
+    const aOnly = buildRecordBook({
+      ...source(),
+      seasonStats: [],
+      regularMatches: source().regularMatches.filter((m) => m.seasonId === 's1'),
+      playoffMatches: source().playoffMatches.filter((m) => m.team1Id === 'A' && !m.team2Id),
+    });
+    expect(aOnly.streak?.value).toBe(3);
+    expect(aOnly.streak?.holders.map((h) => h.teamId)).toEqual(['A']);
+  });
+
+  it('states the streak coverage from the first season with match rows', () => {
+    expect(book.coverage).toEqual({
+      seasonCount: 4,
+      firstSeasonName: 'Spring 2024',
+      latestSeasonName: 'Fall 2025',
+      streakFirstSeasonName: 'Fall 2024',
+      completedSeasonCount: 3,
+    });
+  });
+
+  it('decides the Power Score record by the stored value, joint only when equal stored', () => {
+    // 0.87349 and 0.8731 both print 87.3, but neither is the record: 0.875 is,
+    // held jointly by C and H. The active season's 0.99 does not count.
+    expect(book.powerScore?.value).toBe(0.875);
+    expect(
+      book.powerScore?.holders.map((h) => [h.teamName, h.seasonName, h.wins, h.losses])
+    ).toEqual([
+      ['Corn', 'Spring 2025', 4, 4],
+      ['Hidden Hitters', 'Spring 2025', 2, 1],
+    ]);
+  });
+
+  it('lists every joint holder of Most career wins, Hidden teams included', () => {
+    expect(book.careerWins?.value).toBe(20);
+    expect(book.careerWins?.holders.map((h) => [h.teamName, h.losses])).toEqual([
+      ['Aces (renamed)', 6],
+      ['Hidden Hitters', 9],
+    ]);
+  });
+
+  it('leaves Most career wins empty until the career rankings arrive', () => {
+    expect(buildRecordBook(source()).careerWins).toBeNull();
+  });
+});
+
+describe('the playoff order for one team', () => {
+  // The finals restart at round 1. Read "round, position" alone, B's grand
+  // final (finals r1) would come before its winners r2 loss: a false run of 5.
+  it('reads winners, then losers, then finals, so a reset final is the last two games', () => {
+    const playoffOnly = buildRecordBook({
+      ...source(),
+      seasonStats: [],
+      regularMatches: [],
+    });
+    // B: winners r1 W, winners r2 L, losers W W, finals W, reset final W = 4.
+    expect(playoffOnly.streak?.value).toBe(4);
+    expect(playoffOnly.streak?.holders[0].part).toBe('playoffs');
+  });
+
+  it('counts the reset final as a second match, not a duplicate', () => {
+    const noReset = buildRecordBook({
+      ...source(),
+      seasonStats: [],
+      regularMatches: [],
+      playoffMatches: source().playoffMatches.filter((m) => m.id !== 'p7'),
+    });
+    expect(noReset.streak?.value).toBe(3);
+  });
+});
+
+describe('matches that share one stored start time', () => {
+  // Old seasons stored only the night (every match at 04:00 UTC). The real
+  // order of two matches on one night is unknown, so it must not decide a record.
+  const night = (id: string, date: string, winner: 'A' | 'C'): RecordRegularMatch => ({
+    id,
+    seasonId: 's2',
+    date,
+    team1Id: 'A',
+    team2Id: 'C',
+    winnerId: winner,
+  });
+  const streakOf = (matches: RecordRegularMatch[]) =>
+    buildRecordBook({ ...source(), seasonStats: [], playoffMatches: [], regularMatches: matches })
+      .streak;
+
+  it('counts a win and a loss on the same time as one loss, whatever their stored order', () => {
+    const rest = [
+      night('n3', '2025-03-08T04:00:00Z', 'A'),
+      night('n4', '2025-03-15T04:00:00Z', 'A'),
+    ];
+    // The ids decide which reads first by id: win first in one, loss first in the other.
+    const winFirst = [
+      night('n1', '2025-03-01T04:00:00Z', 'A'),
+      night('n2', '2025-03-01T04:00:00Z', 'C'),
+    ];
+    const lossFirst = [
+      night('n1', '2025-03-01T04:00:00Z', 'C'),
+      night('n2', '2025-03-01T04:00:00Z', 'A'),
+    ];
+    // Read by id alone, loss-first would give A a run of 3. Neither order may.
+    const a = streakOf([...winFirst, ...rest]);
+    const b = streakOf([...lossFirst, ...rest]);
+    expect(a?.value).toBe(2);
+    expect(b).toEqual(a);
+  });
+
+  it('counts every win on one time when there was no loss on it', () => {
+    const streak = streakOf([
+      night('n1', '2025-03-01T04:00:00Z', 'A'),
+      night('n2', '2025-03-01T04:00:00Z', 'A'),
+      night('n3', '2025-03-08T04:00:00Z', 'A'),
+    ]);
+    expect(streak?.value).toBe(3);
+  });
+});
+
+describe('computeHighestSeasonPowerScore', () => {
+  const seasons = [S1];
+  const teams = new Map([
+    ['A', 'Aces'],
+    ['B', 'Bags'],
+  ]);
+
+  it('does not make two scores joint because they round the same', () => {
+    const record = computeHighestSeasonPowerScore(
+      [stat('A', 's1', false, 0.87349), stat('B', 's1', false, 0.8731)],
+      seasons,
+      teams
+    );
+    expect((record?.value ?? 0) * 100).toBeCloseTo(87.349);
+    expect(record?.holders.map((h) => h.teamId)).toEqual(['A']);
+  });
+
+  it('makes two equal stored scores joint', () => {
+    const record = computeHighestSeasonPowerScore(
+      [stat('A', 's1', false, 0.875), stat('B', 's1', false, 0.875)],
+      seasons,
+      teams
+    );
+    expect(record?.holders.map((h) => h.teamId)).toEqual(['A', 'B']);
+  });
+
+  it('has no record when no completed season has a score', () => {
+    expect(computeHighestSeasonPowerScore([stat('A', 's3', false, 0.9)], [S3], teams)).toBeNull();
+    expect(
+      computeHighestSeasonPowerScore([stat('A', 's1', false, null)], seasons, teams)
+    ).toBeNull();
+  });
+});
+
+describe('computeMostTitles and computeMostCareerWins', () => {
+  it('has no titles record before any title', () => {
+    expect(computeMostTitles([stat('A', 's1', false, 0.5)], [S1], new Map())).toBeNull();
+  });
+
+  it('names a team with no team row "Unknown team" and gives it no page', () => {
+    const record = computeMostCareerWins([{ teamId: 'gone', wins: 3, losses: 1 }], new Map());
+    expect(record?.holders).toEqual([
+      { teamId: 'gone', teamName: 'Unknown team', hasPage: false, losses: 1 },
+    ]);
+  });
+
+  it('has no career wins record before any win', () => {
+    expect(computeMostCareerWins([{ teamId: 'A', wins: 0, losses: 2 }], new Map())).toBeNull();
+  });
+});

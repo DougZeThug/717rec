@@ -1,0 +1,133 @@
+import { supabase } from '@/integrations/supabase/client';
+import { fetchAllPages } from '@/services/shared/pagination';
+import { handleDatabaseError } from '@/utils/errorHandler';
+import type {
+  RecordBookSource,
+  RecordPlayoffMatch,
+  RecordRegularMatch,
+  RecordSeasonStat,
+} from '@/utils/history/recordBook';
+
+interface MatchRow {
+  id: string;
+  season_id: string | null;
+  date: string | null;
+  team1_id: string | null;
+  team2_id: string | null;
+  winner_id: string | null;
+}
+
+// Only what the records need. Never metadata, players, published_by,
+// created_by or any note: the Record Book is public.
+const MATCH_COLUMNS = 'id, season_id, date, team1_id, team2_id, winner_id';
+
+const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
+  id: row.id,
+  seasonId: row.season_id,
+  date: row.date,
+  team1Id: row.team1_id,
+  team2Id: row.team2_id,
+  winnerId: row.winner_id,
+});
+
+/**
+ * Everything the League Record Book is worked out from, in one parallel
+ * round of reads. The many-row tables are paged (PostgREST stops one
+ * response at 1,000 rows; matches_archive alone holds more), each in a
+ * unique order. Completed matches only; a tie (no winner) is kept so the
+ * calculation can skip it on purpose. The career wins record is not read
+ * here: it reuses the career rankings (useCareerRankings).
+ *
+ * @throws {DatabaseError} When any read fails: a partial book would show
+ *   wrong records, not fewer.
+ */
+export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
+  const [seasonsResult, teamsResult, bracketsResult, seasonStats, current, archived, playoffs] =
+    await Promise.all([
+      supabase.from('seasons').select('id, name, start_date, end_date, is_active'),
+      // Every team, Hidden included: a record holder may have dropped out since.
+      supabase.from('teams').select('id, name'),
+      supabase.from('brackets').select('id, season_id'),
+      fetchAllPages(
+        (from, to) =>
+          supabase
+            .from('team_season_stats')
+            .select('team_id, season_id, champion, power_score, match_wins, match_losses')
+            .order('season_id', { ascending: true })
+            .order('team_id', { ascending: true })
+            .range(from, to),
+        'Failed to fetch season results for the record book'
+      ),
+      fetchAllPages(
+        (from, to) =>
+          supabase
+            .from('matches')
+            .select(MATCH_COLUMNS)
+            .eq('iscompleted', true)
+            .order('id', { ascending: true })
+            .range(from, to),
+        'Failed to fetch matches for the record book'
+      ),
+      fetchAllPages(
+        (from, to) =>
+          supabase
+            .from('matches_archive')
+            .select(MATCH_COLUMNS)
+            .eq('iscompleted', true)
+            .order('id', { ascending: true })
+            .range(from, to),
+        'Failed to fetch archived matches for the record book'
+      ),
+      fetchAllPages(
+        (from, to) =>
+          supabase
+            .from('playoff_matches')
+            .select('id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id')
+            .not('winner_id', 'is', null)
+            .order('id', { ascending: true })
+            .range(from, to),
+        'Failed to fetch playoff matches for the record book'
+      ),
+    ]);
+
+  if (seasonsResult.error) {
+    handleDatabaseError(seasonsResult.error, 'Failed to fetch seasons for the record book');
+  }
+  if (teamsResult.error) {
+    handleDatabaseError(teamsResult.error, 'Failed to fetch teams for the record book');
+  }
+  if (bracketsResult.error) {
+    handleDatabaseError(bracketsResult.error, 'Failed to fetch brackets for the record book');
+  }
+
+  return {
+    seasons: (seasonsResult.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      startDate: row.start_date,
+      endDate: row.end_date,
+      isActive: row.is_active === true,
+    })),
+    teams: (teamsResult.data ?? []).map((row) => ({ id: row.id, name: row.name })),
+    brackets: (bracketsResult.data ?? []).map((row) => ({ id: row.id, seasonId: row.season_id })),
+    seasonStats: seasonStats.map((row): RecordSeasonStat => ({
+      teamId: row.team_id,
+      seasonId: row.season_id,
+      champion: row.champion === true,
+      powerScore: row.power_score,
+      matchWins: row.match_wins,
+      matchLosses: row.match_losses,
+    })),
+    regularMatches: [...current, ...archived].map(toRegularMatch),
+    playoffMatches: playoffs.map((row): RecordPlayoffMatch => ({
+      id: row.id,
+      bracketId: row.bracket_id,
+      round: row.round,
+      position: row.position,
+      matchType: row.match_type,
+      team1Id: row.team1_id,
+      team2Id: row.team2_id,
+      winnerId: row.winner_id,
+    })),
+  };
+};

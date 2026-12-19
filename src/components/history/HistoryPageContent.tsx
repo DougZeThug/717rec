@@ -9,6 +9,7 @@ import { useHistoricalSeasons } from '@/hooks/useSeasons';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { clearOpenState } from '@/utils/historyOpenState';
 
+import RecordBookSection from './RecordBookSection';
 import SeasonAccordion from './SeasonAccordion';
 
 const HistoryPageContent: React.FC = () => {
@@ -94,6 +95,7 @@ const HistoryPageContent: React.FC = () => {
 
   return (
     <div className="space-y-2 md:space-y-4">
+      <RecordBookSection />
       {seasons.map((season) => (
         <SeasonAccordion key={season.id} season={season} />
       ))}

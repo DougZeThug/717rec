@@ -1,0 +1,160 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DatabaseError } from '@/types/errors';
+
+type Result = { data: unknown; error: unknown };
+
+// Every call made on the query builder, per table: [method, args].
+const calls = new Map<string, Array<[string, unknown[]]>>();
+let pages: Record<string, Result[]> = {};
+
+const builderFor = (table: string) => {
+  const log = (method: string, args: unknown[]) => {
+    const list = calls.get(table) ?? [];
+    list.push([method, args]);
+    calls.set(table, list);
+  };
+  const next = (): Result => pages[table]?.shift() ?? { data: [], error: null };
+  // Lazy thenable: a page is taken only when the chain is awaited (seasons,
+  // teams, brackets) or ranged (the paged reads).
+  const chain = (): object => ({
+    then: (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) =>
+      Promise.resolve(next()).then(resolve, reject),
+    select: (...args: unknown[]) => (log('select', args), chain()),
+    eq: (...args: unknown[]) => (log('eq', args), chain()),
+    not: (...args: unknown[]) => (log('not', args), chain()),
+    order: (...args: unknown[]) => (log('order', args), chain()),
+    range: (...args: unknown[]) => (log('range', args), Promise.resolve(next())),
+  });
+  return chain();
+};
+
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { from: (table: string) => builderFor(table) },
+}));
+
+import { fetchRecordBookSource } from '../RecordBookService';
+
+const ok = (data: unknown[]): Result => ({ data, error: null });
+
+const selectOf = (table: string): string =>
+  String(calls.get(table)?.find(([method]) => method === 'select')?.[1][0]);
+
+const ordersOf = (table: string): unknown[] =>
+  (calls.get(table) ?? []).filter(([method]) => method === 'order').map(([, args]) => args[0]);
+
+describe('fetchRecordBookSource', () => {
+  beforeEach(() => {
+    calls.clear();
+    pages = {};
+  });
+
+  it('reads only the columns the records need, never metadata, players or admin fields', async () => {
+    await fetchRecordBookSource();
+
+    expect(selectOf('seasons')).toBe('id, name, start_date, end_date, is_active');
+    expect(selectOf('teams')).toBe('id, name');
+    expect(selectOf('brackets')).toBe('id, season_id');
+    expect(selectOf('team_season_stats')).toBe(
+      'team_id, season_id, champion, power_score, match_wins, match_losses'
+    );
+    expect(selectOf('matches')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
+    expect(selectOf('matches_archive')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
+    expect(selectOf('playoff_matches')).toBe(
+      'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id'
+    );
+    for (const table of calls.keys()) {
+      expect(selectOf(table)).not.toMatch(/metadata|players|published_by|created_by|note|\*/);
+    }
+  });
+
+  it('pages the many-row tables in a unique order, completed matches only', async () => {
+    await fetchRecordBookSource();
+
+    expect(ordersOf('team_season_stats')).toEqual(['season_id', 'team_id']);
+    expect(ordersOf('matches')).toEqual(['id']);
+    expect(ordersOf('matches_archive')).toEqual(['id']);
+    expect(ordersOf('playoff_matches')).toEqual(['id']);
+    expect(calls.get('matches')).toContainEqual(['eq', ['iscompleted', true]]);
+    expect(calls.get('matches_archive')).toContainEqual(['eq', ['iscompleted', true]]);
+    expect(calls.get('playoff_matches')).toContainEqual(['not', ['winner_id', 'is', null]]);
+  });
+
+  it('reads past 1,000 archived matches and maps every row', async () => {
+    const full = Array.from({ length: 1000 }, (_, index) => ({
+      id: `m${String(index).padStart(4, '0')}`,
+      season_id: 's1',
+      date: '2026-01-01T19:00:00Z',
+      team1_id: 'a',
+      team2_id: 'b',
+      winner_id: 'a',
+    }));
+    pages = {
+      matches_archive: [
+        ok(full),
+        ok([{ ...full[0], id: 'm1000', winner_id: null }]), // a tie is kept: the maths skips it
+      ],
+      seasons: [
+        ok([
+          {
+            id: 's1',
+            name: 'Fall 2026',
+            start_date: '2026-09-01',
+            end_date: null,
+            is_active: null,
+          },
+        ]),
+      ],
+      team_season_stats: [
+        ok([
+          {
+            team_id: 'a',
+            season_id: 's1',
+            champion: null,
+            power_score: 0.5,
+            match_wins: 3,
+            match_losses: 1,
+          },
+        ]),
+      ],
+    };
+
+    const source = await fetchRecordBookSource();
+
+    expect(source.regularMatches).toHaveLength(1001);
+    expect(source.regularMatches[1000]).toEqual({
+      id: 'm1000',
+      seasonId: 's1',
+      date: '2026-01-01T19:00:00Z',
+      team1Id: 'a',
+      team2Id: 'b',
+      winnerId: null,
+    });
+    expect(calls.get('matches_archive')).toContainEqual(['range', [1000, 1999]]);
+    // A null flag reads as "no": not active, not champion.
+    expect(source.seasons[0].isActive).toBe(false);
+    expect(source.seasonStats[0]).toEqual({
+      teamId: 'a',
+      seasonId: 's1',
+      champion: false,
+      powerScore: 0.5,
+      matchWins: 3,
+      matchLosses: 1,
+    });
+  });
+
+  it('throws instead of returning a partial book when a read fails', async () => {
+    pages = { brackets: [{ data: null, error: { message: 'boom', code: '500' } }] };
+
+    await expect(fetchRecordBookSource()).rejects.toBeInstanceOf(DatabaseError);
+  });
+
+  it('throws when a later page of a paged read fails', async () => {
+    const full = Array.from({ length: 1000 }, (_, index) => ({ id: `p${index}` }));
+    pages = {
+      playoff_matches: [ok(full), { data: null, error: { message: 'timeout', code: '57014' } }],
+    };
+
+    await expect(fetchRecordBookSource()).rejects.toBeInstanceOf(DatabaseError);
+  });
+});

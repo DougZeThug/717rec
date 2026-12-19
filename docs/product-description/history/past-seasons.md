@@ -7,6 +7,9 @@ card per season, newest first, each carrying that season's champions, three
 headline numbers, and — when opened — the full final standings split by
 division.
 
+Above the seasons sits the **League Record Book**, a closed panel with four
+all-time records (see [The League Record Book](#the-league-record-book)).
+
 It lives at `/history` and is open to everyone. Nothing on it can be changed by a
 player. An admin gets one extra control inside an opened season: the ability to
 move teams between divisions and reorder them, which is the only write this page
@@ -44,6 +47,71 @@ Pressing the strip again closes it. Nothing is sent to the league. The page does
 remember which cards and panels are open, for this browser tab only, so the
 browser's Back button brings them back open; see
 [Leave without changing anything](#leave-without-changing-anything).
+
+## The League Record Book
+
+A closed panel above the seasons, headed **League Record Book**. Closed, it
+reads nothing and is one row tall, so the season list never waits for it. The
+reader presses it to open it. Its code loads only then (a separate download),
+and its data loads only then: one cached read set (kept 30 minutes) plus the
+career totals the Standings career table already uses. It remembers being open
+for this browser tab, like the seasons, so Back from a holder's team page
+returns to it open. A failed read shows "The record book did not load." and
+**Try again**. If only the career totals fail, the other three records stay.
+
+Each record shows its title, the value, **every joint holder**, and a short
+line that says what it covers. A holder is shown by the team's **current**
+name and links to its page by team id (a renamed team keeps its records). A
+team with no team row left shows "Unknown team" as plain text. Values are
+compared as stored, never as rounded for display.
+
+| Record                               | Value                                                            | Source and scope                                                                                                                                                                                                 | Shown with each holder                                                                                                                                                     |
+| ------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Most championships                   | Count of titles                                                  | The champion flag on each team's stored season row (`team_season_stats.champion`): the same count as Championships on the team page. Every season, including a season that kept only totals. Hidden teams count. | First and latest title season. Each title is listed in the team's Playoff History.                                                                                         |
+| Most career match wins               | Wins                                                             | The career rankings' numbers (Standings career table and the team page): every season, regular season and playoffs, Hidden teams included.                                                                       | Career W-L.                                                                                                                                                                |
+| Longest winning streak in one season | Wins in a row                                                    | Completed match rows: the regular season (`matches`, `matches_archive`) then the playoffs (`playoff_matches`, season from the bracket). A run never crosses into another season.                                 | Season, and where the run was played: regular season, playoffs, or regular season into the playoffs. A run that reached the playoffs links to that season's Playoffs page. |
+| Highest season Power Score           | Stored score x100, one decimal, labelled "under current weights" | `team_season_stats.power_score` of a **completed** season (the active season is still moving). Joint only when the stored values are equal: 92.61 and 92.64 both print "92.6" but are not joint.                 | Season and that season's W-L. Check it in that season's recap below.                                                                                                       |
+
+**Streak rules.**
+
+- **Order.** The regular season reads by match date. The playoffs then read
+  winners bracket, then losers bracket, then finals, each by round, then
+  position. A team never goes back to the winners bracket after a loss, so for
+  one team this is the order it played in. "Round, then position" alone is
+  wrong: the finals restart at round 1, so a grand final would read before a
+  semi-final. A reset final (finals round 2) is a real second match.
+- **Same stored time.** Old seasons stored only the night, not the time slot,
+  so two matches can share one start time. When a team won one and lost one at
+  the same stored time, nobody knows which came first. Those matches count as
+  **one loss**: a win at that time adds to no run. Wins that share a time with
+  no loss all count. Without this rule, the live record's holders changed with
+  an arbitrary order (checked 2026-12-19: 70 such team-times).
+- **Ties and byes.** A tie (no winner) neither counts nor ends a run, like the
+  Standings streak. A bye (a playoff row with no opponent) is not a match: it
+  is dropped.
+- **Coverage.** The line names the first season with match rows. A season
+  that kept only totals has no order, so it has no streak.
+
+**Two records left out on purpose** (here, not on the page):
+
+- **Most finals appearances.** It needs a reliable runner-up for every final.
+  The stored runner-up flags are incomplete and in one season contradict the
+  ranks (Summer 2 2025, Intermediate 1: the rank 1 team is flagged runner-up,
+  and the champion is ranked 3). A count from them would be wrong.
+- **Biggest upset.** It needs each team's rating **before** the match. The
+  league stores only end-of-season Power Scores, and a weight save recomputes
+  them, so any "upset" would be judged with hindsight.
+
+On 2026-12-19 the live records were: Most championships 8, Cuzzo's Clinic;
+Most career match wins 146 (146-26), Cuzzo's Clinic; Longest winning streak 15,
+Cuzzo's Clinic, Summer 2 2026, regular season into the playoffs; Highest season
+Power Score 92.6, Offdogs, Fall 2025, 15-1. An independent script with its own
+logic gave the same four answers.
+
+> **Technical note:** reads are in `src/services/history/RecordBookService.ts`
+> (paged past PostgREST's 1,000-row cap, each in a unique order; no metadata,
+> player or admin columns). The calculation is the pure
+> `src/utils/history/recordBook.ts`, with a hand-worked test fixture.
 
 ## The interaction, event by event
 
@@ -409,3 +477,4 @@ The scroll behaviour changed after that commit: a link now opens the new page at
 The History phone polish changed the passages on the phone start state, the division chevron, the empty past season, the season card layout, the wrapped names, the colours and the edit buttons after that commit.
 The History page then changed again: an opened season is one column at every width, every team name is a link (not "Unknown Team"), a phone card shows the playoff rank as "#N", and the page remembers which seasons and divisions are open for Back, Forward and a reload. This changed the passages on the simple case, leaving the page, beginning, the viewport and keys rows, back and reload, URL state, on a phone, accessibility and the rank column. The scroll restore on Back then changed on this branch (not yet live): it is no longer best effort, and the passages on leaving the page, Back or Forward and the open questions say what was measured on 2026-11-06.
 The History edit toolbar then changed: below 1024 pixels wide the drag hint is hidden, so Save Changes no longer runs past the toolbar at 640 to 669 pixels (commit `ce136a4`) and the hint no longer wraps to several lines from 700 to 900 (the fix for the PR 1730 review). It was measured in a desktop browser window against fake data, not on a real phone or tablet.
+The League Record Book was added on 2026-12-19 (Summary and [The League Record Book](#the-league-record-book)). Its live values were checked against the league's real public data, not by hand on a phone.
