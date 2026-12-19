@@ -24,7 +24,8 @@ const HistoryPageContent: React.FC = () => {
     return null;
   });
 
-  const { data: seasons = [], isLoading, isError, error, refetch } = useHistoricalSeasons();
+  const { data, isLoading, isError, error, refetch } = useHistoricalSeasons();
+  const seasons = data ?? [];
 
   if (isLoading) {
     return (
@@ -39,7 +40,10 @@ const HistoryPageContent: React.FC = () => {
     );
   }
 
-  if (isError) {
+  // Only when nothing loaded. A refresh that fails later (on returning to the
+  // tab, say) keeps the seasons it had and sets the error beside them; the
+  // list stays, rather than turning into this card over good data.
+  if (isError && !data) {
     return (
       <Card>
         <CardContent className="pt-6">
