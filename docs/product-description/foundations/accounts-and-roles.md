@@ -152,11 +152,13 @@ page stays where it is and simply stops showing signed-in controls, while a page
 that needs a session behaves however that page handles being signed out — which,
 given there is no shared guard, varies.
 
-Signing out drops every read the app has cached, so nothing fetched for one
-account is shown to whoever signs in next on the same phone. The same happens
-when a different account signs in from another tab. A token refresh for the same
-user keeps the cache. A live-scoring round held while offline is not a read: it
-stays in its queue, as before.
+Signing out clears every read the app has cached, so nothing fetched for one
+account is shown to whoever signs in next on the same phone. The sections still
+on screen load again at once (they show their loading state for a moment) and
+keep refreshing as before. The same happens when a different account signs in
+from another tab. A token refresh for the same user keeps the cache. A
+live-scoring round held while offline is not a read: it stays in its queue, as
+before.
 
 ## Interactions with other systems
 

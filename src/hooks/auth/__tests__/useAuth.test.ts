@@ -4,6 +4,7 @@ import {
   onlineManager,
   QueryClient,
   QueryClientProvider,
+  useQuery,
 } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
@@ -549,7 +550,7 @@ describe('useAuth', () => {
       onlineManager.setOnline(true);
     });
 
-    it('drops every cached read on sign-out', async () => {
+    it('clears every cached read on sign-out', async () => {
       await startSignedIn('user-a');
 
       await act(async () => {
@@ -557,7 +558,53 @@ describe('useAuth', () => {
       });
 
       expect(queryClient.getQueryData(MY_TEAM)).toBeUndefined();
-      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      expect(queryClient.getQueryData(STANDINGS)).toBeUndefined();
+    });
+
+    // A section still on screen after sign-out (Top Teams on Home): it must
+    // not keep showing what the old account read, and it must keep refreshing.
+    // Removing the queries cut it off from the cache, so it never refreshed
+    // again until a reload.
+    it('reloads a read still on screen, and keeps it refreshing', async () => {
+      await startSignedIn('user-a');
+      // Each read waits until the test answers it.
+      const answers: ((value: string) => void)[] = [];
+      const readStandings = vi.fn(
+        () =>
+          new Promise<string>((resolve) => {
+            answers.push(resolve);
+          })
+      );
+      const { result: onScreen } = renderHook(
+        () => useQuery({ queryKey: STANDINGS, queryFn: readStandings, staleTime: Infinity }),
+        { wrapper }
+      );
+      // setQueryData already filled it, so the first read is the one below.
+      expect(onScreen.current.data).toEqual([{ team: 'Alpha' }]);
+
+      await act(async () => {
+        await authStateCallback?.('SIGNED_OUT', null);
+      });
+
+      // The old answer is gone before the new one arrives, and the read runs
+      // again. (The section hears of the change on react-query's next tick.)
+      expect(readStandings).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(onScreen.current.data).toBeUndefined());
+      await act(async () => {
+        answers.at(-1)?.('read as a visitor');
+      });
+      await waitFor(() => expect(onScreen.current.data).toBe('read as a visitor'));
+
+      // Still connected: a later refresh (a tab coming back into view, a
+      // score saved) reaches the section.
+      await act(async () => {
+        void queryClient.invalidateQueries({ queryKey: STANDINGS });
+      });
+      expect(readStandings).toHaveBeenCalledTimes(2);
+      await act(async () => {
+        answers.at(-1)?.('refreshed');
+      });
+      await waitFor(() => expect(onScreen.current.data).toBe('refreshed'));
     });
 
     it('drops them when another account signs in without a sign-out first', async () => {
@@ -572,6 +619,11 @@ describe('useAuth', () => {
 
     it('keeps them on a token refresh or a repeat event for the same user', async () => {
       await startSignedIn('user-a');
+      const readStandings = vi.fn(() => Promise.resolve([{ team: 'Alpha' }]));
+      renderHook(
+        () => useQuery({ queryKey: STANDINGS, queryFn: readStandings, staleTime: Infinity }),
+        { wrapper }
+      );
 
       await act(async () => {
         await authStateCallback?.('TOKEN_REFRESHED', makeSession('user-a'));
@@ -581,6 +633,8 @@ describe('useAuth', () => {
 
       expect(queryClient.getQueryData(MY_TEAM)).toEqual({ teamId: 'team-of-user-a' });
       expect(queryClient.getQueryData(STANDINGS)).toEqual([{ team: 'Alpha' }]);
+      // Nothing on screen is read again either.
+      expect(readStandings).not.toHaveBeenCalled();
     });
 
     it('keeps the public reads when a visitor signs in', async () => {
@@ -616,7 +670,7 @@ describe('useAuth', () => {
         await authStateCallback?.('SIGNED_OUT', null);
       });
 
-      expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
+      expect(queryClient.getQueryData(MY_TEAM)).toBeUndefined();
       expect(pausedCount.current).toBe(1);
       expect(queryClient.getMutationCache().getAll()).toHaveLength(1);
       expect(sendRound).not.toHaveBeenCalled();

@@ -125,17 +125,20 @@ export const useAuth = () => {
       // Update the current user ID to track which profile fetch is valid
       const newUserId = currentSession?.user?.id ?? null;
 
-      // Signed out, or another account signed in (in another tab): drop every
+      // Signed out, or another account signed in (in another tab): clear every
       // cached read, so nothing fetched for one account is drawn for the next.
       // Before the state updates below, so their first render already misses
-      // the old data. Queries only: a live-scoring round held while offline
+      // the old data. Reset, not remove: a reset empties each query in place
+      // and loads the ones on screen again. Removing them cut the sections
+      // still on screen off from the cache, so they never refreshed again
+      // until a reload. Queries only: a live-scoring round held while offline
       // waits in the mutation cache (usePausedRoundCount) and must survive.
       // A token refresh or the first event for the same user changes nothing.
       if (
         event === 'SIGNED_OUT' ||
         (currentUserId !== null && newUserId !== null && currentUserId !== newUserId)
       ) {
-        queryClient.removeQueries();
+        void queryClient.resetQueries();
       }
       currentUserId = newUserId;
 

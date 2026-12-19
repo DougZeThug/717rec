@@ -165,13 +165,13 @@ moment they press one.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                               | Changed while editing                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| The user's role      | No effect on caching. A role does change which queries run, so an admin's page fetches more. | Signing out, or another account signing in, drops every cached read; a round held offline is kept. |
-| The record's state   | No effect on caching.                                                                        | No effect.                                                                                         |
-| The season's state   | Season data is cached for ten minutes rather than five.                                      | A season activated elsewhere does not reach this browser for up to ten minutes.                    |
-| Viewport             | No effect.                                                                                   | No effect.                                                                                         |
-| Keys the app honours | No effect.                                                                                   | No effect.                                                                                         |
+| Modifier             | Set at arrival                                                                               | Changed while editing                                                                                                             |
+| -------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role      | No effect on caching. A role does change which queries run, so an admin's page fetches more. | Signing out, or another account signing in, clears every cached read and reloads what is on screen; a round held offline is kept. |
+| The record's state   | No effect on caching.                                                                        | No effect.                                                                                                                        |
+| The season's state   | Season data is cached for ten minutes rather than five.                                      | A season activated elsewhere does not reach this browser for up to ten minutes.                                                   |
+| Viewport             | No effect.                                                                                   | No effect.                                                                                                                        |
+| Keys the app honours | No effect.                                                                                   | No effect.                                                                                                                        |
 
 ## Cancel and interrupt
 
