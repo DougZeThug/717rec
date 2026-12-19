@@ -192,13 +192,73 @@ describe('RankingCard', () => {
       expect(onToggleExpand).not.toHaveBeenCalled();
     });
 
-    it('shows Win %, SOS and a compare button when expanded', () => {
+    it('shows Win %, SOS and a compare link when expanded', () => {
       renderCard({ compactView: true, expandedTeam: 'team-1' });
       expect(screen.getByText('Win %')).toBeInTheDocument();
       expect(screen.getByText('75.0%')).toBeInTheDocument();
       expect(screen.getByText('SOS')).toBeInTheDocument();
       expect(screen.getByText('0.620')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: /compare team/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /compare team/i })).toHaveAttribute(
+        'href',
+        '/compare?team1=team-1'
+      );
+    });
+
+    // It was a button inside a link: two tab stops for one action, and
+    // invalid HTML. Now it is one link that looks like a button.
+    it('makes Compare one link, not a button inside a link', () => {
+      renderCard({ compactView: true, expandedTeam: 'team-1' });
+      const link = screen.getByRole('link', { name: /compare team/i });
+      expect(link.querySelector('button')).toBeNull();
+      expect(link.parentElement?.closest('a')).toBeNull();
+      expect(screen.queryByRole('button', { name: /compare team/i })).not.toBeInTheDocument();
+    });
+
+    it('does not toggle the card when Compare is pressed', async () => {
+      const onToggleExpand = vi.fn();
+      renderCard({ compactView: true, expandedTeam: 'team-1', onToggleExpand });
+
+      await userEvent.click(screen.getByRole('link', { name: /compare team/i }));
+
+      expect(onToggleExpand).not.toHaveBeenCalled();
+    });
+
+    // The card only opened on a pointer tap: a keyboard could not reach it and
+    // a screen reader was not told it opens.
+    describe('the details button', () => {
+      it('is a real button that says whether the details are open', () => {
+        renderCard({ compactView: true });
+        const toggle = screen.getByRole('button', {
+          name: 'Power 71.3 Excellent, Team One details',
+        });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(toggle).not.toHaveAttribute('aria-controls');
+      });
+
+      it('points at the open panel', () => {
+        renderCard({ compactView: true, expandedTeam: 'team-1' });
+        const toggle = screen.getByRole('button', { name: /Team One details/ });
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        const panelId = toggle.getAttribute('aria-controls');
+        expect(panelId).toBeTruthy();
+        expect(document.getElementById(panelId ?? '')).toHaveTextContent('Win %');
+      });
+
+      it('opens the details from the keyboard, once per press', async () => {
+        const user = userEvent.setup();
+        const onToggleExpand = vi.fn();
+        renderCard({ compactView: true, onToggleExpand });
+
+        // Tab order: the team link, then the details button.
+        await user.tab();
+        expect(screen.getByRole('link', { name: /^Team One/ })).toHaveFocus();
+        await user.tab();
+        expect(screen.getByRole('button', { name: /Team One details/ })).toHaveFocus();
+        await user.keyboard('{Enter}');
+
+        expect(onToggleExpand).toHaveBeenCalledTimes(1);
+        expect(onToggleExpand).toHaveBeenCalledWith('team-1');
+      });
     });
 
     it('shows SOS in a neutral colour when expanded for a team with no matches', () => {

@@ -1,5 +1,5 @@
 import { Scale } from 'lucide-react';
-import React from 'react';
+import React, { useId } from 'react';
 import { Link } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
@@ -33,13 +33,13 @@ interface RankingCardCompactProps {
 const stopCardToggle = (event: React.MouseEvent) => event.stopPropagation();
 
 /** The panel that opens under a compact card when it is tapped. */
-const ExpandedPanel: React.FC<{ ranking: Ranking }> = ({ ranking }) => {
+const ExpandedPanel: React.FC<{ ranking: Ranking; id: string }> = ({ ranking, id }) => {
   const hasGames = ranking.wins + ranking.losses > 0;
   const winPercentage = ranking.winPercentage * 100;
   const sos = ranking.sos ?? 0;
 
   return (
-    <div className="mt-2.5 pt-2.5 border-t border-border">
+    <div id={id} className="mt-2.5 pt-2.5 border-t border-border">
       <div className="grid grid-cols-2 gap-2 text-xs mb-3">
         <div>
           <p className="text-muted-foreground">Win %</p>
@@ -64,12 +64,14 @@ const ExpandedPanel: React.FC<{ ranking: Ranking }> = ({ ranking }) => {
           </p>
         </div>
       </div>
-      <Link to={`/compare?team1=${ranking.teamId}`}>
-        <Button variant="outline" size="sm" className="w-full text-xs" onClick={stopCardToggle}>
+      {/* One link styled as a button: a button inside a link is two tab stops
+          and an invalid nesting. */}
+      <Button asChild variant="outline" size="sm" className="w-full text-xs">
+        <Link to={`/compare?team1=${ranking.teamId}`} onClick={stopCardToggle}>
           <Scale className="size-3 mr-1" aria-hidden="true" />
           Compare Team
-        </Button>
-      </Link>
+        </Link>
+      </Button>
     </div>
   );
 };
@@ -133,6 +135,7 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
   prefetchedBadges,
 }) => {
   const powerScoreBand = getPowerScoreDescription(ranking.powerScore);
+  const panelId = useId();
 
   return (
     <EntityCard
@@ -161,9 +164,23 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
           />
         </div>
 
-        {/* Power score - always right-aligned */}
-        <div className="flex flex-col items-end shrink-0 w-16">
-          <span className="text-xs text-muted-foreground leading-tight">Power</span>
+        {/* Power score - always right-aligned. Also the card's keyboard
+            control: a tap anywhere on the card opens the details, but only a
+            real button can be reached with Tab and tells a screen reader
+            whether the details are open. */}
+        <button
+          type="button"
+          className="flex flex-col items-end justify-center shrink-0 w-16 min-h-11 rounded-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          aria-expanded={isExpanded}
+          aria-controls={isExpanded ? panelId : undefined}
+          onClick={(event) => {
+            stopCardToggle(event);
+            onToggleExpand();
+          }}
+        >
+          {/* The spaces keep the spoken name apart ("Power 71.3"); a flex
+              column does not draw them. */}
+          <span className="text-xs text-muted-foreground leading-tight">Power</span>{' '}
           {/* The colour is the only cue for how good the number is, so the
               band it falls in is spelled out for screen readers. */}
           <span
@@ -174,12 +191,14 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
             title={powerScoreBand}
           >
             {formatPowerScore(ranking.powerScore)}
+          </span>{' '}
+          <span className="sr-only">
+            {powerScoreBand}, {ranking.teamName} details
           </span>
-          <span className="sr-only">{powerScoreBand}</span>
-        </div>
+        </button>
       </div>
 
-      {isExpanded && <ExpandedPanel ranking={ranking} />}
+      {isExpanded && <ExpandedPanel ranking={ranking} id={panelId} />}
     </EntityCard>
   );
 };

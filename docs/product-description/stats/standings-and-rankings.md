@@ -283,6 +283,13 @@ the name a voice-control user reads on screen. The logo inside the link is
 hidden from screen readers, so the name is read once. The same holds for the
 career rankings cards.
 
+On a phone in Compact view, a tap anywhere on a card opens its details (Win %,
+SOS and Compare Team). The Power figure on the right is also a real button, so
+Tab reaches it after the team link and Enter or Space opens the details. It is
+spoken as "Power 71.3 Excellent, _Team_ details" and says whether the details are
+open. Compare Team is one link drawn as a button (it was a button inside a link,
+which made two Tab stops for one action).
+
 In the light theme every Power Score band colour reaches 4.5:1 or more on the
 card (changed 2026-11-10). Gold, green, orange and amber text use a darker shade
 in light; the dark theme is unchanged. The green "moved up" arrow and number use
