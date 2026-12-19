@@ -104,10 +104,13 @@ belongs to a modal.
 "Standings page", "Schedule page" — on every navigation. The very first page load
 is deliberately silent so a screen reader is not interrupted mid-sentence.
 
-**Focus follows, with one gap.** Focus moves to the main content on a normal
-navigation. It is **not** moved on browser back or forward, deliberately, so the
-browser can do its own restoration. The announcement still happens, so back and
-forward announce a new page without moving the reader to it.
+**Focus follows.** Focus moves to the main content on a normal navigation. On
+browser back or forward it goes back to the link the reader pressed to leave that
+page (a team on the Schedule, say), once the page has drawn that link again; the
+page waits up to three seconds for it. It does this only while nothing else holds
+focus, and it never scrolls, so the page's own scroll restoration decides what is on
+screen. If the reader left by a button, not a link, or the link is gone, focus is
+not moved. The announcement happens either way.
 
 **Loading is announced.** Every spinner is a polite status region carrying its
 own message: "Loading page...", "Loading match...", "Checking access...".
@@ -240,14 +243,16 @@ stateDiagram-v2
     announced --> focused : focus moves to the main content
     focused --> reading : the next Tab is inside the new page
     reading --> popped : browser back or forward
-    popped --> announced_only : announced, but focus is not moved
-    announced_only --> reading
+    popped --> announced_only : announced
+    announced_only --> refocused : focus goes back to the link pressed to leave
+    announced_only --> reading : no link was pressed, focus is not moved
+    refocused --> reading
 ```
 
 After a link the new page opens at the top, where focus has moved. On the way the
 position passes through two in-between values; it is not shown to be a glide.
 After Back or Forward nothing resets the scroll. The browser may put the
-page back, and four pages (`/teams`, `/stats`, `/history`, `/insights`) also put it
+page back, and five pages (`/schedule`, `/teams`, `/stats`, `/history`, `/insights`) also put it
 back themselves. They jump to the saved spot, hold it for up to three seconds, and
 stop as soon as the reader scrolls with a wheel, a touch, a key press or a mouse
 press. Scrolling that sends none of those, such as find-in-page opened from the browser
@@ -263,7 +268,7 @@ on screen and the element focused can disagree.
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | Escape, or a Cancel button                                  | Escape closes any dialog, menu, popover, or select and returns focus to whatever opened it. It closes the hamburger menu too, and returns focus to the hamburger button.                                                                                                                                                                                                                                               | Escape closes the dialog and abandons what was in it. It does not abort a request already sent.                               |
 | In-app navigation away, or switching tab within the page    | A link to another page is announced, focus moves to its main content, and the page opens at the top, so a sighted user and a reader are looking at the same place. Switching a tab within the page does none of these: nothing is announced, focus is not moved, and the scroll position is kept. Pressing Tab afterwards moves focus into the tab panel, and the browser scrolls the panel into view if it is hidden. | Work is discarded with no warning and nothing is announced about the loss.                                                    |
-| Browser back or forward                                     | The new page is announced but **focus is not moved**, so the next Tab continues from wherever focus happened to be.                                                                                                                                                                                                                                                                                                    | Same, and the discarded work is silent.                                                                                       |
+| Browser back or forward                                     | The new page is announced. Focus goes back to the link the reader pressed to leave that page, once it is drawn again; if the reader left by a button, focus is not moved and the next Tab continues from wherever it was.                                                                                                                                                                                              | Same, and the discarded work is silent.                                                                                       |
 | Reload, or the tab closed                                   | The first load after a reload announces nothing and moves no focus, by design. The reader starts at the top of the document.                                                                                                                                                                                                                                                                                           | Nothing is announced about a write that may or may not have landed.                                                           |
 | Network lost mid-request                                    | Silent. Nothing announces going offline, because nothing detects it.                                                                                                                                                                                                                                                                                                                                                   | The failure toast is announced. It says the feature failed, never that the connection did.                                    |
 | The request fails or times out                              | A page that falls back to an empty state announces nothing. A page that shows the shared error bar announces it assertively.                                                                                                                                                                                                                                                                                           | One toast, announced once. A second failure replaces the first and the first is never heard.                                  |
@@ -337,7 +342,8 @@ or sent anywhere.
   freezing them would remove the only sign that the app is working.
 - **The app opens in dark mode on a device set to light**, because system
   preference is switched off.
-- **Back and forward announce a page without moving focus to it.**
+- **Back and forward move focus only to the link the reader pressed to leave the
+  page.** When the reader left by a button, focus is not moved.
 - **Skeleton placeholders are silent** while spinners are announced, so whether a
   reader is told the page is loading depends on which placeholder that page uses.
 - **The hamburger menu does not trap focus.** That is deliberate: it is a

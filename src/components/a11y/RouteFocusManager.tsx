@@ -6,37 +6,125 @@ interface RouteFocusManagerProps {
   mainRef: React.RefObject<HTMLElement | null>;
 }
 
+/** The link a reader pressed to leave a page: enough to find it again on Back. */
+interface PressedLink {
+  href: string;
+  /** Its place among the links with the same address (a logo and a name can share one). */
+  index: number;
+}
+
+/** How long Back keeps looking for the pressed link while the page draws its data. */
+const RESTORE_TRY_MS = 100;
+const RESTORE_MAX_TRIES = 30;
+
+interface PendingFocus {
+  frame?: number;
+  timer?: number;
+}
+
+const cancelPendingFocus = (work: PendingFocus) => {
+  if (work.frame !== undefined) window.cancelAnimationFrame(work.frame);
+  if (work.timer !== undefined) window.clearTimeout(work.timer);
+  work.frame = undefined;
+  work.timer = undefined;
+};
+
+const linksTo = (href: string) =>
+  Array.from(document.querySelectorAll('a[href]')).filter(
+    (link) => link.getAttribute('href') === href
+  );
+
 /**
  * Moves keyboard/screen-reader focus to the page's main landmark after client
  * side route changes. This deliberately focuses `<main>` instead of page `<h1>`
  * so the next Tab lands inside page content without adding focus styles to
- * headings across routes. Initial page load and POP navigations are skipped so
- * the browser can keep its normal focus/scroll restoration behavior.
+ * headings across routes. Initial page load is skipped so the browser keeps its
+ * normal focus behavior.
+ *
+ * On Back and Forward (POP) it hands focus back to the link the reader pressed
+ * to leave that page, once the page has drawn it again: a team on the Schedule,
+ * say. Without this, focus fell to the top of the document, and a keyboard or
+ * screen-reader user had to find their place in the list again. It only does
+ * so while nothing else has focus, and never scrolls, so the page's own scroll
+ * restoration keeps the say over where the page sits.
  */
 export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef }) => {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const navigationType = useNavigationType();
   const lastFocusedPath = useRef(pathname);
+  const currentKey = useRef(key);
+  // History entry key -> the link pressed to leave that entry.
+  const pressedLinks = useRef(new Map<string, PressedLink>());
+  const lastPress = useRef<{ key: string; link: PressedLink } | null>(null);
+  // Focus work waiting on the next frame or on the page drawing its links.
+  // Only a new page or unmount cancels it: a page that tidies its address
+  // (a `replace` with a new key) must not.
+  const pending = useRef<PendingFocus>({});
+
+  // Note each plain link press with the entry it was made on. Capture phase,
+  // so it runs before the router's own click handler starts the navigation. A
+  // click covers a mouse, a tap and Enter on a focused link.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      const href = link?.getAttribute('href');
+      if (!link || !href || link.getAttribute('target') === '_blank') return;
+      lastPress.current = {
+        key: currentKey.current,
+        link: { href, index: linksTo(href).indexOf(link) },
+      };
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   useEffect(() => {
-    let frameId: number | undefined;
+    const work = pending.current;
+    return () => cancelPendingFocus(work);
+  }, []);
 
-    if (lastFocusedPath.current !== pathname) {
-      lastFocusedPath.current = pathname;
+  useEffect(() => {
+    const leftKey = currentKey.current;
+    currentKey.current = key;
+    if (lastFocusedPath.current === pathname) return;
+    lastFocusedPath.current = pathname;
 
-      if (navigationType !== 'POP') {
-        frameId = window.requestAnimationFrame(() => {
-          mainRef.current?.focus({ preventScroll: true });
-        });
-      }
+    const work = pending.current;
+    cancelPendingFocus(work);
+    if (lastPress.current?.key === leftKey) {
+      pressedLinks.current.set(leftKey, lastPress.current.link);
+    }
+    lastPress.current = null;
+
+    if (navigationType !== 'POP') {
+      work.frame = window.requestAnimationFrame(() => {
+        mainRef.current?.focus({ preventScroll: true });
+      });
+      return;
     }
 
-    return () => {
-      if (frameId !== undefined) {
-        window.cancelAnimationFrame(frameId);
+    const pressed = pressedLinks.current.get(key);
+    if (!pressed) return;
+    let tries = 0;
+    const restore = () => {
+      work.timer = undefined;
+      // The reader (or the page) has put focus somewhere: leave it there.
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== mainRef.current) return;
+      const matches = linksTo(pressed.href);
+      const target = matches[pressed.index] ?? matches[0];
+      if (target instanceof HTMLElement) {
+        target.focus({ preventScroll: true });
+        return;
       }
+      tries += 1;
+      if (tries < RESTORE_MAX_TRIES) work.timer = window.setTimeout(restore, RESTORE_TRY_MS);
     };
-  }, [mainRef, navigationType, pathname]);
+    restore();
+  }, [mainRef, navigationType, pathname, key]);
 
   return null;
 };

@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React, { useRef } from 'react';
-import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { RouteFocusManager } from '../RouteFocusManager';
@@ -26,6 +26,77 @@ const Harness: React.FC = () => {
         <RouteFocusManager mainRef={mainRef} />
       </main>
     </>
+  );
+};
+
+/** A page that only draws its team links once its data "arrives". */
+const TeamList: React.FC<{ delayMs: number }> = ({ delayMs }) => {
+  const [loaded, setLoaded] = useState(delayMs === 0);
+  useEffect(() => {
+    if (delayMs === 0) return;
+    const timer = window.setTimeout(() => setLoaded(true), delayMs);
+    return () => window.clearTimeout(timer);
+  }, [delayMs]);
+
+  if (!loaded) return <p>Loading</p>;
+  return (
+    <>
+      <h1>Schedule</h1>
+      <Link to="/teams/rail-riders">Rail Riders logo</Link>
+      <Link to="/teams/rail-riders">Rail Riders</Link>
+      <Link to="/teams/pin-pals">Pin Pals</Link>
+    </>
+  );
+};
+
+const TeamPage: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <>
+      <h1>Team</h1>
+      <button type="button" onClick={() => navigate(-1)}>
+        Go back
+      </button>
+      <button type="button" onClick={() => navigate('/standings')}>
+        Standings
+      </button>
+    </>
+  );
+};
+
+/** A page that tidies its own address as soon as it opens, as the Schedule does. */
+const TidyPage: React.FC = () => {
+  const navigate = useNavigate();
+  useEffect(() => {
+    void navigate('/tidy?date=2026-09-03', { replace: true });
+  }, [navigate]);
+  return <h1>Tidy</h1>;
+};
+
+const BackPage: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <>
+      <h1>Standings</h1>
+      <button type="button" onClick={() => navigate(-1)}>
+        Go back
+      </button>
+    </>
+  );
+};
+
+const ListHarness: React.FC<{ delayMs?: number }> = ({ delayMs = 0 }) => {
+  const mainRef = useRef<HTMLElement>(null);
+  return (
+    <main ref={mainRef} id="main-content" tabIndex={-1} data-testid="main">
+      <Routes>
+        <Route path="/schedule" element={<TeamList delayMs={delayMs} />} />
+        <Route path="/teams/:slug" element={<TeamPage />} />
+        <Route path="/standings" element={<BackPage />} />
+        <Route path="/tidy" element={<TidyPage />} />
+      </Routes>
+      <RouteFocusManager mainRef={mainRef} />
+    </main>
   );
 };
 
@@ -74,5 +145,93 @@ describe('RouteFocusManager', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument());
     expect(screen.getByTestId('main')).not.toHaveFocus();
     expect(backButton).toHaveFocus();
+  });
+
+  it('still focuses the main landmark when the new page tidies its address', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={['/teams/pin-pals']}>
+        <ListHarness />
+        <Link to="/tidy">Tidy page</Link>
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole('link', { name: 'Tidy page' }));
+
+    await waitFor(() => expect(screen.getByTestId('main')).toHaveFocus());
+  });
+
+  describe('on Back', () => {
+    it('hands focus back to the link the reader pressed to leave the page', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/schedule']}>
+          <ListHarness />
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+      await waitFor(() => expect(screen.getByTestId('main')).toHaveFocus());
+
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
+    });
+
+    it('picks the same one of two links that share an address', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/schedule']}>
+          <ListHarness />
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('link', { name: 'Rail Riders' }));
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Team' })).toBeInTheDocument()
+      );
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Rail Riders' })).toHaveFocus());
+    });
+
+    it('waits for a page that draws its links after its data arrives', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/schedule']}>
+          <ListHarness delayMs={250} />
+        </MemoryRouter>
+      );
+
+      await user.click(await screen.findByRole('link', { name: 'Pin Pals' }));
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Team' })).toBeInTheDocument()
+      );
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      expect(screen.getByText('Loading')).toBeInTheDocument();
+      await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus(), {
+        timeout: 2000,
+      });
+    });
+
+    it('restores nothing when the reader left the page without a link', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/teams/pin-pals']}>
+          <ListHarness />
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('button', { name: 'Standings' }));
+      await waitFor(() => expect(screen.getByTestId('main')).toHaveFocus());
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      await waitFor(() =>
+        expect(screen.getByRole('heading', { name: 'Team' })).toBeInTheDocument()
+      );
+      expect(screen.getByRole('button', { name: 'Standings' })).not.toHaveFocus();
+      expect(document.body).toHaveFocus();
+    });
   });
 });

@@ -284,13 +284,15 @@ app.
 
 **URL state.** See _While editing_ above for what each page writes to the address.
 Sort orders, most tabs, expanded panels and the scroll position are not in the
-address and cannot be linked to. Four routes keep the scroll position for Back in
+address and cannot be linked to. Five routes keep the scroll position for Back in
 the tab's session storage.
 
 **On a phone.** The navigation bar becomes a menu. Everything else is the same.
 
 **Accessibility.** A skip link reaches the main content. Route changes are
-announced and move focus to the main content, except on the first load, and the
+announced and move focus to the main content, except on the first load and on
+Back or Forward (which hand focus back to the link the reader pressed to leave
+the page; see [accessibility](../cross-cutting/accessibility.md#screen-readers)), and the
 new page opens at the top (after two in-between positions, see _Arrive_), so once it settles what is on
 screen matches where focus went. The
 command palette is the only keyboard route to fast navigation and it
