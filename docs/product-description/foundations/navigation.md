@@ -167,9 +167,9 @@ Not applicable to navigation itself. Individual pages own this.
 
 ### While editing
 
-Most page state is held in the page and lost on navigation: sort orders, most
+Most page state is held in the page and lost on navigation: most sort orders and
 tabs, which panels are expanded, and the scroll position are not in the URL and
-cannot be linked to or bookmarked. (Four routes do keep the scroll position for
+cannot be linked to or bookmarked. (Five routes do keep the scroll position for
 Back, in the tab's session storage; see _Arrive_.) Several pages do write some state to the
 address, so that a view can be linked to, bookmarked or reloaded:
 
@@ -177,9 +177,12 @@ address, so that a view can be linked to, bookmarked or reloaded:
   also carries the section last chosen on its section bar, as a hash (for example
   `#stats`, `#career`).
 - `/admin/:section` carries the open admin section.
-- `/schedule` carries the night, the search text and the division and My team
-  chips. A link that ends in `#match-<id>` scrolls to that match.
-- `/stats` carries the Division / All choice, as `?view=all`.
+- `/schedule` carries the night, the search text, the division and My team
+  chips, and the time group opened last. A link that ends in `#match-<id>` scrolls
+  to that match.
+- `/stats` carries the Division / All choice, as `?view=all`, and the sort of the
+  standings and of the career rankings, as `?sort=` and `?csort=` (for example
+  `?sort=wins` or `?sort=sos-asc`). The default sort writes no parameter.
 - `/compare` carries the two teams, as `?team1=` and `?team2=`.
 - `/playoffs` carries the season and the open bracket.
 - `/auth` and `/setup-profile` can carry where to go next, as `?next=`. Google
@@ -283,7 +286,7 @@ page is still visible on the next, because there is one toast area for the whole
 app.
 
 **URL state.** See _While editing_ above for what each page writes to the address.
-Sort orders, most tabs, expanded panels and the scroll position are not in the
+Most sort orders and tabs, expanded panels and the scroll position are not in the
 address and cannot be linked to. Five routes keep the scroll position for Back in
 the tab's session storage.
 

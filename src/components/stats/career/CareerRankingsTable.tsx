@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 
+import { useCareerSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useFitsWidth } from '@/hooks/useFitsWidth';
 import { useIsMobile } from '@/hooks/useMobile';
 import { CareerRanking } from '@/types/career';
 
 import CareerRankingsDesktopView from './CareerRankingsDesktopView';
 import CareerRankingsMobileView from './CareerRankingsMobileView';
-import { CAREER_TABLE_MIN_WIDTH, CareerSortOptions } from './types';
+import { CAREER_TABLE_MIN_WIDTH } from './types';
 
 interface CareerRankingsTableProps {
   rankings: CareerRanking[];
@@ -18,10 +19,8 @@ const CareerRankingsTable: React.FC<CareerRankingsTableProps> = ({ rankings }) =
   // less room than that inside the page, and the columns then overlapped. So
   // the choice is made from the room this card really has, not the window.
   const { ref, fits } = useFitsWidth<HTMLDivElement>(CAREER_TABLE_MIN_WIDTH);
-  const [sortOptions, setSortOptions] = useState<CareerSortOptions>({
-    field: 'careerPowerScore',
-    direction: 'desc',
-  });
+  // In the address (`?csort=`), so Back from a team page keeps the sort.
+  const [sortOptions, setSortOptions] = useCareerSortParam();
 
   const handleSortChange = (field: string) => {
     setSortOptions((prev) => ({

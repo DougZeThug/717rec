@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 
+import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useIsMobile } from '@/hooks/useMobile';
 import { Ranking } from '@/types';
 import { type RankingSortField, sortRankings } from '@/utils/rankingUtils';
 
 import RankingsDesktopView from './RankingsDesktopView';
 import RankingsMobileView from './RankingsMobileView';
-import { SortDirection, SortOptions } from './types';
+import { SortDirection } from './types';
 
 interface RankingsTableProps {
   rankings: Ranking[];
@@ -25,10 +26,8 @@ const RankingsTable: React.FC<RankingsTableProps> = ({
 }) => {
   const isMobile = useIsMobile();
   const [expandedTeam, setExpandedTeam] = useState<string | null>(null);
-  const [sortOptions, setSortOptions] = useState<SortOptions>({
-    field: 'powerScore',
-    direction: 'desc',
-  });
+  // In the address, so Back from a team page keeps the column the reader sorted by.
+  const [sortOptions, setSortOptions] = useStandingsSortParam();
 
   const toggleExpand = (teamId: string) => {
     setExpandedTeam(expandedTeam === teamId ? null : teamId);

@@ -1,6 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -100,6 +101,25 @@ const makeCareerRanking = (overrides: Partial<CareerRanking> = {}): CareerRankin
   ...overrides,
 });
 
+/** Shows the address, so a test can read what the sort wrote there. */
+const Address = () => {
+  const location = useLocation();
+  return <div data-testid="address">{location.pathname + location.search}</div>;
+};
+
+// The sort lives in the address, so the table needs a router around it.
+const renderAt = (ui: React.ReactElement, path = '/stats') =>
+  render(ui, {
+    wrapper: ({ children }) => (
+      <MemoryRouter initialEntries={[path]}>
+        {children}
+        <Address />
+      </MemoryRouter>
+    ),
+  });
+
+const address = () => screen.getByTestId('address').textContent;
+
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('CareerRankingsTable', () => {
@@ -110,14 +130,14 @@ describe('CareerRankingsTable', () => {
 
   describe('responsive rendering', () => {
     it('renders CareerRankingsDesktopView when not mobile', () => {
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
       expect(screen.getByTestId('career-desktop-view')).toBeInTheDocument();
       expect(screen.queryByTestId('career-mobile-view')).not.toBeInTheDocument();
     });
 
     it('renders CareerRankingsMobileView when mobile', () => {
       mockIsMobile = true;
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
       expect(screen.getByTestId('career-mobile-view')).toBeInTheDocument();
       expect(screen.queryByTestId('career-desktop-view')).not.toBeInTheDocument();
     });
@@ -138,7 +158,7 @@ describe('CareerRankingsTable', () => {
       'shows the cards, with every column, when the card is %ipx wide',
       (width) => {
         setRoom(width);
-        render(<CareerRankingsTable rankings={[]} />);
+        renderAt(<CareerRankingsTable rankings={[]} />);
 
         expect(screen.getByTestId('career-mobile-view')).toHaveAttribute('data-wide', 'true');
         expect(screen.queryByTestId('career-desktop-view')).not.toBeInTheDocument();
@@ -147,7 +167,7 @@ describe('CareerRankingsTable', () => {
 
     it.each([858, 920, 1216])('shows the table when the card is %ipx wide', (width) => {
       setRoom(width);
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
 
       expect(screen.getByTestId('career-desktop-view')).toBeInTheDocument();
     });
@@ -155,14 +175,14 @@ describe('CareerRankingsTable', () => {
     it('keeps the plain phone cards on a phone, whatever the width', () => {
       mockIsMobile = true;
       setRoom(1216);
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
 
       expect(screen.getByTestId('career-mobile-view')).toHaveAttribute('data-wide', 'false');
     });
 
     it('keeps the sort when the window narrows from the table to the cards', async () => {
       const room = setRoom(1216);
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
       await userEvent.click(screen.getByTestId('sort-careerMatchWins'));
 
       room.mockReturnValue(672);
@@ -178,7 +198,7 @@ describe('CareerRankingsTable', () => {
 
   describe('default sort state', () => {
     it('defaults to careerPowerScore descending', () => {
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
       const view = screen.getByTestId('career-desktop-view');
       expect(view.dataset.sortField).toBe('careerPowerScore');
       expect(view.dataset.sortDirection).toBe('desc');
@@ -187,7 +207,7 @@ describe('CareerRankingsTable', () => {
 
   describe('sort behaviour', () => {
     it('clicking the same field toggles from desc to asc', async () => {
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
 
       await userEvent.click(screen.getByTestId('sort-careerPowerScore'));
 
@@ -197,7 +217,7 @@ describe('CareerRankingsTable', () => {
     });
 
     it('clicking the same field twice returns to desc', async () => {
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
 
       await userEvent.click(screen.getByTestId('sort-careerPowerScore'));
       await userEvent.click(screen.getByTestId('sort-careerPowerScore'));
@@ -206,7 +226,7 @@ describe('CareerRankingsTable', () => {
     });
 
     it('clicking a different field resets direction to desc', async () => {
-      render(<CareerRankingsTable rankings={[]} />);
+      renderAt(<CareerRankingsTable rankings={[]} />);
 
       // Toggle careerPowerScore to asc
       await userEvent.click(screen.getByTestId('sort-careerPowerScore'));
@@ -219,6 +239,35 @@ describe('CareerRankingsTable', () => {
     });
   });
 
+  describe('the sort in the address', () => {
+    it('writes its own parameter, apart from the season sort', async () => {
+      renderAt(<CareerRankingsTable rankings={[]} />, '/stats?sort=wins');
+
+      await userEvent.click(screen.getByTestId('sort-careerMatchWins'));
+      expect(address()).toBe('/stats?sort=wins&csort=careerMatchWins');
+
+      await userEvent.click(screen.getByTestId('sort-careerMatchWins'));
+      expect(address()).toBe('/stats?sort=wins&csort=careerMatchWins-asc');
+    });
+
+    it('opens on the sort the address names', () => {
+      const rankings = [
+        makeCareerRanking({ teamId: 'high', careerPowerScore: 90 }),
+        makeCareerRanking({ teamId: 'low', careerPowerScore: 40 }),
+      ];
+      renderAt(<CareerRankingsTable rankings={rankings} />, '/stats?csort=careerPowerScore-asc');
+
+      const rows = screen.getAllByTestId(/^career-row-/);
+      expect(rows[0].dataset.powerScore).toBe('40');
+    });
+
+    it('falls back to career power score for a column it does not know', () => {
+      renderAt(<CareerRankingsTable rankings={[]} />, '/stats?csort=wins');
+
+      expect(screen.getByTestId('career-desktop-view').dataset.sortField).toBe('careerPowerScore');
+    });
+  });
+
   describe('sorted rankings passed to view', () => {
     it('passes rankings sorted desc by careerPowerScore by default', () => {
       const rankings = [
@@ -227,7 +276,7 @@ describe('CareerRankingsTable', () => {
         makeCareerRanking({ teamId: 'mid', careerPowerScore: 65 }),
       ];
 
-      render(<CareerRankingsTable rankings={rankings} />);
+      renderAt(<CareerRankingsTable rankings={rankings} />);
 
       const rows = screen.getAllByTestId(/^career-row-/);
       // High score (90) should be first
@@ -242,7 +291,7 @@ describe('CareerRankingsTable', () => {
         makeCareerRanking({ teamId: 'high', careerPowerScore: 90 }),
       ];
 
-      render(<CareerRankingsTable rankings={rankings} />);
+      renderAt(<CareerRankingsTable rankings={rankings} />);
 
       await userEvent.click(screen.getByTestId('sort-careerPowerScore'));
 
