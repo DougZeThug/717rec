@@ -1,4 +1,4 @@
-import { Radio } from 'lucide-react';
+import { Radio, RefreshCw } from 'lucide-react';
 import React from 'react';
 
 import PageLayout from '@/components/layout/PageLayout';
@@ -43,14 +43,19 @@ const Loading: React.FC<{ message: string }> = ({ message }) => (
 );
 
 const LiveContent: React.FC = () => {
-  const { data: settings, isLoading, isError } = useScoreholioLiveSettings();
+  const { data: settings, isLoading, isFetching, isError, refetch } = useScoreholioLiveSettings();
   const wantsCourts = Boolean(
     settings?.enabled && settings.overlayGameId && settings.overlayCourts.length
   );
   const { data: overlayKey, isLoading: keyLoading } = useScoreholioPublicOverlayKey(wantsCourts);
   const status = getLiveStatus({
-    isLoading,
-    isError,
+    // A Try again after a failed first load shows the loading screen again.
+    isLoading: isLoading || (isFetching && settings === undefined),
+    // Only a first load that failed is an error screen. The settings refresh
+    // every two minutes; a refresh that fails keeps the last good answer on
+    // screen instead of taking the courts away mid-draw. `undefined` is
+    // "never loaded"; `null` is a good answer that says the page is off.
+    isError: isError && settings === undefined,
     enabled: Boolean(settings?.enabled),
     hasLinks: Boolean(settings && hasLinkContent(settings)),
     wantsCourts,
@@ -66,7 +71,16 @@ const LiveContent: React.FC = () => {
         icon={Radio}
         title="Could not load the live blind draw"
         titleAs="h1"
-        description="Check your connection and refresh the page."
+        description="Check your connection and try again."
+        actions={[
+          {
+            label: 'Try again',
+            icon: RefreshCw,
+            onClick: () => {
+              void refetch();
+            },
+          },
+        ]}
       />
     );
   }

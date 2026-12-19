@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -92,6 +93,36 @@ describe('LiveScoring page', () => {
     mockUseLiveMatch.mockReturnValue({ ...baseHookResult, error: new Error('boom') });
     renderPage();
     expect(screen.getByText(/could not load the match/i)).toBeInTheDocument();
+  });
+
+  it('offers Try again after a failed first load, and reads again', async () => {
+    const refetch = vi.fn();
+    mockUseLiveMatch.mockReturnValue({ ...baseHookResult, error: new Error('boom'), refetch });
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the loading screen while Try again runs', () => {
+    mockUseLiveMatch.mockReturnValue({
+      ...baseHookResult,
+      error: new Error('boom'),
+      isFetching: true,
+    });
+    renderPage();
+    expect(screen.getByText(/loading match/i)).toBeInTheDocument();
+    expect(screen.queryByText(/could not load the match/i)).not.toBeInTheDocument();
+  });
+
+  it('offers no Try again when the match does not exist', () => {
+    mockUseLiveMatch.mockReturnValue({
+      ...baseHookResult,
+      error: new NotFoundError('Match', 'match-1'),
+    });
+    renderPage();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
   it('keeps the scoring view when a refresh fails after a good load', () => {

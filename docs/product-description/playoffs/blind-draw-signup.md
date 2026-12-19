@@ -28,6 +28,13 @@ results" on the same link if the live page still shows the night, and is left
 out otherwise. Any other button the admin saves (rules, a form) shows as saved
 in every phase.
 
+**When the live page cannot load.** If `/live` cannot read its settings on the
+first try, it says "Could not load the live blind draw — Check your connection and
+try again." with a **Try again** button that reads again (the loading message
+shows while it does). The page re-reads its settings every two minutes; a re-read
+that fails keeps the courts or the "No live blind draw right now" message that
+was already on screen.
+
 ## The simple case
 
 A player opens the home page during blind-draw week. Near the top is the orange
