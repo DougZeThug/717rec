@@ -275,6 +275,44 @@ describe('the playoff order for one team', () => {
     });
     expect(noReset.streak?.value).toBe(3);
   });
+
+  it('reads the play-in rounds before the winners bracket', () => {
+    // C: play-in W, play-in-2 W, winners r1 W, winners r2 W, winners r3 L = 4.
+    // Filed with the losers bracket, the play-ins would read after the loss: 2.
+    const playIns = buildRecordBook({
+      ...source(),
+      seasonStats: [],
+      regularMatches: [],
+      playoffMatches: [
+        po('q5', 'winners', 3, 1, 'C', 'H', 'H'),
+        po('q4', 'winners', 2, 1, 'C', 'B', 'C'),
+        po('q3', 'winners', 1, 1, 'C', 'A', 'C'),
+        po('q2', 'play-in', 1, 1, 'C', 'B', 'C'),
+        po('q1', 'play-in-2', 1, 1, 'C', 'H', 'C'),
+      ],
+    });
+    expect(playIns.streak?.value).toBe(4);
+    expect(playIns.streak?.holders.map((h) => [h.teamId, h.part])).toEqual([['C', 'playoffs']]);
+  });
+
+  it('reads the first play-in round before the second', () => {
+    // C: regular W W, play-in W, play-in-2 L = 3, regular season into the
+    // playoffs. The ids sort play-in-2 first on purpose: read that way, 2.
+    const twoPlayIns = buildRecordBook({
+      ...source(),
+      seasonStats: [],
+      regularMatches: [
+        reg('s1', '2024-09-05T23:00:00Z', 'C', 'A', 'C'),
+        reg('s1', '2024-09-12T23:00:00Z', 'B', 'C', 'C'),
+      ],
+      playoffMatches: [
+        po('q1', 'play-in-2', 1, 1, 'C', 'H', 'H'),
+        po('q2', 'play-in', 1, 1, 'C', 'A', 'C'),
+      ],
+    });
+    expect(twoPlayIns.streak?.value).toBe(3);
+    expect(twoPlayIns.streak?.holders.map((h) => [h.teamId, h.part])).toEqual([['C', 'both']]);
+  });
 });
 
 describe('matches that share one stored start time', () => {

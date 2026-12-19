@@ -86,11 +86,13 @@ compared as stored, never as rounded for display.
 **Streak rules.**
 
 - **Order.** The regular season reads by match date. The playoffs then read
-  winners bracket, then losers bracket, then finals, each by round, then
-  position. A team never goes back to the winners bracket after a loss, so for
-  one team this is the order it played in. "Round, then position" alone is
-  wrong: the finals restart at round 1, so a grand final would read before a
-  semi-final. A reset final (finals round 2) is a real second match.
+  the play-in round, then the second play-in round (both are played before
+  the bracket starts), then winners bracket, then losers bracket, then finals,
+  each by round, then position. A team never goes back to the winners bracket
+  after a loss, so for one team this is the order it played in. "Round, then
+  position" alone is wrong: the finals restart at round 1, so a grand final
+  would read before a semi-final. A reset final (finals round 2) is a real
+  second match.
 - **Same stored time.** Old seasons stored only the night, not the time slot,
   so two matches can share one start time. When a team won one and lost one at
   the same stored time, nobody knows which came first. Those matches count as
