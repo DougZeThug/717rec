@@ -290,16 +290,19 @@ spoken as "Power 71.3 Excellent, _Team_ details" and says whether the details ar
 open. Compare Team is one link drawn as a button (it was a button inside a link,
 which made two Tab stops for one action).
 
-In the light theme every Power Score band colour reaches 4.5:1 or more on the
-card (changed 2026-11-10). Gold, green, orange and amber text use a darker shade
-in light; the dark theme is unchanged. The green "moved up" arrow and number use
+Every Power Score band colour reaches 4.5:1 or more on the paper and on a
+paper card, in both themes (changed 2026-12-19; see
+[`power-score.md`](power-score.md)). The green "moved up" arrow and number use
 a darker green in light too.
 
 The Win % and SOS figures reach 4.5:1 in the light theme too (changed
 2026-11-11). Each takes the lightest shade of its colour that passes. Win %
 (and Game %) uses a darker green, orange and red; its blue already passed. SOS
 uses a darker green (easy), orange (moderate) and red (hard), and a still deeper
-red for a very hard schedule. The band floors and the dark theme did not change.
+red for a very hard schedule. On the cream paper (2026-12-19) the SOS green and
+orange take one shade darker again, and in dark the two reds are one shade
+lighter (very hard stays the deeper of the two), so SOS reads at 4.5:1 or more
+on the paper and on a paper card in both themes. The band floors did not change.
 The same colours are used on the team pages and the home page team stats. The
 career rankings phone cards keep their own copy of the old Game Win % colours,
 so there those figures are still under 4.5:1 in light (a known gap).

@@ -148,7 +148,7 @@ describe('RankingCard', () => {
 
     it('keeps the SOS colour when the team has played', () => {
       renderCard();
-      expect(screen.getByText('0.620')).toHaveClass('text-orange-700');
+      expect(screen.getByText('0.620')).toHaveClass('text-orange-800');
     });
   });
 
