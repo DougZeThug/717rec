@@ -96,10 +96,10 @@ describe('performance colours on the paper', () => {
     expect(light).toBeDefined();
     expect(dark).toBeDefined();
     for (const surface of Object.values(PAPER.light)) {
-      expect(contrast(twColor(light!), hexToLinear(surface))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(twColor(light ?? ''), hexToLinear(surface))).toBeGreaterThanOrEqual(4.5);
     }
     for (const surface of Object.values(PAPER.dark)) {
-      expect(contrast(twColor(dark!), hexToLinear(surface))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(twColor(dark ?? ''), hexToLinear(surface))).toBeGreaterThanOrEqual(4.5);
     }
   });
 
