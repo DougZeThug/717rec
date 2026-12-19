@@ -211,16 +211,15 @@ const isLiveCta = (label: string, url: string): boolean => {
  * What a live button may say in this phase, or null to leave it out.
  *
  * `liveAvailable` is the live page's own test: the admin has switched it on
- * and given it something to show. Before play, sign-up is the one action and
- * nothing is live yet, so the button waits. During play it keeps its saved
- * label when live is really on. After the close it becomes "View results"
- * only if the page still shows the night's bracket; otherwise it would lead to
- * "No live blind draw right now", so it is left out.
+ * and given it something to show. Only during play does the button show, with
+ * its saved label, and only when live is really on. Before play, sign-up is
+ * the one action and nothing is live yet. After the close it is left out even
+ * when the live page is on: the live settings are one for the whole site, not
+ * kept per night, so the page may already show a different week. Past winners
+ * are the closed night's results.
  */
-const liveCtaLabel = (label: string, phase: EventPhase, liveAvailable: boolean): string | null => {
-  if (phase === 'before' || !liveAvailable) return null;
-  return phase === 'after' ? 'View results' : label;
-};
+const liveCtaLabel = (label: string, phase: EventPhase, liveAvailable: boolean): string | null =>
+  phase === 'during' && liveAvailable ? label : null;
 
 /**
  * Where the night is. "before": sign-up open, countdown running. "during": the
@@ -359,9 +358,10 @@ const useShownCta = (card: HeroCard, phase: EventPhase): { label: string; url: s
   const label = card.cta_label?.trim() ?? '';
   const url = card.cta_url?.trim() ?? '';
   const live = Boolean(label && url) && isLiveCta(label, url);
-  // Asked only for a live button. While it loads, the button waits: a live
-  // link that might lead to an empty page is worse than one that arrives late.
-  const { data: settings } = useScoreholioLiveSettings('public', live);
+  // Asked only for a live button during play, the one phase that shows it.
+  // While it loads, the button waits: a live link that might lead to an empty
+  // page is worse than one that arrives late.
+  const { data: settings } = useScoreholioLiveSettings('public', live && phase === 'during');
   if (!label || !url) return null;
   if (!live) return { label, url };
   const liveAvailable = Boolean(settings?.enabled && hasLiveContent(settings));
