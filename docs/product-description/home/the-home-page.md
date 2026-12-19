@@ -269,6 +269,14 @@ message form is submitted, which creates a request an admin will see.
 - **The Pending Scores card is shown to visitors**, Report button included. What
   happens when a visitor presses it belongs to
   [`scores/submit-a-score.md`](../scores/submit-a-score.md).
+- **One action per overdue match (2026-12-19).** For a signed-in member, Pending
+  Scores leaves out the member's own matches that [Your matches](your-next-match.md)
+  already offers a score action for: each **Score owed** line, and each open
+  row with its **Score** button. It does so only from loaded match data: while
+  Your matches is loading, or after it failed to load, nothing is left out.
+  Other teams' rows stay, and a visitor sees the full list. When every pending
+  row is the member's own, the card is not drawn (`ownScoreActionIds` in
+  `src/components/home/IndexSections.tsx`).
 - **The "Confirm your team" card answers for the reader's own team only.** It is
   drawn when a season is open for confirmation _and_ the reader has an approved
   membership, and it names that team rather than offering a choice. It used to be

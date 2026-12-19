@@ -139,4 +139,23 @@ describe('PendingScoresCard score submission integration', () => {
       expect(nameEl.parentElement?.parentElement).toHaveClass('flex-1');
     }
   });
+
+  it('leaves out the matches it is told Your matches already covers, and counts the rest', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mockFetchPendingScoresMatches.mockResolvedValue([
+      pendingMatch,
+      { ...pendingMatch, id: 'match-2', team1_name: 'Team Gamma', team2_name: 'Team Delta' },
+    ]);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <PendingScoresCard hiddenMatchIds={new Set(['match-1'])} />
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText('Team Gamma')).toBeInTheDocument();
+    expect(screen.queryByText('Team Alpha')).not.toBeInTheDocument();
+    expect(screen.getByText('1 match awaiting score reports')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Report' })).toHaveLength(1);
+  });
 });

@@ -115,7 +115,9 @@ sentence in readable mixed case at 13 pixels (mono capitals at 11 pixels until
 (`/matches/<id>/live`). The line shows only to a user who may score that match.
 A team whose only open match is overdue still gets the card, with just these
 lines. That card has no night in its label row, and its **Schedule** link opens
-the plain `/schedule`.
+the plain `/schedule`. Pending Scores, lower on the page, then leaves that match
+out for this member, so each overdue match has one action (see
+[the home page](the-home-page.md)).
 
 Grouping is by the league night (the calendar date in America/New_York), so a
 late game that starts after midnight in UTC still counts as the same evening,

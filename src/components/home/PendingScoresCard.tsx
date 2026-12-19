@@ -108,8 +108,16 @@ const PendingMatchRow = ({ match, onReport }: { match: PendingMatch; onReport: (
   </div>
 );
 
-const PendingScoresCard = () => {
-  const { matches, isLoading } = usePendingScoresMatches();
+interface PendingScoresCardProps {
+  /** Matches Your matches already offers a score action for. Left out here. */
+  hiddenMatchIds?: ReadonlySet<string>;
+}
+
+const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
+  const { matches: pendingMatches, isLoading } = usePendingScoresMatches();
+  const matches = hiddenMatchIds
+    ? pendingMatches.filter((match) => !hiddenMatchIds.has(match.id))
+    : pendingMatches;
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
 
   const cardClasses = 'w-full paper-panel';

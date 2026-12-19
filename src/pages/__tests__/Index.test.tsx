@@ -143,7 +143,7 @@ describe('Index page', () => {
     mockUseMyNextMatch.mockReturnValue({
       isLoading: false,
       hasTeamMembership: true,
-      matches: [{ id: 'm1' }],
+      matches: [{ match: { id: 'm1' } }],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
       overdueMatches: [],
@@ -161,7 +161,7 @@ describe('Index page', () => {
       matches: [],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
-      overdueMatches: [{ id: 'm-owed' }],
+      overdueMatches: [{ match: { id: 'm-owed' } }],
     });
     renderPage();
     expect(screen.getByText('My Matches')).toBeInTheDocument();
@@ -188,7 +188,7 @@ describe('Index page', () => {
     mockUseMyNextMatch.mockReturnValue({
       isLoading: false,
       hasTeamMembership: true,
-      matches: [{ id: 'm1' }],
+      matches: [{ match: { id: 'm1' } }],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
       overdueMatches: [],
@@ -389,7 +389,7 @@ describe('Index page', () => {
       mockUseMyNextMatch.mockReturnValue({
         isLoading: false,
         hasTeamMembership: true,
-        matches: [{ id: 'm1' }],
+        matches: [{ match: { id: 'm1' } }],
         overdueMatches: [],
         myTeam: { id: 't-1' },
         isPreviousMatches: false,
