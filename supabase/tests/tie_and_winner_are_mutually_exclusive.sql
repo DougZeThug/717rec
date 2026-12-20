@@ -4,7 +4,8 @@
 -- before either write lands. Each write is guarded, so whichever arrives second
 -- must be refused -- in BOTH orders. The winner-then-tie order was always
 -- refused; the tie-then-winner order was not, and left a decisive win wearing a
--- tie stamp, which standings then counted as a win.
+-- tie stamp, which standings then counted as a win. finalize_live_match, the
+-- live-scoring winner write, follows the same rule.
 --
 -- Run after applying migrations:
 --   psql "$SUPABASE_DB_URL" -f supabase/tests/tie_and_winner_are_mutually_exclusive.sql
@@ -20,12 +21,16 @@ DECLARE
   v_team1_id uuid := '00000000-0000-0000-0000-0000000ec001';
   v_team2_id uuid := '00000000-0000-0000-0000-0000000ec002';
   v_match_id uuid := '00000000-0000-0000-0000-0000000ed001';
+  v_live_match_id uuid := '00000000-0000-0000-0000-0000000ed002';
+  v_result jsonb;
+  v_completed boolean;
+  v_team1_wins integer;
   v_applied boolean;
   v_winner uuid;
   v_stamped boolean;
   v_err text;
 BEGIN
-  DELETE FROM public.matches WHERE id = v_match_id;
+  DELETE FROM public.matches WHERE id IN (v_match_id, v_live_match_id);
   DELETE FROM public.teams WHERE id IN (v_team1_id, v_team2_id);
   DELETE FROM public.divisions WHERE id = v_division_id;
   DELETE FROM public.seasons WHERE id = v_season_id;
@@ -124,6 +129,57 @@ BEGIN
   v_applied := public.approve_match_result(v_match_id, v_team1_id, v_team2_id, 1, 1);
   IF NOT v_applied THEN
     RAISE EXCEPTION 'a reopened tie could not then be given a winner';
+  END IF;
+
+  -- ---------------------------------------------------------------------------
+  -- Live scoring: finalize_live_match must not write a winner onto an OPEN
+  -- match that carries a tie stamp (20261220221000). It used to, and the
+  -- leftover stamp then blocked every approve_match_result correction.
+  -- ---------------------------------------------------------------------------
+  INSERT INTO public.matches (id, season_id, team1_id, team2_id, date, round_number,
+                              iscompleted, metadata)
+  VALUES (v_live_match_id, v_season_id, v_team1_id, v_team2_id, now(), 2, false,
+          jsonb_build_object('tie_confirmed_at', now(), 'tie_confirmed_by', v_admin_id));
+  INSERT INTO public.games (match_id, game_number, status, winner_team_id, team1_score, team2_score)
+  VALUES (v_live_match_id, 1, 'completed', v_team1_id, 21, 10),
+         (v_live_match_id, 2, 'completed', v_team1_id, 21, 12);
+
+  SELECT wins INTO v_team1_wins FROM public.teams WHERE id = v_team1_id;
+
+  BEGIN
+    v_result := public.finalize_live_match(v_live_match_id);
+    RAISE EXCEPTION 'finalize_live_match wrote a result onto a confirmed tie: %', v_result;
+  EXCEPTION
+    WHEN others THEN
+      v_err := SQLERRM;
+      IF v_err NOT LIKE '%already recorded as a tie%' THEN
+        RAISE EXCEPTION 'expected a tie refusal from finalize, got: %', v_err;
+      END IF;
+  END;
+
+  SELECT winner_id, COALESCE(iscompleted, false), metadata->>'tie_confirmed_at' IS NOT NULL
+    INTO v_winner, v_completed, v_stamped
+    FROM public.matches WHERE id = v_live_match_id;
+
+  IF v_winner IS NOT NULL OR v_completed THEN
+    RAISE EXCEPTION 'finalize changed a tie-stamped match (winner %, completed %)', v_winner, v_completed;
+  END IF;
+  IF NOT v_stamped THEN
+    RAISE EXCEPTION 'finalize lost the tie stamp';
+  END IF;
+  IF (SELECT wins FROM public.teams WHERE id = v_team1_id) IS DISTINCT FROM v_team1_wins THEN
+    RAISE EXCEPTION 'finalize changed team records on a tie-stamped match';
+  END IF;
+
+  -- Without the stamp, the same decided match finalizes normally.
+  UPDATE public.matches
+  SET metadata = (COALESCE(metadata, '{}'::jsonb) - 'tie_confirmed_at' - 'tie_confirmed_by')
+  WHERE id = v_live_match_id;
+
+  v_result := public.finalize_live_match(v_live_match_id);
+  IF (v_result->>'applied')::boolean IS DISTINCT FROM true
+     OR (v_result->>'winner_id')::uuid IS DISTINCT FROM v_team1_id THEN
+    RAISE EXCEPTION 'finalize refused a clean, decided match: %', v_result;
   END IF;
 
   RAISE NOTICE 'tie_and_winner_are_mutually_exclusive: OK';
