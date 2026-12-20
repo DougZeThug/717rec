@@ -43,8 +43,11 @@ const navigate = vi.fn();
 
 // Each test sets these once. The hook sees the same objects on every render,
 // as it would from a settled query.
-const divisionsRef = { current: [] as Array<{ display_division: string | null }> };
+const divisionsRef = {
+  current: [] as Array<{ name?: string; display_division: string | null }>,
+};
 const bracketsByDivisionRef = { current: {} as Record<string, unknown> };
+const bracketsRef = { current: [] as Array<{ id: string; division?: string }> };
 
 vi.mock('@tanstack/react-query', async () => {
   const actual =
@@ -86,6 +89,7 @@ vi.mock('@/hooks/playoffs/usePlayoffTeams', () => ({
 
 vi.mock('@/hooks/usePlayoffViewModel.compat', () => ({
   usePlayoffData: () => ({
+    brackets: bracketsRef.current,
     bracketsLoading: false,
     teamsByDivision: {},
     bracketsByDivision: bracketsByDivisionRef.current,
@@ -114,6 +118,7 @@ beforeEach(() => {
   currentLocation.state = null;
   divisionsRef.current = [];
   bracketsByDivisionRef.current = {};
+  bracketsRef.current = [];
   queryClient.invalidateQueries.mockImplementation(() => Promise.resolve());
   queryClient.prefetchQuery.mockImplementation(() => Promise.resolve());
   deleteBracketService.mockImplementation(() => Promise.resolve());
@@ -390,6 +395,23 @@ describe('usePlayoffPageData derived lists', () => {
 
     expect(result.current.typesafeBracketsByDivision.Gold[0].id).toEqual(expect.any(String));
     expect(result.current.typesafeBracketsByDivision.Gold[0].id).not.toBe('');
+  });
+
+  // The off-season archive lists every bracket, but not a Hidden division's.
+  it('leaves brackets of a Hidden division out of the all-seasons list', () => {
+    divisionsRef.current = [
+      { name: 'cuspers', display_division: 'Intermediate' },
+      { name: 'Hidden', display_division: 'Hidden' },
+    ];
+    bracketsRef.current = [
+      { id: 'b-int', division: 'cuspers' },
+      { id: 'b-hidden', division: 'Hidden' },
+      { id: 'b-none' },
+    ];
+
+    const { result } = renderHook(() => usePlayoffPageData());
+
+    expect(result.current.allBrackets?.map((bracket) => bracket.id)).toEqual(['b-int', 'b-none']);
   });
 
   it('lists each shown division once, without hidden or blank ones', () => {

@@ -15,6 +15,9 @@ vi.mock('@/hooks/useSeasons', () => ({
 vi.mock('@/hooks/playoffs/useChampionFlags', () => ({
   useChampionFlags: () => ({ data: [] }),
 }));
+vi.mock('@/hooks/useDivisions', () => ({
+  useDivisions: () => ({ divisions: [{ name: 'Competitive', display_division: 'Competitive' }] }),
+}));
 vi.mock('@/hooks/playoffs/useProjectedSeeds', () => ({
   useProjectedSeeds: () => ({ seedsByDivision: {}, finalWeek: null, isReady: false }),
 }));

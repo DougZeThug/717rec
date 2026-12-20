@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChampionFlags } from '@/hooks/playoffs/useChampionFlags';
+import { useDivisions } from '@/hooks/useDivisions';
 import { useSeasons } from '@/hooks/useSeasons';
 import type { PlayoffBracket } from '@/types/playoffTypes';
 
@@ -35,10 +36,12 @@ const PlayoffArchive: React.FC<PlayoffArchiveProps> = ({
 }) => {
   const seasons = useSeasons();
   const { data: championFlags } = useChampionFlags();
+  // The page's own division read (same query): `isLoading` already waits for it.
+  const { divisions } = useDivisions();
 
   const groups = useMemo(
-    () => groupArchive(brackets, seasons.data ?? [], { inPlaySeasonIds, championFlags }),
-    [brackets, seasons.data, inPlaySeasonIds, championFlags]
+    () => groupArchive(brackets, seasons.data ?? [], { inPlaySeasonIds, championFlags, divisions }),
+    [brackets, seasons.data, inPlaySeasonIds, championFlags, divisions]
   );
 
   if (isLoading || seasons.isLoading) {
@@ -86,6 +89,7 @@ const PlayoffArchive: React.FC<PlayoffArchiveProps> = ({
               <li key={row.bracketId} className="paper-rule border-b last:border-b-0">
                 <BracketRow
                   label={row.label}
+                  detail={row.detail}
                   status={row.status}
                   champion={row.champion}
                   onOpen={() => onViewBracket(row.bracketId)}

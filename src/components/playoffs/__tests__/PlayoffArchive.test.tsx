@@ -11,6 +11,16 @@ const { mockUseSeasons, mockUseChampionFlags } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/useSeasons', () => ({ useSeasons: () => mockUseSeasons() }));
+// Stored division names are weight tiers; the rows show the public division.
+vi.mock('@/hooks/useDivisions', () => ({
+  useDivisions: () => ({
+    divisions: [
+      { name: 'cuspers', display_division: 'Intermediate' },
+      { name: 'Competitive', display_division: 'Competitive' },
+      { name: 'Recreational High', display_division: 'Recreational' },
+    ],
+  }),
+}));
 vi.mock('@/hooks/playoffs/useChampionFlags', () => ({
   useChampionFlags: () => mockUseChampionFlags(),
 }));
@@ -25,7 +35,8 @@ const SEASONS = [
 const BRACKETS: PlayoffBracket[] = [
   {
     id: 'b-int1',
-    division: 'Intermediate 1',
+    name: 'Intermediate 1 Fall 2026',
+    division: 'cuspers',
     seasonId: 's-fall',
     state: 'completed',
     format: 'Double Elimination',
@@ -34,7 +45,8 @@ const BRACKETS: PlayoffBracket[] = [
   },
   {
     id: 'b-int2',
-    division: 'Intermediate 2',
+    name: 'Intermediate 2 Fall 2026',
+    division: 'cuspers',
     seasonId: 's-fall',
     state: 'pending',
     format: 'Double Elimination',
@@ -42,11 +54,21 @@ const BRACKETS: PlayoffBracket[] = [
   },
   {
     id: 'b-old',
+    name: 'Competitive Spring 2026',
     division: 'Competitive',
     seasonId: 's-spr',
     state: 'completed',
     format: 'Double Elimination',
     uses_brackets_manager: false,
+  },
+  {
+    id: 'b-rec',
+    name: 'Recreational Fall 2026',
+    division: 'Recreational High',
+    seasonId: 's-fall',
+    state: 'completed',
+    format: 'Double Elimination',
+    uses_brackets_manager: true,
   },
 ];
 
@@ -88,9 +110,9 @@ describe('PlayoffArchive', () => {
     const onViewBracket = vi.fn();
     renderArchive(onViewBracket);
 
-    const row = screen.getByRole('button', { name: /^Intermediate 2/ });
+    const row = screen.getByRole('button', { name: /^Intermediate Intermediate 2 Fall 2026/ });
     expect(row).toHaveClass('min-h-11', 'w-full');
-    expect(row).toHaveTextContent(/Intermediate 2\s*Not finished/);
+    expect(row).toHaveTextContent(/Intermediate 2 Fall 2026\s*Not finished/);
     await userEvent.click(row);
 
     expect(onViewBracket).toHaveBeenCalledWith('b-int2');
@@ -101,7 +123,7 @@ describe('PlayoffArchive', () => {
 
     // The name a screen reader hears: the mark (or its initials) is not in it.
     const row = screen.getByRole('button', {
-      name: "Intermediate 1 Final Champion Cuzzo's Clinic View bracket",
+      name: "Intermediate Intermediate 1 Fall 2026 Final Champion Cuzzo's Clinic View bracket",
     });
     expect(within(row).queryByRole('img')).toBeNull();
   });
@@ -110,10 +132,30 @@ describe('PlayoffArchive', () => {
     mockUseChampionFlags.mockReturnValue({ data: undefined, isError: true });
     renderArchive();
 
-    expect(screen.getByRole('button', { name: /^Intermediate 1/ })).not.toHaveTextContent(
-      'Champion'
+    expect(
+      screen.getByRole('button', { name: /^Intermediate Intermediate 1 Fall 2026/ })
+    ).not.toHaveTextContent('Champion');
+    expect(
+      screen.getByRole('button', { name: /^Intermediate Intermediate 2 Fall 2026/ })
+    ).toBeInTheDocument();
+  });
+
+  // Live Fall 2025: two "cuspers" brackets read as two identical "CUSPERS" rows.
+  it('names rows by the public division, with the title only where two rows share it', () => {
+    renderArchive();
+
+    const fall = within(
+      screen.getByRole('heading', { name: 'Fall 2026' }).closest('section') as HTMLElement
     );
-    expect(screen.getByRole('button', { name: /^Intermediate 2/ })).toBeInTheDocument();
+    expect(fall.queryByText('cuspers')).toBeNull();
+    expect(fall.getAllByText('Intermediate')).toHaveLength(2);
+    expect(fall.getByText('Intermediate 1 Fall 2026')).toBeInTheDocument();
+    expect(fall.getByText('Intermediate 2 Fall 2026')).toBeInTheDocument();
+
+    // One bracket in its division: the division alone, no title under it.
+    expect(fall.getByRole('button', { name: /^Recreational Final View bracket/ })).toBeVisible();
+    expect(fall.queryByText('Recreational Fall 2026')).toBeNull();
+    expect(screen.queryByText('Competitive Spring 2026')).toBeNull();
   });
 
   it('gives a legacy bracket no bracket to open, and points at the saved results', () => {

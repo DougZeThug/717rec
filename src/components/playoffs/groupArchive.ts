@@ -14,8 +14,10 @@ export interface ArchiveChampion {
 
 interface ArchiveRow {
   bracketId: string;
-  /** The bracket's own division ("Intermediate 1"), else its title. */
+  /** The bracket's public division ("Intermediate"), else its title. */
   label: string;
+  /** The bracket's title, only when another row of its season has the same label. */
+  detail?: string;
   status: BracketRowStatus;
   /** Null unless every check in championCheck passes. */
   champion: ArchiveChampion | null;
@@ -32,6 +34,12 @@ interface ArchiveSeason {
   id: string;
   name: string;
   start_date: string | null;
+}
+
+/** A division row: its internal name and the public division players know. */
+interface ArchiveDivision {
+  name: string;
+  display_division: string | null;
 }
 
 type ArchiveBracket = Pick<
@@ -82,8 +90,10 @@ const startTime = (season: ArchiveSeason): number => {
 /**
  * Every bracket, grouped by season: newest season first (start date, then
  * name), a season with no start date after the dated ones, and brackets with
- * no known season last. One row per bracket, by its own division name, so
- * Intermediate 1 and 2 stay apart. Pure: the reads live in the hooks.
+ * no known season last. One row per bracket, named by its public division
+ * (the stored division name, such as "cuspers", is a weight tier players never
+ * see). Two rows of one season with the same name also show their bracket
+ * titles, so Intermediate 1 and 2 stay apart. Pure: the reads live in the hooks.
  */
 export const groupArchive = (
   brackets: readonly ArchiveBracket[],
@@ -91,10 +101,15 @@ export const groupArchive = (
   options: {
     inPlaySeasonIds: readonly string[];
     championFlags: readonly ChampionFlag[] | undefined;
+    divisions: readonly ArchiveDivision[];
   }
 ): ArchiveGroup[] => {
   const seasonById = new Map(seasons.map((season) => [season.id, season]));
   const championOf = championCheck(options.championFlags);
+  const publicDivision = new Map(
+    options.divisions.map((division) => [division.name, division.display_division?.trim() ?? ''])
+  );
+  const titleOf = new Map(brackets.map((bracket) => [bracket.id, bracket.name ?? '']));
   const rowsBySeason = new Map<string | null, ArchiveRow[]>();
 
   for (const bracket of brackets) {
@@ -103,25 +118,37 @@ export const groupArchive = (
     const rows = rowsBySeason.get(key) ?? [];
     rows.push({
       bracketId: bracket.id,
-      label: bracket.division || bracket.name || 'Bracket',
+      label:
+        (bracket.division && publicDivision.get(bracket.division)) || bracket.name || 'Bracket',
       status: bracketRowStatus(bracket, key !== null && options.inPlaySeasonIds.includes(key)),
       champion: championOf(bracket),
     });
     rowsBySeason.set(key, rows);
   }
 
+  const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+  // By label, then by title, so rows with the same label keep one order.
   const byLabel = (a: ArchiveRow, b: ArchiveRow) =>
-    a.label.localeCompare(b.label, undefined, { numeric: true });
+    byName(a.label, b.label) ||
+    byName(titleOf.get(a.bracketId) ?? '', titleOf.get(b.bracketId) ?? '');
+  const finish = (rows: ArchiveRow[]): ArchiveRow[] => {
+    const perLabel = new Map<string, number>();
+    for (const row of rows) perLabel.set(row.label, (perLabel.get(row.label) ?? 0) + 1);
+    return rows.sort(byLabel).map((row) => {
+      const title = titleOf.get(row.bracketId);
+      const shared = (perLabel.get(row.label) ?? 0) > 1;
+      return shared && title && title !== row.label ? { ...row, detail: title } : row;
+    });
+  };
   const groups: ArchiveGroup[] = [...rowsBySeason.keys()]
     .flatMap((id) => (id ? [seasonById.get(id) as ArchiveSeason] : []))
     .sort((a, b) => startTime(b) - startTime(a) || a.name.localeCompare(b.name))
     .map((season) => ({
       seasonId: season.id,
       seasonName: season.name,
-      rows: (rowsBySeason.get(season.id) ?? []).sort(byLabel),
+      rows: finish(rowsBySeason.get(season.id) ?? []),
     }));
   const unknown = rowsBySeason.get(null);
-  if (unknown)
-    groups.push({ seasonId: null, seasonName: UNKNOWN_SEASON, rows: unknown.sort(byLabel) });
+  if (unknown) groups.push({ seasonId: null, seasonName: UNKNOWN_SEASON, rows: finish(unknown) });
   return groups;
 };

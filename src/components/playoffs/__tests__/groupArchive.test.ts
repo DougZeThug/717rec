@@ -12,6 +12,17 @@ const seasons = [
   { id: 's-old', name: 'Old League', start_date: null },
 ];
 
+// Stored division names are weight tiers; players know the public division.
+const divisions = [
+  { name: 'Competitive', display_division: 'Competitive' },
+  { name: 'Competitive Low', display_division: 'Competitive' },
+  { name: 'cuspers', display_division: 'Intermediate' },
+  { name: 'Intermediate High', display_division: 'Intermediate' },
+  { name: 'Recreational', display_division: 'Recreational' },
+  { name: 'Recreational High', display_division: 'Recreational' },
+  { name: 'Blank', display_division: null },
+];
+
 const bracket = (overrides: Partial<PlayoffBracket> & { id: string }): PlayoffBracket => ({
   format: 'Double Elimination',
   state: 'completed',
@@ -32,7 +43,7 @@ const group = (
   brackets: PlayoffBracket[],
   championFlags: ChampionFlag[] | undefined = [],
   inPlaySeasonIds: string[] = []
-) => groupArchive(brackets, seasons, { inPlaySeasonIds, championFlags });
+) => groupArchive(brackets, seasons, { inPlaySeasonIds, championFlags, divisions });
 
 describe('groupArchive', () => {
   it('puts seasons newest first, an undated season after them, and an unknown season last', () => {
@@ -66,23 +77,46 @@ describe('groupArchive', () => {
     ]);
   });
 
-  it('keeps one row per bracket under its own division, Intermediate 1 and 2 apart', () => {
+  it('names each row by its public division, never the stored weight tier', () => {
     const [fall] = group([
-      bracket({ id: 'b-rec', division: 'Recreational' }),
-      bracket({ id: 'b-int2', division: 'Intermediate 2' }),
-      bracket({ id: 'b-comp-a', division: 'Competitive' }),
-      bracket({ id: 'b-int1', division: 'Intermediate 1' }),
-      bracket({ id: 'b-comp-b', division: 'Competitive' }),
+      bracket({ id: 'b-rec', division: 'Recreational High', name: 'Rec Fall 2026' }),
+      bracket({ id: 'b-comp', division: 'Competitive Low', name: 'Comp Fall 2026' }),
+      bracket({ id: 'b-int', division: 'Intermediate High', name: 'Int Fall 2026' }),
     ]);
 
-    // Two brackets in one division are two rows, each opening its own bracket.
-    expect(fall.rows.map((row) => [row.label, row.bracketId])).toEqual([
-      ['Competitive', 'b-comp-a'],
-      ['Competitive', 'b-comp-b'],
-      ['Intermediate 1', 'b-int1'],
-      ['Intermediate 2', 'b-int2'],
-      ['Recreational', 'b-rec'],
+    // One bracket per division: the division says it all, no title under it.
+    expect(fall.rows).toEqual([
+      { bracketId: 'b-comp', label: 'Competitive', status: 'final', champion: null },
+      { bracketId: 'b-int', label: 'Intermediate', status: 'final', champion: null },
+      { bracketId: 'b-rec', label: 'Recreational', status: 'final', champion: null },
     ]);
+  });
+
+  // Fall 2025 had two "cuspers" brackets: two rows both reading "CUSPERS".
+  it('tells two brackets of one division apart by their titles', () => {
+    const [fall] = group([
+      bracket({ id: 'b-rec', division: 'Recreational' }),
+      bracket({ id: 'b-int2', division: 'cuspers', name: 'Intermediate 2 Fall 2026' }),
+      bracket({ id: 'b-comp', division: 'Competitive' }),
+      bracket({ id: 'b-int1', division: 'cuspers', name: 'Intermediate 1 Fall 2026' }),
+    ]);
+
+    // Each row still opens its own bracket; same-label rows sort by title.
+    expect(fall.rows.map((row) => [row.label, row.detail, row.bracketId])).toEqual([
+      ['Competitive', undefined, 'b-comp'],
+      ['Intermediate', 'Intermediate 1 Fall 2026', 'b-int1'],
+      ['Intermediate', 'Intermediate 2 Fall 2026', 'b-int2'],
+      ['Recreational', undefined, 'b-rec'],
+    ]);
+  });
+
+  it('only compares labels within one season', () => {
+    const groups = group([
+      bracket({ id: 'b-fall', division: 'cuspers', name: 'Int Fall 2026' }),
+      bracket({ id: 'b-spr', division: 'cuspers', name: 'Int Spring 2026', seasonId: 's-spr' }),
+    ]);
+
+    expect(groups.flatMap((g) => g.rows.map((row) => row.detail))).toEqual([undefined, undefined]);
   });
 
   it('uses the bracket title when the bracket has no division', () => {
@@ -90,14 +124,32 @@ describe('groupArchive', () => {
     expect(fall.rows[0].label).toBe('Gold Bracket');
   });
 
+  it('uses the bracket title when its division has no public name or is not on record', () => {
+    const [fall] = group([
+      bracket({ id: 'b-1', division: 'Blank', name: 'Silver Bracket' }),
+      bracket({ id: 'b-2', division: 'Gone', name: 'Gold Bracket' }),
+      bracket({ id: 'b-3', division: 'Gone', name: undefined }),
+    ]);
+    expect(fall.rows.map((row) => [row.label, row.detail])).toEqual([
+      ['Bracket', undefined],
+      ['Gold Bracket', undefined],
+      ['Silver Bracket', undefined],
+    ]);
+  });
+
   it('says where each bracket stands, never live outside the season being played', () => {
     const rows = group(
       [
         bracket({ id: 'done' }),
         bracket({ id: 'live', state: 'in_progress', seasonId: 's-fall' }),
-        bracket({ id: 'next', state: 'pending', seasonId: 's-fall', division: 'Rec' }),
+        bracket({ id: 'next', state: 'pending', seasonId: 's-fall', division: 'Recreational' }),
         bracket({ id: 'stale', state: 'pending', seasonId: 's-spr' }),
-        bracket({ id: 'stale-2', state: 'in_progress', seasonId: 's-spr', division: 'Rec' }),
+        bracket({
+          id: 'stale-2',
+          state: 'in_progress',
+          seasonId: 's-spr',
+          division: 'Recreational',
+        }),
         bracket({ id: 'legacy', uses_brackets_manager: false, seasonId: 's-old' }),
       ],
       [],

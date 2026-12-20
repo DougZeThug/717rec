@@ -64,9 +64,14 @@ read, and no season is being played), the page does not show division cards.
 The picker says **"All seasons"**. Below it, every bracket of every season is
 listed, grouped by season: the season's name as a heading, newest season first
 (by start date), and brackets whose season is not on record last, under
-"Season not recorded". Each bracket is one row, named by its **own** division
-("Intermediate 1" and "Intermediate 2" stay apart). Brackets of a Hidden
-division are left out, as the division cards leave them out.
+"Season not recorded". Each bracket is one row, named by its **public**
+division (Competitive, Intermediate or Recreational), the name the division
+cards group by, never by the stored weight tier ("cuspers", "Recreational
+High"). When two brackets of one season share that division (Fall 2025 had
+"Intermediate 1" and "Intermediate 2"), each of those rows also shows its
+bracket title under the division, so they stay apart. A bracket with no known
+division is named by its title. Brackets of a Hidden division are left out, as
+the division cards leave them out.
 
 Each row is the same row as in a division card, with one more place: the
 champion. On a phone, line 1 is the division and the status, line 2 the

@@ -18,9 +18,12 @@ const STATUS_LABEL: Record<BracketRowStatus, string> = {
 const FOCUS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
 interface BracketRowProps {
-  /** The bracket's division ("Intermediate 1") or, in a division card, its name. */
+  /** The bracket's public division ("Intermediate") or, in a division card, its name. */
   label: string;
-  /** A short line under the label: a format other than double elimination. */
+  /**
+   * A short line under the label: a format other than double elimination, or
+   * in the archive the bracket's title when two rows share a label.
+   */
   detail?: string;
   status: BracketRowStatus;
   /**
