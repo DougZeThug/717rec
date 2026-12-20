@@ -89,7 +89,7 @@ describe('BracketList', () => {
     // The whole point of passing the seeds as a slot: no empty division, no hook,
     // so none of the three ranking queries behind it are ever issued.
     expect(mockUseProjectedSeeds).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'View Bracket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Bracket b1/ })).toBeInTheDocument();
   });
 
   it('marks an unfinished bracket live only when the season on screen is being played', () => {
@@ -98,7 +98,7 @@ describe('BracketList', () => {
       bracketsByDivision: { Competitive: [bracket('b1', 'Competitive')] },
       seasonInPlay: true,
     });
-    expect(screen.getByRole('button', { name: 'View Live Bracket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Bracket b1/ })).toHaveTextContent('In progress');
     unmount();
 
     renderList({
@@ -106,7 +106,7 @@ describe('BracketList', () => {
       bracketsByDivision: { Competitive: [bracket('b1', 'Competitive')] },
       seasonInPlay: false,
     });
-    expect(screen.getByRole('button', { name: 'View Bracket' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Bracket b1/ })).toHaveTextContent('Not finished');
   });
 
   it('leaves the old sentence alone when no season is passed', () => {

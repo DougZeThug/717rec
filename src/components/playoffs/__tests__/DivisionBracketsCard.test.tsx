@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type React from 'react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import DivisionBracketsCard from '../DivisionBracketsCard';
 
 vi.mock('@/utils/logger', () => ({ bracketLog: vi.fn() }));
+
+// A legacy row links to History, so the card needs a router.
+const renderCard = (ui: React.ReactElement) => render(ui, { wrapper: MemoryRouter });
+
+/** A bracket's row: the whole row is the one button. */
+const row = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}`) });
 
 const bracket = (id: string, state: string) => ({
   id,
@@ -15,8 +23,8 @@ const bracket = (id: string, state: string) => ({
 });
 
 describe('DivisionBracketsCard', () => {
-  it('points a completed bracket at the final results, with no Completed tag', () => {
-    render(
+  it('says a completed bracket is final, with no Completed tag', () => {
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[bracket('done', 'completed')]}
@@ -24,17 +32,18 @@ describe('DivisionBracketsCard', () => {
       />
     );
 
-    // The button already says the bracket is over; a tag would say it twice.
+    // The status already says the bracket is over; a tag would say it twice.
     expect(screen.queryByText('Completed')).not.toBeInTheDocument();
-    const button = screen.getByRole('button', { name: 'View Final Results' });
-    // Paper: a plain ink button; only a live bracket is marked orange.
-    expect(button).toHaveClass('paper-button');
+    const button = row('Bracket done');
+    expect(button).toHaveTextContent(/Bracket done\s*Final\s*View bracket/);
+    // The whole row is the control, 44px tall at least; only a bracket in play is orange.
+    expect(button).toHaveClass('min-h-11', 'w-full');
     expect(button).not.toHaveAttribute('data-active');
     expect(screen.queryByText('No brackets yet for this division')).not.toBeInTheDocument();
   });
 
   it('lets a long bracket name wrap instead of cutting it off', () => {
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Competitive"
         brackets={[bracket('done', 'completed')]}
@@ -44,11 +53,11 @@ describe('DivisionBracketsCard', () => {
 
     const name = screen.getByText('Bracket done');
     expect(name).not.toHaveClass('truncate');
-    expect(name.parentElement).toHaveClass('flex-wrap');
+    expect(name).toHaveClass('break-words');
   });
 
-  it('leaves an in-progress bracket unbadged', () => {
-    render(
+  it('marks an in-progress bracket in the season being played, orange', () => {
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[bracket('live', 'in_progress')]}
@@ -58,16 +67,14 @@ describe('DivisionBracketsCard', () => {
     );
 
     expect(screen.queryByText('Completed')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View Live Bracket' })).toHaveAttribute(
-      'data-active',
-      'true'
-    );
+    expect(screen.getByText('In progress')).toBeInTheDocument();
+    expect(row('Bracket live')).toHaveAttribute('data-active', 'true');
   });
 
   // The open bracket says "Upcoming · not started" (BracketStatusLine), so
   // the list button must not call it live.
   it('calls a not-started bracket in the season being played upcoming, not live', () => {
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[bracket('next', 'pending')]}
@@ -76,19 +83,17 @@ describe('DivisionBracketsCard', () => {
       />
     );
 
-    expect(screen.queryByRole('button', { name: 'View Live Bracket' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'View Upcoming Bracket' })).toHaveAttribute(
-      'data-active',
-      'true'
-    );
+    expect(screen.queryByText('In progress')).not.toBeInTheDocument();
+    expect(screen.getByText('Upcoming')).toBeInTheDocument();
+    expect(row('Bracket next')).toHaveAttribute('data-active', 'true');
   });
 
   // Competitive Winter 2 2026 is still saved as "pending" though later
   // seasons have finished (Doug, 2026-12-18). Not finished is not live.
   it.each(['pending', 'in_progress'])(
-    'shows a plain View Bracket for a %s bracket when its season is not being played',
+    'says "Not finished" for a %s bracket when its season is not being played',
     (state) => {
-      render(
+      renderCard(
         <DivisionBracketsCard
           division="Competitive"
           brackets={[bracket('old', state)]}
@@ -97,14 +102,14 @@ describe('DivisionBracketsCard', () => {
         />
       );
 
-      const button = screen.getByRole('button', { name: 'View Bracket' });
-      expect(button).not.toHaveAttribute('data-active');
-      expect(screen.queryByText(/Live/)).not.toBeInTheDocument();
+      expect(screen.getByText('Not finished')).toBeInTheDocument();
+      expect(row('Bracket old')).not.toHaveAttribute('data-active');
+      expect(screen.queryByText(/Live|In progress|Upcoming/)).not.toBeInTheDocument();
     }
   );
 
   it('treats an unknown season as not live', () => {
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Competitive"
         brackets={[bracket('old', 'pending')]}
@@ -112,11 +117,12 @@ describe('DivisionBracketsCard', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'View Bracket' })).not.toHaveAttribute('data-active');
+    expect(screen.getByText('Not finished')).toBeInTheDocument();
+    expect(row('Bracket old')).not.toHaveAttribute('data-active');
   });
 
-  it('keeps View Final Results for a completed bracket in the season being played', () => {
-    render(
+  it('keeps Final, not orange, for a completed bracket in the season being played', () => {
+    renderCard(
       <DivisionBracketsCard
         division="Competitive"
         brackets={[bracket('done', 'completed')]}
@@ -125,14 +131,13 @@ describe('DivisionBracketsCard', () => {
       />
     );
 
-    expect(screen.getByRole('button', { name: 'View Final Results' })).not.toHaveAttribute(
-      'data-active'
-    );
+    expect(screen.getByText('Final')).toBeInTheDocument();
+    expect(row('Bracket done')).not.toHaveAttribute('data-active');
   });
 
   it('offers Create Bracket when the division already has one', async () => {
     const onCreateBracket = vi.fn();
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[bracket('live', 'in_progress')]}
@@ -150,7 +155,7 @@ describe('DivisionBracketsCard', () => {
 
   it('offers Create Bracket when the division has none', async () => {
     const onCreateBracket = vi.fn();
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[]}
@@ -166,7 +171,7 @@ describe('DivisionBracketsCard', () => {
 
   it('opens the bracket the reader picks', async () => {
     const onViewBracket = vi.fn();
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[bracket('done', 'completed'), { ...bracket('', 'completed'), name: 'No id' }]}
@@ -174,7 +179,7 @@ describe('DivisionBracketsCard', () => {
       />
     );
 
-    const [withId, withoutId] = screen.getAllByRole('button', { name: 'View Final Results' });
+    const [withId, withoutId] = screen.getAllByRole('button', { name: /View bracket$/ });
     await userEvent.click(withId);
     expect(onViewBracket).toHaveBeenCalledWith('done');
 
@@ -184,7 +189,7 @@ describe('DivisionBracketsCard', () => {
   });
 
   it('lets the caller replace the empty line, keeping Create Bracket below it', () => {
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[]}
@@ -200,7 +205,7 @@ describe('DivisionBracketsCard', () => {
   });
 
   it('ignores the slot when the division already has a bracket', () => {
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[bracket('live', 'in_progress')]}
@@ -210,12 +215,12 @@ describe('DivisionBracketsCard', () => {
     );
 
     expect(screen.queryByText('Projected seeds go here')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^View (Live )?Bracket$/ })).toBeInTheDocument();
+    expect(row('Bracket live')).toBeInTheDocument();
   });
 
   // Double elimination is the form's default, so the row only names another format.
   it('names the format only when it is not double elimination', () => {
-    render(
+    renderCard(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[
@@ -234,8 +239,8 @@ describe('DivisionBracketsCard', () => {
     const LEGACY_NOTE =
       'Legacy brackets were made with an older tool and cannot be drawn. Their results are saved.';
 
-    it('shows a note instead of the View button and keeps the Legacy badge', () => {
-      render(
+    it('shows a note and a link to the saved results instead of a bracket to open', () => {
+      renderCard(
         <DivisionBracketsCard
           division="Intermediate"
           brackets={[{ ...bracket('old', 'completed'), uses_brackets_manager: false }]}
@@ -245,12 +250,16 @@ describe('DivisionBracketsCard', () => {
 
       expect(screen.getByText(LEGACY_NOTE)).toBeInTheDocument();
       expect(screen.getByText('Legacy')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /view/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button')).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Results in History' })).toHaveAttribute(
+        'href',
+        '/history'
+      );
     });
 
     it('still lets an admin delete it', async () => {
       const onDeleteBracket = vi.fn();
-      render(
+      renderCard(
         <DivisionBracketsCard
           division="Intermediate"
           brackets={[{ ...bracket('old', 'in_progress'), uses_brackets_manager: false }]}
@@ -265,7 +274,7 @@ describe('DivisionBracketsCard', () => {
     });
 
     it('leaves a brackets-manager bracket with its button and no note', () => {
-      render(
+      renderCard(
         <DivisionBracketsCard
           division="Intermediate"
           brackets={[bracket('live', 'in_progress')]}
@@ -273,14 +282,14 @@ describe('DivisionBracketsCard', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: /^View (Live )?Bracket$/ })).toBeInTheDocument();
+      expect(row('Bracket live')).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
       expect(screen.queryByText('Legacy')).not.toBeInTheDocument();
     });
 
     it('keeps the button when the row has no brackets-manager flag at all', () => {
       const { uses_brackets_manager: _flag, ...withoutFlag } = bracket('unknown', 'in_progress');
-      render(
+      renderCard(
         <DivisionBracketsCard
           division="Intermediate"
           brackets={[withoutFlag]}
@@ -288,14 +297,14 @@ describe('DivisionBracketsCard', () => {
         />
       );
 
-      expect(screen.getByRole('button', { name: /^View (Live )?Bracket$/ })).toBeInTheDocument();
+      expect(row('Bracket unknown')).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
       // One rule for the tag and the button: no flag means not Legacy.
       expect(screen.queryByText('Legacy')).not.toBeInTheDocument();
     });
 
     it('says the note once per division, under the rows, however many are Legacy', () => {
-      render(
+      renderCard(
         <DivisionBracketsCard
           division="Intermediate"
           brackets={[
@@ -309,8 +318,9 @@ describe('DivisionBracketsCard', () => {
 
       expect(screen.getAllByText(LEGACY_NOTE)).toHaveLength(1);
       expect(screen.getAllByText('Legacy')).toHaveLength(2);
-      // The modern bracket keeps its button.
-      expect(screen.getAllByRole('button', { name: 'View Final Results' })).toHaveLength(1);
+      // The modern bracket keeps its row button.
+      expect(screen.getAllByRole('button')).toHaveLength(1);
+      expect(row('Bracket new')).toBeInTheDocument();
     });
   });
 });
