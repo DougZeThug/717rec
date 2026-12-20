@@ -221,6 +221,36 @@ describe('ScoreSubmissionModal', () => {
     expect(screen.getByRole('button', { name: /cancel/i })).toBeDisabled();
   });
 
+  // The form checks its fields before the request starts. A second tap in
+  // that gap, or while the request was out, sent a second report.
+  it('sends one report however fast Submit is pressed twice', async () => {
+    let finishSend: (ok: boolean) => void = () => undefined;
+    mockSubmitScore.mockImplementation(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finishSend = resolve;
+        })
+    );
+    const user = userEvent.setup();
+    renderModal();
+    await user.type(screen.getByPlaceholderText('Enter your name'), 'Jane');
+    await user.type(screen.getByPlaceholderText(/e\.g\., Team Alpha beat/i), 'Great match, 2-1');
+
+    const submit = screen.getByRole('button', { name: /submit report/i });
+    await user.dblClick(submit);
+    await user.click(submit);
+
+    await waitFor(() => expect(mockSubmitScore).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole('button', { name: /submitting/i })).toBeDisabled();
+    expect(dialogProps.current.dismissible).toBe(false);
+
+    await act(() => {
+      finishSend(true);
+      return Promise.resolve();
+    });
+    expect(mockSubmitScore).toHaveBeenCalledTimes(1);
+  });
+
   describe('while the report is being sent', () => {
     it('ignores Esc, overlay and swipe closes and keeps what was typed', async () => {
       const { onClose, rerender } = renderModal();

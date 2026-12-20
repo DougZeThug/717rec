@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
@@ -31,6 +31,11 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   className,
   fallbackText,
 }) => {
+  // The address that failed to load. A failed logo shows the initials instead
+  // of an empty box, as the shared TeamLogo does. A new logo gets a fresh try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
+
   // Always square: team logos are square images, so a circle would cut off
   // their corners. There is no round option on purpose.
   const containerClasses = cn(
@@ -39,17 +44,17 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
     className
   );
 
-  /** The logo box: team image (hidden if it fails to load) or fallback text/initials. */
+  /** The logo box: team image, or fallback text/initials (no logo, or it failed to load). */
   const logoContent = (
     <div className={containerClasses}>
-      {imageUrl ? (
+      {imageUrl && showImage ? (
         <img
           src={imageUrl}
           alt={teamName}
           className="size-full object-contain rounded-none"
-          onError={(e) => {
+          onError={() => {
             imageErrorLog(teamName, imageUrl);
-            (e.target as HTMLImageElement).style.display = 'none';
+            setFailedUrl(imageUrl);
           }}
         />
       ) : (

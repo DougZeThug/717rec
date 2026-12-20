@@ -64,8 +64,8 @@ stateDiagram-v2
 
 `/playoffs` loads the selected season's brackets grouped by division. Each
 division card names itself, counts its brackets, and lists them with a **View
-Live Bracket** button — "View Final Results" once completed — and, for an admin,
-a **Delete** button beside it.
+Live Bracket** button ("View Upcoming Bracket" before the first score, "View
+Final Results" once completed) and, for an admin, a **Delete** button beside it.
 
 **A division that already has a bracket offers no way to add another.** The
 Create Bracket button only appears in the empty state of a division card. With

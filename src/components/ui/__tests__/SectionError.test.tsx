@@ -38,4 +38,14 @@ describe('SectionError', () => {
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
+
+  it('offers Close only when it can be dismissed', () => {
+    const onDismiss = vi.fn();
+    const { rerender } = render(<SectionError title="The score form" onRetry={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument();
+
+    rerender(<SectionError title="The score form" onRetry={vi.fn()} onDismiss={onDismiss} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
 });

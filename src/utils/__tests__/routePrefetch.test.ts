@@ -135,7 +135,7 @@ describe('preloadCoreRoutes', () => {
 
     preloadCoreRoutes();
 
-    expect(requestIdleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 3000 });
+    expect(requestIdleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 1000 });
     // Nothing loads until the browser has a free moment.
     expect(callCounts(loaders)).toEqual({});
 
@@ -164,7 +164,7 @@ describe('preloadCoreRoutes', () => {
 
       window.dispatchEvent(new Event('load'));
 
-      expect(requestIdleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 3000 });
+      expect(requestIdleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 1000 });
       expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
 
       // A second load event (it should not happen) does not preload again.
@@ -184,10 +184,51 @@ describe('preloadCoreRoutes', () => {
 
     try {
       preloadCoreRoutes();
-      vi.advanceTimersByTime(1999);
+      vi.advanceTimersByTime(499);
       expect(callCounts(loaders)).toEqual({});
 
       vi.advanceTimersByTime(1);
+      expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+    } finally {
+      if (original) Reflect.set(window, 'requestIdleCallback', original);
+    }
+  });
+
+  // The open page's own data comes first: the preload asks again at each idle
+  // moment until no query is fetching.
+  it('waits until the open page has settled', () => {
+    const loaders = registerFakeLoaders();
+    const queued: IdleRequestCallback[] = [];
+    vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) => {
+      queued.push(callback);
+      return 1;
+    });
+    let settled = false;
+
+    preloadCoreRoutes(() => settled);
+
+    queued.shift()?.(IDLE_DEADLINE);
+    expect(callCounts(loaders)).toEqual({});
+    expect(queued).toHaveLength(1);
+
+    settled = true;
+    queued.shift()?.(IDLE_DEADLINE);
+    expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+  });
+
+  // A page that keeps fetching (a live score feed) must not hold the preload back forever.
+  it('preloads anyway once the page has been busy for 15 seconds', () => {
+    const loaders = registerFakeLoaders();
+    vi.useFakeTimers();
+    const original = Reflect.get(window, 'requestIdleCallback');
+    Reflect.deleteProperty(window, 'requestIdleCallback');
+
+    try {
+      preloadCoreRoutes(() => false);
+      vi.advanceTimersByTime(15000);
+      expect(callCounts(loaders)).toEqual({});
+
+      vi.advanceTimersByTime(500);
       expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
     } finally {
       if (original) Reflect.set(window, 'requestIdleCallback', original);

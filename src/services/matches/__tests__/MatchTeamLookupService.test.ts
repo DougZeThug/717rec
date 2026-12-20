@@ -63,7 +63,7 @@ describe('fetchTeamMatchesData', () => {
         return {
           select: () => ({
             eq: () => ({
-              single: () => Promise.resolve({ data: { id: 'season-1' }, error: null }),
+              maybeSingle: () => Promise.resolve({ data: { id: 'season-1' }, error: null }),
             }),
           }),
         };
@@ -87,18 +87,19 @@ describe('fetchTeamMatchesData', () => {
   it('returns null when no active season', async () => {
     mockFrom.mockReturnValue({
       select: () => ({
-        eq: () => ({ single: () => Promise.resolve({ data: null, error: null }) }),
+        eq: () => ({ maybeSingle: () => Promise.resolve({ data: null, error: null }) }),
       }),
     });
     const result = await fetchTeamMatchesData(TEAM_ID);
     expect(result).toBeNull();
   });
 
-  it('returns null, not an error, when the active-season read finds no row (PGRST116)', async () => {
+  it('returns null, not an error, when the active-season read reports more than one row (PGRST116)', async () => {
     mockFrom.mockReturnValue({
       select: () => ({
         eq: () => ({
-          single: () => Promise.resolve({ data: null, error: { ...pgError(), code: 'PGRST116' } }),
+          maybeSingle: () =>
+            Promise.resolve({ data: null, error: { ...pgError(), code: 'PGRST116' } }),
         }),
       }),
     });
@@ -110,7 +111,7 @@ describe('fetchTeamMatchesData', () => {
     mockFrom.mockReturnValue({
       select: () => ({
         eq: () => ({
-          single: () => Promise.resolve({ data: null, error: pgError('seasons failed') }),
+          maybeSingle: () => Promise.resolve({ data: null, error: pgError('seasons failed') }),
         }),
       }),
     });
@@ -125,7 +126,9 @@ describe('fetchTeamMatchesData', () => {
       if (table === 'seasons') {
         return {
           select: () => ({
-            eq: () => ({ single: () => Promise.resolve({ data: { id: 's-1' }, error: null }) }),
+            eq: () => ({
+              maybeSingle: () => Promise.resolve({ data: { id: 's-1' }, error: null }),
+            }),
           }),
         };
       }
@@ -144,7 +147,9 @@ describe('fetchTeamMatchesData', () => {
       if (table === 'seasons') {
         return {
           select: () => ({
-            eq: () => ({ single: () => Promise.resolve({ data: { id: 's-1' }, error: null }) }),
+            eq: () => ({
+              maybeSingle: () => Promise.resolve({ data: { id: 's-1' }, error: null }),
+            }),
           }),
         };
       }

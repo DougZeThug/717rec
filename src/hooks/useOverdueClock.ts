@@ -17,9 +17,14 @@ export const MAX_OVERDUE_CLOCK_WAIT_MS = 6 * 60 * 60 * 1000;
  * then reads the clock and sets the next timer. The timer is cleared on
  * unmount and replaced when the matches change the next boundary.
  */
-export const useOverdueClock = (matches: Match[]): Date => {
+export const useOverdueClock = (
+  matches: Match[],
+  // The home card also wakes when a finished night's results window ends
+  // (nextMyMatchCardBoundary). Module-level functions only, so it is stable.
+  nextBoundary: (matches: Match[], now: Date) => Date | null = nextOverdueBoundary
+): Date => {
   const [now, setNow] = useState(() => new Date());
-  const boundaryMs = nextOverdueBoundary(matches, now)?.getTime() ?? null;
+  const boundaryMs = nextBoundary(matches, now)?.getTime() ?? null;
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;

@@ -126,6 +126,10 @@ export function useLiveMatch(matchId?: string) {
     bundle: query.data,
     derived,
     isLoading: query.isLoading,
+    // With `refetch`, lets a page whose first load failed offer "Try again"
+    // and show it loading again while the retry runs.
+    isFetching: query.isFetching,
+    refetch: query.refetch,
     error: query.error,
     isNotEnabled: query.error instanceof LiveScoringNotEnabledError,
   };

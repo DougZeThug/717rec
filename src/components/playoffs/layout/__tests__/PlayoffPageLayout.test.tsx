@@ -33,8 +33,18 @@ vi.mock('../../hooks/usePlayoffViewState', () => ({
   }),
 }));
 vi.mock('../PlayoffViewSelector', () => ({
-  PlayoffViewSelector: ({ view, data }: { view: string; data: { marker: string } }) => (
-    <div data-testid="view-selector">{`${view}:${data.marker}`}</div>
+  PlayoffViewSelector: ({
+    view,
+    data,
+    liveUpdates,
+  }: {
+    view: string;
+    data: { marker: string };
+    liveUpdates?: boolean;
+  }) => (
+    <div data-testid="view-selector" data-live-updates={liveUpdates ? 'true' : 'false'}>
+      {`${view}:${data.marker}`}
+    </div>
   ),
 }));
 vi.mock('@/components/playoffs/dialogs/PlayoffDialogs', () => ({
@@ -42,10 +52,6 @@ vi.mock('@/components/playoffs/dialogs/PlayoffDialogs', () => ({
 }));
 vi.mock('@/components/playoffs/embeds/ChallongeFallback', () => ({
   ChallongeFallback: () => <div data-testid="challonge-fallback" />,
-}));
-vi.mock('@/components/playoffs/indicators/RealtimeIndicator', () => ({
-  default: ({ enabled }: { enabled: boolean }) =>
-    enabled ? <div data-testid="realtime-indicator" /> : null,
 }));
 vi.mock('@/components/playoffs/PlayoffHeader', () => ({
   default: () => <div data-testid="header" />,
@@ -97,42 +103,55 @@ describe('PlayoffPageLayout', () => {
     });
   });
 
-  describe('live updates indicator', () => {
+  // The status line above the bracket says "updates as scores come in" only
+  // when this is true. No floating pill is drawn over the bracket any more.
+  describe('live updates on the status line', () => {
     beforeEach(() => {
       mocks.realtime.mockReturnValue({ realtimeEnabled: true });
     });
 
-    it('shows on a bracket that is still being played', () => {
+    const liveUpdates = () => screen.getByTestId('view-selector').dataset.liveUpdates;
+
+    it('are on for a bracket that is still being played', () => {
       renderLayout(
         makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'in_progress' } })
       );
 
-      expect(screen.getByTestId('realtime-indicator')).toBeInTheDocument();
+      expect(liveUpdates()).toBe('true');
     });
 
-    it('stays hidden on a finished bracket: nothing is left to update', () => {
+    it('are off on a finished bracket: nothing is left to update', () => {
       renderLayout(
         makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'completed' } })
       );
 
       expect(mocks.realtime).toHaveBeenCalledWith('b1', 42);
-      expect(screen.queryByTestId('realtime-indicator')).not.toBeInTheDocument();
+      expect(liveUpdates()).toBe('false');
     });
 
-    it('stays hidden when no bracket is selected', () => {
+    it('are off when no bracket is selected', () => {
       renderLayout(makeData());
 
-      expect(screen.queryByTestId('realtime-indicator')).not.toBeInTheDocument();
+      expect(liveUpdates()).toBe('false');
     });
 
-    it('stays hidden when the realtime channel is not connected', () => {
+    it('are off when the realtime channel is not connected', () => {
       mocks.realtime.mockReturnValue({ realtimeEnabled: false });
 
       renderLayout(
         makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'in_progress' } })
       );
 
-      expect(screen.queryByTestId('realtime-indicator')).not.toBeInTheDocument();
+      expect(liveUpdates()).toBe('false');
+    });
+
+    it('draws no floating status over the page', () => {
+      renderLayout(
+        makeData({ selectedBracketId: 'b1', bracket: { stageId: 42, state: 'in_progress' } })
+      );
+
+      expect(screen.queryByText(/Live updates enabled/)).not.toBeInTheDocument();
+      expect(document.querySelector('.fixed')).toBeNull();
     });
   });
 

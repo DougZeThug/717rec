@@ -14,7 +14,15 @@ interface RawBadgeData {
   metadata: Json;
   is_active: boolean;
   created_at: string;
+  seasons: { start_date: string | null; name: string | null } | null;
 }
+
+/**
+ * The badge columns plus its season's start date (the seal order) and name
+ * (the season each seal names, so two titles of one kind tell apart).
+ */
+const BADGE_COLUMNS =
+  'id, team_id, badge_type, season_id, awarded_at, metadata, is_active, created_at, seasons(start_date, name)';
 
 function transformBadge(badge: RawBadgeData): TeamBadgeEvent {
   return {
@@ -22,6 +30,8 @@ function transformBadge(badge: RawBadgeData): TeamBadgeEvent {
     team_id: badge.team_id,
     badge_type: badge.badge_type,
     season_id: badge.season_id,
+    season_start_date: badge.seasons?.start_date ?? null,
+    season_name: badge.seasons?.name ?? null,
     awarded_at: badge.awarded_at,
     metadata: badge.metadata || {},
     is_active: badge.is_active,
@@ -46,7 +56,7 @@ const CHAMPION_BADGE_TYPES: readonly BadgeType[] = [
 export const fetchTeamBadges = async (teamId: string): Promise<TeamBadgeEvent[]> => {
   const { data, error } = await supabase
     .from('team_badge_events')
-    .select('id, team_id, badge_type, season_id, awarded_at, metadata, is_active, created_at')
+    .select(BADGE_COLUMNS)
     .eq('team_id', teamId)
     .or(`is_active.eq.true,badge_type.in.(${CHAMPION_BADGE_TYPES.join(',')})`)
     .order('awarded_at', { ascending: false });
@@ -61,7 +71,7 @@ export const fetchTeamBadges = async (teamId: string): Promise<TeamBadgeEvent[]>
 export const fetchAllTeamBadges = async (): Promise<TeamBadgeEvent[]> => {
   const { data, error } = await supabase
     .from('team_badge_events')
-    .select('id, team_id, badge_type, season_id, awarded_at, metadata, is_active, created_at')
+    .select(BADGE_COLUMNS)
     .eq('is_active', true)
     .order('awarded_at', { ascending: false });
 

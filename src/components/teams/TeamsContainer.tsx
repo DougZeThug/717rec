@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
 
+import { DeferredForm } from '@/components/shared/DeferredForm';
+import { createFormLoader } from '@/components/shared/formLoader';
 import { TeamDeleteDialog } from '@/components/teams/TeamDeleteDialog';
-import { TeamEditForm } from '@/components/teams/TeamEditForm';
 import { TeamList } from '@/components/teams/TeamList';
 import { TeamsByDivision } from '@/components/teams/TeamsByDivision';
 import { ErrorDisplay } from '@/components/ui/error-display';
@@ -10,6 +11,11 @@ import { useTeamManagement } from '@/hooks/useTeamManagement';
 import { DisplayMode, SortMode } from '@/hooks/useTeamsPreferences';
 import { Team } from '@/types';
 import { groupTeamsByDisplayDivision } from '@/utils/teamGrouping';
+
+// Only an admin edits a team. The form and its image upload load on first use.
+const teamEditForm = createFormLoader(() =>
+  import('@/components/teams/TeamEditForm').then((m) => m.TeamEditForm)
+);
 
 interface TeamsContainerProps {
   displayMode: DisplayMode;
@@ -79,11 +85,19 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, 
     <div>
       {teamToEdit && (
         <div key={teamToEdit.id}>
-          <TeamEditForm
-            team={teamToEdit}
-            onSubmit={handleUpdateTeam}
-            onCancel={() => setTeamToEdit(null)}
-          />
+          <DeferredForm
+            loader={teamEditForm}
+            name="team form"
+            onDismiss={() => setTeamToEdit(null)}
+          >
+            {(TeamEditForm) => (
+              <TeamEditForm
+                team={teamToEdit}
+                onSubmit={handleUpdateTeam}
+                onCancel={() => setTeamToEdit(null)}
+              />
+            )}
+          </DeferredForm>
         </div>
       )}
       {/* Keyed so a new view or sort starts the lists fresh, as before. */}

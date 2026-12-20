@@ -3,12 +3,13 @@ import React from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { BRACKET_FORMATS, BRACKET_STATES } from '@/constants/brackets';
+import { BRACKET_FORMATS } from '@/constants/brackets';
 import { cn } from '@/lib/utils';
 import { PlayoffBracket } from '@/types';
 import { getDivisionSoftClasses } from '@/utils/colors/divisionColors';
 import { bracketLog } from '@/utils/logger';
 
+import { bracketViewLabel, readBracketStatus } from './bracketStatus';
 import { NO_BRACKETS_COPY } from './emptyBracketCopy';
 
 interface DivisionBracketsCardProps {
@@ -25,8 +26,8 @@ interface DivisionBracketsCardProps {
   emptyStateSlot?: React.ReactNode;
   /**
    * The season on screen is being played now. Only then is an unfinished
-   * bracket shown as live (the orange button). Left out, or false, an
-   * unfinished bracket gets a plain "View Bracket": a past season's bracket
+   * bracket shown as live or upcoming (the orange button). Left out, or false,
+   * an unfinished bracket gets a plain "View Bracket": a past season's bracket
    * that was never marked complete is not live.
    */
   seasonInPlay?: boolean;
@@ -77,16 +78,6 @@ interface BracketRowProps {
   seasonInPlay: boolean;
 }
 
-/**
- * The View button's wording. Completed: final results. Unfinished and the
- * season is being played: live (orange). Unfinished in any other season: the
- * record may just be stale, so the button says nothing about play.
- */
-const viewLabel = (isCompleted: boolean, isLive: boolean): string => {
-  if (isCompleted) return 'View Final Results';
-  return isLive ? 'View Live Bracket' : 'View Bracket';
-};
-
 /** One bracket inside a division card. Split out to keep the card's JSX shallow. */
 const BracketRow: React.FC<BracketRowProps> = ({
   bracket,
@@ -95,8 +86,12 @@ const BracketRow: React.FC<BracketRowProps> = ({
   onDeleteBracket,
   seasonInPlay,
 }) => {
-  const isCompleted = bracket.state === BRACKET_STATES.COMPLETED;
-  const isLive = !isCompleted && seasonInPlay;
+  // The button says what the line above the open bracket says
+  // (bracketStatus.ts): final results, live, upcoming, or nothing about play
+  // for an unfinished bracket in another season.
+  const status = readBracketStatus(bracket.state, seasonInPlay);
+  // Orange marks the bracket of the season being played, live or upcoming.
+  const isInPlay = status?.kind === 'live' || status?.kind === 'upcoming';
   // One value for the tag and the button: the viewer draws brackets-manager
   // brackets only.
   const isLegacy = isLegacyBracket(bracket);
@@ -125,12 +120,12 @@ const BracketRow: React.FC<BracketRowProps> = ({
             <Button
               variant="painted"
               size="sm"
-              // Paper: a square ink button; a live bracket is the orange one.
+              // Paper: a square ink button; the in-play bracket is the orange one.
               className={cn('paper-button flex-1 text-xs h-8', getDivisionButtonClass(division))}
-              data-active={isLive ? 'true' : undefined}
+              data-active={isInPlay ? 'true' : undefined}
               onClick={handleViewBracket}
             >
-              {viewLabel(isCompleted, isLive)}
+              {bracketViewLabel(status)}
             </Button>
           )}
           {onDeleteBracket && (

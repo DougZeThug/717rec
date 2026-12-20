@@ -44,6 +44,12 @@ state, some show a red bar with a Try again button, and some raise a toast. What
 each page does is in each page's document. A failed read is retried **once** and
 then abandoned.
 
+**A refresh fails after a good load.** The data already on screen stays. The
+Schedule keeps its matches and Standings keeps its table, and the "Updated" line
+on each reads "Could not refresh. Showing the last loaded data (2:41 PM)." with
+**Try again**. The full error card is only for a first load that brought nothing
+(changed 2026-12-19).
+
 **A write fails.** Always reported, because every service throws rather than
 returning a quiet empty result. The report is a red toast worded for the feature
 — "Failed to submit score. Please try again." — and never for the reason. Writes
@@ -111,6 +117,13 @@ the exception — it is held, and its taps are kept on the phone.
   it on every later attempt, so there is nothing to retry in place. Instead the
   app loads the document again as soon as the connection returns, which is the
   only thing that clears that cache.
+- **Three forms download on first open and fail in place.** The score report
+  form (Home), the match form (Schedule) and the team edit form (Teams) are not
+  part of their page's code. While one downloads, a small notice reads "Opening
+  the … form…". If it cannot download, a card reads "The … form could not load"
+  with **Try again** and **Close**, and the rest of the page stays as it was. Try
+  again starts a new download; a browser that keeps refusing still needs a page
+  reload.
 
 ## Offline
 

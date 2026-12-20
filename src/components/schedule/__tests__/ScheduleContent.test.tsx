@@ -23,8 +23,10 @@ vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
 }));
 
 vi.mock('../DateMatchGroup', () => ({
-  default: ({ matches }: { matches: Match[] }) => (
-    <div data-testid="date-match-group">DateMatchGroup:{matches.length}</div>
+  default: ({ matches, openSlot }: { matches: Match[]; openSlot?: string | null }) => (
+    <div data-testid="date-match-group" data-open-slot={openSlot ?? 'none'}>
+      DateMatchGroup:{matches.length}
+    </div>
   ),
 }));
 
@@ -55,7 +57,11 @@ vi.mock('../SwipeableDateGroups', () => ({
 }));
 
 vi.mock('../TimeslotGrouping', () => ({
-  default: () => <div data-testid="timeslot-grouping">TimeslotGrouping</div>,
+  default: ({ openSlot }: { openSlot?: string | null }) => (
+    <div data-testid="timeslot-grouping" data-open-slot={openSlot ?? 'none'}>
+      TimeslotGrouping
+    </div>
+  ),
 }));
 
 const buildMatch = (overrides: Partial<Match>): Match => ({
@@ -88,6 +94,37 @@ describe('ScheduleContent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsMobile.mockReturnValue(false);
+  });
+
+  // Time labels repeat every week, so the slot kept in the address belongs to
+  // the selected night only: another night's 8:00 PM must not open with it.
+  it('hands the kept time group to the selected night only', () => {
+    renderContent({
+      activeTab: 'upcoming',
+      selectedDate: new Date('2026-07-15T00:00:00'),
+      filteredMatches: [
+        buildMatch({ id: 'm1', date: '2026-07-15T23:00:00Z' }),
+        buildMatch({ id: 'm2', date: '2026-07-22T23:00:00Z' }),
+      ],
+      openSlot: '7:00 PM',
+    });
+
+    const groups = screen.getAllByTestId('date-match-group');
+    expect(groups.map((group) => group.getAttribute('data-open-slot'))).toEqual([
+      '7:00 PM',
+      'none',
+    ]);
+  });
+
+  it('hands the kept time group to the Timeslots tab', () => {
+    renderContent({
+      activeTab: 'timeslots',
+      groupedTimeslots: { '7:00 PM': [] },
+      hasAnyTimeslots: true,
+      openSlot: '7:00 PM',
+    });
+
+    expect(screen.getByTestId('timeslot-grouping')).toHaveAttribute('data-open-slot', '7:00 PM');
   });
 
   it('shows the "No upcoming matches" empty state and wires its actions', async () => {

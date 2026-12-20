@@ -76,14 +76,17 @@ vi.mock('@/components/schedule/ScheduleHeader', () => ({
     setSearchTerm,
     filters,
     onRefresh,
+    refreshFailed,
   }: {
     setSearchTerm: (term: string) => void;
     filters?: React.ReactNode;
     onRefresh?: () => void;
+    refreshFailed?: boolean;
   }) => (
     <div>
       <button onClick={() => setSearchTerm('alpha')}>Filter Alpha</button>
       <button onClick={onRefresh}>Refresh schedule</button>
+      <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
       {filters}
     </div>
   ),
@@ -110,6 +113,8 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     onEditMatch,
     onDeleteMatch,
     onDateSelect,
+    openSlot,
+    onSlotToggle,
   }: {
     filteredMatches: Array<{
       id: string;
@@ -128,8 +133,14 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     onEditMatch?: (match: { id: string }) => void;
     onDeleteMatch?: (matchId: string) => void;
     onDateSelect?: (date: Date) => void;
+    openSlot?: string | null;
+    onSlotToggle?: (timeSlot: string, open: boolean) => void;
   }) => (
     <section>
+      <p>Open slot: {openSlot ?? 'none'}</p>
+      <button onClick={() => onSlotToggle?.('8:00 PM', true)}>Open 8 PM</button>
+      <button onClick={() => onSlotToggle?.('7:00 PM', false)}>Close 7 PM</button>
+      <button onClick={() => onSlotToggle?.('8:00 PM', false)}>Close 8 PM</button>
       <p>Active tab: {activeTab}</p>
       {filteredMatches.length === 0 ? (
         <p>No matches found</p>
@@ -158,14 +169,17 @@ vi.mock('@/components/schedule/MatchFormDialog', () => ({
     isOpen,
     onClose,
     onSubmit,
+    teams,
   }: {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (data: Record<string, unknown>) => void;
+    teams: unknown[];
   }) =>
     isOpen ? (
       <div>
         <p>Match form open</p>
+        <p>Teams offered: {teams.length}</p>
         <button onClick={() => onSubmit({ date: '2026-12-17' })}>Submit match</button>
         <button onClick={onClose}>Close form</button>
       </div>
@@ -447,6 +461,71 @@ describe('Schedule page', () => {
     );
   });
 
+  // Back from a team page opens the slot the reader had open, from the address.
+  describe('the open time group', () => {
+    it('opens the slot the address names', () => {
+      renderPage('/schedule?date=2026-11-05&slot=9%3A00+PM');
+      expect(screen.getByText('Open slot: 9:00 PM')).toBeInTheDocument();
+    });
+
+    it('keeps the slot the reader opens, and forgets it when they close it', () => {
+      renderPage('/schedule?date=2026-11-05');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Open 8 PM' }));
+      expect(screen.getByText('Open slot: 8:00 PM')).toBeInTheDocument();
+
+      // Closing another slot leaves the kept one alone.
+      fireEvent.click(screen.getByRole('button', { name: 'Close 7 PM' }));
+      expect(screen.getByText('Open slot: 8:00 PM')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Close 8 PM' }));
+      expect(screen.getByText('Open slot: none')).toBeInTheDocument();
+    });
+
+    it('forgets the slot when the reader picks another night', () => {
+      renderPage('/schedule?date=2026-11-05&slot=9%3A00+PM');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+
+      expect(screen.getByText('Open slot: none')).toBeInTheDocument();
+    });
+
+    it('keeps the slot when the reader picks the night already shown', () => {
+      renderPage('/schedule?date=2026-12-24&slot=9%3A00+PM');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+
+      expect(screen.getByText('Open slot: 9:00 PM')).toBeInTheDocument();
+    });
+  });
+
+  // A fresh arrival is not a return, so the tab is picked for the night.
+  it('tells the tab picker a fresh arrival is not a return', () => {
+    renderPage('/schedule?date=2026-11-05');
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isReturning: false })
+    );
+  });
+
+  // Back onto an entry this visit made (its key is not 'default'): the tab the
+  // reader left is kept.
+  it('tells the tab picker when the reader comes Back', () => {
+    const queryClient = createTestQueryClient();
+    testQueryClients.push(queryClient);
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/', '/schedule?date=2026-11-05']} initialIndex={1}>
+          <Schedule />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ isReturning: true })
+    );
+  });
+
   // The page publishes its upcoming matches as schema.org SportsEvent data for
   // search engines. Nothing on screen shows it, so only a test that reads the
   // script tag covers the builder — and with an empty match list its per-match
@@ -607,6 +686,17 @@ describe('Schedule page', () => {
       expect(handleUpdateMatch).not.toHaveBeenCalled();
     });
 
+    it('opens the form with an empty team list while the teams still load', () => {
+      const { handleCreateMatch } = matchManagement({ isFormOpen: true, editingMatch: null });
+      mockUseTeamsQuery.mockReturnValue({ data: undefined, isLoading: true });
+      renderPage();
+
+      expect(screen.getByText('Teams offered: 0')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Submit match' }));
+
+      expect(handleCreateMatch).toHaveBeenCalledWith({ date: '2026-12-17' }, []);
+    });
+
     it('updates instead when the form was opened on a match', () => {
       const { handleCreateMatch, handleUpdateMatch } = matchManagement({
         isFormOpen: true,
@@ -645,7 +735,9 @@ describe('Schedule page', () => {
       matchManagement();
       mockUseScheduleData.mockReturnValue({
         ...baseScheduleData,
-        matchesError: new Error('boom'),
+        // A first load that failed has no data at all.
+        matchesData: undefined,
+        matchesError: true,
         matchesErrorMessage: 'Failed to load schedule.',
         refetchMatches,
       });
@@ -654,6 +746,29 @@ describe('Schedule page', () => {
       fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
 
       expect(refetchMatches).toHaveBeenCalled();
+    });
+
+    // A background refetch that fails after a good load keeps the matches and
+    // sets the error beside them. On league night the page polls every minute,
+    // so one dropped poll used to swap the whole night for the error card.
+    it('keeps the matches on screen when a refresh fails after a good load', () => {
+      matchManagement();
+      const shown = { id: 'm1', team1Details: { name: 'Alpha' }, team2Details: { name: 'Beta' } };
+      mockUseScheduleData.mockReturnValue({
+        ...baseScheduleData,
+        matchesData: [shown],
+        upcomingMatches: [shown],
+        matchesError: true,
+        matchesErrorMessage: 'Failed to fetch',
+        refetchMatches: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
+      expect(screen.queryByText('Loading schedule')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      // The header's "Updated" line is told, so it can say the data is the last that loaded.
+      expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
     });
   });
 
@@ -1146,6 +1261,34 @@ describe('Schedule page', () => {
       renderPage('/schedule?date=2026-09-03#match-m1');
 
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      card.remove();
+    });
+
+    // Back from the team page lands on the same #match- entry. The reader's own
+    // scroll position is restored then; scrolling to the card again would fight it.
+    it('leaves the scroll to the restored position when the reader comes Back', () => {
+      const scrollIntoView = vi.fn();
+      vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(scrollIntoView);
+      const card = document.createElement('div');
+      card.id = 'match-m1';
+      document.body.appendChild(card);
+      const queryClient = createTestQueryClient();
+      testQueryClients.push(queryClient);
+
+      // The second entry is one this visit made (its key is not 'default'),
+      // and the router opens it as a POP, as Back does.
+      render(
+        <QueryClientProvider client={queryClient}>
+          <MemoryRouter
+            initialEntries={['/', '/schedule?date=2026-09-03#match-m1']}
+            initialIndex={1}
+          >
+            <Schedule />
+          </MemoryRouter>
+        </QueryClientProvider>
+      );
+
+      expect(scrollIntoView).not.toHaveBeenCalled();
       card.remove();
     });
 

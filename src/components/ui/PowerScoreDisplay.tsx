@@ -78,7 +78,7 @@ export const PowerScoreDisplay: React.FC<PowerScoreDisplayProps> = ({
       return (
         <span
           className={cn(
-            'inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium',
+            'inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium tabular-nums',
             getPowerScoreBackgroundColor(normalizedScore),
             getPowerScoreColor(normalizedScore),
             className
@@ -98,7 +98,13 @@ export const PowerScoreDisplay: React.FC<PowerScoreDisplayProps> = ({
     case 'text':
     default:
       return (
-        <span className={cn('font-semibold', getPowerScoreColor(normalizedScore), className)}>
+        <span
+          className={cn(
+            'font-semibold tabular-nums',
+            getPowerScoreColor(normalizedScore),
+            className
+          )}
+        >
           {formatPowerScore(normalizedScore)}
         </span>
       );

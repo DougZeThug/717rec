@@ -1,5 +1,5 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -57,7 +57,9 @@ const expectCorrectionsListRefreshed = () =>
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockInvalidateMatchRelatedQueries.mockResolvedValue(null);
+  // Reset, not just cleared: a test that holds the refresh open with a
+  // one-off answer must not leave it queued for the next test.
+  mockInvalidateMatchRelatedQueries.mockReset().mockResolvedValue(null);
 });
 
 describe('finalize', () => {
@@ -119,7 +121,108 @@ describe('finalize', () => {
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Could not finalize match', variant: 'destructive' })
     );
-    expect(mockInvalidateMatchRelatedQueries).not.toHaveBeenCalled();
+    // It reads the match back first, in case the save landed anyway.
+    expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalled();
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['live-match', 'match-1'] });
+  });
+
+  // Gym wifi: the server saves the result, then the reply is lost. The scorer
+  // used to see "Could not finalize match" and a Save button for a match that
+  // was already in the standings.
+  describe('when the reply is lost after the save landed', () => {
+    let serverHasResult = false;
+    const mockFetchBundle = vi.fn(() =>
+      Promise.resolve({
+        match: {
+          id: 'match-1',
+          iscompleted: serverHasResult,
+          team1_game_wins: 2,
+          team2_game_wins: 1,
+        },
+        games: [],
+        rounds: [],
+        gamePlayers: [],
+      })
+    );
+
+    /** The live page: its match read, and the finalize controls. */
+    const useLivePage = () => {
+      const liveMatch = useQuery({ queryKey: ['live-match', 'match-1'], queryFn: mockFetchBundle });
+      return { liveMatch, ...useFinalizeMatch('match-1') };
+    };
+
+    beforeEach(() => {
+      serverHasResult = false;
+    });
+
+    it('shows the saved result, not a failure, and does not save twice', async () => {
+      mockFinalizeLiveMatch.mockImplementation(() => {
+        serverHasResult = true;
+        return Promise.reject(new TypeError('Failed to fetch'));
+      });
+      const { result } = renderHook(useLivePage, { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.liveMatch.data?.match.iscompleted).toBe(false));
+
+      await act(async () => {
+        await result.current.finalize.mutateAsync().catch(() => undefined);
+      });
+
+      await waitFor(() => expect(result.current.liveMatch.data?.match.iscompleted).toBe(true));
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Match result saved' })
+      );
+      expect(mockToast).not.toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not finalize match' })
+      );
+      expect(mockFinalizeLiveMatch).toHaveBeenCalledTimes(1);
+      expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalled();
+    });
+
+    it('still reports the failure when the match has no result', async () => {
+      mockFinalizeLiveMatch.mockRejectedValue(new TypeError('Failed to fetch'));
+      const { result } = renderHook(useLivePage, { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.liveMatch.data).toBeDefined());
+
+      await act(async () => {
+        await result.current.finalize.mutateAsync().catch(() => undefined);
+      });
+
+      expect(result.current.liveMatch.data?.match.iscompleted).toBe(false);
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not finalize match', variant: 'destructive' })
+      );
+      expect(mockToast).not.toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Match result saved' })
+      );
+    });
+
+    it('stays busy until the read-back answers, so Save cannot be pressed twice', async () => {
+      mockFinalizeLiveMatch.mockImplementation(() => {
+        serverHasResult = true;
+        return Promise.reject(new TypeError('Failed to fetch'));
+      });
+      let answerReadBack: () => void = () => undefined;
+      const { result } = renderHook(useLivePage, { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.liveMatch.data).toBeDefined());
+      mockInvalidateMatchRelatedQueries.mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            answerReadBack = resolve;
+          })
+      );
+
+      act(() => {
+        result.current.finalize.mutate();
+      });
+      await waitFor(() => expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalled());
+      expect(result.current.finalize.isPending).toBe(true);
+
+      await act(() => {
+        answerReadBack();
+        return Promise.resolve();
+      });
+      await waitFor(() => expect(result.current.finalize.isPending).toBe(false));
+    });
   });
 });
 
@@ -141,6 +244,26 @@ describe('reopen', () => {
     expectDriftRefreshed();
     expectUnsavedRefreshed();
     expectCorrectionsListRefreshed();
+  });
+
+  // After a save whose reply was lost, the finalize error stays on the hook.
+  // Reopening the match must not bring it back under the Save button.
+  it('clears an old finalize error', async () => {
+    mockFinalizeLiveMatch.mockRejectedValue(new TypeError('Failed to fetch'));
+    mockReopenLiveMatch.mockResolvedValue(true);
+    const { result } = renderHook(() => useFinalizeMatch('match-1'), {
+      wrapper: createWrapper(),
+    });
+    await act(async () => {
+      await result.current.finalize.mutateAsync().catch(() => undefined);
+    });
+    await waitFor(() => expect(result.current.finalize.isError).toBe(true));
+
+    await act(async () => {
+      await result.current.reopen.mutateAsync();
+    });
+
+    await waitFor(() => expect(result.current.finalize.isError).toBe(false));
   });
 
   it('handles the idempotent nothing-to-reopen outcome', async () => {

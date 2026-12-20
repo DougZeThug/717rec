@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router';
@@ -123,5 +124,43 @@ describe('LiveBlindDraw page loading and errors', () => {
     mockUseSettings.mockReturnValue({ data: undefined, isLoading: false, isError: true });
     renderPage();
     expect(screen.getByText('Could not load the live blind draw')).toBeInTheDocument();
+  });
+
+  // It said "refresh the page", which on a phone means finding the browser's
+  // reload. The page now retries the read itself.
+  it('offers Try again after a failed first load, and reads again', async () => {
+    const refetch = vi.fn(() => Promise.resolve());
+    mockUseSettings.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch });
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the loading message while Try again runs', () => {
+    mockUseSettings.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isFetching: true,
+      isError: true,
+    });
+    renderPage();
+    expect(screen.getByText('Loading live blind draw…')).toBeInTheDocument();
+  });
+
+  // The settings re-read every two minutes. One failed re-read mid-draw used
+  // to replace the courts with the error screen.
+  it('keeps the courts on screen when a later refresh fails', () => {
+    mockUseSettings.mockReturnValue({ data: base, isLoading: false, isError: true });
+    renderPage();
+    expect(document.querySelector('iframe')?.getAttribute('src')).toBe(base.dashboardUrl);
+    expect(screen.queryByText('Could not load the live blind draw')).not.toBeInTheDocument();
+  });
+
+  it('keeps "no live blind draw" when a refresh fails on an off page', () => {
+    mockUseSettings.mockReturnValue({ data: null, isLoading: false, isError: true });
+    renderPage();
+    expect(screen.getByText('No live blind draw right now')).toBeInTheDocument();
   });
 });

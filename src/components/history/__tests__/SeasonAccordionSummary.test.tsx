@@ -32,6 +32,8 @@ const row = (overrides: Partial<SeasonData> = {}): SeasonData => ({
 const renderSummary = (championTeams: SeasonData[]) =>
   render(
     <SeasonAccordionSummary
+      seasonId="s1"
+      seasonName="Fall 2026"
       isLoading={false}
       seasonData={[row()]}
       championTeams={championTeams}
@@ -57,10 +59,25 @@ describe('SeasonAccordionSummary champions card', () => {
     );
   });
 
+  it("links to the season's playoff brackets under its champions", () => {
+    renderSummary([row()]);
+
+    expect(screen.getByRole('link', { name: 'Fall 2026 playoff brackets' })).toHaveAttribute(
+      'href',
+      '/playoffs?season=s1'
+    );
+  });
+
+  it('gives a season with no champion no brackets link', () => {
+    renderSummary([]);
+
+    expect(screen.queryByRole('link', { name: /playoff brackets/i })).not.toBeInTheDocument();
+  });
+
   it('keeps "Unknown Team" as plain text', () => {
     renderSummary([row({ team_name: 'Unknown Team' })]);
 
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Unknown Team' })).not.toBeInTheDocument();
     expect(screen.getByText('Unknown Team')).toBeInTheDocument();
   });
 
@@ -128,6 +145,8 @@ describe('SeasonAccordionSummary highlights card', () => {
   const renderHighlights = (name: string) =>
     render(
       <SeasonAccordionSummary
+        seasonId="s1"
+        seasonName="Fall 2026"
         isLoading={false}
         seasonData={[row()]}
         championTeams={[]}

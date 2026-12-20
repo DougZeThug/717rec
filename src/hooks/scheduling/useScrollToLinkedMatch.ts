@@ -19,13 +19,18 @@ import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
  * cards one commit later (Radix Presence mounts them in a layout effect), so
  * a card that is not there yet gets one more look on the next frame.
  */
-export const useScrollToLinkedMatch = (matchesLoading: boolean, activeTab: string): void => {
+export const useScrollToLinkedMatch = (
+  matchesLoading: boolean,
+  activeTab: string,
+  /** False when the reader is coming Back to this entry: their own scroll position wins. */
+  enabled = true
+): void => {
   const arrivalHash = useLocation().hash;
   const scrollBehavior = useScrollBehavior();
   const hasScrolled = useRef(false);
 
   useEffect(() => {
-    if (hasScrolled.current || matchesLoading) return undefined;
+    if (!enabled || hasScrolled.current || matchesLoading) return undefined;
     if (!arrivalHash.startsWith('#match-')) return undefined;
 
     const scrollToCard = () => {
@@ -40,5 +45,5 @@ export const useScrollToLinkedMatch = (matchesLoading: boolean, activeTab: strin
     if (scrollToCard()) return undefined;
     const frame = requestAnimationFrame(scrollToCard);
     return () => cancelAnimationFrame(frame);
-  }, [arrivalHash, matchesLoading, scrollBehavior, activeTab]);
+  }, [arrivalHash, matchesLoading, scrollBehavior, activeTab, enabled]);
 };

@@ -62,7 +62,9 @@ stateDiagram-v2
 ### Arrive
 
 The Pending Scores card appears on the home page **only when there is at least one
-match waiting**. What counts as waiting is narrow and worth stating exactly:
+match waiting**. If the list could not load, its place says "Pending scores could
+not load" with **Try again** instead. What counts as waiting is narrow and worth
+stating exactly:
 
 > A match with two teams and a date, **not marked completed**, whose start time
 > was **more than sixteen hours ago**.
@@ -71,9 +73,14 @@ The list is capped at ten, is re-fetched on every trigger rather than cached, an
 is **not scoped to a season**, so a match left incomplete in an old season sits in
 it forever. See [`pending-scores.md`](pending-scores.md).
 
-Opening the dialog fetches nothing. All three fields start empty, **nothing is
-focused**, and nothing is prefilled — not even for a signed-in user whose name and
-team the league already knows.
+Opening the dialog fetches no data. The form's own code is not part of the home
+page: it downloads the first time a Report button is touched, focused or pressed.
+Until it arrives, a small notice reads "Opening the score form…" (top of a phone,
+bottom right of a wider screen). If it cannot download, a card reads "The score
+form could not load" with **Try again** and **Close**; the rest of the home page
+stays as it was. All three fields start empty, **nothing is focused**, and nothing
+is prefilled — not even for a signed-in user whose name and team the league
+already knows.
 
 **Nothing is recorded by opening the dialog.**
 
@@ -108,8 +115,10 @@ and its message clears when it becomes valid.
 
 ### Submit
 
-The Submit button reads "Submitting…" and both it and Cancel go dead. The three
-fields stay editable.
+The Submit button reads "Submitting…" and both it and Cancel go dead, from the
+first press: while the form checks its fields, and while the request is out. A
+fast second press sends nothing (it used to send a second report in the moment
+before the request started). The three fields stay editable.
 
 What is sent is one request to a league server function carrying the match id, the
 name, the team, and the message. It does not write to the database directly.

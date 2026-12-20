@@ -13,8 +13,16 @@ vi.mock('next-themes', () => ({
 
 // Replace the child with a sentinel so we avoid useBatchHeadToHead / MatchCard.
 vi.mock('@/components/schedule/TimeSlotMatchGroup', () => ({
-  default: ({ timeSlot, matches }: { timeSlot: string; matches: Match[] }) => (
-    <div data-testid="time-slot-group" data-slot={timeSlot}>
+  default: ({
+    timeSlot,
+    matches,
+    startOpen,
+  }: {
+    timeSlot: string;
+    matches: Match[];
+    startOpen?: boolean;
+  }) => (
+    <div data-testid="time-slot-group" data-slot={timeSlot} data-start-open={String(startOpen)}>
       {timeSlot} ({matches.length})
     </div>
   ),
@@ -57,6 +65,19 @@ describe('DateMatchGroup', () => {
 
     expect(rendered).toEqual(expectedSlots);
     expect(rendered.length).toBeGreaterThan(0);
+  });
+
+  // Back from a team page: the slot the reader had open is named in the address.
+  it('starts the time group the address names open, and only that one', () => {
+    const slots = Object.keys(groupMatchesByTimeSlot(matches));
+    const named = slots[slots.length - 1];
+    render(<DateMatchGroup date={date} matches={matches} isCurrentDay openSlot={named} />);
+
+    const startOpen = screen
+      .getAllByTestId('time-slot-group')
+      .filter((el) => el.getAttribute('data-start-open') === 'true')
+      .map((el) => el.getAttribute('data-slot'));
+    expect(startOpen).toEqual([named]);
   });
 
   it('collapses when the trigger is clicked (aria-expanded toggles to false)', async () => {

@@ -46,7 +46,12 @@ vi.mock('../FullRankings', () => ({
 }));
 
 vi.mock('../containers/StatsPageHeader', () => ({
-  default: () => <h1>Stats</h1>,
+  default: ({ refreshFailed }: { refreshFailed?: boolean }) => (
+    <>
+      <h1>Stats</h1>
+      <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
+    </>
+  ),
 }));
 
 vi.mock('../StatsCharts', () => ({
@@ -131,6 +136,49 @@ describe('StatsContainer', () => {
     fireEvent.click(retryButton);
 
     expect(mockRankingsResult.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  // A refetch that fails after a good load keeps its data and sets the error
+  // beside it. The teams poll every minute on league night, so one dropped poll
+  // used to replace the whole table with the error screen.
+  it('keeps the standings on screen when a refresh fails after a good load', () => {
+    mockTeamsQuery = {
+      data: [{ id: 'alpha', name: 'Alpha Aces' }],
+      isLoading: false,
+      error: new Error('Failed to fetch'),
+    };
+    mockRankingsResult = { rankings: populatedRankings, isLoading: false, refetch: vi.fn() };
+
+    render(
+      <StatsContainer
+        matches={[]}
+        isLoadingMatches={false}
+        matchesError={null}
+        matchesUpdatedAt={Date.now()}
+      />
+    );
+
+    expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-count', '2');
+    expect(screen.queryByText(/error loading the statistics data/i)).not.toBeInTheDocument();
+    // The header's "Updated" line is told, so it can say the data is the last that loaded.
+    expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
+  });
+
+  it('keeps the standings when only the matches refresh failed', () => {
+    mockTeamsQuery = { data: [{ id: 'alpha', name: 'Alpha Aces' }], isLoading: false, error: null };
+    mockRankingsResult = { rankings: populatedRankings, isLoading: false, refetch: vi.fn() };
+
+    render(
+      <StatsContainer
+        matches={[]}
+        isLoadingMatches={false}
+        matchesError={new Error('Failed to fetch')}
+        matchesUpdatedAt={Date.now()}
+      />
+    );
+
+    expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
+    expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
   });
 
   it('renders an empty state when rankings are loaded but no teams are available', () => {

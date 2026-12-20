@@ -130,7 +130,17 @@ const PowerScoreLineChart: React.FC<PowerScoreLineChartProps> = ({
         />
         <YAxis
           domain={[0, 100]}
-          label={{ value: 'Power Score', angle: -90, position: 'insideLeft' }}
+          label={{
+            value: 'Power Score',
+            angle: -90,
+            position: 'insideLeft',
+            // As on the team page chart: centred, or the turned title runs off
+            // the top of the phone chart ("Power Sco"). Recharts reads this as
+            // the svg text-anchor attribute, so keep it here and not in CSS.
+            textAnchor: 'middle',
+            // Ink, not Recharts' grey (#808080 measured 3.2:1 on the paper).
+            style: { fontSize: 12, fill: 'currentColor' },
+          }}
         />
         <Tooltip
           content={<CustomTooltip teamsData={teamsData} selectedTeamIds={selectedTeamIds} />}

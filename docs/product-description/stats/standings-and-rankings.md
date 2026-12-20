@@ -61,7 +61,10 @@ closed chart card, eight grey career rows), so nothing below moves.
 window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel
 tablet) it shows the phone's cards instead. On a tablet those cards offer a
 sort for every table column, and the Detailed view also shows the playoff
-record. The cards keep the Compact or Detailed choice saved on the device. Logos in the list
+record. At the table's narrowest the Team column is 150 pixels, so a long name
+wraps to two lines there instead of being cut (measured 2026-12-19 in headless
+Chromium on live public data: 857 pixels of room shows the cards, 858 the table
+with no cut cell). The cards keep the Compact or Detailed choice saved on the device. Logos in the list
 are small copies, and those past the first eight rows load when they come
 within about a screen.
 
@@ -76,6 +79,7 @@ stateDiagram-v2
     failed --> loading : press Try again
     table --> table : change division/all, change sort, expand a row
     table --> table : a refetch changes the numbers underneath
+    table --> table : a refetch fails (the table stays, the Updated line says so)
 ```
 
 ### Arrive
@@ -104,8 +108,15 @@ How the restore works is in [navigation](../foundations/navigation.md#arrive).
 ### Leave without changing anything
 
 Nothing is recorded and nothing is kept, except the compact-or-detailed choice on
-a phone, which is remembered in the browser, and division-or-all, which is in the
-address. The sort order is forgotten.
+a phone, which is remembered in the browser, and division-or-all and the sort,
+which are in the address. The season standings sort is `?sort=` and the career
+rankings sort is `?csort=`: the column name for highest first (`?sort=wins`) and
+`-asc` added for lowest first (`?sort=sos-asc`). The default sort, power score
+highest first, writes no parameter, so a plain `/stats` stays plain. A column the
+page does not know falls back to the default. Each sort change replaces the
+current history entry, so Back does not step through old sorts. The sort only
+changes the order the rows are shown in; the rank number in the first column
+follows it, as before.
 
 ### Begin editing
 
@@ -201,18 +212,18 @@ first playoff match shows `L1` even after a winning regular season.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                                                           | While editing or submitting                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                                                                                                     | No effect. Nothing on this page can be cancelled, because nothing is in progress.                                                                                                                                                                                                                                                                    |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                | The sort and the expanded row are lost. The division-or-all choice is in the address as `?view=all`: it comes back with Back and with a reload, not when the reader returns by a link to plain `/stats`. The compact/detailed choice on a phone survives, because it is stored in the browser.                                                       |
-| Browser back or forward                                     | Returns to the previous page.                                                                                                                                                   | Coming back from a team page restores the scroll position and the view, but not the sort (a top-bar link landed at the top in the one test that tried it; see the last paragraph of this document). A user who sorted by SOS, opened a team, and came back is looking at a differently-ordered table at the same scroll offset.                      |
-| Reload, or the tab closed                                   | Reloads everything.                                                                                                                                                             | After a reload the sort and the expanded row are lost, the view stays (it is in the address), and the scroll position stays where it was (300px before, 300px after in the 2026-11-05 test). A closed tab was not tested. The page keeps its scroll position in the tab's memory, and a new visit to `/stats` starts from the default sort and view. |
-| Network lost mid-request                                    | The page shows a full-screen red panel: "There was an error loading the statistics data. Please try refreshing the page", with the underlying message and a "Try again" button. | Nothing in flight to lose. A background refetch that fails leaves the old numbers on screen with no sign that it failed.                                                                                                                                                                                                                             |
-| The request fails or times out                              | As above. Reads are retried once before the panel appears.                                                                                                                      | As above.                                                                                                                                                                                                                                                                                                                                            |
-| The session expires                                         | No effect. The standings are public.                                                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                                                           |
-| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                                                 | **There is no realtime here.** A score approved by an admin does not reach the table until something causes a refetch — returning to the tab, or remounting the page. Numbers then change under the user with no announcement and no highlight.                                                                                                      |
-| Browser autofill or a password manager writes into the form | No effect. There are no fields on this page.                                                                                                                                    | No effect.                                                                                                                                                                                                                                                                                                                                           |
-| The window loses focus                                      | No effect.                                                                                                                                                                      | Returning to the tab refetches the teams and matches. The table can therefore re-order itself while the user is reading it. The trend arrows stay still (they flashed again until 2026-12-13).                                                                                                                                                       |
+| Event                                                       | Before the first edit                                                                                                                                                           | While editing or submitting                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                                                                                                     | No effect. Nothing on this page can be cancelled, because nothing is in progress.                                                                                                                                                                                                                                                                           |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                | The expanded row is lost. The division-or-all choice (`?view=all`) and the sort (`?sort=`, `?csort=`) are in the address: they come back with Back and with a reload, not when the reader returns by a link to plain `/stats`. The compact/detailed choice on a phone survives, because it is stored in the browser.                                        |
+| Browser back or forward                                     | Returns to the previous page.                                                                                                                                                   | Coming back from a team page restores the scroll position, the view and the sort (a top-bar link landed at the top in the one test that tried it; see the last paragraph of this document). A user who sorted by SOS, opened a team, and came back sees the same SOS order at the same scroll offset.                                                       |
+| Reload, or the tab closed                                   | Reloads everything.                                                                                                                                                             | After a reload the expanded row is lost, the view and the sort stay (they are in the address), and the scroll position stays where it was (300px before, 300px after in the 2026-11-05 test). A closed tab was not tested. The page keeps its scroll position in the tab's memory, and a new visit to plain `/stats` starts from the default sort and view. |
+| Network lost mid-request                                    | The page shows a full-screen red panel: "There was an error loading the statistics data. Please try refreshing the page", with the underlying message and a "Try again" button. | Nothing in flight to lose. A background refetch that fails leaves the old numbers on screen, and the "Updated" line reads "Could not refresh. Showing the last loaded data (2:41 PM)." with **Try again**.                                                                                                                                                  |
+| The request fails or times out                              | As above. Reads are retried once before the panel appears.                                                                                                                      | As above.                                                                                                                                                                                                                                                                                                                                                   |
+| The session expires                                         | No effect. The standings are public.                                                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                                                                  |
+| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                                                 | **There is no realtime here.** A score approved by an admin does not reach the table until something causes a refetch — returning to the tab, or remounting the page. Numbers then change under the user with no announcement and no highlight.                                                                                                             |
+| Browser autofill or a password manager writes into the form | No effect. There are no fields on this page.                                                                                                                                    | No effect.                                                                                                                                                                                                                                                                                                                                                  |
+| The window loses focus                                      | No effect.                                                                                                                                                                      | Returning to the tab refetches the teams and matches. The table can therefore re-order itself while the user is reading it. The trend arrows stay still (they flashed again until 2026-12-13).                                                                                                                                                              |
 
 ## Interactions with other systems
 
@@ -223,9 +234,12 @@ first playoff match shows `L1` even after a winning regular season.
 active season. The career cards say so in their headings. See
 [`foundations/seasons.md`](../foundations/seasons.md).
 
-**Validation and error display.** Nothing to validate. A failure to load teams or
-matches replaces the whole page; a failure inside the career or chart cards is
-contained to that card.
+**Validation and error display.** Nothing to validate. A first load of the teams
+or matches that fails replaces the whole page. A refresh that fails after a good
+load keeps the table, and the "Updated" line says the refresh failed, with **Try
+again** (changed 2026-12-19). Before, any failed refresh, such as one dropped
+league-night poll, replaced the table with the error panel. A failure inside the
+career or chart cards is contained to that card.
 
 **Unsaved changes.** None.
 
@@ -258,6 +272,18 @@ power; detailed adds a power gauge and a four-box grid of Games, Win %, SOS and
 Game %. The choice is remembered between visits. See
 [`cross-cutting/on-a-phone.md`](../cross-cutting/on-a-phone.md).
 
+**Your team (2026-12-19).** For a signed-in member with an approved team that
+has a row in the current standings, that row carries a small "YOUR TEAM" tag in
+words (inside its team link, so a screen reader hears it with the name) and an
+orange left edge, in the desktop table and in the phone's Compact and Detailed
+cards. One small **Find my team** button (beside the phone's view switches;
+above the desktop tables) scrolls that row to the middle of the screen
+(instantly when the reader asks for reduced motion) and moves keyboard focus to
+its team link. It never reorders the list: the official order is the same
+signed in and signed out (`RankingsTable.findMyTeam.test.tsx`). Visitors, members
+waiting for approval, and members whose team has no row (a division with no
+games yet is one ruled line) see neither.
+
 **Accessibility.** Each sortable column heading is a button inside the header
 cell, so it is a Tab stop and sorts on Enter or Space; the cell carries a sort
 state that a screen reader announces. Each rank cell has a spoken label
@@ -272,26 +298,39 @@ the name a voice-control user reads on screen. The logo inside the link is
 hidden from screen readers, so the name is read once. The same holds for the
 career rankings cards.
 
-In the light theme every Power Score band colour reaches 4.5:1 or more on the
-card (changed 2026-11-10). Gold, green, orange and amber text use a darker shade
-in light; the dark theme is unchanged. The green "moved up" arrow and number use
+On a phone in Compact view, a tap anywhere on a card opens its details (Win %,
+SOS and Compare Team). The Power figure on the right is also a real button, so
+Tab reaches it after the team link and Enter or Space opens the details. It is
+spoken as "Power 71.3 Excellent, _Team_ details" and says whether the details are
+open. Compare Team is one link drawn as a button (it was a button inside a link,
+which made two Tab stops for one action).
+
+Every Power Score band colour reaches 4.5:1 or more on the paper and on a
+paper card, in both themes (changed 2026-12-19; see
+[`power-score.md`](power-score.md)). The green "moved up" arrow and number use
 a darker green in light too.
 
 The Win % and SOS figures reach 4.5:1 in the light theme too (changed
 2026-11-11). Each takes the lightest shade of its colour that passes. Win %
 (and Game %) uses a darker green, orange and red; its blue already passed. SOS
 uses a darker green (easy), orange (moderate) and red (hard), and a still deeper
-red for a very hard schedule. The band floors and the dark theme did not change.
-The same colours are used on the team pages and the home page team stats. The
-career rankings phone cards keep their own copy of the old Game Win % colours,
-so there those figures are still under 4.5:1 in light (a known gap).
+red for a very hard schedule. On the cream paper (2026-12-19) the SOS green and
+orange take one shade darker again, and in dark the two reds are one shade
+lighter (very hard stays the deeper of the two), so SOS reads at 4.5:1 or more
+on the paper and on a paper card in both themes. Win % takes the same step on
+the paper: green and orange one shade darker, blue one shade darker (it measured
+4.3:1 on the paper), and in dark blue and red one shade lighter. The band floors
+did not change. The same colours are used on the team pages and the home page
+team stats. The career rankings phone cards keep their own copy of the Game
+Win % colours, now with the same shades, so they read at 4.5:1 too.
 
 **Side effects the user can notice.** None. Opening the standings changes
 nothing, records nothing, and writes no snapshot.
 
 ## Edge cases
 
-- **The sort is not remembered.** Every visit starts at power score, descending.
+- **The sort is kept in the address, not in the browser.** Back and a reload
+  keep it; a new visit to plain `/stats` starts at power score, descending.
 - **The rank column does not sort.** The number in it is the row's position
   under whatever sort is set, so there is nothing of its own to sort by.
 - **A team's own row is never highlighted.** The page works out which team the
@@ -333,8 +372,8 @@ nothing, records nothing, and writes no snapshot.
   rather than of the sort order.
 - Known, kept for now: the career rankings phone cards
   (`CareerRankingsMobileView.tsx`) colour Game Win % with their own copy of the
-  old light shades (green-600, orange-500, red-600), so they did not get the
-  2026-11-11 contrast fix.
+  colours. Since 2026-12-19 the copy uses the shared shades, so it reads at
+  4.5:1 on the paper; it still breaks at 40 rather than 45.
 
 Verified against `717rec` commit `ea5c8f4`, except the sorting and keyboard
 behaviour above, which was changed after that commit — see

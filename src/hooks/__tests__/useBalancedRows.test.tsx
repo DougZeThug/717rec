@@ -39,6 +39,9 @@ describe('useBalancedRows', () => {
     [288, 7, 4, '179px'], // 4 + 3
     [288, 9, 5, '225px'], // 5 + 4
     [150, 9, 3, '133px'], // 3 fit: 3 + 3 + 3
+    [288, 12, 6, '271px'], // 320 phone: 6 fit, so 6 + 6
+    [358, 12, 6, '271px'], // 390 phone: 7 fit, still 6 + 6 (not 7 + 5)
+    [380, 12, 6, '271px'], // 412 phone: 8 fit, still 6 + 6 (not 8 + 4)
   ])('in %ipx, %i seals wrap evenly, %i to a line', (room, count, _perLine, expected) => {
     layout(room);
     const { container } = render(<Row count={count} />);
@@ -49,6 +52,14 @@ describe('useBalancedRows', () => {
   it('keeps one line when every seal fits (eight at 412px)', () => {
     layout(380);
     const { container } = render(<Row count={8} />);
+
+    expect(maxWidth(container)).toBe('');
+  });
+
+  // Nothing to balance: no seal, or one.
+  it.each([0, 1])('leaves a row of %i seals alone', (count) => {
+    layout(288);
+    const { container } = render(<Row count={count} />);
 
     expect(maxWidth(container)).toBe('');
   });

@@ -28,16 +28,17 @@ export const getPowerScoreColor = (score: number | null | undefined): string => 
   // - Struggling (20-29): Purple
   // - Critical (<20): Red
 
-  // Light text is the -700 shade where -600/-500 measured under 4.5:1 on white
-  // (axe on /stats). Dark shades are unchanged.
-  if (score >= 85) return 'text-yellow-700 dark:text-yellow-500'; // Elite/Championship
-  if (score >= 70) return 'text-green-700 dark:text-green-500'; // Excellent
-  if (score >= 60) return 'text-blue-600 dark:text-blue-500'; // Strong
-  if (score >= 50) return 'text-orange-700 dark:text-orange-400'; // Average
-  if (score >= 40) return 'text-amber-700 dark:text-amber-500'; // Below Average
-  if (score >= 30) return 'text-pink-600 dark:text-pink-500'; // Poor
-  if (score >= 20) return 'text-purple-600 dark:text-purple-500'; // Struggling
-  return 'text-red-600 dark:text-red-500'; // Critical
+  // Each shade is the first of its hue that reads at 4.5:1 or more on the
+  // paper and on a paper card, in both themes (src/utils/colors/__tests__/
+  // paperContrast.test.ts checks it). Same hues and order as before.
+  if (score >= 85) return 'text-yellow-800 dark:text-yellow-500'; // Elite/Championship
+  if (score >= 70) return 'text-green-800 dark:text-green-500'; // Excellent
+  if (score >= 60) return 'text-blue-700 dark:text-blue-400'; // Strong
+  if (score >= 50) return 'text-orange-800 dark:text-orange-400'; // Average
+  if (score >= 40) return 'text-amber-800 dark:text-amber-500'; // Below Average
+  if (score >= 30) return 'text-pink-700 dark:text-pink-500'; // Poor
+  if (score >= 20) return 'text-purple-700 dark:text-purple-400'; // Struggling
+  return 'text-red-700 dark:text-red-400'; // Critical
 };
 
 export const getPowerScoreBackgroundColor = (score: number | null | undefined): string => {

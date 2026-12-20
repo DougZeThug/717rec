@@ -111,3 +111,41 @@ export const formatTeamMatchResult = (
     spoken: `${word}, final, game score not recorded`,
   };
 };
+
+export interface NightRecord {
+  wins: number;
+  losses: number;
+  ties: number;
+}
+
+/**
+ * A team's record over a set of matches, from the recorded winners only (a
+ * completed match with no winner is a tie). Matches that are not final are
+ * left out.
+ */
+export const readNightRecord = (matches: MatchResultInput[], teamId: string): NightRecord => {
+  const record: NightRecord = { wins: 0, losses: 0, ties: 0 };
+  for (const match of matches) {
+    const result = readTeamMatchResult(match, teamId);
+    if (result?.outcome === 'W') record.wins += 1;
+    else if (result?.outcome === 'L') record.losses += 1;
+    else if (result?.outcome === 'T') record.ties += 1;
+  }
+  return record;
+};
+
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+
+/**
+ * Printed and spoken text for a record: "1-1" (wins-losses), or "1-0-1" with
+ * the ties last when there are any. Spoken: "1 win, 0 losses, 1 tie".
+ */
+export const formatNightRecord = (record: NightRecord): { printed: string; spoken: string } => {
+  const { wins, losses, ties } = record;
+  const spokenParts = [plural(wins, 'win', 'wins'), plural(losses, 'loss', 'losses')];
+  if (ties > 0) spokenParts.push(plural(ties, 'tie', 'ties'));
+  return {
+    printed: ties > 0 ? `${wins}-${losses}-${ties}` : `${wins}-${losses}`,
+    spoken: spokenParts.join(', '),
+  };
+};

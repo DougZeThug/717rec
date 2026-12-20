@@ -67,6 +67,20 @@ describe('StatsPageHeader', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/insights');
   });
 
+  it('says a failed refresh left the last loaded standings on screen', () => {
+    render(
+      <StatsPageHeader
+        updatedAt={new Date(2026, 9, 8, 21, 5).getTime()}
+        onRefresh={vi.fn()}
+        refreshFailed
+      />
+    );
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Could not refresh. Showing the last loaded data (9:05 PM).'
+    );
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
   it('shows exactly one Insights button per layout', () => {
     render(<StatsPageHeader />);
     expect(screen.getAllByRole('button', { name: /insights/i })).toHaveLength(1);

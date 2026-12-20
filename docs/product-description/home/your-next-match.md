@@ -20,7 +20,9 @@ as a block on `/`.
 A player signs in and opens the home page. Below the league's cards a section
 appears in the paper frame: a heavy ink rule on top, then one
 label row in small mono capitals — **YOUR MATCHES**, the night, and a
-**Schedule →** link. There is no box, no icon and no chevron. The night reads
+**Schedule →** link. There is no box, no icon and no chevron. The night is in
+full ink, in a lighter weight than the title (it was dimmed until 2026-12-19;
+every home section's second label, such as "Week 7", is the same). The night reads
 "Tonight · Thu 12.17" when the night is today in league time, and "Thu 12.17"
 otherwise. The **Schedule** link opens that night on the schedule,
 `/schedule?date=2026-12-17`.
@@ -30,7 +32,20 @@ Under the label row, each match is one ruled row printed like a fixture:
 - a **time stub** on the left: the time in large poster type ("7:00") over "PM",
   with a dashed (perforated) edge on its right;
 - the opponent's logo, a small "vs", and the opponent's name in poster type. The
-  player's own team is not repeated on the row;
+  player's own team is not repeated on the row. Under the name, on a match
+  **still to play**, one short **series line** when the two teams have met at
+  least **3 times with a winner**: "Series: you lead 4–2 (decided matches)",
+  "Series: they lead 3–1 (decided matches)" or "Series: level 2–2 (decided
+  matches)". It counts every season, regular season and playoffs; a tie has no
+  winner and is not counted, and the line says so (a screen reader hears "4 wins
+  to 2 losses. Ties are not counted."). Under 3 decided meetings there is no
+  line: one or two results are not a rivalry (`MIN_MATCHES`,
+  `src/utils/teamDetailsUtils/rivalryUtils.ts`). A final row, a "Last played"
+  night and a held finished night have no line. It comes from **one** batched
+  head-to-head read for the card (`get_batch_head_to_head`, cached), started
+  with the rows and never awaited by them: the rows show first and the line
+  appears when the read returns; if it fails, there is simply no line. Deeper
+  history (Game 3s, last meeting) stays on the team and compare pages;
 - an action on the right: an orange **Score** button for an open match the
   player may score, a result box for a final match, or nothing.
 
@@ -43,6 +58,40 @@ The **Score** button is a separate link beside the row link, so links never
 nest. It opens the match at
 [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-match.md).
 
+## What shows first, moment by moment
+
+**Decision table (2026-12-19).** What an approved member sees first on Home at
+each moment of a league week. The example is a team with a 7:00 PM and an 8:30
+PM match on Thursday 12.17, and next week's matches already posted for Thursday
+12.24. All times are league time (America/New_York). The masthead line above
+the card reads the season and week ("Fall 2026 · Week 7"), "Playoffs" in a
+playoff season, or "Off-season" (`useSeasonLabel` in
+`src/components/home/HeroSection.tsx`). "Score" shows only to a user who may
+score the match (an approved member of either team, or an admin); it does not
+depend on the date (`useCanScoreMatch`).
+
+| Moment                                                     | Card label row                                                                                | Rows                                                                               | Under the rows                                                                     | Decided by                                                                               |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Several days before (Mon 12.14)                            | "Thu 12.17"                                                                                   | Both matches: time stub, opponent, **Score**                                       | nothing                                                                            | `pickMyMatchNight`: earliest night with an open match not overdue                        |
+| League day (Thu 12.17, noon)                               | "Tonight · Thu 12.17"                                                                         | Same two rows                                                                      | nothing                                                                            | same; "Tonight" from `NightDay` in `MyMatchesSection.tsx`                                |
+| Shortly before (Thu 6:45 PM)                               | "Tonight · Thu 12.17"                                                                         | Same two rows. There is no countdown                                               | nothing                                                                            | same                                                                                     |
+| Between matches (Thu 8:00 PM, first one final)             | "Tonight · Thu 12.17"                                                                         | 7:00 row: result box (`W 2–1`); 8:30 row: **Score**                                | nothing                                                                            | same; each row decides for itself (`MyMatchRow.tsx`)                                     |
+| Both finished (Thu 10:00 PM)                               | "Thu 12.17 · 1-1" (the night's record)                                                        | Both result boxes                                                                  | "Next · Thu 12.24 →"                                                               | `holdFinishedNight`: held until the last start + 16 h                                    |
+| Following morning (Fri 9:00 AM)                            | "Thu 12.17 · 1-1"                                                                             | Both result boxes                                                                  | "Next · Thu 12.24 →"                                                               | same; the window ends Fri 12:30 PM (8:30 PM + 16 h)                                      |
+| After the window (Fri 12:31 PM)                            | "Thu 12.24"                                                                                   | Next week's rows with **Score**                                                    | nothing                                                                            | `pickMyMatchNight` again; a page left open wakes at 12:30 (`useOverdueClock`)            |
+| Following morning, one match not scored (Fri 9:00 AM)      | "Thu 12.17"                                                                                   | 7:00 row: result box; 8:30 row still **Score** (it turns overdue only at 12:30 PM) | nothing                                                                            | `isMatchOverdue`: no result 16 h after its start                                         |
+| An older overdue match (a 12.10 match never scored)        | the current night, as above                                                                   | the current night's rows                                                           | "Score owed · Thu 12.10 vs _opponent_ Score →"; Pending Scores below leaves it out | `pickMyMatchNight` `overdue`; `ownScoreActionIds` in `ownScoreActions.ts`                |
+| The only open match is overdue, no later night posted      | "Last played · 12.03": the last night with a final match (no night at all when none is final) | that night's final rows                                                            | the "Score owed" line                                                              | `pickMyMatchNight` fallback, with `overdue`                                              |
+| Season over, nothing more posted, after the results window | "Last played · 12.17"                                                                         | the last night's final rows                                                        | nothing                                                                            | `pickMyMatchNight` fallback (`isPrevious`); within the window it reads "Thu 12.17 · 1-1" |
+| Off-season (no active season)                              | no card                                                                                       | none                                                                               | one line: "Off-season · _Team_ career →" to `/teams/<slug>#career`                 | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
+| Loading                                                    | a skeleton of the card                                                                        | none                                                                               | nothing                                                                            | `MyNextMatchSkeleton`                                                                    |
+| The read failed (after one retry)                          | "Your matches could not load" with **Try again**                                              | none (rows from an earlier load stay)                                              | nothing                                                                            | `SectionError` in `MyNextMatchSection`                                                   |
+
+The held night never beats tonight: if next week's night were today, today's
+rows would show. Time passing never makes a match final or scorable; it only
+moves a night that is already all final to the front, or moves an unscored
+match to "Score owed" at 16 hours.
+
 ## The interaction, event by event
 
 ```mermaid
@@ -51,10 +100,12 @@ stateDiagram-v2
     [*] --> deciding : signed in with an approved membership
     deciding --> next_match : at least one match still to play
     deciding --> last_match : none left to play, at least one played
+    deciding --> finished_night : the latest night is all final, within last start + 16 h
     deciding --> absent : the team has no matches this season
     next_match --> [*] : follow the row to the schedule
     next_match --> [*] : follow Score to the live match
     last_match --> [*] : follow the row to the schedule
+    finished_night --> [*] : follow Next to the next night
 ```
 
 ### Arrive
@@ -62,7 +113,9 @@ stateDiagram-v2
 The card needs three things, in order: a signed-in user, an **approved**
 membership of a team, and at least one match for that team in the active season.
 Missing any one of them removes the card completely — there is no empty state,
-no "you are not on a team yet", and nothing to explain the absence.
+no "you are not on a team yet", and nothing to explain the absence. One
+exception: in the off-season (no active season at all) an approved member gets
+one quiet line instead, "Off-season · _Team_ career →" (see Modifiers).
 
 An unapproved membership counts as no membership. A player who has asked to join
 a team and is waiting sees exactly what a visitor sees.
@@ -88,14 +141,32 @@ match (`src/utils/myMatchNight.ts`):
   shows only the **completed** matches of that night. An overdue match is never
   a row here, even when it is on that same night: it shows only as a **Score
   owed** line (below). The label row's night reads "Last played · 12.10".
+- **A finished night stays for its results window** (a separate step after the
+  pick above, `holdFinishedNight` in `src/utils/myMatchNight.ts`). When every
+  match of the most recent night that has begun (today or earlier, league time)
+  is final, that night stays on the card until its **last start + 16 hours**,
+  the same line a score turns overdue at. A 7:00 and 8:30 PM Thursday stays
+  until 12:30 PM Friday, in EST and in EDT alike. This holds even when next
+  week's matches are already posted (before 2026-12-19 tonight's results
+  vanished the moment they were). The label row reads the day and the night's
+  record: "Thu 12.17 · 1-1" (wins-losses from the recorded winners; ties last,
+  "1-0-1"), spoken as "night record 1 win, 1 loss". One **Next** line under the
+  rows, "Next · Thu 12.24", links to the next night on the schedule. It never
+  hides tonight: a night that is today in league time always wins. Time passing
+  never makes a match final or scorable: only a night that is already all final
+  is held, and a page left open wakes at the window's end
+  (`nextMyMatchCardBoundary`).
 
 **Score owed.** Each overdue match that is not already a row gets one line under
-the rows, in the same mono type with an orange left edge: "Score owed · Thu
-12.10 vs opponent", with a **Score →** link to its live scoring screen
+the rows, with an orange left edge: "Score owed · Thu 12.10 vs opponent", a
+sentence in readable mixed case at 13 pixels (mono capitals at 11 pixels until
+2026-12-19), with a **Score →** link in mono capitals to its live scoring screen
 (`/matches/<id>/live`). The line shows only to a user who may score that match.
 A team whose only open match is overdue still gets the card, with just these
 lines. That card has no night in its label row, and its **Schedule** link opens
-the plain `/schedule`.
+the plain `/schedule`. Pending Scores, lower on the page, then leaves that match
+out for this member, so each overdue match has one action (see
+[the home page](the-home-page.md)).
 
 Grouping is by the league night (the calendar date in America/New_York), so a
 late game that starts after midnight in UTC still counts as the same evening,
@@ -138,7 +209,7 @@ Not applicable. The card writes nothing. Every action on it is a navigation.
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score** button appears on every open match the card shows, because an admin may score any open match. | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
 | The record's state   | Whether any match is unplayed decides which of the two cards is drawn.                                                                                                                                                                                                                                        | A match completed elsewhere flips the card from next to last on the next refetch.                                                          |
-| The season's state   | Only the active season is read. With no active season the card is absent, because the team has no matches.                                                                                                                                                                                                    | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
+| The season's state   | Only the active season is read. With no active season (the off-season) the card is replaced by one quiet line, "Off-season · Cuzzo's Clinic career →", which opens the team page at its Career section (`/teams/<slug>#career`). A team with no matches in a live season still shows nothing.                 | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
 | Viewport             | Below 768 pixels the rows stack in one column. From 768 pixels two or more rows sit side by side in two columns; a single row keeps the full width.                                                                                                                                                           | Re-flows on rotation.                                                                                                                      |
 | Keys the app honours | Tab reaches the label row's **Schedule** link, then each row link followed by its **Score** button if it is there, then each **Score owed** line's **Score** link. Enter follows the focused link.                                                                                                            | No shortcuts.                                                                                                                              |
 
@@ -216,7 +287,10 @@ load" card is an alert, so a screen reader reads it out.
 ## Edge cases
 
 - **The card cannot say "you have no matches".** A team with an empty schedule
-  and a signed-out visitor produce exactly the same page.
+  in a live season and a signed-out visitor produce exactly the same page. The
+  off-season is told apart (2026-12-19): the services answer "no active season"
+  (`fetchTeamMatchesData` returns null, `useTeamMatches` reports `isOffSeason`),
+  and the slot becomes the off-season career line.
 - **An unapproved membership shows nothing.** A player waiting for approval gets
   no acknowledgement here that they have asked; that lives on
   [`my-team`](../teams/my-team.md).
@@ -280,6 +354,10 @@ The **Score live** button height (44 pixels, was 40) changed after that (commit 
 The name width, the 24-pixel link and its colour came in the Wave 4 phone polish
 (2026-11-10). They were measured in headless Chromium with fake data at 320 and
 390 pixels and are pinned by tests.
+The finished-night results window, the night record and the **Next** line
+came on 2026-12-19. They were written from the change and its tests (fixed
+clock, league time), and seen in headless Chromium at 390 pixels with fake
+member data.
 The league-night choice, the overdue rule and the **Score owed** line came on
 2026-12-15. They were written from the change and its tests (fixed clock, league
 time), not from a pass over the running app.

@@ -105,6 +105,28 @@ describe('TimeSlotMatchGroup', () => {
     expect(screen.queryByTestId('match-card')).not.toBeInTheDocument();
   });
 
+  // Back from a team page: the address names the slot the reader had open.
+  it('starts open when the address names this slot, and reports open and close', () => {
+    const onSlotToggle = vi.fn();
+    renderAt(
+      <TimeSlotMatchGroup
+        timeSlot="2:00 PM"
+        matches={matches}
+        startOpen
+        onSlotToggle={onSlotToggle}
+      />
+    );
+
+    expect(screen.getAllByTestId('match-card')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('button', { name: /2:00 PM/ }));
+    expect(onSlotToggle).toHaveBeenLastCalledWith('2:00 PM', false);
+    expect(screen.queryByTestId('match-card')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /2:00 PM/ }));
+    expect(onSlotToggle).toHaveBeenLastCalledWith('2:00 PM', true);
+  });
+
   // A failed read used to drop every card's H2H line with no message, which
   // reads like "no record". One row per group says so and offers a retry.
   describe('when the head-to-head read fails', () => {

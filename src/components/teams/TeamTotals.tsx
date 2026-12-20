@@ -7,8 +7,9 @@ import { PercentileFromResult } from '@/components/ui/PercentileBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamTotalsComputed } from '@/hooks/career/useTeamTotalsComputed';
 import { useLeaguePercentiles } from '@/hooks/useLeaguePercentiles';
-import { selectRecentPlayoffFinishes } from '@/utils/career/sortRecentPlayoffFinishes';
 import { getPowerScoreColor, getSosColor, getSweepRateColor } from '@/utils/colors';
+
+import PlayoffHistoryList from './PlayoffHistoryList';
 
 interface TeamTotalsProps {
   teamId: string;
@@ -282,25 +283,14 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
         </div>
       )}
 
-      {totals.playoff_finishes && totals.playoff_finishes.length > 0 && (
-        <div className="mt-4 md:mt-6 pt-4 border-t border-border">
-          <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
-            Recent Playoff Finishes
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {/* Newest season first; the stored list is in rank order for the Power Score. */}
-            {selectRecentPlayoffFinishes(totals.playoff_finishes).map((finish) => (
-              <div
-                key={`${finish.season_name}-${finish.division_name}-${finish.rank}`}
-                className="paper-tag px-2 py-1 text-xs border"
-              >
-                #{finish.rank} · {finish.season_name}{' '}
-                <span className="opacity-70">({finish.division_name})</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <div className="mt-4 md:mt-6 pt-4 border-t border-border">
+        <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
+          Playoff History
+        </span>
+        {/* Every finish, newest season first; the stored list stays in rank
+            order for the Power Score. No finishes: one plain line. */}
+        <PlayoffHistoryList teamId={teamId} finishes={totals.playoff_finishes ?? []} />
+      </div>
     </>
   );
 

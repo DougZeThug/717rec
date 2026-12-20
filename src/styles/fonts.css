@@ -45,14 +45,3 @@
     url('/fonts/inter-var.woff2') format('woff2-variations'),
     url('/fonts/inter-var.woff2') format('woff2');
 }
-
-/* Oswald — variable font covers weights 200-700 in one file */
-@font-face {
-  font-family: 'Oswald';
-  font-style: normal;
-  font-weight: 200 700;
-  font-display: swap;
-  src:
-    url('/fonts/oswald-var.woff2') format('woff2-variations'),
-    url('/fonts/oswald-var.woff2') format('woff2');
-}

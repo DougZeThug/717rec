@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -60,6 +60,22 @@ describe('useTeamMatches', () => {
     expect(result.current.isLoadingMatches).toBe(false);
   });
 
+  it('reads nothing on a retry without a team id, and does not call it the off-season', async () => {
+    const teamId: string | undefined = undefined;
+    const { result } = renderHook(() => useTeamMatches(teamId), {
+      wrapper: createWrapper(),
+    });
+
+    // A retry runs the read even while it is held back.
+    await act(async () => {
+      await result.current.refetchMatches();
+    });
+
+    expect(fetchTeamMatchesData).not.toHaveBeenCalled();
+    expect(result.current.upcomingMatches).toEqual([]);
+    expect(result.current.isOffSeason).toBe(false);
+  });
+
   it('shows loading state while fetching', () => {
     (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(vi.fn()));
     const { result } = renderHook(() => useTeamMatches('team-a'), {
@@ -103,6 +119,18 @@ describe('useTeamMatches', () => {
     await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
     expect(result.current.upcomingMatches).toEqual([]);
     expect(result.current.pastMatches).toEqual([]);
+    // Null is "no active season": the off-season, not a failure.
+    expect(result.current.isOffSeason).toBe(true);
+    expect(result.current.isMatchesError).toBe(false);
+  });
+
+  it('is not the off-season when the active season has matches', async () => {
+    (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    const { result } = renderHook(() => useTeamMatches('team-a'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
+    expect(result.current.isOffSeason).toBe(false);
   });
 
   it('propagates service errors to query error state', async () => {
@@ -113,5 +141,6 @@ describe('useTeamMatches', () => {
     await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
     expect(result.current.upcomingMatches).toEqual([]);
     expect(result.current.pastMatches).toEqual([]);
+    expect(result.current.isOffSeason).toBe(false);
   });
 });

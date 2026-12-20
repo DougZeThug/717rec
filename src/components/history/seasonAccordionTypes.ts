@@ -6,6 +6,7 @@ export interface Season {
   start_date: string;
   end_date: string | null;
   is_active: boolean;
+  playoffs_active?: boolean | null;
 }
 
 export interface Highlights {

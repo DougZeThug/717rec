@@ -8,14 +8,20 @@ import type { RecapEditionWithVersion } from '@/services/recapEditions/RecapEdit
  * The league's own published recap, shown in place of the live one.
  *
  * Reads the frozen facts, so it says exactly what was published — it does not
- * drift as later results come in.
+ * drift as later results come in. `dated` names the season beside the week
+ * (the off-season shows last season's final edition), so it is not read as
+ * this week's.
  */
-const PublishedRecapCard: React.FC<{ edition: RecapEditionWithVersion }> = ({ edition }) => {
+const PublishedRecapCard: React.FC<{ edition: RecapEditionWithVersion; dated?: boolean }> = ({
+  edition,
+  dated = false,
+}) => {
   const { facts, version } = edition;
   const path = `/recap/${facts.seasonSlug}/week-${facts.weekNumber}`;
+  const seasonName = facts.seasonName || edition.edition.season_name;
 
   return (
-    <PaperSection title={`Week ${facts.weekNumber} Recap`} meta="Published">
+    <PaperSection title={`Week ${facts.weekNumber} Recap`} meta={dated ? seasonName : 'Published'}>
       <div className="flex flex-col gap-3 p-4 md:p-6">
         {version.headline && (
           <p className="paper-display text-balance text-[36px] text-paper-ink md:text-[52px] dark:text-paper-cream">

@@ -329,3 +329,49 @@ describe('MyMatchRow result box', () => {
     expect(container.querySelector('.opacity-\\[0\\.65\\]')).toBeNull();
   });
 });
+
+describe('MyMatchRow series line', () => {
+  const line = {
+    printed: 'Series: you lead 4–2 (decided matches)',
+    spoken: 'Series: you lead, 4 wins to 2 losses. Ties are not counted.',
+  };
+
+  const renderWithLine = (matchInfo = makeMatchInfo()) =>
+    render(
+      <MemoryRouter>
+        <MatchRow matchInfo={matchInfo} myTeam={myTeam} seriesLine={line} />
+      </MemoryRouter>
+    );
+
+  it('prints the line under the opponent and speaks it without the dash', () => {
+    renderWithLine();
+
+    const series = screen.getByTestId('series-line');
+    expect(series).toHaveTextContent('Series: you lead 4–2 (decided matches)');
+    // The schedule link carries it, so a screen reader hears it with the
+    // opponent. (jsdom joins the stacked lines with no space; a browser
+    // separates the flex items.)
+    expect(scheduleLink()).toHaveAccessibleName(
+      /Baggin Rights\s*Series: you lead, 4 wins to 2 losses\. Ties are not counted\./
+    );
+  });
+
+  it('drops the line once the match is final', () => {
+    renderWithLine(
+      makeMatchInfo({
+        iscompleted: true,
+        winner_id: 'team-1',
+        loser_id: 'team-2',
+        team1_game_wins: 2,
+        team2_game_wins: 0,
+      } as Partial<Match>)
+    );
+
+    expect(screen.queryByTestId('series-line')).not.toBeInTheDocument();
+  });
+
+  it('has no line by default', () => {
+    renderRow();
+    expect(screen.queryByTestId('series-line')).not.toBeInTheDocument();
+  });
+});

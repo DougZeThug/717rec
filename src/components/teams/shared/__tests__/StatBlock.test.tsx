@@ -20,6 +20,13 @@ describe('StatBlock', () => {
     expect(screen.getByText('Win %')).toHaveClass('paper-caps', 'text-muted-foreground');
   });
 
+  // A statistic uses same-width digits, so values line up across blocks.
+  it('prints the value with tabular figures', () => {
+    render(<StatBlock label="Win %" value="62.5%" />);
+
+    expect(screen.getByText('62.5%')).toHaveClass('tabular-nums');
+  });
+
   it('uses the default wash when no gradient is given', () => {
     const { container } = render(<StatBlock label="Win %" value="62.5%" />);
 

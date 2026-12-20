@@ -231,6 +231,21 @@ describe('useScrollRestoration', () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
 
+    // The Schedule passes false for a fresh arrival by a link that names one
+    // match: the scroll to that card wins over a position left by an old visit.
+    it('keeps saving but leaves the scroll alone when told not to restore', () => {
+      seed({ '/schedule': 1000 });
+      renderHook(() => useScrollRestoration('/schedule', false), {
+        wrapper: routerAt('/schedule'),
+      });
+
+      tick(5000);
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      scrollTheReaderTo(640);
+      expect(saved()).toEqual({ '/schedule': 640 });
+    });
+
     it('does nothing when no position, or a zero position, is saved', () => {
       mountPage();
       tick(5000);

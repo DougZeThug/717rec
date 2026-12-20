@@ -53,6 +53,13 @@ interface ScheduleContentProps {
    */
   hasUpcomingMatches?: boolean;
   hasCompletedMatches?: boolean;
+  /**
+   * The time group the reader opened last on the selected night, from the
+   * address. It opens again on Back. Only the selected night uses it: the
+   * labels repeat every week.
+   */
+  openSlot?: string | null;
+  onSlotToggle?: (timeSlot: string, open: boolean) => void;
 }
 
 // How much of a typed search the empty state repeats back. A long word with no
@@ -118,6 +125,8 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   onClearSearch,
   hasUpcomingMatches = false,
   hasCompletedMatches = false,
+  openSlot = null,
+  onSlotToggle,
 }) => {
   const isMobile = useIsMobile();
   // The night each phone carousel shows, as a day key ('yyyy-MM-dd'), not a
@@ -402,6 +411,8 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           activeIndex={carouselIndex}
           onIndexChange={handleCarouselIndexChange}
           liveScoredMatchIds={liveScoredIds}
+          openSlot={openSlot}
+          onSlotToggle={onSlotToggle}
         />
       );
     }
@@ -421,6 +432,8 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
             onEditMatch={onEditMatch}
             onDeleteMatch={onDeleteMatch}
             liveScoredMatchIds={liveScoredIds}
+            openSlot={isSameDay(group.date, selectedDate) ? openSlot : null}
+            onSlotToggle={isSameDay(group.date, selectedDate) ? onSlotToggle : undefined}
           />
         ))}
       </div>
@@ -450,7 +463,16 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           ) : showFilteredOutTimeslots ? (
             filteredOutState
           ) : (
-            <TimeslotGrouping groupedTimeslots={groupedTimeslots} isLoading={timeslotsLoading} />
+            // Keyed on the night: another night starts from its own first
+            // slot, as before. Within one night a refetch or a chip keeps the
+            // reader's open slots (useTimeslotGrouping).
+            <TimeslotGrouping
+              key={format(selectedDate, 'yyyy-MM-dd')}
+              groupedTimeslots={groupedTimeslots}
+              isLoading={timeslotsLoading}
+              openSlot={openSlot}
+              onSlotToggle={onSlotToggle}
+            />
           )}
         </TabsContent>
 

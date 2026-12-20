@@ -21,6 +21,10 @@ import { toTeamSlug } from '@/utils/teamSlug';
 interface TimeslotGroupingProps {
   groupedTimeslots: Record<string, TeamTimeslot[]>;
   isLoading: boolean;
+  /** The slot named in the address (the one the reader opened last). Opens on arrival. */
+  openSlot?: string | null;
+  /** Told when the reader opens or closes a slot, so the address can keep it. */
+  onSlotToggle?: (timeslot: string, open: boolean) => void;
 }
 
 interface ByeWeekDesktopRowProps {
@@ -127,14 +131,24 @@ const TimeslotSectionCard = ({ cardClass, ...panelProps }: TimeslotSectionCardPr
 );
 
 /** Renders collapsible cards of matches per timeslot, plus orange-styled bye-week sections. */
-const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, isLoading }) => {
+const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
+  groupedTimeslots,
+  isLoading,
+  openSlot = null,
+  onSlotToggle,
+}) => {
   const {
     regularTimeslots,
     byeWeekTimeslots,
     doubleHeaderInfo,
     expandedTimeslots,
     toggleTimeslot,
-  } = useTimeslotGrouping(groupedTimeslots);
+  } = useTimeslotGrouping(groupedTimeslots, openSlot);
+
+  const handleToggle = (timeslot: string) => {
+    onSlotToggle?.(timeslot, !expandedTimeslots[timeslot]);
+    toggleTimeslot(timeslot);
+  };
 
   if (isLoading) return <LoadingState message="Loading timeslots..." />;
   if (regularTimeslots.length === 0 && byeWeekTimeslots.length === 0) {
@@ -154,7 +168,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
           timeslot={timeslot}
           teams={teams}
           open={expandedTimeslots[timeslot]}
-          onToggle={() => toggleTimeslot(timeslot)}
+          onToggle={() => handleToggle(timeslot)}
           cardClass={cn('overflow-hidden border-border transition-all duration-300 p-0')}
         >
           <div className="p-2 md:hidden">
@@ -189,7 +203,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({ groupedTimeslots, i
           timeslot={timeslot}
           teams={teams}
           open={expandedTimeslots[timeslot]}
-          onToggle={() => toggleTimeslot(timeslot)}
+          onToggle={() => handleToggle(timeslot)}
           isByeWeek
           cardClass={cn(
             'overflow-hidden border-orange-200 dark:border-orange-700 transition-all duration-300 p-0'

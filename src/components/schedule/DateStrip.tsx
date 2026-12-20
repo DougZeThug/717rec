@@ -19,6 +19,7 @@ interface DateStripProps {
 const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, matchDates }) => {
   const scrollBehavior = useScrollBehavior();
   const selectedRef = useRef<HTMLButtonElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
 
   // 14 days around today: past 3 days + today + next 10. The window stretches to
   // include the selected date, because the page can open on the last night that
@@ -53,16 +54,19 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
     return result;
   }, [selectedDate, todayKey]);
 
+  // Centre the selected chip by scrolling the strip sideways, and only the
+  // strip. `scrollIntoView` also scrolled the page to bring the strip into
+  // view, so coming Back to a Schedule scrolled down the page pulled it up to
+  // the top and fought the restored scroll position.
   useEffect(() => {
     if (selectedRef.current) {
       const element = selectedRef.current;
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          element.scrollIntoView({
-            behavior: scrollBehavior,
-            block: 'nearest',
-            inline: 'center',
-          });
+          const strip = stripRef.current;
+          if (!strip) return;
+          const left = element.offsetLeft - (strip.clientWidth - element.offsetWidth) / 2;
+          strip.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior });
         });
       });
     }
@@ -83,7 +87,10 @@ const DateStrip: React.FC<DateStripProps> = ({ selectedDate, onDateSelect, match
     // empty 2px item (after:) that sits 4px (the gap) from the last chip. The
     // vertical padding is given back by -my-0.5, so nothing around the strip
     // moves. The box keeps its width, so no part of a chip next to the edge shows.
-    <div className="w-full -my-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:thin]">
+    <div
+      ref={stripRef}
+      className="relative w-full -my-0.5 overflow-x-auto whitespace-nowrap [scrollbar-width:thin]"
+    >
       <div className="flex gap-1 px-1.5 py-1.5 after:w-0.5 after:shrink-0">
         {dates.map((date) => {
           const isSelected = isSameDay(date, selectedDate);

@@ -1,8 +1,10 @@
 import React, { lazy, Suspense } from 'react';
 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
-import MyMatchesSection from '@/components/home/MyMatchesSection';
+import { pickHomeRecapEdition } from '@/components/home/homeRecapEdition';
+import MyMatchesSection, { OffSeasonCareerLine } from '@/components/home/MyMatchesSection';
 import MyNextMatchSkeleton from '@/components/home/MyNextMatchSkeleton';
+import { ownScoreActionIds } from '@/components/home/ownScoreActions';
 import PendingScoresCard from '@/components/home/PendingScoresCard';
 import PublishedRecapCard from '@/components/home/PublishedRecapCard';
 import TeamOfTheWeekCard from '@/components/home/TeamOfTheWeekCard';
@@ -16,6 +18,7 @@ import { useMyNextMatch } from '@/hooks/useMyNextMatch';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
 import { useConfirmationSeason } from '@/hooks/useSeasonParticipation';
+import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeams } from '@/hooks/useTeams';
 import { useWeeklyPowerScoreTrends } from '@/hooks/useWeeklyPowerScoreTrends';
 import { useWeeklyRecap } from '@/hooks/useWeeklyRecap';
@@ -101,6 +104,11 @@ export const MyNextMatchSection: React.FC = () => {
     if (myNextMatch.isError) {
       return <SectionError title="Your matches" onRetry={myNextMatch.refetch} />;
     }
+    // Off-season (no active season): one quiet line to the team's career, not
+    // an empty block. A team with no matches in a live season still shows nothing.
+    if (myNextMatch.isOffSeason && myNextMatch.myTeam) {
+      return <OffSeasonCareerLine team={myNextMatch.myTeam} />;
+    }
     return null;
   }
 
@@ -109,6 +117,8 @@ export const MyNextMatchSection: React.FC = () => {
       matches={myNextMatch.matches}
       myTeam={myNextMatch.myTeam}
       isPreviousMatches={myNextMatch.isPreviousMatches}
+      isFinishedNight={myNextMatch.isFinishedNight}
+      nextMatches={myNextMatch.nextMatches}
       overdueMatches={myNextMatch.overdueMatches}
     />
   );
@@ -167,6 +177,7 @@ export const WeeklyRecapSection: React.FC = () => {
     refetch: refetchRecap,
   } = useWeeklyRecap();
   const { data: publishedRecap, isLoading: publishedRecapLoading } = usePublishedRecapEdition();
+  const activeSeason = useActiveSeason();
 
   // The top riser is Team of the Week's, so the recap starts at the second.
   const topGainer = pickTeamOfTheWeek(trendData?.trends ?? []);
@@ -184,11 +195,23 @@ export const WeeklyRecapSection: React.FC = () => {
       />
     );
   }
-  if (recapLoading || trendLoading || fallerLoading || publishedRecapLoading) {
+  if (
+    recapLoading ||
+    trendLoading ||
+    fallerLoading ||
+    publishedRecapLoading ||
+    activeSeason.isPending
+  ) {
     return <WeeklyRecapSkeleton />;
   }
-  if (publishedRecap) {
-    return <PublishedRecapCard edition={publishedRecap} />;
+  // A published edition shows only for the active season (or, off-season,
+  // dated); otherwise the automatic card describes the latest week.
+  const shownEdition = pickHomeRecapEdition(
+    publishedRecap,
+    activeSeason.isError ? undefined : activeSeason.data
+  );
+  if (shownEdition) {
+    return <PublishedRecapCard edition={shownEdition.edition} dated={shownEdition.dated} />;
   }
   if (!hasRecapToShow(recapData, risers, faller)) return null;
 
@@ -196,11 +219,28 @@ export const WeeklyRecapSection: React.FC = () => {
 };
 
 export const PendingScoresSection: React.FC = () => {
-  const { matches, isLoading } = usePendingScoresMatches();
+  const { matches, isLoading, failedToLoad, refetch } = usePendingScoresMatches();
+  // A member's own overdue match already has its Score action in Your
+  // matches, so it is left out here: one action per match. Other teams' rows,
+  // and everything a visitor sees, stay as they were.
+  const hiddenMatchIds = ownScoreActionIds(useMyNextMatch());
 
-  if (isLoading || matches.length === 0) return null;
+  // A failed load is not "no scores to report": say so, with Try again. It
+  // used to hide, so a dropped connection looked like a quiet week.
+  if (failedToLoad) {
+    return (
+      <SectionError
+        title="Pending scores"
+        onRetry={() => {
+          refetch().catch(() => undefined);
+        }}
+      />
+    );
+  }
+  const shownCount = matches.filter((match) => !hiddenMatchIds.has(match.id)).length;
+  if (isLoading || shownCount === 0) return null;
 
-  return <PendingScoresCard />;
+  return <PendingScoresCard hiddenMatchIds={hiddenMatchIds} />;
 };
 
 /** Top teams by power score. */

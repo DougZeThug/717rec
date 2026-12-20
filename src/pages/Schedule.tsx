@@ -1,15 +1,16 @@
-import { format } from 'date-fns';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { format, isSameDay } from 'date-fns';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
-import MatchFormDialog from '@/components/schedule/MatchFormDialog';
 import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
 import { ScheduleFilters } from '@/components/schedule/ScheduleFilters';
 import ScheduleHeader from '@/components/schedule/ScheduleHeader';
 import SeoHead from '@/components/seo/SeoHead';
+import { DeferredForm } from '@/components/shared/DeferredForm';
+import { createFormLoader } from '@/components/shared/formLoader';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
@@ -21,6 +22,7 @@ import { useMatchTimeslots } from '@/hooks/useMatchTimeslots';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
+import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
@@ -34,6 +36,12 @@ import {
 } from '@/utils/leagueNight';
 import { errorLog, scheduleLog } from '@/utils/logger';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
+
+// Only an admin opens the match form. Its form library, date picker and
+// select load when it is first opened, not with the public page.
+const matchForm = createFormLoader(() =>
+  import('@/components/schedule/MatchFormDialog').then((m) => m.default)
+);
 
 // One shared empty list. A fresh `[]` each render made useMatchManagement
 // reset its state on every render while matches load, looping forever.
@@ -89,7 +97,22 @@ const Schedule = () => {
     setTeam: setTeamFilter,
     hasFilters,
     clearFilters,
+    slot: openSlot,
+    setSlot,
   } = useScheduleUrlState(getUpcomingThursday);
+
+  // The time group the reader opened last, kept in the address so Back opens
+  // it again. Closing it forgets it. Stable, so the memoised timeslot list
+  // does not redraw for it.
+  const handleSlotToggle = useCallback(
+    (timeSlot: string, open: boolean) => {
+      setSlot((current) => {
+        if (open) return timeSlot;
+        return current === timeSlot ? null : current;
+      });
+    },
+    [setSlot]
+  );
 
   // Log date for debugging
   useEffect(() => {
@@ -271,8 +294,17 @@ const Schedule = () => {
   const { groupedTimeslots, isLoading: timeslotsLoading } = useMatchTimeslots(selectedDate);
 
   // A shared link to one match (`#match-<id>`) opens the tab that holds it.
-  const { hash } = useLocation();
+  const { hash, key: locationKey } = useLocation();
   const linkedMatchId = hash.startsWith('#match-') ? hash.slice('#match-'.length) : undefined;
+
+  // Back, Forward or a reload onto an entry this visit made: the reader is
+  // returning to a place they left, so their own scroll position wins. The
+  // router gives an entry it never pushed the key 'default' (a link opened
+  // from outside, or typed): that is a fresh arrival, and a link naming one
+  // match is an explicit place to go, so its scroll to the card wins instead.
+  const navigationType = useNavigationType();
+  const isReturning = navigationType === 'POP' && locationKey !== 'default';
+  useScrollRestoration('/schedule', isReturning || !linkedMatchId);
 
   const { activeTab, handleTabChange } = useScheduleTabs({
     selectedDate,
@@ -281,10 +313,11 @@ const Schedule = () => {
     upcomingMatches,
     completedMatches,
     linkedMatchId,
+    isReturning,
   });
 
   // After useScheduleTabs: the card may only appear once the tab has settled.
-  useScrollToLinkedMatch(matchesLoading, activeTab);
+  useScrollToLinkedMatch(matchesLoading, activeTab, !isReturning);
 
   // Lazy load teams only when form dialog is open (for team selection dropdown)
   const [shouldLoadTeams, setShouldLoadTeams] = useState(false);
@@ -308,6 +341,9 @@ const Schedule = () => {
     handleDeleteMatch,
   } = useMatchManagement(matchesData ?? NO_MATCHES);
 
+  // Mount the lazy form from its first opening on, so it can animate closed.
+  const formWasOpened = isFormOpen || shouldLoadTeams;
+
   // Trigger teams loading when form is about to open
   const handleOpenForm = (match?: typeof editingMatch) => {
     setShouldLoadTeams(true);
@@ -324,6 +360,8 @@ const Schedule = () => {
   const handleDateSelect = (date: Date) => {
     scheduleLog('Date selection changed:', date);
     hasAutoPickedDate.current = true;
+    // Another night starts from its own first time group, so the kept one goes.
+    if (!isSameDay(date, selectedDate)) setSlot(null);
     setSelectedDate(date);
   };
 
@@ -408,6 +446,7 @@ const Schedule = () => {
           onRefresh={() => {
             refetchMatches();
           }}
+          refreshFailed={matchesError}
           filters={
             <ScheduleFilters
               options={divisionOptions}
@@ -421,9 +460,14 @@ const Schedule = () => {
         />
 
         {/* Matches section with Timeslots tab */}
+        {/* The error card only when there is nothing to show. A refetch that
+            fails after a good load keeps the matches and sets the error beside
+            them; the matches stay, and the header's "Updated" line says the
+            refresh failed. This page refetches on focus and every minute on
+            league night, so one blip on venue wifi used to blank the night. */}
         {isLoading ? (
           <ScheduleContentSkeleton activeTab={activeTab} />
-        ) : matchesError ? (
+        ) : matchesError && !matchesData ? (
           <ErrorDisplay
             variant="card"
             context="Loading schedule"
@@ -452,20 +496,33 @@ const Schedule = () => {
             onDateSelect={handleDateSelect}
             onEditMatch={(match) => handleOpenForm(match)}
             onDeleteMatch={(matchId) => setDeleteMatchId(matchId)}
+            openSlot={openSlot}
+            onSlotToggle={handleSlotToggle}
           />
         )}
       </div>
 
-      <MatchFormDialog
-        isOpen={isFormOpen}
-        onClose={() => setIsFormOpen(false)}
-        match={editingMatch}
-        teams={teams || []}
-        onSubmit={editingMatch ? handleUpdateMatchAdapter : handleCreateMatchAdapter}
-        isLoadingTeams={teamsLoading}
-        isUpdating={isUpdating}
-        isCreating={isCreating}
-      />
+      {formWasOpened && (
+        <DeferredForm
+          loader={matchForm}
+          name="match form"
+          open={isFormOpen}
+          onDismiss={() => setIsFormOpen(false)}
+        >
+          {(MatchFormDialog) => (
+            <MatchFormDialog
+              isOpen={isFormOpen}
+              onClose={() => setIsFormOpen(false)}
+              match={editingMatch}
+              teams={teams || []}
+              onSubmit={editingMatch ? handleUpdateMatchAdapter : handleCreateMatchAdapter}
+              isLoadingTeams={teamsLoading}
+              isUpdating={isUpdating}
+              isCreating={isCreating}
+            />
+          )}
+        </DeferredForm>
+      )}
 
       <DeleteMatchDialog
         isOpen={deleteMatchId !== null}

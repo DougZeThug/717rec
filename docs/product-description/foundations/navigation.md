@@ -99,8 +99,9 @@ reduced motion on read the same list, and with reduced motion the site turns smo
 scrolling off. The cause was not isolated. See [Open questions](#open-questions-and-verification).
 
 Browser Back and Forward are not reset, which leaves the browser free to put the
-user back where they were. Four routes also have code of their own that does it:
-**`/teams`, `/stats`, `/history`, and `/insights`**. While one of them is open it
+user back where they were. Five routes also have code of their own that does it:
+**`/teams`, `/stats`, `/history`, `/insights` and `/schedule`** (`/schedule` since
+2026-12-19). While one of them is open it
 remembers how far the reader has scrolled, one place per route, for that tab. On
 Back or Forward it then:
 
@@ -136,20 +137,27 @@ address has changed, is not saved.
 The measurements, the limits, and what was not tested are in
 [Open questions](#open-questions-and-verification).
 
-Every other route — the home page, the schedule, a team's page, the playoffs, the
-message board, live scoring — does not save or restore its own scroll position; the
-schedule came back at the top in the 2026-11-05 test.
+On `/schedule`, a link from outside the app that names one match (`#match-<id>`)
+is an explicit place to go: its scroll to that card wins over a position left by
+an earlier visit. Coming Back to that same entry, the reader's own position wins
+and the page does not scroll to the card again.
+
+Every other route — the home page, a team's page, the playoffs, the message
+board, live scoring — does not save or restore its own scroll position. The
+schedule came back at the top in the 2026-11-05 test, before it had its own.
 
 Nothing is prefilled or focused by arriving, beyond the main-content focus move
 above. Three lightweight pages — teams, schedule, and history — are fetched
-quietly in the background after the first render, so those three are usually
-instant even on a first visit. The heavy pages, stats and playoffs, are
-deliberately not, so they show the loading spinner.
+quietly in the background once the first page has drawn and its own data has
+arrived (or after 15 seconds at most, for a page that keeps fetching), so those
+three are usually instant even on a first visit. The heavy pages, stats and
+playoffs, are deliberately not, so they show the loading spinner. A nav link
+still fetches its page at once on touch, hover or focus.
 
 ### Leave without changing anything
 
 Nothing is recorded beyond the pageview that already happened on arrival, except
-that the four routes that restore their scroll position keep that position in the
+that the five routes that restore their scroll position keep that position in the
 tab so Back can return to it. No page in the app keeps a draft of anything on
 leaving.
 
@@ -159,9 +167,9 @@ Not applicable to navigation itself. Individual pages own this.
 
 ### While editing
 
-Most page state is held in the page and lost on navigation: sort orders, most
+Most page state is held in the page and lost on navigation: most sort orders and
 tabs, which panels are expanded, and the scroll position are not in the URL and
-cannot be linked to or bookmarked. (Four routes do keep the scroll position for
+cannot be linked to or bookmarked. (Five routes do keep the scroll position for
 Back, in the tab's session storage; see _Arrive_.) Several pages do write some state to the
 address, so that a view can be linked to, bookmarked or reloaded:
 
@@ -169,9 +177,12 @@ address, so that a view can be linked to, bookmarked or reloaded:
   also carries the section last chosen on its section bar, as a hash (for example
   `#stats`, `#career`).
 - `/admin/:section` carries the open admin section.
-- `/schedule` carries the night, the search text and the division and My team
-  chips. A link that ends in `#match-<id>` scrolls to that match.
-- `/stats` carries the Division / All choice, as `?view=all`.
+- `/schedule` carries the night, the search text, the division and My team
+  chips, and the time group opened last. A link that ends in `#match-<id>` scrolls
+  to that match.
+- `/stats` carries the Division / All choice, as `?view=all`, and the sort of the
+  standings and of the career rankings, as `?sort=` and `?csort=` (for example
+  `?sort=wins` or `?sort=sos-asc`). The default sort writes no parameter.
 - `/compare` carries the two teams, as `?team1=` and `?team2=`.
 - `/playoffs` carries the season and the open bracket.
 - `/auth` and `/setup-profile` can carry where to go next, as `?next=`. Google
@@ -275,14 +286,16 @@ page is still visible on the next, because there is one toast area for the whole
 app.
 
 **URL state.** See _While editing_ above for what each page writes to the address.
-Sort orders, most tabs, expanded panels and the scroll position are not in the
-address and cannot be linked to. Four routes keep the scroll position for Back in
+Most sort orders and tabs, expanded panels and the scroll position are not in the
+address and cannot be linked to. Five routes keep the scroll position for Back in
 the tab's session storage.
 
 **On a phone.** The navigation bar becomes a menu. Everything else is the same.
 
 **Accessibility.** A skip link reaches the main content. Route changes are
-announced and move focus to the main content, except on the first load, and the
+announced and move focus to the main content, except on the first load and on
+Back or Forward (which hand focus back to the link the reader pressed to leave
+the page; see [accessibility](../cross-cutting/accessibility.md#screen-readers)), and the
 new page opens at the top (after two in-between positions, see _Arrive_), so once it settles what is on
 screen matches where focus went. The
 command palette is the only keyboard route to fast navigation and it

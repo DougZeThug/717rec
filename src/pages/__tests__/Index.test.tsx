@@ -15,6 +15,7 @@ const mockUsePublishedRecapEdition = vi.fn();
 const mockUseConfirmationSeason = vi.fn();
 const mockUseMyNextMatch = vi.fn();
 const mockUseIsMobile = vi.fn();
+const mockUseActiveSeason = vi.fn();
 
 vi.mock('@/hooks/useTeams', () => ({ useTeams: () => mockUseTeams() }));
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
@@ -32,6 +33,7 @@ vi.mock('@/hooks/useSeasonParticipation', () => ({
   useConfirmationSeason: () => mockUseConfirmationSeason(),
 }));
 vi.mock('@/hooks/useMyNextMatch', () => ({ useMyNextMatch: () => mockUseMyNextMatch() }));
+vi.mock('@/hooks/useSeasons', () => ({ useActiveSeason: () => mockUseActiveSeason() }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
 vi.mock('@/components/seo/SeoHead', () => ({ default: () => null }));
@@ -52,7 +54,12 @@ vi.mock('@/components/home/WeeklyRecapSkeleton', () => ({
   default: () => <p>Loading recap...</p>,
 }));
 vi.mock('@/components/home/LeagueHistoryBar', () => ({ default: () => <p>League History</p> }));
-vi.mock('@/components/home/MyMatchesSection', () => ({ default: () => <p>My Matches</p> }));
+vi.mock('@/components/home/MyMatchesSection', () => ({
+  default: () => <p>My Matches</p>,
+  OffSeasonCareerLine: ({ team }: { team: { name: string } }) => (
+    <p>Off-season line for {team.name}</p>
+  ),
+}));
 vi.mock('@/components/home/PendingScoresCard', () => ({ default: () => <p>Pending Scores</p> }));
 vi.mock('@/components/home/TeamOfTheWeekCard', () => ({ default: () => <p>Team Of Week</p> }));
 vi.mock('@/components/home/WeeklyRecapCard', () => ({ default: () => <p>Weekly Recap</p> }));
@@ -92,6 +99,7 @@ describe('Index page', () => {
     // Default: nothing published, so the page shows the live recap card.
     mockUsePublishedRecapEdition.mockReturnValue({ data: null, isLoading: false });
     mockUseConfirmationSeason.mockReturnValue({ data: null });
+    mockUseActiveSeason.mockReturnValue({ data: { id: 's-1' }, isPending: false, isError: false });
     mockUseMyNextMatch.mockReturnValue({
       isLoading: false,
       hasTeamMembership: false,
@@ -143,7 +151,7 @@ describe('Index page', () => {
     mockUseMyNextMatch.mockReturnValue({
       isLoading: false,
       hasTeamMembership: true,
-      matches: [{ id: 'm1' }],
+      matches: [{ match: { id: 'm1' } }],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
       overdueMatches: [],
@@ -161,7 +169,7 @@ describe('Index page', () => {
       matches: [],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
-      overdueMatches: [{ id: 'm-owed' }],
+      overdueMatches: [{ match: { id: 'm-owed' } }],
     });
     renderPage();
     expect(screen.getByText('My Matches')).toBeInTheDocument();
@@ -188,7 +196,7 @@ describe('Index page', () => {
     mockUseMyNextMatch.mockReturnValue({
       isLoading: false,
       hasTeamMembership: true,
-      matches: [{ id: 'm1' }],
+      matches: [{ match: { id: 'm1' } }],
       myTeam: { id: 't-1' },
       isPreviousMatches: false,
       overdueMatches: [],
@@ -248,12 +256,15 @@ describe('Index page', () => {
       expect(screen.getByText('Weekly Recap')).toBeInTheDocument();
     });
 
-    it('shows the published edition instead of the live card when one exists', () => {
-      mockUseWeeklyRecap.mockReturnValue({ data: { hasData: true }, isLoading: false });
+    it("shows this week's published edition instead of the live card", () => {
+      mockUseWeeklyRecap.mockReturnValue({
+        data: { hasData: true, weekNumber: 6 },
+        isLoading: false,
+      });
       withTrends([mover('a', 2.1)], []);
       mockUsePublishedRecapEdition.mockReturnValue({
         data: {
-          edition: { id: 'e-1', status: 'published' },
+          edition: { id: 'e-1', status: 'published', season_id: 's-1', week_number: 6 },
           version: { id: 'v-1', headline: 'Corn Stars stay top', caption: 'Week 6 recap.' },
           facts: { seasonSlug: 'fall-2026', weekNumber: 6 },
         },
@@ -389,7 +400,7 @@ describe('Index page', () => {
       mockUseMyNextMatch.mockReturnValue({
         isLoading: false,
         hasTeamMembership: true,
-        matches: [{ id: 'm1' }],
+        matches: [{ match: { id: 'm1' } }],
         overdueMatches: [],
         myTeam: { id: 't-1' },
         isPreviousMatches: false,
@@ -402,7 +413,7 @@ describe('Index page', () => {
       expect(screen.queryByText('Your matches could not load')).not.toBeInTheDocument();
     });
 
-    it('still shows nothing for a member in the off-season', () => {
+    it('still shows nothing for a team with no matches in a live season', () => {
       mockUseMyNextMatch.mockReturnValue({
         isLoading: false,
         hasTeamMembership: true,
@@ -410,13 +421,51 @@ describe('Index page', () => {
         overdueMatches: [],
         myTeam: { id: 't-1' },
         isPreviousMatches: false,
+        isOffSeason: false,
         isError: false,
         refetch: vi.fn(),
       });
       renderPage();
 
       expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
+      expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
       expect(screen.queryByText('Your matches could not load')).not.toBeInTheDocument();
+    });
+
+    it('shows one off-season line to the career when there is no active season', () => {
+      mockUseMyNextMatch.mockReturnValue({
+        isLoading: false,
+        hasTeamMembership: true,
+        matches: [],
+        overdueMatches: [],
+        myTeam: { id: 't-1', name: 'Rail Riders', logoUrl: null },
+        isPreviousMatches: false,
+        isOffSeason: true,
+        isError: false,
+        refetch: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText('Off-season line for Rail Riders')).toBeInTheDocument();
+      expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
+    });
+
+    it('says a failed load, not the off-season, when the read failed', () => {
+      mockUseMyNextMatch.mockReturnValue({
+        isLoading: false,
+        hasTeamMembership: true,
+        matches: [],
+        overdueMatches: [],
+        myTeam: { id: 't-1', name: 'Rail Riders', logoUrl: null },
+        isPreviousMatches: false,
+        isOffSeason: false,
+        isError: true,
+        refetch: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.getByText('Your matches could not load')).toBeInTheDocument();
+      expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
     });
   });
 

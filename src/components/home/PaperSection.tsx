@@ -45,7 +45,8 @@ const PaperSection: React.FC<PaperSectionProps> = ({
   >
     <div className="paper-mono flex items-center text-xs text-paper-ink dark:text-paper-cream">
       <h2 className="px-3 py-2 text-xs font-semibold">{title}</h2>
-      {meta !== undefined && <div className="flex-1 px-3 py-2 opacity-70">{meta}</div>}
+      {/* Full ink (it holds "Tonight · Thu 12.17"); a lighter weight than the title. */}
+      {meta !== undefined && <div className="flex-1 px-3 py-2 font-normal">{meta}</div>}
       {action && (
         <Link
           to={action.to}

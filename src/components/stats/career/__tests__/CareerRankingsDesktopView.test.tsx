@@ -65,6 +65,24 @@ describe('CareerRankingsDesktopView', () => {
     expect(widths.reduce((a, b) => a + b, 0)).toBe(CAREER_TABLE_MIN_WIDTH);
   });
 
+  // jsdom does no layout, so this pins the classes. At the table's narrowest
+  // (858px, Team column 150px) a long name wraps to two lines, not "Baggin' & B…".
+  it('lets a long team name wrap to two lines instead of cutting it', () => {
+    render(
+      <MemoryRouter>
+        <CareerRankingsDesktopView
+          rankings={[ranking('t1', 'Burning Holes & Taking Souls')]}
+          sortOptions={sortOptions}
+          onSortChange={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    const name = screen.getByText('Burning Holes & Taking Souls', { selector: 'span' });
+    expect(name).toHaveClass('line-clamp-2', '[overflow-wrap:anywhere]', 'min-w-0');
+    expect(name).not.toHaveClass('truncate');
+  });
+
   it('colours the rank: gold for 1st, primary for 2nd-3rd, muted after that', () => {
     render(
       <MemoryRouter>

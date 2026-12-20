@@ -252,7 +252,11 @@ test.describe('mobile navigation menu', () => {
     await trigger.click();
     const openTrigger = page.getByRole('button', { name: 'Close menu' });
     await expect(openTrigger).toHaveAttribute('aria-expanded', 'true');
-    await expect(page.locator('#mobile-navigation-panel')).toBeVisible();
+    const panel = page.locator('#mobile-navigation-panel');
+    await expect(panel).toBeVisible();
+    // The panel fades in over 200 ms (MobileMenu.tsx). Axe reads the colours
+    // mid-fade as too faint, so wait until the panel is fully opaque.
+    await expect(panel).toHaveCSS('opacity', '1');
 
     await assertNoA11yViolations(page);
 

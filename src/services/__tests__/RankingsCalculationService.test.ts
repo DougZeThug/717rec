@@ -198,4 +198,31 @@ describe('fetchRankingsData', () => {
       'Failed to fetch rankings data'
     );
   });
+
+  // The two reads do not depend on each other, so the season lookup must not
+  // wait for the (large) matches read to come back.
+  it('starts the season lookup while the matches read is still on its way', async () => {
+    let releaseMatches: () => void = () => {
+      throw new Error('The matches read never started');
+    };
+    mockFrom.mockImplementation(() => ({
+      select: vi.fn(() => ({
+        order: vi.fn(
+          () =>
+            new Promise((resolve) => {
+              releaseMatches = () =>
+                resolve({ data: [regularRow('m-1', 'team-1', '2026-01-01')], error: null });
+            })
+        ),
+      })),
+    }));
+    mockFetchActiveSeason.mockResolvedValue({ id: 'season-1' });
+    mockFetchPlayoffMatches.mockResolvedValue([]);
+
+    const pending = fetchRankingsData();
+    await vi.waitFor(() => expect(mockFetchPlayoffMatches).toHaveBeenCalledWith('season-1'));
+
+    releaseMatches();
+    await expect(pending).resolves.toHaveLength(1);
+  });
 });

@@ -16,6 +16,8 @@ interface AdminViewProps {
   onCreateBracket: () => void;
   onDeleteBracket: (bracketId: string, bracketName: string) => void;
   data: PlayoffPageData;
+  /** The page's realtime channel is open for the open bracket. */
+  liveUpdates?: boolean;
 }
 
 const PLAYOFF_VIEW_TAB_KEY = 'playoffViewActiveTab';
@@ -26,6 +28,7 @@ const AdminView: React.FC<AdminViewProps> = ({
   onCreateBracket,
   onDeleteBracket,
   data,
+  liveUpdates = false,
 }) => {
   const [activeTab, setActiveTab] = React.useState(() => {
     return sessionStorage.getItem(PLAYOFF_VIEW_TAB_KEY) || 'brackets';
@@ -93,6 +96,8 @@ const AdminView: React.FC<AdminViewProps> = ({
               bracket={data.bracket as unknown as PlayoffBracket}
               teams={data.teams}
               bracketLoading={data.isLoading}
+              seasonInPlay={data.seasonInPlay}
+              liveUpdates={liveUpdates}
               onDeleteBracket={async (bracketId: string, bracketName: string) => {
                 await onDeleteBracket(bracketId, bracketName);
                 data.setSelectedBracketId(null);

@@ -1,0 +1,494 @@
+/**
+ * The League Record Book (History page): four all-time records worked out
+ * from the league's own stored results. Pure functions; the reads live in
+ * src/services/history/RecordBookService.ts. Definitions, scope and the
+ * records left out are in docs/product-description/history/past-seasons.md.
+ *
+ * Every record keeps ALL joint holders and compares the stored values, never
+ * a rounded display value. Teams are matched by id; the name shown is the
+ * team's current name.
+ */
+
+export interface RecordSeason {
+  id: string;
+  name: string;
+  startDate: string | null;
+  endDate: string | null;
+  isActive: boolean;
+  /**
+   * True while the playoffs are open. A partial archive sets is_active false
+   * but keeps this true, and the season's scores can still move.
+   */
+  playoffsActive: boolean;
+}
+
+interface RecordTeam {
+  id: string;
+  name: string;
+}
+
+/** One team_season_stats row (one team in one season). */
+export interface RecordSeasonStat {
+  teamId: string;
+  seasonId: string;
+  champion: boolean;
+  /** Stored 0-1 scale. Null: the team had no rated match that season. */
+  powerScore: number | null;
+  matchWins: number;
+  matchLosses: number;
+}
+
+/** A completed regular-season match (matches or matches_archive). */
+export interface RecordRegularMatch {
+  id: string;
+  seasonId: string | null;
+  date: string | null;
+  team1Id: string | null;
+  team2Id: string | null;
+  /** Null: a tie (completed with no winner). */
+  winnerId: string | null;
+}
+
+/** A playoff_matches row. Its season comes from its bracket. */
+export interface RecordPlayoffMatch {
+  id: string;
+  bracketId: string | null;
+  round: number | null;
+  position: number | null;
+  /** 'winners', 'losers' or 'finals' (a reset final is finals round 2). */
+  matchType: string | null;
+  team1Id: string | null;
+  team2Id: string | null;
+  winnerId: string | null;
+}
+
+interface RecordBracket {
+  id: string;
+  seasonId: string | null;
+}
+
+/** What the Record Book service reads. */
+export interface RecordBookSource {
+  seasons: RecordSeason[];
+  teams: RecordTeam[];
+  seasonStats: RecordSeasonStat[];
+  regularMatches: RecordRegularMatch[];
+  playoffMatches: RecordPlayoffMatch[];
+  brackets: RecordBracket[];
+}
+
+/** One team's career record, from the career rankings (Hidden teams included). */
+export interface RecordCareerWins {
+  teamId: string;
+  wins: number;
+  losses: number;
+}
+
+interface TeamRef {
+  teamId: string;
+  /** Current name; "Unknown team" when the team row is gone. */
+  teamName: string;
+  /** False when no team row exists, so there is no page to link to. */
+  hasPage: boolean;
+}
+
+export interface TitlesHolder extends TeamRef {
+  firstSeasonName: string;
+  latestSeasonName: string;
+}
+
+export interface CareerWinsHolder extends TeamRef {
+  losses: number;
+}
+
+export type StreakPart = 'regular' | 'playoffs' | 'both';
+
+export interface StreakHolder extends TeamRef {
+  seasonId: string;
+  seasonName: string;
+  /** Which part of the season the run was played in. */
+  part: StreakPart;
+}
+
+export interface PowerScoreHolder extends TeamRef {
+  seasonId: string;
+  seasonName: string;
+  wins: number;
+  losses: number;
+}
+
+export interface LeagueRecord<Holder> {
+  value: number;
+  holders: Holder[];
+}
+
+export interface RecordBook {
+  titles: LeagueRecord<TitlesHolder> | null;
+  /** Null until the career rankings arrive (they load on their own). */
+  careerWins: LeagueRecord<CareerWinsHolder> | null;
+  streak: LeagueRecord<StreakHolder> | null;
+  /** value is the STORED 0-1 score; show it x100 to one decimal. */
+  powerScore: LeagueRecord<PowerScoreHolder> | null;
+  coverage: {
+    seasonCount: number;
+    firstSeasonName: string | null;
+    latestSeasonName: string | null;
+    /** The first season with match results: the streak record starts there. */
+    streakFirstSeasonName: string | null;
+    completedSeasonCount: number;
+  };
+}
+
+const UNKNOWN_TEAM = 'Unknown team';
+
+const timeOf = (value: string | null | undefined): number => {
+  if (!value) return 0;
+  const time = Date.parse(value);
+  return Number.isNaN(time) ? 0 : time;
+};
+
+/** Seasons oldest first (by start date, then name), the order every record reads. */
+const sortSeasons = (seasons: readonly RecordSeason[]): RecordSeason[] =>
+  [...seasons].sort(
+    (a, b) => timeOf(a.startDate) - timeOf(b.startDate) || a.name.localeCompare(b.name)
+  );
+
+/** Finished: not the active season, and its playoffs are closed. */
+const isCompletedSeason = (season: RecordSeason): boolean =>
+  !season.isActive && !season.playoffsActive;
+
+const makeTeamRef = (teams: ReadonlyMap<string, string>, teamId: string): TeamRef => {
+  const name = teams.get(teamId);
+  return { teamId, teamName: name ?? UNKNOWN_TEAM, hasPage: name !== undefined };
+};
+
+const byTeamName = (a: TeamRef, b: TeamRef): number =>
+  a.teamName.localeCompare(b.teamName) || a.teamId.localeCompare(b.teamId);
+
+// ── Most championships ──────────────────────────────────────────────────────
+
+/**
+ * Most titles: the count of seasons a team's stored row has the champion
+ * flag (team_season_stats.champion), the same count as the Championships
+ * number on a team's page. Every season counts, including one with only
+ * totals and no match rows.
+ */
+export const computeMostTitles = (
+  seasonStats: readonly RecordSeasonStat[],
+  seasons: readonly RecordSeason[],
+  teams: ReadonlyMap<string, string>
+): LeagueRecord<TitlesHolder> | null => {
+  const seasonOrder = new Map(sortSeasons(seasons).map((season, index) => [season.id, index]));
+  const seasonName = new Map(seasons.map((season) => [season.id, season.name]));
+  const titlesByTeam = new Map<string, string[]>();
+
+  for (const stat of seasonStats) {
+    if (!stat.champion) continue;
+    const list = titlesByTeam.get(stat.teamId) ?? [];
+    list.push(stat.seasonId);
+    titlesByTeam.set(stat.teamId, list);
+  }
+
+  let best = 0;
+  for (const list of titlesByTeam.values()) best = Math.max(best, list.length);
+  if (best === 0) return null;
+
+  const holders: TitlesHolder[] = [];
+  for (const [teamId, list] of titlesByTeam) {
+    if (list.length !== best) continue;
+    const ordered = [...list].sort((a, b) => (seasonOrder.get(a) ?? 0) - (seasonOrder.get(b) ?? 0));
+    holders.push({
+      ...makeTeamRef(teams, teamId),
+      firstSeasonName: seasonName.get(ordered[0]) ?? 'Unknown season',
+      latestSeasonName: seasonName.get(ordered[ordered.length - 1]) ?? 'Unknown season',
+    });
+  }
+  return { value: best, holders: holders.sort(byTeamName) };
+};
+
+// ── Most career match wins ──────────────────────────────────────────────────
+
+/**
+ * Most career match wins: the career rankings' numbers (every season, regular
+ * season and playoffs), with Hidden teams included. A team with no win is
+ * never a holder.
+ */
+export const computeMostCareerWins = (
+  careers: readonly RecordCareerWins[],
+  teams: ReadonlyMap<string, string>
+): LeagueRecord<CareerWinsHolder> | null => {
+  let best = 0;
+  for (const career of careers) best = Math.max(best, career.wins);
+  if (best === 0) return null;
+
+  const holders = careers
+    .filter((career) => career.wins === best)
+    .map((career) => ({ ...makeTeamRef(teams, career.teamId), losses: career.losses }))
+    .sort(byTeamName);
+  return { value: best, holders };
+};
+
+// ── Longest winning streak within one season ───────────────────────────────
+
+/**
+ * A playoff match's place in its own bracket, for one team: the play-in
+ * rounds first (they are played before the bracket starts), then the winners
+ * bracket, then the losers bracket, then the finals. A team never goes back
+ * to the winners bracket after a loss, so for any one team this group order,
+ * then round, then position, is the order it played in. Round alone is not:
+ * the finals restart at round 1, so "round, position" put a grand final
+ * before the semi-final. A reset final is finals round 2, a real second match.
+ */
+const PLAYOFF_GROUP_ORDER: Record<string, number> = {
+  'play-in': 0,
+  'play-in-2': 1,
+  winners: 2,
+  losers: 3,
+  finals: 4,
+};
+
+const playoffGroup = (matchType: string | null): number =>
+  PLAYOFF_GROUP_ORDER[matchType ?? ''] ?? PLAYOFF_GROUP_ORDER.losers;
+
+interface StreakGame {
+  won: boolean;
+  playoff: boolean;
+}
+
+/** Decided between two real teams, and the winner is one of them. */
+const isDecided = (match: {
+  team1Id: string | null;
+  team2Id: string | null;
+  winnerId: string | null;
+}): match is { team1Id: string; team2Id: string; winnerId: string } =>
+  Boolean(match.team1Id) &&
+  Boolean(match.team2Id) &&
+  match.team1Id !== match.team2Id &&
+  (match.winnerId === match.team1Id || match.winnerId === match.team2Id);
+
+const pushGame = (
+  games: Map<string, StreakGame[]>,
+  seasonId: string,
+  match: { team1Id: string; team2Id: string; winnerId: string },
+  playoff: boolean
+): void => {
+  for (const teamId of [match.team1Id, match.team2Id]) {
+    const key = `${teamId}|${seasonId}`;
+    const list = games.get(key) ?? [];
+    list.push({ won: match.winnerId === teamId, playoff });
+    games.set(key, list);
+  }
+};
+
+/**
+ * One team's regular-season games in one season, with the same-time rule:
+ * when the team won and lost matches that share one stored start time (an
+ * old season stored only the night, not the slot), nobody can say which came
+ * first. Those matches count as one loss: the wins on that time cannot add to
+ * a run before it or after it. Wins that share a time with no loss all count
+ * (their order does not matter). So a record never depends on a guessed order.
+ */
+const collapseSameTime = (games: readonly { time: number; won: boolean }[]): StreakGame[] => {
+  const out: StreakGame[] = [];
+  let index = 0;
+  while (index < games.length) {
+    let end = index;
+    while (end + 1 < games.length && games[end + 1].time === games[index].time) end += 1;
+    const group = games.slice(index, end + 1);
+    if (group.some((game) => !game.won)) out.push({ won: false, playoff: false });
+    else out.push(...group.map(() => ({ won: true, playoff: false })));
+    index = end + 1;
+  }
+  return out;
+};
+
+/**
+ * Each team's games in each season, in the order they were played: the
+ * regular season by date (see collapseSameTime for matches at one time),
+ * then the playoffs (see PLAYOFF_GROUP_ORDER). A tie is never a game here:
+ * like the Standings streak it neither breaks nor extends a run. A bye (a
+ * playoff row with no opponent) is dropped: no one was beaten.
+ */
+const collectSeasonGames = (source: RecordBookSource): Map<string, StreakGame[]> => {
+  const timed = new Map<string, { time: number; won: boolean }[]>();
+  const regular = source.regularMatches
+    .filter((match) => match.seasonId)
+    .sort((a, b) => timeOf(a.date) - timeOf(b.date) || a.id.localeCompare(b.id));
+  for (const match of regular) {
+    if (!isDecided(match)) continue;
+    for (const teamId of [match.team1Id, match.team2Id]) {
+      const key = `${teamId}|${match.seasonId as string}`;
+      const list = timed.get(key) ?? [];
+      list.push({ time: timeOf(match.date), won: match.winnerId === teamId });
+      timed.set(key, list);
+    }
+  }
+  const games = new Map<string, StreakGame[]>();
+  for (const [key, list] of timed) games.set(key, collapseSameTime(list));
+
+  const bracketSeason = new Map(source.brackets.map((bracket) => [bracket.id, bracket.seasonId]));
+  const playoffs = source.playoffMatches
+    .map((match) => ({ match, seasonId: bracketSeason.get(match.bracketId ?? '') ?? null }))
+    .filter((entry) => entry.seasonId)
+    .sort(
+      (a, b) =>
+        playoffGroup(a.match.matchType) - playoffGroup(b.match.matchType) ||
+        (a.match.round ?? 0) - (b.match.round ?? 0) ||
+        (a.match.position ?? 0) - (b.match.position ?? 0) ||
+        a.match.id.localeCompare(b.match.id)
+    );
+  for (const { match, seasonId } of playoffs) {
+    if (isDecided(match)) pushGame(games, seasonId as string, match, true);
+  }
+
+  return games;
+};
+
+const runPart = (sawRegular: boolean, sawPlayoff: boolean): StreakPart => {
+  if (sawRegular && sawPlayoff) return 'both';
+  return sawPlayoff ? 'playoffs' : 'regular';
+};
+
+interface LongestRun {
+  length: number;
+  part: StreakPart;
+}
+
+/** The longest run of wins in one team's season, and where it was played. */
+const longestRun = (games: readonly StreakGame[]): LongestRun => {
+  let best: LongestRun = { length: 0, part: 'regular' };
+  let length = 0;
+  let sawRegular = false;
+  let sawPlayoff = false;
+
+  for (const game of games) {
+    if (!game.won) {
+      length = 0;
+      sawRegular = false;
+      sawPlayoff = false;
+      continue;
+    }
+    length += 1;
+    if (game.playoff) sawPlayoff = true;
+    else sawRegular = true;
+    if (length > best.length) {
+      best = { length, part: runPart(sawRegular, sawPlayoff) };
+    }
+  }
+  return best;
+};
+
+interface SeasonRun extends LongestRun {
+  teamId: string;
+  seasonId: string;
+}
+
+const computeSeasonRuns = (source: RecordBookSource): SeasonRun[] => {
+  const runs: SeasonRun[] = [];
+  for (const [key, games] of collectSeasonGames(source)) {
+    const run = longestRun(games);
+    if (run.length === 0) continue;
+    const [teamId, seasonId] = key.split('|');
+    runs.push({ teamId, seasonId, ...run });
+  }
+  return runs;
+};
+
+// ── Highest season Power Score ─────────────────────────────────────────────
+
+/**
+ * Highest season Power Score: the stored team_season_stats.power_score of a
+ * completed season (the active season, and a partly archived season whose
+ * playoffs are still open, can still move). Joint holders share the same
+ * STORED value; two scores that print the same to one decimal but differ when
+ * stored are not joint. A Power Score weight save recomputes every season, so
+ * the record is "under current weights".
+ */
+export const computeHighestSeasonPowerScore = (
+  seasonStats: readonly RecordSeasonStat[],
+  seasons: readonly RecordSeason[],
+  teams: ReadonlyMap<string, string>
+): LeagueRecord<PowerScoreHolder> | null => {
+  const completed = new Map(seasons.filter(isCompletedSeason).map((season) => [season.id, season]));
+  const rows = seasonStats.filter(
+    (stat): stat is RecordSeasonStat & { powerScore: number } =>
+      stat.powerScore !== null && Number.isFinite(stat.powerScore) && completed.has(stat.seasonId)
+  );
+  if (rows.length === 0) return null;
+
+  const best = Math.max(...rows.map((row) => row.powerScore));
+  const seasonOrder = new Map(sortSeasons(seasons).map((season, index) => [season.id, index]));
+  const holders = rows
+    .filter((row) => row.powerScore === best)
+    .sort(
+      (a, b) =>
+        (seasonOrder.get(a.seasonId) ?? 0) - (seasonOrder.get(b.seasonId) ?? 0) ||
+        a.teamId.localeCompare(b.teamId)
+    )
+    .map((row) => ({
+      ...makeTeamRef(teams, row.teamId),
+      seasonId: row.seasonId,
+      seasonName: completed.get(row.seasonId)?.name ?? 'Unknown season',
+      wins: row.matchWins,
+      losses: row.matchLosses,
+    }));
+  return { value: best, holders };
+};
+
+// ── The whole book ──────────────────────────────────────────────────────────
+
+/**
+ * All four records and the coverage lines under them. `careers` is undefined
+ * while the career rankings load; the other three records do not wait for it.
+ */
+export const buildRecordBook = (
+  source: RecordBookSource,
+  careers?: readonly RecordCareerWins[]
+): RecordBook => {
+  const teams = new Map(source.teams.map((team) => [team.id, team.name]));
+  const seasons = sortSeasons(source.seasons);
+  const seasonById = new Map(seasons.map((season) => [season.id, season]));
+  const seasonOrder = new Map(seasons.map((season, index) => [season.id, index]));
+
+  const runs = computeSeasonRuns(source).filter((run) => seasonById.has(run.seasonId));
+
+  // The league record: the longest run in any one season, every holder.
+  let bestRun = 0;
+  for (const run of runs) bestRun = Math.max(bestRun, run.length);
+  const streak: LeagueRecord<StreakHolder> | null =
+    bestRun === 0
+      ? null
+      : {
+          value: bestRun,
+          holders: runs
+            .filter((run) => run.length === bestRun)
+            .sort(
+              (a, b) =>
+                (seasonOrder.get(a.seasonId) ?? 0) - (seasonOrder.get(b.seasonId) ?? 0) ||
+                a.teamId.localeCompare(b.teamId)
+            )
+            .map((run) => ({
+              ...makeTeamRef(teams, run.teamId),
+              seasonId: run.seasonId,
+              seasonName: seasonById.get(run.seasonId)?.name ?? 'Unknown season',
+              part: run.part,
+            })),
+        };
+
+  const seasonsWithResults = new Set(runs.map((run) => run.seasonId));
+  const firstWithResults = seasons.find((season) => seasonsWithResults.has(season.id));
+
+  return {
+    titles: computeMostTitles(source.seasonStats, seasons, teams),
+    careerWins: careers ? computeMostCareerWins(careers, teams) : null,
+    streak,
+    powerScore: computeHighestSeasonPowerScore(source.seasonStats, seasons, teams),
+    coverage: {
+      seasonCount: seasons.length,
+      firstSeasonName: seasons[0]?.name ?? null,
+      latestSeasonName: seasons[seasons.length - 1]?.name ?? null,
+      streakFirstSeasonName: firstWithResults?.name ?? null,
+      completedSeasonCount: seasons.filter(isCompletedSeason).length,
+    },
+  };
+};

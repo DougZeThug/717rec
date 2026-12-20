@@ -73,18 +73,18 @@ seasons load.
 
 The blocks, in the fixed order they appear:
 
-| Block              | Shown when                                                                           | Reads                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons   |
-| Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                           |
-| League cards       | The league has published at least one                                                | The published cards, in the order the league set                       |
-| League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                          |
-| Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                 |
-| Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                              |
-| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The newest published edition, or — with none — the week's results live |
-| Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                              |
-| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                      |
-| Send us a message  | Always                                                                               | The signed-in profile, to prefill                                      |
+| Block              | Shown when                                                                           | Reads                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons                                        |
+| Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                                                                |
+| League cards       | The league has published at least one                                                | The published cards, in the order the league set                                                            |
+| League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                                                               |
+| Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                                                      |
+| Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                                                                   |
+| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The active season's newest published edition (off-season: last season's, dated), or the week's results live |
+| Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                                                                   |
+| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                                                           |
+| Send us a message  | Always                                                                               | The signed-in profile, to prefill                                                                           |
 
 The Weekly Recap block prefers a **published edition** when the league has made
 one. A published edition is frozen: it shows what was true at the end of that
@@ -92,6 +92,23 @@ week and does not drift as later results come in. It carries a link to its own
 page at `/recap/<season>/week-<n>`. With nothing published, the block falls back
 to the live reading it has always shown, which is also what unpublishing an
 edition restores.
+
+**Which edition is newest (2026-12-19).** The newest by the league's calendar:
+the latest season by start date, then the latest week. Before, it was the one
+published last, so a correction to an old week (which re-publishes it) put that
+old week back on Home.
+
+**A published edition shows only in its own season (2026-12-19).** In a live
+season the block shows the active season's newest published edition, and it
+stays until the league publishes the next week. An older season's edition is
+not shown: the live reading takes its place. The choice looks at the season
+only, so the edition stays on Home through the playoffs and when the live
+reading fails to load. With no active season (the off-season, or playoffs after
+the regular season was archived) the block keeps last season's final edition,
+and names the season beside the week ("Week 12 Recap · Summer 2026") instead of
+"Published". The same dated form shows if the active season cannot be read.
+Before 2026-12-19 the newest edition stayed on Home, from any season, until the
+next one was published.
 
 **A quiet week collapses the page to four blocks**: the banner, the history bar,
 the top ten, and the message form. Nothing explains the difference, and nothing
@@ -173,18 +190,18 @@ user's own team — see
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                                                                                   | While editing or submitting                                                                                                                                                       |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel anywhere on this page.                                                                                                                                                    | Closes the request-type dropdown if it is open. It does not clear the message form and does not abort a submission in flight.                                                     |
-| In-app navigation away, or switching tab within the page    | Nothing is lost. Every block rebuilds from the cache on return, so returning within five minutes is instant.                                                                                            | **Anything typed into the message form is lost, with no warning.** A submission already sent still reaches the league, unseen.                                                    |
-| Browser back or forward                                     | Returns to the previous page. The home page does not save or restore its own scroll position, so Back is left to the browser; a page like it (`/schedule`) came back at the top in the 2026-11-05 test. | Same as navigating away, and the app cannot prevent it.                                                                                                                           |
-| Reload, or the tab closed                                   | The whole page refetches from scratch and every skeleton is shown again.                                                                                                                                | Anything typed is lost. A submission already sent still lands.                                                                                                                    |
-| Network lost mid-request                                    | Blocks that have not answered stay as skeletons or stay absent. The top ten shows "We couldn't load the top teams. Please try again." with a Try Again button; the other blocks show nothing at all.    | The request fails and a red toast carries the reason. Nothing is queued.                                                                                                          |
-| The request fails or times out                              | A failed read is retried once, then that block gives up quietly. Only the top ten says so.                                                                                                              | The message form keeps every field and a red toast explains.                                                                                                                      |
-| The session expires                                         | Reads still work, so the page looks normal. The next-match card disappears at the next refetch.                                                                                                         | The message request fails and reports it.                                                                                                                                         |
-| The same record changed in another tab, or by another user  | No realtime anywhere on this page. A card the league publishes or a score an admin enters does not reach an open home page until a refetch.                                                             | Same. Two tabs can hold two different drafts of the message form.                                                                                                                 |
-| Browser autofill or a password manager writes into the form | Only the message form can be autofilled — name and contact. It has a hidden bot-trap field of its own.                                                                                                  | Same.                                                                                                                                                                             |
-| The window loses focus                                      | Nothing.                                                                                                                                                                                                | **Returning refetches every block past five minutes.** Blocks can appear, disappear, and change height while the user is reading, and a half-written message moves down the page. |
+| Event                                                       | Before the first edit                                                                                                                                                                                                                                                                                                 | While editing or submitting                                                                                                                                                       |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel anywhere on this page.                                                                                                                                                                                                                                                                  | Closes the request-type dropdown if it is open. It does not clear the message form and does not abort a submission in flight.                                                     |
+| In-app navigation away, or switching tab within the page    | Nothing is lost. Every block rebuilds from the cache on return, so returning within five minutes is instant.                                                                                                                                                                                                          | **Anything typed into the message form is lost, with no warning.** A submission already sent still reaches the league, unseen.                                                    |
+| Browser back or forward                                     | Returns to the previous page. The home page does not save or restore its own scroll position, so Back is left to the browser; a page like it (`/schedule`) came back at the top in the 2026-11-05 test.                                                                                                               | Same as navigating away, and the app cannot prevent it.                                                                                                                           |
+| Reload, or the tab closed                                   | The whole page refetches from scratch and every skeleton is shown again.                                                                                                                                                                                                                                              | Anything typed is lost. A submission already sent still lands.                                                                                                                    |
+| Network lost mid-request                                    | Blocks that have not answered stay as skeletons or stay absent. The top ten shows "We couldn't load the top teams. Please try again." with a Try Again button. The announcements, your matches, Team of the Week, the weekly recap and Pending Scores each show a small "_Block_ could not load" card with Try again. | The request fails and a red toast carries the reason. Nothing is queued.                                                                                                          |
+| The request fails or times out                              | A failed read is retried once, then that block shows its "could not load" card (see the row above). Pending Scores no longer adds a red toast on top of its card.                                                                                                                                                     | The message form keeps every field and a red toast explains.                                                                                                                      |
+| The session expires                                         | Reads still work, so the page looks normal. The next-match card disappears at the next refetch.                                                                                                                                                                                                                       | The message request fails and reports it.                                                                                                                                         |
+| The same record changed in another tab, or by another user  | No realtime anywhere on this page. A card the league publishes or a score an admin enters does not reach an open home page until a refetch.                                                                                                                                                                           | Same. Two tabs can hold two different drafts of the message form.                                                                                                                 |
+| Browser autofill or a password manager writes into the form | Only the message form can be autofilled — name and contact. It has a hidden bot-trap field of its own.                                                                                                                                                                                                                | Same.                                                                                                                                                                             |
+| The window loses focus                                      | Nothing.                                                                                                                                                                                                                                                                                                              | **Returning refetches every block past five minutes.** Blocks can appear, disappear, and change height while the user is reading, and a half-written message moves down the page. |
 
 After any interrupt the user is left on whatever page the interrupt took them
 to. The home page holds nothing back and warns about nothing.
@@ -259,14 +276,29 @@ message form is submitted, which creates a request an admin will see.
   [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips).
 - **The top ten includes every division together.** It is a straight sort by
   power score, so a Recreational team can outrank a Competitive one.
+- **Top Teams and Standings can disagree, on purpose.** Top Teams sorts by the
+  raw power score. Standings sorts by the score as shown (one decimal), then the
+  higher division, then win %, then name. Two teams that both show 71.0 can be
+  in one order here and the other order on Standings. A fixture test pins both
+  orders (`src/components/home/__tests__/TopTeamsVsStandings.test.tsx`).
 - **A team with no power score sorts as zero**, so unrated teams sit at the
   bottom rather than being left out.
 - **The Pending Scores card only appears when there is something in it.** Its
   own "All caught up." state and its own loading skeleton exist in the code
-  and cannot be reached from the home page.
+  and cannot be reached from the home page. When the list could not load, its
+  place says "Pending scores could not load" with **Try again** (it used to show
+  nothing, which looked like a week with nothing to report).
 - **The Pending Scores card is shown to visitors**, Report button included. What
   happens when a visitor presses it belongs to
   [`scores/submit-a-score.md`](../scores/submit-a-score.md).
+- **One action per overdue match (2026-12-19).** For a signed-in member, Pending
+  Scores leaves out the member's own matches that [Your matches](your-next-match.md)
+  already offers a score action for: each **Score owed** line, and each open
+  row with its **Score** button. It does so only from loaded match data: while
+  Your matches is loading, or after it failed to load, nothing is left out.
+  Other teams' rows stay, and a visitor sees the full list. When every pending
+  row is the member's own, the card is not drawn (`ownScoreActionIds` in
+  `src/components/home/IndexSections.tsx`).
 - **The "Confirm your team" card answers for the reader's own team only.** It is
   drawn when a season is open for confirmation _and_ the reader has an approved
   membership, and it names that team rather than offering a choice. It used to be

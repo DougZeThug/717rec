@@ -21,12 +21,21 @@ it, no link to it, and no way to reach it once the card is off.
 Blind Draw") is the one main action.
 
 **A live button follows the live page.** A button that points at `/live`, or
-says "live", shows only while the live page is switched on and has something to
-show. Before the start it is left out (sign-up is the action). During the event
-it keeps its saved words. After the league closes the event it reads "View
-results" on the same link if the live page still shows the night, and is left
-out otherwise. Any other button the admin saves (rules, a form) shows as saved
-in every phase.
+says "live", shows only during the event, and only while the live page is
+switched on and has something to show. It keeps its saved words. Before the
+start it is left out (sign-up is the action). **After the league closes the
+event it is left out too (2026-12-19)**, even when the live page is on: the live
+page's settings are one for the whole site, not kept per night, so it may
+already show a different week. The past winners are the closed night's results.
+Before 2026-12-19 the button read "View results" after the close. Any other
+button the admin saves (rules, a form) shows as saved in every phase.
+
+**When the live page cannot load.** If `/live` cannot read its settings on the
+first try, it says "Could not load the live blind draw — Check your connection and
+try again." with a **Try again** button that reads again (the loading message
+shows while it does). The page re-reads its settings every two minutes; a re-read
+that fails keeps the courts or the "No live blind draw right now" message that
+was already on screen.
 
 ## The simple case
 
@@ -50,7 +59,7 @@ The card orders its blocks by the event's phase:
   (for example "View Live Blind Draw"), then past winners. No countdown and no
   sign-up.
 - **After the event** (the league closed it): past winners come first, right
-  after the title.
+  after the title. No live button.
 
 The player types their first name and a single letter, and presses "Sign Up". The
 button shows a spinner. A second later the whole panel is replaced by a tick and

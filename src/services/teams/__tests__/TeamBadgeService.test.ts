@@ -92,6 +92,30 @@ describe('fetchTeamBadges', () => {
     expect(await fetchTeamBadges('team-1')).toEqual([]);
   });
 
+  // The seals are ordered by season, so the season's start date comes along,
+  // and each seal names its season, so the season's name comes along too.
+  it('carries the season start date and name, or null when the badge has no season', async () => {
+    const select = vi.fn();
+    const chain = eqOrOrderChain({
+      data: [
+        makeBadge({ seasons: { start_date: '2026-03-05', name: 'Spring 2026' } }),
+        makeBadge({ id: 'b2', season_id: null, seasons: null }),
+      ],
+      error: null,
+    });
+    mockFrom.mockReturnValue({
+      select: (columns: string) => {
+        select(columns);
+        return chain.select();
+      },
+    });
+    const result = await fetchTeamBadges('team-1');
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('seasons(start_date, name)'));
+    expect(result.map((badge) => badge.season_start_date)).toEqual(['2026-03-05', null]);
+    expect(result.map((badge) => badge.season_name)).toEqual(['Spring 2026', null]);
+    expect(result[0]).not.toHaveProperty('seasons');
+  });
+
   it('throws DatabaseError on Supabase error', async () => {
     mockFrom.mockReturnValue(eqOrOrderChain({ data: null, error: pgError() }));
     await expect(fetchTeamBadges('team-1')).rejects.toThrow(DatabaseError);

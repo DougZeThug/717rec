@@ -8,23 +8,63 @@ const sortTimeslotKeys = (a: string, b: string): number => {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 };
 
-const buildInitialExpandedState = (groupedTimeslots: Record<string, TeamTimeslot[]>) => {
+/** The first slot open, and the slot the address names (Back) when the night has it. */
+const buildInitialExpandedState = (
+  groupedTimeslots: Record<string, TeamTimeslot[]>,
+  preferredSlot: string | null
+) => {
   const initialState: Record<string, boolean> = {};
   const sortedTimeslots = Object.keys(groupedTimeslots).sort(sortTimeslotKeys);
   sortedTimeslots.forEach((timeslot, index) => {
-    initialState[timeslot] = index === 0;
+    initialState[timeslot] = index === 0 || timeslot === preferredSlot;
   });
   return initialState;
 };
 
-export const useTimeslotGrouping = (groupedTimeslots: Record<string, TeamTimeslot[]>) => {
+/**
+ * The open slots after the night's data changed under the reader: a refetch
+ * (the tab polls every minute) or a division chip. A slot the reader has open
+ * stays open while it still exists, and a slot that is new starts closed. Only
+ * when none of their open slots is left does the default come back. This used
+ * to rebuild the default on every change, so the slot the reader had opened
+ * snapped shut whenever a booking moved.
+ */
+const reconcileExpandedState = (
+  previous: Record<string, boolean>,
+  groupedTimeslots: Record<string, TeamTimeslot[]>,
+  preferredSlot: string | null
+): Record<string, boolean> => {
+  const keys = Object.keys(groupedTimeslots).sort(sortTimeslotKeys);
+  if (!keys.some((key) => previous[key])) {
+    return buildInitialExpandedState(groupedTimeslots, preferredSlot);
+  }
+  const next: Record<string, boolean> = {};
+  keys.forEach((key) => {
+    next[key] = previous[key] === true;
+  });
+  const unchanged =
+    keys.length === Object.keys(previous).length &&
+    keys.every((key) => previous[key] === next[key]);
+  return unchanged ? previous : next;
+};
+
+export const useTimeslotGrouping = (
+  groupedTimeslots: Record<string, TeamTimeslot[]>,
+  /** The slot named in the address. Opens with the first one on arrival. */
+  preferredSlot: string | null = null
+) => {
   const [expandedTimeslots, setExpandedTimeslots] = useState<Record<string, boolean>>(() =>
-    buildInitialExpandedState(groupedTimeslots)
+    buildInitialExpandedState(groupedTimeslots, preferredSlot)
   );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
-    setExpandedTimeslots(buildInitialExpandedState(groupedTimeslots));
+    setExpandedTimeslots((previous) =>
+      reconcileExpandedState(previous, groupedTimeslots, preferredSlot)
+    );
+    // `preferredSlot` is read, not followed: it changes as the reader opens
+    // slots, and the reader's own toggles already set the state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [groupedTimeslots]);
 
   const { regularTimeslots, byeWeekTimeslots, doubleHeaderInfo } = useMemo(() => {

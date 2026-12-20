@@ -5,8 +5,10 @@ import { UNSAVED_LIVE_MATCHES_KEY } from '@/hooks/admin/useUnsavedLiveMatches';
 import { invalidateMatchRelatedQueries } from '@/hooks/matches/utils/queryCacheUtils';
 import { toast } from '@/hooks/useToast';
 import { FinalizeService } from '@/services/liveScoring/FinalizeService';
+import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
 import { BusinessLogicError } from '@/types/errors';
 import { getUIErrorMessage } from '@/utils/errorHandler';
+import { isMatchCompleted } from '@/utils/matchStatus';
 
 import { liveScoringKeys } from './liveScoringKeys';
 
@@ -52,7 +54,20 @@ export function useFinalizeMatch(matchId: string) {
       }
       await refreshEverything();
     },
-    onError: (error) => {
+    onError: async (error) => {
+      // The save can land and only the answer be lost: a phone on gym wifi
+      // drops the reply. Read the match back before calling it a failure, so
+      // the scorer sees the saved result instead of a Save button to press
+      // again. The button stays busy until this answers.
+      await refreshEverything();
+      const bundle = queryClient.getQueryData<LiveMatchBundle>(liveScoringKeys.liveMatch(matchId));
+      if (bundle && isMatchCompleted(bundle.match)) {
+        toast({
+          title: 'Match result saved',
+          description: 'The connection dropped, but the result was saved. Standings updated.',
+        });
+        return;
+      }
       toast({
         title: 'Could not finalize match',
         description: getUIErrorMessage(error),
@@ -64,6 +79,10 @@ export function useFinalizeMatch(matchId: string) {
   const reopen = useMutation({
     mutationFn: () => FinalizeService.reopenLiveMatch(matchId),
     onSuccess: async (reversed) => {
+      // A reopened match starts its next save clean. Without this, a finalize
+      // whose reply was lost (but whose result landed) would show its old
+      // error under the Save button again.
+      finalize.reset();
       toast({
         title: reversed ? 'Match reopened' : 'Nothing to reopen',
         description: reversed

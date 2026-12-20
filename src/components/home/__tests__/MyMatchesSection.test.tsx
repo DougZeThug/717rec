@@ -6,11 +6,32 @@ import type { Match } from '@/types';
 
 import type { MatchWithOpponent, TeamInfo } from '../myMatchesTypes';
 
-// Stub the row so its own data hooks are never pulled into this render.
+// Stub the row so its own data hooks are never pulled into this render. It
+// prints the series line it is handed, so the card's choice can be read.
 vi.mock('../MyMatchRow', () => ({
-  MatchRow: ({ matchInfo }: { matchInfo: MatchWithOpponent }) => (
-    <div data-testid="match-row">{matchInfo.opponent.name}</div>
+  MatchRow: ({
+    matchInfo,
+    seriesLine,
+  }: {
+    matchInfo: MatchWithOpponent;
+    seriesLine?: { printed: string } | null;
+  }) => (
+    <div data-testid="match-row">
+      {matchInfo.opponent.name}
+      {seriesLine && <span data-testid="series">{seriesLine.printed}</span>}
+    </div>
   ),
+}));
+
+// The card's one batched head-to-head read. Records the pairs it asks for.
+const mockUseBatchHeadToHead = vi.hoisted(() =>
+  vi.fn((_pairs: unknown[], _enabled: boolean) => ({
+    getHeadToHead: (_a: string, _b: string): unknown => null,
+  }))
+);
+
+vi.mock('@/hooks/useBatchHeadToHead', () => ({
+  useBatchHeadToHead: mockUseBatchHeadToHead,
 }));
 
 const mockUseCanScoreMatch = vi.hoisted(() => vi.fn(() => ({ canScore: true })));
@@ -19,7 +40,7 @@ vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({
   useCanScoreMatch: mockUseCanScoreMatch,
 }));
 
-import MyMatchesSection from '../MyMatchesSection';
+import MyMatchesSection, { OffSeasonCareerLine } from '../MyMatchesSection';
 
 const myTeam: TeamInfo = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
 
@@ -98,6 +119,10 @@ describe('MyMatchesSection label row', () => {
 
     expect(screen.getByRole('heading', { name: /Your matches/ })).toBeInTheDocument();
     expect(nightLabel()).toHaveTextContent('Tonight · Thu 12.17');
+    // Full ink, not dimmed: the night is the point of the row. A lighter
+    // weight than the title keeps the order.
+    expect(nightLabel()).not.toHaveClass('opacity-70');
+    expect(nightLabel()).toHaveClass('font-normal');
     // Screen readers hear the day in words, not "12.17".
     expect(screen.getByText('Thursday, December 17')).toHaveClass('sr-only');
   });
@@ -138,6 +163,96 @@ describe('MyMatchesSection label row', () => {
 
     expect(screen.queryByText(/Your Next Match/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'See full schedule' })).not.toBeInTheDocument();
+  });
+});
+
+// A finished night held for its results window (pickMyMatchCard).
+describe('MyMatchesSection finished night', () => {
+  const FRIDAY_9AM = new Date('2026-12-18T14:00:00.000Z');
+  const finalRow = (id: string, winnerId: string | null, games: [number, number]) => ({
+    ...matchInfo,
+    match: {
+      ...matchInfo.match,
+      id,
+      iscompleted: true,
+      winnerId,
+      team1_game_wins: games[0],
+      team2_game_wins: games[1],
+    } as Match,
+  });
+  const nextRow: MatchWithOpponent = {
+    ...matchInfo,
+    match: { ...matchInfo.match, id: 'm-next', date: '2026-12-25T00:00:00.000Z' } as Match,
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FRIDAY_9AM);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const renderFinished = (rows: MatchWithOpponent[], next: MatchWithOpponent[] = [nextRow]) =>
+    render(
+      <MemoryRouter>
+        <MyMatchesSection
+          matches={rows}
+          myTeam={myTeam}
+          isPreviousMatches={false}
+          isFinishedNight
+          nextMatches={next}
+        />
+      </MemoryRouter>
+    );
+
+  it("prints the night's record after the day, and says it in words", () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 1]), finalRow('m-2', 'team-2', [1, 2])]);
+
+    // The printed day, its spoken form for screen readers, then the record.
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-1/u);
+    expect(screen.getByText('night record 1 win, 1 loss')).toHaveClass('sr-only');
+    expect(screen.getAllByTestId('match-row')).toHaveLength(2);
+  });
+
+  it('prints a tie as the third number', () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 0]), finalRow('m-2', null, [1, 1])]);
+
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-0-1/u);
+  });
+
+  it('adds one Next line to the next night on the schedule', () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 1])]);
+
+    const next = screen.getByRole('link', { name: 'Next · Thursday, December 24' });
+    expect(next).toHaveTextContent(/^Next · Thu 12\.24/u);
+    expect(next).toHaveAttribute('href', '/schedule?date=2026-12-24');
+    expect(screen.getAllByRole('link', { name: /^Next/ })).toHaveLength(1);
+    // The label row still opens the finished night.
+    expect(scheduleAction()).toHaveAttribute('href', '/schedule?date=2026-12-17');
+  });
+
+  it('points the Next line at the whole schedule when the next match has no date yet', () => {
+    const undated = { ...nextRow, match: { ...nextRow.match, date: undefined } as Match };
+    renderFinished([finalRow('m-1', 'team-1', [2, 1])], [undated]);
+
+    const next = screen.getByRole('link', { name: /^Next/ });
+    expect(next).toHaveTextContent(/^Next · Date TBD/u);
+    expect(next).toHaveAttribute('href', '/schedule');
+  });
+
+  it('draws no Next line when no next night is posted', () => {
+    renderFinished([finalRow('m-1', 'team-1', [2, 1])], []);
+
+    expect(screen.queryByRole('link', { name: /^Next/ })).not.toBeInTheDocument();
+  });
+
+  it('keeps the plain label when the night is not held', () => {
+    renderSection([finalRow('m-1', 'team-1', [2, 1]), { ...nextRow }]);
+
+    expect(nightLabel()).not.toHaveTextContent('1-0');
+    expect(screen.queryByRole('link', { name: /^Next/ })).not.toBeInTheDocument();
   });
 });
 
@@ -191,8 +306,12 @@ describe('MyMatchesSection Score owed line', () => {
     expect(link).toHaveAttribute('href', '/matches/match-owed/live');
     // jsdom does no layout, so this pins the class: a 44px tap area.
     expect(link).toHaveClass('min-h-11');
-    // The orange left edge marks the line.
-    expect(link.parentElement).toHaveClass('border-l-4', 'border-l-paper-orange', 'paper-mono');
+    // The orange left edge marks the line. The sentence is readable mixed
+    // case at 13px; only the Score link keeps the mono caps of a control.
+    expect(link.parentElement).toHaveClass('border-l-4', 'border-l-paper-orange', 'text-[13px]');
+    expect(link.parentElement).not.toHaveClass('paper-mono');
+    expect(screen.getByText(/Score owed/)).not.toHaveClass('paper-mono', 'uppercase');
+    expect(link).toHaveClass('paper-mono', 'text-xs');
 
     // Below the rows.
     const row = screen.getByTestId('match-row');
@@ -273,3 +392,82 @@ describe.each(['America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
     });
   }
 );
+
+describe('OffSeasonCareerLine', () => {
+  it("is one line to the team's career on its page", () => {
+    render(
+      <MemoryRouter>
+        <OffSeasonCareerLine team={{ id: 'team-1', name: "Cuzzo's Clinic", logoUrl: null }} />
+      </MemoryRouter>
+    );
+
+    const link = screen.getByRole('link', { name: "Off-season · Cuzzo's Clinic career" });
+    expect(link).toHaveAttribute('href', '/teams/cuzzos-clinic#career');
+    expect(screen.getAllByRole('link')).toHaveLength(1);
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+});
+
+// The rivalry line: one batched read for the card's matches still to play.
+describe('MyMatchesSection series line', () => {
+  const doneMatch: MatchWithOpponent = {
+    match: {
+      id: 'match-done',
+      team1Id: 'team-1',
+      team2Id: 'team-4',
+      date: THURSDAY_7PM,
+      iscompleted: true,
+      winner_id: 'team-1',
+    } as Match,
+    opponent: { id: 'team-4', name: 'Sack Lunch', logoUrl: null },
+    weekNumber: 4,
+  };
+
+  const records: Record<string, { team1Wins: number; team2Wins: number }> = {
+    'team-1-team-2': { team1Wins: 4, team2Wins: 2 },
+    'team-1-team-4': { team1Wins: 5, team2Wins: 0 },
+  };
+
+  beforeEach(() => {
+    mockUseBatchHeadToHead.mockImplementation(() => ({
+      getHeadToHead: (a: string, b: string) => records[`${a}-${b}`] ?? null,
+    }));
+  });
+
+  it('asks once, for the matches still to play only, and prints the line on those rows', () => {
+    renderSection([matchInfo, doneMatch]);
+
+    const lastCall = mockUseBatchHeadToHead.mock.calls.at(-1);
+    expect(lastCall?.[0]).toEqual([{ team1Id: 'team-1', team2Id: 'team-2' }]);
+    expect(lastCall?.[1]).toBe(true);
+    // Only the row still to play carries a line; the final row does not.
+    expect(screen.getAllByTestId('series')).toHaveLength(1);
+    expect(screen.getByTestId('series')).toHaveTextContent(
+      'Series: you lead 4–2 (decided matches)'
+    );
+  });
+
+  it('asks for nothing and prints no line on a past night', () => {
+    renderSection([matchInfo], true);
+
+    expect(mockUseBatchHeadToHead.mock.calls.at(-1)).toEqual([[], false]);
+    expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+  });
+
+  it('prints no line while the read is out (the rows do not wait)', () => {
+    mockUseBatchHeadToHead.mockImplementation(() => ({ getHeadToHead: () => null }));
+    renderSection([matchInfo]);
+
+    expect(screen.getByTestId('match-row')).toHaveTextContent('Baggin Rights');
+    expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+  });
+
+  it('prints no line under three decided meetings', () => {
+    mockUseBatchHeadToHead.mockImplementation(() => ({
+      getHeadToHead: () => ({ team1Wins: 1, team2Wins: 1 }),
+    }));
+    renderSection([matchInfo]);
+
+    expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+  });
+});

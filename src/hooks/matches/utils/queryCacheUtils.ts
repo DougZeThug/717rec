@@ -15,6 +15,7 @@ export const MATCH_RELATED_QUERY_ROOTS = [
   'matches',
   'team-matches',
   'team-season-breakdown',
+  'team-season-results', // the team page's last-season cards
   'team-badges',
   'all-team-badges',
   // Power Score and rankings
@@ -31,6 +32,7 @@ export const MATCH_RELATED_QUERY_ROOTS = [
   // Schedule and opponent data
   'season-opponent-history',
   'season-data', // History page data
+  'record-book', // History page League Record Book
   // Head-to-head data
   'head-to-head',
   'opponent-history',

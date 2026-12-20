@@ -126,6 +126,45 @@ describe('useScheduleTabs', () => {
     expect(sessionStorage.getItem('scheduleActiveTab')).toBe('timeslots');
   });
 
+  // Back from a team page. The date rule would say Completed for this past
+  // night, but the reader had picked Timeslots: Back keeps it.
+  describe('coming Back to the page', () => {
+    it('keeps the tab the reader left instead of picking one for the night', () => {
+      sessionStorage.setItem('scheduleActiveTab', 'timeslots');
+      const { result } = renderTabs({ isReturning: true });
+      expect(result.current.activeTab).toBe('timeslots');
+      expect(sessionStorage.getItem('scheduleActiveTab')).toBe('timeslots');
+    });
+
+    it('uses the date rule again once the reader picks another night', () => {
+      sessionStorage.setItem('scheduleActiveTab', 'timeslots');
+      const { result, rerender } = renderTabs({ isReturning: true });
+      expect(result.current.activeTab).toBe('timeslots');
+
+      rerender({ ...baseProps, isReturning: true, selectedDate: TWO_WEEKS_AGO });
+
+      expect(result.current.activeTab).toBe('completed');
+    });
+
+    it('keeps the tab over the link too, which already picked it on the way in', () => {
+      sessionStorage.setItem('scheduleActiveTab', 'timeslots');
+      const { result } = renderTabs({ isReturning: true, linkedMatchId: SCORED.id });
+      expect(result.current.activeTab).toBe('timeslots');
+    });
+
+    it('picks for the night as usual when no tab was stored', () => {
+      const { result } = renderTabs({ isReturning: true });
+      expect(result.current.activeTab).toBe('completed');
+    });
+
+    // A fresh arrival (not Back) still gets the tab chosen for the night.
+    it('ignores a stored tab on a fresh arrival', () => {
+      sessionStorage.setItem('scheduleActiveTab', 'timeslots');
+      const { result } = renderTabs({});
+      expect(result.current.activeTab).toBe('completed');
+    });
+  });
+
   it('opens Timeslots for a future night before its matches exist', () => {
     const { result } = renderTabs({
       selectedDate: new Date(2026, 10, 19),

@@ -9,6 +9,8 @@ import { cn } from '@/lib/utils';
 import type { TeamBadgeEvent } from '@/types/badges';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { YourTeamTag } from './FindMyTeamButton';
+
 interface RankingTeamCellProps {
   teamId: string;
   teamName: string;
@@ -16,6 +18,8 @@ interface RankingTeamCellProps {
   logoUrl?: string | null;
   textColor: string;
   prefetchedBadges?: TeamBadgeEvent[];
+  /** The signed-in member's own team: a "Your team" tag under the name. */
+  isMyTeam?: boolean;
 }
 
 /** Stop a click on a link inside the row from also toggling the row. */
@@ -29,6 +33,7 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
   logoUrl,
   textColor,
   prefetchedBadges,
+  isMyTeam = false,
 }) => {
   return (
     <div className="flex items-center justify-between gap-2">
@@ -49,6 +54,7 @@ export const RankingTeamCell: React.FC<RankingTeamCellProps> = ({
           <span className={cn('font-medium truncate', textColor, 'group-hover:text-primary-text')}>
             {teamName}
           </span>
+          {isMyTeam && <YourTeamTag className="mt-0.5 self-start" />}
           <TeamBadgeCollection
             teamId={teamId}
             size="sm"

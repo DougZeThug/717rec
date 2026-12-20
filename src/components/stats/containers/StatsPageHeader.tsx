@@ -13,12 +13,15 @@ interface StatsPageHeaderProps {
   updatedAt?: number;
   isRefreshing?: boolean;
   onRefresh?: () => void;
+  /** The last refresh failed; the standings on screen are the last that loaded. */
+  refreshFailed?: boolean;
 }
 
 const StatsPageHeader = ({
   updatedAt = 0,
   isRefreshing = false,
   onRefresh,
+  refreshFailed = false,
 }: StatsPageHeaderProps) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -51,6 +54,7 @@ const StatsPageHeader = ({
           updatedAt={updatedAt}
           isRefreshing={isRefreshing}
           onRefresh={onRefresh}
+          refreshFailed={refreshFailed}
           className="mb-2"
         />
       )}

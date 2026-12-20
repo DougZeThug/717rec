@@ -64,6 +64,25 @@ describe('DivisionBracketsCard', () => {
     );
   });
 
+  // The open bracket says "Upcoming · not started" (BracketStatusLine), so
+  // the list button must not call it live.
+  it('calls a not-started bracket in the season being played upcoming, not live', () => {
+    render(
+      <DivisionBracketsCard
+        division="Intermediate"
+        brackets={[bracket('next', 'pending')]}
+        onViewBracket={vi.fn()}
+        seasonInPlay
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'View Live Bracket' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View Upcoming Bracket' })).toHaveAttribute(
+      'data-active',
+      'true'
+    );
+  });
+
   // Competitive Winter 2 2026 is still saved as "pending" though later
   // seasons have finished (Doug, 2026-12-18). Not finished is not live.
   it.each(['pending', 'in_progress'])(
@@ -129,18 +148,39 @@ describe('DivisionBracketsCard', () => {
     expect(onCreateBracket).toHaveBeenCalledTimes(1);
   });
 
-  it('offers Create Bracket when the division has none', () => {
+  it('offers Create Bracket when the division has none', async () => {
+    const onCreateBracket = vi.fn();
     render(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[]}
         onViewBracket={vi.fn()}
-        onCreateBracket={vi.fn()}
+        onCreateBracket={onCreateBracket}
       />
     );
 
     expect(screen.getByText('No brackets yet for this division')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /create bracket/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /create bracket/i }));
+    expect(onCreateBracket).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the bracket the reader picks', async () => {
+    const onViewBracket = vi.fn();
+    render(
+      <DivisionBracketsCard
+        division="Intermediate"
+        brackets={[bracket('done', 'completed'), { ...bracket('', 'completed'), name: 'No id' }]}
+        onViewBracket={onViewBracket}
+      />
+    );
+
+    const [withId, withoutId] = screen.getAllByRole('button', { name: 'View Final Results' });
+    await userEvent.click(withId);
+    expect(onViewBracket).toHaveBeenCalledWith('done');
+
+    // A row with no id has nothing to open.
+    await userEvent.click(withoutId);
+    expect(onViewBracket).toHaveBeenCalledTimes(1);
   });
 
   it('lets the caller replace the empty line, keeping Create Bracket below it', () => {

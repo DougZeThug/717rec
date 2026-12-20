@@ -82,13 +82,21 @@ const StatsContainer = ({
 
   const isLoading = isLoadingTeams || isLoadingMatches || isLoadingRankings;
   const hasError = teamsError || matchesError;
+  // Both reads have landed at least once. `matchesUpdatedAt` is 0 until the
+  // matches first arrive (TanStack's `dataUpdatedAt`).
+  const hasData = teams !== undefined && matchesUpdatedAt > 0;
 
   // Standings need both the teams and the matches, so they are only as fresh as
   // the older of the two.
   const updatedAt =
     teamsUpdatedAt && matchesUpdatedAt ? Math.min(teamsUpdatedAt, matchesUpdatedAt) : 0;
 
-  if (hasError) {
+  // The full error screen only when there is nothing to show. A refetch that
+  // fails after a good load keeps its data and sets the error beside it. The
+  // teams poll every minute on league night, so one dropped poll used to swap
+  // the whole table for this screen. Now the table stays and the "Updated"
+  // line in the header says the refresh failed.
+  if (hasError && !hasData) {
     return (
       <>
         {LOADING_HEADING}
@@ -115,6 +123,7 @@ const StatsContainer = ({
         updatedAt={updatedAt}
         isRefreshing={teamsFetching || matchesFetching}
         onRefresh={refetch}
+        refreshFailed={Boolean(hasError)}
       />
 
       <div className="font-inter">

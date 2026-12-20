@@ -41,6 +41,23 @@ export interface SeasonBreakdown {
   };
 }
 
+/**
+ * One season's stored result: the part of a SeasonBreakdown that the team
+ * page's last-season cards show, read without the breakdown's match reads.
+ */
+export type TeamSeasonResult = Pick<
+  SeasonBreakdown,
+  | 'seasonId'
+  | 'seasonName'
+  | 'divisionName'
+  | 'matchWins'
+  | 'matchLosses'
+  | 'powerScore'
+  | 'playoffRank'
+  | 'isChampion'
+  | 'isRunnerUp'
+>;
+
 export interface TeamAdvancedStats {
   seasons: SeasonBreakdown[];
   // Aggregated trends

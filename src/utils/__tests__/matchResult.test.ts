@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  formatNightRecord,
   formatTeamMatchResult,
   type MatchResultInput,
   readMatchResult,
+  readNightRecord,
   readTeamMatchResult,
 } from '../matchResult';
 
@@ -120,5 +122,39 @@ describe('readTeamMatchResult and formatTeamMatchResult', () => {
       score: 'FINAL',
       spoken: 'Tie, final, game score not recorded',
     });
+  });
+});
+
+describe('readNightRecord and formatNightRecord', () => {
+  it('counts wins and losses from the recorded winner', () => {
+    const night = [final(), final({ winnerId: 'b', team1_game_wins: 1, team2_game_wins: 2 })];
+
+    expect(readNightRecord(night, 'a')).toEqual({ wins: 1, losses: 1, ties: 0 });
+    expect(formatNightRecord(readNightRecord(night, 'a'))).toEqual({
+      printed: '1-1',
+      spoken: '1 win, 1 loss',
+    });
+  });
+
+  it('prints ties last, as wins-losses-ties', () => {
+    const night = [final(), final({ winnerId: null, team1_game_wins: 1, team2_game_wins: 1 })];
+
+    expect(formatNightRecord(readNightRecord(night, 'b'))).toEqual({
+      printed: '0-1-1',
+      spoken: '0 wins, 1 loss, 1 tie',
+    });
+    expect(formatNightRecord(readNightRecord(night, 'a')).printed).toBe('1-0-1');
+  });
+
+  it('leaves out a match that is not final, whatever its counts say', () => {
+    const night = [final(), final({ iscompleted: false, winnerId: null })];
+
+    expect(readNightRecord(night, 'a')).toEqual({ wins: 1, losses: 0, ties: 0 });
+  });
+
+  it('takes the winner from winnerId, not from game counts', () => {
+    const night = [final({ team1_game_wins: 0, team2_game_wins: 2 })];
+
+    expect(formatNightRecord(readNightRecord(night, 'a')).printed).toBe('1-0');
   });
 });

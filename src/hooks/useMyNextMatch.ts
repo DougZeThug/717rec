@@ -6,7 +6,7 @@ import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { Match } from '@/types';
 import { leagueNightKey } from '@/utils/leagueNight';
-import { pickMyMatchNight } from '@/utils/myMatchNight';
+import { nextMyMatchCardBoundary, pickMyMatchCard } from '@/utils/myMatchNight';
 
 interface TeamInfo {
   id: string;
@@ -26,8 +26,14 @@ interface MyNextMatchResult {
   isLoading: boolean;
   hasTeamMembership: boolean;
   isPreviousMatches: boolean;
+  /** `matches` is a finished night held for its results window (holdFinishedNight). */
+  isFinishedNight: boolean;
+  /** The next night to play while a finished night is held; empty otherwise. */
+  nextMatches: MatchWithOpponent[];
   /** Unscored matches 16+ hours old that are not in `matches`, oldest first. */
   overdueMatches: MatchWithOpponent[];
+  /** An approved member, matches loaded, and no active season: the off-season. */
+  isOffSeason: boolean;
   /** The membership or the matches failed to load. */
   isError: boolean;
   /** Loads again whichever of the two failed. */
@@ -65,6 +71,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     pastMatches: completedMatches,
     isLoadingMatches: matchesLoading,
     isMatchesError,
+    isOffSeason: noActiveSeason,
     refetchMatches,
   } = useTeamMatches(myTeamId);
 
@@ -72,8 +79,9 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     () => [...upcomingMatches, ...completedMatches],
     [upcomingMatches, completedMatches]
   );
-  // Moves on when a match crosses the overdue line, so a card left open updates.
-  const now = useOverdueClock(allMatches);
+  // Moves on when a match crosses the overdue line or a finished night's results
+  // window ends, so a card left open updates.
+  const now = useOverdueClock(allMatches, nextMyMatchCardBoundary);
 
   const result = useMemo(() => {
     // No user or still loading
@@ -83,6 +91,8 @@ export const useMyNextMatch = (): MyNextMatchResult => {
         myTeam: null,
         hasTeamMembership: false,
         isPreviousMatches: false,
+        isFinishedNight: false,
+        nextMatches: [],
         overdueMatches: [],
       };
     }
@@ -94,6 +104,8 @@ export const useMyNextMatch = (): MyNextMatchResult => {
         myTeam: null,
         hasTeamMembership: false,
         isPreviousMatches: false,
+        isFinishedNight: false,
+        nextMatches: [],
         overdueMatches: [],
       };
     }
@@ -129,14 +141,17 @@ export const useMyNextMatch = (): MyNextMatchResult => {
 
     // Tonight's league night (played and unplayed), else matches with no date
     // yet, else the last night played. An unscored match from an earlier week
-    // no longer becomes "next": it goes to overdueMatches instead.
-    const { night, isPrevious, overdue } = pickMyMatchNight(allMatches, now);
+    // no longer becomes "next": it goes to overdueMatches instead. A night that
+    // is all final stays until its last start + 16 h, with the next night apart.
+    const { night, isPrevious, overdue, isFinished, next } = pickMyMatchCard(allMatches, now);
 
     return {
       matches: night.map(buildMatchInfo),
       myTeam,
       hasTeamMembership: true,
       isPreviousMatches: isPrevious,
+      isFinishedNight: isFinished,
+      nextMatches: next.map(buildMatchInfo),
       overdueMatches: overdue.map(buildMatchInfo),
     };
   }, [user, membership, membershipLoading, matchesLoading, allMatches, now, myTeamId]);
@@ -151,6 +166,9 @@ export const useMyNextMatch = (): MyNextMatchResult => {
   return {
     ...result,
     isLoading: !user ? false : membershipLoading || matchesLoading,
+    isOffSeason: Boolean(
+      result.hasTeamMembership && noActiveSeason && !isMatchesError && !membershipError
+    ),
     // Matches only count for an approved member: nobody else gets the card.
     isError: Boolean(user && (membershipError || (isMatchesError && membership?.is_approved))),
     refetch,

@@ -1,0 +1,107 @@
+import { CalendarClock, Gauge } from 'lucide-react';
+import React from 'react';
+
+import { Skeleton } from '@/components/ui/skeleton';
+import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
+import { lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
+
+const CARD =
+  'paper-panel rounded-xl border border-border bg-card p-3 flex flex-col items-center gap-1';
+const KICKER =
+  'paper-kicker flex items-center gap-1.5 text-xs text-muted-foreground font-medium uppercase tracking-wider';
+
+interface LastSeasonCardsProps {
+  /**
+   * The team's seasons, newest first (useTeamSeasonResults). The page starts
+   * that read beside the team read, so the cards do not wait for the team.
+   * Undefined until the read succeeds (an empty list is a real answer).
+   */
+  seasons: readonly TeamSeasonResult[] | undefined;
+  isLoading: boolean;
+  error: unknown;
+  /** Shown when the past seasons cannot be read (yet): the plain current cards. */
+  fallback: React.ReactNode;
+}
+
+/** Last season's record and Power Score, side by side. */
+const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
+  <div className="grid grid-cols-2 gap-3">
+    <div className={CARD}>
+      <div className={KICKER}>Record</div>
+      <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
+        {last.matchWins}-{last.matchLosses}
+      </span>
+      {last.divisionName !== 'Unknown' && (
+        <span className="text-xs text-muted-foreground font-medium">{last.divisionName}</span>
+      )}
+    </div>
+    <div className={CARD}>
+      <div className={KICKER}>
+        <Gauge className="size-3.5" aria-hidden="true" />
+        Power Score
+      </div>
+      <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
+        {last.powerScore === null ? '—' : last.powerScore.toFixed(1)}
+      </span>
+    </div>
+  </div>
+);
+
+/**
+ * The team page's top cards when the team has no game and no Power Score this
+ * season (the off-season, or a season not yet begun for it). Instead of a blank
+ * Power Score, a 0-0 record and an empty ranking, it shows last season's stored
+ * figures under a "Last season · <name>" label, so they are never read as
+ * current. There is no last-season standings rank (none is stored), so none is
+ * shown. A team with no past season reads "First season — no results yet",
+ * but only once the read has answered.
+ */
+const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
+  seasons,
+  isLoading,
+  error,
+  fallback,
+}) => {
+  // A failed read is not a first season: keep the plain cards.
+  if (error) return fallback;
+  if (isLoading) {
+    return (
+      <div className="space-y-1.5" aria-busy="true">
+        <Skeleton className="h-4 w-40" />
+        <div className="grid grid-cols-2 gap-3">
+          <Skeleton className="h-[104px] rounded-xl" />
+          <Skeleton className="h-[104px] rounded-xl" />
+        </div>
+      </div>
+    );
+  }
+
+  // No answer yet (the read is paused offline, or has not started). Without an
+  // answer it is not known that the team has no past season: keep the plain cards.
+  if (!seasons) return fallback;
+
+  const last = pickLastSeason(seasons);
+  if (!last) {
+    return (
+      <p className="paper-panel rounded-xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">
+        First season — no results yet
+      </p>
+    );
+  }
+
+  const finish = lastSeasonFinish(last);
+  return (
+    <div className="space-y-1.5">
+      <p className={KICKER}>
+        <CalendarClock className="size-3.5" aria-hidden="true" />
+        <span>
+          Last season · {last.seasonName}
+          {finish && ` · ${finish}`}
+        </span>
+      </p>
+      <LastSeasonFigures last={last} />
+    </div>
+  );
+};
+
+export default LastSeasonCards;

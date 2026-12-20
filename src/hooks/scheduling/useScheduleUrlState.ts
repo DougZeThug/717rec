@@ -36,6 +36,10 @@ export type TeamFilter = 'all' | 'mine';
 const parseDivision = (raw: string | null): DivisionFilter =>
   raw && /^[a-z0-9][a-z0-9 -]{0,48}$/.test(raw) ? raw : 'all';
 
+/** A time group's label as the page draws it ("7:00 PM", "BYE"), or nothing. */
+const parseSlot = (raw: string | null): string | null =>
+  raw && /^[A-Za-z0-9][A-Za-z0-9: ]{0,19}$/.test(raw) ? raw : null;
+
 interface ScheduleUrlState {
   selectedDate: Date;
   /** Stores local midnight on the given day, whatever time of day it carries. */
@@ -67,6 +71,13 @@ interface ScheduleUrlState {
   /** True when a division or team chip is on, for the "nothing matches" state. */
   hasFilters: boolean;
   clearFilters: () => void;
+  /**
+   * The time group the reader opened last on the selected night ("7:00 PM"),
+   * or null. In the address so Back opens it again. A label the night does not
+   * have simply opens nothing extra.
+   */
+  slot: string | null;
+  setSlot: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
 /**
@@ -86,7 +97,8 @@ interface ScheduleUrlState {
  * The division and "my team" chips (UX audit SC-02) live here too rather than in
  * a hook of their own: this effect rebuilds the whole query string from what is
  * on screen, so a second writer doing the same would drop whichever parameter it
- * did not know about. One writer, one address.
+ * did not know about. One writer, one address. The open time group (`slot`) is
+ * here for the same reason.
  */
 export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -96,6 +108,7 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     search: searchParams.get('q') ?? '',
     division: parseDivision(searchParams.get('division')),
     team: searchParams.get('team') === 'mine' ? ('mine' as const) : ('all' as const),
+    slot: parseSlot(searchParams.get('slot')),
   }));
 
   const [selectedDate, setSelectedDateState] = useState<Date>(
@@ -109,6 +122,7 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
   const [searchTerm, setSearchTerm] = useState(incoming.search);
   const [division, setDivision] = useState<DivisionFilter>(incoming.division);
   const [team, setTeam] = useState<TeamFilter>(incoming.team);
+  const [slot, setSlot] = useState<string | null>(incoming.slot);
 
   const clearFilters = useCallback(() => {
     setDivision('all');
@@ -130,25 +144,39 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
   // allocate a fresh Date every call, so comparing by identity would set state
   // on every pass, write the address, come back here and do it again — a loop
   // that ends in a hung test rather than a clean failure.
+  //
+  // A field takes the address's value only while it still shows what was on
+  // screen when the address changed (`selectedDate`, `division` and the rest
+  // below are that render's values, on purpose). A tap can land between that
+  // commit and this effect, most often just after the writer's own write comes
+  // back. That tap is newer than the address, so it stays, and the writer puts
+  // it in the address. Comparing with the current value alone set the address's
+  // older value over the tap in the same render: the tap was never drawn and
+  // never written, so a date or division chip tap could be lost.
   useEffect(() => {
     const incomingDate = parseDayKey(searchParams.get('date')) ?? toLocalMidnight(defaultDate());
     const incomingSearch = searchParams.get('q') ?? '';
     const incomingDivision = parseDivision(searchParams.get('division'));
     const incomingTeam = searchParams.get('team') === 'mine' ? 'mine' : 'all';
+    const incomingSlot = parseSlot(searchParams.get('slot'));
 
     // Syncing state from the address is what this effect is for. Each setter
-    // returns the current value unchanged when it already matches, so a pass
-    // that has nothing to apply schedules no render.
+    // returns the current value unchanged when nothing applies, so a pass that
+    // has nothing to apply schedules no render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSelectedDateState((current) =>
-      current.getTime() === incomingDate.getTime() ? current : incomingDate
+      current.getTime() === selectedDate.getTime() && current.getTime() !== incomingDate.getTime()
+        ? incomingDate
+        : current
     );
-    setSearchTerm((current) => (current === incomingSearch ? current : incomingSearch));
-    setDivision((current) => (current === incomingDivision ? current : incomingDivision));
-    setTeam((current) => (current === incomingTeam ? current : incomingTeam));
-    // `defaultDate` is deliberately not a dependency: callers pass an inline
-    // lambda, which would run this on every render of a hook that re-renders
-    // per keystroke.
+    setSearchTerm((current) => (current === searchTerm ? incomingSearch : current));
+    setDivision((current) => (current === division ? incomingDivision : current));
+    setTeam((current) => (current === team ? incomingTeam : current));
+    setSlot((current) => (current === slot ? incomingSlot : current));
+    // Only the address is a dependency. The on-screen values are read from the
+    // render in which it changed (see above), and `defaultDate` is left out
+    // because callers pass an inline lambda, which would run this on every
+    // render of a hook that re-renders per keystroke.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -168,6 +196,8 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     else next.delete('division');
     if (team === 'mine') next.set('team', 'mine');
     else next.delete('team');
+    if (slot) next.set('slot', slot);
+    else next.delete('slot');
 
     if (next.toString() === searchParams.toString()) return;
     setSearchParams(next, { replace: true });
@@ -178,7 +208,7 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     // in the same pass the reader above ran, before that reader's state landed,
     // and write the stale values back over the address just navigated to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate, searchTerm, division, team]);
+  }, [selectedDate, searchTerm, division, team, slot]);
 
   return {
     selectedDate,
@@ -192,5 +222,7 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     setTeam,
     hasFilters: division !== 'all' || team === 'mine',
     clearFilters,
+    slot,
+    setSlot,
   };
 };

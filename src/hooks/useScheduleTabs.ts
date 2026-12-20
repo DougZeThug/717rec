@@ -15,6 +15,12 @@ interface UseScheduleTabsOptions {
    * the page opens the tab that holds it, before the date rule.
    */
   linkedMatchId?: string;
+  /**
+   * The reader is coming Back (or Forward, or reloading) to this entry. The
+   * first pick then keeps the tab they left, from session storage, instead of
+   * choosing one for the night again.
+   */
+  isReturning?: boolean;
 }
 
 interface UseScheduleTabsResult {
@@ -46,6 +52,9 @@ const tabHoldingMatch = (
  * - A link to one match opens the tab that holds it, so last week's unscored
  *   match shows under Upcoming. This is the first pick only: the hash stays in
  *   the address, and a later date change must follow the date rule.
+ * - Back keeps the tab the reader left. Picking a tab for the night again
+ *   swapped a Timeslots reader onto Upcoming, and with it went the open time
+ *   group and the place in the list. First pick only, as with the link.
  */
 export const useScheduleTabs = ({
   selectedDate,
@@ -54,9 +63,14 @@ export const useScheduleTabs = ({
   upcomingMatches,
   completedMatches,
   linkedMatchId,
+  isReturning = false,
 }: UseScheduleTabsOptions): UseScheduleTabsResult => {
   const [activeTab, setActiveTab] = useState<string>(
     () => sessionStorage.getItem(SCHEDULE_TAB_KEY) || 'timeslots'
+  );
+  // Read once, at mount: only a tab this tab of the browser stored can be kept.
+  const [keepStoredTab] = useState(
+    () => isReturning && sessionStorage.getItem(SCHEDULE_TAB_KEY) !== null
   );
   const hasInitializedTab = useRef(false);
   // State, not a ref: the link may pick the tab once, on the first pick only.
@@ -79,6 +93,14 @@ export const useScheduleTabs = ({
 
     hasInitializedTab.current = true;
 
+    // Back → the tab the reader left (first pick only). It already reflects
+    // the link, if one picked it on the way in.
+    if (keepStoredTab && !linkUsed) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- picks the tab when the selected date changes (intentional)
+      setLinkUsed(true);
+      return;
+    }
+
     // A link to one match → the tab that holds it (first pick only).
     const linkedTab = linkUsed
       ? null
@@ -97,7 +119,6 @@ export const useScheduleTabs = ({
     // past date falls through to the rule below instead.
     const hasCompleted = (completedMatches?.length ?? 0) > 0;
     if (linkedTab === 'completed' || (!linkedTab && selected < today && hasCompleted)) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- navigates tab when selected date changes (intentional)
       handleTabChange('completed');
       setLinkUsed(true);
       return;
@@ -120,6 +141,7 @@ export const useScheduleTabs = ({
     completedMatches,
     linkedMatchId,
     linkUsed,
+    keepStoredTab,
   ]);
 
   return { activeTab, handleTabChange };

@@ -111,7 +111,9 @@ Three things are decided at arrival and never re-decided:
   picks.
 - **The tab** starts from `scheduleActiveTab` in session storage, then is
   overwritten by the rule above once matches and timeslots have both finished
-  loading.
+  loading. Coming Back (or Forward) to the page, the stored tab stays instead
+  (since 2026-12-19): the reader returns to the tab they left. A reload of a
+  Schedule reached inside the app counts as coming back too.
 
 The strip scrolls the selected date into the middle of itself, once.
 
@@ -120,9 +122,12 @@ beyond an ordinary pageview.
 
 ### Leave without changing anything
 
-The chosen tab is kept in session storage and is what the page shows until the
-matches arrive; it then picks a tab for the night it opens on, as on arrival.
-Which groups were expanded is thrown away. The search text, the selected date and
+The chosen tab is kept in session storage. Back and Forward return to it. Coming
+back any other way, the page shows it until the matches arrive and then picks a
+tab for the night it opens on, as on arrival.
+The time group the reader opened last on the selected night is in the address
+(`slot`), so Back opens it again beside the first one; every other expanded
+group is thrown away. The search text, the selected date and
 the chips are in the address (see **URL state** below): the browser's Back button
 brings them back, and so does a reload. Coming back by the Schedule link, which
 carries no parameters, gives the default night, an empty search box, the All chip
@@ -209,18 +214,18 @@ that own their own commits.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                          | While editing or submitting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                    | Closes the calendar popover if it is open, or an admin's dialog. It does not clear the search box and does not abort a write already sent.                                                                                                                                                                                                                                                                                                                                                                   |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                               | Every expanded group is lost. The search text, the selected date and the chips are in the address, so they come back with the browser's Back button, but not when the reader returns by the Schedule link, which starts from the default night. When the reader comes back to the page, the tab is picked again for the night. Switching tab inside the page keeps the reader's choice until another date is picked. An admin's write already sent still lands, and the toast may appear over the next page. |
-| Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                             | Back and Forward bring the search text, the selected date and the chips back from the address; the expanded groups are lost. The page cannot prevent leaving.                                                                                                                                                                                                                                                                                                                                                |
-| Reload, or the tab closed                                   | Re-fetches everything from scratch.                                                            | **The search text, the selected date and the chips survive**, because they are in the address. The expanded groups are lost, and the tab is picked again for the night once the matches arrive.                                                                                                                                                                                                                                                                                                              |
-| Network lost mid-request                                    | The matches do not load and the "Loading schedule" error card appears with a Try Again button. | Reading carries on with what is already on screen. The Timeslots tab's minute poll pauses while the browser reports itself offline. An admin's write fails and reports through its own dialog.                                                                                                                                                                                                                                                                                                               |
-| The request fails or times out                              | The error card appears. The failed read is retried once before that.                           | Same. Try Again re-runs the fetch. The Timeslots query retries twice on its own, waiting longer each time.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| The session expires                                         | No effect. Every read on this page is public.                                                  | Reads keep working. An admin's Edit or Delete fails at the database, and the buttons stay on screen because the browser still believes it is signed in.                                                                                                                                                                                                                                                                                                                                                      |
-| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                | **The match list does not update.** It is fetched once and neither tab focus nor page re-mount brings it back for more; only an explicit invalidation after a write on this device, Try Again, or a reload does. The Timeslots tab is the exception and updates within a minute.                                                                                                                                                                                                                             |
-| Browser autofill or a password manager writes into the form | The search box asks the browser not to autofill.                                               | No effect. There is no form on this page to fill.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| The window loses focus                                      | Nothing.                                                                                       | **The match list does not re-fetch on return**, unlike most of the app. The Timeslots tab pauses its poll while the tab is hidden and resumes on return, so timeslots can visibly change and matches cannot.                                                                                                                                                                                                                                                                                                 |
+| Event                                                       | Before the first edit                                                                          | While editing or submitting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                    | Closes the calendar popover if it is open, or an admin's dialog. It does not clear the search box and does not abort a write already sent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                               | Every expanded group is lost except the time group opened last on the selected night, which is in the address. The search text, the selected date and the chips are in the address, so they come back with the browser's Back button, but not when the reader returns by the Schedule link, which starts from the default night. When the reader comes back by Back, the tab they left stays; by a link, the tab is picked again for the night. Switching tab inside the page keeps the reader's choice until another date is picked. An admin's write already sent still lands, and the toast may appear over the next page. |
+| Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                             | Back and Forward bring the search text, the selected date and the chips back from the address, the page returns to where it was scrolled, and the time group opened last on the selected night opens again (both since 2026-12-19); other expanded groups are lost. The page cannot prevent leaving.                                                                                                                                                                                                                                                                                                                          |
+| Reload, or the tab closed                                   | Re-fetches everything from scratch.                                                            | **The search text, the selected date and the chips survive**, because they are in the address. So does the time group opened last on the selected night; other expanded groups are lost. The tab the reader left stays when the page was reached inside the app; otherwise it is picked again for the night once the matches arrive.                                                                                                                                                                                                                                                                                          |
+| Network lost mid-request                                    | The matches do not load and the "Loading schedule" error card appears with a Try Again button. | Reading carries on with what is already on screen. The Timeslots tab's minute poll pauses while the browser reports itself offline. An admin's write fails and reports through its own dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The request fails or times out                              | The error card appears. The failed read is retried once before that.                           | A refresh that fails after a good load keeps the matches on screen. The "Updated" line then reads "Could not refresh. Showing the last loaded data (2:41 PM)." with **Try again**. The Timeslots query retries twice on its own, waiting longer each time.                                                                                                                                                                                                                                                                                                                                                                    |
+| The session expires                                         | No effect. Every read on this page is public.                                                  | Reads keep working. An admin's Edit or Delete fails at the database, and the buttons stay on screen because the browser still believes it is signed in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                | **The match list does not update.** It is fetched once and neither tab focus nor page re-mount brings it back for more; only an explicit invalidation after a write on this device, Try Again, or a reload does. The Timeslots tab is the exception and updates within a minute.                                                                                                                                                                                                                                                                                                                                              |
+| Browser autofill or a password manager writes into the form | The search box asks the browser not to autofill.                                               | No effect. There is no form on this page to fill.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| The window loses focus                                      | Nothing.                                                                                       | **The match list does not re-fetch on return**, unlike most of the app. The Timeslots tab pauses its poll while the tab is hidden and resumes on return, so timeslots can visibly change and matches cannot.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 After any interrupt the user comes back to a schedule rebuilt from the address and
 from what was loaded. Nothing warns the reader when a link back to the Schedule
@@ -238,10 +243,16 @@ season's matches. No active season means an empty schedule, which looks the same
 as a season with no matches yet.
 
 **Validation and error display.** Nothing here is validated. The one error path is
-the failed match fetch, which shows the underlying message and a retry.
+the failed match fetch. With nothing loaded yet, an error card shows the reason
+and Try Again. A refresh that fails after a good load keeps the matches on
+screen, and the "Updated" line under the filters reads "Could not refresh.
+Showing the last loaded data (2:41 PM)." with **Try again** (changed
+2026-12-19). Before, any failed refresh, such as one dropped poll on league
+night, replaced the whole night with the error card.
 
 **Unsaved changes.** None to protect. The expanded groups are lost on navigation
-and nothing warns about it. The search text, the date and the chips stay in the
+and nothing warns about it, except the time group opened last on the selected
+night. The search text, the date, the chips and that time group stay in the
 address.
 
 **Optimistic updates and rollback.** None on this page.
@@ -256,8 +267,10 @@ Timeslots poll stops, and an admin's write fails and is lost. See
 **Toasts and notifications.** The page raises none of its own. Toasts seen here
 come from an admin's dialogs or from a write started on another page.
 
-**URL state.** The night, the search text and both chips are in the address:
-`/schedule?date=2026-09-03&q=amigos&division=intermediate&team=mine`. The date is
+**URL state.** The night, the search text, both chips and the time group opened
+last are in the address:
+`/schedule?date=2026-09-03&q=amigos&division=intermediate&team=mine&slot=8%3A00+PM`.
+The date is
 always written, even on a visit that did not name one, so the week on screen can
 always be linked to, bookmarked or reloaded. A chip that is off is written as no
 parameter at all, so an unfiltered week is a plain `?date=` link. Everything is
@@ -298,8 +311,20 @@ The match id stays in the address, but a later date change uses the date rule
 again. Before 2026-11-10 a link to last week's unscored match opened Completed
 with no card.
 
-The tab and the expanded groups are still not in the address. The tab does not
-need to be: it is chosen to suit the night and the linked match.
+**The time group the reader opened last** (`slot`, since 2026-12-19) belongs to
+the selected night only, because the labels repeat every week. Opening a group
+writes it; closing that group drops it; picking another night drops it too, so
+the new night opens on its first group as before. Back opens it again beside the
+first group, on the Timeslots tab and under the selected night on Upcoming and
+Completed. A label the night does not have opens nothing extra. A group that
+holds a match named by `#match-<id>` still opens as well. On the Timeslots tab a
+refetch (the minute poll) or a chip keeps every group the reader has open while it
+is still there; only when none of them is left does the first group open again.
+Before, each refetch and each chip closed them all and opened the first.
+
+The tab and the other expanded groups are still not in the address. The tab does not
+need to be: it is chosen to suit the night and the linked match, and Back keeps
+the one the reader left (session storage).
 
 **On a phone.** The date strip scrolls sideways. Its weekday labels are 12 pixels
 (they were 11). The date groups become a swipeable carousel. Upcoming starts on

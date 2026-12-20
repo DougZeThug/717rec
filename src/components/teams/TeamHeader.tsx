@@ -30,9 +30,11 @@ const TeamHeader = ({
         />
       </div>
       <div className="paper-page-title paper-fit text-center">
+        {/* overflow-wrap: anywhere, so a long unbroken name wraps on a phone
+            instead of running off the screen (and widening the seal row). */}
         <h1
           className={cn(
-            'font-bebas uppercase tracking-wide text-2xl sm:text-3xl md:text-4xl font-normal mb-0.5 md:mb-2',
+            'font-bebas uppercase tracking-wide text-2xl sm:text-3xl md:text-4xl font-normal mb-0.5 md:mb-2 [overflow-wrap:anywhere]',
             blueAmberHeading()
           )}
         >

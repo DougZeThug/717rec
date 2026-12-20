@@ -582,11 +582,11 @@ describe('EventHeroCard', () => {
       expect(dom).toEqual(phone);
     });
 
-    it('after the night: past winners come first, right after the title', () => {
+    it('after the night: past winners come first, right after the title; no live button', () => {
       const { container } = renderPhase({ is_active_event: false, start_time: at(-HOUR) });
 
       const { dom, phone } = blocks(container);
-      expect(phone).toEqual(['title', 'winners', 'cta']);
+      expect(phone).toEqual(['title', 'winners']);
       expect(dom).toEqual(phone);
     });
   });
@@ -684,11 +684,16 @@ describe('EventHeroCard', () => {
         </MemoryRouter>
       );
 
-    it('before the start, leaves the live button out: sign-up comes first', () => {
+    it.each([
+      ['on', LIVE_ON],
+      ['off', null],
+    ])('before the start, leaves the live button out with the live page %s', (_c, settings) => {
+      mocks.liveSettings = settings;
       renderCard({ is_active_event: true, start_time: at(2 * HOUR) });
 
       expect(screen.getByTestId('signup-form')).toBeInTheDocument();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(mocks.useScoreholioLiveSettings).not.toHaveBeenCalledWith('public', true);
     });
 
     it('during play, shows the saved live button when the live page is on', () => {
@@ -712,19 +717,19 @@ describe('EventHeroCard', () => {
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
-    it('after the close, offers "View results" on the same link when the page still shows the night', () => {
-      renderCard({ is_active_event: false });
-
-      expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: 'View results' })).toHaveAttribute('href', '/live');
-    });
-
-    it('after the close, leaves the stale live button out when the live page is off', () => {
-      mocks.liveSettings = null;
+    // The live settings are one for the whole site, so after the close the
+    // live page may show a different week: past winners are the results.
+    it.each([
+      ['on', LIVE_ON],
+      ['off', null],
+    ])('after the close, leaves the live button out with the live page %s', (_c, settings) => {
+      mocks.liveSettings = settings;
       renderCard({ is_active_event: false });
 
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.queryByText(/View Live Blind Draw|View results/)).not.toBeInTheDocument();
       expect(screen.getByTestId('past-winners')).toBeInTheDocument();
+      expect(mocks.useScoreholioLiveSettings).not.toHaveBeenCalledWith('public', true);
     });
 
     it('treats a button that says live as live, wherever it points', () => {

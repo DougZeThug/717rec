@@ -252,6 +252,42 @@ describe('CareerRankingsSection', () => {
     expect(screen.queryByText('Ghosts')).not.toBeInTheDocument();
   });
 
+  // The career read covers every season's matches. A closed card shows none of
+  // it, so Standings does not pay for it until someone opens the card.
+  it('reads career totals only once the card is opened', async () => {
+    mockUseTeamsQuery.mockReturnValue({
+      data: [{ id: 't1', name: 'Baggers', divisionName: 'Premier' }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockComputeAllTeamsTotals.mockResolvedValue(new Map([['t1', totals()]]));
+
+    renderSection();
+    expect(mockComputeAllTeamsTotals).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
+
+    expect(await screen.findByText('Baggers')).toBeInTheDocument();
+    expect(mockComputeAllTeamsTotals).toHaveBeenCalledTimes(1);
+  });
+
+  // Off-season the card opens by itself, so the read starts at once.
+  it('reads career totals straight away when the card starts open', async () => {
+    mockUseTeamsQuery.mockReturnValue({
+      data: [{ id: 't1', name: 'Baggers', divisionName: 'Premier' }],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    mockComputeAllTeamsTotals.mockResolvedValue(new Map([['t1', totals()]]));
+
+    renderSection({ defaultOpen: true });
+
+    expect(await screen.findByText('Baggers')).toBeInTheDocument();
+    expect(mockComputeAllTeamsTotals).toHaveBeenCalledTimes(1);
+  });
+
   // The generic subtitle line was cut on every screen size. The heading stays.
   const SUBTITLE = 'Historical performance across all seasons and playoffs';
 

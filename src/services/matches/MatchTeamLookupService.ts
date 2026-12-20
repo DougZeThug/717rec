@@ -57,9 +57,11 @@ export const fetchTeamMatchesData = async (
     .from('seasons')
     .select('id')
     .eq('is_active', true)
-    .single();
+    // maybeSingle(): between seasons there is no row, and single() would answer 406.
+    .maybeSingle();
 
-  // PGRST116 (no active season) is a valid empty state; any other error must
+  // No active season (null data) is a valid empty state. PGRST116 now only means
+  // more than one active row, which stays quiet as before; any other error must
   // surface so the page does not show an empty schedule for a failed read.
   if (seasonError && seasonError.code !== 'PGRST116') {
     handleDatabaseError(seasonError, 'Failed to fetch active season');

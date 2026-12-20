@@ -35,11 +35,12 @@ interface HistoricalStandingsTableProps {
   teams: SeasonData[];
 }
 
+// Same shades as the shared win % colours (4.5:1 or more on the paper).
 const getWinPercentageColor = (percentage: number): string => {
-  if (percentage >= 75) return 'text-green-700 dark:text-green-500';
-  if (percentage >= 60) return 'text-blue-600 dark:text-blue-400';
-  if (percentage >= 40) return 'text-orange-700 dark:text-orange-400';
-  return 'text-red-600 dark:text-red-400';
+  if (percentage >= 75) return 'text-green-800 dark:text-green-500';
+  if (percentage >= 60) return 'text-blue-700 dark:text-blue-400';
+  if (percentage >= 40) return 'text-orange-800 dark:text-orange-400';
+  return 'text-red-700 dark:text-red-400';
 };
 
 // Small stat cell for mobile grid — matches RankingCard style

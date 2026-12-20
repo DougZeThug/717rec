@@ -226,13 +226,18 @@ badge and the screen agree. See [`OPERATIONS.md`](../../OPERATIONS.md) section 6
 
 The colour is meaningful everywhere it is shown: eight bands from gold at 85 and
 above, through green, blue, orange, amber, pink and purple, to red below 20. A
-missing score is neutral grey. In the light theme each band's text reaches
-4.5:1 or more (changed 2026-11-10: gold, green, orange and amber use a darker
-shade; measured 4.93, 4.95, 5.22 and 5.03). The band floors did not change, and
-the dark theme did not change. In light, the gold (85 and up) and amber (40 to 49) shades both look brown. Doug (2026-11-11) chose to leave them as they are:
+missing score is neutral grey. Each band's text reaches 4.5:1 or more on the
+paper page and on a paper card, in both themes (changed 2026-12-19: on the
+cream paper the light shades measured 3.7 to 4.5:1, so each is one step
+darker; in dark, blue, purple and red are one step lighter, as they measured
+4.0 to 4.3:1 on a dark card; `src/utils/colors/__tests__/paperContrast.test.ts`
+checks every band). The hues, their order and the band floors did not change.
+In light, the gold (85 and up) and amber (40 to 49) shades both look brown. Doug (2026-11-11) chose to leave them as they are:
 the number and the band name (in the legend, on hover and for a screen
-reader) tell the two apart. The sweep rate colours stay as
-they are too.
+reader) tell the two apart. The sweep rate colours were left as they were
+then too. On the cream paper (2026-12-19) they measured 2.4 to 4.3:1 in light
+(gold 2.4) and blue and red 4.3:1 in dark, so each now uses the shade of the
+Power Score band of the same hue. The sweep bands themselves did not change.
 
 ## Modifiers
 

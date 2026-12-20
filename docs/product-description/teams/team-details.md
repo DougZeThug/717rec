@@ -37,6 +37,23 @@ A team with no match played this season (off-season, or before its first match)
 gets the other way round: Match History closed and Career & Achievements open,
 unless the address names a section.
 
+**A team with no result this season (2026-12-19).** When the team has no match
+won or lost this season and no Power Score yet (the off-season, or before its
+first match), the two summary cards would only say 0-0 and "—". The page now
+puts **last season** there instead, under a label that names it: "Last season ·
+Fall 2026", plus the stored finish when there is one ("· Champion", "· Runner-up",
+"· Third place", "· 5th in the playoffs"). The two cards show that season's
+**record** (with its division) and its **stored Power Score**. There is no
+standings place: the app does not store a past season's standings rank, so it
+does not invent one. This is the one place where the page marks a number as not
+from the active season. A team with no past season says "First season — no
+results yet", but only after the past seasons were read. If they cannot be read,
+or the read has not answered yet (for example, the phone is offline), the page
+keeps the plain cards.
+The Stats & Report Card header drops its "0-0" in this state. Career &
+Achievements still opens on arrival. A team with only ties has a Power Score, so
+it keeps the current cards.
+
 Once the user scrolls past the header, a bar drops in at the top of the window
 with five buttons: Overview, Stats, Matchups, Matches, Career. Tapping one
 scrolls to that section.
@@ -74,7 +91,7 @@ What is shown once it resolves, in order:
 
 | Section               | State                                                            | What it holds                                                                                 |
 | --------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Header                | always drawn                                                     | logo, name, division badge, last match line, badges                                           |
+| Header                | always drawn                                                     | logo, name (wraps; a long word with no space breaks), division badge, last match line, badges |
 | Overview              | always drawn                                                     | Power Score with the season record; Ranking out of the field, with the change since last week |
 | Roster                | **open**                                                         | one chip per player, or "No players registered"                                               |
 | Player Stats          | **absent** unless live scoring has recorded rounds for this team | per-player points and bags per round                                                          |
@@ -91,15 +108,32 @@ as opened, and pays that cost on arrival.
 The closed section headers show a summary where they have one: Stats & Report
 Card carries the team's record beside its chevron.
 
-Each **Recent Playoff Finish** in Career & Achievements names its season and
-division, for example `#1 · Fall 2026 (Competitive)`, as a square paper tag. The
-list shows the **8 most recent finishes, newest season first** (by the season's
-start date, so Summer 2 2026 comes before Summer 1 2026). Two finishes in seasons
-that start on the same day show the better rank first. Before 2026-12, the list
-showed the 8 best ranks, so a long-ago title could hide recent finishes. Only the
-display order changed: the Career Power Score reads the same finishes as before. A
-badge seal's spoken name adds its season when the badge has one saved, for
-example "Competitive Champion, Fall 2026". A large seal (Career & Achievements)
+**Playoff History** in Career & Achievements lists **every** playoff finish the
+team has, **newest season first** (by the season's start date, so Summer 2 2026
+comes before Summer 1 2026), one ruled row each. Every row has the same two
+lines at every width: the season and the finish ("Champion", "Runner-up" (each
+with its small seal) or a place such as "3rd place"), then the division and the
+bracket link. Long names wrap; nothing is cut off. Two finishes in seasons that start on the same day show the better
+rank first. The finish word reads the stored title and runner-up flags first,
+so the list says "Champion" exactly as often as the Championships number above
+it (one live row, Summer 2 2025 Intermediate 1, has the title flag on a stored
+3rd place; it reads "Champion"). A row links to its **bracket** on the
+Playoffs page (`/playoffs?season=<id>&bracket=<id>`) when the team played in
+exactly one bracket that season and it can be drawn; a legacy bracket (the 2025
+seasons) gets no link. A team with no finish reads "No playoff finishes yet."
+The bracket lookup is one read of the team's playoff matches, made only when
+the section is open. Before 2026-12-19 this was "Recent Playoff Finishes": the 8
+newest as tags such as `#1 · Fall 2026 (Competitive)`, with no links. Only the
+display changed: the Career Power Score reads the same finishes as before.
+
+Pressing a **placing seal** (champion, runner-up, third place) opens its dialog
+as before; the dialog now ends with a **View bracket** button to the same
+bracket, under the same rule (no button for a legacy bracket, or while the
+lookup loads). The seals are ordered championships first, then newest season
+first (see [badges](../stats/badges.md)). A
+badge seal's spoken name adds its season when the badge has one (the name of
+its season, else the name saved on the badge), for example "Competitive
+Champion, Fall 2026". A large seal (Career & Achievements)
 is named with the words printed on it instead, for example "Champion, Comp,
 Fall 2026", so a voice-control user can say what they see. On a wide screen
 the header seals have a 44-pixel hit area too, and they do not grow on hover.

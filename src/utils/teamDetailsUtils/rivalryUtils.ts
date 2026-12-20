@@ -7,7 +7,8 @@ const DOMINATED_THRESHOLD = 83;
 const FAVORITE_THRESHOLD = 70;
 const NEMESIS_THRESHOLD = 18;
 const TOUGH_MATCHUP_THRESHOLD = 30;
-const MIN_MATCHES = 3;
+/** Fewer decided meetings than this is not a rivalry (and not a series line on a ticket). */
+export const MIN_MATCHES = 3;
 
 export interface RivalryResults {
   /** Opponents with the most matches played (top 3) */

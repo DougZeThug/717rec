@@ -9,7 +9,32 @@ import { useHistoricalSeasons } from '@/hooks/useSeasons';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { clearOpenState } from '@/utils/historyOpenState';
 
+import RecordBookSection from './RecordBookSection';
 import SeasonAccordion from './SeasonAccordion';
+import type { Season } from './seasonAccordionTypes';
+
+/**
+ * One labelled group of season cards. The season being played and the
+ * finished ones sit under their own headings, so a running season's moving
+ * numbers are never read as a final result.
+ */
+const SeasonGroup: React.FC<{ id: string; title: string; seasons: Season[] }> = ({
+  id,
+  title,
+  seasons,
+}) => (
+  <section aria-labelledby={id} className="space-y-2 md:space-y-4">
+    <h2
+      id={id}
+      className="paper-kicker pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+    >
+      {title}
+    </h2>
+    {seasons.map((season) => (
+      <SeasonAccordion key={season.id} season={season} />
+    ))}
+  </section>
+);
 
 const HistoryPageContent: React.FC = () => {
   const navigate = useNavigate();
@@ -24,7 +49,8 @@ const HistoryPageContent: React.FC = () => {
     return null;
   });
 
-  const { data: seasons = [], isLoading, isError, error, refetch } = useHistoricalSeasons();
+  const { data, isLoading, isError, error, refetch } = useHistoricalSeasons();
+  const seasons = data ?? [];
 
   if (isLoading) {
     return (
@@ -39,7 +65,10 @@ const HistoryPageContent: React.FC = () => {
     );
   }
 
-  if (isError) {
+  // Only when nothing loaded. A refresh that fails later (on returning to the
+  // tab, say) keeps the seasons it had and sets the error beside them; the
+  // list stays, rather than turning into this card over good data.
+  if (isError && !data) {
     return (
       <Card>
         <CardContent className="pt-6">
@@ -88,11 +117,21 @@ const HistoryPageContent: React.FC = () => {
     );
   }
 
+  // A partly archived season is no longer active, but its playoffs are still
+  // open (partial_archive_season), so it still counts as playing.
+  const isRunning = (season: Season) => season.is_active || season.playoffs_active === true;
+  const playing = seasons.filter(isRunning);
+  const completed = seasons.filter((season) => !isRunning(season));
+
   return (
     <div className="space-y-2 md:space-y-4">
-      {seasons.map((season) => (
-        <SeasonAccordion key={season.id} season={season} />
-      ))}
+      <RecordBookSection />
+      {playing.length > 0 && (
+        <SeasonGroup id="history-now-playing" title="Now playing" seasons={playing} />
+      )}
+      {completed.length > 0 && (
+        <SeasonGroup id="history-completed" title="Completed seasons" seasons={completed} />
+      )}
     </div>
   );
 };

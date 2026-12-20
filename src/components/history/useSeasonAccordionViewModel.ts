@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { formatDatelineMonth } from '@/utils/dateline';
+import { formatSeasonDates } from '@/utils/history/seasonDates';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
 interface Season {
@@ -77,15 +77,8 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     return { mostWins, highestPS, mostGameWins };
   }, [seasonData]);
 
-  const formatDateRange = () => {
-    if (!season.start_date) return null;
-    const startMonth = formatDatelineMonth(season.start_date);
-    if (season.end_date) {
-      const endMonth = formatDatelineMonth(season.end_date);
-      return startMonth === endMonth ? startMonth : `${startMonth} – ${endMonth}`;
-    }
-    return startMonth;
-  };
+  // The season's own start and end days ("APR 24 – JUN 5, 2025"), not months.
+  const formatDateRange = () => formatSeasonDates(season.start_date, season.end_date);
 
   return {
     divisionData,

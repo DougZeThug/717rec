@@ -17,6 +17,8 @@ interface RankingTableRowProps {
   showDivision?: boolean;
   rowIndex?: number;
   prefetchedBadges?: import('@/types/badges').TeamBadgeEvent[];
+  /** The signed-in member's own team: "Your team" tag and an orange edge. */
+  isMyTeam?: boolean;
 }
 
 const RankingTableRow: React.FC<RankingTableRowProps> = ({
@@ -28,6 +30,7 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
   showDivision = false,
   rowIndex: _rowIndex,
   prefetchedBadges,
+  isMyTeam = false,
 }) => {
   const globalRank = index + 1;
   const divisionRank = ranking.divisionRank;
@@ -47,8 +50,9 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
       )}
       onClick={onToggleExpand}
       style={{ cursor: onToggleExpand ? 'pointer' : 'default' }}
+      data-my-team={isMyTeam ? 'true' : undefined}
     >
-      <td className="py-3 px-3">
+      <td className={cn('py-3 px-3', isMyTeam && 'border-l-4 border-l-paper-orange')}>
         <div className="flex items-center gap-2">
           <span
             className={cn('paper-rank font-medium min-w-12 whitespace-nowrap', textColor)}
@@ -72,6 +76,7 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
           logoUrl={ranking.logoUrl}
           textColor={textColor}
           prefetchedBadges={prefetchedBadges}
+          isMyTeam={isMyTeam}
         />
       </td>
       <RankingStatCells

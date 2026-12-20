@@ -75,7 +75,7 @@ wording:
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Live scoring is not switched on for this league yet | "Live scoring is not enabled yet — The database update for live scoring has not been applied. Check back soon."                                                     |
 | No match with that id                               | "Match not found — This match does not exist or was removed from the schedule."                                                                                     |
-| The match could not be loaded for any other reason  | "Could not load the match — Something went wrong loading live scoring. Please try again."                                                                           |
+| The match could not be loaded for any other reason  | "Could not load the match — Something went wrong loading live scoring. Please try again." with a **Try again** button that reads the match again                    |
 | The match exists but one or both teams are not set  | "Teams not set — Live scoring opens once both teams are assigned to this match."                                                                                    |
 | The three games are in a state that cannot be true  | "The games in this match look inconsistent. An admin can reopen a game to fix the scores." — shown with the full round history below it, rather than a blank screen |
 

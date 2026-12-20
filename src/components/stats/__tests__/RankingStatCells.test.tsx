@@ -45,7 +45,7 @@ describe('RankingStatCells', () => {
     renderCells(makeRanking());
     expect(screen.getByText('25.0%')).toHaveClass('text-red-700');
     expect(screen.getByText('33.3%')).toHaveClass('text-red-700');
-    expect(screen.getByText('0.500')).toHaveClass('text-green-700');
+    expect(screen.getByText('0.500')).toHaveClass('text-green-800');
   });
 
   // Off-season: every team is 0-0 with Win % 0.0% and SOS 0.500. Before this

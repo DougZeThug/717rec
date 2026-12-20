@@ -111,6 +111,47 @@ describe('TimeslotGrouping', () => {
     expect(screen.getAllByText('Wolves').length).toBeGreaterThan(0);
   });
 
+  // The page keeps the slot the reader opened in the address, so Back opens it.
+  it('opens the slot the address names, and reports each open and close', () => {
+    const grouped: Record<string, TeamTimeslot[]> = {
+      '10:00 AM': [makeTeamTimeslot({ id: 'ts-1', team_id: 'team-1' })],
+      '11:00 AM': [
+        makeTeamTimeslot({
+          id: 'ts-2',
+          team_id: 'team-2',
+          timeslot: '11:00 AM',
+          teams: {
+            id: 'team-2',
+            name: 'Hawks',
+            logo_url: null,
+            image_url: null,
+            divisionName: 'Gold',
+          },
+        }),
+      ],
+    };
+    const onSlotToggle = vi.fn();
+
+    renderWithRouter(
+      <TimeslotGrouping
+        groupedTimeslots={grouped}
+        isLoading={false}
+        openSlot="11:00 AM"
+        onSlotToggle={onSlotToggle}
+      />
+    );
+
+    // The named later slot is open beside the first.
+    expect(screen.getAllByText('Hawks').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Wolves').length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByText('11:00 AM').closest('button') as HTMLButtonElement);
+    expect(onSlotToggle).toHaveBeenLastCalledWith('11:00 AM', false);
+
+    fireEvent.click(screen.getByText('11:00 AM').closest('button') as HTMLButtonElement);
+    expect(onSlotToggle).toHaveBeenLastCalledWith('11:00 AM', true);
+  });
+
   const byeGroup = (): Record<string, TeamTimeslot[]> => ({
     BYE: [
       makeTeamTimeslot({

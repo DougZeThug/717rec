@@ -6,8 +6,8 @@ import { useBalancedRows } from '@/hooks/useBalancedRows';
 import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { TeamBadgeEvent } from '@/types/badges';
-import { getBadgeConfig } from '@/utils/badgeConfig';
 import { errorLog } from '@/utils/logger';
+import { sortTeamBadges } from '@/utils/sortTeamBadges';
 
 import { TeamBadge } from './TeamBadge';
 
@@ -101,18 +101,9 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
     );
   }
 
-  // Sort badges by priority: championships first, then by date
-  const sortedBadges = [...badges].sort((a, b) => {
-    const configA = getBadgeConfig(a.badge_type);
-    const configB = getBadgeConfig(b.badge_type);
-
-    // Championships first
-    if (configA.category === 'championship' && configB.category !== 'championship') return -1;
-    if (configA.category !== 'championship' && configB.category === 'championship') return 1;
-
-    // Then by awarded date (most recent first)
-    return new Date(b.awarded_at).getTime() - new Date(a.awarded_at).getTime();
-  });
+  // Championships first, then the newest season first (not the award time:
+  // a re-award moves it). See sortTeamBadges.
+  const sortedBadges = sortTeamBadges(badges);
 
   // Limit display
   const displayBadges = maxDisplay ? sortedBadges.slice(0, maxDisplay) : sortedBadges;

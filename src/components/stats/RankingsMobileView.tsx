@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLazyRef } from '@/hooks/useLazyRef';
+import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
@@ -12,9 +13,11 @@ import { TeamBadgeEvent } from '@/types/badges';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
 import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
+import { focusTeamRow } from '@/utils/standings/focusTeamRow';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import { DivisionsWithoutGames } from './DivisionsWithoutGames';
+import { FindMyTeamButton } from './FindMyTeamButton';
 import LeagueLeaderboardCarousel from './LeagueLeaderboardCarousel';
 import RankingCard from './RankingCard';
 import { SortOptions } from './types';
@@ -62,9 +65,11 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
   sortOptions,
   onSortChange,
   showUnified = false,
+  myTeamId,
   view = 'division',
   onViewChange,
 }) => {
+  const scrollBehavior = useScrollBehavior();
   const { data: allBadges } = useAllTeamBadges();
 
   const badgesByTeam = useMemo(() => {
@@ -142,6 +147,10 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
   const divisions = sortHistoryDivisions(Object.entries(rankingsByDivision));
   const waiting = divisions.filter(([, rows]) => hasNoGamesYet(rows));
   const played = divisions.filter(([, rows]) => !hasNoGamesYet(rows));
+  // Only when the member's row is on screen: a division with no games yet is
+  // one ruled line with no rows.
+  const myRowShown =
+    Boolean(myTeamId) && played.some(([, rows]) => rows.some((r) => r.teamId === myTeamId));
 
   return (
     <div className="font-inter">
@@ -181,6 +190,11 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
               Detailed
             </ToggleGroupItem>
           </ToggleGroup>
+          {myRowShown && myTeamId && (
+            <FindMyTeamButton
+              onFind={() => focusTeamRow(teamRefs.current.get(myTeamId), scrollBehavior)}
+            />
+          )}
         </div>
       )}
 
@@ -255,6 +269,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                         compactView={!detailedView}
                         showDivision={showUnified}
                         prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
+                        isMyTeam={Boolean(myTeamId) && ranking.teamId === myTeamId}
                       />
                     </m.div>
                   );

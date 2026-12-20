@@ -124,7 +124,8 @@ describe('TeamsContainer integration states', () => {
     const teamToEdit = { id: 't1', name: 'Alpha', wins: 0, losses: 0, players: [] } as Team;
     mockUseTeamManagement.mockReturnValue({ ...base, teamToEdit, setTeamToEdit });
     render(<TeamsContainer displayMode="all" viewMode="grid" sortMode="rank" />);
-    expect(screen.getByText('Editing Alpha')).toBeInTheDocument();
+    // The edit form is admin-only, so it loads on demand.
+    expect(await screen.findByText('Editing Alpha')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Cancel edit' }));
     expect(setTeamToEdit).toHaveBeenCalledWith(null);
   });

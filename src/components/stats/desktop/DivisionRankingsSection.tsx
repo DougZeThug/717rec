@@ -23,6 +23,8 @@ interface DivisionRankingsSectionProps {
   onSortChange: (field: RankingSortField) => void;
   showUnified?: boolean;
   isLight: boolean;
+  /** The signed-in member's team, marked "Your team". Never reorders. */
+  myTeamId?: string | null;
 }
 
 interface DivisionTableHeaderProps {
@@ -133,6 +135,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
   onSortChange,
   showUnified = false,
   isLight,
+  myTeamId,
 }) => {
   const { data: allBadges } = useAllTeamBadges();
 
@@ -208,6 +211,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
                     showDivision={showUnified}
                     rowIndex={index}
                     prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
+                    isMyTeam={Boolean(myTeamId) && ranking.teamId === myTeamId}
                   />
                 );
               })}

@@ -128,6 +128,22 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     expect(await screen.findByRole('group')).toBeInTheDocument();
   });
 
+  // Recharts' default anchor for this turned title is 'start', which ran it off
+  // the top of the chart ("Power Sco" at 390px), in a grey of 3.2:1 on the
+  // paper. Same fix as the team page chart: centred, in the ink colour.
+  it('centres the y axis title and prints it in ink', async () => {
+    const user = userEvent.setup();
+    const { container } = renderChart();
+    await open(user);
+    await screen.findByRole('group');
+
+    const title = Array.from(container.querySelectorAll('svg text')).find(
+      (el) => el.textContent === 'Power Score'
+    );
+    expect(title).toHaveAttribute('text-anchor', 'middle');
+    expect(title).toHaveStyle({ fill: 'currentColor' });
+  });
+
   // The h2 wraps the button. A heading inside a button is not announced as a
   // heading, so screen-reader users could not jump to this section.
   it('puts the title in an h2 that wraps the collapse button', () => {

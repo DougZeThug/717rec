@@ -115,6 +115,19 @@ const queryClient = new QueryClient({
 });
 
 /**
+ * Mounts beside the page inside its Suspense boundary, so its effect runs only
+ * once the page's code has arrived and the page has drawn (and started its
+ * queries). The preload then waits for those queries before it fetches the
+ * light pages' code. It mounts once, with the layout, so it runs once.
+ */
+const PreloadAfterFirstPage = () => {
+  useEffect(() => {
+    preloadCoreRoutes(() => queryClient.isFetching() === 0);
+  }, []);
+  return null;
+};
+
+/**
  * The `<main>` landmark and the page boundary inside it. A separate component
  * so the layout above stays shallow; the markup is the same.
  */
@@ -153,6 +166,7 @@ const MainRegion = ({
       >
         <Outlet />
         <RouteFocusManager mainRef={mainRef} />
+        <PreloadAfterFirstPage />
       </Suspense>
     </RouteErrorBoundary>
   </main>
@@ -227,11 +241,6 @@ const AppLayout = () => {
 
     metrics.count('page_view', 1, { route: pathname });
   }, [pathname]);
-
-  // Preload core routes after initial render
-  useEffect(() => {
-    preloadCoreRoutes();
-  }, []);
 
   return (
     <AuthProvider>

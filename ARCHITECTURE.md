@@ -54,7 +54,11 @@ src/
 - `/admin/:section` - One admin section, e.g. `/admin/scores` (admin-only)
 - `/timeslots` - Redirects to `/admin/timeslots` (admin-only)
 
-Routes use lazy loading for code splitting via `React.lazy()`.
+Routes use lazy loading for code splitting via `React.lazy()`. A heavy form that
+only some visitors open (the Home score report, the Schedule match form, the
+Teams edit form) downloads on first open through `createFormLoader` and
+`DeferredForm` (`src/components/shared/`): a notice while it downloads, and a
+local Try again card if it fails, so the page itself is never replaced.
 
 ## Data Flow (3 Layers)
 

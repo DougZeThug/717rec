@@ -1,4 +1,4 @@
-import { ArrowLeft, CalendarX, Construction } from 'lucide-react';
+import { ArrowLeft, CalendarX, Construction, RefreshCw } from 'lucide-react';
 import React from 'react';
 import { Link, useParams } from 'react-router';
 
@@ -13,7 +13,8 @@ import { NotFoundError } from '@/types/errors';
 
 const LiveScoring: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
-  const { bundle, derived, isLoading, error, isNotEnabled } = useLiveMatch(matchId);
+  const { bundle, derived, isLoading, isFetching, error, isNotEnabled, refetch } =
+    useLiveMatch(matchId);
   const { status: realtimeStatus } = useLiveMatchRealtime(matchId);
   const { canScore, isAdmin, isLoading: isPermissionLoading } = useCanScoreMatch(bundle?.match);
 
@@ -24,7 +25,9 @@ const LiveScoring: React.FC = () => {
   // have landed — RouteAnnouncer skips the first render, so a deep link or a
   // refresh onto a failed load is announced by nothing else. Audit Q12 / X-08.
   let content: React.ReactNode;
-  if (isLoading || isPermissionLoading) {
+  // `isFetching && !bundle`: a Try again after a failed first load shows the
+  // loading screen again, so the press visibly does something.
+  if (isLoading || isPermissionLoading || (isFetching && !bundle)) {
     content = (
       <>
         <h1 className="sr-only">Live scoring</h1>
@@ -63,6 +66,15 @@ const LiveScoring: React.FC = () => {
         title="Could not load the match"
         titleAs="h1"
         description="Something went wrong loading live scoring. Please try again."
+        actions={[
+          {
+            label: 'Try again',
+            icon: RefreshCw,
+            onClick: () => {
+              refetch().catch(() => undefined);
+            },
+          },
+        ]}
       />
     );
   } else if (!bundle.match.team1_id || !bundle.match.team2_id) {

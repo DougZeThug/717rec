@@ -41,6 +41,8 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
         isLoading={isLoading}
       />
       <SeasonAccordionSummary
+        seasonId={season.id}
+        seasonName={season.name}
         isLoading={isLoading}
         seasonData={seasonData}
         championTeams={championTeams}

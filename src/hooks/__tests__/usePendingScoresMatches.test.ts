@@ -46,19 +46,20 @@ describe('usePendingScoresMatches', () => {
     vi.clearAllMocks();
   });
 
-  it('raises exactly one toast when the load keeps failing under retry: 1', async () => {
+  // Home shows "Pending scores could not load" with Try again in the card's
+  // place. A red toast on top said the same thing twice.
+  it('raises no toast when the load keeps failing under retry: 1', async () => {
     mockFetchPendingScoresMatches.mockRejectedValue(new Error('boom'));
 
-    renderHook(() => usePendingScoresMatches(), { wrapper: createWrapper(1) });
+    const { result } = renderHook(() => usePendingScoresMatches(), {
+      wrapper: createWrapper(1),
+    });
 
     // Two attempts: the first and its one retry.
     await waitFor(() => expect(mockFetchPendingScoresMatches).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(result.current.failedToLoad).toBe(true));
 
-    // The toast used to live in queryFn's catch, so it fired on both.
-    await waitFor(() => expect(mockToast).toHaveBeenCalledTimes(1));
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: expect.stringMatching(/^Couldn't/), variant: 'destructive' })
-    );
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
   it('raises no toast when the first attempt fails and the retry succeeds', async () => {
@@ -76,6 +77,33 @@ describe('usePendingScoresMatches', () => {
     // The list loaded. Reporting a failure here was the worst of the two cases.
     expect(mockToast).not.toHaveBeenCalled();
     expect(result.current.matches).toEqual([]);
+  });
+
+  describe('failedToLoad', () => {
+    it('is true when the first load fails', async () => {
+      mockFetchPendingScoresMatches.mockRejectedValue(new Error('boom'));
+
+      const { result } = renderHook(() => usePendingScoresMatches(), {
+        wrapper: createWrapper(false),
+      });
+
+      await waitFor(() => expect(result.current.failedToLoad).toBe(true));
+      expect(result.current.matches).toEqual([]);
+    });
+
+    it('stays false when a refresh fails after a good load', async () => {
+      mockFetchPendingScoresMatches.mockResolvedValueOnce([]).mockRejectedValue(new Error('boom'));
+
+      const { result } = renderHook(() => usePendingScoresMatches(), {
+        wrapper: createWrapper(false),
+      });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await result.current.refetch();
+
+      await waitFor(() => expect(mockFetchPendingScoresMatches).toHaveBeenCalledTimes(2));
+      expect(result.current.failedToLoad).toBe(false);
+    });
   });
 
   it('maps the rows it loads onto the shape the card renders', async () => {

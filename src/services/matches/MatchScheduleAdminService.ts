@@ -97,11 +97,13 @@ export const fetchScheduleMatches = async (): Promise<ScheduleMatchWithTeams[]> 
     .from('seasons')
     .select('id')
     .eq('is_active', true)
-    .single();
+    // maybeSingle(): between seasons there is no row, and single() would answer 406.
+    .maybeSingle();
 
   if (seasonError) {
-    // PGRST116 = no rows returned; treat as "no active season" (valid empty state).
-    // Any other error (network/permission/etc.) must surface as DatabaseError.
+    // No active season (null data) is a valid empty state, handled below.
+    // PGRST116 now only means more than one active row, which stays quiet as
+    // before. Any other error (network/permission/etc.) must surface as DatabaseError.
     if (seasonError.code === 'PGRST116') return [];
     handleDatabaseError(seasonError, 'Failed to fetch active season');
   }

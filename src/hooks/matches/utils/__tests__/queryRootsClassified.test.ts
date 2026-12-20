@@ -62,6 +62,8 @@ const NOT_MATCH_DERIVED: Record<string, string> = {
   'brackets-manager-match': 'one playoff match for the score editor',
   'playoffs-brackets-overview': 'bracket overview for a season',
   'final-standings': 'playoff finish order, written only when a bracket completes',
+  'team-playoff-brackets':
+    'which brackets a team played in: set when the bracket is built, not by a score',
   'seed-validation': 'checks that division seed numbers have no gaps or repeats',
   'edit-teams-eligibility': 'Edit teams button state',
   'edit-teams-options': 'Edit teams screen data',

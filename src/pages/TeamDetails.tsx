@@ -6,6 +6,7 @@ import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
+import LastSeasonCards from '@/components/teams/LastSeasonCards';
 import MatchList from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
 import PlayerList from '@/components/teams/PlayerList';
@@ -22,6 +23,7 @@ import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
@@ -87,6 +89,14 @@ const logTeamRender = (team: TeamDetail | null | undefined) => {
   );
 };
 
+/**
+ * Whether the team has a result this season: a match won or lost, or a Power
+ * Score (a team with only ties has one; v_team_details gives none before the
+ * first completed match). Without one, the top cards show last season instead.
+ */
+const hasCurrentResults = (team: TeamDetail): boolean =>
+  (team.power_score ?? null) !== null || (team.wins ?? 0) + (team.losses ?? 0) > 0;
+
 interface TeamStatsSectionProps {
   team: TeamDetail;
   teamId: string | undefined;
@@ -119,7 +129,8 @@ const TeamStatsSection = ({
       iconColor="text-blue-500"
       defaultOpen={defaultOpen}
       headingId="stats-heading"
-      summaryValue={`${team.wins}-${team.losses}`}
+      // No game this season: no "0-0" in the closed header.
+      summaryValue={hasCurrentResults(team) ? `${team.wins}-${team.losses}` : undefined}
     >
       <StatBreakdown
         wins={team.wins ?? 0}
@@ -261,6 +272,11 @@ const TeamDetailsPage = () => {
   });
 
   const { team, isLoading, error: teamError, refetch: refetchTeam } = useTeamDetails(teamId);
+  // Last season's figures for the top cards. Started beside the team read, not
+  // after it: while the team is unknown it may have no result this season (the
+  // off-season), and waiting for the team made those cards arrive seconds late.
+  // Off once the team turns out to have a result this season.
+  const seasonResults = useTeamSeasonResults(teamId, !team || !hasCurrentResults(team));
   const { pastMatches, upcomingMatches, isLoadingMatches, matchesError, refetchMatches } =
     useTeamMatches(teamId);
   // Read for the next-match pick below. Moves on when a match turns overdue.
@@ -408,6 +424,17 @@ const TeamDetailsPage = () => {
   const canonicalPath = toTeamCanonicalPath(team, allTeams);
   const seo = buildTeamSeo(team, canonicalPath);
 
+  const currentCards = (
+    <TeamPerformanceCards
+      powerScore={team.power_score ?? null}
+      rank={teamRank}
+      totalTeams={totalTeams}
+      rankChange={teamRanking?.rankChange}
+      wins={team.wins ?? 0}
+      losses={team.losses ?? 0}
+    />
+  );
+
   return (
     <>
       <SeoHead
@@ -444,14 +471,16 @@ const TeamDetailsPage = () => {
 
         {/* 1. Performance Cards (always visible) */}
         <section id="performance" className="scroll-mt-20">
-          <TeamPerformanceCards
-            powerScore={team.power_score ?? null}
-            rank={teamRank}
-            totalTeams={totalTeams}
-            rankChange={teamRanking?.rankChange}
-            wins={team.wins ?? 0}
-            losses={team.losses ?? 0}
-          />
+          {hasCurrentResults(team) || !teamId ? (
+            currentCards
+          ) : (
+            <LastSeasonCards
+              seasons={seasonResults.data}
+              isLoading={seasonResults.isLoading}
+              error={seasonResults.error}
+              fallback={currentCards}
+            />
+          )}
         </section>
 
         {/* 2. Roster - default open */}

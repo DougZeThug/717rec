@@ -9,13 +9,25 @@ import { describe, expect, it, vi } from 'vitest';
 // says so, and the list is out of the way.
 // The list stands in for the real one with a single "View Live Bracket" button,
 // so a test can tap it the way a reader taps a division's bracket.
+// An admin's list also offers Create Bracket.
 vi.mock('@/components/playoffs/BracketList', () => ({
-  default: ({ onViewBracket }: { onViewBracket: (id: string) => void }) => (
+  default: ({
+    onViewBracket,
+    onCreateBracket,
+  }: {
+    onViewBracket: (id: string) => void;
+    onCreateBracket?: () => void;
+  }) => (
     <div data-testid="bracket-list">
       Bracket list
       <button type="button" onClick={() => onViewBracket('bracket-1')}>
         View Live Bracket
       </button>
+      {onCreateBracket && (
+        <button type="button" onClick={onCreateBracket}>
+          Create Bracket
+        </button>
+      )}
     </div>
   ),
 }));
@@ -86,6 +98,26 @@ describe('PlayoffView while the chosen bracket loads', () => {
     // The page owns the choice (address, scroll, preload); the view only passes the id on.
     expect(setSelectedBracketId).toHaveBeenCalledTimes(1);
     expect(setSelectedBracketId).toHaveBeenCalledWith('bracket-1');
+  });
+
+  it("passes an admin's Create Bracket tap up to the page, and offers it to no one else", async () => {
+    const onCreateBracket = vi.fn();
+    const { unmount } = render(
+      <PlayoffView
+        bracketDialogOpen={false}
+        setBracketDialogOpen={vi.fn()}
+        onCreateBracket={onCreateBracket}
+        onDeleteBracket={vi.fn()}
+        data={makeData({ isAdmin: true })}
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create Bracket' }));
+    expect(onCreateBracket).toHaveBeenCalledTimes(1);
+    unmount();
+
+    renderView(makeData());
+    expect(screen.queryByRole('button', { name: 'Create Bracket' })).not.toBeInTheDocument();
   });
 
   it('says the bracket is loading and hides the division list', () => {
