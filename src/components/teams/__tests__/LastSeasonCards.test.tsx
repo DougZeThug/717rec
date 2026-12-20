@@ -97,6 +97,8 @@ describe('LastSeasonCards', () => {
           seasonName: 'Winter 2027',
           matchWins: 0,
           matchLosses: 0,
+          gameWins: 0,
+          gameLosses: 0,
           powerScore: null,
         }),
         season(),
@@ -105,6 +107,20 @@ describe('LastSeasonCards', () => {
 
     expect(screen.getByText('Last season · Fall 2026')).toBeInTheDocument();
     expect(screen.queryByText(/Winter 2027/)).not.toBeInTheDocument();
+  });
+
+  // The SQL stores no Power Score for a season without a match won or lost.
+  it('shows a season of only ties as ties only: no 0-0 and no Power Score', () => {
+    renderCards({
+      seasons: [
+        season({ matchWins: 0, matchLosses: 0, gameWins: 3, gameLosses: 3, powerScore: null }),
+      ],
+    });
+
+    expect(screen.getByText('Last season · Fall 2026')).toBeInTheDocument();
+    expect(screen.getByText('Ties only — no wins or losses')).toBeInTheDocument();
+    expect(screen.queryByText('0-0')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Power Score/)).not.toBeInTheDocument();
   });
 
   it('says first season for a team with no past season', () => {

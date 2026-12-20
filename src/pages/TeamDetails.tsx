@@ -34,6 +34,7 @@ import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
+import { hasCurrentResults } from '@/utils/teamDetailsUtils/lastSeason';
 import { calculateClutchRecord } from '@/utils/teamDetailsUtils/matchOutcomeUtils';
 import { calculateSweepRate } from '@/utils/teamDetailsUtils/sweepRateUtils';
 import {
@@ -88,14 +89,6 @@ const logTeamRender = (team: TeamDetail | null | undefined) => {
       : 'Loading team...'
   );
 };
-
-/**
- * Whether the team has a result this season: a match won or lost, or a Power
- * Score (a team with only ties has one; v_team_details gives none before the
- * first completed match). Without one, the top cards show last season instead.
- */
-const hasCurrentResults = (team: TeamDetail): boolean =>
-  (team.power_score ?? null) !== null || (team.wins ?? 0) + (team.losses ?? 0) > 0;
 
 interface TeamStatsSectionProps {
   team: TeamDetail;

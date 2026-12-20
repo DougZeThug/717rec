@@ -3,10 +3,12 @@ import React from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
-import { lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
+import { isTiesOnly, lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
 
 const CARD =
   'paper-panel rounded-xl border border-border bg-card p-3 flex flex-col items-center gap-1';
+const NOTE =
+  'paper-panel rounded-xl border border-border bg-card p-3 text-center text-sm text-muted-foreground';
 const KICKER =
   'paper-kicker flex items-center gap-1.5 text-xs text-muted-foreground font-medium uppercase tracking-wider';
 
@@ -53,8 +55,9 @@ const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
  * Power Score, a 0-0 record and an empty ranking, it shows last season's stored
  * figures under a "Last season · <name>" label, so they are never read as
  * current. There is no last-season standings rank (none is stored), so none is
- * shown. A team with no past season reads "First season — no results yet",
- * but only once the read has answered.
+ * shown. A season of only ties has no record and no Power Score to show, so it
+ * reads "Ties only". A team with no past season reads "First season — no
+ * results yet", but only once the read has answered.
  */
 const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   seasons,
@@ -82,11 +85,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
 
   const last = pickLastSeason(seasons);
   if (!last) {
-    return (
-      <p className="paper-panel rounded-xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">
-        First season — no results yet
-      </p>
-    );
+    return <p className={NOTE}>First season — no results yet</p>;
   }
 
   const finish = lastSeasonFinish(last);
@@ -99,7 +98,11 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
           {finish && ` · ${finish}`}
         </span>
       </p>
-      <LastSeasonFigures last={last} />
+      {isTiesOnly(last) ? (
+        <p className={NOTE}>Ties only — no wins or losses</p>
+      ) : (
+        <LastSeasonFigures last={last} />
+      )}
     </div>
   );
 };

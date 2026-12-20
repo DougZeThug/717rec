@@ -1,16 +1,61 @@
-import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
+import type { Team } from '@/types';
+import type { LeagueSeasonResult, TeamSeasonResult } from '@/types/teamAdvancedStats';
 import { formatOrdinal } from '@/utils/percentileUtils';
 
 /**
+ * Whether a team has a result this season: a match won or lost, or a current
+ * Power Score (v_team_details gives none before the first completed match).
+ * Without one, the team page and the Teams page show last season instead.
+ */
+export const hasCurrentResults = (team: Pick<Team, 'power_score' | 'wins' | 'losses'>): boolean =>
+  (team.power_score ?? null) !== null || (team.wins ?? 0) + (team.losses ?? 0) > 0;
+
+/** A season whose only matches were ties: no match won or lost. */
+export const isTiesOnly = (season: TeamSeasonResult): boolean =>
+  season.matchWins + season.matchLosses === 0;
+
+/**
  * The team's most recent season with a result: the newest row (the list comes
- * newest first, by season start date) with a match won or lost, or a
- * stored Power Score (a team with only ties has one). A season row with neither,
- * such as a season that has just begun, is skipped. Null for a team with none.
+ * newest first, by season start date) with a match won or lost, a stored Power
+ * Score, or a game played. The SQL stores no Power Score for a season without
+ * a match won or lost, so a season of ties only is found by its game counts. A
+ * tie stored with no game counts is still skipped, as is a season row with no
+ * result at all, such as a season that has just begun. Null for a team with none.
  */
 export const pickLastSeason = (seasons: readonly TeamSeasonResult[]): TeamSeasonResult | null =>
   seasons.find(
-    (season) => season.matchWins + season.matchLosses > 0 || season.powerScore !== null
+    (season) =>
+      season.matchWins + season.matchLosses > 0 ||
+      season.powerScore !== null ||
+      season.gameWins + season.gameLosses > 0
   ) ?? null;
+
+// Newest season first by start date; season id breaks a tie so the order is fixed.
+const newestFirst = (a: LeagueSeasonResult, b: LeagueSeasonResult): number =>
+  (b.seasonStartDate ?? '').localeCompare(a.seasonStartDate ?? '') ||
+  a.seasonId.localeCompare(b.seasonId);
+
+/**
+ * Each team's last season (pickLastSeason) from the league-wide read, which is
+ * not in date order. A team with no season result has no entry.
+ */
+export const lastSeasonByTeam = (
+  rows: readonly LeagueSeasonResult[]
+): Map<string, TeamSeasonResult> => {
+  const byTeam = new Map<string, LeagueSeasonResult[]>();
+  for (const row of rows) {
+    const teamRows = byTeam.get(row.teamId);
+    if (teamRows) teamRows.push(row);
+    else byTeam.set(row.teamId, [row]);
+  }
+
+  const last = new Map<string, TeamSeasonResult>();
+  for (const [teamId, teamRows] of byTeam) {
+    const season = pickLastSeason(teamRows.sort(newestFirst));
+    if (season) last.set(teamId, season);
+  }
+  return last;
+};
 
 /**
  * The playoff finish stored for a season, in words, or null. Only what is
