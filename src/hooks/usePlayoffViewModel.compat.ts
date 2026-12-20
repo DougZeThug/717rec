@@ -48,6 +48,15 @@ export const usePlayoffData = (isAdmin = false, seasonId?: string | null) => {
         created_at: br.created_at ?? undefined,
         challonge_tournament_id: br.challonge_tournament_id ?? undefined,
         uses_brackets_manager: br.uses_brackets_manager ?? false,
+        seasonId: br.season_id ?? undefined,
+        wbChampion:
+          br.wb_champion_id && br.wb_champion
+            ? {
+                id: br.wb_champion_id,
+                name: br.wb_champion.name,
+                logoUrl: br.wb_champion.logo_url || br.wb_champion.image_url || null,
+              }
+            : undefined,
       }));
 
       return brackets;

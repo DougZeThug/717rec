@@ -65,6 +65,24 @@ describe('BracketInfoService', () => {
     expect(eq).toHaveBeenCalledWith('season_id', 's-1');
   });
 
+  // The archive names a champion from the one brackets -> teams link. Naming
+  // the link keeps the embed from guessing between relations.
+  it('reads the season and the stored winner by its named link, with the overview', async () => {
+    const select = vi.fn().mockReturnValue({
+      order: () => Promise.resolve({ data: [], error: null }),
+    });
+    mockFrom.mockReturnValue({ select });
+
+    await fetchBracketsOverview(null);
+
+    const columns = String(select.mock.calls[0][0]).replace(/\s+/g, ' ');
+    expect(columns).toContain('season_id');
+    expect(columns).toContain(
+      'wb_champion_id, wb_champion:teams!brackets_wb_champion_id_fkey(name, logo_url, image_url)'
+    );
+    expect(columns).not.toContain('*');
+  });
+
   // Both of these used to pair .single() with ensureFound. Under .single()
   // PostgREST answers a 0-row result with an error (PGRST116), not with empty
   // data, so handleDatabaseError threw first and ensureFound was unreachable —
