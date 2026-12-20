@@ -137,35 +137,40 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({
       />
     )}
 
-    <StatBlock
-      label="Games"
-      value={
-        // No result this season: a dash, never a 0 - 0 that reads as played.
-        <span className="font-mono text-lg justify-end flex">
-          {record ? '—' : `${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}
-        </span>
-      }
-    />
+    {/* No result this season: last season alone. This season's games, Power
+        Score and SOS would only be a row of dashes. */}
+    {!record && (
+      <>
+        <StatBlock
+          label="Games"
+          value={
+            <span className="font-mono text-lg justify-end flex">
+              {`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}
+            </span>
+          }
+        />
 
-    <StatBlock
-      label="Power Score"
-      value={
-        <span className={`font-mono text-lg justify-end flex ${powerScoreColor}`}>
-          {formatPowerScore(team.power_score)}
-        </span>
-      }
-    />
+        <StatBlock
+          label="Power Score"
+          value={
+            <span className={`font-mono text-lg justify-end flex ${powerScoreColor}`}>
+              {formatPowerScore(team.power_score)}
+            </span>
+          }
+        />
 
-    <StatBlock
-      label="SOS"
-      value={
-        <span
-          className={`font-mono text-lg justify-end flex ${(team.wins || 0) + (team.losses || 0) > 0 ? sosColor : 'text-muted-foreground'}`}
-        >
-          {(team.wins || 0) + (team.losses || 0) > 0 ? team.sos?.toFixed(3) || '—' : '—'}
-        </span>
-      }
-    />
+        <StatBlock
+          label="SOS"
+          value={
+            <span
+              className={`font-mono text-lg justify-end flex ${(team.wins || 0) + (team.losses || 0) > 0 ? sosColor : 'text-muted-foreground'}`}
+            >
+              {(team.wins || 0) + (team.losses || 0) > 0 ? team.sos?.toFixed(3) || '—' : '—'}
+            </span>
+          }
+        />
+      </>
+    )}
   </div>
 );
 

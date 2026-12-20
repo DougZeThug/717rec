@@ -42,7 +42,9 @@ season. While it loads the slot shows a placeholder; if it fails the slot reads
 load" card with **Try again** sits above the list. The saved sort is not
 changed: once the season has its first result, the saved choice applies again.
 A team with a result this season always shows its current record, so in a new
-season only that team's card changes. A list card also shows "—" for Games.
+season only that team's card changes. A list card then shows only the record
+slot: its Games, Power Score and SOS blocks, which could only read "—", are
+left out.
 
 The user opens a team, reads it, and presses Back. `/teams` returns with the
 same layout and the same grouping, and at the same scroll position: in the

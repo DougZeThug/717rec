@@ -131,13 +131,15 @@ describe('TeamCardList', () => {
       isRunnerUp: false,
     };
 
-    it('shows last season by name with its record, and dashes for this season', () => {
+    // This season's Games, Power Score and SOS could only be a row of dashes.
+    it('shows last season by name with its record, and no empty stats for this season', () => {
       renderWith({ byTeam: new Map([['team-1', fall]]), failed: false });
 
       expect(statValue('Fall 2026')).toBe('12–4');
-      expect(statValue('Games')).toBe('—');
-      expect(statValue('Power Score')).toBe('—');
-      expect(statValue('SOS')).toBe('—');
+      for (const label of ['Games', 'Power Score', 'SOS']) {
+        expect(screen.queryByText(label)).not.toBeInTheDocument();
+      }
+      expect(screen.queryByText('—')).not.toBeInTheDocument();
       expect(screen.queryByText(/0 - 0/)).not.toBeInTheDocument();
       expect(screen.queryByText('71.3')).not.toBeInTheDocument();
     });
@@ -151,7 +153,9 @@ describe('TeamCardList', () => {
     it('leaves a team with a result this season unchanged', () => {
       renderWith({ byTeam: new Map([['team-1', fall]]), failed: false }, team);
 
-      expect(screen.getByText('9 - 5')).toBeInTheDocument();
+      expect(statValue('Games')).toBe('9 - 5');
+      expect(statValue('Power Score')).toBe('1.3');
+      expect(statValue('SOS')).toBe('0.550');
       expect(screen.queryByText('Fall 2026')).not.toBeInTheDocument();
     });
   });
