@@ -41,7 +41,7 @@ division's winning team with its record, and **Highlights**, giving Most Wins,
 Best Power Score, and Most Game Wins. On the Champions panel each team name is a
 link to that team's page, except "Unknown Team", which is plain text because it
 has no page. Under the champions, a **Playoff brackets** link opens that
-season's list on the Playoffs page (`/playoffs?season=<id>`), where a Legacy
+season's list on the Playoffs page (`/playoffs?season=<id>`), where an Old format
 bracket is listed with its note. A season with no champion gets no link. The
 Highlights panel has no links.
 
