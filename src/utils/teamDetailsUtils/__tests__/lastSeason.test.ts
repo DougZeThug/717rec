@@ -39,6 +39,9 @@ describe('lastSeasonFinish', () => {
   it('reads the stored flags first, then the playoff place', () => {
     expect(lastSeasonFinish(season({ isChampion: true }))).toBe('Champion');
     expect(lastSeasonFinish(season({ isRunnerUp: true }))).toBe('Runner-up');
+    // A season whose flags were not stored still reads its playoff place.
+    expect(lastSeasonFinish(season({ playoffRank: 1 }))).toBe('Champion');
+    expect(lastSeasonFinish(season({ playoffRank: 2 }))).toBe('Runner-up');
     expect(lastSeasonFinish(season({ playoffRank: 3 }))).toBe('Third place');
     expect(lastSeasonFinish(season({ playoffRank: 5 }))).toBe('5th in the playoffs');
     expect(lastSeasonFinish(season())).toBeNull();

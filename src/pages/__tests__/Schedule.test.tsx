@@ -169,14 +169,17 @@ vi.mock('@/components/schedule/MatchFormDialog', () => ({
     isOpen,
     onClose,
     onSubmit,
+    teams,
   }: {
     isOpen: boolean;
     onClose: () => void;
     onSubmit: (data: Record<string, unknown>) => void;
+    teams: unknown[];
   }) =>
     isOpen ? (
       <div>
         <p>Match form open</p>
+        <p>Teams offered: {teams.length}</p>
         <button onClick={() => onSubmit({ date: '2026-12-17' })}>Submit match</button>
         <button onClick={onClose}>Close form</button>
       </div>
@@ -486,6 +489,14 @@ describe('Schedule page', () => {
 
       expect(screen.getByText('Open slot: none')).toBeInTheDocument();
     });
+
+    it('keeps the slot when the reader picks the night already shown', () => {
+      renderPage('/schedule?date=2026-12-24&slot=9%3A00+PM');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+
+      expect(screen.getByText('Open slot: 9:00 PM')).toBeInTheDocument();
+    });
   });
 
   // A fresh arrival is not a return, so the tab is picked for the night.
@@ -673,6 +684,17 @@ describe('Schedule page', () => {
 
       expect(handleCreateMatch).toHaveBeenCalledWith({ date: '2026-12-17' }, [{ id: 't1' }]);
       expect(handleUpdateMatch).not.toHaveBeenCalled();
+    });
+
+    it('opens the form with an empty team list while the teams still load', () => {
+      const { handleCreateMatch } = matchManagement({ isFormOpen: true, editingMatch: null });
+      mockUseTeamsQuery.mockReturnValue({ data: undefined, isLoading: true });
+      renderPage();
+
+      expect(screen.getByText('Teams offered: 0')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Submit match' }));
+
+      expect(handleCreateMatch).toHaveBeenCalledWith({ date: '2026-12-17' }, []);
     });
 
     it('updates instead when the form was opened on a match', () => {

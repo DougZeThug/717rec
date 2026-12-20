@@ -425,3 +425,165 @@ describe('computeMostTitles and computeMostCareerWins', () => {
     expect(computeMostCareerWins([{ teamId: 'A', wins: 0, losses: 2 }], new Map())).toBeNull();
   });
 });
+
+describe('records from incomplete or unusual rows', () => {
+  const empty: RecordBookSource = {
+    seasons: [],
+    teams: [],
+    seasonStats: [],
+    regularMatches: [],
+    playoffMatches: [],
+    brackets: [],
+  };
+  const playoffStreak = (playoffMatches: RecordPlayoffMatch[]) =>
+    buildRecordBook({ ...source(), seasonStats: [], regularMatches: [], playoffMatches }).streak;
+
+  it('has no records and no coverage names before the first season', () => {
+    expect(buildRecordBook(empty, [])).toEqual({
+      titles: null,
+      careerWins: null,
+      streak: null,
+      powerScore: null,
+      coverage: {
+        seasonCount: 0,
+        firstSeasonName: null,
+        latestSeasonName: null,
+        streakFirstSeasonName: null,
+        completedSeasonCount: 0,
+      },
+    });
+  });
+
+  it('lists joint streak holders by season, then by team', () => {
+    const book = buildRecordBook({
+      ...source(),
+      seasonStats: [],
+      playoffMatches: [],
+      regularMatches: [
+        reg('s2', '2025-03-05T23:00:00Z', 'B', 'C', 'C'),
+        reg('s2', '2025-03-12T23:00:00Z', 'C', 'B', 'C'),
+        reg('s1', '2024-09-05T23:00:00Z', 'B', 'H', 'B'),
+        reg('s1', '2024-09-12T23:00:00Z', 'H', 'B', 'B'),
+        reg('s1', '2024-09-05T23:30:00Z', 'A', 'H', 'A'),
+        reg('s1', '2024-09-12T23:30:00Z', 'H', 'A', 'A'),
+      ],
+    });
+
+    expect(book.streak?.value).toBe(2);
+    expect(book.streak?.holders.map((h) => [h.teamId, h.seasonName])).toEqual([
+      ['A', 'Fall 2024'],
+      ['B', 'Fall 2024'],
+      ['C', 'Spring 2025'],
+    ]);
+  });
+
+  it('puts a season with no usable start date first, by name', () => {
+    const book = buildRecordBook({
+      ...empty,
+      seasons: [
+        S1,
+        { ...S0, id: 'x', name: 'Winter 2023', startDate: null },
+        { ...S0, id: 'y', name: 'Alpha League', startDate: 'TBD' },
+      ],
+    });
+
+    expect(book.coverage.firstSeasonName).toBe('Alpha League');
+    expect(book.coverage.latestSeasonName).toBe('Fall 2024');
+  });
+
+  it('orders joint holders with the same name by team id', () => {
+    // Two teams whose rows are gone: both read "Unknown team".
+    const record = computeMostCareerWins(
+      [
+        { teamId: 'gone-b', wins: 3, losses: 1 },
+        { teamId: 'gone-a', wins: 3, losses: 2 },
+      ],
+      new Map()
+    );
+
+    expect(record?.holders.map((h) => [h.teamId, h.teamName])).toEqual([
+      ['gone-a', 'Unknown team'],
+      ['gone-b', 'Unknown team'],
+    ]);
+  });
+
+  it('still counts a title whose season row is gone, as "Unknown season"', () => {
+    const record = computeMostTitles(
+      [
+        stat('A', 's1', true, null),
+        stat('A', 's-gone', true, null),
+        stat('B', 's-gone', true, null),
+        stat('B', 's-gone-2', true, null),
+      ],
+      [S0, S1],
+      new Map([
+        ['A', 'Aces'],
+        ['B', 'Bags'],
+      ])
+    );
+
+    expect(record?.value).toBe(2);
+    expect(record?.holders.map((h) => [h.teamId, h.firstSeasonName, h.latestSeasonName])).toEqual([
+      ['A', 'Unknown season', 'Fall 2024'],
+      ['B', 'Unknown season', 'Unknown season'],
+    ]);
+  });
+
+  it('drops a playoff match with no bracket, or whose bracket is gone', () => {
+    // B: two wins in brackets that cannot be placed in a season, then one real win.
+    const streak = playoffStreak([
+      { ...po('p-none', 'winners', 1, 1, 'B', 'C', 'B'), bracketId: null },
+      { ...po('p-gone', 'winners', 2, 1, 'B', 'C', 'B'), bracketId: 'b-gone' },
+      po('p-real', 'winners', 3, 1, 'B', 'C', 'B'),
+    ]);
+
+    expect(streak?.value).toBe(1);
+    expect(streak?.holders.map((h) => h.teamId)).toEqual(['B']);
+  });
+
+  it('reads a playoff match with no type with the losers bracket', () => {
+    // B: winners W, (no type) L, finals W W = 2. Read first, the loss would give 3.
+    const streak = playoffStreak([
+      po('f2', 'finals', 2, 1, 'B', 'A', 'B'),
+      po('f1', 'finals', 1, 1, 'B', 'A', 'B'),
+      { ...po('n1', 'winners', 1, 1, 'B', 'H', 'H'), matchType: null },
+      po('w1', 'winners', 1, 1, 'B', 'C', 'B'),
+    ]);
+
+    expect(streak?.value).toBe(2);
+    expect(streak?.holders.map((h) => h.teamId)).toEqual(['B']);
+  });
+
+  it('reads a missing position as the first, and a full tie by id', () => {
+    // B in winners round 1: x0 (no position) W, then x1 L and x2 W (both
+    // position 1, so the id decides), then finals W W = 3. A missing position
+    // read last gives 4; the stored order instead of the id gives 2. H's x9 (no
+    // position) is filed before x1 for H too, so H reaches 2, not the record.
+    const streak = playoffStreak([
+      po('x2', 'winners', 1, 1, 'B', 'C', 'B'),
+      { ...po('x0', 'winners', 1, 1, 'B', 'A', 'B'), position: null },
+      po('x1', 'winners', 1, 1, 'B', 'H', 'H'),
+      { ...po('x9', 'winners', 1, 1, 'H', 'A', 'H'), position: null },
+      po('f1', 'finals', 1, 1, 'B', 'A', 'B'),
+      po('f2', 'finals', 2, 1, 'B', 'A', 'B'),
+    ]);
+
+    expect(streak?.value).toBe(3);
+    expect(streak?.holders.map((h) => h.teamId)).toEqual(['B']);
+  });
+
+  it('reads a missing round as the first round', () => {
+    // B: winners W, losers (no round) L, losers r1 W, losers r2 W = 2.
+    // Read last, the loss would give 3. l9 (no round) is another team's game.
+    const streak = playoffStreak([
+      { ...po('l0', 'losers', 1, 1, 'B', 'H', 'H'), round: null },
+      po('l2', 'losers', 2, 1, 'B', 'C', 'B'),
+      po('l1', 'losers', 1, 1, 'B', 'A', 'B'),
+      { ...po('l9', 'losers', 1, 1, 'C', 'A', 'A'), round: null },
+      po('w1', 'winners', 1, 1, 'B', 'C', 'B'),
+    ]);
+
+    expect(streak?.value).toBe(2);
+    expect(streak?.holders.map((h) => h.teamId)).toEqual(['B']);
+  });
+});

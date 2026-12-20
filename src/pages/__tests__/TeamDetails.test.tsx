@@ -74,7 +74,12 @@ vi.mock('@/components/teams/TeamHeader', () => ({
   },
 }));
 vi.mock('@/components/teams/TeamPerformanceCards', () => ({
-  default: () => <p>Performance Cards</p>,
+  default: ({ wins, losses }: { wins: number; losses: number }) => (
+    <>
+      <p>Performance Cards</p>
+      <p data-testid="current-record">{`${wins}-${losses}`}</p>
+    </>
+  ),
 }));
 vi.mock('@/components/teams/LastSeasonCards', () => ({
   default: ({
@@ -251,6 +256,19 @@ describe('TeamDetails page', () => {
         .getByRole('heading', { name: 'Career & Achievements' })
         .closest('section');
       expect(career).toHaveAttribute('data-open', 'true');
+    });
+
+    it('reads no stored wins or losses as no result yet, and the plain cards as 0-0', () => {
+      // A team row before its first result can hold no counts at all.
+      mockUseTeamDetails.mockReturnValue({
+        team: { ...noResults, wins: null, losses: null },
+        isLoading: false,
+      });
+      renderPage();
+
+      expect(screen.getByText('Last Season Cards Fall 2026')).toBeInTheDocument();
+      expect(mockUseTeamSeasonResults).toHaveBeenLastCalledWith('t-1', true);
+      expect(screen.getByTestId('current-record')).toHaveTextContent('0-0');
     });
 
     it('keeps the current cards for a team with only ties (it has a Power Score)', () => {

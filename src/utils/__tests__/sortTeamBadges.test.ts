@@ -66,6 +66,15 @@ describe('sortTeamBadges', () => {
     expect(ids(sorted)).toEqual(['newer', 'a', 'b']);
   });
 
+  it('puts a badge whose date cannot be read last among its kind', () => {
+    const sorted = sortTeamBadges([
+      badge('unreadable', 'hot_streak', 'not a date', '2026-11-01T00:00:00Z'),
+      badge('dated', 'hot_streak', '2024-10-01', '2024-11-01T00:00:00Z'),
+    ]);
+
+    expect(ids(sorted)).toEqual(['dated', 'unreadable']);
+  });
+
   it('returns a new array and leaves the input alone', () => {
     const input = [
       badge('old', 'competitive_champion', '2025-04-24', '2025-06-06T00:00:00Z'),

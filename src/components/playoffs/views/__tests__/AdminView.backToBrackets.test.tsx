@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
@@ -11,7 +11,19 @@ import AdminView from '../AdminView';
 // bracket was open, nothing led back to the division list. This view cannot be
 // opened in a browser without an admin sign-in, so this test is its only check.
 vi.mock('../../BracketList', () => ({ default: () => <div data-testid="bracket-list" /> }));
-vi.mock('../../BracketDetail', () => ({ default: () => <div data-testid="bracket-detail" /> }));
+vi.mock('../../BracketDetail', () => ({
+  default: ({
+    onDeleteBracket,
+  }: {
+    onDeleteBracket: (bracketId: string, bracketName: string) => Promise<void>;
+  }) => (
+    <div data-testid="bracket-detail">
+      <button type="button" onClick={() => onDeleteBracket('bracket-1', 'Finals')}>
+        Delete bracket
+      </button>
+    </div>
+  ),
+}));
 
 beforeAll(() => {
   HTMLElement.prototype.setPointerCapture = vi.fn();
@@ -117,6 +129,40 @@ describe('AdminView "Back to brackets" button', () => {
     renderBracketsTab({ selectedBracketId: 'bracket-1', bracket: undefined });
 
     expect(screen.queryByRole('button', BACK)).not.toBeInTheDocument();
+  });
+
+  it('deletes the open bracket, then closes it once the delete is done', async () => {
+    let finishDelete: () => void = () => undefined;
+    const onDeleteBracket = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishDelete = resolve;
+        })
+    );
+    const setSelectedBracketId = vi.fn();
+    render(
+      <MemoryRouter>
+        <AdminView
+          bracketDialogOpen={false}
+          setBracketDialogOpen={vi.fn()}
+          onCreateBracket={vi.fn()}
+          onDeleteBracket={onDeleteBracket}
+          data={makeData({
+            selectedBracketId: 'bracket-1',
+            bracket: { id: 'bracket-1' } as PlayoffPageData['bracket'],
+            setSelectedBracketId,
+          })}
+        />
+      </MemoryRouter>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete bracket' }));
+    expect(onDeleteBracket).toHaveBeenCalledWith('bracket-1', 'Finals');
+    // Still deleting: the bracket stays open.
+    expect(setSelectedBracketId).not.toHaveBeenCalled();
+
+    finishDelete();
+    await waitFor(() => expect(setSelectedBracketId).toHaveBeenCalledWith(null));
   });
 
   // A bracket that loaded stays on screen when a later refresh fails (the query

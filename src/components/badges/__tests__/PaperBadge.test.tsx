@@ -69,6 +69,13 @@ describe('PaperBadgeMark seals', () => {
     expect(arcTexts(container)).toEqual(['RUNNER-UP', 'INT · 2025']);
   });
 
+  it('uses the badge type and award year when the badge has no metadata at all', () => {
+    const { container } = render(
+      <PaperBadgeMark badge={badge('competitive_champion', null)} large />
+    );
+    expect(arcTexts(container)).toEqual(['CHAMPION', 'COMP · 2025']);
+  });
+
   it('reads the older division_name key and shortens it', () => {
     const { container } = render(
       <PaperBadgeMark

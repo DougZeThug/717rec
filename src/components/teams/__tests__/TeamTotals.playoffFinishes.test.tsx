@@ -209,6 +209,31 @@ describe('TeamTotals Playoff History', () => {
     );
   });
 
+  it('says "No playoff finishes yet." when the totals carry no finish list at all', () => {
+    // A cached or older totals object can lack the list.
+    finishes.current = null as unknown as PlayoffFinish[];
+    renderTotals();
+
+    expect(screen.getByText('No playoff finishes yet.')).toBeInTheDocument();
+  });
+
+  it('lists finishes saved before they named their season, without a bracket link', () => {
+    finishes.current = [
+      finish(1, 'Fall 2024', '2024-09-03', { season_id: null }),
+      finish(2, 'Spring 2024', '2024-03-04', { season_id: undefined }),
+    ];
+    brackets.current = [{ bracketId: 'b-1', seasonId: 'season-Fall 2024', drawable: true }];
+    renderTotals();
+
+    expect(rows()).toHaveLength(2);
+    expect(screen.getByText('Fall 2024')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /bracket/ })).not.toBeInTheDocument();
+    const duplicateKeyWarning = errorSpy.mock.calls.find((call: unknown[]) =>
+      String(call[0] ?? '').includes('Encountered two children with the same key')
+    );
+    expect(duplicateKeyWarning).toBeUndefined();
+  });
+
   it('does not warn about duplicate keys when finishes share division and rank', () => {
     finishes.current = [
       finish(2, 'Spring 2024', '2024-03-04'),

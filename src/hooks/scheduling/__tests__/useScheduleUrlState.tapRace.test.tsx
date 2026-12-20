@@ -14,10 +14,10 @@ import { useScheduleUrlState } from '../useScheduleUrlState';
  * and hide the gap, so these tests run React and the router for real.
  */
 
-type Tap = 'night-17' | 'night-24' | 'comp';
+type Tap = 'night-17' | 'night-24' | 'comp' | 'search' | 'mine' | 'slot';
 
-/** Tap this control once the address first reads `when`, before the effect runs. */
-let tapInTheGap: { when: string; tap: Tap } | null = null;
+/** Tap these controls once the address first reads `when`, before the effect runs. */
+let tapInTheGap: { when: string; tap: Tap | Tap[] } | null = null;
 let tappedInTheGap = false;
 
 const press = (tap: Tap) => {
@@ -38,7 +38,7 @@ const Probe = () => {
     tapInTheGap = null;
     queueMicrotask(() => {
       tappedInTheGap = true;
-      press(plan.tap);
+      for (const tap of [plan.tap].flat()) press(tap);
     });
   });
 
@@ -47,8 +47,14 @@ const Probe = () => {
       <button data-tap="night-17" onClick={() => state.setSelectedDate(new Date(2026, 8, 17))} />
       <button data-tap="night-24" onClick={() => state.setSelectedDate(new Date(2026, 8, 24))} />
       <button data-tap="comp" onClick={() => state.setDivision('competitive')} />
+      <button data-tap="search" onClick={() => state.setSearchTerm('pin')} />
+      <button data-tap="mine" onClick={() => state.setTeam('mine')} />
+      <button data-tap="slot" onClick={() => state.setSlot('8:00 PM')} />
       <output data-testid="shown">
         {`${format(state.selectedDate, 'yyyy-MM-dd')} ${state.division}`}
+      </output>
+      <output data-testid="filters">
+        {`${state.searchTerm} ${state.team} ${state.slot ?? 'none'}`}
       </output>
     </>
   );
@@ -114,6 +120,19 @@ describe('useScheduleUrlState: a tap just after the address changes', () => {
       expect(router.state.location.search).toBe('?date=2026-09-17&division=competitive')
     );
     expect(shown()).toBe('2026-09-17 competitive');
+  });
+
+  it('keeps a search, a My team tap and an opened slot made just after a night reaches the address', async () => {
+    const router = await start('/schedule?date=2026-09-03');
+
+    tapInTheGap = { when: '?date=2026-09-17', tap: ['search', 'mine', 'slot'] };
+    press('night-17');
+
+    await vi.waitFor(() => expect(tappedInTheGap).toBe(true));
+    await vi.waitFor(() =>
+      expect(router.state.location.search).toBe('?date=2026-09-17&q=pin&team=mine&slot=8%3A00+PM')
+    );
+    expect(document.querySelector('[data-testid="filters"]')?.textContent).toBe('pin mine 8:00 PM');
   });
 
   // The other half of the rule: a field nobody has touched since the address

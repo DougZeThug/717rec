@@ -72,6 +72,12 @@ describe('fetchTeamPlayoffBrackets', () => {
     ]);
   });
 
+  it('reads a null list as no brackets', async () => {
+    serve({ data: null, error: null });
+
+    expect(await fetchTeamPlayoffBrackets(TEAM_ID)).toEqual([]);
+  });
+
   it('throws on a failed read instead of answering "no brackets"', async () => {
     serve({ data: null, error: { message: 'boom', code: '42P01', details: null, hint: null } });
 

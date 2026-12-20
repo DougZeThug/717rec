@@ -198,6 +198,66 @@ describe('RecordBookSection', () => {
     expect(screen.getByRole('heading', { name: 'Highest season Power Score' })).toBeInTheDocument();
   });
 
+  it('says the book is loading while its first read runs', async () => {
+    mockUseRecordBook.mockReturnValue(state({ book: null, isLoading: true }));
+    renderSection();
+    fireEvent.click(screen.getByRole('button', { name: /league record book/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Loading records...');
+    expect(screen.queryByRole('heading', { name: 'Most championships' })).toBeNull();
+  });
+
+  it('uses the singular for one, and names a single title season once', async () => {
+    mockUseRecordBook.mockReturnValue(
+      state({
+        book: {
+          ...BOOK,
+          titles: {
+            value: 1,
+            holders: [
+              {
+                ...team('t-cuzzo', "Cuzzo's Clinic"),
+                firstSeasonName: 'Fall 2026',
+                latestSeasonName: 'Fall 2026',
+              },
+            ],
+          },
+          careerWins: { value: 1, holders: [{ ...team('t-a', 'Alpha'), losses: 0 }] },
+          streak: {
+            value: 1,
+            holders: [
+              {
+                ...team('t-b', 'Bravo'),
+                seasonId: 's-fall',
+                seasonName: 'Fall 2026',
+                part: 'regular',
+              },
+            ],
+          },
+          // A league with no season rows read: the coverage has no names.
+          coverage: {
+            ...BOOK.coverage,
+            firstSeasonName: null,
+            latestSeasonName: null,
+            streakFirstSeasonName: null,
+          },
+        },
+      })
+    );
+    renderSection();
+    await openBook();
+
+    const titles = within(recordItem('Most championships'));
+    expect(titles.getByText('title')).toBeInTheDocument();
+    expect(titles.getByText(/^· Fall 2026$/)).toBeInTheDocument();
+    expect(recordItem('Most championships')).not.toHaveTextContent(/null|undefined/);
+    expect(within(recordItem('Most career match wins')).getByText('win')).toBeInTheDocument();
+
+    const streak = within(recordItem('Longest winning streak in one season'));
+    expect(streak.getByText('win in a row')).toBeInTheDocument();
+    expect(streak.getByText(/From the first season with results\.$/)).toBeInTheDocument();
+  });
+
   it('shows a retry when the book itself fails', async () => {
     const refetch = vi.fn();
     mockUseRecordBook.mockReturnValue(state({ book: null, isError: true, refetch }));

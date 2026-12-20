@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -11,7 +11,7 @@ import {
   Routes,
   useNavigate,
 } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { RouteFocusManager } from '../RouteFocusManager';
 
@@ -108,6 +108,51 @@ const ListHarness: React.FC<{ delayMs?: number }> = ({ delayMs = 0 }) => {
     </main>
   );
 };
+
+/** A control outside the page, like the app's header: it stays on screen. */
+const NavButton: React.FC<{ to?: string; label: string }> = ({ to, label }) => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => (to ? navigate(to) : navigate(-1))}>
+      {label}
+    </button>
+  );
+};
+
+/** A list page with a link that only changes its own address (a filter). */
+const FilterPage: React.FC = () => {
+  const navigate = useNavigate();
+  return (
+    <>
+      <h1>Schedule</h1>
+      <Link to="/schedule?night=next">Next night</Link>
+      <button type="button" onClick={() => navigate('/standings')}>
+        Open standings
+      </button>
+    </>
+  );
+};
+
+const FilterHarness: React.FC = () => {
+  const mainRef = useRef<HTMLElement>(null);
+  return (
+    <main ref={mainRef} id="main-content" tabIndex={-1} data-testid="main">
+      <Routes>
+        <Route path="/schedule" element={<FilterPage />} />
+        <Route path="/standings" element={<BackPage />} />
+      </Routes>
+      <RouteFocusManager mainRef={mainRef} />
+    </main>
+  );
+};
+
+/** Another page that links to a team the Schedule also lists. */
+const RosterPage: React.FC = () => (
+  <>
+    <h1>Roster</h1>
+    <Link to="/teams/pin-pals">Pin Pals roster</Link>
+  </>
+);
 
 describe('RouteFocusManager', () => {
   it('does not move focus on initial render', () => {
@@ -286,6 +331,176 @@ describe('RouteFocusManager', () => {
       );
       expect(screen.getByRole('button', { name: 'Standings' })).not.toHaveFocus();
       expect(document.body).toHaveFocus();
+    });
+
+    describe('edge cases', () => {
+      afterEach(() => {
+        vi.useRealTimers();
+        // Earlier tests leave a browser router's entry in the history.
+        window.history.replaceState(null, '', '/');
+      });
+
+      it('ignores a link opened in a new tab with Ctrl', async () => {
+        window.history.replaceState(null, '', '/');
+        // The browser opens the new tab; this page stays where it is.
+        const keepPage = (event: MouseEvent) => event.preventDefault();
+        document.addEventListener('click', keepPage);
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness />
+            <NavButton to="/standings" label="Open standings" />
+          </MemoryRouter>
+        );
+
+        fireEvent.click(screen.getByRole('link', { name: 'Pin Pals' }), { ctrlKey: true });
+        expect(screen.getByRole('heading', { name: 'Schedule' })).toBeInTheDocument();
+
+        // The reader then leaves by a control that is not a link.
+        fireEvent.click(screen.getByRole('button', { name: 'Open standings' }));
+        await screen.findByRole('heading', { name: 'Standings' });
+        fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+
+        const pinPals = await screen.findByRole('link', { name: 'Pin Pals' });
+        expect(pinPals).not.toHaveFocus();
+        document.removeEventListener('click', keepPage);
+      });
+
+      it('leaves focus where the reader put it on the way back', async () => {
+        window.history.replaceState(null, '', '/');
+        const user = userEvent.setup();
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness />
+            <NavButton label="Header back" />
+          </MemoryRouter>
+        );
+
+        await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        await screen.findByRole('heading', { name: 'Team' });
+        // The header's Back button stays on screen and keeps focus.
+        await user.click(screen.getByRole('button', { name: 'Header back' }));
+
+        const pinPals = await screen.findByRole('link', { name: 'Pin Pals' });
+        expect(screen.getByRole('button', { name: 'Header back' })).toHaveFocus();
+        expect(pinPals).not.toHaveFocus();
+      });
+
+      it('still finds the link when another script left a non-text key in the history', async () => {
+        window.history.replaceState({ key: 42 }, '', '/');
+        const user = userEvent.setup();
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness />
+          </MemoryRouter>
+        );
+
+        await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        await screen.findByRole('heading', { name: 'Team' });
+        await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
+      });
+
+      it('ignores a click sent to the document itself', async () => {
+        window.history.replaceState(null, '', '/');
+        const onError = vi.fn();
+        window.addEventListener('error', onError);
+        const user = userEvent.setup();
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness />
+          </MemoryRouter>
+        );
+
+        await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        await screen.findByRole('heading', { name: 'Team' });
+        document.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
+        expect(onError).not.toHaveBeenCalled();
+        window.removeEventListener('error', onError);
+      });
+
+      it('does not file a press that only changed the page address', async () => {
+        window.history.replaceState(null, '', '/');
+        const user = userEvent.setup();
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <FilterHarness />
+          </MemoryRouter>
+        );
+
+        // Same page, new address: the reader has not left the Schedule yet.
+        await user.click(screen.getByRole('link', { name: 'Next night' }));
+        await user.click(screen.getByRole('button', { name: 'Open standings' }));
+        await screen.findByRole('heading', { name: 'Standings' });
+        await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+        const nextNight = await screen.findByRole('link', { name: 'Next night' });
+        expect(nextNight).not.toHaveFocus();
+        expect(document.body).toHaveFocus();
+      });
+
+      it('stops looking after about three seconds', () => {
+        window.history.replaceState(null, '', '/');
+        vi.useFakeTimers();
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness delayMs={5000} />
+          </MemoryRouter>
+        );
+        act(() => {
+          vi.advanceTimersByTime(5000);
+        });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+        expect(screen.getByText('Loading')).toBeInTheDocument();
+
+        // The page takes five seconds to draw its links; the search ends first.
+        act(() => {
+          vi.advanceTimersByTime(5000);
+        });
+        expect(screen.getByRole('link', { name: 'Pin Pals' })).toBeInTheDocument();
+        // Time for one more try, had the search not stopped.
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+
+        expect(screen.getByRole('link', { name: 'Pin Pals' })).not.toHaveFocus();
+      });
+
+      it('stops looking when the reader moves on before the link appears', () => {
+        window.history.replaceState(null, '', '/');
+        vi.useFakeTimers();
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness delayMs={5000} />
+            <Routes>
+              <Route path="/roster" element={<RosterPage />} />
+              <Route path="*" element={null} />
+            </Routes>
+            <Link to="/roster">Roster</Link>
+          </MemoryRouter>
+        );
+        act(() => {
+          vi.advanceTimersByTime(5000);
+        });
+
+        fireEvent.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+        expect(screen.getByText('Loading')).toBeInTheDocument();
+        // Still waiting for the Schedule's links, the reader opens the Roster.
+        fireEvent.click(screen.getByRole('link', { name: 'Roster' }));
+        act(() => {
+          vi.advanceTimersByTime(1000);
+        });
+
+        // The old search must not land on the Roster's link to the same team.
+        expect(screen.getByRole('link', { name: 'Pin Pals roster' })).not.toHaveFocus();
+        expect(screen.getByTestId('main')).toHaveFocus();
+      });
     });
   });
 });

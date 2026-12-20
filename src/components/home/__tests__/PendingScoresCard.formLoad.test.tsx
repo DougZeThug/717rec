@@ -51,6 +51,25 @@ describe('PendingScoresCard when the score form does not download', () => {
     vi.restoreAllMocks();
   });
 
+  // Runs first: the form code stays missing until the next test lets it load.
+  it('closes the notice on Close and leaves the card as it was', async () => {
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PendingScoresCard />
+      </QueryClientProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Report' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The score form could not load');
+
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Report' })).toBeInTheDocument();
+  });
+
   it('keeps the card on screen, says so, and opens the form on Try again', async () => {
     const user = userEvent.setup();
     render(

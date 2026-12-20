@@ -233,6 +233,15 @@ describe('MyMatchesSection finished night', () => {
     expect(scheduleAction()).toHaveAttribute('href', '/schedule?date=2026-12-17');
   });
 
+  it('points the Next line at the whole schedule when the next match has no date yet', () => {
+    const undated = { ...nextRow, match: { ...nextRow.match, date: undefined } as Match };
+    renderFinished([finalRow('m-1', 'team-1', [2, 1])], [undated]);
+
+    const next = screen.getByRole('link', { name: /^Next/ });
+    expect(next).toHaveTextContent(/^Next · Date TBD/);
+    expect(next).toHaveAttribute('href', '/schedule');
+  });
+
   it('draws no Next line when no next night is posted', () => {
     renderFinished([finalRow('m-1', 'team-1', [2, 1])], []);
 

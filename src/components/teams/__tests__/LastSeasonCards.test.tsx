@@ -49,6 +49,14 @@ describe('LastSeasonCards', () => {
     expect(screen.queryByText('Current cards')).not.toBeInTheDocument();
   });
 
+  it('shows a dash, not 0.0, for a season with results but no stored Power Score', () => {
+    renderCards({ seasons: [season({ powerScore: null })] });
+
+    expect(screen.getByText('12-4')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('0.0')).not.toBeInTheDocument();
+  });
+
   it('adds the stored finish when there is one', () => {
     renderCards({ seasons: [season({ isChampion: true, playoffRank: 1 })] });
 

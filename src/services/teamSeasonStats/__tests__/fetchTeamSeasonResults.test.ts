@@ -92,6 +92,8 @@ describe('fetchTeamSeasonResults', () => {
         seasons: { id: 's-winter', name: 'Winter 2027', start_date: '2027-01-05' },
       }),
       row({ season_id: 's-spring', champion: false, runner_up: true, playoff_rank: 2 }),
+      // No season embed on the row: the name reads "Unknown", as in the breakdown.
+      row({ season_id: 's-orphan', seasons: null }),
     ];
     serve({ data: rows, error: null });
 
@@ -122,6 +124,7 @@ describe('fetchTeamSeasonResults', () => {
       isChampion: false,
       isRunnerUp: false,
     });
+    expect(results[3].seasonName).toBe('Unknown');
   });
 
   it('returns an empty list for a team with no season row', async () => {

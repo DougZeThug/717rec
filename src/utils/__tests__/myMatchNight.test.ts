@@ -479,6 +479,64 @@ describe('pickMyMatchCard: a finished night stays for its results window', () =>
     expect(ids(card.next)).toEqual(['m-tbd']);
   });
 
+  it('holds a night whose matches share one start time, until that time + 16 h', () => {
+    // An old season stored only the night, so both matches read 7:00 PM.
+    const matches = [
+      makeMatch('m-a', et(17, 19), true),
+      makeMatch('m-b', et(17, 19), true),
+      makeMatch('m-next', et(24, 19)),
+    ];
+
+    const held = pickMyMatchCard(matches, et(18, 10, 59));
+    expect(held.isFinished).toBe(true);
+    expect(ids(held.night)).toEqual(['m-a', 'm-b']);
+
+    expect(pickMyMatchCard(matches, et(18, 11)).isFinished).toBe(false);
+  });
+
+  it('holds the night past a postponed match on it, which never shows', () => {
+    const card = pickMyMatchCard(
+      [...tonightFinal(), makeMatch('m-ppd', et(17, 21), false, 'postponed'), ...nextWeek()],
+      et(17, 22)
+    );
+
+    expect(card.isFinished).toBe(true);
+    expect(ids(card.night)).toEqual(['m-700', 'm-830']);
+  });
+
+  it('does not hold a finished night in front of an earlier night still to score', () => {
+    // A Wednesday 11 PM makeup is not owed until 3 PM Thursday; a Thursday
+    // morning makeup is already final.
+    const matches = [makeMatch('m-wed', et(16, 23)), makeMatch('m-thu', et(17, 10), true)];
+
+    const card = pickMyMatchCard(matches, et(17, 14));
+
+    expect(card.isFinished).toBe(false);
+    expect(ids(card.night)).toEqual(['m-wed']);
+    expect(card.next).toEqual([]);
+  });
+
+  it('prints no record when the last result is for another night than the finished one', () => {
+    // A forfeit entered ahead of next week's night: the last result on file.
+    const forfeit = makeMatch('m-forfeit', et(24, 19), true);
+
+    const card = pickMyMatchCard([...tonightFinal(), forfeit], et(17, 22));
+
+    expect(card.isPrevious).toBe(true);
+    expect(ids(card.night)).toEqual(['m-forfeit']);
+    expect(card.isFinished).toBe(false);
+  });
+
+  it('leaves a pick with no night as it is', () => {
+    const empty = { night: [], isPrevious: false, overdue: [] };
+
+    expect(holdFinishedNight(empty, tonightFinal(), et(17, 22))).toEqual({
+      ...empty,
+      isFinished: false,
+      next: [],
+    });
+  });
+
   it('is a separate step: the pick before it is unchanged', () => {
     const matches = [...tonightFinal(), ...nextWeek()];
     const pick = pickMyMatchNight(matches, et(17, 22));

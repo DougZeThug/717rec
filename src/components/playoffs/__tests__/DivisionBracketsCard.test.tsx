@@ -148,18 +148,39 @@ describe('DivisionBracketsCard', () => {
     expect(onCreateBracket).toHaveBeenCalledTimes(1);
   });
 
-  it('offers Create Bracket when the division has none', () => {
+  it('offers Create Bracket when the division has none', async () => {
+    const onCreateBracket = vi.fn();
     render(
       <DivisionBracketsCard
         division="Intermediate"
         brackets={[]}
         onViewBracket={vi.fn()}
-        onCreateBracket={vi.fn()}
+        onCreateBracket={onCreateBracket}
       />
     );
 
     expect(screen.getByText('No brackets yet for this division')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /create bracket/i })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /create bracket/i }));
+    expect(onCreateBracket).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the bracket the reader picks', async () => {
+    const onViewBracket = vi.fn();
+    render(
+      <DivisionBracketsCard
+        division="Intermediate"
+        brackets={[bracket('done', 'completed'), { ...bracket('', 'completed'), name: 'No id' }]}
+        onViewBracket={onViewBracket}
+      />
+    );
+
+    const [withId, withoutId] = screen.getAllByRole('button', { name: 'View Final Results' });
+    await userEvent.click(withId);
+    expect(onViewBracket).toHaveBeenCalledWith('done');
+
+    // A row with no id has nothing to open.
+    await userEvent.click(withoutId);
+    expect(onViewBracket).toHaveBeenCalledTimes(1);
   });
 
   it('lets the caller replace the empty line, keeping Create Bracket below it', () => {

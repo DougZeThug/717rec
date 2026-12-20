@@ -145,10 +145,78 @@ describe('fetchRecordBookSource', () => {
     });
   });
 
+  it('maps teams, brackets and decided playoff matches', async () => {
+    pages = {
+      teams: [ok([{ id: 'a', name: 'Bag Dads' }])],
+      brackets: [ok([{ id: 'b1', season_id: 's1' }])],
+      playoff_matches: [
+        ok([
+          {
+            id: 'p1',
+            bracket_id: 'b1',
+            round: 3,
+            position: 1,
+            match_type: 'grand_final',
+            team1_id: 'a',
+            team2_id: 'c',
+            winner_id: 'a',
+          },
+        ]),
+      ],
+    };
+
+    const source = await fetchRecordBookSource();
+
+    expect(source.teams).toEqual([{ id: 'a', name: 'Bag Dads' }]);
+    expect(source.brackets).toEqual([{ id: 'b1', seasonId: 's1' }]);
+    expect(source.playoffMatches).toEqual([
+      {
+        id: 'p1',
+        bracketId: 'b1',
+        round: 3,
+        position: 1,
+        matchType: 'grand_final',
+        team1Id: 'a',
+        team2Id: 'c',
+        winnerId: 'a',
+      },
+    ]);
+  });
+
+  it('reads a null list from seasons, teams or brackets as no rows', async () => {
+    pages = {
+      seasons: [{ data: null, error: null }],
+      teams: [{ data: null, error: null }],
+      brackets: [{ data: null, error: null }],
+    };
+
+    const source = await fetchRecordBookSource();
+
+    expect(source.seasons).toEqual([]);
+    expect(source.teams).toEqual([]);
+    expect(source.brackets).toEqual([]);
+  });
+
   it('throws instead of returning a partial book when a read fails', async () => {
     pages = { brackets: [{ data: null, error: { message: 'boom', code: '500' } }] };
 
     await expect(fetchRecordBookSource()).rejects.toBeInstanceOf(DatabaseError);
+  });
+
+  it('names the seasons read when it fails', async () => {
+    pages = { seasons: [{ data: null, error: { message: 'boom', code: '500' } }] };
+
+    await expect(fetchRecordBookSource()).rejects.toThrow(
+      'Failed to fetch seasons for the record book: boom'
+    );
+  });
+
+  it('names the teams read when it fails', async () => {
+    pages = { teams: [{ data: null, error: { message: 'boom', code: '500' } }] };
+
+    await expect(fetchRecordBookSource()).rejects.toThrow(
+      'Failed to fetch teams for the record book: boom'
+    );
   });
 
   it('throws when a later page of a paged read fails', async () => {
