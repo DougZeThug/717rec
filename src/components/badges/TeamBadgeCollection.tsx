@@ -93,10 +93,7 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
     return (
       <div className="text-center py-6">
         <Trophy className="size-8 mx-auto text-muted-foreground/50 mb-2" />
-        <p className="text-sm text-muted-foreground">No achievements yet</p>
-        <p className="text-xs text-muted-foreground/70 mt-1">
-          Keep competing to earn badges and trophies!
-        </p>
+        <p className="text-sm text-muted-foreground">No titles or badges yet.</p>
       </div>
     );
   }

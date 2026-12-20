@@ -24,8 +24,9 @@ icons: an orange flame and a green target. Hovering the flame on a desktop shows
 it opens a panel with the same words.
 
 Their team's page has an "Achievements" section showing the same badges larger,
-up to twelve of them. A team with none reads "No achievements yet — Keep
-competing to earn badges and trophies!".
+up to twelve of them. A team with none reads "No titles or badges yet." (before
+2026-12-20: "No achievements yet — Keep competing to earn badges and
+trophies!").
 
 The team then loses a match. The next time the standings load, the flame is gone.
 Nothing announces it.
