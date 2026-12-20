@@ -401,7 +401,7 @@ describe('OffSeasonCareerLine', () => {
       </MemoryRouter>
     );
 
-    const link = screen.getByRole('link', { name: "Off-season · Cuzzo's Clinic career" });
+    const link = screen.getByRole('link', { name: 'Career record' });
     expect(link).toHaveAttribute('href', '/teams/cuzzos-clinic#career');
     expect(screen.getAllByRole('link')).toHaveLength(1);
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();

@@ -164,7 +164,8 @@ const ScoreOwedLine = ({
 /**
  * Off-season (no active season): the Your matches slot is one quiet line to the
  * team's career on its page, instead of an empty block. `#career` opens that
- * section (TeamDetails reads the hash once, at arrival).
+ * section (TeamDetails reads the hash once, at arrival). The text names neither
+ * the team nor the off-season: the member masthead above already shows both.
  */
 export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
   <Link
@@ -175,7 +176,7 @@ export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
       'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
     )}
   >
-    <span className="min-w-0 break-words">Off-season · {team.name} career</span>
+    <span className="min-w-0 break-words">Career record</span>
     <span aria-hidden="true">→</span>
   </Link>
 );
