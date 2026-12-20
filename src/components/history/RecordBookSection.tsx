@@ -47,7 +47,8 @@ const RecordBookSection: React.FC = () => {
           className={cn(
             'w-full min-h-11 px-3 py-3 md:px-6 md:py-4 flex items-center justify-between gap-3 text-left',
             'transition-colors hover:bg-muted/50',
-            'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset'
+            // --ring is the paper orange on the paper page. Inset: the panel clips overflow.
+            'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
           )}
         >
           <RecordBookTitle />
