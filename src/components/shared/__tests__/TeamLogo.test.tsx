@@ -43,6 +43,18 @@ describe('TeamLogo', () => {
     expect(screen.getByText('Co').parentElement).toHaveClass('size-full', 'min-w-0');
   });
 
+  // The home masthead draws a team with no mark at 64px: text-xs initials were a speck.
+  it('draws larger initials in the 64px title size, and keeps the others small', () => {
+    const { rerender } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="title" />);
+    expect(screen.getByText('Co')).toHaveClass('text-xl');
+    expect(screen.getByText('Co')).not.toHaveClass('text-xs');
+
+    for (const size of ['xs', 'sm', 'md', 'lg', 'fill'] as const) {
+      rerender(<TeamLogo imageUrl={null} teamName="Corn Stars" size={size} />);
+      expect(screen.getByText('Co')).toHaveClass('text-xs');
+    }
+  });
+
   it('keeps the large size at 144px for the screens that use it', () => {
     const { container } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="lg" />);
 

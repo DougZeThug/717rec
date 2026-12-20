@@ -92,7 +92,10 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
     <div
       className={cn('flex items-center justify-center text-muted-foreground', sizeClasses[size])}
     >
-      <span className="text-xs">{fallbackText || teamName.substring(0, 2)}</span>
+      {/* In the 64px box (the masthead) text-xs initials were a speck. */}
+      <span className={size === 'title' ? 'text-xl' : 'text-xs'}>
+        {fallbackText || teamName.substring(0, 2)}
+      </span>
     </div>
   );
 
