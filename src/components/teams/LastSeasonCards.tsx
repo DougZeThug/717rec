@@ -2,7 +2,7 @@ import { CalendarClock, Gauge } from 'lucide-react';
 import React from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
-import { useTeamSeasonBreakdown } from '@/hooks/teams/seasonBreakdown';
+import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 import { lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
 
 const CARD =
@@ -11,7 +11,13 @@ const KICKER =
   'paper-kicker flex items-center gap-1.5 text-xs text-muted-foreground font-medium uppercase tracking-wider';
 
 interface LastSeasonCardsProps {
-  teamId: string;
+  /**
+   * The team's seasons, newest first (useTeamSeasonResults). The page starts
+   * that read beside the team read, so the cards do not wait for the team.
+   */
+  seasons: readonly TeamSeasonResult[] | undefined;
+  isLoading: boolean;
+  error: unknown;
   /** Shown when the past seasons cannot be read: the plain current cards. */
   fallback: React.ReactNode;
 }
@@ -24,9 +30,12 @@ interface LastSeasonCardsProps {
  * current. There is no last-season standings rank (none is stored), so none is
  * shown. A team with no past season reads "First season — no results yet".
  */
-const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({ teamId, fallback }) => {
-  const { advancedStats, isLoading, error } = useTeamSeasonBreakdown(teamId);
-
+const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
+  seasons,
+  isLoading,
+  error,
+  fallback,
+}) => {
   // A failed read is not a first season: keep the plain cards.
   if (error) return <>{fallback}</>;
   if (isLoading) {
@@ -41,7 +50,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({ teamId, fallback }) =
     );
   }
 
-  const last = pickLastSeason(advancedStats?.seasons ?? []);
+  const last = pickLastSeason(seasons ?? []);
   if (!last) {
     return (
       <p className="paper-panel rounded-xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">

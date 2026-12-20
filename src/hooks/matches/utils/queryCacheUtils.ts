@@ -15,6 +15,7 @@ export const MATCH_RELATED_QUERY_ROOTS = [
   'matches',
   'team-matches',
   'team-season-breakdown',
+  'team-season-results', // the team page's last-season cards
   'team-badges',
   'all-team-badges',
   // Power Score and rankings

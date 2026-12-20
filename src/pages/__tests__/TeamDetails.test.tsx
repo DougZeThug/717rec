@@ -15,6 +15,7 @@ const mockUseTeamDetails = vi.fn();
 const mockUseTeamMatches = vi.fn();
 const mockUseTeamRankings = vi.fn();
 const mockUseTeamsQuery = vi.fn();
+const mockUseTeamSeasonResults = vi.fn();
 const mockStickyNav = vi.fn();
 const mockTeamHeader = vi.fn();
 const mockAdvancedStatsSection = vi.fn();
@@ -42,6 +43,9 @@ vi.mock('@/hooks/useTeamRankings', () => ({
 }));
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (...args: unknown[]) => mockUseTeamsQuery(...args),
+}));
+vi.mock('@/hooks/teams/useTeamSeasonResults', () => ({
+  useTeamSeasonResults: (...args: unknown[]) => mockUseTeamSeasonResults(...args),
 }));
 
 // SeoHead side-effects into document.head and renders nothing into the body,
@@ -73,9 +77,15 @@ vi.mock('@/components/teams/TeamPerformanceCards', () => ({
   default: () => <p>Performance Cards</p>,
 }));
 vi.mock('@/components/teams/LastSeasonCards', () => ({
-  default: ({ teamId, fallback }: { teamId: string; fallback: React.ReactNode }) => (
+  default: ({
+    seasons,
+    fallback,
+  }: {
+    seasons: { seasonName: string }[] | undefined;
+    fallback: React.ReactNode;
+  }) => (
     <div>
-      <p>Last Season Cards {teamId}</p>
+      <p>Last Season Cards {seasons?.map((season) => season.seasonName).join(', ')}</p>
       <div data-testid="last-season-fallback">{fallback}</div>
     </div>
   ),
@@ -186,6 +196,11 @@ describe('TeamDetails page', () => {
     // The canonical address is only the readable one when that address leads
     // back to this team, so the list has to hold it.
     mockUseTeamsQuery.mockReturnValue({ data: [{ id: 't-1', name: 'Falcons' }] });
+    mockUseTeamSeasonResults.mockReturnValue({
+      data: [{ seasonName: 'Fall 2026' }],
+      isLoading: false,
+      error: null,
+    });
   });
 
   it('passes route param into slug resolver and renders success module wiring', () => {
@@ -224,7 +239,9 @@ describe('TeamDetails page', () => {
       });
       renderPage();
 
-      expect(screen.getByText('Last Season Cards t-1')).toBeInTheDocument();
+      expect(screen.getByText('Last Season Cards Fall 2026')).toBeInTheDocument();
+      // The page owns the read and keeps it on for this team.
+      expect(mockUseTeamSeasonResults).toHaveBeenLastCalledWith('t-1', true);
       // The plain cards are only the fallback for a failed read.
       expect(screen.getByTestId('last-season-fallback')).toHaveTextContent('Performance Cards');
       const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
@@ -252,6 +269,8 @@ describe('TeamDetails page', () => {
     renderPage();
 
     expect(screen.queryByText(/Last Season Cards/)).not.toBeInTheDocument();
+    // The last-season read is off for a team with a result this season.
+    expect(mockUseTeamSeasonResults).toHaveBeenLastCalledWith('t-1', false);
     const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
     expect(stats).toHaveAttribute('data-summary', '4-2');
   });
@@ -261,6 +280,9 @@ describe('TeamDetails page', () => {
     renderPage();
     expect(screen.getAllByText('Loading team details...').length).toBeGreaterThan(0);
     expect(screen.queryByText('Performance Cards')).not.toBeInTheDocument();
+    // The last-season read starts beside the team read, not after it: in the
+    // off-season waiting for the team made the top cards arrive seconds late.
+    expect(mockUseTeamSeasonResults).toHaveBeenCalledWith('t-1', true);
   });
 
   it('shows not-found fallback message and action when resolved team does not exist', () => {

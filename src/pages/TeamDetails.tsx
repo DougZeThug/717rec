@@ -23,6 +23,7 @@ import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
@@ -271,6 +272,11 @@ const TeamDetailsPage = () => {
   });
 
   const { team, isLoading, error: teamError, refetch: refetchTeam } = useTeamDetails(teamId);
+  // Last season's figures for the top cards. Started beside the team read, not
+  // after it: while the team is unknown it may have no result this season (the
+  // off-season), and waiting for the team made those cards arrive seconds late.
+  // Off once the team turns out to have a result this season.
+  const seasonResults = useTeamSeasonResults(teamId, !team || !hasCurrentResults(team));
   const { pastMatches, upcomingMatches, isLoadingMatches, matchesError, refetchMatches } =
     useTeamMatches(teamId);
   // Read for the next-match pick below. Moves on when a match turns overdue.
@@ -468,7 +474,12 @@ const TeamDetailsPage = () => {
           {hasCurrentResults(team) || !teamId ? (
             currentCards
           ) : (
-            <LastSeasonCards teamId={teamId} fallback={currentCards} />
+            <LastSeasonCards
+              seasons={seasonResults.data}
+              isLoading={seasonResults.isLoading}
+              error={seasonResults.error}
+              fallback={currentCards}
+            />
           )}
         </section>
 
