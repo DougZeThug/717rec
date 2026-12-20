@@ -25,7 +25,12 @@ export interface RecordSeason {
 interface RecordTeam {
   id: string;
   name: string;
+  /** The team's mark (logo_url, else image_url). */
+  logoUrl?: string | null;
 }
+
+/** Every team by id. */
+type TeamLookup = ReadonlyMap<string, Omit<RecordTeam, 'id'>>;
 
 /** One team_season_stats row (one team in one season). */
 export interface RecordSeasonStat {
@@ -90,6 +95,8 @@ interface TeamRef {
   teamName: string;
   /** False when no team row exists, so there is no page to link to. */
   hasPage: boolean;
+  /** Null when the team has no mark (or no row): the initials show instead. */
+  logoUrl: string | null;
 }
 
 export interface TitlesHolder extends TeamRef {
@@ -157,9 +164,14 @@ const sortSeasons = (seasons: readonly RecordSeason[]): RecordSeason[] =>
 const isCompletedSeason = (season: RecordSeason): boolean =>
   !season.isActive && !season.playoffsActive;
 
-const makeTeamRef = (teams: ReadonlyMap<string, string>, teamId: string): TeamRef => {
-  const name = teams.get(teamId);
-  return { teamId, teamName: name ?? UNKNOWN_TEAM, hasPage: name !== undefined };
+const makeTeamRef = (teams: TeamLookup, teamId: string): TeamRef => {
+  const team = teams.get(teamId);
+  return {
+    teamId,
+    teamName: team?.name ?? UNKNOWN_TEAM,
+    hasPage: team !== undefined,
+    logoUrl: team?.logoUrl ?? null,
+  };
 };
 
 const byTeamName = (a: TeamRef, b: TeamRef): number =>
@@ -176,7 +188,7 @@ const byTeamName = (a: TeamRef, b: TeamRef): number =>
 export const computeMostTitles = (
   seasonStats: readonly RecordSeasonStat[],
   seasons: readonly RecordSeason[],
-  teams: ReadonlyMap<string, string>
+  teams: TeamLookup
 ): LeagueRecord<TitlesHolder> | null => {
   const seasonOrder = new Map(sortSeasons(seasons).map((season, index) => [season.id, index]));
   const seasonName = new Map(seasons.map((season) => [season.id, season.name]));
@@ -215,7 +227,7 @@ export const computeMostTitles = (
  */
 export const computeMostCareerWins = (
   careers: readonly RecordCareerWins[],
-  teams: ReadonlyMap<string, string>
+  teams: TeamLookup
 ): LeagueRecord<CareerWinsHolder> | null => {
   let best = 0;
   for (const career of careers) best = Math.max(best, career.wins);
@@ -407,7 +419,7 @@ const computeSeasonRuns = (source: RecordBookSource): SeasonRun[] => {
 export const computeHighestSeasonPowerScore = (
   seasonStats: readonly RecordSeasonStat[],
   seasons: readonly RecordSeason[],
-  teams: ReadonlyMap<string, string>
+  teams: TeamLookup
 ): LeagueRecord<PowerScoreHolder> | null => {
   const completed = new Map(seasons.filter(isCompletedSeason).map((season) => [season.id, season]));
   const rows = seasonStats.filter(
@@ -445,7 +457,7 @@ export const buildRecordBook = (
   source: RecordBookSource,
   careers?: readonly RecordCareerWins[]
 ): RecordBook => {
-  const teams = new Map(source.teams.map((team) => [team.id, team.name]));
+  const teams: TeamLookup = new Map(source.teams.map((team) => [team.id, team]));
   const seasons = sortSeasons(source.seasons);
   const seasonById = new Map(seasons.map((season) => [season.id, season]));
   const seasonOrder = new Map(seasons.map((season, index) => [season.id, index]));

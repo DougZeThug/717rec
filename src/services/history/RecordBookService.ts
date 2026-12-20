@@ -46,7 +46,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
     await Promise.all([
       supabase.from('seasons').select('id, name, start_date, end_date, is_active, playoffs_active'),
       // Every team, Hidden included: a record holder may have dropped out since.
-      supabase.from('teams').select('id, name'),
+      supabase.from('teams').select('id, name, logo_url, image_url'),
       supabase.from('brackets').select('id, season_id'),
       fetchAllPages(
         (from, to) =>
@@ -109,7 +109,11 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       isActive: row.is_active === true,
       playoffsActive: row.playoffs_active === true,
     })),
-    teams: (teamsResult.data ?? []).map((row) => ({ id: row.id, name: row.name })),
+    teams: (teamsResult.data ?? []).map((row) => ({
+      id: row.id,
+      name: row.name,
+      logoUrl: row.logo_url || row.image_url || null,
+    })),
     brackets: (bracketsResult.data ?? []).map((row) => ({ id: row.id, seasonId: row.season_id })),
     seasonStats: seasonStats.map((row): RecordSeasonStat => ({
       teamId: row.team_id,

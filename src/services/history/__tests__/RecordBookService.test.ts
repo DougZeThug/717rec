@@ -65,7 +65,7 @@ describe('fetchRecordBookSource', () => {
     await fetchRecordBookSource();
 
     expect(selectOf('seasons')).toBe('id, name, start_date, end_date, is_active, playoffs_active');
-    expect(selectOf('teams')).toBe('id, name');
+    expect(selectOf('teams')).toBe('id, name, logo_url, image_url');
     expect(selectOf('brackets')).toBe('id, season_id');
     expect(selectOf('team_season_stats')).toBe(
       'team_id, season_id, champion, power_score, match_wins, match_losses'
@@ -159,7 +159,13 @@ describe('fetchRecordBookSource', () => {
 
   it('maps teams, brackets and decided playoff matches', async () => {
     pages = {
-      teams: [ok([{ id: 'a', name: 'Bag Dads' }])],
+      teams: [
+        ok([
+          { id: 'a', name: 'Bag Dads', logo_url: null, image_url: 'a.png' },
+          { id: 'b', name: 'Bag Moms', logo_url: 'b-logo.png', image_url: 'b.png' },
+          { id: 'c', name: 'No Mark', logo_url: '', image_url: null },
+        ]),
+      ],
       brackets: [ok([{ id: 'b1', season_id: 's1' }])],
       playoff_matches: [
         ok([
@@ -179,7 +185,12 @@ describe('fetchRecordBookSource', () => {
 
     const source = await fetchRecordBookSource();
 
-    expect(source.teams).toEqual([{ id: 'a', name: 'Bag Dads' }]);
+    // The mark: logo_url first, then image_url, else none.
+    expect(source.teams).toEqual([
+      { id: 'a', name: 'Bag Dads', logoUrl: 'a.png' },
+      { id: 'b', name: 'Bag Moms', logoUrl: 'b-logo.png' },
+      { id: 'c', name: 'No Mark', logoUrl: null },
+    ]);
     expect(source.brackets).toEqual([{ id: 'b1', seasonId: 's1' }]);
     expect(source.playoffMatches).toEqual([
       {

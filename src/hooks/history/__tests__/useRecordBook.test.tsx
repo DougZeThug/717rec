@@ -134,7 +134,7 @@ describe('useRecordBook', () => {
     expect(result.current.isLoading).toBe(false);
     expect(result.current.book?.careerWins).toEqual({
       value: 12,
-      holders: [{ teamId: 'a', teamName: 'Bag Dads', hasPage: true, losses: 3 }],
+      holders: [{ teamId: 'a', teamName: 'Bag Dads', hasPage: true, logoUrl: null, losses: 3 }],
     });
     expect(result.current.book?.titles?.holders.map((holder) => holder.teamName)).toEqual([
       'Bag Dads',
