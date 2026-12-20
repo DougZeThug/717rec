@@ -423,6 +423,8 @@ describe('MyMatchesSection series line', () => {
     weekNumber: 4,
   };
 
+  const NOTE = 'Series counts decided matches only; ties are left out.';
+
   const records: Record<string, { team1Wins: number; team2Wins: number }> = {
     'team-1-team-2': { team1Wins: 4, team2Wins: 2 },
     'team-1-team-4': { team1Wins: 5, team2Wins: 0 },
@@ -442,9 +444,16 @@ describe('MyMatchesSection series line', () => {
     expect(lastCall?.[1]).toBe(true);
     // Only the row still to play carries a line; the final row does not.
     expect(screen.getAllByTestId('series')).toHaveLength(1);
-    expect(screen.getByTestId('series')).toHaveTextContent(
-      'Series: you lead 4–2 (decided matches)'
-    );
+    expect(screen.getByTestId('series')).toHaveTextContent('You lead the series 4–2.');
+    // The ties note is said once for the list, not on each ticket.
+    expect(screen.getAllByText(NOTE)).toHaveLength(1);
+  });
+
+  it('says the ties note once when several tickets carry a line', () => {
+    renderSection([matchInfo, { ...doneMatch, match: { ...doneMatch.match, iscompleted: false } }]);
+
+    expect(screen.getAllByTestId('series')).toHaveLength(2);
+    expect(screen.getAllByText(NOTE)).toHaveLength(1);
   });
 
   it('asks for nothing and prints no line on a past night', () => {
@@ -452,6 +461,7 @@ describe('MyMatchesSection series line', () => {
 
     expect(mockUseBatchHeadToHead.mock.calls.at(-1)).toEqual([[], false]);
     expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 
   it('prints no line while the read is out (the rows do not wait)', () => {
@@ -469,5 +479,7 @@ describe('MyMatchesSection series line', () => {
     renderSection([matchInfo]);
 
     expect(screen.queryByTestId('series')).not.toBeInTheDocument();
+    // No line on any ticket: no note either.
+    expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
   });
 });

@@ -332,8 +332,8 @@ describe('MyMatchRow result box', () => {
 
 describe('MyMatchRow series line', () => {
   const line = {
-    printed: 'Series: you lead 4–2 (decided matches)',
-    spoken: 'Series: you lead, 4 wins to 2 losses. Ties are not counted.',
+    printed: 'You lead the series 4–2.',
+    spoken: 'You lead the series, 4 wins to 2 losses.',
   };
 
   const renderWithLine = (matchInfo = makeMatchInfo()) =>
@@ -347,12 +347,12 @@ describe('MyMatchRow series line', () => {
     renderWithLine();
 
     const series = screen.getByTestId('series-line');
-    expect(series).toHaveTextContent('Series: you lead 4–2 (decided matches)');
+    expect(series).toHaveTextContent('You lead the series 4–2.');
     // The schedule link carries it, so a screen reader hears it with the
     // opponent. (jsdom joins the stacked lines with no space; a browser
     // separates the flex items.)
     expect(scheduleLink()).toHaveAccessibleName(
-      /Baggin Rights\s*Series: you lead, 4 wins to 2 losses\. Ties are not counted\./
+      /Baggin Rights\s*You lead the series, 4 wins to 2 losses\./
     );
   });
 

@@ -227,6 +227,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
 
   if (matches.length === 0 && overdueMatches.length === 0) return null;
+  const hasSeriesLine = [...seriesLines.values()].some(Boolean);
 
   // The label row names the night and links to it on the schedule. A card with
   // only Score owed lines has no night of its own.
@@ -259,6 +260,13 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
             />
           ))}
         </div>
+      )}
+
+      {/* Said once for the whole list, not on each ticket. */}
+      {hasSeriesLine && (
+        <p className="px-3 py-2 text-[11px] leading-tight text-muted-foreground">
+          Series counts decided matches only; ties are left out.
+        </p>
       )}
 
       {isFinishedNight && <NextNightLine next={nextMatches} />}

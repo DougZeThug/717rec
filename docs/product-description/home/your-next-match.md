@@ -34,11 +34,14 @@ Under the label row, each match is one ruled row printed like a fixture:
 - the opponent's logo, a small "vs", and the opponent's name in poster type. The
   player's own team is not repeated on the row. Under the name, on a match
   **still to play**, one short **series line** when the two teams have met at
-  least **3 times with a winner**: "Series: you lead 4–2 (decided matches)",
-  "Series: they lead 3–1 (decided matches)" or "Series: level 2–2 (decided
-  matches)". It counts every season, regular season and playoffs; a tie has no
-  winner and is not counted, and the line says so (a screen reader hears "4 wins
-  to 2 losses. Ties are not counted."). Under 3 decided meetings there is no
+  least **3 times with a winner**: "You lead the series 4–2.", "They lead the
+  series 3–1." (the leader's number first) or "The series is even, 3–3." A
+  screen reader hears "You lead the series, 4 wins to 2 losses." It counts every
+  season, regular season and playoffs; a tie has no winner and is not counted.
+  One small line under the tickets says so once, only when at least one ticket
+  has a series line: "Series counts decided matches only; ties are left out."
+  (2026-12-20; before, each ticket said "(decided matches)" and its screen
+  reader text added "Ties are not counted."). Under 3 decided meetings there is no
   line: one or two results are not a rivalry (`MIN_MATCHES`,
   `src/utils/teamDetailsUtils/rivalryUtils.ts`). A final row, a "Last played"
   night and a held finished night have no line. It comes from **one** batched
