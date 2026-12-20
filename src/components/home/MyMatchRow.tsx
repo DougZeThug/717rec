@@ -77,6 +77,19 @@ const ResultBox = ({ result }: { result: TeamMatchResult }) => {
   );
 };
 
+// The printed series line. A browser may break a line after the en dash
+// ("7–" on one line, "3." on the next), so the last word, the score, stays on
+// one line. The text is unchanged.
+const SeriesPrinted = ({ printed }: { printed: string }) => {
+  const cut = printed.lastIndexOf(' ') + 1;
+  return (
+    <>
+      {printed.slice(0, cut)}
+      <span className="whitespace-nowrap">{printed.slice(cut)}</span>
+    </>
+  );
+};
+
 // The opponent: logo, then "vs" over the name. A long name wraps to two lines.
 // Under the name, for a match still to play, the series line (when there is one).
 const OpponentCell = ({
@@ -108,7 +121,9 @@ const OpponentCell = ({
       {/* A sentence: readable mixed case, full ink (no fade on a match to play). */}
       {seriesLine && (
         <span data-testid="series-line" className="text-[11px] leading-tight">
-          <span aria-hidden="true">{seriesLine.printed}</span>
+          <span aria-hidden="true">
+            <SeriesPrinted printed={seriesLine.printed} />
+          </span>
           <span className="sr-only">{seriesLine.spoken}</span>
         </span>
       )}

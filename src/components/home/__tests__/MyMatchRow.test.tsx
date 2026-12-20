@@ -356,6 +356,17 @@ describe('MyMatchRow series line', () => {
     );
   });
 
+  it('keeps the score on one line and the text unchanged', () => {
+    renderWithLine();
+
+    // A browser may break after the en dash ("4–" then "2."): the score is
+    // one unbreakable word.
+    const score = screen.getByText('4–2.');
+    expect(score).toHaveClass('whitespace-nowrap');
+    expect(score.parentElement?.textContent).toBe('You lead the series 4–2.');
+    expect(screen.getByTestId('series-line')).toHaveTextContent('You lead the series 4–2.');
+  });
+
   it('drops the line once the match is final', () => {
     renderWithLine(
       makeMatchInfo({
