@@ -368,6 +368,12 @@ test.describe('Teams directory to a title bracket and back, off-season', () => {
     const teamHeading = page.getByRole('heading', { level: 1, name: 'Harbor Hawks' });
     await expect(teamHeading).toBeVisible();
 
+    // The team page shows the same last season and record as the card did
+    // (the card prints the record with an en dash, the team page a hyphen).
+    const performance = page.locator('#performance');
+    await expect(performance).toContainText('Last season · Fall 2026');
+    await expect(performance).toContainText('9-3');
+
     // The trophy case: one champion seal, a real button.
     const seal = page.getByRole('button', {
       name: 'Competitive Champion, Fall 2026',

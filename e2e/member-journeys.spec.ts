@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Page, Route } from '@playwright/test';
+import type { Locator, Page, Route } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -527,6 +527,14 @@ const openDrawCard = async (page: Page, isoTime: string, waitForSettings: boolea
   await settings;
 };
 
+/**
+ * Puts the card's button in the middle of the screen for its shot. "If needed"
+ * left it under the fixed bottom tab bar, so the two shots came out the same.
+ * Instant: the page scrolls smoothly, and a shot mid-scroll would miss it.
+ */
+const centerInView = (button: Locator) =>
+  button.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
 const liveLabel = (page: Page) => page.getByRole('link', { name: 'View Live Blind Draw' });
 const openLivePage = (page: Page) => page.getByRole('link', { name: 'Open live page' });
 
@@ -539,7 +547,7 @@ test.describe('3. Blind Draw card through the week', () => {
     await expect(liveLabel(page)).toBeVisible();
     await expect(liveLabel(page)).toHaveAttribute('href', '/live');
     await expect(openLivePage(page)).toHaveCount(0);
-    await liveLabel(page).scrollIntoViewIfNeeded();
+    await centerInView(liveLabel(page));
     await shot(page, 'j3-draw-night');
   });
 
@@ -550,7 +558,7 @@ test.describe('3. Blind Draw card through the week', () => {
 
     await expect(openLivePage(page)).toBeVisible();
     await expect(liveLabel(page)).toHaveCount(0);
-    await openLivePage(page).scrollIntoViewIfNeeded();
+    await centerInView(openLivePage(page));
     await shot(page, 'j3-day-over');
 
     await openLivePage(page).click();
