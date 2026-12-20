@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+
+import { toTeamSlug } from '@/utils/teamSlug';
 
 import { TeamLogo } from '../TeamLogo';
 
@@ -87,6 +90,36 @@ describe('TeamLogo', () => {
     const { container } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" />);
 
     expect(container.firstElementChild).not.toHaveAttribute('aria-hidden');
+  });
+
+  // The address uses the name slug, so an apostrophe or "&" in a name still opens the team page.
+  it('links a clickable logo to the team page by its name slug', () => {
+    const teamName = "Baggin' & Braggin'";
+    render(
+      <MemoryRouter>
+        <TeamLogo
+          imageUrl="https://example.test/a.webp"
+          teamName={teamName}
+          teamId="t-1"
+          clickable
+        />
+      </MemoryRouter>
+    );
+
+    const link = screen.getByRole('link', { name: teamName });
+    expect(link).toHaveAttribute('href', `/teams/${toTeamSlug(teamName)}`);
+    expect(link).toHaveAttribute('href', '/teams/baggin-braggin');
+  });
+
+  it('draws no link for a clickable logo without a team id', () => {
+    render(
+      <MemoryRouter>
+        <TeamLogo imageUrl="https://example.test/a.webp" teamName="Corn Stars" clickable />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByAltText('Corn Stars')).toBeInTheDocument();
   });
 
   // Standings drew 51 logos at 32px from files of 300px and more (about

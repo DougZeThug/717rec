@@ -185,6 +185,54 @@ describe('PlayoffArchive', () => {
     expect(screen.getByText('Seasons could not load')).toBeInTheDocument();
   });
 
+  // The brackets are in, but without the season names every row would group wrong.
+  it('shows two placeholders, and no rows, while the season list is still loading', () => {
+    mockUseSeasons.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      error: null,
+      refetch: vi.fn(() => Promise.resolve()),
+    });
+    const { container } = renderArchive();
+
+    expect(container.querySelectorAll('.paper-skel')).toHaveLength(2);
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('reads the season list again when Try again is pressed', async () => {
+    const refetch = vi.fn(() => Promise.resolve());
+    mockUseSeasons.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('offline'),
+      refetch,
+    });
+    renderArchive();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  // A second failure must not crash the page: the error card stays, ready for another try.
+  it('keeps the error card, and throws nothing, when the retry fails too', async () => {
+    const refetch = vi.fn(() => Promise.reject(new Error('still offline')));
+    mockUseSeasons.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('offline'),
+      refetch,
+    });
+    renderArchive();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
+    await expect(refetch.mock.results[0].value).rejects.toThrow('still offline');
+    expect(screen.getByText('Seasons could not load')).toBeInTheDocument();
+  });
+
   it('says so plainly when there is no bracket at all', () => {
     render(
       <MemoryRouter>
