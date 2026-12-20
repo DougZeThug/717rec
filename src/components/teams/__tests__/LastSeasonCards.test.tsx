@@ -1,9 +1,16 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
+import { fetchTeamSeasonResults } from '@/services/teamSeasonStats/fetchTeamSeasonResults';
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 
 import LastSeasonCards from '../LastSeasonCards';
+
+vi.mock('@/services/teamSeasonStats/fetchTeamSeasonResults', () => ({
+  fetchTeamSeasonResults: vi.fn(),
+}));
 
 const season = (overrides: Partial<TeamSeasonResult> = {}): TeamSeasonResult => ({
   seasonId: 's-fall',
@@ -36,7 +43,24 @@ const renderCards = ({
     />
   );
 
+/** The cards fed by the real hook, as the team page feeds them. */
+const TeamPageCards = () => {
+  const seasonResults = useTeamSeasonResults('t-1');
+  return (
+    <LastSeasonCards
+      seasons={seasonResults.data}
+      isLoading={seasonResults.isLoading}
+      error={seasonResults.error}
+      fallback={<p>Current cards</p>}
+    />
+  );
+};
+
 describe('LastSeasonCards', () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
   it('labels last season by name and shows its record and stored Power Score', () => {
     renderCards({ seasons: [season()] });
 
@@ -93,6 +117,40 @@ describe('LastSeasonCards', () => {
 
     expect(screen.getByText('Current cards')).toBeInTheDocument();
     expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the current cards when the read has not answered yet', () => {
+    renderCards({ seasons: undefined });
+
+    expect(screen.getByText('Current cards')).toBeInTheDocument();
+    expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
+  });
+
+  // Offline, the read is paused: no data, no error and not loading. A team with
+  // past seasons must not read as a first-season team on a phone with no signal.
+  it('says first season only after a read paused offline comes back empty', async () => {
+    vi.mocked(fetchTeamSeasonResults).mockResolvedValue([]);
+    onlineManager.setOnline(false);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TeamPageCards />
+      </QueryClientProvider>
+    );
+
+    expect(queryClient.getQueryState(['team-season-results', 't-1'])?.fetchStatus).toBe('paused');
+    expect(screen.getByText('Current cards')).toBeInTheDocument();
+    expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
+    expect(fetchTeamSeasonResults).not.toHaveBeenCalled();
+
+    act(() => {
+      onlineManager.setOnline(true);
+    });
+
+    expect(await screen.findByText('First season — no results yet')).toBeInTheDocument();
+    expect(screen.queryByText('Current cards')).not.toBeInTheDocument();
+    expect(fetchTeamSeasonResults).toHaveBeenCalledWith('t-1');
   });
 
   it('holds the space while it loads', () => {

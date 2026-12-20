@@ -47,7 +47,9 @@ Fall 2026", plus the stored finish when there is one ("· Champion", "· Runner-
 standings place: the app does not store a past season's standings rank, so it
 does not invent one. This is the one place where the page marks a number as not
 from the active season. A team with no past season says "First season — no
-results yet". If the past seasons cannot be read, the page keeps the plain cards.
+results yet", but only after the past seasons were read. If they cannot be read,
+or the read has not answered yet (for example, the phone is offline), the page
+keeps the plain cards.
 The Stats & Report Card header drops its "0-0" in this state. Career &
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.

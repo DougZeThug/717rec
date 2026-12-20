@@ -14,11 +14,12 @@ interface LastSeasonCardsProps {
   /**
    * The team's seasons, newest first (useTeamSeasonResults). The page starts
    * that read beside the team read, so the cards do not wait for the team.
+   * Undefined until the read succeeds (an empty list is a real answer).
    */
   seasons: readonly TeamSeasonResult[] | undefined;
   isLoading: boolean;
   error: unknown;
-  /** Shown when the past seasons cannot be read: the plain current cards. */
+  /** Shown when the past seasons cannot be read (yet): the plain current cards. */
   fallback: React.ReactNode;
 }
 
@@ -52,7 +53,8 @@ const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
  * Power Score, a 0-0 record and an empty ranking, it shows last season's stored
  * figures under a "Last season · <name>" label, so they are never read as
  * current. There is no last-season standings rank (none is stored), so none is
- * shown. A team with no past season reads "First season — no results yet".
+ * shown. A team with no past season reads "First season — no results yet",
+ * but only once the read has answered.
  */
 const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   seasons,
@@ -74,7 +76,11 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
     );
   }
 
-  const last = pickLastSeason(seasons ?? []);
+  // No answer yet (the read is paused offline, or has not started). Without an
+  // answer it is not known that the team has no past season: keep the plain cards.
+  if (!seasons) return fallback;
+
+  const last = pickLastSeason(seasons);
   if (!last) {
     return (
       <p className="paper-panel rounded-xl border border-border bg-card p-3 text-center text-sm text-muted-foreground">
