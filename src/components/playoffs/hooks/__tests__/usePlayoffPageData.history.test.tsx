@@ -179,4 +179,93 @@ describe('usePlayoffPageData history, with the real router', () => {
     expect(new URLSearchParams(result.current.location.search).get('bracket')).toBe('b-1');
     expect(result.current.location.state).toEqual({ fromList: true });
   });
+
+  // The off-season: no season is in play, so /playoffs lists every season's
+  // brackets (the archive). Opening one reads its season off the bracket and
+  // writes it into the address. Going back must land on the archive again,
+  // not on that season's division cards.
+  describe('the all-seasons archive', () => {
+    beforeEach(() => {
+      bracketRef.current = { id: 'b-1', seasonId: 's-old' };
+    });
+
+    const openFromArchive = async () => {
+      const view = renderAt('/playoffs');
+      expect(view.result.current.page.selectedSeasonId).toBeNull();
+
+      act(() => view.result.current.page.setSelectedBracketId('b-1'));
+
+      await waitFor(() =>
+        expect(view.result.current.location.search).toBe('?bracket=b-1&season=s-old')
+      );
+      // Opened from the list: the mark "Back to brackets" reads survives the season write.
+      expect(view.result.current.location.state).toEqual({ fromList: true });
+      expect(view.result.current.page.selectedSeasonId).toBe('s-old');
+      return view;
+    };
+
+    it('returns to the archive, not the bracket season, on "Back to brackets"', async () => {
+      const { result } = await openFromArchive();
+
+      act(() => result.current.page.closeBracket());
+
+      await waitFor(() => expect(result.current.page.selectedSeasonId).toBeNull());
+      expect(result.current.location.search).toBe('');
+      expect(result.current.page.selectedBracketId).toBeNull();
+      // Nothing writes the old season back into the address afterwards.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(result.current.location.search).toBe('');
+      expect(result.current.page.selectedSeasonId).toBeNull();
+    });
+
+    it('returns to the archive on the browser Back button too', async () => {
+      const { result } = await openFromArchive();
+
+      await act(async () => {
+        await result.current.navigate(-1);
+      });
+
+      await waitFor(() => expect(result.current.page.selectedSeasonId).toBeNull());
+      expect(result.current.location.search).toBe('');
+      expect(result.current.page.selectedBracketId).toBeNull();
+    });
+
+    it('returns to the archive after a season picked from it', async () => {
+      const { result } = renderAt('/playoffs');
+
+      act(() => result.current.page.setSelectedSeasonId('s-2'));
+      await waitFor(() => expect(result.current.location.search).toBe('?season=s-2'));
+      expect(result.current.page.selectedSeasonId).toBe('s-2');
+
+      await act(async () => {
+        await result.current.navigate(-1);
+      });
+
+      await waitFor(() => expect(result.current.page.selectedSeasonId).toBeNull());
+      expect(result.current.location.search).toBe('');
+    });
+
+    it('keeps one season when the address names it', async () => {
+      const { result } = renderAt('/playoffs?season=s-1');
+
+      act(() => result.current.page.setSelectedBracketId('b-1'));
+      await waitFor(() => expect(result.current.location.search).toBe('?season=s-1&bracket=b-1'));
+      act(() => result.current.page.closeBracket());
+
+      await waitFor(() => expect(result.current.location.search).toBe('?season=s-1'));
+      expect(result.current.page.selectedSeasonId).toBe('s-1');
+    });
+
+    // A seal or the History page links straight to a bracket. Its season is
+    // the list behind it, as before.
+    it('keeps the bracket season for a link that opened straight on a bracket', async () => {
+      const { result } = renderAt('/playoffs?bracket=b-1');
+
+      await waitFor(() => expect(result.current.location.search).toBe('?bracket=b-1&season=s-old'));
+      act(() => result.current.page.closeBracket());
+
+      await waitFor(() => expect(result.current.location.search).toBe('?season=s-old'));
+      expect(result.current.page.selectedSeasonId).toBe('s-old');
+    });
+  });
 });

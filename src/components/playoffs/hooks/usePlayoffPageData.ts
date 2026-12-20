@@ -116,9 +116,18 @@ export function usePlayoffPageData(): PlayoffPageData {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
       setSelectedSeasonId(seasonParam);
       setSeasonSource('chosen');
+      return;
+    }
+    // Back (or Forward) to an address that names no season and no bracket:
+    // the list with no season chosen, the all-seasons archive. A season read
+    // off a bracket, or picked, belonged to the step just left, so it goes.
+    // The resolver below then sets the usual default, if there is one.
+    if (!seasonParam && !bracketParam && selectedSeasonId && seasonSource !== 'fallback') {
+      setSelectedSeasonId(null);
+      setSeasonSource(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seasonParam]);
+  }, [seasonParam, bracketParam]);
 
   const setSelectedBracketId = useCallback(
     (id: string | null) => {
@@ -264,6 +273,10 @@ export function usePlayoffPageData(): PlayoffPageData {
     if (seasonSource === 'fallback' && bracketParam) return;
     const inUrl = searchParams.get('season');
     if (inUrl === selectedSeasonId) return;
+    // An address with no season and no bracket is the archive the reader went
+    // back to: the effect above clears this season. Writing it back would undo
+    // that Back.
+    if (!inUrl && !bracketParam && seasonSource !== 'fallback') return;
     // A different season in the address is a Back, a Forward, or a pasted link.
     // The effect above adopts it; writing state over it here would undo the
     // reader's own navigation.
