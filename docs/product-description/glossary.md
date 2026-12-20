@@ -419,7 +419,7 @@ named two ways on one screen.
 
 **Legacy bracket.** A bracket created before the current bracket engine. It is
 listed with an "Old format" badge and **cannot be opened**: it has no button, and a
-note under its division's rows reads "Legacy brackets were made with an older
+note under its division's rows reads "Old format brackets were made with an older
 tool and cannot be drawn. Their results are saved." A typed link to one still shows the list again
 with no message.
 

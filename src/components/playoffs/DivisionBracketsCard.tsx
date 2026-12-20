@@ -38,9 +38,9 @@ const getDivisionBorderColor = (division: string): string =>
 
 const getDivisionTextColor = (division: string): string => getDivisionSoftClasses(division).text;
 
-// Shown once under a division's rows when any of them is Legacy.
+// Shown once under a division's rows when any of them is Old format.
 const LEGACY_BRACKET_NOTE =
-  'Legacy brackets were made with an older tool and cannot be drawn. Their results are saved.';
+  'Old format brackets were made with an older tool and cannot be drawn. Their results are saved.';
 
 // Strictly false: a row with no flag keeps its button and gets no tag.
 const isLegacyBracket = (bracket: Partial<PlayoffBracket>): boolean =>

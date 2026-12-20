@@ -237,7 +237,7 @@ describe('DivisionBracketsCard', () => {
 
   describe('a bracket made with the older tool', () => {
     const LEGACY_NOTE =
-      'Legacy brackets were made with an older tool and cannot be drawn. Their results are saved.';
+      'Old format brackets were made with an older tool and cannot be drawn. Their results are saved.';
 
     it('shows a note and a link to the saved results instead of a bracket to open', () => {
       renderCard(
