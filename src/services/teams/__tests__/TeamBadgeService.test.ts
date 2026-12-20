@@ -55,9 +55,14 @@ const eqOrOrderChain = (result: { data: unknown; error: unknown }) => ({
   }),
 });
 
-// .select().eq().order()
-const oneEqOrderChain = (result: { data: unknown; error: unknown }) => ({
-  select: () => ({ eq: () => ({ order: () => Promise.resolve(result) }) }),
+// .select().or().order(); records the .or() filter.
+const orOrderChain = (result: { data: unknown; error: unknown }) => ({
+  select: () => ({
+    or: (filter: string) => {
+      mockOr(filter);
+      return { order: () => Promise.resolve(result) };
+    },
+  }),
 });
 
 // ─── fetchTeamBadges ──────────────────────────────────────────────────────────
@@ -129,7 +134,7 @@ describe('fetchAllTeamBadges', () => {
 
   it('returns all active badges', async () => {
     mockFrom.mockReturnValue(
-      oneEqOrderChain({
+      orOrderChain({
         data: [makeBadge(), makeBadge({ id: 'b2', team_id: 'team-2' })],
         error: null,
       })
@@ -138,13 +143,29 @@ describe('fetchAllTeamBadges', () => {
     expect(result).toHaveLength(2);
   });
 
+  it('also reads inactive championship badges, so Standings and Home show every title', async () => {
+    mockFrom.mockReturnValue(
+      orOrderChain({
+        data: [makeBadge({ badge_type: 'competitive_champion', is_active: false })],
+        error: null,
+      })
+    );
+    const result = await fetchAllTeamBadges();
+    expect(mockOr).toHaveBeenCalledWith(
+      'is_active.eq.true,badge_type.in.(recreational_champion,intermediate_champion,competitive_champion)'
+    );
+    expect(result).toHaveLength(1);
+    expect(result[0].badge_type).toBe('competitive_champion');
+    expect(result[0].is_active).toBe(false);
+  });
+
   it('returns empty array when no badges', async () => {
-    mockFrom.mockReturnValue(oneEqOrderChain({ data: null, error: null }));
+    mockFrom.mockReturnValue(orOrderChain({ data: null, error: null }));
     expect(await fetchAllTeamBadges()).toEqual([]);
   });
 
   it('throws DatabaseError on error', async () => {
-    mockFrom.mockReturnValue(oneEqOrderChain({ data: null, error: pgError() }));
+    mockFrom.mockReturnValue(orOrderChain({ data: null, error: pgError() }));
     await expect(fetchAllTeamBadges()).rejects.toThrow(DatabaseError);
   });
 });
