@@ -10,6 +10,7 @@ import { MessageReaction } from '@/types/reactions';
 import { countReactions } from '@/utils/countReactions';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
+import { uniqueChannelName } from '@/utils/realtimeChannelName';
 
 import { messageBoardKeys } from './messageBoardKeys';
 
@@ -96,7 +97,7 @@ export const useMessageReactions = (messageId: string) => {
         label: `useMessageReactions(${messageId})`,
         build: () =>
           supabase
-            .channel(`message-reactions-${messageId}-${Date.now()}`)
+            .channel(uniqueChannelName(`message-reactions-${messageId}`))
             .on(
               'postgres_changes',
               {

@@ -4,6 +4,7 @@ import { subscribeWithRetry } from '@/hooks/realtime/subscribeWithRetry';
 import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import { log } from '@/utils/logger';
+import { uniqueChannelName } from '@/utils/realtimeChannelName';
 
 /** Bracket record from realtime payload */
 interface BracketPayload {
@@ -32,7 +33,7 @@ export function useBracketCompletion(bracketId: string | undefined) {
     const { dispose } = subscribeWithRetry({
       label: `useBracketCompletion(${bracketId})`,
       build: () =>
-        supabase.channel(`bracket-${bracketId}-${Date.now()}`).on(
+        supabase.channel(uniqueChannelName(`bracket-${bracketId}`)).on(
           'postgres_changes',
           {
             event: 'UPDATE',

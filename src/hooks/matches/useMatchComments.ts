@@ -8,6 +8,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { MatchComment, MatchCommentsService } from '@/services/matches/MatchCommentsService';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
+import { uniqueChannelName } from '@/utils/realtimeChannelName';
 
 import { matchInteractionKeys } from './matchInteractionKeys';
 
@@ -79,7 +80,7 @@ export const useMatchComments = (matchId: string) => {
       label: `useMatchComments(${matchId})`,
       build: () =>
         supabase
-          .channel(`match-comments-${matchId}-${Date.now()}`)
+          .channel(uniqueChannelName(`match-comments-${matchId}`))
           .on(
             'postgres_changes',
             {

@@ -10,6 +10,7 @@ import { MatchReactionsService } from '@/services/matches/MatchReactionsService'
 import { countReactions } from '@/utils/countReactions';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
+import { uniqueChannelName } from '@/utils/realtimeChannelName';
 
 import { matchInteractionKeys } from './matchInteractionKeys';
 
@@ -126,7 +127,7 @@ export const useMatchReactions = (matchId: string) => {
         label: `useMatchReactions(${matchId})`,
         build: () =>
           supabase
-            .channel(`match-reactions-${matchId}-${Date.now()}`)
+            .channel(uniqueChannelName(`match-reactions-${matchId}`))
             .on(
               'postgres_changes',
               {
