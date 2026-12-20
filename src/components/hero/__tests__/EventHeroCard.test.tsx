@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -816,6 +816,44 @@ describe('EventHeroCard', () => {
       );
     };
     const openLive = () => screen.queryByRole('link', { name: 'Open live page' });
+    const pastDayNote = () => screen.queryByText(/^This draw was on/);
+
+    // Sat Dec 19, Thu Dec 17's card still read like a night to come.
+    it('says the draw was on an earlier day, just above the button', () => {
+      renderAt(SAT_NOON);
+
+      const note = pastDayNote();
+      expect(note).toHaveClass('paper-mono', 'text-sm');
+      // The day the subtitle badge prints; a screen reader hears it in words.
+      expect(within(note as HTMLElement).getByText('THU 12.17.26')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      expect(within(note as HTMLElement).getByText('Thursday, December 17')).toHaveClass('sr-only');
+      expect(
+        (note as HTMLElement).compareDocumentPosition(openLive() as HTMLElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it('says the draw was on an earlier day even with no button to show', () => {
+      mocks.liveSettings = null;
+      renderAt(SAT_NOON);
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(pastDayNote()).toBeInTheDocument();
+    });
+
+    it.each([
+      ['late on the start day', new Date('2026-12-18T04:30:00Z'), {}], // Thu 11:30 PM ET
+      ['for a closed night', SAT_NOON, { is_active_event: false }],
+      ['for a start time that cannot be read', SAT_NOON, { start_time: 'garbage' }],
+      ['before the start', new Date('2026-12-17T22:00:00Z'), {}], // Thu 5 PM ET
+    ])('does not say the draw was on an earlier day %s', (_case, now, metadata) => {
+      renderAt(now, metadata);
+
+      expect(pastDayNote()).not.toBeInTheDocument();
+    });
 
     it('swaps the saved live words for a neutral link to the live page', () => {
       renderAt(SAT_NOON);

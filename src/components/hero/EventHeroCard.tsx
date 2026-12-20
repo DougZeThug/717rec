@@ -109,6 +109,30 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = (props) => {
   );
 };
 
+/**
+ * A night left open after its Eastern day is over: the card still shows its
+ * times, so one quiet line says the draw was on an earlier day. The day is the
+ * one the subtitle badge prints. Display only: nothing closes or is written.
+ */
+const EventPastDayNote: React.FC<{ checkInTimeStr: string; startTimeStr: string }> = ({
+  checkInTimeStr,
+  startTimeStr,
+}) => {
+  const { printed, spoken } = getSubtitleDay({
+    subtitle: null,
+    isActiveEvent: true,
+    checkInTimeStr,
+    startTimeStr,
+  });
+  if (!printed) return null;
+  return (
+    <p className="paper-mono text-sm text-left">
+      This draw was on <span aria-hidden="true">{printed}</span>
+      <span className="sr-only">{spoken}</span>.
+    </p>
+  );
+};
+
 interface BlindDrawSignupSectionProps {
   eventDate: string;
   signupCount: number | undefined;
@@ -287,6 +311,7 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   card,
   meta: { isActiveEvent, checkInTimeStr, startTimeStr, buyIn, payouts, pastWinners },
   phase,
+  startCountdown,
   cta: shownCta,
 }) => {
   const tail = phase === 'before' ? 'order-2 md:order-none' : undefined;
@@ -305,6 +330,9 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
       {card.body}
     </p>
   );
+  const pastDay = isActiveEvent && startCountdown.dayOver && (
+    <EventPastDayNote key="past-day" checkInTimeStr={checkInTimeStr} startTimeStr={startTimeStr} />
+  );
   const cta = shownCta && (
     <EventCtaButton key="cta" label={shownCta.label} url={shownCta.url} className={tail} />
   );
@@ -313,7 +341,8 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   const blocks = {
     before: [details, body, cta, winners],
     // Live: the button ("View Live Blind Draw") comes right after the details.
-    during: [details, cta, body, winners],
+    // Once the Eastern day is over, the past-day line sits just above it.
+    during: [details, pastDay, cta, body, winners],
     // Closed: the results come first.
     after: [winners, details, body, cta],
   }[phase];
