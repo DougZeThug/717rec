@@ -22,6 +22,30 @@ interface LastSeasonCardsProps {
   fallback: React.ReactNode;
 }
 
+/** Last season's record and Power Score, side by side. */
+const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
+  <div className="grid grid-cols-2 gap-3">
+    <div className={CARD}>
+      <div className={KICKER}>Record</div>
+      <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
+        {last.matchWins}-{last.matchLosses}
+      </span>
+      {last.divisionName !== 'Unknown' && (
+        <span className="text-xs text-muted-foreground font-medium">{last.divisionName}</span>
+      )}
+    </div>
+    <div className={CARD}>
+      <div className={KICKER}>
+        <Gauge className="size-3.5" aria-hidden="true" />
+        Power Score
+      </div>
+      <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
+        {last.powerScore === null ? '—' : last.powerScore.toFixed(1)}
+      </span>
+    </div>
+  </div>
+);
+
 /**
  * The team page's top cards when the team has no game and no Power Score this
  * season (the off-season, or a season not yet begun for it). Instead of a blank
@@ -69,26 +93,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
           {finish && ` · ${finish}`}
         </span>
       </p>
-      <div className="grid grid-cols-2 gap-3">
-        <div className={CARD}>
-          <div className={KICKER}>Record</div>
-          <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
-            {last.matchWins}-{last.matchLosses}
-          </span>
-          {last.divisionName !== 'Unknown' && (
-            <span className="text-xs text-muted-foreground font-medium">{last.divisionName}</span>
-          )}
-        </div>
-        <div className={CARD}>
-          <div className={KICKER}>
-            <Gauge className="size-3.5" aria-hidden="true" />
-            Power Score
-          </div>
-          <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
-            {last.powerScore === null ? '—' : last.powerScore.toFixed(1)}
-          </span>
-        </div>
-      </div>
+      <LastSeasonFigures last={last} />
     </div>
   );
 };

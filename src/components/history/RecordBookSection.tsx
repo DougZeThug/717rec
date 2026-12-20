@@ -10,6 +10,18 @@ const RecordBookBody = lazy(() => import('./RecordBookBody'));
 
 const OPEN_KEY = 'record-book';
 
+/** The panel's name and one-line description, inside its toggle button. */
+const RecordBookTitle: React.FC = () => (
+  <span className="flex flex-col gap-0.5 min-w-0">
+    <span className="paper-title text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight text-foreground">
+      League Record Book
+    </span>
+    <span className="text-xs font-inter text-muted-foreground">
+      All-time records from the league's results
+    </span>
+  </span>
+);
+
 /**
  * The League Record Book: a closed panel above the seasons. Closed, it reads
  * nothing and adds one row to the page, so the season list never waits for
@@ -38,14 +50,7 @@ const RecordBookSection: React.FC = () => {
             'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset'
           )}
         >
-          <span className="flex flex-col gap-0.5 min-w-0">
-            <span className="paper-title text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight text-foreground">
-              League Record Book
-            </span>
-            <span className="text-xs font-inter text-muted-foreground">
-              All-time records from the league's results
-            </span>
-          </span>
+          <RecordBookTitle />
           <ChevronDown
             aria-hidden="true"
             className={cn(
