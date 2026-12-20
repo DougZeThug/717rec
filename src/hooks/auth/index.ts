@@ -138,7 +138,7 @@ export const useAuth = () => {
         event === 'SIGNED_OUT' ||
         (currentUserId !== null && newUserId !== null && currentUserId !== newUserId)
       ) {
-        void queryClient.resetQueries();
+        queryClient.resetQueries().catch(() => undefined);
       }
       currentUserId = newUserId;
 

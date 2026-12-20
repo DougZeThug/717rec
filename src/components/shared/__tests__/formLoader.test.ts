@@ -25,7 +25,12 @@ describe('createFormLoader', () => {
   });
 
   it('hands out a lazy wrapper until the code is here', () => {
-    const loader = createFormLoader(() => new Promise<typeof Form>(() => undefined));
+    const loader = createFormLoader(
+      () =>
+        new Promise<typeof Form>(() => {
+          /* never settles */
+        })
+    );
     expect(loader.resolve()).not.toBe(Form);
   });
 

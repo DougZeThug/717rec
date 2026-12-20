@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
     matches: [] as { id: string }[],
     isLoading: false,
     failedToLoad: false,
-    refetch: vi.fn(),
+    refetch: vi.fn(() => Promise.resolve()),
   },
   card: null as unknown,
 }));
@@ -58,7 +58,12 @@ const memberCard = (overrides: Partial<ReturnType<typeof visitorCard>> = {}) => 
 
 describe('PendingScoresSection', () => {
   beforeEach(() => {
-    mocks.hook = { matches: [], isLoading: false, failedToLoad: false, refetch: vi.fn() };
+    mocks.hook = {
+      matches: [],
+      isLoading: false,
+      failedToLoad: false,
+      refetch: vi.fn(() => Promise.resolve()),
+    };
     mocks.card = visitorCard();
   });
 

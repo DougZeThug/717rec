@@ -129,7 +129,7 @@ describe('LiveBlindDraw page loading and errors', () => {
   // It said "refresh the page", which on a phone means finding the browser's
   // reload. The page now retries the read itself.
   it('offers Try again after a failed first load, and reads again', async () => {
-    const refetch = vi.fn();
+    const refetch = vi.fn(() => Promise.resolve());
     mockUseSettings.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch });
     renderPage();
 

@@ -42,7 +42,7 @@ const Harness: React.FC = () => {
 const TeamList: React.FC<{ delayMs: number }> = ({ delayMs }) => {
   const [loaded, setLoaded] = useState(delayMs === 0);
   useEffect(() => {
-    if (delayMs === 0) return;
+    if (delayMs === 0) return undefined;
     const timer = window.setTimeout(() => setLoaded(true), delayMs);
     return () => window.clearTimeout(timer);
   }, [delayMs]);
@@ -77,7 +77,7 @@ const TeamPage: React.FC = () => {
 const TidyPage: React.FC = () => {
   const navigate = useNavigate();
   useEffect(() => {
-    void navigate('/tidy?date=2026-09-03', { replace: true });
+    navigate('/tidy?date=2026-09-03', { replace: true });
   }, [navigate]);
   return <h1>Tidy</h1>;
 };

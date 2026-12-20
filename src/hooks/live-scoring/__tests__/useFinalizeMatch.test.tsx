@@ -131,17 +131,19 @@ describe('finalize', () => {
   // was already in the standings.
   describe('when the reply is lost after the save landed', () => {
     let serverHasResult = false;
-    const mockFetchBundle = vi.fn(async () => ({
-      match: {
-        id: 'match-1',
-        iscompleted: serverHasResult,
-        team1_game_wins: 2,
-        team2_game_wins: 1,
-      },
-      games: [],
-      rounds: [],
-      gamePlayers: [],
-    }));
+    const mockFetchBundle = vi.fn(() =>
+      Promise.resolve({
+        match: {
+          id: 'match-1',
+          iscompleted: serverHasResult,
+          team1_game_wins: 2,
+          team2_game_wins: 1,
+        },
+        games: [],
+        rounds: [],
+        gamePlayers: [],
+      })
+    );
 
     /** The live page: its match read, and the finalize controls. */
     const useLivePage = () => {
@@ -154,9 +156,9 @@ describe('finalize', () => {
     });
 
     it('shows the saved result, not a failure, and does not save twice', async () => {
-      mockFinalizeLiveMatch.mockImplementation(async () => {
+      mockFinalizeLiveMatch.mockImplementation(() => {
         serverHasResult = true;
-        throw new TypeError('Failed to fetch');
+        return Promise.reject(new TypeError('Failed to fetch'));
       });
       const { result } = renderHook(useLivePage, { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.liveMatch.data?.match.iscompleted).toBe(false));
@@ -195,15 +197,18 @@ describe('finalize', () => {
     });
 
     it('stays busy until the read-back answers, so Save cannot be pressed twice', async () => {
-      mockFinalizeLiveMatch.mockImplementation(async () => {
+      mockFinalizeLiveMatch.mockImplementation(() => {
         serverHasResult = true;
-        throw new TypeError('Failed to fetch');
+        return Promise.reject(new TypeError('Failed to fetch'));
       });
       let answerReadBack: () => void = () => undefined;
       const { result } = renderHook(useLivePage, { wrapper: createWrapper() });
       await waitFor(() => expect(result.current.liveMatch.data).toBeDefined());
       mockInvalidateMatchRelatedQueries.mockImplementationOnce(
-        () => new Promise<void>((resolve) => (answerReadBack = resolve))
+        () =>
+          new Promise<void>((resolve) => {
+            answerReadBack = resolve;
+          })
       );
 
       act(() => {
@@ -212,8 +217,9 @@ describe('finalize', () => {
       await waitFor(() => expect(mockInvalidateMatchRelatedQueries).toHaveBeenCalled());
       expect(result.current.finalize.isPending).toBe(true);
 
-      await act(async () => {
+      await act(() => {
         answerReadBack();
+        return Promise.resolve();
       });
       await waitFor(() => expect(result.current.finalize.isPending).toBe(false));
     });

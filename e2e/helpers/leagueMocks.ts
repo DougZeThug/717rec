@@ -258,7 +258,7 @@ interface LeagueOptions {
  * swap what it answers (for example, to fail a refresh).
  */
 export const mockLeague = async (page: Page, { matches = [] }: LeagueOptions = {}) => {
-  await page.route(/\/rest\/v1\/seasons/, async (route) => {
+  await page.route(/\/rest\/v1\/seasons/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     const url = route.request().url();
     // The participation card asks for an active season with confirmation open;
@@ -268,12 +268,12 @@ export const mockLeague = async (page: Page, { matches = [] }: LeagueOptions = {
     return fulfillRows(route, isActiveSeasonRead ? [SEASON] : []);
   });
 
-  await page.route(/\/rest\/v1\/divisions/, async (route) => {
+  await page.route(/\/rest\/v1\/divisions/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     return fulfillRows(route, DIVISIONS);
   });
 
-  await page.route(/\/rest\/v1\/v_team_details/, async (route) => {
+  await page.route(/\/rest\/v1\/v_team_details/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     // The team page asks for one team; answer with that one when it is named.
     const url = decodeURIComponent(route.request().url());
@@ -281,7 +281,7 @@ export const mockLeague = async (page: Page, { matches = [] }: LeagueOptions = {
     return fulfillRows(route, named.length ? named : TEAMS);
   });
 
-  await page.route(/\/rest\/v1\/matches/, async (route) => {
+  await page.route(/\/rest\/v1\/matches/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     return fulfillRows(route, matches);
   });
@@ -325,12 +325,12 @@ export const seedMemberAuth = async (page: Page, team: MemberTeam) => {
     { key: AUTH_STORAGE_KEY, seededUser: user }
   );
 
-  await page.route(/\/auth\/v1\/user/, async (route) => {
+  await page.route(/\/auth\/v1\/user/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     return route.fulfill(jsonResponse(user));
   });
 
-  await page.route(/\/rest\/v1\/profiles/, async (route) => {
+  await page.route(/\/rest\/v1\/profiles/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     return fulfillRows(route, [
       {
@@ -344,7 +344,7 @@ export const seedMemberAuth = async (page: Page, team: MemberTeam) => {
     ]);
   });
 
-  await page.route(/\/rest\/v1\/team_memberships/, async (route) => {
+  await page.route(/\/rest\/v1\/team_memberships/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     return fulfillRows(route, [
       {

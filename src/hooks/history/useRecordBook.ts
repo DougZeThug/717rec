@@ -54,8 +54,8 @@ export const useRecordBook = (enabled: boolean): RecordBookState => {
     careerLoading: enabled && career.isLoading,
     careerError: career.isError && !career.data,
     refetch: () => {
-      void source.refetch();
-      void career.refetch();
+      source.refetch().catch(() => undefined);
+      career.refetch().catch(() => undefined);
     },
   };
 };

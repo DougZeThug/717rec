@@ -81,7 +81,7 @@ const renderSection = () =>
     </MemoryRouter>
   );
 
-const openBook = async () => {
+const openBook = () => {
   fireEvent.click(screen.getByRole('button', { name: /league record book/i }));
   return screen.findByRole('heading', { name: 'Most championships' });
 };

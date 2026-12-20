@@ -96,7 +96,7 @@ describe('LiveScoring page', () => {
   });
 
   it('offers Try again after a failed first load, and reads again', async () => {
-    const refetch = vi.fn();
+    const refetch = vi.fn(() => Promise.resolve());
     mockUseLiveMatch.mockReturnValue({ ...baseHookResult, error: new Error('boom'), refetch });
     renderPage();
 

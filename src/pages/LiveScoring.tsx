@@ -71,7 +71,7 @@ const LiveScoring: React.FC = () => {
             label: 'Try again',
             icon: RefreshCw,
             onClick: () => {
-              void refetch();
+              refetch().catch(() => undefined);
             },
           },
         ]}

@@ -226,7 +226,10 @@ describe('ScoreSubmissionModal', () => {
   it('sends one report however fast Submit is pressed twice', async () => {
     let finishSend: (ok: boolean) => void = () => undefined;
     mockSubmitScore.mockImplementation(
-      () => new Promise<boolean>((resolve) => (finishSend = resolve))
+      () =>
+        new Promise<boolean>((resolve) => {
+          finishSend = resolve;
+        })
     );
     const user = userEvent.setup();
     renderModal();
@@ -241,8 +244,9 @@ describe('ScoreSubmissionModal', () => {
     expect(screen.getByRole('button', { name: /submitting/i })).toBeDisabled();
     expect(dialogProps.current.dismissible).toBe(false);
 
-    await act(async () => {
+    await act(() => {
       finishSend(true);
+      return Promise.resolve();
     });
     expect(mockSubmitScore).toHaveBeenCalledTimes(1);
   });

@@ -62,7 +62,7 @@ test.describe('Home: a section that fails its first load', () => {
     // The team's own matches (the only read filtered to one team) fail on the
     // first try and on the app's one automatic retry, then work.
     let teamMatchReads = 0;
-    await page.route(/\/rest\/v1\/matches.*team1_id\.eq\./, async (route) => {
+    await page.route(/\/rest\/v1\/matches.*team1_id\.eq\./, (route) => {
       if (route.request().method() === 'OPTIONS') return route.fallback();
       teamMatchReads += 1;
       if (teamMatchReads <= 2) return fulfillServerError(route);
@@ -188,7 +188,7 @@ test.describe('Schedule: a refresh that fails', () => {
   test('keeps the matches on screen and says the data is not fresh', async ({ page }) => {
     await mockLeague(page, { matches: scheduleFor(NIGHTS) });
     let failReads = false;
-    await page.route(/\/rest\/v1\/matches/, async (route) => {
+    await page.route(/\/rest\/v1\/matches/, (route) => {
       if (failReads && route.request().method() !== 'OPTIONS') return fulfillServerError(route);
       return route.fallback();
     });
@@ -235,7 +235,7 @@ test.describe('Live scoring: the save lands but the reply is lost', () => {
     let saves = 0;
 
     // The match is decided (Rail Riders won games 1 and 2) but not yet saved.
-    await page.route(new RegExp(`/rest/v1/matches.*id=eq\\.${matchId}`), async (route) => {
+    await page.route(new RegExp(`/rest/v1/matches.*id=eq\\.${matchId}`), (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
       return fulfillRows(route, [
         {
@@ -255,7 +255,7 @@ test.describe('Live scoring: the save lands but the reply is lost', () => {
         },
       ]);
     });
-    await page.route(/\/rest\/v1\/games/, async (route) => {
+    await page.route(/\/rest\/v1\/games/, (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
       const game = (n: number) => ({
         id: uuid(5100 + n),
@@ -273,7 +273,7 @@ test.describe('Live scoring: the save lands but the reply is lost', () => {
       return fulfillRows(route, [game(1), game(2)]);
     });
     // The save itself: the server records the result, then the reply is lost.
-    await page.route(/\/rest\/v1\/rpc\/finalize_live_match/, async (route) => {
+    await page.route(/\/rest\/v1\/rpc\/finalize_live_match/, (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
       saves += 1;
       serverHasResult = true;

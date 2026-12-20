@@ -232,7 +232,7 @@ export const PendingScoresSection: React.FC = () => {
       <SectionError
         title="Pending scores"
         onRetry={() => {
-          void refetch();
+          refetch().catch(() => undefined);
         }}
       />
     );

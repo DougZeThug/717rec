@@ -60,7 +60,10 @@ describe('DeferredForm', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Opening the score form…');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await act(async () => download.resolve(ScoreForm));
+    await act(() => {
+      download.resolve(ScoreForm);
+      return Promise.resolve();
+    });
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('Report a score');
     expect(screen.queryByRole('status')).not.toBeInTheDocument();

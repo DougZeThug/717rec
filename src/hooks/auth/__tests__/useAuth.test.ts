@@ -590,19 +590,23 @@ describe('useAuth', () => {
       // again. (The section hears of the change on react-query's next tick.)
       expect(readStandings).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(onScreen.current.data).toBeUndefined());
-      await act(async () => {
+      await act(() => {
         answers.at(-1)?.('read as a visitor');
+        return Promise.resolve();
       });
       await waitFor(() => expect(onScreen.current.data).toBe('read as a visitor'));
 
       // Still connected: a later refresh (a tab coming back into view, a
       // score saved) reaches the section.
-      await act(async () => {
-        void queryClient.invalidateQueries({ queryKey: STANDINGS });
+      await act(() => {
+        // Not awaited: the read it starts waits for the answer given below.
+        queryClient.invalidateQueries({ queryKey: STANDINGS }).catch(() => undefined);
+        return Promise.resolve();
       });
       expect(readStandings).toHaveBeenCalledTimes(2);
-      await act(async () => {
+      await act(() => {
         answers.at(-1)?.('refreshed');
+        return Promise.resolve();
       });
       await waitFor(() => expect(onScreen.current.data).toBe('refreshed'));
     });
