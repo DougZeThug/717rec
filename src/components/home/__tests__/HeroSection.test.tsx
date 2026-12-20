@@ -362,7 +362,7 @@ describe('Member masthead', () => {
     expect(headings).toHaveLength(2);
     expect(container.querySelectorAll('h1')).toHaveLength(1);
     for (const heading of headings) {
-      expect(heading).toHaveTextContent("Cuzzo's Clinic, your team");
+      expect(heading).toHaveAccessibleName("Cuzzo's Clinic, your team");
       const links = heading.querySelectorAll('a');
       expect(links).toHaveLength(1);
       expect(links[0]).toHaveAttribute('href', '/teams/cuzzos-clinic');
@@ -375,9 +375,11 @@ describe('Member masthead', () => {
   it('says "your team" to screen readers only', () => {
     renderHero();
 
-    const extras = screen.getAllByText(', your team');
-    expect(extras).toHaveLength(2);
-    for (const extra of extras) expect(extra).toHaveClass('sr-only');
+    // A label, not an sr-only span: Chrome put a space before the comma.
+    const links = screen.getAllByRole('link', { name: "Cuzzo's Clinic, your team" });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).not.toHaveTextContent('your team');
+    expect(screen.queryByText(/your team/)).toBeNull();
   });
 
   it('draws the team logo as a hidden 64px square from a small copy, not rushed', () => {

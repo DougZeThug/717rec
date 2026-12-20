@@ -287,6 +287,9 @@ const MastheadTitle: React.FC<{ team: MastheadTeam | null; phone?: boolean }> = 
   const link = (
     <Link
       to={`/teams/${toTeamSlug(team.name)}`}
+      // A label, not an sr-only span: Chrome reads an sr-only span as its own
+      // block and puts a space before the comma ("Name , your team").
+      aria-label={`${team.name}, your team`}
       className={cn(
         rowClassName,
         'group text-paper-cream no-underline',
@@ -294,7 +297,6 @@ const MastheadTitle: React.FC<{ team: MastheadTeam | null; phone?: boolean }> = 
       )}
     >
       {content}
-      <span className="sr-only">, your team</span>
     </Link>
   );
   return phone ? (
