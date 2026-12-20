@@ -347,6 +347,12 @@ test.describe('Teams directory to a title bracket and back, off-season', () => {
   }) => {
     await page.goto('/teams');
 
+    // A phone opens on By Division with only the first division open. The
+    // member picks All Teams to see every card.
+    await page.getByRole('button', { name: /^View:/ }).click();
+    await page.getByRole('menuitem', { name: 'All Teams' }).click();
+    await expect(page.getByRole('button', { name: /^View:/ })).toHaveText(/All/);
+
     // Each card names its last season and record, never this season's 0-0.
     const card = (name: string) =>
       page.locator('.paper-box').filter({ has: page.getByRole('heading', { name }) });

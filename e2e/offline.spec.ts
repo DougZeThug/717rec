@@ -63,8 +63,17 @@ test.describe('offline', () => {
   });
 
   test('a page that did download still opens after one that did not', async ({ page, context }) => {
+    // The idle preload starts once the page's data has been quiet for 1.5 s,
+    // which is after `networkidle`. So wait for the Schedule code itself: the
+    // source module under `npm run dev`, the built chunk in a production build.
+    const scheduleCode = page.waitForResponse((response) =>
+      /\/Schedule(?:-[\w-]+)?\.(?:tsx|js)$/.test(new URL(response.url()).pathname)
+    );
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
+    // Then until it and what it imports are in the document. A second import
+    // of the same address shares the preload's download; it fetches nothing new.
+    const scheduleUrl = (await scheduleCode).url();
+    await page.evaluate((url) => import(url).then(() => undefined), scheduleUrl);
     await context.setOffline(true);
 
     // Stats is deliberately not preloaded (routePrefetch only takes Teams,
