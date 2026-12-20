@@ -117,8 +117,11 @@ const HistoryPageContent: React.FC = () => {
     );
   }
 
-  const playing = seasons.filter((season) => season.is_active);
-  const completed = seasons.filter((season) => !season.is_active);
+  // A partly archived season is no longer active, but its playoffs are still
+  // open (partial_archive_season), so it still counts as playing.
+  const isRunning = (season: Season) => season.is_active || season.playoffs_active === true;
+  const playing = seasons.filter(isRunning);
+  const completed = seasons.filter((season) => !isRunning(season));
 
   return (
     <div className="space-y-2 md:space-y-4">

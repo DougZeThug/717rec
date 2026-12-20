@@ -93,7 +93,7 @@ export const SeasonQueryService = {
   fetchHistoricalSeasons: async () => {
     const { data, error } = await supabase
       .from('seasons')
-      .select('id, name, start_date, end_date, is_active')
+      .select('id, name, start_date, end_date, is_active, playoffs_active')
       .order('start_date', { ascending: false });
 
     if (error) {

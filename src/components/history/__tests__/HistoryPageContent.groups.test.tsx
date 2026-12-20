@@ -5,7 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import HistoryPageContent from '../HistoryPageContent';
 
 const SEASONS = vi.hoisted(() => ({
-  list: [] as Array<{ id: string; name: string; is_active: boolean }>,
+  list: [] as Array<{
+    id: string;
+    name: string;
+    is_active: boolean;
+    playoffs_active?: boolean | null;
+  }>,
 }));
 
 vi.mock('@/hooks/useSeasons', () => ({
@@ -40,6 +45,26 @@ describe('HistoryPageContent season groups', () => {
       { id: 's3', name: 'Winter 2027', is_active: true },
       { id: 's2', name: 'Fall 2026', is_active: false },
       { id: 's1', name: 'Summer 2 2026', is_active: false },
+    ];
+    renderPage();
+
+    expect(
+      within(group('Now playing'))
+        .getAllByRole('article')
+        .map((a) => a.textContent)
+    ).toEqual(['Winter 2027']);
+    expect(
+      within(group('Completed seasons'))
+        .getAllByRole('article')
+        .map((a) => a.textContent)
+    ).toEqual(['Fall 2026', 'Summer 2 2026']);
+  });
+
+  it('keeps a partly archived season with open playoffs under "Now playing"', () => {
+    SEASONS.list = [
+      { id: 's3', name: 'Winter 2027', is_active: false, playoffs_active: true },
+      { id: 's2', name: 'Fall 2026', is_active: false, playoffs_active: false },
+      { id: 's1', name: 'Summer 2 2026', is_active: false, playoffs_active: null },
     ];
     renderPage();
 
