@@ -42,6 +42,14 @@ export interface PlayoffPageData {
   teamsByDivision: TeamsByDivision;
   bracketsByDivision: Record<string, PlayoffBracket[]>;
   typesafeBracketsByDivision: Record<string, PlayoffBracket[]>;
+  /**
+   * Every bracket the list read returned, Hidden divisions left out as the
+   * division cards leave them out. With no season chosen: every season's
+   * (the all-seasons archive).
+   */
+  allBrackets?: PlayoffBracket[];
+  /** The season(s) being played now: open playoffs, then the active season. */
+  inPlaySeasonIds?: string[];
   handleBracketCreated: () => void;
   handleTeamDivisionChange: (teamId: string, divisionName: string) => Promise<void>;
   refetchBrackets: () => Promise<void>;
@@ -290,6 +298,7 @@ export function usePlayoffPageData(): PlayoffPageData {
   const { divisions, isLoading: divisionsLoading, error: divisionsError } = useDivisions();
 
   const {
+    brackets,
     bracketsLoading,
     teamsByDivision,
     bracketsByDivision,
@@ -363,6 +372,21 @@ export function usePlayoffPageData(): PlayoffPageData {
       return [];
     }
   }, [divisions]);
+
+  const allBrackets = useMemo(() => {
+    const hidden = new Set<string>();
+    // A broken division entry is reported by availableDivisions below; here it
+    // only must not throw.
+    for (const div of Array.isArray(divisions) ? divisions : []) {
+      if (div?.display_division === 'Hidden') hidden.add(div.name);
+    }
+    return (brackets ?? []).filter((bracket) => !hidden.has(bracket.division ?? ''));
+  }, [brackets, divisions]);
+
+  const inPlaySeasonIds = useMemo(
+    () => [playoffSeason?.id, activeSeason?.id].filter((id): id is string => Boolean(id)),
+    [playoffSeason?.id, activeSeason?.id]
+  );
 
   const deleteBracket = useCallback(
     async (bracketId: string, bracketName: string) => {
@@ -483,6 +507,8 @@ export function usePlayoffPageData(): PlayoffPageData {
     teamsByDivision: (teamsByDivision || {}) as TeamsByDivision,
     bracketsByDivision: bracketsByDivision || {},
     typesafeBracketsByDivision,
+    allBrackets,
+    inPlaySeasonIds,
     handleBracketCreated,
     handleTeamDivisionChange,
     refetchBrackets,

@@ -14,6 +14,11 @@ vi.mock('@/hooks/playoffs/useProjectedSeeds', () => ({
 
 vi.mock('@/utils/logger', () => ({ bracketLog: vi.fn() }));
 
+// The archive has its own tests (PlayoffArchive.test.tsx) and reads.
+vi.mock('../PlayoffArchive', () => ({
+  default: () => <h2>Archive stand-in</h2>,
+}));
+
 const bracket = (id: string, division: string): PlayoffBracket =>
   ({
     id,
@@ -107,6 +112,18 @@ describe('BracketList', () => {
       seasonInPlay: false,
     });
     expect(screen.getByRole('button', { name: /^Bracket b1/ })).toHaveTextContent('Not finished');
+  });
+
+  // The public view with no season chosen: the archive, not division cards.
+  it('shows the season-grouped archive in place of the division cards when asked', () => {
+    renderList({
+      seasonId: null,
+      archive: { brackets: [bracket('b1', 'Competitive')], inPlaySeasonIds: [] },
+    });
+
+    expect(screen.getByRole('heading', { name: 'Archive stand-in' })).toBeInTheDocument();
+    expect(screen.queryByText(/Division/)).not.toBeInTheDocument();
+    expect(mockUseProjectedSeeds).not.toHaveBeenCalled();
   });
 
   it('leaves the old sentence alone when no season is passed', () => {

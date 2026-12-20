@@ -1,0 +1,160 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { PlayoffBracket } from '@/types/playoffTypes';
+
+const { mockUseSeasons, mockUseChampionFlags } = vi.hoisted(() => ({
+  mockUseSeasons: vi.fn(),
+  mockUseChampionFlags: vi.fn(),
+}));
+
+vi.mock('@/hooks/useSeasons', () => ({ useSeasons: () => mockUseSeasons() }));
+vi.mock('@/hooks/playoffs/useChampionFlags', () => ({
+  useChampionFlags: () => mockUseChampionFlags(),
+}));
+
+import PlayoffArchive from '../PlayoffArchive';
+
+const SEASONS = [
+  { id: 's-spr', name: 'Spring 2026', start_date: '2026-03-01' },
+  { id: 's-fall', name: 'Fall 2026', start_date: '2026-09-01' },
+];
+
+const BRACKETS: PlayoffBracket[] = [
+  {
+    id: 'b-int1',
+    division: 'Intermediate 1',
+    seasonId: 's-fall',
+    state: 'completed',
+    format: 'Double Elimination',
+    uses_brackets_manager: true,
+    wbChampion: { id: 't-cuzzo', name: "Cuzzo's Clinic", logoUrl: null },
+  },
+  {
+    id: 'b-int2',
+    division: 'Intermediate 2',
+    seasonId: 's-fall',
+    state: 'pending',
+    format: 'Double Elimination',
+    uses_brackets_manager: true,
+  },
+  {
+    id: 'b-old',
+    division: 'Competitive',
+    seasonId: 's-spr',
+    state: 'completed',
+    format: 'Double Elimination',
+    uses_brackets_manager: false,
+  },
+];
+
+const renderArchive = (onViewBracket = vi.fn()) =>
+  render(
+    <MemoryRouter>
+      <PlayoffArchive
+        brackets={BRACKETS}
+        inPlaySeasonIds={[]}
+        isLoading={false}
+        onViewBracket={onViewBracket}
+      />
+    </MemoryRouter>
+  );
+
+beforeEach(() => {
+  mockUseSeasons.mockReturnValue({
+    data: SEASONS,
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  });
+  mockUseChampionFlags.mockReturnValue({
+    data: [{ teamId: 't-cuzzo', seasonId: 's-fall', runnerUp: false }],
+  });
+});
+
+describe('PlayoffArchive', () => {
+  it('groups the brackets under season headings, newest season first', () => {
+    renderArchive();
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Fall 2026',
+      'Spring 2026',
+    ]);
+  });
+
+  it('makes each whole row one button, 44px tall, that opens its bracket', async () => {
+    const onViewBracket = vi.fn();
+    renderArchive(onViewBracket);
+
+    const row = screen.getByRole('button', { name: /^Intermediate 2/ });
+    expect(row).toHaveClass('min-h-11', 'w-full');
+    expect(row).toHaveTextContent(/Intermediate 2\s*Not finished/);
+    await userEvent.click(row);
+
+    expect(onViewBracket).toHaveBeenCalledWith('b-int2');
+  });
+
+  it('names the verified champion in the row, with the mark hidden so the name is read once', () => {
+    renderArchive();
+
+    // The name a screen reader hears: the mark (or its initials) is not in it.
+    const row = screen.getByRole('button', {
+      name: "Intermediate 1 Final Champion Cuzzo's Clinic View bracket",
+    });
+    expect(within(row).queryByRole('img')).toBeNull();
+  });
+
+  it('keeps every row, without champions, when the champion check fails', () => {
+    mockUseChampionFlags.mockReturnValue({ data: undefined, isError: true });
+    renderArchive();
+
+    expect(screen.getByRole('button', { name: /^Intermediate 1/ })).not.toHaveTextContent(
+      'Champion'
+    );
+    expect(screen.getByRole('button', { name: /^Intermediate 2/ })).toBeInTheDocument();
+  });
+
+  it('gives a legacy bracket no bracket to open, and points at the saved results', () => {
+    renderArchive();
+
+    const spring = screen.getByRole('heading', { name: 'Spring 2026' }).closest('section');
+    const scope = within(spring as HTMLElement);
+    expect(scope.queryByRole('button')).toBeNull();
+    expect(scope.getByText('Legacy')).toBeInTheDocument();
+    expect(scope.getByRole('link', { name: 'Results in History' })).toHaveAttribute(
+      'href',
+      '/history'
+    );
+  });
+
+  it('offers a retry instead of filing every bracket under an unknown season', () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mockUseSeasons.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('offline'),
+      refetch,
+    });
+    renderArchive();
+
+    expect(screen.queryByText('Season not recorded')).toBeNull();
+    expect(screen.getByText('Seasons could not load')).toBeInTheDocument();
+  });
+
+  it('says so plainly when there is no bracket at all', () => {
+    render(
+      <MemoryRouter>
+        <PlayoffArchive
+          brackets={[]}
+          inPlaySeasonIds={[]}
+          isLoading={false}
+          onViewBracket={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('No playoff brackets yet')).toBeInTheDocument();
+  });
+});
