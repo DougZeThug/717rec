@@ -127,8 +127,8 @@ newest as tags such as `#1 · Fall 2026 (Competitive)`, with no links. Only the
 display changed: the Career Power Score reads the same finishes as before.
 
 Pressing a **placing seal** (champion, runner-up, third place) opens its dialog
-as before; the dialog now ends with a **View bracket** button to the same
-bracket, under the same rule (no button for a legacy bracket, or while the
+as before; the dialog now ends with a button that names the season, for
+example **View Fall 2026 bracket**, to the same bracket, under the same rule (no button for a legacy bracket, or while the
 lookup loads). The seals are ordered championships first, then newest season
 first (see [badges](../stats/badges.md)). A
 badge seal's spoken name adds its season when the badge has one (the name of

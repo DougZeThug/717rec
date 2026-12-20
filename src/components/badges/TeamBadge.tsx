@@ -36,7 +36,7 @@ const BadgeDialogBody: React.FC<{
   name: string;
   description: string;
   onCloseAutoFocus: (event: Event) => void;
-  /** Under the words: the "View bracket" link of a placing seal. */
+  /** Under the words: the "View Fall 2026 bracket" link of a placing seal. */
   footer?: React.ReactNode;
 }> = ({ icon, name, description, onCloseAutoFocus, footer }) => (
   <DialogContent className="sm:max-w-md" onCloseAutoFocus={onCloseAutoFocus}>
@@ -67,12 +67,6 @@ const pickBySize = (table: SizeTable, size: BadgeSize, isMobile: boolean): strin
 // Badge type text -> label. The first match wins, so the order matters.
 type LabelTable = ReadonlyArray<readonly [string, string]>;
 
-const DIVISION_LABELS: LabelTable = [
-  ['recreational', 'Recreational'],
-  ['intermediate', 'Intermediate'],
-  ['competitive', 'Competitive'],
-];
-
 const PLACEMENT_LABELS: LabelTable = [
   ['champion', 'Champion'],
   ['runner_up', 'Runner-up'],
@@ -92,25 +86,31 @@ const metaText = (badge: TeamBadgeEvent, key: string): string => {
   return typeof meta[key] === 'string' ? meta[key] : '';
 };
 
-// Format championship badge description with season context
-const describeChampionship = (badge: TeamBadgeEvent): string => {
-  // The season from sealSeasonName (the linked season, else the metadata),
-  // else the award year; the division from the metadata (`division`), else the
-  // badge type. The paper seal prints the same facts on its ring, so this is
-  // its text version.
-  const text = (key: string): string => metaText(badge, key);
-  const seasonName = sealSeasonName(badge) || `${new Date(badge.awarded_at).getFullYear()}`;
-  const division =
-    text('division_name') || text('division') || findLabel(badge.badge_type, DIVISION_LABELS);
-  const placement = findLabel(badge.badge_type, PLACEMENT_LABELS);
+type BadgeWords = Pick<BadgeConfig, 'name' | 'description'>;
 
-  return `${seasonName} ${division} ${placement}`;
+// A placing seal's words: the title names the division and the placing
+// ("Competitive Champion"), the line under it the season alone ("Fall 2026"),
+// so the dialog does not say the title twice. The season from sealSeasonName
+// (the linked season, else the metadata), else the award year. The paper seal
+// prints the same facts on its ring, so this is its text version.
+const describeChampionship = (badge: TeamBadgeEvent, config: BadgeWords): BadgeWords => {
+  const saved = metaText(badge, 'division_name') || metaText(badge, 'division');
+  // A saved division can be finer than the badge type ("Intermediate High" on
+  // an intermediate title): then the title names it.
+  const name =
+    saved && !config.name.toLowerCase().includes(saved.toLowerCase())
+      ? `${saved} ${findLabel(badge.badge_type, PLACEMENT_LABELS)}`
+      : config.name;
+  return {
+    name,
+    description: sealSeasonName(badge) || `${new Date(badge.awarded_at).getFullYear()}`,
+  };
 };
 
-// Enhanced description for special badges: championship badges show contextual
-// season/division info, every other badge shows its plain description.
-const describeBadge = (badge: TeamBadgeEvent, config: Pick<BadgeConfig, 'description'>): string =>
-  isChampionshipType(badge.badge_type) ? describeChampionship(badge) : config.description;
+// A placing seal names its division and season; every other badge keeps its
+// own name and plain description.
+const describeBadge = (badge: TeamBadgeEvent, config: BadgeWords): BadgeWords =>
+  isChampionshipType(badge.badge_type) ? describeChampionship(badge, config) : config;
 
 // Outside a link the badge is a real button on every screen size, so Tab
 // reaches it and a press (Enter, Space or a click) opens the detail dialog.
@@ -211,12 +211,13 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
   const { buttonRef, isTooltipOpen, handleTooltipOpenChange, handleCloseAutoFocus } =
     useBadgeFocusRestore();
 
-  const description = describeBadge(badge, config);
+  // One source for the dialog, the tooltip and the button's name.
+  const { name, description } = describeBadge(badge, config);
   // Two seals of the same kind read the same to a screen reader without the season.
   // A large seal prints its words, so its name uses those words (label in name).
   const season = sealSeasonName(badge);
   const accessibleName =
-    (size === 'lg' && largeSealName(badge)) || (season ? `${config.name}, ${season}` : config.name);
+    (size === 'lg' && largeSealName(badge)) || (season ? `${name}, ${season}` : name);
   const { opensDialog, showsTooltip } = getBadgeMode(interactive, isMobile);
 
   const badgeClassName = buildBadgeClassName({ size, isMobile, opensDialog, className });
@@ -247,13 +248,18 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
       <BadgeDialogBody
         icon={dialogIcon}
-        name={config.name}
+        name={name}
         description={description}
         onCloseAutoFocus={handleCloseAutoFocus}
         footer={
           // A placing seal names a season's bracket; it links there when it can.
+          // Its line is the season, so the button names it too.
           isChampionshipType(badge.badge_type) && badge.season_id ? (
-            <SealBracketLink teamId={badge.team_id} seasonId={badge.season_id} />
+            <SealBracketLink
+              teamId={badge.team_id}
+              seasonId={badge.season_id}
+              seasonName={description}
+            />
           ) : undefined
         }
       />
@@ -267,7 +273,7 @@ export const TeamBadge: React.FC<TeamBadgeProps> = ({
         <BadgeTooltip
           open={isTooltipOpen}
           onOpenChange={handleTooltipOpenChange}
-          name={config.name}
+          name={name}
           description={description}
         >
           {badgeContent}
