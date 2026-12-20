@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Input } from '@/components/ui/input';
 import { LoadingState } from '@/components/ui/loading-state';
+import { SectionError } from '@/components/ui/SectionError';
 import {
   Select,
   SelectContent,
@@ -208,7 +209,7 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
 }) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { data: records, isLoading, error } = useHeadToHead(teamId);
+  const { data: records, isLoading, error, refetch } = useHeadToHead(teamId);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<SortField>('wins');
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
@@ -264,11 +265,7 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
     }
 
     if (error) {
-      return (
-        <div className="text-center py-4 text-destructive-text">
-          Error loading head-to-head records
-        </div>
-      );
+      return <SectionError title="Head-to-head records" error={error} onRetry={() => refetch()} />;
     }
 
     if (!hasRecords) {

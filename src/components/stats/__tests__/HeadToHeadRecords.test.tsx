@@ -189,17 +189,23 @@ describe('HeadToHeadRecords', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('reports a load failure instead of an empty table', () => {
+  it('reports a load failure instead of an empty table, with a Try again that reads again', async () => {
+    const user = userEvent.setup();
+    const refetch = vi.fn();
     mockUseHeadToHead.mockReturnValue({
       data: undefined,
       isLoading: false,
       error: new Error('nope'),
+      refetch,
     });
     renderRecords();
 
-    expect(screen.getByText(/Error loading head-to-head records/i)).toHaveClass(
-      'text-destructive-text'
-    );
+    // The shared section error: an alert that names what did not load.
+    expect(screen.getByRole('alert')).toHaveTextContent('Head-to-head records could not load');
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('says so when a search matches no opponent', async () => {
