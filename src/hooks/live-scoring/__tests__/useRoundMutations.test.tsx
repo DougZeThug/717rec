@@ -155,9 +155,11 @@ describe('submitRound', () => {
       await result.current.submitRound.mutateAsync(submitInput()).catch(() => undefined);
     });
 
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Round already recorded' })
-    );
+    // Plain words that are also true when this phone's own reply was lost.
+    expect(mockToast).toHaveBeenCalledWith({
+      title: 'This round was already saved.',
+      description: 'Check the scoreboard.',
+    });
     const destructiveCalls = mockToast.mock.calls.filter(
       ([arg]) => (arg as { variant?: string }).variant === 'destructive'
     );
