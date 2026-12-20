@@ -30,6 +30,16 @@ already show a different week. The past winners are the closed night's results.
 Before 2026-12-19 the button read "View results" after the close. Any other
 button the admin saves (rules, a form) shows as saved in every phase.
 
+**A night left open past its day stops saying it is live (2026-12-20).** No end
+time is stored: only the admin's close ends a night. So once the start's day is
+over in Eastern time (from midnight Eastern), an event that is still active
+drops the saved live words. In their place a neutral **"Open live page"** link
+goes to `/live`, only while the live page is on and has something to show.
+Past winners still show. A late start on the same Eastern evening keeps the
+saved words until midnight. The card checks the clock once a minute and when
+the page comes back into view, so it changes without a reload. Nothing is
+written and nothing closes by itself: the admin still closes the night.
+
 **When the live page cannot load.** If `/live` cannot read its settings on the
 first try, it says "Could not load the live blind draw — Check your connection and
 try again." with a **Try again** button that reads again (the loading message
@@ -56,8 +66,8 @@ The card orders its blocks by the event's phase:
 - **Before the start:** details, countdown, signed-up count, sign-up, button
   (not a live one), then past winners.
 - **During the event** (started, still active): details, then the card's button
-  (for example "View Live Blind Draw"), then past winners. No countdown and no
-  sign-up.
+  (for example "View Live Blind Draw"; "Open live page" once the Eastern day is
+  over), then past winners. No countdown and no sign-up.
 - **After the event** (the league closed it): past winners come first, right
   after the title. No live button.
 
@@ -91,13 +101,15 @@ stateDiagram-v2
 The card is drawn from the league's hero cards, which are cached for five
 minutes. The signup panel appears only when **all** of these are true: the card
 is an event card, its slug is `blind-draw`, it is marked as an active event, it
-carries a start time, and that start time has not passed yet. Miss any one and
-the card renders without a signup panel, or does not render at all.
+carries a start time that can be read, and that start time has not passed yet.
+Miss any one and the card renders without a signup panel, or does not render at
+all.
 
 The start-time check is made on the card's first draw, so a player who opens the
 page after the start never sees the form appear and vanish. On an open page the
 countdown checks once a minute, so the panel goes within a minute of the start,
-even mid-typing. A start time that cannot be read does not close the sign-up.
+even mid-typing. A start time that cannot be read names no night, so the card
+shows no sign-up and no live button (before 2026-12-20 it kept the sign-up open).
 The card adds no button of its own: with no button set on the card, the card
 simply has no action after the start.
 
