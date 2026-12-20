@@ -26,6 +26,24 @@ Below that, a grid of small cards, one per team, sorted by power score. Each
 card has the team's logo, its name, a division badge, its record, and its power
 score. Clicking any of them opens that team's page.
 
+**Off-season (2026-12-20).** When no listed team has a match won or lost and
+no Power Score this season, every card used to read 0-0 and the "Rank" sort
+quietly fell back to name order. Now a line under the controls reads "No
+results this season yet · each card shows the team's last season · A-Z", the
+cards are listed A-Z, and each card's record slot shows that team's **last
+season**: the season's name over its record ("FALL 2026" over "12–4"). The
+Power Score slot stays "—": a past score is never shown as a current one. A
+last season of only ties reads "Ties only"; a team with no past season reads
+"New team" over "No games yet". The last season is picked as on the team page
+(see [`team-details.md`](team-details.md)). All last seasons come from one read
+of the stored season results, made only when a listed team has no result this
+season. While it loads the slot shows a placeholder; if it fails the slot reads
+"Record" over "Unavailable" (never 0-0) and one "Last-season records could not
+load" card with **Try again** sits above the list. The saved sort is not
+changed: once the season has its first result, the saved choice applies again.
+A team with a result this season always shows its current record, so in a new
+season only that team's card changes. A list card also shows "—" for Games.
+
 The user opens a team, reads it, and presses Back. `/teams` returns with the
 same layout and the same grouping, and at the same scroll position: in the
 2026-11-06 test it landed within 1 pixel of where the user had left.
@@ -53,7 +71,7 @@ Three preferences are read from the browser before anything is drawn:
 | ---------- | ---------------------- | ---------------------------------------------------------- |
 | Style      | Grid, List             | Grid                                                       |
 | View       | All Teams, By Division | **By Division** on a phone, **All Teams** on a wide screen |
-| Sort       | Rank, A-Z              | Rank                                                       |
+| Sort       | Power Score, A-Z       | Power Score (stored as `rank`)                             |
 
 After the first visit the stored choice always wins, including the grouping —
 so a user who chose "All Teams" on a wide screen keeps it if they later narrow
@@ -86,9 +104,12 @@ back in, re-sorted or re-grouped, and the choice is written to the browser at
 once. There is no Apply and no Cancel.
 
 **Sort is only reachable on a narrow screen.** On a phone the three preferences
-are compact dropdowns reading `Sort: Rank · View: By Division · Style: Grid`. On
+are compact dropdowns reading `Sort: Power Score · View: By Division · Style: Grid`
+(the Sort option was called "Rank" before 2026-12-20; it sorts by the raw Power
+Score, not the standings order). Off-season the menu reads `Sort: A-Z` and its
+Power Score item reads "Power Score (in season)" and cannot be chosen. On
 a wide screen only Style and View are drawn, so a desktop user cannot change the
-sort at all and is left with whatever a phone last chose, or Rank. See
+sort at all and is left with whatever a phone last chose, or Power Score. See
 [Open questions](#open-questions-and-verification).
 
 ### While editing
@@ -106,8 +127,8 @@ chosen: it is whichever non-empty division happens to come first, which follows
 from the alphabetical order the teams arrive in. A visitor who closes it is not
 overruled — the page does not re-open it.
 
-Sorting applies inside each division as well as across the whole list. Rank
-sorts by power score, highest first, treating a team with no power score as
+Sorting applies inside each division as well as across the whole list. Power
+Score sorts by power score, highest first, treating a team with no power score as
 zero. A-Z sorts by name, ignoring case.
 
 The address never changes. `/teams` is `/teams` in every combination.
@@ -128,7 +149,7 @@ item, **View Details**.
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role      | Decides only what is inside each card's "…" menu. An admin gets Edit and Delete above View Details; everyone else gets View Details alone. The list itself is identical for all three roles.                                                                                                        | Admin granted or revoked elsewhere reaches this page as soon as the profile reloads, and the menu items appear or disappear under the cursor. |
 | The record's state   | A hidden team is not listed at all. A team with no players, no matches, or no power score is listed like any other.                                                                                                                                                                                 | A team hidden elsewhere stays on screen until this page refetches.                                                                            |
-| The season's state   | The list is not filtered by season; it is every team the league has, minus hidden ones. Records and power scores on the cards are the active season's.                                                                                                                                              | A season changeover changes every record on the page at the next refetch, with no sign that it has happened.                                  |
+| The season's state   | The list is not filtered by season; it is every team the league has, minus hidden ones. Records and power scores on the cards are the active season's; a team with none shows last season (see the simple case).                                                                                    | A season changeover changes every record on the page at the next refetch, with no sign that it has happened.                                  |
 | Viewport             | Decides the first-ever grouping default, the card layout, and whether Sort can be changed at all. On a phone a **grid** card shows only the logo, the name, and the record; the division badge, the power score, and the "…" menu are all dropped. A **list** card keeps everything, menu included. | Re-flows on rotation. The stored preferences do not change, so a window resized past the breakpoint keeps the grouping it had.                |
 | Keys the app honours | No shortcuts. Tab reaches the preference buttons, then each card's picture, name, and menu in turn.                                                                                                                                                                                                 | Enter opens the focused link. Escape closes an open preference dropdown or card menu.                                                         |
 
@@ -145,7 +166,7 @@ item, **View Details**.
 | The session expires                                         | No effect. The list is public.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | No effect.                                                                                                                                                           |
 | The same record changed in another tab, or by another user  | No realtime. A renamed team, a re-tiered team, or a newly hidden team does not reach an open page until a refetch.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Same. Two tabs can hold two different lists, and the preferences written by the last one to change win.                                                              |
 | Browser autofill or a password manager writes into the form | No effect. There are no fields.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | No effect.                                                                                                                                                           |
-| The window loses focus                                      | Nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | **Returning refetches the list if it is over five minutes old.** Records and power scores can change, and with Rank sorting the cards can re-order under the cursor. |
+| The window loses focus                                      | Nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | **Returning refetches the list if it is over five minutes old.** Records and power scores can change; sorted by Power Score, the cards can reorder under the cursor. |
 
 After an interrupt the user gets the page back with the layout and scroll they
 left, and a list that may have moved on.
@@ -225,7 +246,7 @@ browser on arrival even if nothing is touched. Nothing is sent to the league.
 ## Open questions and verification
 
 - **Sort can only be changed on a narrow screen.** A desktop user has no sort
-  control at all, and is stuck with Rank unless the same browser was once used at
+  control at all, and is stuck with Power Score unless the same browser was once used at
   phone width. **May be worth treating as a bug rather than documenting.**
 - **The stored grouping ignores the screen it is used on after the first visit.**
   The phone-friendly default only applies when nothing has been stored, so the

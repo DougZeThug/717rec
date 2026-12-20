@@ -50,6 +50,11 @@ from the active season. A team with no past season says "First season — no
 results yet", but only after the past seasons were read. If they cannot be read,
 or the read has not answered yet (for example, the phone is offline), the page
 keeps the plain cards.
+Last season is the newest season with a match won or lost, a stored Power
+Score, or a game played. A season of only ties has no stored Power Score, so it
+is found by its game counts and reads "Ties only — no wins or losses" instead
+of the two cards (a tie stored with no game counts is still skipped). The Teams
+page picks the same season for its cards.
 The Stats & Report Card header drops its "0-0" in this state. Career &
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
