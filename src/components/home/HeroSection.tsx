@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import {
+  type MastheadTeam,
   PaperDesktopHero,
   PaperMemberMasthead,
   PaperMobileHero,
@@ -37,7 +38,7 @@ const useSeasonLabel = (): string => {
 };
 
 // The season queries run only here, for a member: a visitor never starts them.
-const MemberMasthead = ({ team }: { team: { id: string; name: string } }) => {
+const MemberMasthead = ({ team }: { team: MastheadTeam }) => {
   const seasonLabel = useSeasonLabel();
   return <PaperMemberMasthead seasonLabel={seasonLabel} team={team} />;
 };
@@ -61,11 +62,11 @@ const HeroSection = () => {
   if (user) {
     if (membershipLoading) return placeholder;
     if (activeMembership?.is_approved === true) {
-      return (
-        <MemberMasthead
-          team={{ id: activeMembership.team_id, name: activeMembership.team?.name || 'My team' }}
-        />
-      );
+      const team = activeMembership.team;
+      // The team is the title. With no name to show, keep the blank band
+      // rather than make one up.
+      if (!team?.name) return placeholder;
+      return <MemberMasthead team={{ name: team.name, logoUrl: team.imageUrl ?? null }} />;
     }
   } else if (!authInitialized && hadStoredSession) {
     return placeholder;
