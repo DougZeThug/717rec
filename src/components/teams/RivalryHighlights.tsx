@@ -6,12 +6,14 @@ import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { TeamLogo } from '@/components/ui/team';
 import { useHeadToHead } from '@/hooks/useHeadToHead';
 import { cn } from '@/lib/utils';
+import { formatNightRecord } from '@/utils/matchResult';
 import { classifyRivalries, type RivalryResults } from '@/utils/teamDetailsUtils/rivalryUtils';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 interface RivalryCardProps {
   label: string;
-  sublabel: string;
+  /** The all-time record against this opponent. */
+  record: { wins: number; losses: number };
   opponentName: string;
   opponentImageUrl?: string;
   opponentId: string;
@@ -22,7 +24,7 @@ interface RivalryCardProps {
 
 const RivalryCard: React.FC<RivalryCardProps> = ({
   label,
-  sublabel,
+  record: { wins, losses },
   opponentName,
   opponentImageUrl,
   opponentId,
@@ -53,7 +55,15 @@ const RivalryCard: React.FC<RivalryCardProps> = ({
         <span className="text-xs font-medium text-muted-foreground">{label}</span>
       </div>
       <div className="font-medium text-sm truncate">{opponentName}</div>
-      <div className="text-xs text-muted-foreground">{sublabel}</div>
+      {/* Spoken as words: a dash can be read as "minus". */}
+      <div className="text-xs text-muted-foreground">
+        <span aria-hidden="true">
+          {wins}–{losses} all-time
+        </span>
+        <span className="sr-only">
+          {formatNightRecord({ wins, losses, ties: 0 }).spoken} all-time
+        </span>
+      </div>
     </div>
   </Link>
 );
@@ -83,7 +93,7 @@ const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalon
       {topRival && (
         <RivalryCard
           label="Top Rival"
-          sublabel={`${topRival.wins}-${topRival.losses} all-time`}
+          record={topRival}
           opponentName={topRival.opponent_name}
           opponentImageUrl={topRival.opponent_image_url}
           opponentId={topRival.opponent_id}
@@ -95,7 +105,7 @@ const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalon
       {topDominated && (
         <RivalryCard
           label={topDominated.win_pct >= 83 ? 'Dominated' : 'Favorite'}
-          sublabel={`${topDominated.wins}-${topDominated.losses} all-time`}
+          record={topDominated}
           opponentName={topDominated.opponent_name}
           opponentImageUrl={topDominated.opponent_image_url}
           opponentId={topDominated.opponent_id}
@@ -112,7 +122,7 @@ const RivalryHighlights: React.FC<RivalryHighlightsProps> = ({ teamId, standalon
       {topNemesis && (
         <RivalryCard
           label={topNemesis.win_pct <= 18 ? 'Nemesis' : 'Tough Matchup'}
-          sublabel={`${topNemesis.wins}-${topNemesis.losses} all-time`}
+          record={topNemesis}
           opponentName={topNemesis.opponent_name}
           opponentImageUrl={topNemesis.opponent_image_url}
           opponentId={topNemesis.opponent_id}

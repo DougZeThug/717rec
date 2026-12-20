@@ -18,6 +18,24 @@ const renderSection = (overrides: Partial<React.ComponentProps<typeof HeadToHead
     />
   );
 
+describe('HeadToHeadSection series line', () => {
+  it('names the leader with an en dash', () => {
+    const { unmount } = renderSection();
+    expect(screen.getByText('Alpha leads 7–5')).toBeInTheDocument();
+    unmount();
+
+    renderSection({ team1Wins: 2, team2Wins: 9 });
+    expect(screen.getByText('Beta leads 9–2')).toBeInTheDocument();
+  });
+
+  it('calls an even series even', () => {
+    renderSection({ team1Wins: 6, team2Wins: 6 });
+
+    expect(screen.getByText('Series even, 6–6')).toBeInTheDocument();
+    expect(screen.queryByText(/tied/)).not.toBeInTheDocument();
+  });
+});
+
 describe('HeadToHeadSection leader colour', () => {
   // --primary is a fill colour. As text on a card it read under 4.5:1 in the
   // dark theme; text-primary-text is the text shade of the same blue.
