@@ -31,6 +31,9 @@ const SEASON_WIDE_QUERY_KEYS = [
   'team-power-scores',
   'team-details',
   'season-opponent-history',
+  // The team page's last-season cards: archiving or finalizing a season
+  // writes the stats rows they read, and changes which season counts as "last".
+  'team-season-results',
   // Home-page recap and movers read the active season and cache for 5 minutes.
   // A prefix match, so 'weekly-power-score-trends' covers every direction/limit.
   'weekly-recap',
