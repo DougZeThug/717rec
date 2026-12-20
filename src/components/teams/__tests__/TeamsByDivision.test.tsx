@@ -44,10 +44,7 @@ const populated: Record<string, Team[]> = {
 
 const getDivisionName = (displayDivision: string | undefined) => `${displayDivision}`;
 
-const renderByDivision = (
-  teamsByDivision: Record<string, Team[]>,
-  sortMode: 'rank' | 'alpha' = 'rank'
-) => (
+const renderByDivision = (teamsByDivision: Record<string, Team[]>) => (
   <TeamsByDivision
     teamsByDivision={teamsByDivision}
     getDivisionName={getDivisionName}
@@ -55,7 +52,6 @@ const renderByDivision = (
     onDeleteTeam={vi.fn()}
     isLoading={false}
     viewMode="grid"
-    sortMode={sortMode}
   />
 );
 
@@ -105,28 +101,17 @@ describe('TeamsByDivision', () => {
     expect(screen.getByTestId('Intermediate')).toHaveAttribute('data-scroll', 'true');
   });
 
-  it('sorts a division by name when the visitor asks for A-Z', () => {
+  // TeamsContainer sorts (A-Z, or by Power Score); this list must not re-sort.
+  it('keeps each division in the order it is given', () => {
     const named = (id: string, name: string, power: number) =>
       ({ id, name, power_score: power }) as unknown as Team;
     const teams = {
-      Competitive: [named('c', 'Cobras', 90), named('a', 'Aces', 10), named('b', 'Bandits', 50)],
-    };
-
-    render(renderByDivision(teams, 'alpha'));
-
-    expect(screen.getByTestId('Competitive')).toHaveAttribute('data-teams', 'Aces,Bandits,Cobras');
-  });
-
-  it('sorts a division by power score by default', () => {
-    const named = (id: string, name: string, power: number) =>
-      ({ id, name, power_score: power }) as unknown as Team;
-    const teams = {
-      Competitive: [named('a', 'Aces', 10), named('c', 'Cobras', 90), named('b', 'Bandits', 50)],
+      Competitive: [named('b', 'Bandits', 50), named('a', 'Aces', 10), named('c', 'Cobras', 90)],
     };
 
     render(renderByDivision(teams));
 
-    expect(screen.getByTestId('Competitive')).toHaveAttribute('data-teams', 'Cobras,Bandits,Aces');
+    expect(screen.getByTestId('Competitive')).toHaveAttribute('data-teams', 'Bandits,Aces,Cobras');
   });
 
   it('opens one division at a time', async () => {

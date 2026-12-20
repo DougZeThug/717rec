@@ -61,6 +61,8 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, 
     return groupTeamsByDisplayDivision(uniqueTeams, divisions);
   }, [uniqueTeams, divisions]);
 
+  // The one place the Teams page sorts. The page passes A-Z when no team has a
+  // result this season (no Power Score to sort by).
   const sortTeams = useCallback(
     (arr: Team[]) => {
       if (sortMode === 'alpha') {
@@ -117,7 +119,6 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, 
               onDeleteTeam={setDeleteTeamId}
               isLoading={isLoading}
               viewMode={viewMode}
-              sortMode={sortMode}
             />
           )
         ) : (

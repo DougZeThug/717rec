@@ -117,7 +117,7 @@ describe('TeamsPageContainer', () => {
   });
 
   it.each([
-    ['Sort', /Sort:\s*Rank/, 'A-Z', 'setSortMode', 'alpha', 'Rank', 'rank'],
+    ['Sort', /Sort:\s*Power Score/, 'A-Z', 'setSortMode', 'alpha', 'Power Score', 'rank'],
     ['View', /View:\s*All/, 'By Division', 'setDisplayMode', 'grouped', 'All Teams', 'all'],
     ['Style', /Style:\s*Grid/, 'List', 'setViewMode', 'list', 'Grid', 'grid'],
   ] as const)(
@@ -134,4 +134,51 @@ describe('TeamsPageContainer', () => {
       expect(setters[setter]).toHaveBeenLastCalledWith(firstValue);
     }
   );
+
+  describe('with no result this season for any team (the off-season)', () => {
+    beforeEach(() => {
+      mockTeams.mockReturnValue({
+        teams: [
+          { id: 't1', name: 'Zeta', wins: 0, losses: 0, power_score: null },
+          { id: 't2', name: 'Aces', wins: 0, losses: 0, power_score: null },
+        ],
+      });
+    });
+
+    it('lists A-Z and says why, without changing the saved Power Score sort', () => {
+      render(<TeamsPageContainer />);
+
+      expect(screen.getByText('teams all grid alpha')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "No results this season yet · each card shows the team's last season · A-Z"
+        )
+      ).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Sort:\s*A-Z/ })).toBeInTheDocument();
+      expect(setters.setSortMode).not.toHaveBeenCalled();
+    });
+
+    it('keeps Power Score in the phone menu, off until the season has results', async () => {
+      render(<TeamsPageContainer />);
+
+      await userEvent.click(screen.getByRole('button', { name: /Sort:\s*A-Z/ }));
+      const powerScore = await screen.findByRole('menuitem', { name: 'Power Score (in season)' });
+      expect(powerScore).toHaveAttribute('aria-disabled', 'true');
+      await userEvent.click(powerScore);
+      expect(setters.setSortMode).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the saved sort once one team has a result', () => {
+      mockTeams.mockReturnValue({
+        teams: [
+          { id: 't1', name: 'Zeta', wins: 1, losses: 0, power_score: 0.6 },
+          { id: 't2', name: 'Aces', wins: 0, losses: 0, power_score: null },
+        ],
+      });
+      render(<TeamsPageContainer />);
+
+      expect(screen.getByText('teams all grid rank')).toBeInTheDocument();
+      expect(screen.queryByText(/No results this season yet/)).not.toBeInTheDocument();
+    });
+  });
 });

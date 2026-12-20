@@ -4,13 +4,13 @@ import { TeamsDivisionSection } from '@/components/teams/TeamsDivisionSection';
 import { Team } from '@/types';
 
 interface TeamsByDivisionProps {
+  /** Each division's teams, already in the page's sort order (TeamsContainer). */
   teamsByDivision: Record<string, Team[]>;
   getDivisionName: (displayDivision: string | undefined) => string;
   onEditTeam: (team: Team) => void;
   onDeleteTeam: (teamId: string) => void;
   isLoading: boolean;
   viewMode: 'grid' | 'list';
-  sortMode: 'rank' | 'alpha';
 }
 
 export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
@@ -20,7 +20,6 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
   onDeleteTeam,
   isLoading,
   viewMode,
-  sortMode,
 }) => {
   // `byVisitor` travels with the selection so the section knows whether to
   // scroll itself into view: opening one by default must leave the page alone.
@@ -58,25 +57,6 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
     );
   };
 
-  // Re-sort teams in each division appropriately
-  const sortedTeamsByDivision = useMemo(() => {
-    const sorted: Record<string, Team[]> = {};
-    for (const displayDivision of Object.keys(teamsByDivision)) {
-      const divisionTeams = teamsByDivision[displayDivision] || [];
-
-      if (sortMode === 'alpha') {
-        sorted[displayDivision] = [...divisionTeams].sort((a, b) =>
-          a.name.toLowerCase().localeCompare(b.name.toLowerCase())
-        );
-      } else {
-        sorted[displayDivision] = [...divisionTeams].sort(
-          (a, b) => (b.power_score ?? 0) - (a.power_score ?? 0)
-        );
-      }
-    }
-    return sorted;
-  }, [teamsByDivision, sortMode]);
-
   if (nonEmptyDivisions.length === 0) {
     return (
       <div className="text-center py-12">
@@ -88,7 +68,7 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
   return (
     <div className="space-y-3 sm:space-y-6">
       {nonEmptyDivisions.map((displayDivision) => {
-        const divisionTeams = sortedTeamsByDivision[displayDivision];
+        const divisionTeams = teamsByDivision[displayDivision];
         const divisionName = getDivisionName(displayDivision);
         const isExpanded = expanded?.division === displayDivision;
 

@@ -23,7 +23,8 @@ import TeamsHeader from './TeamsHeader';
 interface CompactDropdownProps {
   label: string;
   valueLabel: string;
-  items: { label: string; onSelect: () => void }[];
+  /** An item with no onSelect is shown but off (disabled). */
+  items: { label: string; onSelect?: () => void }[];
 }
 
 // Inline "Label: value" menu used by the mobile controls
@@ -35,7 +36,7 @@ const CompactDropdown: React.FC<CompactDropdownProps> = ({ label, valueLabel, it
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start">
       {items.map((item) => (
-        <DropdownMenuItem key={item.label} onClick={item.onSelect}>
+        <DropdownMenuItem key={item.label} onClick={item.onSelect} disabled={!item.onSelect}>
           {item.label}
         </DropdownMenuItem>
       ))}
@@ -62,6 +63,11 @@ const TeamsPageContainer: React.FC = () => {
   // A team with no result this season (every team, off-season) shows its last
   // season instead of 0-0. One read for the whole league, only when needed.
   const needsLastSeason = teams.some((team) => !hasCurrentResults(team));
+  // No listed team has a result this season (the off-season): there is no
+  // Power Score to sort by, so the cards go A-Z. The saved choice is kept and
+  // applies again once the season has results.
+  const noResultsYet = needsLastSeason && !teams.some(hasCurrentResults);
+  const effectiveSortMode = noResultsYet ? 'alpha' : sortMode;
   const lastSeasons = useLastSeasonByTeam(needsLastSeason);
   const lastSeasonLookup: LastSeasonLookup = useMemo(
     () => ({
@@ -94,9 +100,11 @@ const TeamsPageContainer: React.FC = () => {
         <div className="flex sm:hidden flex-wrap items-center gap-x-1 text-sm w-full">
           <CompactDropdown
             label="Sort"
-            valueLabel={sortMode === 'rank' ? 'Rank' : 'A-Z'}
+            valueLabel={effectiveSortMode === 'rank' ? 'Power Score' : 'A-Z'}
             items={[
-              { label: 'Rank', onSelect: () => setSortMode('rank') },
+              noResultsYet
+                ? { label: 'Power Score (in season)' }
+                : { label: 'Power Score', onSelect: () => setSortMode('rank') },
               { label: 'A-Z', onSelect: () => setSortMode('alpha') },
             ]}
           />
@@ -137,6 +145,12 @@ const TeamsPageContainer: React.FC = () => {
         </div>
       </TeamsHeader>
 
+      {noResultsYet && (
+        <p className="text-sm text-muted-foreground">
+          No results this season yet · each card shows the team&apos;s last season · A-Z
+        </p>
+      )}
+
       {needsLastSeason && lastSeasonLookup.failed && (
         <SectionError
           title="Last-season records"
@@ -146,7 +160,7 @@ const TeamsPageContainer: React.FC = () => {
       )}
 
       <LastSeasonContext.Provider value={lastSeasonLookup}>
-        <TeamContainer displayMode={displayMode} viewMode={viewMode} sortMode={sortMode} />
+        <TeamContainer displayMode={displayMode} viewMode={viewMode} sortMode={effectiveSortMode} />
       </LastSeasonContext.Provider>
     </div>
   );
