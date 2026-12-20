@@ -238,7 +238,7 @@ const mockOffSeasonLeague = async (page: Page) => {
     if (
       url.includes('is_active=eq.true') ||
       url.includes('playoffs_active=eq.true') ||
-      url.includes('confirmation_open')
+      url.includes('confirmation_open=eq.true')
     ) {
       return preflight(route) ?? fulfillRows(route, []);
     }
