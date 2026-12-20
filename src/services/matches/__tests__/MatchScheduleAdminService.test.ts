@@ -148,9 +148,17 @@ describe('fetchScheduleMatches', () => {
   /** The active-season lookup every schedule fetch starts with. */
   const seasonChain = (
     data: { id: string } | null = { id: 'season-1' },
-    error: unknown = null
+    error: unknown = null,
+    calls: string[] = []
   ) => ({
-    select: () => ({ eq: () => ({ single: () => Promise.resolve({ data, error }) }) }),
+    select: () => ({
+      eq: () => ({
+        maybeSingle: () => {
+          calls.push('maybeSingle');
+          return Promise.resolve({ data, error });
+        },
+      }),
+    }),
   });
 
   /**
@@ -192,6 +200,16 @@ describe('fetchScheduleMatches', () => {
     expect(await fetchScheduleMatches()).toEqual([]);
   });
 
+  // Off-season: single() made PostgREST answer 406 on every /schedule visit.
+  // maybeSingle() gets no row and no error, and the page shows no matches.
+  it('reads the active season with maybeSingle, so the off-season gets no 406', async () => {
+    const calls: string[] = [];
+    mockFrom.mockReturnValue(seasonChain(null, null, calls));
+
+    expect(await fetchScheduleMatches()).toEqual([]);
+    expect(calls).toEqual(['maybeSingle']);
+  });
+
   it('throws DatabaseError when matches query fails', async () => {
     onSeason(scheduleQueryChain({ data: null, error: pgError() }));
 
@@ -201,8 +219,9 @@ describe('fetchScheduleMatches', () => {
   // A season read that fails is not the same as a season that is not there, and
   // only one of the two is an empty state. Neither branch was exercised: the
   // no-active-season test returns a null row with no error, which lands on the
-  // guard below them both.
-  it('treats "no rows" from the season read as no active season', async () => {
+  // guard below them both. With maybeSingle(), PGRST116 means more than one
+  // active row, which stays quiet as before.
+  it('treats more than one active row (PGRST116) as no active season, as before', async () => {
     mockFrom.mockReturnValue(seasonChain(null, { ...pgError(), code: 'PGRST116' }));
 
     expect(await fetchScheduleMatches()).toEqual([]);
