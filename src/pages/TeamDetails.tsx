@@ -1,5 +1,5 @@
 import { ArrowLeft, BarChart3, GraduationCap, Swords, TrendingUp } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
@@ -249,6 +249,61 @@ const MobileBackButton = ({ onBack }: { onBack: () => void }) => (
   </div>
 );
 
+type TeamMatches = ReturnType<typeof useTeamMatches>;
+
+interface TeamFiguresColumnProps {
+  team: TeamDetail;
+  teamId: string | undefined;
+  nextMatch: TeamMatches['upcomingMatches'][number] | undefined;
+  matchesError: TeamMatches['matchesError'];
+  refetchMatches: TeamMatches['refetchMatches'];
+  seasonResults: ReturnType<typeof useTeamSeasonResults>;
+  currentCards: ReactNode;
+}
+
+/** The right-hand column at the top of the page: the next match and the figures. */
+const TeamFiguresColumn = ({
+  team,
+  teamId,
+  nextMatch,
+  matchesError,
+  refetchMatches,
+  seasonResults,
+  currentCards,
+}: TeamFiguresColumnProps) => (
+  <div className="space-y-2 md:space-y-4">
+    {/* Match data failed to load: without this the page reads as "no matches". */}
+    {matchesError && (
+      <ErrorDisplay
+        context="Match data"
+        error={getUIErrorMessage(matchesError, 'Matches could not be loaded')}
+        onRetry={() => {
+          refetchMatches();
+        }}
+      />
+    )}
+
+    {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
+
+    {/* 1. Performance Cards (always visible) */}
+    <section id="performance" className="scroll-mt-20">
+      {hasCurrentResults(team) || !teamId ? (
+        currentCards
+      ) : (
+        <LastSeasonCards
+          seasons={seasonResults.data}
+          isLoading={seasonResults.isLoading}
+          error={seasonResults.error}
+          onRetry={() => {
+            seasonResults.refetch().catch(() => undefined);
+          }}
+          fallback={currentCards}
+        />
+      )}
+    </section>
+  </div>
+);
+
 const TeamDetailsPage = () => {
   const { teamId: teamParam } = useParams<{ teamId: string }>();
   const { teamId, isResolving } = useResolveTeamSlug(teamParam);
@@ -455,37 +510,15 @@ const TeamDetailsPage = () => {
             {/* Hero Section */}
             <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
 
-            <div className="space-y-2 md:space-y-4">
-              {/* Match data failed to load: without this the page reads as "no matches". */}
-              {matchesError && (
-                <ErrorDisplay
-                  context="Match data"
-                  error={getUIErrorMessage(matchesError, 'Matches could not be loaded')}
-                  onRetry={() => {
-                    refetchMatches();
-                  }}
-                />
-              )}
-
-              {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
-
-              {/* 1. Performance Cards (always visible) */}
-              <section id="performance" className="scroll-mt-20">
-                {hasCurrentResults(team) || !teamId ? (
-                  currentCards
-                ) : (
-                  <LastSeasonCards
-                    seasons={seasonResults.data}
-                    isLoading={seasonResults.isLoading}
-                    error={seasonResults.error}
-                    onRetry={() => {
-                      seasonResults.refetch().catch(() => undefined);
-                    }}
-                    fallback={currentCards}
-                  />
-                )}
-              </section>
-            </div>
+            <TeamFiguresColumn
+              team={team}
+              teamId={teamId}
+              nextMatch={nextMatch}
+              matchesError={matchesError}
+              refetchMatches={refetchMatches}
+              seasonResults={seasonResults}
+              currentCards={currentCards}
+            />
           </div>
         </div>
 

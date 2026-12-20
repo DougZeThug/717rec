@@ -293,7 +293,7 @@ describe('TeamDetails page', () => {
   });
 
   it('reads the last season again from its Try again after a failed read', () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
+    const refetch = vi.fn(() => Promise.resolve());
     mockUseTeamDetails.mockReturnValue({
       team: { id: 't-1', name: 'Falcons', wins: 0, losses: 0, players: [], power_score: null },
       isLoading: false,

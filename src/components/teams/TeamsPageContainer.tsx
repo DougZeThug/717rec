@@ -155,7 +155,7 @@ const TeamsPageContainer: React.FC = () => {
         <SectionError
           title="Last-season records"
           error={lastSeasons.error}
-          onRetry={() => void lastSeasons.refetch()}
+          onRetry={() => lastSeasons.refetch()}
         />
       )}
 

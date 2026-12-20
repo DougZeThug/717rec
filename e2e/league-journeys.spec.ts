@@ -268,28 +268,28 @@ const mockOffSeasonLeague = async (page: Page) => {
     const url = urlOf(route);
     let rows = [...SEASON_STATS].sort(newestFirst);
     if (url.includes('team_id=eq.')) {
-      const t = namedTeam(url);
-      rows = rows.filter((row) => row.team_id === t?.id);
+      const oneTeam = namedTeam(url);
+      rows = rows.filter((row) => row.team_id === oneTeam?.id);
     }
     if (url.includes('champion=eq.true')) rows = rows.filter((row) => row.champion);
     return preflight(route) ?? fulfillRows(route, rows);
   });
 
   await page.route(/\/rest\/v1\/team_badge_events/, (route) => {
-    const t = namedTeam(urlOf(route));
+    const oneTeam = namedTeam(urlOf(route));
     return (
       preflight(route) ??
       fulfillRows(
         route,
-        [CHAMPION_SEAL].filter((seal) => !t || seal.team_id === t.id)
+        [CHAMPION_SEAL].filter((seal) => !oneTeam || seal.team_id === oneTeam.id)
       )
     );
   });
 
   await page.route(/\/rest\/v1\/playoff_matches/, (route) => {
-    const t = namedTeam(urlOf(route));
+    const oneTeam = namedTeam(urlOf(route));
     const rows = PLAYOFF_MATCHES.filter(
-      (match) => !t || match.team1_id === t.id || match.team2_id === t.id
+      (match) => !oneTeam || match.team1_id === oneTeam.id || match.team2_id === oneTeam.id
     );
     return preflight(route) ?? fulfillRows(route, rows);
   });

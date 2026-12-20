@@ -208,7 +208,7 @@ describe('TeamCardGrid', () => {
 
       expect(screen.getByText('Fall 2026')).toBeInTheDocument();
       expect(screen.getByText('Ties only')).toBeInTheDocument();
-      expect(screen.queryByText(/0[-–]0/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/0[-–]0/u)).not.toBeInTheDocument();
     });
 
     it.each([false, true])('names a team with no past season a new team (phone: %s)', (phone) => {

@@ -172,7 +172,7 @@ describe('PlayoffArchive', () => {
   });
 
   it('offers a retry instead of filing every bracket under an unknown season', () => {
-    const refetch = vi.fn().mockResolvedValue(undefined);
+    const refetch = vi.fn(() => Promise.resolve());
     mockUseSeasons.mockReturnValue({
       data: undefined,
       isLoading: false,

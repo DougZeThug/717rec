@@ -170,7 +170,7 @@ describe('groupArchive', () => {
 });
 
 describe('the archive champion', () => {
-  const championOf = (b: PlayoffBracket, flags: ChampionFlag[] | undefined) =>
+  const championOf = (b: PlayoffBracket, flags?: ChampionFlag[]) =>
     group([b], flags)[0].rows[0].champion;
 
   it('names the stored winner when the bracket is completed and the title row agrees', () => {
@@ -204,7 +204,7 @@ describe('the archive champion', () => {
   });
 
   it('names no one when the champion check could not be read', () => {
-    expect(championOf(bracket({ id: 'b', wbChampion: cuzzo }), undefined)).toBeNull();
+    expect(championOf(bracket({ id: 'b', wbChampion: cuzzo }))).toBeNull();
   });
 
   // Double elimination: the top seed can win the winners bracket (stored as
@@ -217,7 +217,7 @@ describe('the archive champion', () => {
   });
 
   it('keeps the row, without a champion, when the check fails', () => {
-    const [fall] = group([bracket({ id: 'b', wbChampion: cuzzo })], undefined);
+    const [fall] = group([bracket({ id: 'b', wbChampion: cuzzo })]);
     expect(fall.rows).toEqual([
       { bracketId: 'b', label: 'Competitive', status: 'final', champion: null },
     ]);

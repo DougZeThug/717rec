@@ -249,27 +249,29 @@ describe('useCareerRankings', () => {
       team('cedar', 'Cedar', 'Intermediate'),
     ] as unknown as Team[];
     const scores: Record<string, number> = { ash: 55, gone: 90, birch: 55, cedar: 70 };
-    vi.mocked(computeAllTeamsTotals).mockImplementation(async (teams: Team[]) => {
-      return new Map(
-        teams.map((t) => [
-          t.id,
-          {
-            career_match_wins: 3,
-            career_match_losses: 1,
-            career_game_wins: 7,
-            career_game_losses: 3,
-            career_playoff_wins: 0,
-            career_playoff_losses: 0,
-            championships: 0,
-            runner_ups: 0,
-            playoff_finishes: [],
-            career_power_score: scores[t.id],
-            career_sweep_rate: 0,
-            career_clutch_win_pct: 0,
-            career_clutch_game3s: 0,
-            career_sos: 0.5,
-          } as unknown as TeamTotals,
-        ])
+    vi.mocked(computeAllTeamsTotals).mockImplementation((teams: Team[]) => {
+      return Promise.resolve(
+        new Map(
+          teams.map((t) => [
+            t.id,
+            {
+              career_match_wins: 3,
+              career_match_losses: 1,
+              career_game_wins: 7,
+              career_game_losses: 3,
+              career_playoff_wins: 0,
+              career_playoff_losses: 0,
+              championships: 0,
+              runner_ups: 0,
+              playoff_finishes: [],
+              career_power_score: scores[t.id],
+              career_sweep_rate: 0,
+              career_clutch_win_pct: 0,
+              career_clutch_game3s: 0,
+              career_sos: 0.5,
+            } as unknown as TeamTotals,
+          ])
+        )
       );
     });
     const teamsResult = (data: Team[]) => ({
