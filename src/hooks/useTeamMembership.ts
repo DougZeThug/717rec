@@ -13,7 +13,16 @@ import { Team } from '@/types';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 
-export function useTeamMembership() {
+interface TeamMembershipOptions {
+  /**
+   * Also read every team a player can ask to join. Off by default: the navbar
+   * and most pages only need the membership, and this reads the whole teams
+   * table. Only the join form turns it on.
+   */
+  withAvailableTeams?: boolean;
+}
+
+export function useTeamMembership({ withAvailableTeams = false }: TeamMembershipOptions = {}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
@@ -36,7 +45,7 @@ export function useTeamMembership() {
   } = useQuery({
     queryKey: ['available-teams'],
     queryFn: fetchAvailableTeams,
-    enabled: Boolean(user),
+    enabled: withAvailableTeams && Boolean(user),
   });
 
   const error = membershipError ? 'Failed to load team membership' : null;
@@ -142,6 +151,8 @@ export function useTeamMembership() {
     // True while there is no list and no error: the first load, and Try again
     // after a failure (it clears the error before the list arrives, and waits
     // while offline). The join form shows a spinner then, not "No teams".
+    // Also true for good when the list is not asked for (withAvailableTeams
+    // off), so only a caller that turns it on may read it.
     availableTeamsPending,
     refetchAvailableTeams,
     isLoading,

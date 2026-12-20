@@ -176,7 +176,7 @@ const TeamMembershipSection: React.FC = () => {
     joinTeam,
     leaveTeam,
     refreshMembership,
-  } = useTeamMembership();
+  } = useTeamMembership({ withAvailableTeams: true });
   const [selectedTeamId, setSelectedTeamId] = useState<string>('');
 
   // A refused request is a row like any other: is_approved false, rejected_at
