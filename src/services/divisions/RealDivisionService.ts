@@ -1,3 +1,4 @@
+import { QUERY_STALE_TIMES } from '@/config/cache';
 import { applyDropoutDivisions } from '@/constants/dropoutDivisions';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllPages } from '@/services/shared/pagination';
@@ -92,6 +93,36 @@ const lookUpRealDivisions = async (): Promise<Map<string, string>> => {
   return pickRealDivisions(hiddenRows, await fetchDivisionNames(divisionIds));
 };
 
+// The Team page asks for this up to three times at once (per-team career, the
+// career rankings, the season breakdown). One read serves them all, and a
+// SUCCESSFUL answer is kept for 5 minutes. A failed read is never kept, so the
+// next call asks again. Public data, the same for every role, so it is safe to
+// keep across a sign-out.
+const LOOKUP_CACHE_TTL = QUERY_STALE_TIMES.STANDARD; // 5 minutes
+let cachedLookup: { lookup: Map<string, string>; fetchedAt: number } | null = null;
+let lookupInFlight: Promise<Map<string, string>> | null = null;
+
+const lookUpRealDivisionsShared = (): Promise<Map<string, string>> => {
+  if (cachedLookup && Date.now() - cachedLookup.fetchedAt < LOOKUP_CACHE_TTL) {
+    return Promise.resolve(cachedLookup.lookup);
+  }
+  lookupInFlight ??= lookUpRealDivisions()
+    .then((lookup) => {
+      cachedLookup = { lookup, fetchedAt: Date.now() };
+      return lookup;
+    })
+    .finally(() => {
+      lookupInFlight = null;
+    });
+  return lookupInFlight;
+};
+
+/** Forgets the kept answer and any read in progress. For tests. */
+export const clearRealDivisionOverridesCache = (): void => {
+  cachedLookup = null;
+  lookupInFlight = null;
+};
+
 /**
  * "teamId_seasonId" -> real division name, for teams that are Hidden now. Read
  * only. Callers pass the result to `applyRealDivisions`, which uses a name only
@@ -104,11 +135,13 @@ const lookUpRealDivisions = async (): Promise<Map<string, string>> => {
  * split on a display page, and the same fetch feeds the career rankings and the
  * admin sandbox, so a failed lookup must not break them. On any error it logs a
  * warning and answers with Doug's list alone.
+ *
+ * Every call returns a NEW map, so a caller cannot change the kept answer.
  */
 export const fetchRealDivisionOverrides = async (): Promise<Map<string, string>> => {
   let lookup = new Map<string, string>();
   try {
-    lookup = await lookUpRealDivisions();
+    lookup = await lookUpRealDivisionsShared();
   } catch (error) {
     warnLog('Could not look up the real division of dropped-out teams:', error);
   }
