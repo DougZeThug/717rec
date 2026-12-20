@@ -127,11 +127,16 @@ export const useHistoryEditing = ({
         return t;
       });
 
-      // Recalculate playoff_rank for the target division
+      const movedTeam = updated.find((t) => t.team_id === teamId);
+      if (!movedTeam) return prev;
+
+      // Recalculate playoff_rank for the target division.
+      // Sort only the teams that were NOT moved, so their order stays the same.
+      // The moved team must not take part in the sort: a comparator that treats
+      // it in a special way is inconsistent and lets the sort reorder other teams.
       const divisionTeams = updated
-        .filter((t) => divisionsMatch(t.division_name, toDivision))
+        .filter((t) => divisionsMatch(t.division_name, toDivision) && t.team_id !== teamId)
         .sort((a, b) => {
-          if (a.team_id === teamId) return 0; // Will be repositioned
           if (a.playoff_rank !== null && b.playoff_rank !== null) {
             return a.playoff_rank - b.playoff_rank;
           }
@@ -140,12 +145,9 @@ export const useHistoryEditing = ({
           return b.match_wins - a.match_wins;
         });
 
-      // Find and move the team to the correct position
-      const teamIndex = divisionTeams.findIndex((t) => t.team_id === teamId);
-      if (teamIndex !== -1 && teamIndex !== newIndex) {
-        const [movedTeam] = divisionTeams.splice(teamIndex, 1);
-        divisionTeams.splice(newIndex, 0, movedTeam);
-      }
+      // Put the moved team at the drop position
+      const clampedIndex = Math.max(0, Math.min(newIndex, divisionTeams.length));
+      divisionTeams.splice(clampedIndex, 0, movedTeam);
 
       // Assign new playoff_rank based on position
       const teamIdToRank = new Map<string, number>();

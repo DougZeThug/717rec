@@ -75,6 +75,42 @@ describe('useHistoryEditing', () => {
     ]);
   });
 
+  it('keeps the order of teams that were not moved when a team joins their division', () => {
+    // The moved team sits between the other two in the source array. An
+    // inconsistent sort used to swap 'x' and 'y' here, so their saved ranks
+    // changed even though nobody moved them.
+    const teams = [
+      team('y', 'Competitive', 2),
+      team('m', 'Recreational', 1),
+      team('x', 'Competitive', 1),
+    ];
+    const { result } = renderHook(() =>
+      useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' })
+    );
+
+    act(() => result.current.moveTeam('m', 'Competitive', 2));
+
+    expect(result.current.getTeamsByDivision('Competitive')).toEqual([
+      expect.objectContaining({ team_id: 'x', playoff_rank: 1 }),
+      expect.objectContaining({ team_id: 'y', playoff_rank: 2 }),
+      expect.objectContaining({ team_id: 'm', playoff_rank: 3 }),
+    ]);
+    expect(result.current.getChanges().map((item) => item.team_id)).toEqual(['m']);
+  });
+
+  it('places the moved team at the end when the drop index is past the last team', () => {
+    const { result } = renderHook(() => useHistoryEditing({ initialTeams, seasonId: 'season-1' }));
+
+    act(() => result.current.moveTeam('c', 'Competitive', 99));
+
+    expect(result.current.getTeamsByDivision('Competitive').map((item) => item.team_id)).toEqual([
+      'a',
+      'b',
+      'c',
+    ]);
+    expect(result.current.getTeamsByDivision('Competitive')[2].playoff_rank).toBe(3);
+  });
+
   it('adds, renames, and removes only empty divisions', () => {
     const { result } = renderHook(() => useHistoryEditing({ initialTeams, seasonId: 'season-1' }));
 
