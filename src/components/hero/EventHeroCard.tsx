@@ -228,32 +228,28 @@ interface EventColumnProps {
 }
 
 // Countdown and sign-up: only before the start. Online sign-up closes at the
-// start time, so the card's own button is then the one main action.
+// start time, so the card's own button is then the one main action. Neither
+// shows for a start time that is missing or cannot be read (`eventDate` is
+// null): an unreadable time would count down to nothing as "Event started".
 const EventBeforeStart: React.FC<EventColumnProps> = ({
   card,
-  meta: { startTimeStr },
   phase,
   startCountdown,
   eventDate,
   signupCount,
 }) => {
-  if (phase !== 'before') return null;
-  const showSignup = card.slug === 'blind-draw' && Boolean(eventDate);
-  if (!startTimeStr && !showSignup) return null;
+  if (phase !== 'before' || !eventDate) return null;
+  const showSignup = card.slug === 'blind-draw';
 
   return (
     // Phone: after the details (order-1). Desktop: under the title and date.
     <div className="order-1 md:order-none w-full">
-      {startTimeStr && (
-        <EventCountdown
-          text={startCountdown.text}
-          percent={startCountdown.percent}
-          className="w-full mt-2"
-        />
-      )}
-      {showSignup && eventDate && (
-        <BlindDrawSignupSection eventDate={eventDate} signupCount={signupCount} />
-      )}
+      <EventCountdown
+        text={startCountdown.text}
+        percent={startCountdown.percent}
+        className="w-full mt-2"
+      />
+      {showSignup && <BlindDrawSignupSection eventDate={eventDate} signupCount={signupCount} />}
     </div>
   );
 };

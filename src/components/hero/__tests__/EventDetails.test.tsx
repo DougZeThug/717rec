@@ -56,4 +56,22 @@ describe('EventDetails', () => {
     // An empty start time still reads TBD.
     expect(screen.getByText('TBD')).toBeInTheDocument();
   });
+
+  // A saved time that cannot be read printed "Invalid Date": it is not known.
+  it('reads TBD for a start time that cannot be read', () => {
+    render(
+      <EventDetails
+        checkInTimeStr="2026-11-12T23:30:00Z"
+        startTimeStr="garbage"
+        buyIn="$10"
+        payouts="Top 3"
+      />
+    );
+
+    const start = screen.getByText('Start').nextElementSibling;
+    expect(start).toHaveTextContent(/^TBD$/);
+    expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+    // The check-in time beside it still reads.
+    expect(screen.getByText(/^6:30\sPM\sEST$/)).toBeInTheDocument();
+  });
 });

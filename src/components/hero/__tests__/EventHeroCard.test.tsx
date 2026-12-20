@@ -503,6 +503,33 @@ describe('EventHeroCard', () => {
       expect(mocks.useBlindDrawSignupCount.mock.lastCall).toEqual([undefined]);
     });
 
+    // It used to claim "Event started" with a full bar, and the Start cell
+    // printed "Invalid Date". Neither was true.
+    it('shows no countdown and a TBD start when the start time cannot be read', async () => {
+      render(<EventHeroCard card={blindDrawCard({ start_time: 'garbage' })} />);
+
+      expect(countdowns()).toHaveLength(0);
+      expect(screen.queryByText(/event started/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+
+      // The card hands the saved value to the details as is; the real details
+      // (stubbed above) print it as TBD.
+      const details = screen.getByTestId('event-details');
+      expect(details).toHaveAttribute('data-start', 'garbage');
+      const { default: RealEventDetails } =
+        await vi.importActual<typeof import('../EventDetails')>('../EventDetails');
+      render(
+        <RealEventDetails
+          checkInTimeStr=""
+          startTimeStr={details.dataset.start ?? ''}
+          buyIn="$10"
+          payouts="Top 3"
+        />
+      );
+      expect(screen.getByText('Start').nextElementSibling).toHaveTextContent(/^TBD$/);
+      expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+    });
+
     it('hides the signup section when there is no start time', () => {
       render(<EventHeroCard card={blindDrawCard({ start_time: undefined })} />);
 
@@ -900,6 +927,10 @@ describe('EventHeroCard', () => {
       expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
       expect(mocks.signupFormRender).not.toHaveBeenCalled();
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      // No countdown either: it would read "Event started" for a night it
+      // cannot name.
+      expect(countdowns()).toHaveLength(0);
+      expect(screen.queryByText(/event started/i)).not.toBeInTheDocument();
     });
 
     it('before the start: sign-up open, no live link (as before)', () => {

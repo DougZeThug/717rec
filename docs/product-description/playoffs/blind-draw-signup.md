@@ -108,8 +108,10 @@ all.
 The start-time check is made on the card's first draw, so a player who opens the
 page after the start never sees the form appear and vanish. On an open page the
 countdown checks once a minute, so the panel goes within a minute of the start,
-even mid-typing. A start time that cannot be read names no night, so the card
-shows no sign-up and no live button (before 2026-12-20 it kept the sign-up open).
+even mid-typing. A start time that cannot be read names no night. The card then
+shows no sign-up, no countdown and no live button, and its Start cell reads
+"TBD". Before 2026-12-20 it kept the sign-up open, the countdown read "Event
+started" with a full bar, and the Start cell read "Invalid Date".
 The card adds no button of its own: with no button set on the card, the card
 simply has no action after the start.
 
