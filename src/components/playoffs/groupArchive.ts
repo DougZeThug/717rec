@@ -12,7 +12,7 @@ export interface ArchiveChampion {
   logoUrl: string | null;
 }
 
-export interface ArchiveRow {
+interface ArchiveRow {
   bracketId: string;
   /** The bracket's own division ("Intermediate 1"), else its title. */
   label: string;
