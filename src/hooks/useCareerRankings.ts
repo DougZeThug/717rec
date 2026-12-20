@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { computeAllTeamsTotals } from '@/services/career/computeAllTeamsTotals';
 import { CareerRanking } from '@/types/career';
@@ -15,15 +16,17 @@ interface CareerRankingsOptions {
 export function useCareerRankings(options?: CareerRankingsOptions) {
   const includeHidden = options?.includeHidden ?? false;
   const enabled = options?.enabled ?? true;
+  // Always the full list, Hidden teams too, so every caller shares ONE career
+  // read. A team's career totals do not depend on which other teams are read.
   const {
     data: teams,
     isLoading: isLoadingTeams,
     error: teamsError,
     refetch: refetchTeams,
-  } = useTeamsQuery({ includeHidden });
+  } = useTeamsQuery({ includeHidden: true });
 
   const query = useQuery({
-    queryKey: ['careerRankings', teams?.map((t) => t.id), includeHidden],
+    queryKey: ['careerRankings', teams?.map((t) => t.id)],
     queryFn: async (): Promise<CareerRanking[]> => {
       if (!teams) return [];
 
@@ -104,6 +107,18 @@ export function useCareerRankings(options?: CareerRankingsOptions) {
   // leaving each consumer to remember it. Raised in review of the B-36 fix.
   const mergedError = query.error ?? teamsError ?? null;
 
+  // A caller that leaves Hidden teams out drops them here. The test is the team
+  // list as it is NOW (the rule in fetchTeamsWithOptions), not the division
+  // saved in the cached rankings: a team moved to Hidden keeps its id, so the
+  // cache key does not change. Filtering keeps the order, best first.
+  const data = useMemo(() => {
+    if (includeHidden || !query.data || !teams) return query.data;
+    const shown = new Set(
+      teams.filter((team) => team.divisionName !== 'Hidden').map((team) => team.id)
+    );
+    return query.data.filter((ranking) => shown.has(ranking.teamId));
+  }, [includeHidden, query.data, teams]);
+
   /**
    * A narrow shape, deliberately, rather than the query object with fields
    * patched on top of it.
@@ -123,7 +138,7 @@ export function useCareerRankings(options?: CareerRankingsOptions) {
    * contradicts the others.
    */
   return {
-    data: query.data,
+    data,
     isLoading: isLoadingTeams || query.isLoading,
     error: mergedError,
     isError: mergedError !== null,
