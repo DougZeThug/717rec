@@ -34,8 +34,8 @@ describe('formatSeriesLine', () => {
     expect(formatSeriesLine({ myWins: 2, theirWins: 0 })).toBeNull();
     expect(formatSeriesLine({ myWins: 1, theirWins: 1 })).toBeNull();
     expect(formatSeriesLine({ myWins: 0, theirWins: 0 })).toBeNull();
-    expect(formatSeriesLine(null)).toBeNull();
-    expect(formatSeriesLine(undefined)).toBeNull();
+    // No meetings at all: the head-to-head lookup gives null or undefined.
+    for (const noRecord of [null, undefined]) expect(formatSeriesLine(noRecord)).toBeNull();
   });
 
   it('starts at exactly three decided meetings', () => {

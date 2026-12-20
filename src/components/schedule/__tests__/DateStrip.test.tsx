@@ -85,8 +85,8 @@ describe('DateStrip', () => {
   // scrollIntoView also scrolled the page to show the strip, so coming Back to a
   // Schedule scrolled down the page jumped it to the top and fought the restore.
   it('centres the selected day by scrolling the strip sideways, never the page', () => {
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      callback(0);
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((runFrame) => {
+      runFrame(0);
       return 0;
     });
     const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');

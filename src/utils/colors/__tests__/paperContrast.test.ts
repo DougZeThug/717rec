@@ -22,12 +22,12 @@ const indexCss = readFileSync(resolve(__dirname, '../../../index.css'), 'utf8');
 
 /** OKLCH -> linear sRGB (clipped to the sRGB gamut, as the screen shows it). */
 const oklchToLinear = (l: number, c: number, h: number): number[] => {
-  const a = c * Math.cos((h * Math.PI) / 180);
-  const b = c * Math.sin((h * Math.PI) / 180);
+  const labA = c * Math.cos((h * Math.PI) / 180);
+  const labB = c * Math.sin((h * Math.PI) / 180);
   const lms = [
-    (l + 0.3963377774 * a + 0.2158037573 * b) ** 3,
-    (l - 0.1055613458 * a - 0.0638541728 * b) ** 3,
-    (l - 0.0894841775 * a - 1.291485548 * b) ** 3,
+    (l + 0.3963377774 * labA + 0.2158037573 * labB) ** 3,
+    (l - 0.1055613458 * labA - 0.0638541728 * labB) ** 3,
+    (l - 0.0894841775 * labA - 1.291485548 * labB) ** 3,
   ];
   return [
     4.0767416621 * lms[0] - 3.3077115913 * lms[1] + 0.2309699292 * lms[2],
@@ -38,11 +38,12 @@ const oklchToLinear = (l: number, c: number, h: number): number[] => {
 
 const hexToLinear = (hex: string): number[] =>
   [1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    const channel = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   });
 
-const luminance = ([r, g, b]: number[]): number => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+const luminance = ([red, green, blue]: number[]): number =>
+  0.2126 * red + 0.7152 * green + 0.0722 * blue;
 
 const contrast = (a: number[], b: number[]): number => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
@@ -51,9 +52,10 @@ const contrast = (a: number[], b: number[]): number => {
 
 /** Linear RGB of a Tailwind colour such as `green-800`. */
 const twColor = (name: string): number[] => {
-  const match = new RegExp(`--color-${name}:\\s*oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)\\)`).exec(
-    twTheme
-  );
+  const match = new RegExp(
+    `--color-${name}:\\s*oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)\\)`,
+    'u'
+  ).exec(twTheme);
   if (!match) throw new Error(`No Tailwind colour ${name}`);
   return oklchToLinear(Number(match[1]) / 100, Number(match[2]), Number(match[3]));
 };

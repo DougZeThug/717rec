@@ -211,7 +211,7 @@ describe('MyMatchesSection finished night', () => {
     renderFinished([finalRow('m-1', 'team-1', [2, 1]), finalRow('m-2', 'team-2', [1, 2])]);
 
     // The printed day, its spoken form for screen readers, then the record.
-    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-1/);
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-1/u);
     expect(screen.getByText('night record 1 win, 1 loss')).toHaveClass('sr-only');
     expect(screen.getAllByTestId('match-row')).toHaveLength(2);
   });
@@ -219,14 +219,14 @@ describe('MyMatchesSection finished night', () => {
   it('prints a tie as the third number', () => {
     renderFinished([finalRow('m-1', 'team-1', [2, 0]), finalRow('m-2', null, [1, 1])]);
 
-    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-0-1/);
+    expect(nightLabel()).toHaveTextContent(/^Thu 12\.17Thursday, December 17 · 1-0-1/u);
   });
 
   it('adds one Next line to the next night on the schedule', () => {
     renderFinished([finalRow('m-1', 'team-1', [2, 1])]);
 
     const next = screen.getByRole('link', { name: 'Next · Thursday, December 24' });
-    expect(next).toHaveTextContent(/^Next · Thu 12\.24/);
+    expect(next).toHaveTextContent(/^Next · Thu 12\.24/u);
     expect(next).toHaveAttribute('href', '/schedule?date=2026-12-24');
     expect(screen.getAllByRole('link', { name: /^Next/ })).toHaveLength(1);
     // The label row still opens the finished night.
@@ -238,7 +238,7 @@ describe('MyMatchesSection finished night', () => {
     renderFinished([finalRow('m-1', 'team-1', [2, 1])], [undated]);
 
     const next = screen.getByRole('link', { name: /^Next/ });
-    expect(next).toHaveTextContent(/^Next · Date TBD/);
+    expect(next).toHaveTextContent(/^Next · Date TBD/u);
     expect(next).toHaveAttribute('href', '/schedule');
   });
 

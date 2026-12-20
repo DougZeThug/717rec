@@ -17,15 +17,27 @@ const builderFor = (table: string) => {
   const next = (): Result => pages[table]?.shift() ?? { data: [], error: null };
   // Lazy thenable: a page is taken only when the chain is awaited (seasons,
   // teams, brackets) or ranged (the paged reads).
-  const chain = (): object => ({
-    then: (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) =>
-      Promise.resolve(next()).then(resolve, reject),
-    select: (...args: unknown[]) => (log('select', args), chain()),
-    eq: (...args: unknown[]) => (log('eq', args), chain()),
-    not: (...args: unknown[]) => (log('not', args), chain()),
-    order: (...args: unknown[]) => (log('order', args), chain()),
-    range: (...args: unknown[]) => (log('range', args), Promise.resolve(next())),
-  });
+  const chain = (): object => {
+    // A builder method: log the call, then hand back the chain.
+    const chained =
+      (method: string) =>
+      (...args: unknown[]) => {
+        log(method, args);
+        return chain();
+      };
+    return {
+      then: (resolve: (value: Result) => unknown, reject: (reason: unknown) => unknown) =>
+        Promise.resolve(next()).then(resolve, reject),
+      select: chained('select'),
+      eq: chained('eq'),
+      not: chained('not'),
+      order: chained('order'),
+      range: (...args: unknown[]) => {
+        log('range', args);
+        return Promise.resolve(next());
+      },
+    };
+  };
   return chain();
 };
 

@@ -136,7 +136,7 @@ describe('RecordBookSection', () => {
       'href',
       '/teams/t-cuzzo'
     );
-    expect(titles.getByText(/· Spring 2025 to Fall 2026/)).toBeInTheDocument();
+    expect(titles.getByText(/· Spring 2025 to Fall 2026/u)).toBeInTheDocument();
     expect(
       titles.getByText(/Each title is listed in the team's Playoff History/)
     ).toBeInTheDocument();
@@ -149,7 +149,7 @@ describe('RecordBookSection', () => {
     const wins = within(recordItem('Most career match wins'));
     expect(wins.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', '/teams/t-a');
     expect(wins.getByText('Unknown team').closest('a')).toBeNull();
-    expect(wins.getByText(/120–30 career/)).toBeInTheDocument();
+    expect(wins.getByText(/120–30 career/u)).toBeInTheDocument();
     expect(wins.getByText(/Hidden teams count/)).toBeInTheDocument();
 
     const streak = within(recordItem('Longest winning streak in one season'));
@@ -176,7 +176,7 @@ describe('RecordBookSection', () => {
     const power = within(recordItem('Highest season Power Score'));
     expect(power.getByText('87.5')).toBeInTheDocument();
     expect(power.getByText('under current weights')).toBeInTheDocument();
-    expect(power.getByText(/Summer 1 2026, 12–1/)).toBeInTheDocument();
+    expect(power.getByText(/Summer 1 2026, 12–1/u)).toBeInTheDocument();
   });
 
   it('keeps three records on screen while career wins load or fail', async () => {
@@ -249,7 +249,7 @@ describe('RecordBookSection', () => {
 
     const titles = within(recordItem('Most championships'));
     expect(titles.getByText('title')).toBeInTheDocument();
-    expect(titles.getByText(/^· Fall 2026$/)).toBeInTheDocument();
+    expect(titles.getByText(/^· Fall 2026$/u)).toBeInTheDocument();
     expect(recordItem('Most championships')).not.toHaveTextContent(/null|undefined/);
     expect(within(recordItem('Most career match wins')).getByText('win')).toBeInTheDocument();
 

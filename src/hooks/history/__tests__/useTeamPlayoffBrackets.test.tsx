@@ -34,7 +34,10 @@ describe('useTeamPlayoffBrackets', () => {
   });
 
   it('stays idle without a team id', () => {
-    const { result } = renderHook(() => useTeamPlayoffBrackets(undefined), { wrapper });
+    const { result } = renderHook(
+      ({ teamId }: { teamId?: string }) => useTeamPlayoffBrackets(teamId),
+      { wrapper, initialProps: {} }
+    );
 
     expect(fetchTeamPlayoffBrackets).not.toHaveBeenCalled();
     expect(result.current.fetchStatus).toBe('idle');

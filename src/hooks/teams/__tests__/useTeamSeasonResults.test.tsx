@@ -36,7 +36,10 @@ describe('useTeamSeasonResults', () => {
   });
 
   it('stays idle without a team id', () => {
-    const { result } = renderHook(() => useTeamSeasonResults(undefined), { wrapper });
+    const { result } = renderHook(
+      ({ teamId }: { teamId?: string }) => useTeamSeasonResults(teamId),
+      { wrapper, initialProps: {} }
+    );
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(mockFetchTeamSeasonResults).not.toHaveBeenCalled();

@@ -86,7 +86,7 @@ const careerState = (overrides: Record<string, unknown> = {}) => ({
   data: undefined,
   isLoading: false,
   isError: false,
-  refetch: vi.fn().mockResolvedValue(undefined),
+  refetch: vi.fn(() => Promise.resolve()),
   ...overrides,
 });
 

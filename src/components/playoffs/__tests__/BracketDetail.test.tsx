@@ -162,7 +162,7 @@ describe('BracketDetail status line, above the bracket', () => {
   it('announces a connection drop and restore on a live bracket', () => {
     const { rerender } = renderDetail('in_progress', { liveUpdates: true });
     const region = screen.getByRole('status');
-    expect(region).toHaveTextContent(/^Live· updates as scores come in$/);
+    expect(region).toHaveTextContent(/^Live· updates as scores come in$/u);
 
     const redraw = (liveUpdates: boolean) =>
       rerender(
@@ -183,7 +183,7 @@ describe('BracketDetail status line, above the bracket', () => {
 
     redraw(true);
     expect(screen.getByRole('status')).toBe(region);
-    expect(region).toHaveTextContent(/^Live· updates as scores come in$/);
+    expect(region).toHaveTextContent(/^Live· updates as scores come in$/u);
   });
 
   it.each([

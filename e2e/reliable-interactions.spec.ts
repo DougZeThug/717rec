@@ -47,7 +47,7 @@ test.beforeEach(async ({ page }) => {
 const dateChip = (page: Page, day: string) => {
   const dayOfMonth = Number(day.slice(8));
   return page.locator('button.paper-day').filter({
-    has: page.locator('span', { hasText: new RegExp(`^${dayOfMonth}$`) }),
+    has: page.locator('span', { hasText: new RegExp(`^${dayOfMonth}$`, 'u') }),
   });
 };
 
@@ -108,7 +108,7 @@ test.describe('Schedule on a phone: Back from a team page', () => {
     // moment used to be lost (useScheduleUrlState.tapRace.test.tsx).
     await dateChip(page, night).click();
     await page.getByRole('button', { name: 'Comp (Competitive)' }).click();
-    await expect(page).toHaveURL(new RegExp(`date=${night}.*division=competitive`));
+    await expect(page).toHaveURL(new RegExp(`date=${night}.*division=competitive`, 'u'));
 
     // Open the last time group of the night.
     const lateSlot = page.getByRole('button', { name: /^8:30 PM/ });
@@ -235,7 +235,7 @@ test.describe('Live scoring: the save lands but the reply is lost', () => {
     let saves = 0;
 
     // The match is decided (Rail Riders won games 1 and 2) but not yet saved.
-    await page.route(new RegExp(`/rest/v1/matches.*id=eq\\.${matchId}`), (route) => {
+    await page.route(new RegExp(`/rest/v1/matches.*id=eq\\.${matchId}`, 'u'), (route) => {
       if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
       return fulfillRows(route, [
         {

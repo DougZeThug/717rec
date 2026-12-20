@@ -342,10 +342,10 @@ describe('matches that share one stored start time', () => {
       night('n2', '2025-03-01T04:00:00Z', 'A'),
     ];
     // Read by id alone, loss-first would give A a run of 3. Neither order may.
-    const a = streakOf([...winFirst, ...rest]);
-    const b = streakOf([...lossFirst, ...rest]);
-    expect(a?.value).toBe(2);
-    expect(b).toEqual(a);
+    const fromWinFirst = streakOf([...winFirst, ...rest]);
+    const fromLossFirst = streakOf([...lossFirst, ...rest]);
+    expect(fromWinFirst?.value).toBe(2);
+    expect(fromLossFirst).toEqual(fromWinFirst);
   });
 
   it('counts every win on one time when there was no loss on it', () => {

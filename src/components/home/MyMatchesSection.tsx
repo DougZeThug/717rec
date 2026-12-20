@@ -34,7 +34,7 @@ interface MyMatchesSectionProps {
 /** The day of a league night: "Thu 12.17", "Tonight · Thu 12.17" or "Date TBD". */
 const NightDay = ({ date }: { date: string | undefined }) => {
   const nightKey = leagueNightKey(date);
-  if (!nightKey) return <>Date TBD</>;
+  if (!nightKey) return 'Date TBD';
   const isTonight = nightKey === leagueNightKey(new Date().toISOString());
   return (
     <>

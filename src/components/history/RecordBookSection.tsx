@@ -17,7 +17,7 @@ const RecordBookTitle: React.FC = () => (
       League Record Book
     </span>
     <span className="text-xs font-inter text-muted-foreground">
-      All-time records from the league's results
+      All-time records from the league&apos;s results
     </span>
   </span>
 );

@@ -202,7 +202,9 @@ describe('fetchRankingsData', () => {
   // The two reads do not depend on each other, so the season lookup must not
   // wait for the (large) matches read to come back.
   it('starts the season lookup while the matches read is still on its way', async () => {
-    let releaseMatches = () => undefined as void;
+    let releaseMatches: () => void = () => {
+      throw new Error('The matches read never started');
+    };
     mockFrom.mockImplementation(() => ({
       select: vi.fn(() => ({
         order: vi.fn(

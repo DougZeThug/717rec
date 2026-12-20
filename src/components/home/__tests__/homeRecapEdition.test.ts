@@ -30,7 +30,9 @@ describe('pickHomeRecapEdition', () => {
 
   it('dates the edition when the active season could not be read', () => {
     const published = edition('s-fall', 7);
-    expect(pickHomeRecapEdition(published, undefined)).toEqual({
+    // IndexSections passes no season data when the season read failed.
+    const failedSeasonRead: { data?: { id: string } } = {};
+    expect(pickHomeRecapEdition(published, failedSeasonRead.data)).toEqual({
       edition: published,
       dated: true,
     });

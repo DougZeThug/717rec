@@ -61,7 +61,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   fallback,
 }) => {
   // A failed read is not a first season: keep the plain cards.
-  if (error) return <>{fallback}</>;
+  if (error) return fallback;
   if (isLoading) {
     return (
       <div className="space-y-1.5" aria-busy="true">
