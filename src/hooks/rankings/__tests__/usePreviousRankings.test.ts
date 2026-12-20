@@ -13,6 +13,7 @@ vi.mock('@/utils/logger', () => ({
 }));
 
 import { loadRankingsFromDatabase } from '@/services/rankings/RankingPersistenceService';
+import { errorLog } from '@/utils/logger';
 
 import { usePreviousRankings } from '../usePreviousRankings';
 
@@ -58,6 +59,20 @@ describe('usePreviousRankings', () => {
     const { result } = renderHook(() => usePreviousRankings(), { wrapper: createWrapper() });
 
     await waitFor(() => expect(result.current.previousRankings).toEqual({ 'team-3': 7 }));
+    // A real failure is still reported.
+    expect(errorLog).toHaveBeenCalledTimes(1);
+  });
+
+  // Between seasons the service answers "no rankings" ({}), not an error, so
+  // an off-season Team or Standings load sends nothing to the error log.
+  it('logs no error between seasons and still uses the localStorage backup', async () => {
+    vi.mocked(loadRankingsFromDatabase).mockResolvedValue({});
+    localStorage.setItem('previousRankings', JSON.stringify({ 'team-4': 2 }));
+
+    const { result } = renderHook(() => usePreviousRankings(), { wrapper: createWrapper() });
+
+    await waitFor(() => expect(result.current.previousRankings).toEqual({ 'team-4': 2 }));
+    expect(errorLog).not.toHaveBeenCalled();
   });
 
   it('returns an empty map when no source has data', async () => {
