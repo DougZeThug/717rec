@@ -11,7 +11,7 @@ const STATUS_LABEL: Record<BracketRowStatus, string> = {
   live: 'In progress',
   upcoming: 'Upcoming',
   unfinished: 'Not finished',
-  legacy: 'Legacy',
+  legacy: 'Old format',
 };
 
 // --ring is the paper orange on the paper page, so this is the paper focus mark.
@@ -57,9 +57,11 @@ const BracketRow: React.FC<BracketRowProps> = ({
   const legacy = status === 'legacy';
   const rowClass = cn(
     'grid w-full min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 text-left',
+    // A fixed action column: "Results in History" is narrower than "View
+    // bracket →", and an `auto` column let the status labels drift apart.
     hasChampionPlace
-      ? 'md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7rem_auto]'
-      : 'md:grid-cols-[minmax(0,1fr)_7rem_auto]',
+      ? 'md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_7rem_9rem]'
+      : 'md:grid-cols-[minmax(0,1fr)_7rem_9rem]',
     className
   );
 

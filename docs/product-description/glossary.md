@@ -418,7 +418,7 @@ it — "Winner of WB 1.1", "Loser of WB Semi 1". It uses short match labels that
 named two ways on one screen.
 
 **Legacy bracket.** A bracket created before the current bracket engine. It is
-listed with a "Legacy" badge and **cannot be opened**: it has no button, and a
+listed with an "Old format" badge and **cannot be opened**: it has no button, and a
 note under its division's rows reads "Legacy brackets were made with an older
 tool and cannot be drawn. Their results are saved." A typed link to one still shows the list again
 with no message.

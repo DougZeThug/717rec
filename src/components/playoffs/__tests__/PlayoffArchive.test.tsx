@@ -164,7 +164,7 @@ describe('PlayoffArchive', () => {
     const spring = screen.getByRole('heading', { name: 'Spring 2026' }).closest('section');
     const scope = within(spring as HTMLElement);
     expect(scope.queryByRole('button')).toBeNull();
-    expect(scope.getByText('Legacy')).toBeInTheDocument();
+    expect(scope.getByText('Old format')).toBeInTheDocument();
     expect(scope.getByRole('link', { name: 'Results in History' })).toHaveAttribute(
       'href',
       '/history'

@@ -249,7 +249,7 @@ describe('DivisionBracketsCard', () => {
       );
 
       expect(screen.getByText(LEGACY_NOTE)).toBeInTheDocument();
-      expect(screen.getByText('Legacy')).toBeInTheDocument();
+      expect(screen.getByText('Old format')).toBeInTheDocument();
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
       expect(screen.getByRole('link', { name: 'Results in History' })).toHaveAttribute(
         'href',
@@ -284,7 +284,7 @@ describe('DivisionBracketsCard', () => {
 
       expect(row('Bracket live')).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
-      expect(screen.queryByText('Legacy')).not.toBeInTheDocument();
+      expect(screen.queryByText('Old format')).not.toBeInTheDocument();
     });
 
     it('keeps the button when the row has no brackets-manager flag at all', () => {
@@ -300,7 +300,7 @@ describe('DivisionBracketsCard', () => {
       expect(row('Bracket unknown')).toBeInTheDocument();
       expect(screen.queryByText(LEGACY_NOTE)).not.toBeInTheDocument();
       // One rule for the tag and the button: no flag means not Legacy.
-      expect(screen.queryByText('Legacy')).not.toBeInTheDocument();
+      expect(screen.queryByText('Old format')).not.toBeInTheDocument();
     });
 
     it('says the note once per division, under the rows, however many are Legacy', () => {
@@ -317,7 +317,7 @@ describe('DivisionBracketsCard', () => {
       );
 
       expect(screen.getAllByText(LEGACY_NOTE)).toHaveLength(1);
-      expect(screen.getAllByText('Legacy')).toHaveLength(2);
+      expect(screen.getAllByText('Old format')).toHaveLength(2);
       // The modern bracket keeps its row button.
       expect(screen.getAllByRole('button')).toHaveLength(1);
       expect(row('Bracket new')).toBeInTheDocument();
