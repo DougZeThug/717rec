@@ -5,8 +5,13 @@ import type { Team } from '@/types';
 
 import TeamHeader from '../TeamHeader';
 
-// The trophy case and last match read data of their own; this file is about the name.
-vi.mock('@/components/badges/TeamBadgeCollection', () => ({ default: () => null }));
+// The trophy case and last match read data of their own; this file is about the
+// name and the layout. The trophy case stand-in keeps its classes.
+vi.mock('@/components/badges/TeamBadgeCollection', () => ({
+  default: ({ className }: { className?: string }) => (
+    <div data-testid="seals" className={className} />
+  ),
+}));
 vi.mock('@/components/teams/LastMatchHighlight', () => ({ default: () => null }));
 
 const team = (name: string) => ({ id: 't1', name, divisionName: 'Competitive' }) as Team;
@@ -28,5 +33,30 @@ describe('TeamHeader', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Burning Holes & Taking Souls'
     );
+  });
+
+  // jsdom does no layout, so this pins the classes. Phones and tablets keep the
+  // centred stack; only a wide page (64rem, TeamDetails' @container) puts the
+  // logo beside the name and reads from the left.
+  it('keeps the centred phone stack and goes side by side only on a wide page', () => {
+    const { container } = render(<TeamHeader team={team('Falcons')} />);
+
+    const root = container.firstElementChild as HTMLElement;
+    expect(root).toHaveClass('flex', 'flex-col', 'items-center', 'mb-0', 'md:mb-4');
+    expect(root).toHaveClass('@5xl:flex-row', '@5xl:gap-6', '@5xl:mb-0');
+
+    const logoBox = root.firstElementChild as HTMLElement;
+    expect(logoBox).toHaveClass('mb-0.5', 'md:mb-4', '@5xl:mb-0');
+    expect(logoBox.firstElementChild).toHaveClass('size-28', 'md:size-52', '@5xl:size-40');
+
+    const nameBlock = screen.getByRole('heading', { level: 1 }).parentElement as HTMLElement;
+    expect(nameBlock).toHaveClass('text-center', '@5xl:text-left');
+    expect(screen.getByText('Competitive').parentElement).toHaveClass(
+      'justify-center',
+      '@5xl:justify-start'
+    );
+    const seals = screen.getByTestId('seals');
+    expect(seals).toHaveClass('justify-center', 'gap-1.5', 'md:gap-3', '@5xl:justify-start');
+    expect(seals.parentElement).toHaveClass('justify-center', '@5xl:justify-start');
   });
 });

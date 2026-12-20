@@ -446,35 +446,45 @@ const TeamDetailsPage = () => {
         {/* Back button on phones only: desktop has the breadcrumbs above. */}
         <MobileBackButton onBack={handleBack} />
 
-        {/* Hero Section */}
-        <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
+        {/* The top of the page. When this box is 64rem wide or more, two
+            columns: the team on the left, its next match and figures on the
+            right, so the record is in the first screen on a desktop. The page
+            order does not change, so neither do the reading and Tab order. */}
+        <div className="@container">
+          <div className="space-y-2 md:space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:items-center @5xl:gap-x-8 @5xl:space-y-0">
+            {/* Hero Section */}
+            <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
 
-        {/* Match data failed to load: without this the page reads as "no matches". */}
-        {matchesError && (
-          <ErrorDisplay
-            context="Match data"
-            error={getUIErrorMessage(matchesError, 'Matches could not be loaded')}
-            onRetry={() => {
-              refetchMatches();
-            }}
-          />
-        )}
+            <div className="space-y-2 md:space-y-4">
+              {/* Match data failed to load: without this the page reads as "no matches". */}
+              {matchesError && (
+                <ErrorDisplay
+                  context="Match data"
+                  error={getUIErrorMessage(matchesError, 'Matches could not be loaded')}
+                  onRetry={() => {
+                    refetchMatches();
+                  }}
+                />
+              )}
 
-        {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
+              {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
 
-        {/* 1. Performance Cards (always visible) */}
-        <section id="performance" className="scroll-mt-20">
-          {hasCurrentResults(team) || !teamId ? (
-            currentCards
-          ) : (
-            <LastSeasonCards
-              seasons={seasonResults.data}
-              isLoading={seasonResults.isLoading}
-              error={seasonResults.error}
-              fallback={currentCards}
-            />
-          )}
-        </section>
+              {/* 1. Performance Cards (always visible) */}
+              <section id="performance" className="scroll-mt-20">
+                {hasCurrentResults(team) || !teamId ? (
+                  currentCards
+                ) : (
+                  <LastSeasonCards
+                    seasons={seasonResults.data}
+                    isLoading={seasonResults.isLoading}
+                    error={seasonResults.error}
+                    fallback={currentCards}
+                  />
+                )}
+              </section>
+            </div>
+          </div>
+        </div>
 
         {/* 2. Roster - default open */}
         <PlayerList players={team.players || []} />

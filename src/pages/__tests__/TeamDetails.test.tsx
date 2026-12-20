@@ -511,6 +511,51 @@ describe('TeamDetails page', () => {
     expect(strip).not.toHaveTextContent('Owls');
   });
 
+  // A wide page puts the top in two columns (the @5xl classes): the team on the
+  // left, the next match and the figures on the right. The page order must not
+  // change, so reading and Tab order stay: name, next match, then the figures.
+  it('keeps the name, next match and figures in page order, in one container', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-08T16:00:00.000Z'));
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    mockUseTeamMatches.mockReturnValue({
+      pastMatches: [],
+      upcomingMatches: [
+        {
+          id: 'm-next',
+          team1Id: 't-1',
+          team2Id: 't-2',
+          date: '2026-10-08T23:30:00.000Z',
+          iscompleted: false,
+          team2Details: { name: 'Hawks', image_url: null, logo_url: null },
+        },
+      ],
+      isLoadingMatches: false,
+    });
+    const { container } = renderPage();
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Falcons' });
+    const next = screen.getByRole('region', { name: 'Next match' });
+    const performance = container.querySelector('#performance') as HTMLElement;
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(heading, next)).toBe(true);
+    expect(follows(next, performance)).toBe(true);
+
+    const box = heading.closest('.\\@container');
+    expect(box).toContainElement(next);
+    expect(box).toContainElement(performance);
+    expect(box).not.toContainElement(screen.getByText('Roster Section'));
+    // Phone spacing is the page's own; the columns start only at @5xl.
+    const columns = heading.parentElement;
+    expect(columns).toHaveClass('space-y-2', 'md:space-y-4', '@5xl:grid', '@5xl:grid-cols-2');
+    expect(columns).toHaveClass('@5xl:space-y-0');
+    expect(performance.parentElement).toHaveClass('space-y-2', 'md:space-y-4');
+    expect(performance).toHaveClass('scroll-mt-20');
+  });
+
   it('shows no next-match strip when nothing is left to play', () => {
     renderPage();
     expect(screen.queryByRole('region', { name: 'Next match' })).not.toBeInTheDocument();

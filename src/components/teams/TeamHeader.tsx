@@ -20,16 +20,18 @@ const TeamHeader = ({
   pastMatches = EMPTY_PAST_MATCHES,
 }: TeamHeaderProps) => {
   return (
-    <div className="flex flex-col items-center mb-0 md:mb-4">
-      <div className="mb-0.5 md:mb-4">
+    // The @5xl classes: on a wide team page (TeamDetails' @container) the
+    // logo sits beside the name, and the header reads from the left.
+    <div className="flex flex-col items-center mb-0 md:mb-4 @5xl:mb-0 @5xl:flex-row @5xl:gap-6">
+      <div className="mb-0.5 md:mb-4 @5xl:mb-0 @5xl:shrink-0">
         <TeamLogo
           imageUrl={team?.imageUrl || team?.logoUrl}
           teamName={team?.name}
           size="lg"
-          className="size-28 md:size-52"
+          className="size-28 md:size-52 @5xl:size-40"
         />
       </div>
-      <div className="paper-page-title paper-fit text-center">
+      <div className="paper-page-title paper-fit text-center @5xl:min-w-0 @5xl:flex-1 @5xl:text-left">
         {/* overflow-wrap: anywhere, so a long unbroken name wraps on a phone
             instead of running off the screen (and widening the seal row). */}
         <h1
@@ -41,7 +43,7 @@ const TeamHeader = ({
           {team.name}
         </h1>
 
-        <div className="flex flex-wrap justify-center items-center gap-2 mb-1 md:mb-3">
+        <div className="flex flex-wrap justify-center items-center gap-2 mb-1 md:mb-3 @5xl:justify-start">
           {team.divisionName && (
             <Badge
               variant="outline"
@@ -59,7 +61,7 @@ const TeamHeader = ({
         )}
 
         {/* Team Badges - Trophy Case */}
-        <div className="flex justify-center">
+        <div className="flex justify-center @5xl:justify-start">
           <TeamBadgeCollection
             teamId={team.id}
             size="md"
@@ -69,7 +71,7 @@ const TeamHeader = ({
             // 44px hit areas on desktop too. md:gap-3 puts 32px seals 44px
             // apart, so neighbouring areas touch but do not overlap. A long
             // trophy case wraps on phones, so its rows stay centred.
-            className="justify-center gap-1.5 md:gap-3"
+            className="justify-center gap-1.5 md:gap-3 @5xl:justify-start"
             badgeClassName="hit-area-44"
             // Wrapped lines split evenly (eight seals: 4 + 4, not 6 + 2).
             balanceRows

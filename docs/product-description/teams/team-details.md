@@ -273,6 +273,16 @@ space at the bottom for the fixed bottom bar the way the pages built on the
 shared layout do; see
 [Open questions](#open-questions-and-verification).
 
+**On a wide screen (2026-12-20).** When the page has 1,024 pixels of room for
+its content (a window about 1,100 pixels wide or more), the top of the page is
+two columns instead of one centred stack. On the left: the logo beside the
+name, the division, the last match and the badges, read from the left. On the
+right: the next match and the two cards (or last season's). So the record and
+the Power Score are in the first screen. Below them the page is one column, as
+before. A phone, a tablet and a 1,024-pixel window keep the centred stack. The
+order on the page does not change, so a screen reader and the Tab key meet the
+name, then the next match, then the cards, as before.
+
 **Accessibility.** Each section is a landmark with a heading tied to it, and the
 section bar is marked as navigation with the current section flagged. The bar
 appearing and disappearing on scroll is not announced. Icons are hidden from
