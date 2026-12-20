@@ -94,6 +94,19 @@ describe('TeamLogo', () => {
       expect(img).toHaveAttribute('decoding', 'async');
     });
 
+    // The home masthead draws the member's team at 64px beside its name.
+    it('asks for a 128px copy for the 64px title size', () => {
+      const { container } = render(
+        <TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="title" />
+      );
+
+      const img = screen.getByAltText('Corn Stars');
+      expect(img.getAttribute('src')).toContain('/render/image/');
+      expect(img.getAttribute('src')).toContain('width=128&height=128');
+      expect(img).toHaveAttribute('width', '64');
+      expect(container.firstElementChild).toHaveClass('size-16');
+    });
+
     it('falls back to the original file when the small copy fails, then to the initials', () => {
       render(<TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" />);
 
