@@ -68,11 +68,16 @@ export const fetchTeamBadges = async (teamId: string): Promise<TeamBadgeEvent[]>
 
 // ─── fetchAllTeamBadges ───────────────────────────────────────────────────────
 
+/**
+ * Every team's badges in one request, for the standings tables and the home
+ * page's Top Teams. Same rule as fetchTeamBadges: the active ones plus every
+ * championship, so a team shows the same titles on every screen.
+ */
 export const fetchAllTeamBadges = async (): Promise<TeamBadgeEvent[]> => {
   const { data, error } = await supabase
     .from('team_badge_events')
     .select(BADGE_COLUMNS)
-    .eq('is_active', true)
+    .or(`is_active.eq.true,badge_type.in.(${CHAMPION_BADGE_TYPES.join(',')})`)
     .order('awarded_at', { ascending: false });
 
   if (error) handleDatabaseError(error, 'Failed to fetch all team badges');
