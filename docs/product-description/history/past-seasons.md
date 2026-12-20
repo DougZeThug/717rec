@@ -83,8 +83,8 @@ check it where one exists (a streak that reached the playoffs links to that
 season's Playoffs page). The Power Score record keeps "Under current weights ·
 completed seasons only" under its value. On a phone the four records are
 ruled entries, one under the other. On a wide screen (1024 px and up) Most
-championships is a full-width lead row (value left, holder right) and the
-other three sit side by side, split by thin ink rules.
+championships is a full-width lead row (the holder right after the value, not
+at the far edge) and the other three sit side by side, split by thin ink rules.
 
 How each record is counted is not in the reading path: it sits in one closed
 **How this is counted** panel at the foot (a button that says whether it is

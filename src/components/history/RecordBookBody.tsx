@@ -89,7 +89,9 @@ const Holder: React.FC<{
 type Place = 'lead' | 'first' | 'column';
 
 const PLACE_CLASS: Record<Place, string> = {
-  lead: 'lg:col-span-3 lg:flex lg:items-end lg:justify-between lg:gap-8',
+  // justify-start: on a wide screen the holder sits right after the value, not
+  // at the far edge of the row.
+  lead: 'lg:col-span-3 lg:flex lg:items-end lg:justify-start lg:gap-12',
   first: RULED,
   column: cn(RULED, 'lg:border-l'),
 };
