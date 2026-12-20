@@ -149,8 +149,10 @@ schedule came back at the top in the 2026-11-05 test, before it had its own.
 Nothing is prefilled or focused by arriving, beyond the main-content focus move
 above. Three lightweight pages — teams, schedule, and history — are fetched
 quietly in the background once the first page has drawn and its own data has
-arrived (or after 15 seconds at most, for a page that keeps fetching), so those
-three are usually instant even on a first visit. The heavy pages, stats and
+arrived and stayed quiet for 1.5 seconds (or after 15 seconds at most, for a page
+that keeps fetching), so those three are usually instant even on a first visit.
+The 1.5 seconds matter because a page loads in waves: starting in the short gap
+between two waves made the preload slow the rest of the first page on a phone. The heavy pages, stats and
 playoffs, are deliberately not, so they show the loading spinner. A nav link
 still fetches its page at once on touch, hover or focus.
 
