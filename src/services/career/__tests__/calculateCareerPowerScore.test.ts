@@ -1081,6 +1081,14 @@ describe('calculateCareerPowerScore database path', () => {
     expect(result).toBeCloseTo(70, 10);
   });
 
+  it('does not look up the active season when told there is none (null)', async () => {
+    const result = await calculateCareerPowerScore({ ...input, currentSeasonId: null });
+
+    expect(careerQuery.fetchActiveSeasonId).not.toHaveBeenCalled();
+    // No season row is left out: (80 * 10 + 20 * 10 + 60 * 10) / 30 = 53.33
+    expect(result).toBeCloseTo(53.3333333, 6);
+  });
+
   it('keeps every season row when no active season exists', async () => {
     careerQuery.fetchActiveSeasonId.mockResolvedValue(null);
 

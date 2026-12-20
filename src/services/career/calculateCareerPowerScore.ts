@@ -37,7 +37,8 @@ interface CareerPowerScoreInput {
   // not by the division the team sits in today.
   playoffDivisions?: string[];
   // Current season ID — used to exclude current season from team_season_stats
-  // so it isn't double-counted with v_team_details data
+  // so it isn't double-counted with v_team_details data. null = no season is
+  // active (known); leave it out to have the function look it up.
   currentSeasonId?: string | null;
   // Optional pre-fetched data to avoid redundant DB queries (used by batch mode)
   prefetchedSeasonStats?: SeasonPowerScoreData[] | null;
@@ -57,7 +58,8 @@ interface CareerSourceData {
 
 /**
  * Uses the pre-fetched rows (batch mode) when BOTH were given. Otherwise reads
- * them from the database, and looks up the active season if none was passed.
+ * them from the database, and looks up the active season if the caller did not
+ * say which it is (`undefined`; `null` means there is none).
  */
 const loadCareerSourceData = async ({
   teamId,
@@ -74,11 +76,15 @@ const loadCareerSourceData = async ({
     };
   }
 
-  // Fetch from DB (single-team mode — backward compatible)
+  // Fetch from DB (single-team mode — backward compatible). Only `undefined`
+  // means "not told": `null` is a known answer (no season is active now), so
+  // the active season is not read a second time between seasons.
   const [seasonStats, currentTeamData, fetchedSeasonId] = await Promise.all([
     CareerQueryService.fetchTeamSeasonPowerScores(teamId),
     CareerQueryService.fetchCurrentTeamPower(teamId),
-    !currentSeasonId ? CareerQueryService.fetchActiveSeasonId() : Promise.resolve(null),
+    currentSeasonId === undefined
+      ? CareerQueryService.fetchActiveSeasonId()
+      : Promise.resolve(null),
   ]);
 
   return {
