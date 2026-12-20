@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DROPOUT_DIVISIONS } from '@/constants/dropoutDivisions';
 import { warnLog } from '@/utils/logger';
@@ -18,7 +18,10 @@ vi.mock('@/utils/logger', () => ({
 }));
 
 // Import after mocks
-import { fetchRealDivisionOverrides } from '../RealDivisionService';
+import {
+  clearRealDivisionOverridesCache,
+  fetchRealDivisionOverrides,
+} from '../RealDivisionService';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -153,6 +156,8 @@ const NEW_KEY = `${NEW_TEAM}_${NEW_SEASON}`;
 describe('fetchRealDivisionOverrides', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // Each test sets its own tables, so none may get an answer kept by another.
+    clearRealDivisionOverridesCache();
     seen.select.length = 0;
     seen.ilike.length = 0;
     seen.inList.length = 0;
@@ -405,6 +410,73 @@ describe('fetchRealDivisionOverrides', () => {
         [VIEW]: [{ data: null, error: pgError() }],
       });
       expect((await fetchRealDivisionOverrides()).has(NEW_KEY)).toBe(false);
+    });
+  });
+
+  // The Team page asks up to three times at once (per-team career, the career
+  // rankings, the season breakdown). Each ask used to read all three tables.
+  describe('sharing one read', () => {
+    const lookupTables = () =>
+      mockTables({
+        [STATS]: rows([{ team_id: NEW_TEAM, season_id: NEW_SEASON }]),
+        [VIEW]: rows([viewRow(NEW_TEAM, NEW_SEASON, 'div-intermediate')]),
+        divisions: DIVISIONS,
+      });
+    const tablesRead = () => mockFrom.mock.calls.map((call) => call[0]);
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('reads each table once for three callers at the same time', async () => {
+      lookupTables();
+
+      const answers = await Promise.all([
+        fetchRealDivisionOverrides(),
+        fetchRealDivisionOverrides(),
+        fetchRealDivisionOverrides(),
+      ]);
+
+      expect(tablesRead()).toEqual([STATS, VIEW, 'divisions']);
+      for (const overrides of answers) expect(overrides.get(NEW_KEY)).toBe('Intermediate');
+    });
+
+    it('keeps a good answer for 5 minutes, then reads again', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-12-17T19:00:00-05:00'));
+      lookupTables();
+      await fetchRealDivisionOverrides();
+
+      vi.setSystemTime(new Date('2026-12-17T19:04:59-05:00'));
+      expect((await fetchRealDivisionOverrides()).get(NEW_KEY)).toBe('Intermediate');
+      expect(tablesRead()).toEqual([STATS, VIEW, 'divisions']);
+
+      vi.setSystemTime(new Date('2026-12-17T19:05:00-05:00'));
+      lookupTables();
+      expect((await fetchRealDivisionOverrides()).get(NEW_KEY)).toBe('Intermediate');
+      expect(tablesRead()).toEqual([STATS, VIEW, 'divisions', STATS, VIEW, 'divisions']);
+    });
+
+    it("never keeps a failed read: Doug's list now, the lookup on the next call", async () => {
+      mockTables({ [STATS]: [{ data: null, error: pgError() }] });
+      expect([...(await fetchRealDivisionOverrides())]).toEqual([...dougMap()]);
+
+      lookupTables();
+      expect((await fetchRealDivisionOverrides()).get(NEW_KEY)).toBe('Intermediate');
+      expect(warnLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives every caller its own map, so one caller cannot change the next answer', async () => {
+      lookupTables();
+      const first = await fetchRealDivisionOverrides();
+      first.set(NEW_KEY, 'Hidden');
+      first.delete(DOUG[0].key);
+
+      const second = await fetchRealDivisionOverrides();
+
+      expect(second).not.toBe(first);
+      expect(second.get(NEW_KEY)).toBe('Intermediate');
+      expect(second.get(DOUG[0].key)).toBe(DOUG[0].real);
     });
   });
 });

@@ -244,4 +244,28 @@ describe('useBracketsManagerRealtime', () => {
     );
     expect(mockFrom).not.toHaveBeenCalled();
   });
+
+  it('gives two subscriptions to one bracket different channel names in the same millisecond', () => {
+    // The playoff page and the bracket view both watch the same bracket. With
+    // one shared name, supabase.channel() returned the channel that had already
+    // subscribed, adding listeners threw, and the page showed "Failed to load".
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
+    try {
+      const { wrapper } = createWrapper();
+      renderHook(
+        () => {
+          useBracketsManagerRealtime(BRACKET_ID, STAGE_ID);
+          useBracketsManagerRealtime(BRACKET_ID, STAGE_ID);
+        },
+        { wrapper }
+      );
+
+      const names = vi.mocked(supabase.channel).mock.calls.map(([name]) => name);
+      expect(names).toHaveLength(2);
+      expect(names[0]).toMatch(new RegExp(`^bracket-matches-${BRACKET_ID}-${STAGE_ID}-`));
+      expect(names[0]).not.toBe(names[1]);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });

@@ -7,6 +7,7 @@ import { PlayoffBracket } from '@/types';
 
 import DivisionBracketsCard from './DivisionBracketsCard';
 import DivisionProjectedSeeds from './DivisionProjectedSeeds';
+import PlayoffArchive from './PlayoffArchive';
 
 interface BracketListProps {
   divisions: string[];
@@ -23,6 +24,12 @@ interface BracketListProps {
   seasonId?: string | null;
   /** The season on screen is being played now (see `PlayoffPageData`). */
   seasonInPlay?: boolean;
+  /**
+   * No season chosen: show every season's brackets as the season-grouped
+   * archive instead of division cards. Only the public view passes it; the
+   * admin's cards keep Create and Delete.
+   */
+  archive?: { brackets: PlayoffBracket[]; inPlaySeasonIds: readonly string[] };
 }
 
 const BracketList: React.FC<BracketListProps> = ({
@@ -34,7 +41,19 @@ const BracketList: React.FC<BracketListProps> = ({
   isLoading,
   seasonId = null,
   seasonInPlay = false,
+  archive,
 }) => {
+  if (archive) {
+    return (
+      <PlayoffArchive
+        brackets={archive.brackets}
+        inPlaySeasonIds={archive.inPlaySeasonIds}
+        isLoading={isLoading}
+        onViewBracket={onViewBracket}
+      />
+    );
+  }
+
   if (isLoading) {
     return (
       <div className="space-y-4">

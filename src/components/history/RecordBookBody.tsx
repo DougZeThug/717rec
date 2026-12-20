@@ -1,9 +1,11 @@
-import { Loader2 } from 'lucide-react';
-import React from 'react';
+import { ChevronDown, Loader2 } from 'lucide-react';
+import React, { useId, useState } from 'react';
 import { Link } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { useRecordBook } from '@/hooks/history/useRecordBook';
+import { cn } from '@/lib/utils';
 import type {
   CareerWinsHolder,
   LeagueRecord,
@@ -19,16 +21,32 @@ import type {
  * RecordBookSection), so the History page does not carry it until a reader
  * opens the book, and nothing is read before that. Definitions: the History
  * doc (docs/product-description/history/past-seasons.md).
+ *
+ * Each record reads in one order: what it is, the record in words, the
+ * holder (mark and name), the season or scope, then one link to check it.
+ * How each one is counted sits in one closed "How this is counted" at the foot.
  */
 
-const LINK_CLASS =
-  'hit-area-44 rounded-sm font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+// --ring is the paper orange on the paper page, so this is the paper focus mark.
+const FOCUS_CLASS = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+
+const LINK_CLASS = cn(
+  'hit-area-44 rounded-sm font-semibold text-foreground underline-offset-2 hover:underline',
+  FOCUS_CLASS
+);
+
+/** The thin ink rule above every entry but the first. */
+const RULED = 'border-t paper-rule';
 
 const STREAK_PART_LABEL: Record<StreakPart, string> = {
   regular: 'regular season',
   playoffs: 'playoffs',
   both: 'regular season into the playoffs',
 };
+
+/** "8 titles", "1 title". */
+const count = (value: number, one: string, many: string): string =>
+  `${value} ${value === 1 ? one : many}`;
 
 /** The team name, linked to its page by id. Plain text when the team row is gone. */
 const HolderName: React.FC<{ teamId: string; teamName: string; hasPage: boolean }> = ({
@@ -44,66 +62,109 @@ const HolderName: React.FC<{ teamId: string; teamName: string; hasPage: boolean 
     <span className="font-semibold text-foreground">{teamName}</span>
   );
 
-interface RecordEntryProps {
-  title: string;
-  /** The record itself, printed large: "8", "34", "87.5". */
-  value: string;
-  unit: string;
-  scope: string;
-  children: React.ReactNode;
-}
-
-/** One record: title, value, every holder, and what it covers. */
-const RecordEntry: React.FC<RecordEntryProps> = ({ title, value, unit, scope, children }) => (
-  <li className="px-3 py-3 md:px-6 md:py-4">
-    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-      {title}
-    </h3>
-    <p className="mt-1 flex items-baseline gap-1.5">
-      <span className="font-bebas text-3xl leading-none tabular-nums text-foreground">{value}</span>
-      <span className="text-sm text-muted-foreground">{unit}</span>
-    </p>
-    <ul className="mt-2 space-y-1.5 text-sm">{children}</ul>
-    <p className="mt-2 text-xs text-muted-foreground">{scope}</p>
+/**
+ * One holder: the square mark (hidden from screen readers, so the name is
+ * read once), the name, this holder's season or scope, and its one evidence
+ * link when there is one.
+ */
+const Holder: React.FC<{
+  holder: TitlesHolder | CareerWinsHolder | StreakHolder | PowerScoreHolder;
+  detail: string;
+  evidence?: React.ReactNode;
+}> = ({ holder, detail, evidence }) => (
+  <li className="flex items-start gap-2.5">
+    <TeamLogo imageUrl={holder.logoUrl} teamName={holder.teamName} size="sm" decorative />
+    <div className="min-w-0 text-sm leading-tight">
+      <p className="break-words">
+        <HolderName {...holder} />
+      </p>
+      <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
+      {/* mt-2.5 keeps this link's 44px tap area clear of the name's. */}
+      {evidence && <p className="mt-2.5 text-xs">{evidence}</p>}
+    </div>
   </li>
 );
 
-/** A record with no holder yet (no titles, no results): one plain line. */
-const EmptyRecord: React.FC<{ title: string; text: string }> = ({ title, text }) => (
-  <li className="px-3 py-3 md:px-6 md:py-4">
-    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-      {title}
-    </h3>
-    <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+/** Where an entry sits: the lead row (full width on a wide screen) or one of three columns. */
+type Place = 'lead' | 'first' | 'column';
+
+const PLACE_CLASS: Record<Place, string> = {
+  // justify-start: on a wide screen the holder sits right after the value, not
+  // at the far edge of the row.
+  lead: 'lg:col-span-3 lg:flex lg:items-end lg:justify-start lg:gap-12',
+  first: RULED,
+  column: cn(RULED, 'lg:border-l'),
+};
+
+const Kicker: React.FC<{ title: string }> = ({ title }) => (
+  <h3 className="paper-caps text-xs font-semibold uppercase tracking-wider text-foreground">
+    {title}
+  </h3>
+);
+
+interface RecordEntryProps {
+  place: Place;
+  title: string;
+  /** The record in words, printed large: "8 titles", "15 straight wins". */
+  value: string;
+  /** Read with the value: "Under current weights". */
+  qualifier?: string;
+  children: React.ReactNode;
+}
+
+/** One record: kicker, value, every holder with its season or scope. */
+const RecordEntry: React.FC<RecordEntryProps> = ({ place, title, value, qualifier, children }) => (
+  <li className={cn('px-3 py-4 md:px-6 lg:py-5', PLACE_CLASS[place])}>
+    <div>
+      <Kicker title={title} />
+      <p
+        className={cn(
+          'paper-display mt-2 text-3xl tabular-nums text-foreground',
+          place === 'lead' && 'lg:text-5xl'
+        )}
+      >
+        {value}
+      </p>
+      {qualifier && <p className="mt-1.5 text-xs text-muted-foreground">{qualifier}</p>}
+    </div>
+    <ul className={cn('mt-3 space-y-4', place === 'lead' && 'lg:mt-0')}>{children}</ul>
+  </li>
+);
+
+/** A record with no holder yet, still loading, or failed: one plain line. */
+const EmptyRecord: React.FC<{
+  place: Place;
+  title: string;
+  text: string;
+  children?: React.ReactNode;
+}> = ({ place, title, text, children }) => (
+  <li className={cn('px-3 py-4 md:px-6 lg:py-5', PLACE_CLASS[place])}>
+    <div>
+      <Kicker title={title} />
+      <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+      {children}
+    </div>
   </li>
 );
 
 const holderKey = (holder: { teamId: string; seasonId?: string }): string =>
   `${holder.teamId}|${holder.seasonId ?? ''}`;
 
-const TitlesRecord: React.FC<{
-  record: LeagueRecord<TitlesHolder> | null;
-  book: RecordBook;
-}> = ({ record, book }) => {
+const TitlesRecord: React.FC<{ record: LeagueRecord<TitlesHolder> | null }> = ({ record }) => {
   const title = 'Most championships';
-  if (!record) return <EmptyRecord title={title} text="No champion recorded yet." />;
-  const { firstSeasonName, latestSeasonName } = book.coverage;
+  if (!record) return <EmptyRecord place="lead" title={title} text="No champion recorded yet." />;
   return (
-    <RecordEntry
-      title={title}
-      value={String(record.value)}
-      unit={record.value === 1 ? 'title' : 'titles'}
-      scope={`Every season, ${firstSeasonName ?? ''} to ${latestSeasonName ?? ''}. Each title is listed in the team's Playoff History.`}
-    >
+    <RecordEntry place="lead" title={title} value={count(record.value, 'title', 'titles')}>
       {record.holders.map((holder) => (
-        <li key={holderKey(holder)}>
-          <HolderName {...holder} />
-          <span className="text-muted-foreground">
-            {holder.firstSeasonName === holder.latestSeasonName
-              ? ` · ${holder.firstSeasonName}`
-              : ` · ${holder.firstSeasonName} to ${holder.latestSeasonName}`}
-          </span>
-        </li>
+        <Holder
+          key={holderKey(holder)}
+          holder={holder}
+          detail={
+            holder.firstSeasonName === holder.latestSeasonName
+              ? holder.firstSeasonName
+              : `${holder.firstSeasonName} to ${holder.latestSeasonName}`
+          }
+        />
       ))}
     </RecordEntry>
   );
@@ -116,72 +177,56 @@ const CareerWinsRecord: React.FC<{
   onRetry: () => void;
 }> = ({ record, loading, failed, onRetry }) => {
   const title = 'Most career match wins';
-  if (loading) return <EmptyRecord title={title} text="Loading career wins..." />;
+  if (loading) return <EmptyRecord place="first" title={title} text="Loading career wins..." />;
   if (failed) {
     return (
-      <li className="px-3 py-3 md:px-6 md:py-4">
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          {title}
-        </h3>
-        <p className="mt-1 text-sm text-muted-foreground">Career wins did not load.</p>
+      <EmptyRecord place="first" title={title} text="Career wins did not load.">
         <Button variant="outline" size="sm" className="mt-2 min-h-11" onClick={onRetry}>
           Try again
         </Button>
-      </li>
+      </EmptyRecord>
     );
   }
-  if (!record) return <EmptyRecord title={title} text="No match won yet." />;
+  if (!record) return <EmptyRecord place="first" title={title} text="No match won yet." />;
   return (
-    <RecordEntry
-      title={title}
-      value={String(record.value)}
-      unit={record.value === 1 ? 'win' : 'wins'}
-      scope="Every season, regular season and playoffs. Hidden teams count. The same numbers as the team page's career record."
-    >
+    <RecordEntry place="first" title={title} value={count(record.value, 'win', 'wins')}>
       {record.holders.map((holder) => (
-        <li key={holderKey(holder)}>
-          <HolderName {...holder} />
-          <span className="text-muted-foreground">
-            {` · ${record.value}–${holder.losses} career`}
-          </span>
-        </li>
+        <Holder
+          key={holderKey(holder)}
+          holder={holder}
+          detail={`${record.value}–${holder.losses} career`}
+        />
       ))}
     </RecordEntry>
   );
 };
 
-const StreakRecord: React.FC<{
-  record: LeagueRecord<StreakHolder> | null;
-  book: RecordBook;
-}> = ({ record, book }) => {
+const StreakRecord: React.FC<{ record: LeagueRecord<StreakHolder> | null }> = ({ record }) => {
   const title = 'Longest winning streak in one season';
-  if (!record) return <EmptyRecord title={title} text="No match results yet." />;
+  if (!record) return <EmptyRecord place="column" title={title} text="No match results yet." />;
   return (
     <RecordEntry
+      place="column"
       title={title}
-      value={String(record.value)}
-      unit={record.value === 1 ? 'win in a row' : 'wins in a row'}
-      scope={`Match wins in a row inside one season: the regular season by date, then the playoffs. A tie or a bye does not count and does not end a run. When a win and a loss share one recorded time, their order is unknown, so the run breaks there. From ${book.coverage.streakFirstSeasonName ?? 'the first season with results'}.`}
+      value={count(record.value, 'straight win', 'straight wins')}
     >
       {record.holders.map((holder) => (
-        <li key={holderKey(holder)}>
-          <HolderName {...holder} />
-          <span className="text-muted-foreground">
-            {` · ${holder.seasonName}, ${STREAK_PART_LABEL[holder.part]}`}
-          </span>
-          {holder.part !== 'regular' && (
-            <>
-              <span className="text-muted-foreground"> · </span>
+        <Holder
+          key={holderKey(holder)}
+          holder={holder}
+          detail={`${holder.seasonName} · ${STREAK_PART_LABEL[holder.part]}`}
+          evidence={
+            holder.part !== 'regular' && (
               <Link
                 to={`/playoffs?season=${holder.seasonId}`}
                 className={LINK_CLASS}
                 aria-label={`${holder.seasonName} playoffs`}
               >
-                Playoffs
+                Playoffs <span aria-hidden="true">→</span>
               </Link>
-            </>
-          )}
-        </li>
+            )
+          }
+        />
       ))}
     </RecordEntry>
   );
@@ -191,23 +236,103 @@ const PowerScoreRecord: React.FC<{ record: LeagueRecord<PowerScoreHolder> | null
   record,
 }) => {
   const title = 'Highest season Power Score';
-  if (!record) return <EmptyRecord title={title} text="No completed season yet." />;
+  if (!record) return <EmptyRecord place="column" title={title} text="No completed season yet." />;
   return (
     <RecordEntry
+      place="column"
       title={title}
-      value={(record.value * 100).toFixed(1)}
-      unit="under current weights"
-      scope="The stored score of one team in one completed season. A change to the Power Score weights recalculates every season, so this record can move. Check it in that season's recap below."
+      value={`${(record.value * 100).toFixed(1)} Power Score`}
+      qualifier="Under current weights · completed seasons only"
     >
       {record.holders.map((holder) => (
-        <li key={holderKey(holder)}>
-          <HolderName {...holder} />
-          <span className="text-muted-foreground">
-            {` · ${holder.seasonName}, ${holder.wins}–${holder.losses}`}
-          </span>
-        </li>
+        <Holder
+          key={holderKey(holder)}
+          holder={holder}
+          detail={`${holder.seasonName} · ${holder.wins}–${holder.losses}`}
+        />
       ))}
     </RecordEntry>
+  );
+};
+
+/** "Across 10 completed seasons: Spring 2025 to Fall 2026." Null before any season. */
+const coverageLine = (coverage: RecordBook['coverage']): string | null => {
+  const { seasonCount, completedSeasonCount, firstSeasonName, latestSeasonName } = coverage;
+  if (seasonCount === 0) return null;
+  const seasons =
+    seasonCount === completedSeasonCount
+      ? count(seasonCount, 'completed season', 'completed seasons')
+      : `${count(seasonCount, 'season', 'seasons')}, ${completedSeasonCount} completed`;
+  if (!firstSeasonName || !latestSeasonName) return `Across ${seasons}.`;
+  const range =
+    firstSeasonName === latestSeasonName
+      ? firstSeasonName
+      : `${firstSeasonName} to ${latestSeasonName}`;
+  return `Across ${seasons}: ${range}.`;
+};
+
+/** How each record is counted: one closed panel at the foot, not in the reading path. */
+const HowCounted: React.FC<{ book: RecordBook }> = ({ book }) => {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  return (
+    <div className={cn(RULED, 'px-3 md:px-6')}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(
+          'flex min-h-11 w-full items-center justify-between gap-3 rounded-sm text-left text-sm font-semibold text-foreground',
+          FOCUS_CLASS
+        )}
+      >
+        How this is counted
+        <ChevronDown
+          aria-hidden="true"
+          className={cn(
+            'size-4 shrink-0 text-muted-foreground transition-transform duration-200',
+            open && 'rotate-180'
+          )}
+        />
+      </button>
+      <dl id={panelId} hidden={!open} className="space-y-3 pb-4 text-sm">
+        <div>
+          <dt className="font-semibold text-foreground">Most championships</dt>
+          <dd className="text-muted-foreground">
+            The champion mark on each team&apos;s season row, the same count as the team page&apos;s
+            Championships. Every season counts, Hidden teams too. Each title is listed in the
+            team&apos;s Playoff History.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-foreground">Most career match wins</dt>
+          <dd className="text-muted-foreground">
+            Every season, regular season and playoffs. Hidden teams count. The same numbers as the
+            team page&apos;s career record.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-foreground">Longest winning streak in one season</dt>
+          <dd className="text-muted-foreground">
+            Match wins in a row inside one season: the regular season by date, then the playoffs in
+            bracket order (play-in, winners, losers, finals). A tie or a bye does not count and does
+            not end a run. When a win and a loss share one recorded time, their order is unknown, so
+            the run breaks there. From{' '}
+            {book.coverage.streakFirstSeasonName ?? 'the first season with results'}.
+          </dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-foreground">Highest season Power Score</dt>
+          <dd className="text-muted-foreground">
+            The stored score of one team in one completed season. Saving new Power Score weights
+            recalculates every season, so this record can move. Check it in that season&apos;s recap
+            below.
+          </dd>
+        </div>
+      </dl>
+    </div>
   );
 };
 
@@ -234,18 +359,24 @@ const RecordBookBody: React.FC = () => {
     );
   }
 
+  const coverage = coverageLine(book.coverage);
+
   return (
-    <ol className="divide-y divide-border">
-      <TitlesRecord record={book.titles} book={book} />
-      <CareerWinsRecord
-        record={book.careerWins}
-        loading={careerLoading}
-        failed={careerError}
-        onRetry={refetch}
-      />
-      <StreakRecord record={book.streak} book={book} />
-      <PowerScoreRecord record={book.powerScore} />
-    </ol>
+    <>
+      {coverage && <p className="px-3 pt-3 md:px-6 text-xs text-muted-foreground">{coverage}</p>}
+      <ol className="lg:grid lg:grid-cols-3">
+        <TitlesRecord record={book.titles} />
+        <CareerWinsRecord
+          record={book.careerWins}
+          loading={careerLoading}
+          failed={careerError}
+          onRetry={refetch}
+        />
+        <StreakRecord record={book.streak} />
+        <PowerScoreRecord record={book.powerScore} />
+      </ol>
+      <HowCounted book={book} />
+    </>
   );
 };
 

@@ -79,6 +79,12 @@ const PlayoffListPanel: React.FC<PlayoffListPanelProps> = ({
       // open the list is still mounted, and no season means the projected
       // seeds behind it stay unfetched.
       seasonId={showList ? data.selectedSeasonId : null}
+      // No season chosen (the off-season): every season's brackets, by season.
+      archive={
+        data.selectedSeasonId
+          ? undefined
+          : { brackets: data.allBrackets ?? [], inPlaySeasonIds: data.inPlaySeasonIds ?? [] }
+      }
     />
   </div>
 );

@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockIsMobile = vi.hoisted(() => ({ value: true }));
-// The brackets the team played in, for the seal dialog's "View bracket".
+// The brackets the team played in, for the seal dialog's "View Fall 2026 bracket".
 const mockBrackets = vi.hoisted(() => ({
   value: undefined as Array<{ bracketId: string; seasonId: string; drawable: boolean }> | undefined,
 }));
@@ -44,8 +44,10 @@ describe('TeamBadge on a phone', () => {
     await user.click(container.firstElementChild as HTMLElement);
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Recreational Champion');
-    expect(dialog).toHaveTextContent('2025 Recreational Champion');
+    expect(dialog).toHaveAccessibleName('Recreational Champion');
+    // The line under the title is the season alone: the title is not said twice.
+    expect(dialog).toHaveAccessibleDescription('2025');
+    expect(dialog).not.toHaveTextContent('2025 Recreational Champion');
   });
 
   it('uses the season and division saved on the badge in the dialog', async () => {
@@ -61,8 +63,10 @@ describe('TeamBadge on a phone', () => {
 
     await user.click(container.firstElementChild as HTMLElement);
 
+    // The saved division is finer than the badge type, so the title names it.
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Summer 1 2025 Intermediate High Champion');
+    expect(dialog).toHaveAccessibleName('Intermediate High Champion');
+    expect(dialog).toHaveAccessibleDescription('Summer 1 2025');
   });
 
   it('shows the plain badge description for a non-championship badge', async () => {
@@ -109,7 +113,7 @@ describe('TeamBadge as a keyboard control on a phone', () => {
 
     await user.keyboard('{Enter}');
 
-    expect(await screen.findByRole('dialog')).toHaveTextContent('2025 Recreational Champion');
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription('2025');
   });
 
   it('opens the dialog with Space', async () => {
@@ -159,19 +163,20 @@ describe('TeamBadge season descriptions on a phone', () => {
   });
 
   it.each([
-    ['intermediate_champion', '2025 Intermediate Champion'],
-    ['competitive_runner_up', '2025 Competitive Runner-up'],
-    ['recreational_third_place', '2025 Recreational Third Place'],
-    ['intermediate_third_place', '2025 Intermediate Third Place'],
-    ['competitive_champion', '2025 Competitive Champion'],
-  ] as const)('describes %s as "%s"', async (badgeType, expected) => {
+    ['intermediate_champion', 'Intermediate Champion'],
+    ['competitive_runner_up', 'Competitive Runner-Up'],
+    ['recreational_third_place', 'Recreational Third Place'],
+    ['intermediate_third_place', 'Intermediate Third Place'],
+    ['competitive_champion', 'Competitive Champion'],
+  ] as const)('titles %s "%s" over the season', async (badgeType, expected) => {
     const user = userEvent.setup();
     const { container } = render(<TeamBadge badge={badge({ badge_type: badgeType })} />);
 
     await user.click(container.firstElementChild as HTMLElement);
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent(expected);
+    expect(dialog).toHaveAccessibleName(expected);
+    expect(dialog).toHaveAccessibleDescription('2025');
   });
 });
 
@@ -214,8 +219,8 @@ describe('TeamBadge on desktop', () => {
     const button = screen.getByRole('button', { name: 'Recreational Champion' });
     expect(button).toHaveFocus();
     const tooltip = await screen.findByRole('tooltip');
-    expect(tooltip).toHaveTextContent('Recreational Champion');
-    expect(tooltip).toHaveTextContent('2025 Recreational Champion');
+    // The same words as the phone dialog: the title, then the season alone.
+    expect(tooltip).toHaveTextContent(/^Recreational Champion\s*2025$/);
     // The tooltip text is also the button's description for a screen reader.
     expect(button).toHaveAttribute('aria-describedby');
   });
@@ -249,7 +254,7 @@ describe('TeamBadge on desktop', () => {
 
     await user.tab();
     await user.keyboard('{Enter}');
-    expect(await screen.findByRole('dialog')).toHaveTextContent('2025 Recreational Champion');
+    expect(await screen.findByRole('dialog')).toHaveAccessibleDescription('2025');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -458,7 +463,7 @@ describe('two titles of one kind with no season saved on the badge', () => {
     render(<TeamBadge badge={summer} />);
     await user.click(screen.getByRole('button', { name: 'Competitive Champion, Summer 2 2025' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Summer 2 2025 Competitive Champion');
+    expect(dialog).toHaveAccessibleDescription('Summer 2 2025');
     expect(dialog.querySelectorAll('svg text')[1]?.textContent).toBe('COMP · SUMMER 2 2025');
   });
 
@@ -513,9 +518,10 @@ describe('TeamBadge seal dialog bracket link', () => {
       { bracketId: 'bracket-old', seasonId: 'season-0', drawable: true },
       { bracketId: 'bracket-1', seasonId: 'season-1', drawable: true },
     ];
-    const dialog = await openDialog(badge());
+    const dialog = await openDialog(badge({ season_name: 'Fall 2026' }));
 
-    expect(within(dialog).getByRole('link', { name: 'View bracket' })).toHaveAttribute(
+    // The button names the season, like the line above it.
+    expect(within(dialog).getByRole('link', { name: 'View Fall 2026 bracket' })).toHaveAttribute(
       'href',
       '/playoffs?season=season-1&bracket=bracket-1'
     );

@@ -45,7 +45,9 @@ vi.mock('@/services/divisionWeightsCache', () => ({
   fetchDivisionWeightsByName: () => mockFetchDivisionWeightsByName(),
 }));
 
-// The hook path has no prefetched rows, so the real function reads these three.
+// The hook path has no prefetched rows, so the real function reads the first
+// two. It never needs the third: the career data already says which season is
+// active, or that none is (null).
 vi.mock('@/services/career/CareerQueryService', () => ({
   CareerQueryService: careerQuery,
 }));
@@ -417,7 +419,6 @@ const runHookPath = async (fixture: PathFixture) => {
   // What the real function reads from the database when it is given no prefetched rows.
   careerQuery.fetchTeamSeasonPowerScores.mockResolvedValue(fixture.seasonPowerScores);
   careerQuery.fetchCurrentTeamPower.mockResolvedValue(fixture.currentTeamPowerData);
-  careerQuery.fetchActiveSeasonId.mockResolvedValue(fixture.careerData.currentSeasonId);
 
   const { result } = renderHook(() => useTeamTotalsComputed(TEAM_ID), {
     wrapper: createWrapper(),
@@ -466,6 +467,13 @@ describe.each([FULL_HISTORY, NULL_ARRAYS])(
       expect(hook.args.prefetchedCurrentTeamData).toBeUndefined();
       expect(careerQuery.fetchTeamSeasonPowerScores).toHaveBeenCalledWith(TEAM_ID);
       expect(careerQuery.fetchCurrentTeamPower).toHaveBeenCalledWith(TEAM_ID);
+    });
+
+    // Between seasons the career data says null: no season is active. That is
+    // an answer, so the hook path must not read the active season again.
+    it('does not read the active season again on the hook path', async () => {
+      await runHookPath(fixture);
+      expect(careerQuery.fetchActiveSeasonId).not.toHaveBeenCalled();
     });
   }
 );

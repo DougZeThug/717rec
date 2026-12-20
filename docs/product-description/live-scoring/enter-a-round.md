@@ -161,10 +161,12 @@ moves on again as the scoreboard catches up, and the taps on the phone are let
 go of at that point — they are stale.
 
 One failure is treated specially. If the other scorer saved the same round number
-first, the message is not an error but a plain toast: **"Round already recorded —
-Another scorer saved this round first — refreshing the scoreboard."** The round
-the other scorer saved stands, this screen catches up, and the grids **do**
-clear — that round is recorded, so the tapped numbers are stale.
+first (or this phone saves again a round whose first save went through but whose
+reply was lost), the message is not an error but a plain toast: **"This round
+was already saved. Check the scoreboard."** (2026-12-20; before, it read "Round
+already recorded — Another scorer saved this round first — refreshing the
+scoreboard."). The round already saved stands, this screen catches up, and the
+grids **do** clear — that round is recorded, so the tapped numbers are stale.
 
 Three rules are checked before the write is accepted, each with its own message:
 

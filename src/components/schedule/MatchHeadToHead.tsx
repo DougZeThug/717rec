@@ -74,7 +74,11 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
     }
 
     if (team1Wins === team2Wins) {
-      return { prefix: 'H2H:', text: `Series tied ${team1Wins}–${team2Wins}`, highlightTeam: null };
+      return {
+        prefix: 'H2H:',
+        text: `Series even, ${team1Wins}–${team2Wins}`,
+        highlightTeam: null,
+      };
     }
 
     const leadingTeam = team1Wins > team2Wins ? team1Name : team2Name;
@@ -85,7 +89,7 @@ export const MatchHeadToHead: React.FC<MatchHeadToHeadProps> = ({
 
     return {
       prefix: 'H2H:',
-      text: `leads ${leadingWins}–${trailingWins}`,
+      text: `leads the series ${leadingWins}–${trailingWins}`,
       highlightTeam: truncatedName,
     };
   };

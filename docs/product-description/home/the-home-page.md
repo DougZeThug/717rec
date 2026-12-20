@@ -24,10 +24,13 @@ a wide screen **View Standings** and **See Schedule** sit beside the Join bar.
 
 A player on an approved team gets a compact **member masthead** instead, in the
 same dark blue. A thin strip names the season and "Marion Court", then the
-logo sits beside a large 717Rec. There is no tagline, no stamp and no Join bar.
-From 768 pixels wide a bar of three links follows: **View standings**, **See
-schedule**, and the player's own team, which opens that team's page
-(`/teams/<team id>`).
+player's **own team** is the title: its square logo (or its initials when it has
+none) beside its name in large letters, at most two lines. The whole title is
+one link to that team's page (`/teams/<team name>`); a screen reader hears
+"<team name>, your team". The league's name stays in the top bar. There is no
+tagline, no stamp and no Join bar. From 768 pixels wide a bar of two links
+follows: **View standings** and **See schedule**. **Changed 2026-12-20:** the
+title was the league logo and 717Rec, and the team was a third link in the bar.
 
 Below it the blocks appear one after another as their data arrives, each fading
 in a beat behind the last. In a typical week that is: the user's own next match,

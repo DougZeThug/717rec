@@ -10,8 +10,10 @@ interface EventDetailsProps {
 }
 
 const formatTime = (isoString: string) => {
-  if (!isoString) return 'TBD';
   const date = new Date(isoString);
+  // A time that cannot be read is not known yet, the same as no time: never
+  // "Invalid Date".
+  if (!isoString || Number.isNaN(date.getTime())) return 'TBD';
   return date.toLocaleTimeString('en-US', {
     hour: 'numeric',
     minute: '2-digit',

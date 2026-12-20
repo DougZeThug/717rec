@@ -69,8 +69,10 @@ Opening it sends one request for the team's record against every opponent, and a
 second to look up those opponents' names and logos. While they are in flight the
 section shows "Loading records...".
 
-If the request is refused the section reads "Error loading head-to-head records"
-in red, with no reason and no retry button.
+If the request is refused the section shows the shared section error:
+"Head-to-head records could not load", a short reason, and a **Try again**
+button that reads again (2026-12-20; before, it read "Error loading head-to-head
+records" in red, with no reason and no retry button).
 
 If the team has played nobody, the section shows crossed swords and "No
 head-to-head records yet — Records will appear after playing against other teams".
@@ -151,7 +153,7 @@ Closing it discards nothing, because nothing was entered.
 | In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                          | The search text and sort order are lost with no warning. There is nothing to save, so nothing is at risk. A request in flight is discarded.                 |
 | Browser back or forward                                     | Returns to the previous page. The section is closed again on return, unless the address holds `#h2h`, which opens it.                     | Same as navigating away. The dialog does not add a history entry, so Back from an open dialog leaves the team page entirely rather than closing the dialog. |
 | Reload, or the tab closed                                   | The section is closed (open, if the address holds `#h2h`) and everything is fetched again from scratch.                                   | The search, the sort, and the open dialog are all gone. Nothing was pending.                                                                                |
-| Network lost mid-request                                    | The section shows "Error loading head-to-head records" with no reason and no retry.                                                       | The details dialog never appears. Nothing tells the user why.                                                                                               |
+| Network lost mid-request                                    | The section shows "Head-to-head records could not load", a reason and Try again.                                                          | The details dialog never appears. Nothing tells the user why.                                                                                               |
 | The request fails or times out                              | Retried once, then the red error line. The rivalry cards above simply do not render, so the section looks half-broken rather than failed. | As above. Closing and reopening the section is the only retry.                                                                                              |
 | The session expires                                         | No effect. Every read here is public.                                                                                                     | No effect.                                                                                                                                                  |
 | The same record changed in another tab, or by another user  | No effect. There is no realtime here. A match completed while the page is open does not change these numbers.                             | No effect. The records are held for five minutes and are deliberately **not** refetched on returning to the tab or on remounting.                           |

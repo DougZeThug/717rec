@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockUseTeamMembership = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useTeamMembership', () => ({
-  useTeamMembership: () => mockUseTeamMembership(),
+  useTeamMembership: (...args: unknown[]) => mockUseTeamMembership(...args),
 }));
 
 import TeamMembershipSection from '../TeamMembershipSection';
@@ -47,6 +47,14 @@ describe('TeamMembershipSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseTeamMembership.mockReturnValue({ ...baseState });
+  });
+
+  // The team list is opt-in (the navbar and other pages never read it); the
+  // join form is the one place that asks for it.
+  it('asks the membership hook for the team list', () => {
+    render(<TeamMembershipSection />);
+
+    expect(mockUseTeamMembership).toHaveBeenCalledWith({ withAvailableTeams: true });
   });
 
   it('names the team picker, since its placeholder is not a name', () => {

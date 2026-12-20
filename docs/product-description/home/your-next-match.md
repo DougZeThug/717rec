@@ -34,11 +34,14 @@ Under the label row, each match is one ruled row printed like a fixture:
 - the opponent's logo, a small "vs", and the opponent's name in poster type. The
   player's own team is not repeated on the row. Under the name, on a match
   **still to play**, one short **series line** when the two teams have met at
-  least **3 times with a winner**: "Series: you lead 4–2 (decided matches)",
-  "Series: they lead 3–1 (decided matches)" or "Series: level 2–2 (decided
-  matches)". It counts every season, regular season and playoffs; a tie has no
-  winner and is not counted, and the line says so (a screen reader hears "4 wins
-  to 2 losses. Ties are not counted."). Under 3 decided meetings there is no
+  least **3 times with a winner**: "You lead the series 4–2.", "They lead the
+  series 3–1." (the leader's number first) or "The series is even, 3–3." A
+  screen reader hears "You lead the series, 4 wins to 2 losses." It counts every
+  season, regular season and playoffs; a tie has no winner and is not counted.
+  One small line under the tickets says so once, only when at least one ticket
+  has a series line: "Series counts decided matches only; ties are left out."
+  (2026-12-20; before, each ticket said "(decided matches)" and its screen
+  reader text added "Ties are not counted."). Under 3 decided meetings there is no
   line: one or two results are not a rivalry (`MIN_MATCHES`,
   `src/utils/teamDetailsUtils/rivalryUtils.ts`). A final row, a "Last played"
   night and a held finished night have no line. It comes from **one** batched
@@ -83,7 +86,7 @@ depend on the date (`useCanScoreMatch`).
 | An older overdue match (a 12.10 match never scored)        | the current night, as above                                                                   | the current night's rows                                                           | "Score owed · Thu 12.10 vs _opponent_ Score →"; Pending Scores below leaves it out | `pickMyMatchNight` `overdue`; `ownScoreActionIds` in `ownScoreActions.ts`                |
 | The only open match is overdue, no later night posted      | "Last played · 12.03": the last night with a final match (no night at all when none is final) | that night's final rows                                                            | the "Score owed" line                                                              | `pickMyMatchNight` fallback, with `overdue`                                              |
 | Season over, nothing more posted, after the results window | "Last played · 12.17"                                                                         | the last night's final rows                                                        | nothing                                                                            | `pickMyMatchNight` fallback (`isPrevious`); within the window it reads "Thu 12.17 · 1-1" |
-| Off-season (no active season)                              | no card                                                                                       | none                                                                               | one line: "Off-season · _Team_ career →" to `/teams/<slug>#career`                 | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
+| Off-season (no active season)                              | no card                                                                                       | none                                                                               | one line: "Career record →" to `/teams/<slug>#career`                              | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
 | Loading                                                    | a skeleton of the card                                                                        | none                                                                               | nothing                                                                            | `MyNextMatchSkeleton`                                                                    |
 | The read failed (after one retry)                          | "Your matches could not load" with **Try again**                                              | none (rows from an earlier load stay)                                              | nothing                                                                            | `SectionError` in `MyNextMatchSection`                                                   |
 
@@ -115,7 +118,7 @@ membership of a team, and at least one match for that team in the active season.
 Missing any one of them removes the card completely — there is no empty state,
 no "you are not on a team yet", and nothing to explain the absence. One
 exception: in the off-season (no active season at all) an approved member gets
-one quiet line instead, "Off-season · _Team_ career →" (see Modifiers).
+one quiet line instead, "Career record →" (see Modifiers).
 
 An unapproved membership counts as no membership. A player who has asked to join
 a team and is waiting sees exactly what a visitor sees.
@@ -209,7 +212,7 @@ Not applicable. The card writes nothing. Every action on it is a navigation.
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score** button appears on every open match the card shows, because an admin may score any open match. | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
 | The record's state   | Whether any match is unplayed decides which of the two cards is drawn.                                                                                                                                                                                                                                        | A match completed elsewhere flips the card from next to last on the next refetch.                                                          |
-| The season's state   | Only the active season is read. With no active season (the off-season) the card is replaced by one quiet line, "Off-season · Cuzzo's Clinic career →", which opens the team page at its Career section (`/teams/<slug>#career`). A team with no matches in a live season still shows nothing.                 | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
+| The season's state   | Only the active season is read. With no active season (the off-season) the card is replaced by one quiet line, "Career record →", which opens the team page at its Career section (`/teams/<slug>#career`). A team with no matches in a live season still shows nothing.                                      | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
 | Viewport             | Below 768 pixels the rows stack in one column. From 768 pixels two or more rows sit side by side in two columns; a single row keeps the full width.                                                                                                                                                           | Re-flows on rotation.                                                                                                                      |
 | Keys the app honours | Tab reaches the label row's **Schedule** link, then each row link followed by its **Score** button if it is there, then each **Score owed** line's **Score** link. Enter follows the focused link.                                                                                                            | No shortcuts.                                                                                                                              |
 

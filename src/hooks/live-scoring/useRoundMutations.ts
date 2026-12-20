@@ -106,9 +106,12 @@ export function useRoundMutations(matchId: string) {
           : current
       );
       if (error instanceof DuplicateRoundError) {
+        // True both when another scorer saved it first and when this phone
+        // saves again a round whose first save went through but whose reply
+        // was lost.
         toast({
-          title: 'Round already recorded',
-          description: 'Another scorer saved this round first — refreshing the scoreboard.',
+          title: 'This round was already saved.',
+          description: 'Check the scoreboard.',
         });
       } else {
         toast({

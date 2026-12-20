@@ -56,11 +56,11 @@ export const HeadToHeadSection: React.FC<HeadToHeadSectionProps> = ({
 
   let seriesLeader: string;
   if (team1Wins > team2Wins) {
-    seriesLeader = `${team1Name} leads ${team1Wins}-${team2Wins}`;
+    seriesLeader = `${team1Name} leads ${team1Wins}–${team2Wins}`;
   } else if (team2Wins > team1Wins) {
-    seriesLeader = `${team2Name} leads ${team2Wins}-${team1Wins}`;
+    seriesLeader = `${team2Name} leads ${team2Wins}–${team1Wins}`;
   } else {
-    seriesLeader = `Series tied ${team1Wins}-${team2Wins}`;
+    seriesLeader = `Series even, ${team1Wins}–${team2Wins}`;
   }
 
   return (

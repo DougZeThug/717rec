@@ -47,7 +47,9 @@ const SeasonSelector: React.FC<SeasonSelectorProps> = ({ selectedSeasonId, onSea
           id={triggerId}
           className="paper-input h-11 w-full max-w-[260px] bg-card border-border md:pointer-fine:h-10 md:w-[220px] md:max-w-none"
         >
-          <SelectValue placeholder="Select season" />
+          {/* No season chosen: the page lists every season's brackets. An
+              unknown id in the address is not "all seasons". */}
+          <SelectValue placeholder={selectedSeasonId ? 'Select season' : 'All seasons'} />
         </SelectTrigger>
         <SelectContent>
           {seasons.map((season) => (

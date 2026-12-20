@@ -63,9 +63,13 @@ stateDiagram-v2
 ### Arrive
 
 `/playoffs` loads the selected season's brackets grouped by division. Each
-division card names itself, counts its brackets, and lists them with a **View
-Live Bracket** button ("View Upcoming Bracket" before the first score, "View
-Final Results" once completed) and, for an admin, a **Delete** button beside it.
+division card names itself, counts its brackets, and lists them, one row each:
+the whole row opens the bracket (its status reads "In progress", "Upcoming"
+before the first score, or "Final" once completed) and, for an admin, a
+**Delete** button sits beside it. The Brackets tab keeps these division cards
+even with no season chosen (the public page shows the
+[off-season archive](../playoffs/the-playoffs-page.md#the-off-season-archive)
+there), so Create and Delete stay where they were.
 
 **A division that already has a bracket offers no way to add another.** The
 Create Bracket button only appears in the empty state of a division card. With

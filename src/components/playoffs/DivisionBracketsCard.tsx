@@ -1,7 +1,6 @@
 import { Plus, Trophy } from 'lucide-react';
 import React from 'react';
 
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { BRACKET_FORMATS } from '@/constants/brackets';
 import { cn } from '@/lib/utils';
@@ -9,8 +8,9 @@ import { PlayoffBracket } from '@/types';
 import { getDivisionSoftClasses } from '@/utils/colors/divisionColors';
 import { bracketLog } from '@/utils/logger';
 
-import { bracketViewLabel, readBracketStatus } from './bracketStatus';
+import BracketRow from './BracketRow';
 import { NO_BRACKETS_COPY } from './emptyBracketCopy';
+import { bracketRowStatus } from './groupArchive';
 
 interface DivisionBracketsCardProps {
   division: string;
@@ -26,9 +26,9 @@ interface DivisionBracketsCardProps {
   emptyStateSlot?: React.ReactNode;
   /**
    * The season on screen is being played now. Only then is an unfinished
-   * bracket shown as live or upcoming (the orange button). Left out, or false,
-   * an unfinished bracket gets a plain "View Bracket": a past season's bracket
-   * that was never marked complete is not live.
+   * bracket shown as in progress or upcoming (its way in is orange). Left out,
+   * or false, an unfinished bracket reads "Not finished": a past season's
+   * bracket that was never marked complete is not live.
    */
   seasonInPlay?: boolean;
 }
@@ -38,64 +38,31 @@ const getDivisionBorderColor = (division: string): string =>
 
 const getDivisionTextColor = (division: string): string => getDivisionSoftClasses(division).text;
 
-const getDivisionButtonClass = (division: string): string =>
-  getDivisionSoftClasses(division).button;
-
-// Shown once under a division's rows when any of them is Legacy.
+// Shown once under a division's rows when any of them is Old format.
 const LEGACY_BRACKET_NOTE =
-  'Legacy brackets were made with an older tool and cannot be drawn. Their results are saved.';
+  'Old format brackets were made with an older tool and cannot be drawn. Their results are saved.';
 
 // Strictly false: a row with no flag keeps its button and gets no tag.
 const isLegacyBracket = (bracket: Partial<PlayoffBracket>): boolean =>
   bracket.uses_brackets_manager === false;
 
-interface BracketTitleProps {
+interface DivisionBracketRowProps {
   bracket: Partial<PlayoffBracket>;
-  isLegacy: boolean;
-}
-
-/** Bracket name plus its Legacy tag. Split out to keep the row's JSX shallow. */
-const BracketTitle: React.FC<BracketTitleProps> = ({ bracket, isLegacy }) => (
-  // Wraps instead of cutting the name: a long name ("Competitive Spring
-  // 2026") and a tag do not fit one phone line.
-  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-    <span className="paper-bill-name font-medium text-sm text-foreground break-words min-w-0">
-      {bracket.name}
-    </span>
-    {isLegacy && (
-      <Badge variant="secondary" className="text-xs shrink-0">
-        Legacy
-      </Badge>
-    )}
-  </div>
-);
-
-interface BracketRowProps {
-  bracket: Partial<PlayoffBracket>;
-  division: string;
   onViewBracket?: (bracketId: string) => void;
   onDeleteBracket?: (id: string, name: string) => void;
   seasonInPlay: boolean;
 }
 
-/** One bracket inside a division card. Split out to keep the card's JSX shallow. */
-const BracketRow: React.FC<BracketRowProps> = ({
+/** One bracket inside a division card: the shared row, and the admin's Delete beside it. */
+const DivisionBracketRow: React.FC<DivisionBracketRowProps> = ({
   bracket,
-  division,
   onViewBracket,
   onDeleteBracket,
   seasonInPlay,
 }) => {
-  // The button says what the line above the open bracket says
-  // (bracketStatus.ts): final results, live, upcoming, or nothing about play
-  // for an unfinished bracket in another season.
-  const status = readBracketStatus(bracket.state, seasonInPlay);
-  // Orange marks the bracket of the season being played, live or upcoming.
-  const isInPlay = status?.kind === 'live' || status?.kind === 'upcoming';
-  // One value for the tag and the button: the viewer draws brackets-manager
-  // brackets only.
-  const isLegacy = isLegacyBracket(bracket);
-  const showViewButton = Boolean(onViewBracket) && !isLegacy;
+  // Final, in progress, upcoming, not finished (an unfinished bracket in a
+  // season not being played) or legacy (bracketStatus.ts, groupArchive.ts).
+  const status = bracketRowStatus(bracket, seasonInPlay);
   // Double elimination is the form's default, so only another format is named.
   const showFormat = Boolean(bracket.format) && bracket.format !== BRACKET_FORMATS.DOUBLE;
 
@@ -106,39 +73,23 @@ const BracketRow: React.FC<BracketRowProps> = ({
   };
 
   return (
-    <div className="paper-bill flex flex-col gap-2.5 py-2 border-b border-border/30 last:border-0 last:pb-0">
-      <div className="flex flex-col gap-0.5 min-w-0">
-        <BracketTitle bracket={bracket} isLegacy={isLegacy} />
-        {showFormat && <span className="text-xs text-muted-foreground">{bracket.format}</span>}
-      </div>
-
-      {/* Action buttons. A legacy bracket has no View button; the division's
-          footnote says why. */}
-      {(showViewButton || onDeleteBracket) && (
-        <div className="flex gap-2">
-          {showViewButton && (
-            <Button
-              variant="painted"
-              size="sm"
-              // Paper: a square ink button; the in-play bracket is the orange one.
-              className={cn('paper-button flex-1 text-xs h-8', getDivisionButtonClass(division))}
-              data-active={isInPlay ? 'true' : undefined}
-              onClick={handleViewBracket}
-            >
-              {bracketViewLabel(status)}
-            </Button>
-          )}
-          {onDeleteBracket && (
-            <Button
-              size="sm"
-              variant="outline"
-              className="text-xs h-8 text-destructive-text hover:text-destructive-text"
-              onClick={() => bracket.id && onDeleteBracket(bracket.id, bracket.name ?? '')}
-            >
-              Delete
-            </Button>
-          )}
-        </div>
+    <div className="paper-bill flex items-center gap-2 py-1 border-b border-border/30 last:border-0 last:pb-0">
+      <BracketRow
+        label={bracket.name ?? 'Bracket'}
+        detail={showFormat ? bracket.format : undefined}
+        status={status}
+        onOpen={handleViewBracket}
+        className="min-w-0 flex-1 px-2"
+      />
+      {onDeleteBracket && (
+        <Button
+          size="sm"
+          variant="outline"
+          className="text-xs min-h-11 text-destructive-text hover:text-destructive-text"
+          onClick={() => bracket.id && onDeleteBracket(bracket.id, bracket.name ?? '')}
+        >
+          Delete
+        </Button>
       )}
     </div>
   );
@@ -179,10 +130,9 @@ const DivisionBracketsCard: React.FC<DivisionBracketsCardProps> = ({
         {brackets.length > 0 ? (
           <div className="space-y-3">
             {brackets.map((bracket) => (
-              <BracketRow
+              <DivisionBracketRow
                 key={bracket.id}
                 bracket={bracket}
-                division={division}
                 onViewBracket={onViewBracket}
                 onDeleteBracket={onDeleteBracket}
                 seasonInPlay={seasonInPlay}

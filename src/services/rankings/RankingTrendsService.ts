@@ -146,14 +146,20 @@ export async function fetchPowerScoreTrends(
   return signedTrends.slice(0, limit);
 }
 
+export interface WeeklyPowerScoreTrends {
+  trends: WeeklyPowerScoreTrend[];
+  hasData: boolean;
+  latestWeek: number | null;
+}
+
 /**
- * Fetch weekly power score trends using power_score_snapshots table.
- * Preserves no-data states and throws on database errors.
+ * Fetch weekly power score trends using power_score_snapshots table: EVERY
+ * visible team's change between the two latest weeks, in no set order. One
+ * read serves the risers and the fallers; pick them with
+ * `pickWeeklyPowerScoreTrends`. Preserves no-data states and throws on
+ * database errors.
  */
-export async function fetchWeeklyPowerScoreTrends(
-  direction: TrendDirection = 'up',
-  limit = 10
-): Promise<{ trends: WeeklyPowerScoreTrend[]; hasData: boolean; latestWeek: number | null }> {
+export async function fetchWeeklyPowerScoreTrends(): Promise<WeeklyPowerScoreTrends> {
   // 1. Get active season first (required for other queries)
   const { data: activeSeason, error: activeSeasonError } = await supabase
     .from('seasons')
@@ -274,7 +280,7 @@ export async function fetchWeeklyPowerScoreTrends(
 
   const teamDetailsMap = new Map(teamDetails?.map((t) => [t.team_id, t]) || []);
 
-  // 6. Calculate trends
+  // 6. Calculate trends (every team; the caller picks a direction)
   const trends: WeeklyPowerScoreTrend[] = currentSnapshots
     .filter((snapshot) => {
       const teamDetail = teamDetailsMap.get(snapshot.team_id);
@@ -306,20 +312,22 @@ export async function fetchWeeklyPowerScoreTrends(
       };
     });
 
-  // Sort based on direction and filter to trends that match the requested sign
-  const sortedTrends = trends.sort((a, b) => {
-    if (direction === 'up') {
-      return b.delta - a.delta;
-    } else {
-      return a.delta - b.delta;
-    }
-  });
+  return { trends, hasData: true, latestWeek: currentWeek };
+}
 
-  const signedTrends = sortedTrends.filter((t) => (direction === 'up' ? t.delta > 0 : t.delta < 0));
-
-  return {
-    trends: signedTrends.slice(0, limit),
-    hasData: true,
-    latestWeek: currentWeek,
-  };
+/**
+ * The risers ('up') or the fallers ('down') from one weekly read: only changes
+ * of that sign, the biggest first, at most `limit`. Ties keep the read's order.
+ * Does not change `result`, which the query cache holds.
+ */
+export function pickWeeklyPowerScoreTrends(
+  result: WeeklyPowerScoreTrends,
+  direction: TrendDirection = 'up',
+  limit = 10
+): WeeklyPowerScoreTrends {
+  const trends = result.trends
+    .filter((t) => (direction === 'up' ? t.delta > 0 : t.delta < 0))
+    .sort((a, b) => (direction === 'up' ? b.delta - a.delta : a.delta - b.delta))
+    .slice(0, limit);
+  return { ...result, trends };
 }

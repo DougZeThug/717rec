@@ -159,22 +159,148 @@ describe('useCareerRankings', () => {
     expect(result.current.isError).toBe(true);
   });
 
-  // The hidden-inclusive view used to be a separate hook with its own key, and
-  // the two recomputed the same thing from the same team list. Now that they
-  // share this hook, includeHidden is the only thing keeping the public and
-  // admin results apart in the cache — dropping it from the key would serve one
-  // view's rankings to the other.
-  it('keys the hidden-inclusive rankings apart from the public ones', () => {
+  // Standings asked for the career read with Hidden teams and the Team page
+  // without, so the same ~12 reads ran twice under two keys. Every caller now
+  // shares one read of the full list.
+  it('reads the full team list and uses one key for every caller', () => {
     mockUseTeamsQuery.mockReturnValue({
-      data: [{ id: 't1' }],
+      data: [{ id: 't1' }, { id: 't2' }],
       isLoading: false,
       error: null,
       refetch: vi.fn(),
     });
 
+    renderHook(() => useCareerRankings());
     renderHook(() => useCareerRankings({ includeHidden: true }));
 
-    expect(mockUseQuery.mock.calls[0][0].queryKey).toEqual(['careerRankings', ['t1'], true]);
+    expect(mockUseTeamsQuery.mock.calls.map((call) => call[0])).toEqual([
+      { includeHidden: true },
+      { includeHidden: true },
+    ]);
+    const keys = mockUseQuery.mock.calls.map((call) => call[0].queryKey);
+    expect(keys).toEqual([
+      ['careerRankings', ['t1', 't2']],
+      ['careerRankings', ['t1', 't2']],
+    ]);
+    // A score save and a season rollover invalidate every key under this root.
+    expect(keys[0][0]).toBe('careerRankings');
+  });
+
+  describe('a caller that leaves Hidden teams out', () => {
+    // As the list reads NOW. Pine was moved to Hidden after the rankings were
+    // read, and Oak was moved out of it: the cached rows still say otherwise.
+    const teamsNow = [
+      { id: 'oak', divisionName: 'Recreational' },
+      { id: 'pine', divisionName: 'Hidden' },
+      { id: 'elm', divisionName: 'Competitive' },
+    ];
+    const cachedRankings = [
+      { teamId: 'pine', divisionName: 'Competitive', careerPowerScore: 70 },
+      { teamId: 'oak', divisionName: 'Hidden', careerPowerScore: 60 },
+      { teamId: 'elm', divisionName: 'Competitive', careerPowerScore: 50 },
+    ];
+
+    beforeEach(() => {
+      mockUseTeamsQuery.mockReturnValue({
+        data: teamsNow,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      mockUseQuery.mockReturnValue({
+        data: cachedRankings,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+    });
+
+    it('drops the teams that are Hidden in the team list now, and keeps the order', () => {
+      const { result } = renderHook(() => useCareerRankings());
+
+      expect(result.current.data?.map((row) => row.teamId)).toEqual(['oak', 'elm']);
+    });
+
+    it('gives a caller that wants Hidden teams the whole read', () => {
+      const { result } = renderHook(() => useCareerRankings({ includeHidden: true }));
+
+      expect(result.current.data).toBe(cachedRankings);
+    });
+
+    it('keeps the same list between renders, so memos downstream do not rerun', () => {
+      const { result, rerender } = renderHook(() => useCareerRankings());
+      const first = result.current.data;
+
+      rerender();
+
+      expect(result.current.data).toBe(first);
+    });
+  });
+
+  // The public rows must be exactly what the old public-only read gave. Two
+  // teams tie on purpose (Ash and Birch, 55): the sort keeps the name order
+  // whether or not the Hidden team sits between them.
+  it('gives a public caller the same rows the public-only read gave', async () => {
+    const team = (id: string, name: string, divisionName: string) => ({ id, name, divisionName });
+    const everyTeam = [
+      team('ash', 'Ash', 'Competitive'),
+      team('gone', 'Ghosts', 'Hidden'),
+      team('birch', 'Birch', 'Recreational'),
+      team('cedar', 'Cedar', 'Intermediate'),
+    ] as unknown as Team[];
+    const scores: Record<string, number> = { ash: 55, gone: 90, birch: 55, cedar: 70 };
+    vi.mocked(computeAllTeamsTotals).mockImplementation((teams: Team[]) => {
+      return Promise.resolve(
+        new Map(
+          teams.map((t) => [
+            t.id,
+            {
+              career_match_wins: 3,
+              career_match_losses: 1,
+              career_game_wins: 7,
+              career_game_losses: 3,
+              career_playoff_wins: 0,
+              career_playoff_losses: 0,
+              championships: 0,
+              runner_ups: 0,
+              playoff_finishes: [],
+              career_power_score: scores[t.id],
+              career_sweep_rate: 0,
+              career_clutch_win_pct: 0,
+              career_clutch_game3s: 0,
+              career_sos: 0.5,
+            } as unknown as TeamTotals,
+          ])
+        )
+      );
+    });
+    const teamsResult = (data: Team[]) => ({
+      data,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    // The old public read: the same query function over the public list only.
+    mockUseTeamsQuery.mockReturnValue(
+      teamsResult(everyTeam.filter((t) => t.divisionName !== 'Hidden'))
+    );
+    renderHook(() => useCareerRankings());
+    const publicOnly = await mockUseQuery.mock.calls[0][0].queryFn();
+
+    // Now: one read of every team, Hidden ones dropped for this caller.
+    mockUseTeamsQuery.mockReturnValue(teamsResult(everyTeam));
+    const { result, rerender } = renderHook(() => useCareerRankings());
+    const shared = await mockUseQuery.mock.lastCall?.[0].queryFn();
+    mockUseQuery.mockReturnValue({ data: shared, isLoading: false, error: null, refetch: vi.fn() });
+    rerender();
+
+    expect(publicOnly.map((row: { teamId: string }) => row.teamId)).toEqual([
+      'cedar',
+      'ash',
+      'birch',
+    ]);
+    expect(result.current.data).toEqual(publicOnly);
   });
 
   it('exposes only the fields its consumers use', () => {

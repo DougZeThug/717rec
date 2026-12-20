@@ -45,7 +45,12 @@ vi.mock('../TeamList', () => ({
 }));
 vi.mock('../TeamsByDivision', () => ({
   TeamsByDivision: ({ teamsByDivision, isLoading }: TeamsByDivisionMockProps) => (
-    <div>
+    <div
+      data-testid="grouped"
+      data-order={Object.values(teamsByDivision)
+        .map((teams) => teams.map((t) => t.name).join(','))
+        .join('|')}
+    >
       {isLoading
         ? 'Loading grouped teams...'
         : Object.keys(teamsByDivision).length
@@ -109,6 +114,23 @@ describe('TeamsContainer integration states', () => {
 
     render(<TeamsContainer displayMode="all" viewMode="grid" sortMode="alpha" />);
     expect(screen.getByText('Alpha, Zeta')).toBeInTheDocument();
+  });
+
+  // The one sort: by Power Score, or A-Z (which the page also uses when no
+  // team has a result this season), for the whole list and in each division.
+  it.each([
+    ['rank', 'Zeta,Alpha,Mid'],
+    ['alpha', 'Alpha,Mid,Zeta'],
+  ] as const)('sorts the grouped divisions once, by %s', (sortMode, order) => {
+    const teams = [
+      { id: '1', name: 'Alpha', division_id: 'd1', power_score: 10 },
+      { id: '2', name: 'Zeta', division_id: 'd1', power_score: 90 },
+      { id: '3', name: 'Mid', division_id: 'd1', power_score: null },
+    ] as Team[];
+    mockUseTeamManagement.mockReturnValue({ ...base, teams });
+
+    render(<TeamsContainer displayMode="grouped" viewMode="grid" sortMode={sortMode} />);
+    expect(screen.getByTestId('grouped')).toHaveAttribute('data-order', order);
   });
 
   it('opens delete dialog and confirms action', async () => {

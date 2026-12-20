@@ -25,6 +25,31 @@ const PRELOADED_ROUTES = { '/teams': 1, '/schedule': 1, '/history': 1 };
 
 const IDLE_DEADLINE = { didTimeout: false, timeRemaining: () => 50 } as IdleDeadline;
 
+// How long the page's data must stay quiet before the preload starts.
+const QUIET_MS = 1500;
+
+/**
+ * The browser's idle queue, under the test's control. `idle(ms)` moves the
+ * clock on by `ms`, then gives each waiting callback its idle moment. The
+ * preload times its quiet wait with Date.now(), which fake timers move too, so
+ * no test waits in real time. A stub that ran each callback at once would
+ * never let the clock move, and the preload would ask again for ever.
+ */
+const stubIdleQueue = () => {
+  vi.useFakeTimers();
+  const queued: IdleRequestCallback[] = [];
+  const requestIdleCallback = vi.fn((callback: IdleRequestCallback) => {
+    queued.push(callback);
+    return queued.length;
+  });
+  vi.stubGlobal('requestIdleCallback', requestIdleCallback);
+  const idle = (ms = 0) => {
+    vi.advanceTimersByTime(ms);
+    queued.splice(0).forEach((run) => run(IDLE_DEADLINE));
+  };
+  return { requestIdleCallback, queued, idle };
+};
+
 type FakeLoader = Mock<() => Promise<unknown>>;
 
 /**
@@ -79,13 +104,16 @@ describe('before the app registers its loaders', () => {
   it('does nothing and throws nothing', async () => {
     vi.resetModules();
     const fresh = await import('../routePrefetch');
-    vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) => {
-      callback(IDLE_DEADLINE);
-      return 1;
-    });
+    const { idle, queued } = stubIdleQueue();
 
     expect(() => fresh.prefetchRoute('/teams')).not.toThrow();
-    expect(() => fresh.preloadCoreRoutes()).not.toThrow();
+    expect(() => {
+      fresh.preloadCoreRoutes();
+      idle();
+      idle(QUIET_MS);
+    }).not.toThrow();
+    // It got as far as the preload and stopped asking for idle time.
+    expect(queued).toHaveLength(0);
   });
 });
 
@@ -126,12 +154,7 @@ describe('prefetchRoute', () => {
 describe('preloadCoreRoutes', () => {
   it('preloads the three light pages when the browser goes idle', () => {
     const loaders = registerFakeLoaders();
-    const queued: IdleRequestCallback[] = [];
-    const requestIdleCallback = vi.fn((callback: IdleRequestCallback) => {
-      queued.push(callback);
-      return 1;
-    });
-    vi.stubGlobal('requestIdleCallback', requestIdleCallback);
+    const { requestIdleCallback, idle } = stubIdleQueue();
 
     preloadCoreRoutes();
 
@@ -139,7 +162,8 @@ describe('preloadCoreRoutes', () => {
     // Nothing loads until the browser has a free moment.
     expect(callCounts(loaders)).toEqual({});
 
-    queued.forEach((run) => run(IDLE_DEADLINE));
+    idle();
+    idle(QUIET_MS);
 
     // Stats and Playoffs are heavy, so they stay out of the preload.
     expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
@@ -150,14 +174,11 @@ describe('preloadCoreRoutes', () => {
   it('waits for the window load event before it asks for idle time', () => {
     const loaders = registerFakeLoaders();
     const readyState = vi.spyOn(document, 'readyState', 'get').mockReturnValue('interactive');
-    const requestIdleCallback = vi.fn((callback: IdleRequestCallback) => {
-      callback(IDLE_DEADLINE);
-      return 1;
-    });
-    vi.stubGlobal('requestIdleCallback', requestIdleCallback);
+    const { requestIdleCallback, idle } = stubIdleQueue();
 
     try {
       preloadCoreRoutes();
+      idle(QUIET_MS);
 
       expect(requestIdleCallback).not.toHaveBeenCalled();
       expect(callCounts(loaders)).toEqual({});
@@ -165,10 +186,14 @@ describe('preloadCoreRoutes', () => {
       window.dispatchEvent(new Event('load'));
 
       expect(requestIdleCallback).toHaveBeenCalledWith(expect.any(Function), { timeout: 1000 });
+      idle();
+      idle(QUIET_MS);
       expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
 
       // A second load event (it should not happen) does not preload again.
       window.dispatchEvent(new Event('load'));
+      idle();
+      idle(QUIET_MS);
       expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
     } finally {
       readyState.mockRestore();
@@ -181,10 +206,18 @@ describe('preloadCoreRoutes', () => {
     vi.useFakeTimers();
     const original = Reflect.get(window, 'requestIdleCallback');
     Reflect.deleteProperty(window, 'requestIdleCallback');
+    const isSettled = vi.fn(() => true);
 
     try {
-      preloadCoreRoutes();
+      preloadCoreRoutes(isSettled);
       vi.advanceTimersByTime(499);
+      expect(isSettled).not.toHaveBeenCalled();
+
+      vi.advanceTimersByTime(1);
+      expect(isSettled).toHaveBeenCalledTimes(1);
+
+      // Quiet since 500 ms, so the check at 2000 ms is the first to see 1.5 s of it.
+      vi.advanceTimersByTime(1499);
       expect(callCounts(loaders)).toEqual({});
 
       vi.advanceTimersByTime(1);
@@ -198,21 +231,76 @@ describe('preloadCoreRoutes', () => {
   // moment until no query is fetching.
   it('waits until the open page has settled', () => {
     const loaders = registerFakeLoaders();
-    const queued: IdleRequestCallback[] = [];
-    vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) => {
-      queued.push(callback);
-      return 1;
-    });
+    const { idle, queued } = stubIdleQueue();
     let settled = false;
 
     preloadCoreRoutes(() => settled);
 
-    queued.shift()?.(IDLE_DEADLINE);
+    idle();
+    idle(5000);
     expect(callCounts(loaders)).toEqual({});
     expect(queued).toHaveLength(1);
 
     settled = true;
-    queued.shift()?.(IDLE_DEADLINE);
+    idle();
+    idle(QUIET_MS);
+    expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+  });
+
+  // A page loads in waves, and "nothing is fetching" is briefly true between
+  // two of them. A short gap must not start the preload.
+  it('does not preload while the page has been quiet for less than 1.5 seconds', () => {
+    const loaders = registerFakeLoaders();
+    const { idle } = stubIdleQueue();
+    let settled = true;
+
+    preloadCoreRoutes(() => settled);
+
+    idle(); // quiet from 0 ms
+    idle(QUIET_MS - 1);
+    expect(callCounts(loaders)).toEqual({});
+
+    // The next wave starts and keeps the page busy well past the 1.5 s mark.
+    settled = false;
+    idle(500);
+    idle(5000);
+    expect(callCounts(loaders)).toEqual({});
+  });
+
+  it('preloads once the page has stayed quiet for 1.5 seconds', () => {
+    const loaders = registerFakeLoaders();
+    const { idle } = stubIdleQueue();
+
+    preloadCoreRoutes(() => true);
+
+    idle();
+    idle(QUIET_MS - 1);
+    expect(callCounts(loaders)).toEqual({});
+
+    idle(1);
+    expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+  });
+
+  it('starts the quiet wait again when the page fetches in between', () => {
+    const loaders = registerFakeLoaders();
+    const { idle } = stubIdleQueue();
+    let settled = true;
+
+    preloadCoreRoutes(() => settled);
+
+    idle(); // quiet from 0 ms
+    idle(1000);
+    settled = false;
+    idle(400); // the next wave: busy at 1400 ms
+    settled = true;
+    idle(100); // quiet again from 1500 ms
+    // Without the reset, 1.5 s of quiet since 0 ms would have preloaded here.
+    expect(callCounts(loaders)).toEqual({});
+
+    idle(QUIET_MS - 1);
+    expect(callCounts(loaders)).toEqual({});
+
+    idle(1);
     expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
   });
 
@@ -235,6 +323,28 @@ describe('preloadCoreRoutes', () => {
     }
   });
 
+  // The same cap holds for a page that goes quiet now and then, but never for
+  // 1.5 s at a time.
+  it('preloads at 15 seconds when the page is never quiet for 1.5 seconds', () => {
+    const loaders = registerFakeLoaders();
+    const { idle } = stubIdleQueue();
+    // Asked every 500 ms: quiet, quiet, quiet, busy, and again. One second of quiet at most.
+    let checks = 0;
+    const isSettled = () => {
+      checks += 1;
+      return checks % 4 !== 0;
+    };
+
+    preloadCoreRoutes(isSettled);
+
+    idle();
+    for (let elapsed = 500; elapsed <= 15000; elapsed += 500) idle(500);
+    expect(callCounts(loaders)).toEqual({});
+
+    idle(500);
+    expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
+  });
+
   it('swallows a preloaded chunk that fails to load', async () => {
     const failing = makeFailingLoader();
     registerRoutePrefetchers({
@@ -242,13 +352,16 @@ describe('preloadCoreRoutes', () => {
       '/schedule': failing.load,
       '/history': failing.load,
     });
-    vi.stubGlobal('requestIdleCallback', (callback: IdleRequestCallback) => {
-      callback(IDLE_DEADLINE);
-      return 1;
-    });
+    const { idle } = stubIdleQueue();
 
-    expect(() => preloadCoreRoutes()).not.toThrow();
+    expect(() => {
+      preloadCoreRoutes();
+      idle();
+      idle(QUIET_MS);
+    }).not.toThrow();
 
+    // A real turn of the event loop, so Node reports any rejection left unhandled.
+    vi.useRealTimers();
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(failing.state.calls).toBe(3);

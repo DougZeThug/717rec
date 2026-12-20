@@ -27,6 +27,9 @@ const INVALIDATED_KEYS = [
   ['team-power-scores'],
   ['team-details'],
   ['season-opponent-history'],
+  // The team page's last-season cards. Missing, an archived season did not
+  // show there until the cards went stale.
+  ['team-season-results'],
   // Home-page recap and movers read the active season too.
   ['weekly-recap'],
   ['weekly-power-score-trends'],

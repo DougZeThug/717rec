@@ -10,8 +10,8 @@ interface BracketStatus {
 }
 
 /**
- * Where a bracket stands. One rule for the list button and the line above an
- * open bracket: completed is final; unfinished in the season being played is
+ * Where a bracket stands. One rule for the list row (groupArchive.ts) and the
+ * line above an open bracket: completed is final; unfinished in the season being played is
  * live (in progress) or upcoming (not started); unfinished in any other season
  * says nothing about play, because the record may just be stale.
  */
@@ -33,13 +33,3 @@ export const readBracketStatus = (
   }
   return { kind: 'upcoming', label: 'Upcoming', detail: 'not started' };
 };
-
-const VIEW_LABELS: Record<BracketStatusKind, string> = {
-  final: 'View Final Results',
-  live: 'View Live Bracket',
-  upcoming: 'View Upcoming Bracket',
-};
-
-/** The list button's wording for each status. No status: a plain "View Bracket". */
-export const bracketViewLabel = (status: BracketStatus | null): string =>
-  status ? VIEW_LABELS[status.kind] : 'View Bracket';

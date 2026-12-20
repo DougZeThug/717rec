@@ -11,6 +11,7 @@ import { type StartCountdown, useStartCountdown } from '@/hooks/useStartCountdow
 import { cn } from '@/lib/utils';
 import { HeroCard } from '@/types/heroCard';
 import { formatDateline, formatSpokenDay } from '@/utils/dateline';
+import { leagueNightKey } from '@/utils/leagueNight';
 import { hasLiveContent } from '@/utils/scoreholioUrl';
 
 import EventCountdown from './EventCountdown';
@@ -30,17 +31,6 @@ interface WeekWinners {
   week: number;
   winners: Winner[];
 }
-
-const getEventDateEST = (isoString: string): string | null => {
-  if (!isoString) return null;
-  const date = new Date(isoString);
-  return date.toLocaleDateString('en-CA', {
-    timeZone: 'America/New_York',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  });
-};
 
 interface EventMetadata {
   isActiveEvent: boolean;
@@ -116,6 +106,30 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = (props) => {
         )}
       </span>
     </div>
+  );
+};
+
+/**
+ * A night left open after its Eastern day is over: the card still shows its
+ * times, so one quiet line says the draw was on an earlier day. The day is the
+ * one the subtitle badge prints. Display only: nothing closes or is written.
+ */
+const EventPastDayNote: React.FC<{ checkInTimeStr: string; startTimeStr: string }> = ({
+  checkInTimeStr,
+  startTimeStr,
+}) => {
+  const { printed, spoken } = getSubtitleDay({
+    subtitle: null,
+    isActiveEvent: true,
+    checkInTimeStr,
+    startTimeStr,
+  });
+  if (!printed) return null;
+  return (
+    <p className="paper-mono text-sm text-left">
+      This draw was on <span aria-hidden="true">{printed}</span>
+      <span className="sr-only">{spoken}</span>.
+    </p>
   );
 };
 
@@ -208,18 +222,11 @@ const isLiveCta = (label: string, url: string): boolean => {
 };
 
 /**
- * What a live button may say in this phase, or null to leave it out.
- *
- * `liveAvailable` is the live page's own test: the admin has switched it on
- * and given it something to show. Only during play does the button show, with
- * its saved label, and only when live is really on. Before play, sign-up is
- * the one action and nothing is live yet. After the close it is left out even
- * when the live page is on: the live settings are one for the whole site, not
- * kept per night, so the page may already show a different week. Past winners
- * are the closed night's results.
+ * The live link of a night whose Eastern day is over but which the admin has
+ * not closed yet. Neutral words: the saved "View Live Blind Draw" would promise
+ * a draw that is done, but the live page itself may still be worth a look.
  */
-const liveCtaLabel = (label: string, phase: EventPhase, liveAvailable: boolean): string | null =>
-  phase === 'during' && liveAvailable ? label : null;
+const DAY_OVER_LIVE_CTA = { label: 'Open live page', url: '/live' };
 
 /**
  * Where the night is. "before": sign-up open, countdown running. "during": the
@@ -245,32 +252,28 @@ interface EventColumnProps {
 }
 
 // Countdown and sign-up: only before the start. Online sign-up closes at the
-// start time, so the card's own button is then the one main action.
+// start time, so the card's own button is then the one main action. Neither
+// shows for a start time that is missing or cannot be read (`eventDate` is
+// null): an unreadable time would count down to nothing as "Event started".
 const EventBeforeStart: React.FC<EventColumnProps> = ({
   card,
-  meta: { startTimeStr },
   phase,
   startCountdown,
   eventDate,
   signupCount,
 }) => {
-  if (phase !== 'before') return null;
-  const showSignup = card.slug === 'blind-draw' && Boolean(eventDate);
-  if (!startTimeStr && !showSignup) return null;
+  if (phase !== 'before' || !eventDate) return null;
+  const showSignup = card.slug === 'blind-draw';
 
   return (
     // Phone: after the details (order-1). Desktop: under the title and date.
     <div className="order-1 md:order-none w-full">
-      {startTimeStr && (
-        <EventCountdown
-          text={startCountdown.text}
-          percent={startCountdown.percent}
-          className="w-full mt-2"
-        />
-      )}
-      {showSignup && eventDate && (
-        <BlindDrawSignupSection eventDate={eventDate} signupCount={signupCount} />
-      )}
+      <EventCountdown
+        text={startCountdown.text}
+        percent={startCountdown.percent}
+        className="w-full mt-2"
+      />
+      {showSignup && <BlindDrawSignupSection eventDate={eventDate} signupCount={signupCount} />}
     </div>
   );
 };
@@ -308,6 +311,7 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   card,
   meta: { isActiveEvent, checkInTimeStr, startTimeStr, buyIn, payouts, pastWinners },
   phase,
+  startCountdown,
   cta: shownCta,
 }) => {
   const tail = phase === 'before' ? 'order-2 md:order-none' : undefined;
@@ -326,6 +330,9 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
       {card.body}
     </p>
   );
+  const pastDay = isActiveEvent && startCountdown.dayOver && (
+    <EventPastDayNote key="past-day" checkInTimeStr={checkInTimeStr} startTimeStr={startTimeStr} />
+  );
   const cta = shownCta && (
     <EventCtaButton key="cta" label={shownCta.label} url={shownCta.url} className={tail} />
   );
@@ -334,7 +341,8 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   const blocks = {
     before: [details, body, cta, winners],
     // Live: the button ("View Live Blind Draw") comes right after the details.
-    during: [details, cta, body, winners],
+    // Once the Eastern day is over, the past-day line sits just above it.
+    during: [details, pastDay, cta, body, winners],
     // Closed: the results come first.
     after: [winners, details, body, cta],
   }[phase];
@@ -353,8 +361,23 @@ const EventCardContent: React.FC<EventColumnProps> = (props) => (
   </CardContent>
 );
 
-/** The card's saved button as it should show now, or null. */
-const useShownCta = (card: HeroCard, phase: EventPhase): { label: string; url: string } | null => {
+/**
+ * The card's saved button as it should show now, or null.
+ *
+ * A live button shows only during play, and only when the live page is really
+ * on: the admin has switched it on and given it something to show. Before
+ * play, sign-up is the one action and nothing is live yet. After the close it
+ * is left out even when the live page is on: the live settings are one for the
+ * whole site, not kept per night, so the page may already show a different
+ * week. Past winners are the closed night's results. Once the night's Eastern
+ * day is over (`dayOver`) and the admin has not closed it, the saved words go
+ * and a neutral link to the live page takes their place.
+ */
+const useShownCta = (
+  card: HeroCard,
+  phase: EventPhase,
+  dayOver: boolean
+): { label: string; url: string } | null => {
   const label = card.cta_label?.trim() ?? '';
   const url = card.cta_url?.trim() ?? '';
   const live = Boolean(label && url) && isLiveCta(label, url);
@@ -364,20 +387,21 @@ const useShownCta = (card: HeroCard, phase: EventPhase): { label: string; url: s
   const { data: settings } = useScoreholioLiveSettings('public', live && phase === 'during');
   if (!label || !url) return null;
   if (!live) return { label, url };
-  const liveAvailable = Boolean(settings?.enabled && hasLiveContent(settings));
-  const shown = liveCtaLabel(label, phase, liveAvailable);
-  return shown ? { label: shown, url } : null;
+  if (phase !== 'during' || !settings?.enabled || !hasLiveContent(settings)) return null;
+  return dayOver ? DAY_OVER_LIVE_CTA : { label, url };
 };
 
 const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   const eventMeta = parseEventMetadata(card);
   const { isActiveEvent, startTimeStr } = eventMeta;
 
-  const eventDate = startTimeStr ? getEventDateEST(startTimeStr) : null;
+  // Null for a missing or unreadable start time: then there is no night to
+  // sign up for.
+  const eventDate = leagueNightKey(startTimeStr);
   const { data: signupCount } = useBlindDrawSignupCount(eventDate ?? undefined);
   const startCountdown = useStartCountdown(startTimeStr);
   const phase = getEventPhase(isActiveEvent, startCountdown.started);
-  const cta = useShownCta(card, phase);
+  const cta = useShownCta(card, phase, startCountdown.dayOver);
 
   return (
     // The quiet paper card is a flat print block: it does not lift on hover.

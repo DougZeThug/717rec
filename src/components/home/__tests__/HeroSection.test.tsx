@@ -343,27 +343,147 @@ describe('Member masthead', () => {
     expect(stripCell('Playoffs, at Marion Court.')).toHaveLength(2);
   });
 
-  it("links standings, schedule and the member's own team on desktop", () => {
+  it('links standings and schedule on desktop; the title links the team', () => {
     renderHero();
 
     expect(screen.getByRole('link', { name: 'View standings' })).toHaveAttribute('href', '/stats');
     expect(screen.getByRole('link', { name: 'See schedule' })).toHaveAttribute('href', '/schedule');
-    expect(screen.getByRole('link', { name: "Cuzzo's Clinic" })).toHaveAttribute(
-      'href',
-      '/teams/team-7'
-    );
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    // The bar has two cells: the team cell is gone, the title is that link.
+    const bar = screen.getByRole('link', { name: 'View standings' }).parentElement;
+    expect(bar?.querySelectorAll('a')).toHaveLength(2);
+    // Two bar links plus the title link on phone and on desktop.
+    expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 
-  it('keeps one real h1 plus a level-1 heading on the phone', () => {
+  it("makes the member's team the title: one link to its page, on phone and desktop", () => {
     const { container } = renderHero();
 
     const headings = screen.getAllByRole('heading', { level: 1 });
     expect(headings).toHaveLength(2);
     expect(container.querySelectorAll('h1')).toHaveLength(1);
     for (const heading of headings) {
-      expect(heading).toHaveTextContent("717Rec — Lancaster's Premier Cornhole League");
+      expect(heading).toHaveAccessibleName("Cuzzo's Clinic, your team");
+      const links = heading.querySelectorAll('a');
+      expect(links).toHaveLength(1);
+      expect(links[0]).toHaveAttribute('href', '/teams/cuzzos-clinic');
     }
+    expect(screen.getAllByRole('link', { name: "Cuzzo's Clinic, your team" })).toHaveLength(2);
+    // The league's name stays in the top nav, not in the masthead.
+    expect(screen.queryByText('717Rec')).toBeNull();
+  });
+
+  it('says "your team" to screen readers only', () => {
+    renderHero();
+
+    // A label, not an sr-only span: Chrome put a space before the comma.
+    const links = screen.getAllByRole('link', { name: "Cuzzo's Clinic, your team" });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).not.toHaveTextContent('your team');
+    expect(screen.queryByText(/your team/)).toBeNull();
+  });
+
+  it('draws the team logo as a hidden 64px square from a small copy, not rushed', () => {
+    const logoUrl = 'https://abc.supabase.co/storage/v1/object/public/teams/t7.webp';
+    mockMembership.mockReturnValue({
+      activeMembership: { ...member, team: { ...member.team, imageUrl: logoUrl } },
+      isFetching: false,
+    });
+    const { container } = renderHero();
+
+    const images = container.querySelectorAll('[data-hero] img');
+    expect(images).toHaveLength(2);
+    for (const img of images) {
+      expect(img.getAttribute('src')).toContain('/render/image/');
+      expect(img.getAttribute('src')).toContain('width=128');
+      expect(img).toHaveAttribute('width', '64');
+      expect(img).not.toHaveAttribute('fetchpriority');
+      expect(img.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(img).not.toHaveClass('rounded-full');
+    }
+  });
+
+  it("shows the team's initials in the square when it has no logo", () => {
+    const { container } = renderHero();
+
+    const initials = screen.getAllByText('Cu');
+    expect(initials).toHaveLength(2);
+    for (const mark of initials) {
+      expect(mark.closest('.size-16')).not.toBeNull();
+      expect(mark.closest('[aria-hidden="true"]')).not.toBeNull();
+    }
+    expect(container.querySelector('[data-hero] img')).toBeNull();
+  });
+
+  // jsdom does no layout, so this pins the classes.
+  it('clamps a long name to two lines, in a box two lines tall', () => {
+    const long = 'The Extremely Long Named Cornhole Collective of Lancaster County';
+    mockMembership.mockReturnValue({
+      activeMembership: { ...member, team: { ...member.team, name: long } },
+      isFetching: false,
+    });
+    renderHero();
+
+    const names = screen.getAllByText(long);
+    expect(names).toHaveLength(2);
+    for (const name of names) {
+      expect(name).toHaveClass('line-clamp-2');
+      expect(name.parentElement).toHaveClass('paper-display', 'min-h-[1.8em]');
+    }
+  });
+
+  // The name box is two lines tall in every state, so the band does not jump
+  // when the name arrives.
+  it('keeps the same logo square and two-line name box in the placeholder, empty', () => {
+    const boxes = (container: HTMLElement) =>
+      [...container.querySelectorAll<HTMLElement>('.paper-display')].map((box) => ({
+        className: box.className,
+        fontSize: box.style.fontSize,
+        lineHeight: box.style.lineHeight,
+      }));
+    const loadedView = renderHero();
+    const loadedBoxes = boxes(loadedView.container);
+    expect(loadedBoxes).toHaveLength(2);
+    loadedView.unmount();
+
+    mockMembership.mockReturnValue({ activeMembership: null, isFetching: true });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('placeholder');
+    expect(boxes(container)).toEqual(loadedBoxes);
+    expect(container.querySelectorAll('.size-16')).toHaveLength(2);
+    expect(container.querySelector('.line-clamp-2')).toBeNull();
+    expect(container).not.toHaveTextContent("Cuzzo's Clinic");
+    expect(container.querySelector('a[href^="/teams/"]')).toBeNull();
+  });
+
+  // Signing out and in as someone else: the new account's membership loads
+  // under its own key, so the old team must not show meanwhile.
+  it("never shows the previous account's team while the next one loads", () => {
+    const { container, rerender } = renderHero();
+    expect(screen.getAllByText("Cuzzo's Clinic")).toHaveLength(2);
+
+    mockAuth.mockReturnValue({ user: { id: 'u2' }, authInitialized: true });
+    mockMembership.mockReturnValue({ activeMembership: null, isFetching: true });
+    rerender(
+      <MemoryRouter>
+        <HeroSection />
+      </MemoryRouter>
+    );
+
+    expect(heroKind(container)).toBe('placeholder');
+    expect(container).not.toHaveTextContent("Cuzzo's Clinic");
+  });
+
+  // No made-up "My team" title: the blank band stays.
+  it('keeps the blank band when the team name is missing', () => {
+    mockMembership.mockReturnValue({
+      activeMembership: { ...member, team: undefined },
+      isFetching: false,
+    });
+    const { container } = renderHero();
+
+    expect(heroKind(container)).toBe('placeholder');
+    expect(container).not.toHaveTextContent('My team');
   });
 
   // jsdom does no layout, so this pins the classes: same navy print block

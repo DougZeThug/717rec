@@ -30,7 +30,7 @@ in the app is the live scoring screen at `/matches/:matchId/live`.
 
 An upcoming match shows two team logos with names under them, a score pill
 reading "0 – 0" between them, and a head-to-head line: "H2H: Team Alpha leads
-3–1". Under that is a countdown — "2d 6h until match" — with a thin bar that
+the series 3–1" (or "H2H: Series even, 2–2"). Under that is a countdown — "2d 6h until match" — with a thin bar that
 fills as the date approaches, and a win-probability bar splitting the card
 between the two teams.
 

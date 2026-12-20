@@ -38,15 +38,22 @@ export const prefetchRoute = (path: string): void => {
 // The longest the preload waits for the open page to finish loading its data.
 const SETTLE_LIMIT_MS = 15000;
 
+// How long the page's data must stay quiet before the preload starts. A page
+// loads in waves (a lazy section's code, then that section's own reads), and
+// "nothing is fetching" is briefly true between two waves. Starting the preload
+// in such a gap made it compete with the rest of the page on a slow phone.
+const QUIET_MS = 1500;
+
 /**
  * Preload the light Teams, Schedule and History chunks once the open page has
  * what it needs. The nav links still prefetch on touch, hover and focus.
  *
  * App calls it once, after the first page has rendered. `isSettled` says
  * whether that page has finished loading its own data ("no query is
- * fetching"). Until it does, or for at most SETTLE_LIMIT_MS, the preload
- * waits, so the next page's code never competes with this page's code, data
- * and images. A repeat call is harmless: a chunk is only downloaded once.
+ * fetching"). The preload waits until that has stayed true for QUIET_MS, or
+ * for at most SETTLE_LIMIT_MS, so the next page's code never competes with
+ * this page's code, data and images. A repeat call is harmless: a chunk is
+ * only downloaded once.
  */
 export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void => {
   const preloadLight = () => {
@@ -56,6 +63,8 @@ export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void =
   };
 
   const startedAt = Date.now();
+  // When the page's data first went quiet, or null while something is loading.
+  let quietSince: number | null = null;
   const nextIdle = (run: () => void) => {
     if ('requestIdleCallback' in window) {
       requestIdleCallback(run, { timeout: 1000 });
@@ -64,7 +73,10 @@ export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void =
     }
   };
   const whenSettled = () => {
-    if (isSettled() || Date.now() - startedAt > SETTLE_LIMIT_MS) {
+    const now = Date.now();
+    quietSince = isSettled() ? (quietSince ?? now) : null;
+    const quietLongEnough = quietSince !== null && now - quietSince >= QUIET_MS;
+    if (quietLongEnough || now - startedAt > SETTLE_LIMIT_MS) {
       preloadLight();
       return;
     }

@@ -9,7 +9,7 @@ export interface SeriesRecord {
 }
 
 export interface SeriesLine {
-  /** What the ticket prints, e.g. "Series: you lead 4–2 (decided matches)". */
+  /** What the ticket prints, e.g. "You lead the series 4–2.". */
   printed: string;
   /** What a screen reader hears instead: no dash to read as "minus". */
   spoken: string;
@@ -21,9 +21,9 @@ const losses = (count: number): string => `${count} ${count === 1 ? 'loss' : 'lo
 /**
  * One short line for an upcoming match ticket: the series between the two
  * teams, or null. Only decided meetings count (a tie has no winner, so the
- * head-to-head read never counts it), and the line says so. Fewer than
- * MIN_MATCHES decided meetings is no series: one or two results do not make
- * a rivalry, so the ticket says nothing.
+ * head-to-head read never counts it); the list of tickets says so once, not
+ * each line. Fewer than MIN_MATCHES decided meetings is no series: one or two
+ * results do not make a rivalry, so the ticket says nothing.
  */
 export const formatSeriesLine = (record: SeriesRecord | null | undefined): SeriesLine | null => {
   if (!record) return null;
@@ -32,22 +32,13 @@ export const formatSeriesLine = (record: SeriesRecord | null | undefined): Serie
 
   const score = `${Math.max(myWins, theirWins)}–${Math.min(myWins, theirWins)}`;
   const tally = `${wins(myWins)} to ${losses(theirWins)}`;
-  const note = 'Ties are not counted.';
 
-  if (myWins > theirWins) {
-    return {
-      printed: `Series: you lead ${score} (decided matches)`,
-      spoken: `Series: you lead, ${tally}. ${note}`,
-    };
+  if (myWins === theirWins) {
+    return { printed: `The series is even, ${score}.`, spoken: `The series is even, ${tally}.` };
   }
-  if (theirWins > myWins) {
-    return {
-      printed: `Series: they lead ${score} (decided matches)`,
-      spoken: `Series: they lead, ${tally}. ${note}`,
-    };
-  }
+  const leader = myWins > theirWins ? 'You' : 'They';
   return {
-    printed: `Series: level ${score} (decided matches)`,
-    spoken: `Series: level, ${tally}. ${note}`,
+    printed: `${leader} lead the series ${score}.`,
+    spoken: `${leader} lead the series, ${tally}.`,
   };
 };

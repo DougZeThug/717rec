@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DatabaseError, NotFoundError } from '@/types/errors';
+import { DatabaseError } from '@/types/errors';
 
 // ─── Supabase mock ────────────────────────────────────────────────────────────
 
@@ -186,15 +186,19 @@ describe('loadRankingsFromDatabase', () => {
     await expect(loadRankingsFromDatabase()).rejects.toThrow(DatabaseError);
   });
 
-  it('throws NotFoundError when seasonId is omitted and no active season exists', async () => {
+  // Between seasons no season is active or in playoffs. That is no data, not
+  // an error: the NotFound it used to throw was logged on every Team and
+  // Standings load all off-season.
+  it('returns no rankings and reads no snapshots when no season is current', async () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === 'seasons') {
         return seasonsSelectChain({ data: null, error: null });
       }
-      return loadSnapshotsChain({ data: [], error: null });
+      return loadSnapshotsChain({ data: [{ team_id: 't1', rank_position: 1 }], error: null });
     });
 
-    await expect(loadRankingsFromDatabase()).rejects.toThrow(NotFoundError);
+    await expect(loadRankingsFromDatabase()).resolves.toEqual({});
+    expect(mockFrom.mock.calls.map((call) => call[0])).toEqual(['seasons', 'seasons']);
   });
 
   it('throws DatabaseError when seasonId is omitted and the seasons query fails', async () => {

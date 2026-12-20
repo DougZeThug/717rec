@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchStageIdByTournament } from '@/services/brackets/read/BracketStageService';
 import { bracketLog, errorLog } from '@/utils/logger';
+import { uniqueChannelName } from '@/utils/realtimeChannelName';
 
 /**
  * Realtime hook for brackets-manager brackets.
@@ -80,7 +81,7 @@ export function useBracketsManagerRealtime(
     const { dispose } = subscribeWithRetry({
       label: `useBracketsManagerRealtime(${bracketId},${stageId})`,
       build: () =>
-        supabase.channel(`bracket-matches-${bracketId}-${stageId}-${Date.now()}`).on(
+        supabase.channel(uniqueChannelName(`bracket-matches-${bracketId}-${stageId}`)).on(
           'postgres_changes',
           {
             event: '*',

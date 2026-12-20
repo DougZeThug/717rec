@@ -107,12 +107,14 @@ describe('RivalryHighlights', () => {
 
     expect(screen.getByText('Top Rival')).toBeInTheDocument();
     expect(screen.getByText('Rail Riders')).toBeInTheDocument();
-    expect(screen.getByText('5-4 all-time')).toBeInTheDocument();
+    expect(screen.getByText('5–4 all-time')).toHaveAttribute('aria-hidden', 'true');
+    // A screen reader hears words, not a dash that can read as "minus".
+    expect(screen.getByText('5 wins, 4 losses all-time')).toHaveClass('sr-only');
 
     expect(screen.getByText('Bag Bandits')).toBeInTheDocument();
     expect(screen.getByText('Corn Stars')).toBeInTheDocument();
-    expect(screen.getAllByText('9-1 all-time')).toHaveLength(1);
-    expect(screen.getAllByText('1-9 all-time')).toHaveLength(1);
+    expect(screen.getAllByText('9–1 all-time')).toHaveLength(1);
+    expect(screen.getAllByText('1–9 all-time')).toHaveLength(1);
   });
 
   it('labels a runaway record "Dominated" and a merely good one "Favorite"', () => {

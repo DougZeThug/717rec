@@ -13,6 +13,10 @@ export interface PlayoffBracket {
   created_at?: string;
   challonge_tournament_id?: number;
   uses_brackets_manager?: boolean;
+  /** The bracket's season. Missing when the bracket row has none. */
+  seasonId?: string;
+  /** The team stored as the winners-bracket champion. Not proof of a title on its own. */
+  wbChampion?: { id: string; name: string; logoUrl: string | null };
   participants?: Array<{
     position: number;
     team_id: string;

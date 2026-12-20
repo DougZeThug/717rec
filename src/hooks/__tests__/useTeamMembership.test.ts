@@ -64,12 +64,30 @@ describe('useTeamMembership', () => {
     expect(result.current.isFetching).toBe(true);
   });
 
-  it('returns membership and available teams on success', async () => {
+  // The navbar mounts this hook on every page for a signed-in player. It used
+  // to read the whole teams table each time, for a list only the join form shows.
+  it('does not read the team list unless asked', async () => {
     (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
     (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(mockMembership);
     (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockResolvedValue(mockTeams);
 
     const { result } = renderHook(() => useTeamMembership(), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.isFetching).toBe(false));
+
+    expect(result.current.membership).toEqual(mockMembership);
+    expect(fetchAvailableTeams).not.toHaveBeenCalled();
+    expect(result.current.availableTeams).toEqual([]);
+  });
+
+  it('returns membership and available teams on success', async () => {
+    (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
+    (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(mockMembership);
+    (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockResolvedValue(mockTeams);
+
+    const { result } = renderHook(() => useTeamMembership({ withAvailableTeams: true }), {
       wrapper: createWrapper(),
     });
 
@@ -98,7 +116,7 @@ describe('useTeamMembership', () => {
     (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(null);
     (fetchAvailableTeams as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('boom'));
 
-    const { result } = renderHook(() => useTeamMembership(), {
+    const { result } = renderHook(() => useTeamMembership({ withAvailableTeams: true }), {
       wrapper: createWrapper(),
     });
 

@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { cn } from '@/lib/utils';
+import { toTeamSlug } from '@/utils/teamSlug';
 
 /**
  * The homepage hero in the "quiet paper" look (Dec 2026 design): a flat navy
@@ -228,10 +230,11 @@ export const PaperDesktopHero: React.FC = () => (
   </section>
 );
 
-/** The member's team, for the masthead's third link. */
-interface MastheadTeam {
-  id: string;
+/** The member's team: the masthead's title. */
+export interface MastheadTeam {
   name: string;
+  /** The team's logo. With none, TeamLogo shows the team's initials. */
+  logoUrl: string | null;
 }
 
 /**
@@ -242,70 +245,74 @@ interface MastheadTeam {
  */
 const MASTHEAD_CELL = 'max-[360px]:min-h-[41px]';
 
-/** The logo in its crop marks, at a fixed square size. */
-const MastheadLogo: React.FC<{ size: number; className: string }> = ({ size, className }) => (
-  <div className="relative shrink-0">
-    <CropMarks />
-    {/* alt="": the 717Rec heading beside it already names the league. */}
-    <img
-      src={LOGO_SRC}
-      srcSet={LOGO_SRCSET}
-      sizes={`${size}px`}
-      alt=""
-      width={size}
-      height={size}
-      fetchPriority="high"
-      loading="eager"
-      decoding="sync"
-      className={cn('block', className)}
-    />
-  </div>
-);
-
-/** The logo beside 717Rec. The phone copy keeps level-1 heading semantics. */
-const MastheadTitle: React.FC<{ phone?: boolean }> = ({ phone = false }) =>
-  phone ? (
-    <div className="flex items-center gap-4 px-4 pt-3.5 pb-4">
-      <MastheadLogo size={64} className="h-16 w-16" />
-      {/* min(): 717Rec must fit beside the logo on a 320px phone. */}
-      <div
-        role="heading"
-        aria-level={1}
-        className="paper-display paper-misregister min-w-0"
-        style={{ fontSize: 'min(68px, 21vw)' }}
+/**
+ * The team's logo and name, one link to its page. The name takes at most two
+ * lines, and its box is two lines tall in every state (a one-line name, the
+ * placeholder), so the band does not change height when the name arrives.
+ * With no team (the placeholder) the same boxes are drawn empty, with no link.
+ * The phone copy keeps level-1 heading semantics.
+ */
+const MastheadTitle: React.FC<{ team: MastheadTeam | null; phone?: boolean }> = ({
+  team,
+  phone = false,
+}) => {
+  const content = (
+    <>
+      <span className="relative block shrink-0">
+        <CropMarks />
+        {team ? (
+          <TeamLogo imageUrl={team.logoUrl} teamName={team.name} size="title" decorative />
+        ) : (
+          <span className="block size-16" />
+        )}
+      </span>
+      {/* min(): two lines of a long name must fit beside the logo on a 320px phone. */}
+      <span
+        className="paper-display paper-misregister flex min-h-[1.8em] min-w-0 items-center"
+        style={{ fontSize: phone ? 'min(32px, 9vw)' : '56px', lineHeight: 0.9 }}
       >
-        717Rec
-        {SR_TAGLINE}
-      </div>
+        {team && (
+          <span className="line-clamp-2 decoration-2 underline-offset-4 [overflow-wrap:anywhere] group-hover:underline">
+            {team.name}
+          </span>
+        )}
+      </span>
+    </>
+  );
+  const rowClassName = cn('flex items-center', phone ? 'gap-4' : 'gap-7');
+  const padding = phone ? 'px-4 pt-3.5 pb-4' : 'px-6 pt-[22px] pb-[26px]';
+
+  if (!team) return <div className={cn(rowClassName, padding)}>{content}</div>;
+
+  const link = (
+    <Link
+      to={`/teams/${toTeamSlug(team.name)}`}
+      // A label, not an sr-only span: Chrome reads an sr-only span as its own
+      // block and puts a space before the comma ("Name , your team").
+      aria-label={`${team.name}, your team`}
+      className={cn(
+        rowClassName,
+        'group text-paper-cream no-underline',
+        'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-paper-cream'
+      )}
+    >
+      {content}
+    </Link>
+  );
+  return phone ? (
+    <div role="heading" aria-level={1} className={padding}>
+      {link}
     </div>
   ) : (
-    <div className="flex items-center gap-7 px-6 pt-[22px] pb-[26px]">
-      <MastheadLogo size={120} className="h-[120px] w-[120px]" />
-      <h1
-        className="paper-display paper-misregister min-w-0 text-paper-cream"
-        style={{ fontSize: '128px' }}
-      >
-        717Rec
-        {SR_TAGLINE}
-      </h1>
-    </div>
+    <h1 className={cn(padding, 'text-paper-cream')}>{link}</h1>
   );
+};
 
-/** The desktop link bar: standings, schedule, then the member's own team. */
-const MastheadLinks: React.FC<{ team: MastheadTeam | null }> = ({ team }) => (
-  <div className="grid grid-cols-3 border-t border-paper-ink">
+/** The desktop link bar: standings and schedule. The title links the team. */
+const MastheadLinks: React.FC = () => (
+  <div className="grid grid-cols-2 border-t border-paper-ink">
     <BarLink to="/stats" label="View standings" className="h-14 px-6" />
     <BarLink to="/schedule" label="See schedule" className={cn('h-14 px-6 border-l', INNER_RULE)} />
-    {team ? (
-      <BarLink
-        to={`/teams/${team.id}`}
-        label={team.name}
-        className={cn('h-14 min-w-0 px-6 border-l', INNER_RULE)}
-        labelClassName="min-w-0 truncate"
-      />
-    ) : (
-      <div className={cn('h-14 border-l', INNER_RULE)} />
-    )}
   </div>
 );
 
@@ -316,7 +323,7 @@ interface MastheadBandProps {
 }
 
 /** Phone. Only one real <h1> per page: the desktop band owns it. */
-const MastheadPhoneBand: React.FC<Omit<MastheadBandProps, 'team'>> = ({ strip, placeholder }) => (
+const MastheadPhoneBand: React.FC<MastheadBandProps> = ({ strip, team, placeholder }) => (
   <section
     className={cn(
       'md:hidden paper-ink bg-paper-navy text-paper-cream border-b overflow-hidden',
@@ -326,7 +333,7 @@ const MastheadPhoneBand: React.FC<Omit<MastheadBandProps, 'team'>> = ({ strip, p
   >
     <div className={cn(placeholder && 'invisible')}>
       {strip}
-      <MastheadTitle phone />
+      <MastheadTitle team={team} phone />
     </div>
   </section>
 );
@@ -338,8 +345,8 @@ const MastheadDesktopBand: React.FC<MastheadBandProps> = ({ strip, team, placeho
     <div className="mx-auto max-w-[1280px] lg:border-x lg:border-paper-ink">
       <div className={cn(placeholder && 'invisible')}>
         {strip}
-        <MastheadTitle />
-        <MastheadLinks team={team} />
+        <MastheadTitle team={team} />
+        <MastheadLinks />
       </div>
     </div>
   </section>
@@ -348,8 +355,9 @@ const MastheadDesktopBand: React.FC<MastheadBandProps> = ({ strip, team, placeho
 /**
  * The member masthead: an approved team member sees this compact navy band
  * instead of the recruitment poster. A credits strip (season, venue), then the
- * logo and 717Rec. No tagline, no stamp and no Join bar. From 768px a link bar
- * follows: standings, schedule and the member's own team.
+ * member's team as the title: its logo and name, a link to its page. The
+ * league's name stays in the top nav. No tagline, no stamp and no Join bar.
+ * From 768px a link bar follows: standings and schedule.
  *
  * `placeholder` draws the same band with nothing visible in it. HeroSection
  * shows it while it cannot yet tell a member from a visitor, so a member does
@@ -373,7 +381,7 @@ export const PaperMemberMasthead: React.FC<{
       aria-hidden={placeholder || undefined}
       data-hero={placeholder ? 'placeholder' : 'masthead'}
     >
-      <MastheadPhoneBand strip={strip} placeholder={placeholder} />
+      <MastheadPhoneBand strip={strip} team={team} placeholder={placeholder} />
       <MastheadDesktopBand strip={strip} team={team} placeholder={placeholder} />
     </div>
   );

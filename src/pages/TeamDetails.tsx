@@ -1,5 +1,5 @@
 import { ArrowLeft, BarChart3, GraduationCap, Swords, TrendingUp } from 'lucide-react';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
@@ -34,6 +34,7 @@ import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
+import { hasCurrentResults } from '@/utils/teamDetailsUtils/lastSeason';
 import { calculateClutchRecord } from '@/utils/teamDetailsUtils/matchOutcomeUtils';
 import { calculateSweepRate } from '@/utils/teamDetailsUtils/sweepRateUtils';
 import {
@@ -88,14 +89,6 @@ const logTeamRender = (team: TeamDetail | null | undefined) => {
       : 'Loading team...'
   );
 };
-
-/**
- * Whether the team has a result this season: a match won or lost, or a Power
- * Score (a team with only ties has one; v_team_details gives none before the
- * first completed match). Without one, the top cards show last season instead.
- */
-const hasCurrentResults = (team: TeamDetail): boolean =>
-  (team.power_score ?? null) !== null || (team.wins ?? 0) + (team.losses ?? 0) > 0;
 
 interface TeamStatsSectionProps {
   team: TeamDetail;
@@ -253,6 +246,61 @@ const MobileBackButton = ({ onBack }: { onBack: () => void }) => (
       <ArrowLeft size={16} className="mr-1" aria-hidden="true" />
       Back
     </Button>
+  </div>
+);
+
+type TeamMatches = ReturnType<typeof useTeamMatches>;
+
+interface TeamFiguresColumnProps {
+  team: TeamDetail;
+  teamId: string | undefined;
+  nextMatch: TeamMatches['upcomingMatches'][number] | undefined;
+  matchesError: TeamMatches['matchesError'];
+  refetchMatches: TeamMatches['refetchMatches'];
+  seasonResults: ReturnType<typeof useTeamSeasonResults>;
+  currentCards: ReactNode;
+}
+
+/** The right-hand column at the top of the page: the next match and the figures. */
+const TeamFiguresColumn = ({
+  team,
+  teamId,
+  nextMatch,
+  matchesError,
+  refetchMatches,
+  seasonResults,
+  currentCards,
+}: TeamFiguresColumnProps) => (
+  <div className="space-y-2 md:space-y-4">
+    {/* Match data failed to load: without this the page reads as "no matches". */}
+    {matchesError && (
+      <ErrorDisplay
+        context="Match data"
+        error={getUIErrorMessage(matchesError, 'Matches could not be loaded')}
+        onRetry={() => {
+          refetchMatches();
+        }}
+      />
+    )}
+
+    {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
+
+    {/* 1. Performance Cards (always visible) */}
+    <section id="performance" className="scroll-mt-20">
+      {hasCurrentResults(team) || !teamId ? (
+        currentCards
+      ) : (
+        <LastSeasonCards
+          seasons={seasonResults.data}
+          isLoading={seasonResults.isLoading}
+          error={seasonResults.error}
+          onRetry={() => {
+            seasonResults.refetch().catch(() => undefined);
+          }}
+          fallback={currentCards}
+        />
+      )}
+    </section>
   </div>
 );
 
@@ -453,35 +501,26 @@ const TeamDetailsPage = () => {
         {/* Back button on phones only: desktop has the breadcrumbs above. */}
         <MobileBackButton onBack={handleBack} />
 
-        {/* Hero Section */}
-        <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
+        {/* The top of the page. When this box is 64rem wide or more, two
+            columns: the team on the left, its next match and figures on the
+            right, so the record is in the first screen on a desktop. The page
+            order does not change, so neither do the reading and Tab order. */}
+        <div className="@container">
+          <div className="space-y-2 md:space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:items-center @5xl:gap-x-8 @5xl:space-y-0">
+            {/* Hero Section */}
+            <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
 
-        {/* Match data failed to load: without this the page reads as "no matches". */}
-        {matchesError && (
-          <ErrorDisplay
-            context="Match data"
-            error={getUIErrorMessage(matchesError, 'Matches could not be loaded')}
-            onRetry={() => {
-              refetchMatches();
-            }}
-          />
-        )}
-
-        {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
-
-        {/* 1. Performance Cards (always visible) */}
-        <section id="performance" className="scroll-mt-20">
-          {hasCurrentResults(team) || !teamId ? (
-            currentCards
-          ) : (
-            <LastSeasonCards
-              seasons={seasonResults.data}
-              isLoading={seasonResults.isLoading}
-              error={seasonResults.error}
-              fallback={currentCards}
+            <TeamFiguresColumn
+              team={team}
+              teamId={teamId}
+              nextMatch={nextMatch}
+              matchesError={matchesError}
+              refetchMatches={refetchMatches}
+              seasonResults={seasonResults}
+              currentCards={currentCards}
             />
-          )}
-        </section>
+          </div>
+        </div>
 
         {/* 2. Roster - default open */}
         <PlayerList players={team.players || []} />

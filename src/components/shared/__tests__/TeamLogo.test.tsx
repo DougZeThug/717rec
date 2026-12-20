@@ -1,5 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+
+import { toTeamSlug } from '@/utils/teamSlug';
 
 import { TeamLogo } from '../TeamLogo';
 
@@ -43,6 +46,18 @@ describe('TeamLogo', () => {
     expect(screen.getByText('Co').parentElement).toHaveClass('size-full', 'min-w-0');
   });
 
+  // The home masthead draws a team with no mark at 64px: text-xs initials were a speck.
+  it('draws larger initials in the 64px title size, and keeps the others small', () => {
+    const { rerender } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="title" />);
+    expect(screen.getByText('Co')).toHaveClass('text-xl');
+    expect(screen.getByText('Co')).not.toHaveClass('text-xs');
+
+    for (const size of ['xs', 'sm', 'md', 'lg', 'fill'] as const) {
+      rerender(<TeamLogo imageUrl={null} teamName="Corn Stars" size={size} />);
+      expect(screen.getByText('Co')).toHaveClass('text-xs');
+    }
+  });
+
   it('keeps the large size at 144px for the screens that use it', () => {
     const { container } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="lg" />);
 
@@ -77,6 +92,36 @@ describe('TeamLogo', () => {
     expect(container.firstElementChild).not.toHaveAttribute('aria-hidden');
   });
 
+  // The address uses the name slug, so an apostrophe or "&" in a name still opens the team page.
+  it('links a clickable logo to the team page by its name slug', () => {
+    const teamName = "Baggin' & Braggin'";
+    render(
+      <MemoryRouter>
+        <TeamLogo
+          imageUrl="https://example.test/a.webp"
+          teamName={teamName}
+          teamId="t-1"
+          clickable
+        />
+      </MemoryRouter>
+    );
+
+    const link = screen.getByRole('link', { name: teamName });
+    expect(link).toHaveAttribute('href', `/teams/${toTeamSlug(teamName)}`);
+    expect(link).toHaveAttribute('href', '/teams/baggin-braggin');
+  });
+
+  it('draws no link for a clickable logo without a team id', () => {
+    render(
+      <MemoryRouter>
+        <TeamLogo imageUrl="https://example.test/a.webp" teamName="Corn Stars" clickable />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByAltText('Corn Stars')).toBeInTheDocument();
+  });
+
   // Standings drew 51 logos at 32px from files of 300px and more (about
   // 1.2 MB). Storage logos now come as small copies, sized and kept in place.
   describe('small copies of Storage logos', () => {
@@ -92,6 +137,19 @@ describe('TeamLogo', () => {
       expect(img).toHaveAttribute('width', '32');
       expect(img).toHaveAttribute('height', '32');
       expect(img).toHaveAttribute('decoding', 'async');
+    });
+
+    // The home masthead draws the member's team at 64px beside its name.
+    it('asks for a 128px copy for the 64px title size', () => {
+      const { container } = render(
+        <TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="title" />
+      );
+
+      const img = screen.getByAltText('Corn Stars');
+      expect(img.getAttribute('src')).toContain('/render/image/');
+      expect(img.getAttribute('src')).toContain('width=128&height=128');
+      expect(img).toHaveAttribute('width', '64');
+      expect(container.firstElementChild).toHaveClass('size-16');
     });
 
     it('falls back to the original file when the small copy fails, then to the initials', () => {

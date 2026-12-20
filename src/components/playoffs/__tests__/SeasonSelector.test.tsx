@@ -59,6 +59,14 @@ describe('SeasonSelector', () => {
     expect(screen.getByLabelText('Season:')).toHaveTextContent('Spring 2026');
   });
 
+  // With no season chosen the page lists every season's brackets (the archive).
+  it('says "All seasons" when no season is chosen', () => {
+    mockUseSeasons.mockReturnValue({ data: seasons, isLoading: false });
+    render(<SeasonSelector selectedSeasonId={null} onSeasonChange={vi.fn()} />);
+
+    expect(screen.getByLabelText('Season:')).toHaveTextContent('All seasons');
+  });
+
   it('falls back to the "Select season" hint when the id is not a real season', () => {
     mockUseSeasons.mockReturnValue({ data: seasons, isLoading: false });
     render(<SeasonSelector selectedSeasonId="typo-id" onSeasonChange={vi.fn()} />);

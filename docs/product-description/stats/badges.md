@@ -24,8 +24,9 @@ icons: an orange flame and a green target. Hovering the flame on a desktop shows
 it opens a panel with the same words.
 
 Their team's page has an "Achievements" section showing the same badges larger,
-up to twelve of them. A team with none reads "No achievements yet — Keep
-competing to earn badges and trophies!".
+up to twelve of them. A team with none reads "No titles or badges yet." (before
+2026-12-20: "No achievements yet — Keep competing to earn badges and
+trophies!").
 
 The team then loses a match. The next time the standings load, the flame is gone.
 Nothing announces it.
@@ -173,17 +174,20 @@ badges it hides except on the team's own page.
 
 Hovering a badge on a desktop shows its name and description in a tooltip.
 Tapping one on a phone opens a dialog with the same words and a larger icon.
-A placing badge's dialog also offers **View bracket** when the bracket the team
-played in that season can be drawn (not for a legacy bracket); see
+A placing badge's dialog also offers **View Fall 2026 bracket** (it names the
+badge's season) when the bracket the team played in that season can be drawn (not for a legacy bracket); see
 [a team's page](../teams/team-details.md).
 Streak badges pulse slowly; championship badges glow on hover.
 
-For a placing badge the tooltip's description is replaced by a line built at
-display time: the season, the division (saved on the badge, else taken from the
-badge's own type), and the placing, for example "Summer 2 2025 Competitive
-Champion". The season is the **name of the badge's season** (read with the
-badge), else the season name saved on the badge, else the **year the badge was
-awarded**. The large seal prints the same season on its ring, and the seal's
+For a placing badge the title names the division and the placing, for example
+"Competitive Champion", and the line under it (tooltip and dialog) names the
+**season alone**, for example "Summer 2 2025", so the title is not said twice
+(2026-12-20; before, the line read "Summer 2 2025 Competitive Champion"). When
+the division saved on the badge is finer than the badge's type (for example
+"Intermediate High" on an Intermediate title), the title names the saved
+division: "Intermediate High Champion". The season is the **name of the
+badge's season** (read with the badge), else the season name saved on the
+badge, else the **year the badge was awarded**. The large seal prints the same season on its ring, and the seal's
 spoken name adds it, so two titles of one kind never read the same when they
 have a season. Before 2026-12-19 a badge with no saved season name showed only
 the award year: two of Cuzzo's Clinic's Competitive titles both read "2025".

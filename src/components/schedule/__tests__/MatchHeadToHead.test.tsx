@@ -49,9 +49,22 @@ describe('MatchHeadToHead', () => {
     expect(screen.getByText('H2H:')).toBeInTheDocument();
     // team1 leads (3 > 2), so team1Name is highlighted.
     expect(screen.getByText('Thunder Cats')).toBeInTheDocument();
-    expect(screen.getByText(/leads 3.2/)).toBeInTheDocument();
+    expect(screen.getByText(/leads the series 3–2/u)).toBeInTheDocument();
     // 3-2 over 5 games => close series => "Rivalry" tag.
     expect(screen.getByText('Rivalry')).toBeInTheDocument();
+  });
+
+  // Plain words: an even series is "even", not "tied" (a tie is a match result).
+  it('calls an even series even', () => {
+    render(
+      <MatchHeadToHead
+        {...baseProps}
+        prefetchedData={makeH2H({ team1Wins: 2, team2Wins: 2, totalMatches: 4 })}
+      />
+    );
+
+    expect(screen.getByText('Series even, 2–2')).toBeInTheDocument();
+    expect(screen.queryByText(/tied/u)).not.toBeInTheDocument();
   });
 
   it('renders "First meeting" for first-meeting data with no rivalry tag', () => {
@@ -75,7 +88,7 @@ describe('MatchHeadToHead', () => {
       />
     );
 
-    expect(screen.getByText(/leads 3.2/)).toBeInTheDocument();
+    expect(screen.getByText(/leads the series 3–2/u)).toBeInTheDocument();
 
     rerender(
       <MatchHeadToHead
@@ -85,6 +98,6 @@ describe('MatchHeadToHead', () => {
     );
 
     expect(screen.getByText('First meeting')).toBeInTheDocument();
-    expect(screen.queryByText(/leads 3.2/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/leads the series 3–2/u)).not.toBeInTheDocument();
   });
 });

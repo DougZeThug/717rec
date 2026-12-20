@@ -164,7 +164,8 @@ const ScoreOwedLine = ({
 /**
  * Off-season (no active season): the Your matches slot is one quiet line to the
  * team's career on its page, instead of an empty block. `#career` opens that
- * section (TeamDetails reads the hash once, at arrival).
+ * section (TeamDetails reads the hash once, at arrival). The text names neither
+ * the team nor the off-season: the member masthead above already shows both.
  */
 export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
   <Link
@@ -175,7 +176,7 @@ export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
       'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
     )}
   >
-    <span className="min-w-0 break-words">Off-season · {team.name} career</span>
+    <span className="min-w-0 break-words">Career record</span>
     <span aria-hidden="true">→</span>
   </Link>
 );
@@ -227,6 +228,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
 
   if (matches.length === 0 && overdueMatches.length === 0) return null;
+  const hasSeriesLine = [...seriesLines.values()].some(Boolean);
 
   // The label row names the night and links to it on the schedule. A card with
   // only Score owed lines has no night of its own.
@@ -259,6 +261,13 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
             />
           ))}
         </div>
+      )}
+
+      {/* Said once for the whole list, not on each ticket. */}
+      {hasSeriesLine && (
+        <p className="px-3 py-2 text-[11px] leading-tight text-muted-foreground">
+          Series counts decided matches only; ties are left out.
+        </p>
       )}
 
       {isFinishedNight && <NextNightLine next={nextMatches} />}

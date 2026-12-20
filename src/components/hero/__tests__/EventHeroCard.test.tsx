@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -495,11 +495,39 @@ describe('EventHeroCard', () => {
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
     });
 
-    // An unreadable start time is not a reason to close the sign-up.
-    it('keeps the sign-up open when the start time cannot be read', () => {
+    // An unreadable start time names no night to sign up for.
+    it('offers no sign-up when the start time cannot be read', () => {
       render(<EventHeroCard card={blindDrawCard({ start_time: 'not a date' })} />);
 
-      expect(screen.getByTestId('signup-form')).toBeInTheDocument();
+      expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+      expect(mocks.useBlindDrawSignupCount.mock.lastCall).toEqual([undefined]);
+    });
+
+    // It used to claim "Event started" with a full bar, and the Start cell
+    // printed "Invalid Date". Neither was true.
+    it('shows no countdown and a TBD start when the start time cannot be read', async () => {
+      render(<EventHeroCard card={blindDrawCard({ start_time: 'garbage' })} />);
+
+      expect(countdowns()).toHaveLength(0);
+      expect(screen.queryByText(/event started/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+
+      // The card hands the saved value to the details as is; the real details
+      // (stubbed above) print it as TBD.
+      const details = screen.getByTestId('event-details');
+      expect(details).toHaveAttribute('data-start', 'garbage');
+      const { default: RealEventDetails } =
+        await vi.importActual<typeof import('../EventDetails')>('../EventDetails');
+      render(
+        <RealEventDetails
+          checkInTimeStr=""
+          startTimeStr={details.dataset.start ?? ''}
+          buyIn="$10"
+          payouts="Top 3"
+        />
+      );
+      expect(screen.getByText('Start').nextElementSibling).toHaveTextContent(/^TBD$/);
+      expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
     });
 
     it('hides the signup section when there is no start time', () => {
@@ -753,6 +781,222 @@ describe('EventHeroCard', () => {
       expect(screen.getByRole('link', { name: 'Rules' })).toHaveAttribute('href', '/help');
       expect(mocks.useScoreholioLiveSettings).toHaveBeenCalledWith('public', false);
       expect(mocks.useScoreholioLiveSettings).not.toHaveBeenCalledWith('public', true);
+    });
+  });
+  // No end time is stored: the admin closes a night by hand. Until then the
+  // card reads the Eastern day, so a night left open stops saying it is live
+  // (Thu Dec 17's card still said "View Live Blind Draw" on Sun Dec 20).
+  describe('a night whose Eastern day is over but is not closed yet', () => {
+    const START = '2026-12-18T00:00:00Z'; // Thu Dec 17, 7 PM ET
+    const SAT_NOON = new Date('2026-12-19T17:00:00Z'); // Sat Dec 19, noon ET
+    const LIVE = {
+      slug: 'blind-draw',
+      cta_label: 'View Live Blind Draw',
+      cta_url: 'https://717rec.app/live',
+    };
+    const winners = [{ week: 2, winners: [{ place: 1, names: 'A & B' }] }];
+
+    const renderAt = (
+      now: Date,
+      metadata: Record<string, unknown> = {},
+      overrides: Partial<HeroCard> = LIVE
+    ) => {
+      vi.setSystemTime(now);
+      return render(
+        <MemoryRouter>
+          <EventHeroCard
+            card={makeCard(overrides, {
+              is_active_event: true,
+              start_time: START,
+              past_winners: winners,
+              ...metadata,
+            })}
+          />
+        </MemoryRouter>
+      );
+    };
+    const openLive = () => screen.queryByRole('link', { name: 'Open live page' });
+    const pastDayNote = () => screen.queryByText(/^This draw was on/);
+
+    // Sat Dec 19, Thu Dec 17's card still read like a night to come.
+    it('says the draw was on an earlier day, just above the button', () => {
+      renderAt(SAT_NOON);
+
+      const note = pastDayNote();
+      expect(note).toHaveClass('paper-mono', 'text-sm');
+      // The day the subtitle badge prints; a screen reader hears it in words.
+      expect(within(note as HTMLElement).getByText('THU 12.17.26')).toHaveAttribute(
+        'aria-hidden',
+        'true'
+      );
+      expect(within(note as HTMLElement).getByText('Thursday, December 17')).toHaveClass('sr-only');
+      expect(
+        (note as HTMLElement).compareDocumentPosition(openLive() as HTMLElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    });
+
+    it('says the draw was on an earlier day even with no button to show', () => {
+      mocks.liveSettings = null;
+      renderAt(SAT_NOON);
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(pastDayNote()).toBeInTheDocument();
+    });
+
+    it.each([
+      ['late on the start day', new Date('2026-12-18T04:30:00Z'), {}], // Thu 11:30 PM ET
+      ['for a closed night', SAT_NOON, { is_active_event: false }],
+      ['for a start time that cannot be read', SAT_NOON, { start_time: 'garbage' }],
+      ['before the start', new Date('2026-12-17T22:00:00Z'), {}], // Thu 5 PM ET
+    ])('does not say the draw was on an earlier day %s', (_case, now, metadata) => {
+      renderAt(now, metadata);
+
+      expect(pastDayNote()).not.toBeInTheDocument();
+    });
+
+    it('swaps the saved live words for a neutral link to the live page', () => {
+      renderAt(SAT_NOON);
+
+      expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
+      expect(openLive()).toHaveAttribute('href', '/live');
+      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-count', '1');
+      expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['off', null],
+      ['switched off', { ...LIVE_ON, enabled: false }],
+      ['empty', { ...LIVE_ON, dashboardUrl: null }],
+    ])('shows no live link when the live page is %s', (_case, settings) => {
+      mocks.liveSettings = settings;
+      renderAt(SAT_NOON);
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.getByTestId('past-winners')).toBeInTheDocument();
+    });
+
+    it('leaves a closed night as it was: past winners, no live link, no live read', () => {
+      renderAt(SAT_NOON, { is_active_event: false });
+
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-count', '1');
+      expect(mocks.useScoreholioLiveSettings).not.toHaveBeenCalledWith('public', true);
+    });
+
+    it('keeps the saved live words later the same Eastern evening', () => {
+      renderAt(new Date('2026-12-18T02:00:00Z')); // Thu 9 PM ET
+
+      expect(screen.getByRole('link', { name: 'View Live Blind Draw' })).toHaveAttribute(
+        'href',
+        '/live'
+      );
+      expect(openLive()).not.toBeInTheDocument();
+    });
+
+    it('changes the words at Eastern midnight without a reload', () => {
+      renderAt(new Date('2026-12-18T04:59:00Z')); // Thu 11:59 PM ET
+      expect(screen.getByRole('link', { name: 'View Live Blind Draw' })).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(MINUTE); // Fri 12:00 AM ET
+      });
+
+      expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
+      expect(openLive()).toHaveAttribute('href', '/live');
+    });
+
+    // A phone that slept may not have run the minute timer.
+    it('changes the words when the page comes back into view', () => {
+      renderAt(new Date('2026-12-18T04:59:30Z')); // Thu 11:59 PM ET
+      vi.setSystemTime(new Date('2026-12-18T13:00:00Z')); // Fri 8 AM ET, no timer run
+
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
+      expect(openLive()).toHaveAttribute('href', '/live');
+    });
+
+    it.each([
+      // Clocks go back early on Sun Nov 1, 2026. Start: Thu Oct 29, 7 PM EDT.
+      [
+        'autumn',
+        '2026-10-29T23:00:00Z',
+        '2026-10-29',
+        '2026-10-30T03:30:00Z',
+        '2026-11-01T17:00:00Z',
+      ],
+      // Clocks go forward early on Sun Mar 14, 2027. Start: Thu Mar 11, 7 PM EST,
+      // which is already Mar 12 in UTC.
+      [
+        'spring',
+        '2027-03-12T00:00:00Z',
+        '2027-03-11',
+        '2027-03-12T04:30:00Z',
+        '2027-03-14T16:00:00Z',
+      ],
+    ])(
+      'reads the Eastern day right in a daylight-saving week (%s)',
+      (_season, start, day, lateThursday, sundayNoon) => {
+        const meta = { start_time: start };
+
+        const before = renderAt(new Date(Date.parse(start) - HOUR), meta);
+        expect(screen.getByTestId('signup-form')).toHaveTextContent(day);
+        before.unmount();
+
+        const late = renderAt(new Date(lateThursday), meta); // 11:30 PM ET
+        expect(screen.getByRole('link', { name: 'View Live Blind Draw' })).toBeInTheDocument();
+        late.unmount();
+
+        renderAt(new Date(sundayNoon), meta);
+        expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
+        expect(openLive()).toHaveAttribute('href', '/live');
+      }
+    );
+
+    it.each([
+      ['cannot be read', { start_time: 'garbage' }],
+      ['is missing', { start_time: undefined }],
+    ])('offers no sign-up and no live link when the start time %s', (_case, metadata) => {
+      renderAt(SAT_NOON, metadata);
+
+      expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+      expect(mocks.signupFormRender).not.toHaveBeenCalled();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      // No countdown either: it would read "Event started" for a night it
+      // cannot name.
+      expect(countdowns()).toHaveLength(0);
+      expect(screen.queryByText(/event started/i)).not.toBeInTheDocument();
+    });
+
+    it('before the start: sign-up open, no live link (as before)', () => {
+      renderAt(new Date('2026-12-17T22:00:00Z')); // Thu 5 PM ET
+
+      expect(screen.getByTestId('signup-form')).toHaveTextContent('2026-12-17');
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['View results', '/live'],
+      ['Watch live scores', 'https://app.scoreholio.com/x'],
+    ])('never shows a saved live button "%s" on a later day', (label, url) => {
+      renderAt(SAT_NOON, {}, { ...LIVE, cta_label: label, cta_url: url });
+
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+      expect(openLive()).toHaveAttribute('href', '/live');
+    });
+
+    it.each([
+      ['Rules', '/help', '/help'],
+      ['Venue', 'https://example.com/map', 'https://example.com/map'],
+    ])("keeps the admin's own %s button as saved", (label, url, href) => {
+      mocks.liveSettings = null;
+      renderAt(SAT_NOON, {}, { ...LIVE, cta_label: label, cta_url: url });
+
+      expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
+      expect(openLive()).not.toBeInTheDocument();
     });
   });
 });

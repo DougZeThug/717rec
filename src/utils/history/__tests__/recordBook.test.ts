@@ -121,7 +121,7 @@ const source = (): RecordBookSource => ({
   seasons: [S3, S1, S0, S2], // any order: the book sorts by start date
   teams: [
     { id: 'A', name: 'Aces (renamed)' },
-    { id: 'B', name: 'Bags' },
+    { id: 'B', name: 'Bags', logoUrl: 'bags.png' },
     { id: 'C', name: 'Corn' },
     { id: 'H', name: 'Hidden Hitters' },
   ],
@@ -193,6 +193,7 @@ describe('buildRecordBook on the hand-worked league', () => {
           teamId: 'B',
           teamName: 'Bags',
           hasPage: true,
+          logoUrl: 'bags.png',
           seasonId: 's1',
           seasonName: 'Fall 2024',
           part: 'playoffs',
@@ -361,8 +362,8 @@ describe('matches that share one stored start time', () => {
 describe('computeHighestSeasonPowerScore', () => {
   const seasons = [S1];
   const teams = new Map([
-    ['A', 'Aces'],
-    ['B', 'Bags'],
+    ['A', { name: 'Aces' }],
+    ['B', { name: 'Bags' }],
   ]);
 
   it('does not make two scores joint because they round the same', () => {
@@ -417,7 +418,7 @@ describe('computeMostTitles and computeMostCareerWins', () => {
   it('names a team with no team row "Unknown team" and gives it no page', () => {
     const record = computeMostCareerWins([{ teamId: 'gone', wins: 3, losses: 1 }], new Map());
     expect(record?.holders).toEqual([
-      { teamId: 'gone', teamName: 'Unknown team', hasPage: false, losses: 1 },
+      { teamId: 'gone', teamName: 'Unknown team', hasPage: false, logoUrl: null, losses: 1 },
     ]);
   });
 
@@ -517,8 +518,8 @@ describe('records from incomplete or unusual rows', () => {
       ],
       [S0, S1],
       new Map([
-        ['A', 'Aces'],
-        ['B', 'Bags'],
+        ['A', { name: 'Aces' }],
+        ['B', { name: 'Bags' }],
       ])
     );
 

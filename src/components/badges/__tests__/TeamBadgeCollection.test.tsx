@@ -169,7 +169,7 @@ describe('TeamBadgeCollection', () => {
 
       expect(container.firstElementChild?.children).toHaveLength(3);
       expect(screen.queryByRole('button')).not.toBeInTheDocument();
-      expect(screen.queryByText('No achievements yet')).not.toBeInTheDocument();
+      expect(screen.queryByText('No titles or badges yet.')).not.toBeInTheDocument();
     });
 
     // The same size as the badge that replaces it (TeamBadge: bigger on a
@@ -219,7 +219,7 @@ describe('TeamBadgeCollection', () => {
       const { container } = render(<TeamBadgeCollection teamId="team-1" showEmptyState />);
 
       expect(container).toBeEmptyDOMElement();
-      expect(screen.queryByText('No achievements yet')).not.toBeInTheDocument();
+      expect(screen.queryByText('No titles or badges yet.')).not.toBeInTheDocument();
       expect(mockErrorLog).toHaveBeenCalledWith('Error loading badges:', failure);
     });
 
@@ -252,11 +252,12 @@ describe('TeamBadgeCollection', () => {
       expect(container).toBeEmptyDOMElement();
     });
 
-    it('says there are no achievements yet when asked to show an empty state', () => {
+    it('says there are no titles or badges yet when asked to show an empty state', () => {
       render(<TeamBadgeCollection teamId="team-1" prefetchedBadges={[]} showEmptyState />);
 
-      expect(screen.getByText('No achievements yet')).toBeInTheDocument();
-      expect(screen.getByText('Keep competing to earn badges and trophies!')).toBeInTheDocument();
+      expect(screen.getByText('No titles or badges yet.')).toBeInTheDocument();
+      // One plain line: no cheer-up filler under it.
+      expect(screen.queryByText(/Keep competing/)).not.toBeInTheDocument();
     });
   });
 

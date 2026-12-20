@@ -72,6 +72,28 @@ describe('usePlayoffData', () => {
     ]);
   });
 
+  // The all-seasons archive groups by season and checks the stored winner.
+  it('carries each bracket season and its stored winner, mark from logo_url then image_url', async () => {
+    (fetchBracketsOverview as ReturnType<typeof vi.fn>).mockResolvedValue([
+      {
+        ...makeRow('won', 'completed'),
+        wb_champion_id: 't-1',
+        wb_champion: { name: 'Bag Dads', logo_url: null, image_url: 'dads.png' },
+      },
+      { ...makeRow('open', 'pending'), season_id: null, wb_champion_id: null, wb_champion: null },
+    ]);
+
+    const { result } = renderHook(() => usePlayoffData(false, null), {
+      wrapper: createWrapper(),
+    });
+
+    await waitFor(() => expect(result.current.brackets).toHaveLength(2));
+    expect(result.current.brackets.map((b) => [b.id, b.seasonId, b.wbChampion ?? null])).toEqual([
+      ['won', 'season-1', { id: 't-1', name: 'Bag Dads', logoUrl: 'dads.png' }],
+      ['open', undefined, null],
+    ]);
+  });
+
   it("handleBracketCreated waits for the bracket list to reload (today's behaviour)", async () => {
     const mockedFetch = fetchBracketsOverview as ReturnType<typeof vi.fn>;
     // The first load returns one bracket. The reload after "create" stays pending

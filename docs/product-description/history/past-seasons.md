@@ -41,7 +41,7 @@ division's winning team with its record, and **Highlights**, giving Most Wins,
 Best Power Score, and Most Game Wins. On the Champions panel each team name is a
 link to that team's page, except "Unknown Team", which is plain text because it
 has no page. Under the champions, a **Playoff brackets** link opens that
-season's list on the Playoffs page (`/playoffs?season=<id>`), where a Legacy
+season's list on the Playoffs page (`/playoffs?season=<id>`), where an Old format
 bracket is listed with its note. A season with no champion gets no link. The
 Highlights panel has no links.
 
@@ -72,18 +72,38 @@ for this browser tab, like the seasons, so Back from a holder's team page
 returns to it open. A failed read shows "The record book did not load." and
 **Try again**. If only the career totals fail, the other three records stay.
 
-Each record shows its title, the value, **every joint holder**, and a short
-line that says what it covers. A holder is shown by the team's **current**
-name and links to its page by team id (a renamed team keeps its records). A
-team with no team row left shows "Unknown team" as plain text. Values are
-compared as stored, never as rounded for display.
+A line at the top gives the coverage: "Across 10 completed seasons: Spring
+2025 to Fall 2026." (with an active season: "Across 11 seasons, 10 completed:
+..."). Each record then reads in one order: what it is ("Longest winning
+streak in one season"), the record in words, large ("15 straight wins", "8
+titles", "146 wins", "92.6 Power Score"), **every joint holder** (the team's
+square mark, hidden from screen readers so the name is read once, and the
+name), that holder's season or scope ("Fall 2025 · 15–1"), and one link to
+check it where one exists (a streak that reached the playoffs links to that
+season's Playoffs page). The Power Score record keeps "Under current weights ·
+completed seasons only" under its value. On a phone the four records are
+ruled entries, one under the other. On a wide screen (1024 px and up) Most
+championships is a full-width lead row (the holder right after the value, not
+at the far edge) and the other three sit side by side, split by thin ink rules.
+
+How each record is counted is not in the reading path: it sits in one closed
+**How this is counted** panel at the foot (a button that says whether it is
+open). It holds one entry per record: the playoff order, the tie and bye
+rule, the same-time win and loss rule, that saving new Power Score weights
+recalculates every season, that Hidden teams count, that career wins are the
+team page's numbers, and to check the Power Score in the season's recap.
+
+A holder is shown by the team's **current** name and links to its page by
+team id (a renamed team keeps its records). A team with no team row left
+shows "Unknown team" as plain text. Values are compared as stored, never as
+rounded for display.
 
 | Record                               | Value                                                            | Source and scope                                                                                                                                                                                                                                                                                                             | Shown with each holder                                                                                                                                                     |
 | ------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Most championships                   | Count of titles                                                  | The champion flag on each team's stored season row (`team_season_stats.champion`): the same count as Championships on the team page. Every season, including a season that kept only totals. Hidden teams count.                                                                                                             | First and latest title season. Each title is listed in the team's Playoff History.                                                                                         |
+| Most championships                   | Count of titles                                                  | The champion flag on each team's stored season row (`team_season_stats.champion`): the same count as Championships on the team page. Every season, including a season that kept only totals. Hidden teams count.                                                                                                             | First and latest title season.                                                                                                                                             |
 | Most career match wins               | Wins                                                             | The career rankings' numbers (Standings career table and the team page): every season, regular season and playoffs, Hidden teams included.                                                                                                                                                                                   | Career W-L.                                                                                                                                                                |
 | Longest winning streak in one season | Wins in a row                                                    | Completed match rows: the regular season (`matches`, `matches_archive`) then the playoffs (`playoff_matches`, season from the bracket). A run never crosses into another season.                                                                                                                                             | Season, and where the run was played: regular season, playoffs, or regular season into the playoffs. A run that reached the playoffs links to that season's Playoffs page. |
-| Highest season Power Score           | Stored score x100, one decimal, labelled "under current weights" | `team_season_stats.power_score` of a **completed** season: not the active season, and its playoffs are closed (`playoffs_active` false). A partly archived season with open playoffs can still move, so it does not count. Joint only when the stored values are equal: 92.61 and 92.64 both print "92.6" but are not joint. | Season and that season's W-L. Check it in that season's recap below.                                                                                                       |
+| Highest season Power Score           | Stored score x100, one decimal, labelled "under current weights" | `team_season_stats.power_score` of a **completed** season: not the active season, and its playoffs are closed (`playoffs_active` false). A partly archived season with open playoffs can still move, so it does not count. Joint only when the stored values are equal: 92.61 and 92.64 both print "92.6" but are not joint. | Season and that season's W-L.                                                                                                                                              |
 
 **Streak rules.**
 
@@ -100,13 +120,13 @@ compared as stored, never as rounded for display.
   the same stored time, nobody knows which came first. Those matches count as
   **one loss**: a win at that time adds to no run. Wins that share a time with
   no loss all count. Without this rule, the live record's holders changed with
-  an arbitrary order (checked 2026-12-19: 70 such team-times). The record's
-  line on the page says so: "When a win and a loss share one recorded time,
-  their order is unknown, so the run breaks there."
+  an arbitrary order (checked 2026-12-19: 70 such team-times). **How this is
+  counted** says so: "When a win and a loss share one recorded time, their
+  order is unknown, so the run breaks there."
 - **Ties and byes.** A tie (no winner) neither counts nor ends a run, like the
   Standings streak. A bye (a playoff row with no opponent) is not a match: it
   is dropped.
-- **Coverage.** The line names the first season with match rows. A season
+- **Coverage.** **How this is counted** names the first season with match rows. A season
   that kept only totals has no order, so it has no streak.
 
 **Two records left out on purpose** (here, not on the page):

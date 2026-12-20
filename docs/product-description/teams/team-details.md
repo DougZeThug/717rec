@@ -48,8 +48,14 @@ standings place: the app does not store a past season's standings rank, so it
 does not invent one. This is the one place where the page marks a number as not
 from the active season. A team with no past season says "First season — no
 results yet", but only after the past seasons were read. If they cannot be read,
-or the read has not answered yet (for example, the phone is offline), the page
-keeps the plain cards.
+the page says "Last season could not load" with a **Try again** button that
+reads them again, never the plain cards' 0-0. While the read has not answered
+yet (for example, the phone is offline), the page keeps the plain cards.
+Last season is the newest season with a match won or lost, a stored Power
+Score, or a game played. A season of only ties has no stored Power Score, so it
+is found by its game counts and reads "Ties only — no wins or losses" instead
+of the two cards (a tie stored with no game counts is still skipped). The Teams
+page picks the same season for its cards.
 The Stats & Report Card header drops its "0-0" in this state. Career &
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
@@ -127,8 +133,8 @@ newest as tags such as `#1 · Fall 2026 (Competitive)`, with no links. Only the
 display changed: the Career Power Score reads the same finishes as before.
 
 Pressing a **placing seal** (champion, runner-up, third place) opens its dialog
-as before; the dialog now ends with a **View bracket** button to the same
-bracket, under the same rule (no button for a legacy bracket, or while the
+as before; the dialog now ends with a button that names the season, for
+example **View Fall 2026 bracket**, to the same bracket, under the same rule (no button for a legacy bracket, or while the
 lookup loads). The seals are ordered championships first, then newest season
 first (see [badges](../stats/badges.md)). A
 badge seal's spoken name adds its season when the badge has one (the name of
@@ -194,7 +200,7 @@ Nothing is submitted. Every write that touches this team happens elsewhere.
 | Modifier             | Set at arrival                                                                                                                                                                                                                                                                           | Changed while editing                                                                                                                                                |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role      | No effect at all. A visitor, a player, and an admin see the same page with the same sections and the same numbers. There is no edit control here for anyone.                                                                                                                             | No effect.                                                                                                                                                           |
-| The record's state   | A hidden team's page renders normally. A team with no players shows "No players registered". A team with no completed matches loses the last-match line and shows "No match history". A team with no badges shows nothing in the header and "No achievements yet" in the Career section. | Numbers change under the user on a refetch. Sections already open update; sections still closed will simply be current when opened (Player Stats is already loaded). |
+| The record's state   | A hidden team's page renders normally. A team with no players shows "No players registered". A team with no completed matches loses the last-match line and shows "No match history". A team with no badges shows nothing in the header, and reads "No titles or badges yet." in Career. | Numbers change under the user on a refetch. Sections already open update; sections still closed will simply be current when opened (Player Stats is already loaded). |
 | The season's state   | The header, the Overview cards, the roster, and the Match History are all the **active season**. Career, badges, and the advanced stats look across every season. Nothing on the page marks which is which.                                                                              | A season changeover empties the record and the match history at the next refetch, while the career numbers stay.                                                     |
 | Viewport             | On a phone the logo is smaller, the breadcrumbs are replaced by a single Back button, and the section bar scrolls sideways. Badges are bigger and open a dialog on tap; on a wide screen they show a tooltip on hover.                                                                   | Re-flows on rotation.                                                                                                                                                |
 | Keys the app honours | No shortcuts. Tab reaches Back, then each section header in turn, then whatever is inside an open one.                                                                                                                                                                                   | Enter or Space opens the focused section. Escape closes a badge dialog.                                                                                              |
@@ -267,6 +273,16 @@ sighted reader and is read out by a screen reader. The page does not reserve
 space at the bottom for the fixed bottom bar the way the pages built on the
 shared layout do; see
 [Open questions](#open-questions-and-verification).
+
+**On a wide screen (2026-12-20).** When the page has 1,024 pixels of room for
+its content (a window about 1,100 pixels wide or more), the top of the page is
+two columns instead of one centred stack. On the left: the logo beside the
+name, the division, the last match and the badges, read from the left. On the
+right: the next match and the two cards (or last season's). So the record and
+the Power Score are in the first screen. Below them the page is one column, as
+before. A phone, a tablet and a 1,024-pixel window keep the centred stack. The
+order on the page does not change, so a screen reader and the Tab key meet the
+name, then the next match, then the cards, as before.
 
 **Accessibility.** Each section is a landmark with a heading tied to it, and the
 section bar is marked as navigation with the current section flagged. The bar

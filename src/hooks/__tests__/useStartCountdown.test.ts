@@ -34,6 +34,7 @@ describe('getStartCountdown', () => {
       text: 'Starting now',
       percent: 100,
       started: false,
+      dayOver: false,
     });
   });
 
@@ -42,11 +43,13 @@ describe('getStartCountdown', () => {
       text: 'Event started',
       percent: 100,
       started: true,
+      dayOver: false,
     });
     expect(getStartCountdown(startIn(-HOUR), NOW)).toEqual({
       text: 'Event started',
       percent: 100,
       started: true,
+      dayOver: false,
     });
   });
 
@@ -57,13 +60,24 @@ describe('getStartCountdown', () => {
   });
 
   // The text has always read "Event started" for an unreadable date. It must
-  // not count as started: that would close the sign-up on a typo.
+  // not count as started: that would offer the live button on a typo.
   it('reads an invalid start date as Event started, but not as started', () => {
     expect(getStartCountdown(new Date('not a date'), NOW)).toEqual({
       text: 'Event started',
       percent: 100,
       started: false,
+      dayOver: false,
     });
+  });
+
+  // League days in Eastern time: a 7 PM Thursday start (00:00 UTC Friday) is
+  // over at midnight Eastern, not at midnight UTC or after 24 hours.
+  it('says the start day is over once a later Eastern day has begun', () => {
+    const start = new Date('2026-12-18T00:00:00Z'); // Thu Dec 17, 7 PM ET
+
+    expect(getStartCountdown(start, new Date('2026-12-18T04:59:00Z')).dayOver).toBe(false);
+    expect(getStartCountdown(start, new Date('2026-12-18T05:00:00Z')).dayOver).toBe(true);
+    expect(getStartCountdown(start, new Date('2026-12-19T17:00:00Z')).dayOver).toBe(true);
   });
 
   it('keeps progress at 0 when the start is more than 12 hours away', () => {
@@ -87,7 +101,7 @@ describe('useStartCountdown', () => {
   it('starts empty and stays idle without a start time', () => {
     const { result } = renderHook(() => useStartCountdown());
 
-    expect(result.current).toEqual({ text: '', percent: 0, started: false });
+    expect(result.current).toEqual({ text: '', percent: 0, started: false, dayOver: false });
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -129,14 +143,19 @@ describe('useStartCountdown', () => {
 
     rerender({ start: undefined });
 
-    expect(result.current).toEqual({ text: '', percent: 0, started: false });
+    expect(result.current).toEqual({ text: '', percent: 0, started: false, dayOver: false });
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it('shows an invalid start date as Event started, but never counts it as started', () => {
     const { result } = renderHook(() => useStartCountdown('not a date'));
 
-    expect(result.current).toEqual({ text: 'Event started', percent: 100, started: false });
+    expect(result.current).toEqual({
+      text: 'Event started',
+      percent: 100,
+      started: false,
+      dayOver: false,
+    });
   });
 
   // No flash: the very first render already knows, before any effect runs.
@@ -178,7 +197,24 @@ describe('useStartCountdown', () => {
       vi.advanceTimersByTime(MINUTE);
     });
 
-    expect(result.current).toEqual({ text: 'Event started', percent: 100, started: true });
+    expect(result.current).toEqual({
+      text: 'Event started',
+      percent: 100,
+      started: true,
+      dayOver: false,
+    });
+  });
+
+  // A phone that slept may not have run the timer: coming back reads the clock.
+  it('reads the clock again when the page comes back into view', () => {
+    const { result } = renderHook(() => useStartCountdown(startIn(2 * HOUR).toISOString()));
+    vi.setSystemTime(startIn(90 * MINUTE));
+
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(result.current.text).toBe('30m until start');
   });
 
   it('stops the timer on unmount', () => {

@@ -4,7 +4,9 @@
 
 `/playoffs` is where the league's brackets live. It is a read-only page for
 everybody except an admin: it lists the brackets for one season, grouped by
-division, and opens one of them into a drawn bracket. It is the only page other
+division, and opens one of them into a drawn bracket. With no season chosen
+(the off-season: no season is being played) it lists every season's brackets,
+grouped by season (see [The off-season archive](#the-off-season-archive)). It is the only page other
 than live scoring that updates under the user without a refresh.
 
 The page picks its own season. There is no "current playoffs" flag it reads on
@@ -26,16 +28,18 @@ under it. A "Season:" dropdown sits under the heading. It is in the same place
 on every screen size.
 
 Below that is one card per division, strongest division first. Each card names
-the division, says how many brackets it has, and lists them. Each bracket shows
-its name and one button: "View Final Results" once the bracket is finished.
-In the season being played (its playoffs are open, or it is the active
-season) the button is orange and reads "View Live Bracket" while the bracket is
-in progress, or "View Upcoming Bracket" before its first score, the same words
-as the status line above the open bracket. Otherwise a plain "View Bracket",
-because an old bracket that was never marked complete is not live. The format shows under the name only when it is not
-Double Elimination, the default.
+the division, says how many brackets it has, and lists them. Each bracket is one
+row, and **the whole row is the button** (at least 44 px tall). On a phone, line
+1 is the bracket's name and its status, line 2 is "View bracket →" on the right.
+From 768 px it is one line: name | status | "View bracket →". The status reads
+"Final" once the bracket is finished. In the season being played (its playoffs
+are open, or it is the active season) it reads "In progress" or "Upcoming"
+(before its first score), and the "View bracket →" mark is orange. Otherwise an
+unfinished bracket reads "Not finished", because an old bracket that was never
+marked complete is not live. The format shows under the name only when it is
+not Double Elimination, the default.
 
-Pressing the button replaces the list with the drawn bracket and adds
+Pressing a row replaces the list with the drawn bracket and adds
 `?bracket=<id>` to the address. Pressing browser back returns to the list.
 
 Out of playoff season the same page shows the same division cards, and each one
@@ -53,6 +57,48 @@ played and carry no season of their own, so on any other season — and while th
 rankings are still loading, or if they fail — the card falls back to the old
 message, "No brackets yet for this division", and nothing else.
 
+### The off-season archive
+
+When no season is chosen (no `?season=` in the address, no bracket's season to
+read, and no season is being played), the page does not show division cards.
+The picker says **"All seasons"**. Below it, every bracket of every season is
+listed, grouped by season: the season's name as a heading, newest season first
+(by start date), and brackets whose season is not on record last, under
+"Season not recorded". Each bracket is one row, named by its **public**
+division (Competitive, Intermediate or Recreational), the name the division
+cards group by, never by the stored weight tier ("cuspers", "Recreational
+High"). When two brackets of one season share that division (Fall 2025 had
+"Intermediate 1" and "Intermediate 2"), each of those rows also shows its
+bracket title under the division, so they stay apart. A bracket with no known
+division is named by its title. Brackets of a Hidden division are left out, as
+the division cards leave them out.
+
+Each row is the same row as in a division card, with one more place: the
+champion. On a phone, line 1 is the division and the status, line 2 the
+champion and "View bracket →". From 768 px it is one aligned line: division |
+champion | status | "View bracket →". The status is "Final", "In progress",
+"Upcoming", "Not finished" (an unfinished bracket of a season not being
+played: no live claim) or "Old format" (made with the older tool).
+
+**The champion shows only when the stored facts agree:** the bracket is
+completed, it stores a winners-bracket champion, and that team's season row
+for the bracket's season says champion and not runner-up. If anything is
+missing or in conflict, or the check cannot be read, the row shows no champion
+and still opens the bracket. The champion is never worked out from a seed or a
+rank: in double elimination the winners-bracket champion can lose the final.
+The check is one small read of the stored titles (`team_season_stats` rows
+with `champion = true`).
+
+A legacy bracket (made with the older tool) has no bracket to open: its row is
+not a button and says "Results in History", a link to `/history`.
+
+Opening a row works as in a division card: the bracket opens, its season is
+read off it and written to the address. **Back** ("Back to brackets" or the
+browser's) returns to the archive, not to that one season. A season picked
+from the picker while on the archive also returns to the archive on Back. A
+link that names a season (`?season=`), or a bracket (`?bracket=`, from a seal or
+the History page), still shows that one season.
+
 ## The interaction, event by event
 
 ```mermaid
@@ -60,7 +106,7 @@ stateDiagram-v2
     [*] --> loading : open /playoffs
     loading --> list : brackets and divisions arrived
     loading --> empty : no divisions to show
-    list --> opening : press View Live Bracket (adds ?bracket=<id>)
+    list --> opening : press a bracket row (adds ?bracket=<id>)
     opening --> detail : the bracket arrived
     opening --> list : nothing to draw (a typed link to a legacy bracket), or Back to brackets
     detail --> list : browser back, or Back to brackets
@@ -97,7 +143,10 @@ replaces the current history entry, adding no step to go back through; a season
 The address stays in charge after that. Back and Forward change the params
 without reloading the page, and the season follows them — back to the previous
 season, forward to the one just left — rather than the page rewriting the
-address to the season it happens to be holding.
+address to the season it happens to be holding. Back to an address with no
+season and no bracket (the off-season archive) clears a season that was read
+off a bracket or picked, so the archive shows again; a season the page chose
+for itself (the season being played) stays.
 
 > **Technical note:** `/stats` resolves the same pair the other way round —
 > active season first. That is deliberate. The standings should follow the new
@@ -221,7 +270,7 @@ admin writes.
 | Modifier              | Set at arrival                                                                                                                                                                                                                                                                                                                                                                                                               | Changed while editing                                                                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role       | A visitor and a player see the same page. An admin sees the Brackets/Teams tabs, the create/delete controls, and the bracket's admin toolbar. The page shows the loading spinner until the admin check resolves, so the controls never flash in and out.                                                                                                                                                                     | Admin granted or revoked elsewhere does not reach this page until it refetches. The controls stay as they were and the database quietly starts or stops accepting the writes behind them. |
-| The record's state    | A bracket's state and its season decide its button: completed reads "View Final Results"; in the season being played, in-progress reads "View Live Bracket" and pending reads "View Upcoming Bracket" (both orange, matching the status line above the open bracket); "View Bracket" (not orange) in any other season. There is no "Completed" badge; the button says it. A bracket not built with the current engine carries a "Legacy" badge and no button. Under the division's rows, once per division, a note reads "Legacy brackets were made with an older tool and cannot be drawn. Their results are saved." | A bracket completing while the page is open changes the drawn bracket over realtime, but the list behind it keeps the old button until the page refetches.                                |
+| The record's state    | A bracket's state and its season decide its row's status: completed reads "Final"; in the season being played, in-progress reads "In progress" and pending reads "Upcoming" (both with an orange "View bracket →", matching the status line above the open bracket); "Not finished" (not orange) in any other season. There is no "Completed" badge; the status says it. A bracket not built with the current engine reads "Old format", is not a button, and links to "Results in History". Under the division's rows, once per division, a note reads "Old format brackets were made with an older tool and cannot be drawn. Their results are saved." | A bracket completing while the page is open changes the drawn bracket over realtime, but the list behind it keeps the old status until the page refetches.                                |
 | The season's state    | The page prefers a season named in the address, then the open bracket's own season, then the season with playoffs active, then the active season. When the last two differ, a banner says so by name. An archived season is selectable and shows its brackets frozen.                                                                                                                                                        | Changing the season in the dropdown reloads the list and closes any open bracket, because that bracket belongs to the season being left.                                                  |
 | Viewport              | The season picker sits under the heading on every screen size. On a wide screen the admin toolbar buttons are a row. On a phone they collapse into one **⋯** menu.                                                                                                                                                                                                                                                           | No effect beyond re-flowing on rotation.                                                                                                                                                  |
 | Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches the season dropdown, then each bracket button in turn. With a bracket open, it reaches "Back to brackets" right after the dropdown.                                                                                                                                                                                                                    | Escape closes the season dropdown. Arrow keys move within it. Nothing else.                                                                                                               |
@@ -309,10 +358,11 @@ last five minutes opens again instantly.
 ## Edge cases
 
 - **A bracket that predates the current engine cannot be opened, and the list
-  says so.** Its row shows a "Legacy" badge. Under the division's rows, once per
-  division, a note reads "Legacy brackets were made with an older tool and
-  cannot be drawn. Their results are saved." There is no "View Live Bracket" or
-  "View Final Results" button on that row. An admin still sees Delete. **A typed or bookmarked link,
+  says so.** Its row reads "Old format" and is not a button; it links to the saved
+  results instead ("Results in History", to `/history`). Under the division's
+  rows, once per division, a note reads "Old format brackets were made with an
+  older tool and cannot be drawn. Their results are saved." An admin still sees
+  Delete. **A typed or bookmarked link,
   `?bracket=<id>`, to such a bracket still behaves as before:** the page shows
   "Loading bracket..." for a moment, then shows the list again, with
   `?bracket=<id>` in the address and no message. See
@@ -361,8 +411,10 @@ last five minutes opens again instantly.
   practice, and whether the admin check is what usually holds it.
 - Not confirmed by hand: whether the Challonge embed renders at all on a phone,
   and whether its fixed 500-pixel frame is usable there.
-- Not confirmed by hand: what the page shows when the league has no active
-  season and no season with playoffs active.
+- With no active season and no season with playoffs active, the page shows the
+  [off-season archive](#the-off-season-archive). Covered by unit tests and a
+  Playwright spec against fake data (`e2e/playoff-archive.spec.ts`), not yet seen
+  on a phone.
 - Assumption: the automatic season choice is meant to be invisible. Nothing in
   the page explains it, and the only sign is the overlap banner.
 

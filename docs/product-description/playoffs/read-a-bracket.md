@@ -19,7 +19,7 @@ are defined in
 
 ## The simple case
 
-A player presses "View Live Bracket". The Playoffs page shows its own "Loading
+A player presses a bracket row. The Playoffs page shows its own "Loading
 bracket..." spinner (see [`the-playoffs-page.md`](the-playoffs-page.md)) until the
 bracket's data has arrived, and then the bracket appears inside a card. The code
 holds a four-step progress bar for this wait ("Loading bracket info...",

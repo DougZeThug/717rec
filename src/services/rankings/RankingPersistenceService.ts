@@ -1,12 +1,13 @@
 import { supabase } from '@/integrations/supabase/client';
-import { ensureFound, handleDatabaseError } from '@/utils/errorHandler';
+import { handleDatabaseError } from '@/utils/errorHandler';
 
 /**
  * Get the current active season ID
+ * @returns null when no season is active or in playoffs (between seasons).
+ * That is "no data", not an error.
  * @throws {DatabaseError} When database operations fail
- * @throws {NotFoundError} When no active or playoffs-active season exists
  */
-async function getCurrentSeasonId(): Promise<string> {
+async function getCurrentSeasonId(): Promise<string | null> {
   const { data, error } = await supabase
     .from('seasons')
     .select('id')
@@ -32,7 +33,7 @@ async function getCurrentSeasonId(): Promise<string> {
     handleDatabaseError(playoffError, 'Failed to fetch playoffs-active season');
   }
 
-  return ensureFound(playoffSeason?.id, 'Active season');
+  return playoffSeason?.id ?? null;
 }
 
 /**
@@ -40,12 +41,15 @@ async function getCurrentSeasonId(): Promise<string> {
  * Returns a map of team_id to rank_position
  * Returns empty object if no rankings exist (not an error condition)
  * @param seasonId - Optional season ID. If not provided, uses the current active season.
+ * Between seasons there is none, so it returns an empty object: no data. This
+ * used to throw NotFound, which logged an error on every Team and Standings
+ * load all off-season.
  * @throws {DatabaseError} When database operations fail
- * @throws {NotFoundError} When no active season exists
  */
 export async function loadRankingsFromDatabase(seasonId?: string): Promise<Record<string, number>> {
   // Use provided seasonId, or fall back to the current active season
   const resolvedSeasonId = seasonId ?? (await getCurrentSeasonId());
+  if (!resolvedSeasonId) return {};
 
   // Fetch all ranking snapshots for this season
   const { data, error } = await supabase

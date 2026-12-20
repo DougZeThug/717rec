@@ -20,8 +20,11 @@ export type BracketsOverviewRow = Pick<
   | 'challonge_tournament_id'
   | 'uses_brackets_manager'
   | 'created_at'
+  | 'wb_champion_id'
 > & {
   divisions: BracketDivisionRow | null;
+  /** The team in wb_champion_id (any team, Hidden included). Null when unset. */
+  wb_champion: { name: string; logo_url: string | null; image_url: string | null } | null;
 };
 
 type BracketInfoRow = Pick<
@@ -50,6 +53,10 @@ type BracketWithDivisionRow = Pick<
 /**
  * Fetch brackets overview (with divisions) optionally filtered by season
  * Used by usePlayoffViewModel.compat.ts
+ *
+ * The wb champion's name comes from the one brackets -> teams link, named so
+ * the embed can never pick another. The archive shows it only after a check
+ * against the stored champion flags (groupArchive.ts).
  */
 export const fetchBracketsOverview = async (
   seasonId?: string | null
@@ -59,7 +66,8 @@ export const fetchBracketsOverview = async (
     .select(
       `
       id, title, format, state, division_id, season_id, challonge_tournament_id, uses_brackets_manager, created_at,
-      divisions(name, display_division)
+      divisions(name, display_division),
+      wb_champion_id, wb_champion:teams!brackets_wb_champion_id_fkey(name, logo_url, image_url)
     `
     )
     .order('created_at', { ascending: false });
