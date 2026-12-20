@@ -111,6 +111,9 @@ const TeamPageCards: React.FC<{ teamId: string }> = ({ teamId }) => {
       seasons={seasons.data}
       isLoading={seasons.isLoading}
       error={seasons.error}
+      onRetry={() => {
+        seasons.refetch().catch(() => undefined);
+      }}
       fallback={<p>Current cards</p>}
     />
   );

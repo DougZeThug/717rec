@@ -478,6 +478,9 @@ const TeamDetailsPage = () => {
                     seasons={seasonResults.data}
                     isLoading={seasonResults.isLoading}
                     error={seasonResults.error}
+                    onRetry={() => {
+                      seasonResults.refetch().catch(() => undefined);
+                    }}
                     fallback={currentCards}
                   />
                 )}

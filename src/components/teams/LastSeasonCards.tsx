@@ -1,6 +1,7 @@
 import { CalendarClock, Gauge } from 'lucide-react';
 import React from 'react';
 
+import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 import { isTiesOnly, lastSeasonFinish, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
@@ -21,7 +22,9 @@ interface LastSeasonCardsProps {
   seasons: readonly TeamSeasonResult[] | undefined;
   isLoading: boolean;
   error: unknown;
-  /** Shown when the past seasons cannot be read (yet): the plain current cards. */
+  /** Reads the past seasons again ("Try again" after a failed read). */
+  onRetry: () => void;
+  /** Shown while the read has no answer yet (paused offline): the plain current cards. */
   fallback: React.ReactNode;
 }
 
@@ -57,16 +60,18 @@ const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
  * current. There is no last-season standings rank (none is stored), so none is
  * shown. A season of only ties has no record and no Power Score to show, so it
  * reads "Ties only". A team with no past season reads "First season — no
- * results yet", but only once the read has answered.
+ * results yet", but only once the read has answered. A failed read says so,
+ * with Try again: never the plain cards, whose empty record reads 0-0.
  */
 const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
   seasons,
   isLoading,
   error,
+  onRetry,
   fallback,
 }) => {
-  // A failed read is not a first season: keep the plain cards.
-  if (error) return fallback;
+  // A failed read is not a first season, and not a 0-0 record either.
+  if (error) return <SectionError title="Last season" error={error} onRetry={onRetry} />;
   if (isLoading) {
     return (
       <div className="space-y-1.5" aria-busy="true">

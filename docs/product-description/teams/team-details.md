@@ -48,8 +48,9 @@ standings place: the app does not store a past season's standings rank, so it
 does not invent one. This is the one place where the page marks a number as not
 from the active season. A team with no past season says "First season — no
 results yet", but only after the past seasons were read. If they cannot be read,
-or the read has not answered yet (for example, the phone is offline), the page
-keeps the plain cards.
+the page says "Last season could not load" with a **Try again** button that
+reads them again, never the plain cards' 0-0. While the read has not answered
+yet (for example, the phone is offline), the page keeps the plain cards.
 Last season is the newest season with a match won or lost, a stored Power
 Score, or a game played. A season of only ties has no stored Power Score, so it
 is found by its game counts and reads "Ties only — no wins or losses" instead

@@ -84,13 +84,22 @@ vi.mock('@/components/teams/TeamPerformanceCards', () => ({
 vi.mock('@/components/teams/LastSeasonCards', () => ({
   default: ({
     seasons,
+    error,
+    onRetry,
     fallback,
   }: {
     seasons: { seasonName: string }[] | undefined;
+    error: unknown;
+    onRetry: () => void;
     fallback: React.ReactNode;
   }) => (
     <div>
       <p>Last Season Cards {seasons?.map((season) => season.seasonName).join(', ')}</p>
+      {Boolean(error) && (
+        <button type="button" onClick={onRetry}>
+          Last season Try again
+        </button>
+      )}
       <div data-testid="last-season-fallback">{fallback}</div>
     </div>
   ),
@@ -247,7 +256,7 @@ describe('TeamDetails page', () => {
       expect(screen.getByText('Last Season Cards Fall 2026')).toBeInTheDocument();
       // The page owns the read and keeps it on for this team.
       expect(mockUseTeamSeasonResults).toHaveBeenLastCalledWith('t-1', true);
-      // The plain cards are only the fallback for a failed read.
+      // The plain cards are only the fallback for a read with no answer yet.
       expect(screen.getByTestId('last-season-fallback')).toHaveTextContent('Performance Cards');
       const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
       expect(stats).toHaveAttribute('data-summary', '');
@@ -281,6 +290,25 @@ describe('TeamDetails page', () => {
       expect(screen.queryByText(/Last Season Cards/)).not.toBeInTheDocument();
       expect(screen.getByText('Performance Cards')).toBeInTheDocument();
     });
+  });
+
+  it('reads the last season again from its Try again after a failed read', () => {
+    const refetch = vi.fn().mockResolvedValue(undefined);
+    mockUseTeamDetails.mockReturnValue({
+      team: { id: 't-1', name: 'Falcons', wins: 0, losses: 0, players: [], power_score: null },
+      isLoading: false,
+    });
+    mockUseTeamSeasonResults.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('offline'),
+      refetch,
+    });
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Last season Try again' }));
+
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the current cards and the record in the stats header once the team has played', () => {

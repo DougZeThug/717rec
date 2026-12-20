@@ -1,5 +1,6 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
@@ -31,17 +32,20 @@ const renderCards = ({
   seasons,
   isLoading = false,
   error = null,
+  onRetry = vi.fn(),
 }: {
   seasons?: TeamSeasonResult[];
   isLoading?: boolean;
   error?: unknown;
+  onRetry?: () => void;
 } = {}) =>
   render(
     <LastSeasonCards
       seasons={seasons}
       isLoading={isLoading}
       error={error}
-      fallback={<p>Current cards</p>}
+      onRetry={onRetry}
+      fallback={<p>Current cards 0-0</p>}
     />
   );
 
@@ -53,7 +57,10 @@ const TeamPageCards = () => {
       seasons={seasonResults.data}
       isLoading={seasonResults.isLoading}
       error={seasonResults.error}
-      fallback={<p>Current cards</p>}
+      onRetry={() => {
+        seasonResults.refetch().catch(() => undefined);
+      }}
+      fallback={<p>Current cards 0-0</p>}
     />
   );
 };
@@ -72,7 +79,7 @@ describe('LastSeasonCards', () => {
     expect(screen.getByText('Competitive')).toBeInTheDocument();
     // No standings rank is stored for a past season, so none is shown.
     expect(screen.queryByText(/Ranking/i)).not.toBeInTheDocument();
-    expect(screen.queryByText('Current cards')).not.toBeInTheDocument();
+    expect(screen.queryByText('Current cards 0-0')).not.toBeInTheDocument();
   });
 
   it('shows a dash, not 0.0, for a season with results but no stored Power Score', () => {
@@ -130,17 +137,45 @@ describe('LastSeasonCards', () => {
     expect(screen.queryByText(/Last season/)).not.toBeInTheDocument();
   });
 
-  it('keeps the current cards when the past seasons cannot be read', () => {
-    renderCards({ error: new Error('read failed') });
+  // A failed read is not data: the plain cards would show 0-0 and no Power Score.
+  it('says last season could not load, with Try again, when the read fails', async () => {
+    const onRetry = vi.fn();
+    renderCards({ error: new Error('read failed'), onRetry });
 
-    expect(screen.getByText('Current cards')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Last season could not load');
+    expect(screen.queryByText('Current cards 0-0')).not.toBeInTheDocument();
+    expect(screen.queryByText(/0-0/)).not.toBeInTheDocument();
     expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows last season once Try again reads it after a failed read', async () => {
+    vi.mocked(fetchTeamSeasonResults)
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce([season()]);
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <TeamPageCards />
+      </QueryClientProvider>
+    );
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Last season · Fall 2026')).toBeInTheDocument();
+    expect(screen.getByText('12-4')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(fetchTeamSeasonResults).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the current cards when the read has not answered yet', () => {
     renderCards({ seasons: undefined });
 
-    expect(screen.getByText('Current cards')).toBeInTheDocument();
+    expect(screen.getByText('Current cards 0-0')).toBeInTheDocument();
     expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
   });
 
@@ -158,7 +193,7 @@ describe('LastSeasonCards', () => {
     );
 
     expect(queryClient.getQueryState(['team-season-results', 't-1'])?.fetchStatus).toBe('paused');
-    expect(screen.getByText('Current cards')).toBeInTheDocument();
+    expect(screen.getByText('Current cards 0-0')).toBeInTheDocument();
     expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
     expect(fetchTeamSeasonResults).not.toHaveBeenCalled();
 
@@ -167,7 +202,7 @@ describe('LastSeasonCards', () => {
     });
 
     expect(await screen.findByText('First season — no results yet')).toBeInTheDocument();
-    expect(screen.queryByText('Current cards')).not.toBeInTheDocument();
+    expect(screen.queryByText('Current cards 0-0')).not.toBeInTheDocument();
     expect(fetchTeamSeasonResults).toHaveBeenCalledWith('t-1');
   });
 
