@@ -18,6 +18,8 @@ const season = (overrides: Partial<TeamSeasonResult> = {}): TeamSeasonResult => 
   divisionName: 'Competitive',
   matchWins: 12,
   matchLosses: 4,
+  gameWins: 26,
+  gameLosses: 11,
   powerScore: 71.25,
   playoffRank: null,
   isChampion: false,

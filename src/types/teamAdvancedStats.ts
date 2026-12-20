@@ -52,11 +52,20 @@ export type TeamSeasonResult = Pick<
   | 'divisionName'
   | 'matchWins'
   | 'matchLosses'
+  | 'gameWins'
+  | 'gameLosses'
   | 'powerScore'
   | 'playoffRank'
   | 'isChampion'
   | 'isRunnerUp'
 >;
+
+/** One team's stored result for one season, from the league-wide read. */
+export type LeagueSeasonResult = TeamSeasonResult & {
+  teamId: string;
+  /** The season's start date (YYYY-MM-DD); null only if the season is unknown. */
+  seasonStartDate: string | null;
+};
 
 export interface TeamAdvancedStats {
   seasons: SeasonBreakdown[];

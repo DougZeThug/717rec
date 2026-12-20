@@ -10,7 +10,7 @@ vi.mock('@/integrations/supabase/client', () => ({
 }));
 
 import { buildSeasonBreakdown } from '../assemblers';
-import { fetchTeamSeasonResults } from '../fetchTeamSeasonResults';
+import { fetchAllTeamSeasonResults, fetchTeamSeasonResults } from '../fetchTeamSeasonResults';
 import type { SeasonStatRow } from '../types';
 
 const TEAM_ID = '11111111-1111-4111-8111-111111111111';
@@ -66,7 +66,7 @@ describe('fetchTeamSeasonResults', () => {
       [
         'select',
         [
-          'season_id, match_wins, match_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date)',
+          'season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date)',
         ],
       ],
       ['eq', ['team_id', TEAM_ID]],
@@ -109,6 +109,8 @@ describe('fetchTeamSeasonResults', () => {
           divisionName: full.divisionName,
           matchWins: full.matchWins,
           matchLosses: full.matchLosses,
+          gameWins: full.gameWins,
+          gameLosses: full.gameLosses,
           powerScore: full.powerScore,
           playoffRank: full.playoffRank,
           isChampion: full.isChampion,
@@ -146,5 +148,118 @@ describe('fetchTeamSeasonResults', () => {
 
     await expect(fetchTeamSeasonResults('team-1')).rejects.toThrow(ValidationError);
     expect(mockFrom).not.toHaveBeenCalled();
+  });
+});
+
+describe('fetchAllTeamSeasonResults', () => {
+  const ranges: Array<[number, number]> = [];
+
+  /** Serves the paged read: each .range() call takes the next page. */
+  const servePages = (pages: Array<{ data: unknown; error: unknown }>) => {
+    let page = 0;
+    mockFrom.mockImplementation(() => ({
+      select: (...selectArgs: unknown[]) => {
+        calls.push(['select', selectArgs]);
+        const chain = {
+          order: (...orderArgs: unknown[]) => {
+            calls.push(['order', orderArgs]);
+            return chain;
+          },
+          range: (from: number, to: number) => {
+            ranges.push([from, to]);
+            return Promise.resolve(pages[page++] ?? { data: [], error: null });
+          },
+        };
+        return chain;
+      },
+    }));
+  };
+
+  /** One stored row per team and season: `teams` teams x `seasons` seasons. */
+  const league = (teams: number, seasons: number) =>
+    Array.from({ length: teams * seasons }, (_, i) => ({
+      team_id: `team-${Math.floor(i / seasons)}`,
+      ...row({
+        season_id: `s-${i % seasons}`,
+        seasons: {
+          id: `s-${i % seasons}`,
+          name: `Season ${i % seasons}`,
+          start_date: '2026-01-01',
+        },
+      }),
+    }));
+
+  beforeEach(() => {
+    calls.length = 0;
+    ranges.length = 0;
+  });
+
+  it.each([10, 50, 100])(
+    'reads %i teams x 6 seasons in one request, whatever the number of teams',
+    async (teams) => {
+      servePages([{ data: league(teams, 6), error: null }]);
+
+      const results = await fetchAllTeamSeasonResults();
+
+      expect(results).toHaveLength(teams * 6);
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+      expect(mockFrom).toHaveBeenCalledWith('team_season_stats');
+      expect(ranges).toEqual([[0, 999]]);
+    }
+  );
+
+  it('reads every team, in a unique order, with the same columns as the team read', async () => {
+    servePages([{ data: [], error: null }]);
+
+    await fetchAllTeamSeasonResults();
+
+    expect(calls).toEqual([
+      [
+        'select',
+        [
+          'team_id, season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date)',
+        ],
+      ],
+      ['order', ['season_id', { ascending: true }]],
+      ['order', ['team_id', { ascending: true }]],
+    ]);
+  });
+
+  it('pages past the 1,000-row cap: 1,001 rows take two requests', async () => {
+    const rows = league(1001, 1);
+    servePages([
+      { data: rows.slice(0, 1000), error: null },
+      { data: rows.slice(1000), error: null },
+    ]);
+
+    const results = await fetchAllTeamSeasonResults();
+
+    expect(results).toHaveLength(1001);
+    expect(mockFrom).toHaveBeenCalledTimes(2);
+    expect(ranges).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
+  });
+
+  it('throws when a later page fails (a partial list would pick an older season)', async () => {
+    servePages([
+      { data: league(1000, 1), error: null },
+      { data: null, error: { message: 'boom', code: '500', details: null, hint: null } },
+    ]);
+
+    await expect(fetchAllTeamSeasonResults()).rejects.toThrow(DatabaseError);
+  });
+
+  it("maps each row as the team read does, plus the team and the season's start date", async () => {
+    const stored = row({ champion: false, runner_up: true, playoff_rank: 2 });
+    serve({ data: [stored], error: null });
+    const [teamRead] = await fetchTeamSeasonResults(TEAM_ID);
+
+    servePages([{ data: [{ team_id: TEAM_ID, ...stored }], error: null }]);
+    const [leagueRead] = await fetchAllTeamSeasonResults();
+
+    expect(leagueRead).toEqual({ ...teamRead, teamId: TEAM_ID, seasonStartDate: '2026-09-01' });
+    expect(leagueRead).toMatchObject({ gameWins: 26, gameLosses: 11, powerScore: 71.25 });
   });
 });
