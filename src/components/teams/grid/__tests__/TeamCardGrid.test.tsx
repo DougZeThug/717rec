@@ -6,7 +6,9 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { openRadixTrigger } from '@/test/radix';
 import { Team } from '@/types';
+import type { TeamSeasonResult } from '@/types/teamAdvancedStats';
 
+import { LastSeasonContext, type LastSeasonLookup } from '../../shared/useLastSeasonRecord';
 import { TeamCardGrid } from '../TeamCardGrid';
 
 let isAdminAccessGranted = false;
@@ -146,6 +148,105 @@ describe('TeamCardGrid', () => {
       expect(screen.getByText('5-2')).toBeInTheDocument();
       expect(screen.queryByText('Power')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument();
+    });
+  });
+
+  // Off-season: no team has a result this season (v_team_details reads 0-0 and
+  // no score), so the Teams page hands the cards each team's last season.
+  describe('with no result this season', () => {
+    const offSeason = makeTeam({ wins: 0, losses: 0, power_score: null });
+    const fall = (overrides: Partial<TeamSeasonResult> = {}): TeamSeasonResult => ({
+      seasonId: 's-fall',
+      seasonName: 'Fall 2026',
+      divisionName: 'Competitive',
+      matchWins: 12,
+      matchLosses: 4,
+      gameWins: 26,
+      gameLosses: 11,
+      powerScore: 71.25,
+      playoffRank: null,
+      isChampion: false,
+      isRunnerUp: false,
+      ...overrides,
+    });
+    const renderWith = (lookup: LastSeasonLookup, team: Team = offSeason) =>
+      render(
+        <MemoryRouter>
+          <LastSeasonContext.Provider value={lookup}>
+            <TeamCardGrid team={team} />
+          </LastSeasonContext.Provider>
+        </MemoryRouter>
+      );
+    const answered = (season?: TeamSeasonResult): LastSeasonLookup => ({
+      byTeam: new Map(season ? [['t1', season]] : []),
+      failed: false,
+    });
+
+    it.each([false, true])(
+      'shows last season by name with its record, never 0-0 (phone: %s)',
+      (phone) => {
+        isMobile = phone;
+        renderWith(answered(fall()));
+
+        expect(screen.getByText('Fall 2026')).toBeInTheDocument();
+        expect(screen.getByText('12–4')).toBeInTheDocument();
+        expect(screen.queryByText('0-0')).not.toBeInTheDocument();
+        // Last season's Power Score is never shown as a current one.
+        expect(screen.queryByText('71.3')).not.toBeInTheDocument();
+      }
+    );
+
+    it('shows the current Power Score slot as a dash', () => {
+      renderWith(answered(fall()));
+
+      expect(screen.getByText('Power').nextElementSibling).toHaveTextContent('—');
+    });
+
+    it.each([false, true])('shows a season of only ties as ties only (phone: %s)', (phone) => {
+      isMobile = phone;
+      renderWith(answered(fall({ matchWins: 0, matchLosses: 0, powerScore: null })));
+
+      expect(screen.getByText('Fall 2026')).toBeInTheDocument();
+      expect(screen.getByText('Ties only')).toBeInTheDocument();
+      expect(screen.queryByText(/0[-–]0/)).not.toBeInTheDocument();
+    });
+
+    it.each([false, true])('names a team with no past season a new team (phone: %s)', (phone) => {
+      isMobile = phone;
+      renderWith(answered());
+
+      expect(screen.getByText('New team')).toBeInTheDocument();
+      expect(screen.getByText('No games yet')).toBeInTheDocument();
+    });
+
+    it.each([false, true])('holds the record slot while the read loads (phone: %s)', (phone) => {
+      isMobile = phone;
+      const { container } = renderWith({ byTeam: undefined, failed: false });
+
+      expect(screen.getByText('Record')).toBeInTheDocument();
+      expect(container.querySelector('.paper-skel')).not.toBeNull();
+      expect(screen.queryByText('0-0')).not.toBeInTheDocument();
+      expect(screen.queryByText('New team')).not.toBeInTheDocument();
+    });
+
+    it.each([false, true])(
+      'says the record is unavailable when the read failed (phone: %s)',
+      (phone) => {
+        isMobile = phone;
+        renderWith({ byTeam: undefined, failed: true });
+
+        expect(screen.getByText('Record')).toBeInTheDocument();
+        expect(screen.getByText('Unavailable')).toBeInTheDocument();
+        expect(screen.queryByText('0-0')).not.toBeInTheDocument();
+      }
+    );
+
+    it('leaves a team with a result this season unchanged', () => {
+      renderWith(answered(fall()), makeTeam());
+
+      expect(screen.getByText('5-2')).toBeInTheDocument();
+      expect(screen.getByText('72.5')).toBeInTheDocument();
+      expect(screen.queryByText('Fall 2026')).not.toBeInTheDocument();
     });
   });
 

@@ -17,9 +17,11 @@ import { Team } from '@/types';
 import { formatPowerScore, getPowerScoreColor, getSosColor } from '@/utils/colors';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { LastSeasonValue } from '../shared/LastSeasonValue';
 import { PlayerChip } from '../shared/PlayerChip';
 import { StatBlock } from '../shared/StatBlock';
 import { TeamImage } from '../shared/TeamImage';
+import { type LastSeasonRecord, useLastSeasonRecord } from '../shared/useLastSeasonRecord';
 
 interface TeamCardListProps {
   team: Team;
@@ -100,26 +102,47 @@ interface TeamCardStatsProps {
   team: Team;
   powerScoreColor: string;
   sosColor: string;
+  /** Last season, for a team with no result this season; else null. */
+  record: LastSeasonRecord | null;
 }
 
-const TeamCardStats: React.FC<TeamCardStatsProps> = ({ team, powerScoreColor, sosColor }) => (
+const TeamCardStats: React.FC<TeamCardStatsProps> = ({
+  team,
+  powerScoreColor,
+  sosColor,
+  record,
+}) => (
   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4 text-sm">
-    <StatBlock
-      label="Record"
-      value={
-        <div className="flex items-center gap-1 font-mono text-lg justify-end">
-          <Trophy size={14} className="text-emerald-400" /> {team.wins}
-          <span className="mx-1">-</span>
-          <X size={14} className="text-rose-400" /> {team.losses}
-        </div>
-      }
-    />
+    {record ? (
+      <StatBlock
+        label={record.kicker}
+        value={
+          <LastSeasonValue
+            record={record}
+            className="text-lg justify-end flex"
+            skeletonClassName="ml-auto h-7 w-16"
+          />
+        }
+      />
+    ) : (
+      <StatBlock
+        label="Record"
+        value={
+          <div className="flex items-center gap-1 font-mono text-lg justify-end">
+            <Trophy size={14} className="text-emerald-400" /> {team.wins}
+            <span className="mx-1">-</span>
+            <X size={14} className="text-rose-400" /> {team.losses}
+          </div>
+        }
+      />
+    )}
 
     <StatBlock
       label="Games"
       value={
+        // No result this season: a dash, never a 0 - 0 that reads as played.
         <span className="font-mono text-lg justify-end flex">
-          {team.game_wins ?? 0} - {team.game_losses ?? 0}
+          {record ? '—' : `${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}
         </span>
       }
     />
@@ -150,6 +173,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
   const { isAdminAccessGranted } = useAdminAccess();
   const powerScoreColor = getPowerScoreColor(team.power_score);
   const sosColor = getSosColor(team.sos);
+  const record = useLastSeasonRecord(team);
 
   return (
     <m.div
@@ -206,7 +230,12 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
             </Badge>
           )}
 
-          <TeamCardStats team={team} powerScoreColor={powerScoreColor} sosColor={sosColor} />
+          <TeamCardStats
+            team={team}
+            powerScoreColor={powerScoreColor}
+            sosColor={sosColor}
+            record={record}
+          />
 
           <div className="flex flex-wrap gap-1.5 mt-auto">
             {team.players && team.players.length > 0 ? (

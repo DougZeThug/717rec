@@ -7,11 +7,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { SectionError } from '@/components/ui/SectionError';
 import { ToggleButtonGroup, ToggleOption } from '@/components/ui/ToggleButtonGroup';
+import { useTeamsArray } from '@/hooks/teams';
+import { useLastSeasonByTeam } from '@/hooks/teams/useTeamSeasonResults';
 import { useIsMobile } from '@/hooks/useMobile';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { DisplayMode, useTeamsPreferences, ViewMode } from '@/hooks/useTeamsPreferences';
+import { hasCurrentResults } from '@/utils/teamDetailsUtils/lastSeason';
 
+import { LastSeasonContext, type LastSeasonLookup } from './shared/useLastSeasonRecord';
 import TeamContainer from './TeamsContainer';
 import TeamsHeader from './TeamsHeader';
 
@@ -51,6 +56,20 @@ const TeamsPageContainer: React.FC = () => {
       defaultViewMode: 'grid',
       defaultSortMode: 'rank',
     });
+
+  // The listed teams (Hidden left out), from the same cached read the cards use.
+  const { teams } = useTeamsArray();
+  // A team with no result this season (every team, off-season) shows its last
+  // season instead of 0-0. One read for the whole league, only when needed.
+  const needsLastSeason = teams.some((team) => !hasCurrentResults(team));
+  const lastSeasons = useLastSeasonByTeam(needsLastSeason);
+  const lastSeasonLookup: LastSeasonLookup = useMemo(
+    () => ({
+      byTeam: lastSeasons.data,
+      failed: lastSeasons.isError && !lastSeasons.data,
+    }),
+    [lastSeasons.data, lastSeasons.isError]
+  );
 
   const viewModeOptions: ToggleOption<ViewMode>[] = useMemo(
     () => [
@@ -118,7 +137,17 @@ const TeamsPageContainer: React.FC = () => {
         </div>
       </TeamsHeader>
 
-      <TeamContainer displayMode={displayMode} viewMode={viewMode} sortMode={sortMode} />
+      {needsLastSeason && lastSeasonLookup.failed && (
+        <SectionError
+          title="Last-season records"
+          error={lastSeasons.error}
+          onRetry={() => void lastSeasons.refetch()}
+        />
+      )}
+
+      <LastSeasonContext.Provider value={lastSeasonLookup}>
+        <TeamContainer displayMode={displayMode} viewMode={viewMode} sortMode={sortMode} />
+      </LastSeasonContext.Provider>
     </div>
   );
 };

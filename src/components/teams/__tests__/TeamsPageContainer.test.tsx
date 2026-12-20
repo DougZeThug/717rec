@@ -3,13 +3,19 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockIsMobile, mockUsePrefs, setters } = vi.hoisted(() => ({
+const { mockIsMobile, mockUsePrefs, setters, mockTeams, mockLastSeason } = vi.hoisted(() => ({
   mockIsMobile: vi.fn(),
   mockUsePrefs: vi.fn(),
   setters: { setDisplayMode: vi.fn(), setViewMode: vi.fn(), setSortMode: vi.fn() },
+  mockTeams: vi.fn(),
+  mockLastSeason: vi.fn(),
 }));
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
+vi.mock('@/hooks/teams', () => ({ useTeamsArray: () => mockTeams() }));
+vi.mock('@/hooks/teams/useTeamSeasonResults', () => ({
+  useLastSeasonByTeam: (enabled: boolean) => mockLastSeason(enabled),
+}));
 vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
 vi.mock('@/hooks/useTeamsPreferences', () => ({
   useTeamsPreferences: (options: unknown) => mockUsePrefs(options),
@@ -42,6 +48,44 @@ describe('TeamsPageContainer', () => {
       sortMode: 'rank',
       ...setters,
     });
+    // In season: every team has a result, so no last-season read.
+    mockTeams.mockReturnValue({ teams: [{ id: 't1', name: 'Aces', wins: 3, losses: 1 }] });
+    mockLastSeason.mockReturnValue({
+      data: undefined,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+  });
+
+  it('reads last seasons only when a listed team has no result this season', () => {
+    render(<TeamsPageContainer />);
+    expect(mockLastSeason).toHaveBeenLastCalledWith(false);
+
+    mockTeams.mockReturnValue({
+      teams: [
+        { id: 't1', name: 'Aces', wins: 3, losses: 1 },
+        { id: 't2', name: 'Bandits', wins: 0, losses: 0, power_score: null },
+      ],
+    });
+    render(<TeamsPageContainer />);
+    expect(mockLastSeason).toHaveBeenLastCalledWith(true);
+  });
+
+  it('offers one Try again for the page when the last-season read fails', async () => {
+    const refetch = vi.fn();
+    mockTeams.mockReturnValue({ teams: [{ id: 't1', name: 'Aces', wins: 0, losses: 0 }] });
+    mockLastSeason.mockReturnValue({
+      data: undefined,
+      isError: true,
+      error: new Error('boom'),
+      refetch,
+    });
+    render(<TeamsPageContainer />);
+
+    expect(screen.getByText('Last-season records could not load')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('starts on All Teams for a wide screen', () => {

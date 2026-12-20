@@ -14,6 +14,7 @@ vi.mock('../../shared/TeamImage', () => ({
   TeamImage: ({ teamName }: { teamName: string }) => <span>{`logo of ${teamName}`}</span>,
 }));
 
+import { LastSeasonContext, type LastSeasonLookup } from '../../shared/useLastSeasonRecord';
 import { TeamCardList } from '../TeamCardList';
 
 const team: Team = {
@@ -96,6 +97,63 @@ describe('TeamCardList', () => {
     renderCard({ team: { ...team, sos: null } });
 
     expect(statValue('SOS')).toBe('—');
+  });
+
+  describe('with no result this season (the Teams page passes last season)', () => {
+    const offSeason: Team = {
+      ...team,
+      wins: 0,
+      losses: 0,
+      game_wins: 0,
+      game_losses: 0,
+      power_score: null,
+      sos: null,
+    };
+    const renderWith = (lookup: LastSeasonLookup, card: Team = offSeason) =>
+      render(
+        <MemoryRouter>
+          <LastSeasonContext.Provider value={lookup}>
+            <TeamCardList team={card} />
+          </LastSeasonContext.Provider>
+        </MemoryRouter>
+      );
+    const fall = {
+      seasonId: 's-fall',
+      seasonName: 'Fall 2026',
+      divisionName: 'Competitive',
+      matchWins: 12,
+      matchLosses: 4,
+      gameWins: 26,
+      gameLosses: 11,
+      powerScore: 71.25,
+      playoffRank: null,
+      isChampion: false,
+      isRunnerUp: false,
+    };
+
+    it('shows last season by name with its record, and dashes for this season', () => {
+      renderWith({ byTeam: new Map([['team-1', fall]]), failed: false });
+
+      expect(statValue('Fall 2026')).toBe('12–4');
+      expect(statValue('Games')).toBe('—');
+      expect(statValue('Power Score')).toBe('—');
+      expect(statValue('SOS')).toBe('—');
+      expect(screen.queryByText(/0 - 0/)).not.toBeInTheDocument();
+      expect(screen.queryByText('71.3')).not.toBeInTheDocument();
+    });
+
+    it('says the record is unavailable when the read failed', () => {
+      renderWith({ byTeam: undefined, failed: true });
+
+      expect(statValue('Record')).toBe('Unavailable');
+    });
+
+    it('leaves a team with a result this season unchanged', () => {
+      renderWith({ byTeam: new Map([['team-1', fall]]), failed: false }, team);
+
+      expect(screen.getByText('9 - 5')).toBeInTheDocument();
+      expect(screen.queryByText('Fall 2026')).not.toBeInTheDocument();
+    });
   });
 
   it('gives a visitor only View Details in the menu', async () => {

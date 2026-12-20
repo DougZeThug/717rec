@@ -18,7 +18,9 @@ import { Team } from '@/types';
 import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { LastSeasonValue } from '../shared/LastSeasonValue';
 import { TeamImage } from '../shared/TeamImage';
+import { type LastSeasonRecord, useLastSeasonRecord } from '../shared/useLastSeasonRecord';
 
 interface TeamCardGridProps {
   team: Team;
@@ -113,7 +115,10 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = (props) => (
   </DropdownMenu>
 );
 
-const TeamCardStats: React.FC<{ team: Team }> = ({ team }) => (
+const TeamCardStats: React.FC<{ team: Team; record: LastSeasonRecord | null }> = ({
+  team,
+  record,
+}) => (
   // mt-auto: the stats sit at the foot of the card, level with the next card's
   // even when one name takes two lines.
   <div className="mt-auto flex flex-col">
@@ -137,10 +142,14 @@ const TeamCardStats: React.FC<{ team: Team }> = ({ team }) => (
           'bg-gradient-to-br from-white via-blue-50/20 to-blue-50/40 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
         )}
       >
-        <div className="text-xs text-muted-foreground uppercase">Record</div>
-        <span className="font-mono text-sm">
-          {team.wins}-{team.losses}
-        </span>
+        <div className="text-xs text-muted-foreground uppercase">{record?.kicker ?? 'Record'}</div>
+        {record ? (
+          <LastSeasonValue record={record} className="text-sm" skeletonClassName="h-5 w-10" />
+        ) : (
+          <span className="font-mono text-sm">
+            {team.wins}-{team.losses}
+          </span>
+        )}
       </div>
       <div
         className={cn(
@@ -155,9 +164,28 @@ const TeamCardStats: React.FC<{ team: Team }> = ({ team }) => (
   </div>
 );
 
+// Phone: the record alone. Last season takes two lines (season over record),
+// loaded or not, so the card does not grow when the read answers.
+const TeamCardPhoneRecord: React.FC<{ team: Team; record: LastSeasonRecord | null }> = ({
+  team,
+  record,
+}) =>
+  record ? (
+    <div className="mt-auto flex flex-col text-xs text-muted-foreground">
+      <span className="uppercase">{record.kicker}</span>
+      <LastSeasonValue record={record} skeletonClassName="h-4 w-10" />
+    </div>
+  ) : (
+    <span className="mt-auto text-xs text-muted-foreground font-mono">
+      {team.wins}-{team.losses}
+    </span>
+  );
+
 export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEdit }) => {
   const { isAdminAccessGranted } = useAdminAccess();
   const isMobile = useIsMobile();
+  // Null when the team has a result this season; else its last season.
+  const record = useLastSeasonRecord(team);
 
   const headerGradient = 'bg-gradient-to-br from-blue-500/6 via-muted to-orange-500/5';
   const contentGradient = 'bg-gradient-to-br from-muted to-card';
@@ -206,11 +234,9 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
 
         {/* Mobile: Single line of info (record only), at the foot of the card */}
         {isMobile ? (
-          <span className="mt-auto text-xs text-muted-foreground font-mono">
-            {team.wins}-{team.losses}
-          </span>
+          <TeamCardPhoneRecord team={team} record={record} />
         ) : (
-          <TeamCardStats team={team} />
+          <TeamCardStats team={team} record={record} />
         )}
       </div>
     </EntityCard>
