@@ -21,7 +21,11 @@ vi.mock('@/utils/logger', () => ({
 }));
 
 // Import after mocks
-import { fetchPowerScoreTrends, fetchWeeklyPowerScoreTrends } from '../RankingTrendsService';
+import {
+  fetchPowerScoreTrends,
+  fetchWeeklyPowerScoreTrends,
+  pickWeeklyPowerScoreTrends,
+} from '../RankingTrendsService';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -455,7 +459,7 @@ describe('fetchWeeklyPowerScoreTrends', () => {
     );
   });
 
-  it('filters out negative deltas when direction is up', async () => {
+  it('returns every team, fallers too, for the caller to pick a direction', async () => {
     queueResult('seasons', { data: { id: 's1' }, error: null });
     queueResult('power_score_snapshots', {
       data: [{ week_number: 2 }, { week_number: 1 }],
@@ -463,11 +467,17 @@ describe('fetchWeeklyPowerScoreTrends', () => {
     });
     queueResult('divisions', { data: [{ id: 'd1' }], error: null });
     queueResult('power_score_snapshots', {
-      data: [{ team_id: 't1', power_score: 60 }],
+      data: [
+        { team_id: 't1', power_score: 60 },
+        { team_id: 't2', power_score: 80 },
+      ],
       error: null,
     });
     queueResult('power_score_snapshots', {
-      data: [{ team_id: 't1', power_score: 70 }],
+      data: [
+        { team_id: 't1', power_score: 70 },
+        { team_id: 't2', power_score: 75 },
+      ],
       error: null,
     });
     queueResult('v_team_details', {
@@ -480,14 +490,85 @@ describe('fetchWeeklyPowerScoreTrends', () => {
           logo_url: null,
           image_url: null,
         },
+        {
+          team_id: 't2',
+          name: 'Bravo',
+          divisionname: 'Open',
+          division_id: 'd1',
+          logo_url: null,
+          image_url: null,
+        },
       ],
       error: null,
     });
 
-    const result = await fetchWeeklyPowerScoreTrends('up');
+    const result = await fetchWeeklyPowerScoreTrends();
 
     expect(result.hasData).toBe(true);
     expect(result.latestWeek).toBe(2);
-    expect(result.trends).toEqual([]);
+    expect(result.trends.map((t) => [t.teamId, t.delta])).toEqual([
+      ['t1', -10],
+      ['t2', 5],
+    ]);
+    // The up/down pick filters out the other sign (the old 'up' read dropped t1).
+    expect(pickWeeklyPowerScoreTrends(result, 'up').trends.map((t) => t.teamId)).toEqual(['t2']);
+    expect(pickWeeklyPowerScoreTrends(result, 'down').trends.map((t) => t.teamId)).toEqual(['t1']);
+  });
+});
+
+// ─── pickWeeklyPowerScoreTrends ──────────────────────────────────────────────
+
+describe('pickWeeklyPowerScoreTrends', () => {
+  const trend = (teamId: string, delta: number) => ({
+    teamId,
+    teamName: teamId,
+    division: 'Open',
+    currentScore: 50 + delta,
+    previousScore: 50,
+    delta,
+    percentChange: (delta / 50) * 100,
+    currentWeek: 4,
+    previousWeek: 3,
+  });
+  // Read order. Elm and Fir tie on +6, Ash and Oak tie on -4; Yew did not move.
+  const read = () => ({
+    trends: [
+      trend('ash', -4),
+      trend('elm', 6),
+      trend('yew', 0),
+      trend('fir', 6),
+      trend('oak', -4),
+      trend('pine', 9),
+      trend('birch', -7),
+    ],
+    hasData: true,
+    latestWeek: 4,
+  });
+  const ids = (result: { trends: { teamId: string }[] }) => result.trends.map((t) => t.teamId);
+
+  it('gives the risers, biggest first, ties in read order, at most the limit', () => {
+    expect(ids(pickWeeklyPowerScoreTrends(read(), 'up', 10))).toEqual(['pine', 'elm', 'fir']);
+    expect(ids(pickWeeklyPowerScoreTrends(read(), 'up', 2))).toEqual(['pine', 'elm']);
+  });
+
+  it('gives the fallers, biggest drop first, ties in read order', () => {
+    expect(ids(pickWeeklyPowerScoreTrends(read(), 'down', 10))).toEqual(['birch', 'ash', 'oak']);
+    expect(ids(pickWeeklyPowerScoreTrends(read(), 'down', 1))).toEqual(['birch']);
+  });
+
+  it('keeps the week and the data flag, and leaves the cached read alone', () => {
+    const cached = read();
+    const before = ids(cached);
+
+    const picked = pickWeeklyPowerScoreTrends(cached, 'up', 3);
+
+    expect(picked.latestWeek).toBe(4);
+    expect(picked.hasData).toBe(true);
+    expect(ids(cached)).toEqual(before);
+  });
+
+  it('keeps a no-data answer as it is', () => {
+    const none = { trends: [], hasData: false, latestWeek: null };
+    expect(pickWeeklyPowerScoreTrends(none, 'down', 1)).toEqual(none);
   });
 });
