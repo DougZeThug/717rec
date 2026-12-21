@@ -114,7 +114,7 @@ Nothing is submitted. This page only reads.
 | Browser back or forward                                     | Leaves the page.                                                           | **Back leaves the page rather than undoing a selection**, because every change replaces the history entry instead of adding one. Coming forward again returns to the last comparison.                                                                                  |
 | Reload, or the tab closed                                   | Gives two empty dropdowns.                                                 | **The comparison survives**, because it is in the address.                                                                                                                                                                                                             |
 | Network lost mid-request                                    | The team list never arrives and the retry card appears.                    | The comparison stays on "Loading comparison..." with no error and no timeout.                                                                                                                                                                                          |
-| The request fails or times out                              | The read is retried once, then the retry card.                             | A failed career totals read replaces the three stat cards with "We couldn't load career statistics. Please try again." and a **Retry** button; the head-to-head block is unchanged.                                                                                                                                                                                   |
+| The request fails or times out                              | The read is retried once, then the retry card.                             | A failed career totals read replaces the three stat cards with "We couldn't load career statistics. Please try again." and a **Retry** button; the head-to-head block is unchanged.                                                                                    |
 | The session expires                                         | No effect. Everything here is public.                                      | No effect.                                                                                                                                                                                                                                                             |
 | The same record changed in another tab, or by another user  | No realtime. A result entered elsewhere does not reach an open comparison. | Same, and more so than elsewhere: the head-to-head block is deliberately told **not** to refetch when the page is opened or when the tab regains focus, so an open page never refetches it at all and reopening within ten minutes reuses the cached record. See B-74. |
 | Browser autofill or a password manager writes into the form | No effect. There are no text fields.                                       | No effect.                                                                                                                                                                                                                                                             |
@@ -231,9 +231,13 @@ but a screen reader hears it as part of the badge.
   red, so an ordinary comparison showed two red pills reading "6th of 26" under
   a count of 0.
 - **A tie on any row leaves neither number highlighted.**
-- **The teams' initials are the fallback picture**, the first two letters of the
-  name in capitals, so two teams starting with the same two letters look alike
-  when neither has a logo.
+- **The teams' initials are the fallback picture**: the first letter of each of
+  the first two words, in capitals (Rail Riders "RR", Baggin' & Braggin' "BB",
+  717 Crew "7C"), or the first two letters of a one-word name (Offdogs "OF"). A
+  screen reader hears the team's name, not the letters. Two teams can still look
+  alike (Rail Riders and Rally Rangers both read "RR") when neither has a logo.
+  Changed 2026-12-21: it was the first two letters of the name ("RA"). The same
+  initials are used wherever the app draws a team with no logo.
 - **The page is not in the navigation.** Only the standings link to it, only from
   a control that appears on hover, and always with the left-hand team already
   chosen.

@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { PercentileFromResult } from '@/components/ui/PercentileBadge';
 import { TeamComparisonSide } from '@/hooks/useTeamComparison';
+import { teamInitials } from '@/utils/teamInitials';
 
 import { ComparisonStatRow } from './ComparisonStatRow';
 import { HeadToHeadSection, HeadToHeadUnavailable } from './HeadToHeadSection';
@@ -33,8 +34,13 @@ const TeamHeader: React.FC<{ team: TeamComparisonSide; align: 'left' | 'right' }
   <div className={`flex items-center gap-3 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
     <Avatar className="size-12 sm:size-16 rounded-none border-2 border-border">
       <AvatarImage src={team.logoUrl || undefined} alt={team.name} className="object-contain" />
-      <AvatarFallback className="rounded-none text-lg font-bold bg-muted">
-        {team.name.substring(0, 2).toUpperCase()}
+      {/* Named like the logo it stands in for (alt = the team name). */}
+      <AvatarFallback
+        className="rounded-none text-lg font-bold bg-muted"
+        role="img"
+        aria-label={team.name}
+      >
+        <span aria-hidden="true">{teamInitials(team.name)}</span>
       </AvatarFallback>
     </Avatar>
     <div className={`flex min-w-0 flex-col ${align === 'right' ? 'items-end' : 'items-start'}`}>

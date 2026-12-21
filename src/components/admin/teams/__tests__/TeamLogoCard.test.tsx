@@ -39,7 +39,7 @@ describe('TeamLogoCard', () => {
   it('makes the logo fill its 80px preview box instead of overflowing it', () => {
     render(<TeamLogoCard team={team} onUpdate={vi.fn()} />);
 
-    const logo = screen.getByText('Co').parentElement?.parentElement;
+    const logo = screen.getByText('CS').parentElement?.parentElement;
     expect(logo).toHaveClass('size-full');
     expect(logo).not.toHaveClass('size-36');
     expect(logo?.parentElement).toHaveClass('size-20', 'overflow-hidden');

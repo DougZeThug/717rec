@@ -7,10 +7,43 @@ import { toTeamSlug } from '@/utils/teamSlug';
 import { TeamLogo } from '../TeamLogo';
 
 describe('TeamLogo', () => {
-  it('shows the first two letters of the team name when there is no image', () => {
+  it('shows the team initials when there is no image', () => {
     render(<TeamLogo imageUrl={null} teamName="Corn Stars" />);
 
-    expect(screen.getByText('Co')).toBeInTheDocument();
+    expect(screen.getByText('CS')).toBeInTheDocument();
+  });
+
+  // Named like the image it stands in for, which has alt = the team name.
+  it('names the initials by the team, and keeps the letters from being read out', () => {
+    render(<TeamLogo imageUrl={null} teamName="Rail Riders" />);
+
+    expect(screen.getByRole('img', { name: 'Rail Riders' })).toHaveTextContent('RR');
+    expect(screen.getByText('RR')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('uses the fallback text when one is given', () => {
+    render(<TeamLogo imageUrl={null} teamName="Rail Riders" fallbackText="★" />);
+
+    expect(screen.getByRole('img', { name: 'Rail Riders' })).toHaveTextContent('★');
+    expect(screen.queryByText('RR')).not.toBeInTheDocument();
+  });
+
+  it('hides decorative initials whole', () => {
+    const { container } = render(<TeamLogo imageUrl={null} teamName="Rail Riders" decorative />);
+
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(container.querySelector('[role="img"]')).toBeNull();
+  });
+
+  it('names a clickable logo link by the team, not its initials', () => {
+    render(
+      <MemoryRouter>
+        <TeamLogo imageUrl={null} teamName="Rail Riders" teamId="t-1" clickable />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link', { name: 'Rail Riders' })).toBeInTheDocument();
   });
 
   it('shows the image with the team name as its alt text', () => {
@@ -25,7 +58,8 @@ describe('TeamLogo', () => {
     fireEvent.error(screen.getByAltText('Corn Stars'));
 
     expect(screen.queryByAltText('Corn Stars')).not.toBeInTheDocument();
-    expect(screen.getByText('Co')).toBeInTheDocument();
+    // The same initials as with no image, named the same way.
+    expect(screen.getByRole('img', { name: 'Corn Stars' })).toHaveTextContent('CS');
   });
 
   // jsdom does no layout, so these pin the classes. The Update Logos preview is an 80px box, but
@@ -43,7 +77,7 @@ describe('TeamLogo', () => {
   it('fills the box for the initials too, not only for an image', () => {
     render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="fill" />);
 
-    expect(screen.getByText('Co').parentElement).toHaveClass('size-full', 'min-w-0');
+    expect(screen.getByText('CS').parentElement).toHaveClass('size-full', 'min-w-0');
   });
 
   // text-xs initials were a speck in the 64px masthead, the 144px team page
@@ -62,10 +96,10 @@ describe('TeamLogo', () => {
       rerender(
         <TeamLogo imageUrl={null} teamName="Corn Stars" size={size as keyof typeof expected} />
       );
-      expect(screen.getByText('Co')).toHaveClass(textClass, 'font-semibold');
+      expect(screen.getByText('CS')).toHaveClass(textClass, 'font-semibold');
     }
     // A full-cell box has no size of its own: the letters follow its width.
-    expect(screen.getByText('Co').parentElement).toHaveClass('@container');
+    expect(screen.getByText('CS').parentElement).toHaveClass('@container');
   });
 
   it('lets the caller set the initials colour for its own ground', () => {
@@ -178,7 +212,7 @@ describe('TeamLogo', () => {
 
       fireEvent.error(screen.getByAltText('Corn Stars'));
       expect(screen.queryByAltText('Corn Stars')).not.toBeInTheDocument();
-      expect(screen.getByText('Co')).toBeInTheDocument();
+      expect(screen.getByText('CS')).toBeInTheDocument();
     });
 
     it('gives a new logo a fresh try', () => {
@@ -224,7 +258,7 @@ describe('TeamLogo', () => {
           <TeamLogo imageUrl={STORAGE} teamName="Corn Stars" size="sm" loading="lazy" />
         );
         expect(screen.queryByAltText('Corn Stars')).not.toBeInTheDocument();
-        expect(screen.queryByText('Co')).not.toBeInTheDocument();
+        expect(screen.queryByText('CS')).not.toBeInTheDocument();
         expect(container.firstElementChild).toHaveClass('size-8');
         expect(margin).toBe('600px 0px');
 
