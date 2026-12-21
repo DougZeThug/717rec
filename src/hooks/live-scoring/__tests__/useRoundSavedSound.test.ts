@@ -1,6 +1,13 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const mockDebugLog = vi.hoisted(() => vi.fn());
+
+vi.mock('@/utils/logger', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/logger')>()),
+  debugLog: (...args: unknown[]) => mockDebugLog(...args),
+}));
+
 import { __resetRoundSavedSoundForTests, useRoundSavedSound } from '../useRoundSavedSound';
 
 const STORAGE_KEY = '717rec:live-scoring-sound';
@@ -243,7 +250,11 @@ describe('useRoundSavedSound', () => {
   });
 
   it('does nothing when the browser has no audio engine', async () => {
-    vi.stubGlobal('AudioContext', undefined);
+    // jsdom has no audio engine. Taking the stand-in away puts that back.
+    vi.unstubAllGlobals();
+    vi.stubGlobal('fetch', fetchMock);
+    expect(window).not.toHaveProperty('AudioContext');
+    expect(window).not.toHaveProperty('webkitAudioContext');
     localStorage.setItem(STORAGE_KEY, 'true');
     const { result } = renderHook(() => useRoundSavedSound());
 
@@ -254,6 +265,38 @@ describe('useRoundSavedSound', () => {
     });
     await settle();
 
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('stays silent and stops listening when the browser refuses an audio engine', async () => {
+    const refusal = new DOMException('Too many audio contexts', 'NotSupportedError');
+    const RefusedAudioContext = vi.fn(function RefusedAudioContext() {
+      throw refusal;
+    });
+    vi.stubGlobal('AudioContext', RefusedAudioContext);
+    localStorage.setItem(STORAGE_KEY, 'true');
+    const { result } = renderHook(() => useRoundSavedSound());
+
+    act(() => {
+      document.dispatchEvent(new Event('click'));
+    });
+    await settle();
+
+    expect(RefusedAudioContext).toHaveBeenCalledTimes(1);
+    expect(mockDebugLog).toHaveBeenCalledWith('Round saved sound: no audio context', refusal);
+
+    // A refused engine stops the tap listener, so later taps do not ask again.
+    act(() => {
+      document.dispatchEvent(new Event('click'));
+      document.dispatchEvent(new Event('touchend'));
+    });
+    await settle();
+    expect(RefusedAudioContext).toHaveBeenCalledTimes(1);
+
+    // A saved round still tries once, stays silent and does not stop scoring.
+    expect(() => act(() => result.current.playRoundSaved())).not.toThrow();
+    await settle();
+    expect(RefusedAudioContext).toHaveBeenCalledTimes(2);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -319,6 +362,30 @@ describe('useRoundSavedSound', () => {
     expect(() => act(() => result.current.playRoundSaved())).not.toThrow();
     await settle();
 
+    expect(context.sources).toHaveLength(0);
+  });
+
+  it('logs and stays silent when the audio engine fails in a way the hook does not expect', async () => {
+    localStorage.setItem(STORAGE_KEY, 'true');
+    const { result } = renderHook(() => useRoundSavedSound());
+
+    act(() => {
+      document.dispatchEvent(new Event('click'));
+    });
+    await settle();
+    const context = onlyContext();
+
+    // A broken engine whose resume() promise fails even after the hook catches it.
+    const failure = new Error('engine crashed');
+    context.state = 'suspended';
+    context.resume.mockImplementationOnce(() =>
+      Object.assign(Promise.resolve(), { catch: () => Promise.reject(failure) })
+    );
+
+    expect(() => act(() => result.current.playRoundSaved())).not.toThrow();
+    await settle();
+
+    expect(mockDebugLog).toHaveBeenCalledWith('Round saved sound: could not play', failure);
     expect(context.sources).toHaveLength(0);
   });
 

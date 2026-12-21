@@ -150,10 +150,12 @@ export function useRoundSavedSound() {
         removeListeners();
         return;
       }
-      void resumeAudio(context).then(() => {
+      const stopOnceRunning = () => {
         if (context.state === 'running') removeListeners();
-      });
-      void loadSound(context);
+      };
+      // Neither promise rejects. The empty handlers only keep the lint rule happy.
+      resumeAudio(context).then(stopOnceRunning, () => undefined);
+      loadSound(context).catch(() => undefined);
     }
 
     UNLOCK_EVENTS.forEach((type) => document.addEventListener(type, unlock, true));
