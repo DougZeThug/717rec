@@ -99,9 +99,12 @@ Three writes happen, the game first and then both sides' players together. On
 success the panel is replaced by the scoreboard and the round input, and the
 other scorer's screen changes too, over the realtime connection.
 
-On failure a red toast says "Could not start game" with the reason. **Nothing is
-kept**: the panel stays as it was, with the selection intact, and the scorer can
-press again.
+On failure the app first reads the match again (2026-12-21). If the game is
+there after all (the reply was lost, not the write), a plain toast reads "Game
+N is under way" with "It was saved. Keep scoring." Otherwise a red toast says
+"Could not start game" with the reason. **Nothing is kept**: the panel stays as
+it was, with the selection intact, and the scorer can press again. A second
+press cannot make a second game: the server adds game N at most once.
 
 > **Technical note:** the game is created first and the players are attached
 > after. If the game is created and attaching the players then fails, the match
@@ -121,18 +124,18 @@ press again.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                 | While editing or submitting                                                                                                                                                     |
-| ----------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | Nothing to cancel.                                    | Closes the open dropdown, keeping the ticks. There is no Cancel for the panel and no way to clear a selection except by unticking.                                              |
-| In-app navigation away, or switching tab within the page    | Nothing lost.                                         | **The selection is lost.** A player added to the roster is not — that was already written. A start already sent still completes, so the game may exist when the scorer returns. |
-| Browser back or forward                                     | Nothing lost.                                         | As above.                                                                                                                                                                       |
-| Reload, or the tab closed                                   | The panel returns, pre-filled from the previous game. | The selection is lost; an added player survives; a sent start may have landed.                                                                                                  |
-| Network lost mid-request                                    | The match will not load at all.                       | "Could not start game" with the reason. The selection is kept. Adding a player fails with "Could not add player".                                                               |
-| The request fails or times out                              | Not applicable.                                       | As above. The scorer can press again immediately; there is no lockout.                                                                                                          |
-| The session expires                                         | Spectator view only.                                  | The write fails. The panel stays and the reason is shown.                                                                                                                       |
-| The same record changed in another tab, or by another user  | Not applicable.                                       | **The other scorer starting the game replaces this panel mid-selection**, discarding whatever was ticked here. Their choice of players wins. Nothing warns that this happened.  |
-| Browser autofill or a password manager writes into the form | No effect.                                            | The "Add a player…" box is a plain text field and could in principle be autofilled; nothing depends on it.                                                                      |
-| The window loses focus                                      | No effect.                                            | No effect.                                                                                                                                                                      |
+| Event                                                       | Before the first edit                                 | While editing or submitting                                                                                                                                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Escape, or a Cancel button                                  | Nothing to cancel.                                    | Closes the open dropdown, keeping the ticks. There is no Cancel for the panel and no way to clear a selection except by unticking.                                                               |
+| In-app navigation away, or switching tab within the page    | Nothing lost.                                         | **The selection is lost.** A player added to the roster is not — that was already written. A start already sent still completes, so the game may exist when the scorer returns.                  |
+| Browser back or forward                                     | Nothing lost.                                         | As above.                                                                                                                                                                                        |
+| Reload, or the tab closed                                   | The panel returns, pre-filled from the previous game. | The selection is lost; an added player survives; a sent start may have landed.                                                                                                                   |
+| Network lost mid-request                                    | The match will not load at all.                       | The match is read again first: if the game exists, "Game N is under way"; else "Could not start game" with the reason. The selection is kept. Adding a player fails with "Could not add player". |
+| The request fails or times out                              | Not applicable.                                       | As above. The scorer can press again immediately; there is no lockout.                                                                                                                           |
+| The session expires                                         | Spectator view only.                                  | The write fails. The panel stays and the reason is shown.                                                                                                                                        |
+| The same record changed in another tab, or by another user  | Not applicable.                                       | **The other scorer starting the game replaces this panel mid-selection**, discarding whatever was ticked here. Their choice of players wins. Nothing warns that this happened.                   |
+| Browser autofill or a password manager writes into the form | No effect.                                            | The "Add a player…" box is a plain text field and could in principle be autofilled; nothing depends on it.                                                                                       |
+| The window loses focus                                      | No effect.                                            | No effect.                                                                                                                                                                                       |
 
 After an interrupt the scorer comes back to a panel rebuilt from the previous
 game, not from what they had ticked. The only thing that survives is a player
@@ -162,7 +165,8 @@ and replaces this panel.
 **Offline.** Nothing can be started or added.
 
 **Toasts and notifications.** "Player added" on success; "Could not add player"
-and "Could not start game" on failure, both carrying the real reason.
+and "Could not start game" on failure, both carrying the real reason. "Game N is
+under way" when a start whose reply was lost did save.
 
 **URL state.** Nothing about the selection is in the URL.
 

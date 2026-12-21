@@ -89,6 +89,16 @@ rank: in double elimination the winners-bracket champion can lose the final.
 The check is one small read of the stored titles (`team_season_stats` rows
 with `champion = true`).
 
+**Bracket record incomplete (2026-12-21).** In a season that is not being
+played, a bracket that was never marked completed, or a completed one whose
+stored winner is missing or disagrees with the season's title, says "Bracket
+record incomplete" where the champion would be, with a link to that season in
+History (`/history#season-<id>`). The row is then not one button: "View
+bracket" is its own button beside it. A completed bracket is judged only once
+the titles are read; if that read fails, a note says the champions didn't load,
+with **Try again**. No champion is ever filled in to make the row look
+complete, and no data is changed.
+
 A legacy bracket (made with the older tool) has no bracket to open: its row is
 not a button and says "Results in History", a link to `/history`.
 

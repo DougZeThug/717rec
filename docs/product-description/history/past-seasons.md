@@ -79,8 +79,11 @@ streak in one season"), the record in words, large ("15 straight wins", "8
 titles", "146 wins", "92.6 Power Score"), **every joint holder** (the team's
 square mark, hidden from screen readers so the name is read once, and the
 name), that holder's season or scope ("Fall 2025 · 15–1"), and one link to
-check it where one exists (a streak that reached the playoffs links to that
-season's Playoffs page). The Power Score record keeps "Under current weights ·
+check it (2026-12-21): titles and career wins go to the team's Career section
+(`/teams/<id>#career`), a regular-season streak and the Power Score go to that
+season's card on this page (`/history#season-<id>`), and a streak that reached
+the playoffs goes to that season's Playoffs page. A team with no page gets no
+link. The Power Score record keeps "Under current weights ·
 completed seasons only" under its value. On a phone the four records are
 ruled entries, one under the other. On a wide screen (1024 px and up) Most
 championships is a full-width lead row (the holder right after the value, not
@@ -200,6 +203,12 @@ open, for this browser tab only.
 
 > **Technical note:** the browser keeps this memory in the tab's session storage,
 > so it goes when the tab closes.
+
+**A link to one season** (`/history#season-<id>`, from the Playoffs archive's
+"Bracket record incomplete" note or a Record Book link) scrolls to that season's
+heading and focuses it, holds it there for a few seconds while the cards above
+it load, and stops at the reader's first scroll, tap or key (2026-12-21). Back
+returns to the spot, and the link, the reader pressed.
 
 **Back, Forward and a reload keep them open.** Arriving by an in-app link to
 `/history`, or by the top-bar menu, clears the memory first, so the page opens
@@ -371,7 +380,8 @@ nothing here, where the wide screen shows a dash.
 The Season Awards strip is hidden entirely, so three numbers a desktop user sees
 are missing. On a season card the months sit under the season name, so the name
 keeps its width; from 768 pixels wide they sit beside it. The Full Season Recap
-strip is 44 pixels high; from 768 pixels wide it is 41. In edit mode, once there
+strip is 44 pixels high at every width (2026-12-21; it was 41 from 768 pixels
+wide). In edit mode, once there
 is a change, the Reset, Cancel and Save Changes buttons wrap onto a second line
 when they do not fit below 640 pixels wide, so Save Changes stays on the screen.
 From 640 pixels wide they stay in one row. The grey hint "Drag teams between

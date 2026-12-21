@@ -55,7 +55,9 @@ Last season is the newest season with a match won or lost, a stored Power
 Score, or a game played. A season of only ties has no stored Power Score, so it
 is found by its game counts and reads "Ties only — no wins or losses" instead
 of the two cards (a tie stored with no game counts is still skipped). The Teams
-page picks the same season for its cards.
+page picks the same season for its cards: both sort by start date, newest
+first, unknown dates last, and the season id breaks a tie between two seasons
+that start the same day (2026-12-21).
 The Stats & Report Card header drops its "0-0" in this state. Career &
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
