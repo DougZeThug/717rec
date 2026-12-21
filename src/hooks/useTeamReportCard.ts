@@ -148,7 +148,9 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
       offense: gradeAgainst(
         'Offense',
         'Dominance in matches (sweep rate)',
-        teamStats.sweepRate,
+        // No match stats means no sweep rate was measured, so it is not
+        // graded, as collectSeasonPopulations leaves it out of the population.
+        matchStats.has(teamId) ? teamStats.sweepRate : null,
         populations.sweepRates
       ),
       clutch: gradeAgainst(

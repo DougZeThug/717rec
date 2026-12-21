@@ -120,13 +120,21 @@ export const collectSeasonPopulations = (
   for (const team of rankings) {
     if (!isGradeable(team)) continue;
 
-    const stats = matchStats.get(team.teamId) ?? EMPTY_LEAGUE_MATCH_STATS;
+    const measured = matchStats.get(team.teamId);
+    const stats = measured ?? EMPTY_LEAGUE_MATCH_STATS;
 
     // Safe to assert: isGradeable above has ruled out null and undefined.
     populations.powerScores.push(team.powerScore as number);
     populations.winPcts.push(team.winPercentage);
     populations.gameWinPcts.push(team.gameWinPercentage);
-    populations.sweepRates.push(stats.sweepRate);
+
+    // No match stats means no sweep rate was measured, so it is left out
+    // rather than counted as a zero. Live report cards build the stats from
+    // every league match and never hit this; a weekly recap reads only the
+    // `matches` table, so an archived season can leave a rated team out.
+    if (measured) {
+      populations.sweepRates.push(measured.sweepRate);
+    }
 
     // Left out rather than defaulted, for the same reason as clutchRates
     // below. Live standings never hit this; a week snapshot can.

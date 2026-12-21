@@ -135,6 +135,7 @@ import { getAllBackToBackTeams } from '@/services/timeslots/teamLoaderUtils';
 import { validateMatchSchedule } from '@/utils/autoSchedule/validation';
 
 import { useAutoSchedule } from '../index';
+import { saveAutoScheduleState } from '../storage';
 
 // ---- Test harness -------------------------------------------------------------
 
@@ -268,6 +269,27 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
   // hands to validateMatchSchedule. MatchHistoryService has a same-named function
   // with the same signature (any season, and it throws), so only these identity
   // checks catch a wrong import. One test per call site in useEditableMatches.
+  it('"Reset" puts the generated schedule back after a hand edit', async () => {
+    const result = await renderReadyToEdit();
+    const matchToEdit = result.current.editableMatches[1];
+
+    act(() => {
+      result.current.updateMatchTeam(matchToEdit.id, 'team1', 'team-a');
+    });
+    await waitFor(() => {
+      expect(result.current.hasUnsavedEdits).toBe(true);
+    });
+
+    act(() => {
+      result.current.resetToGenerated();
+    });
+
+    await waitFor(() => {
+      expect(result.current.hasUnsavedEdits).toBe(false);
+    });
+    expect(result.current.editableMatches[1].team1Id).toBe('team-c');
+  });
+
   describe('rematch history function', () => {
     it('the edit-mode validation effect passes the SchedulingHistoryService lookup', async () => {
       const result = await renderReadyToEdit();
@@ -569,6 +591,171 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(mockSaveMatches).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(false));
       expect(result.current.hasUnsavedWork).toBe(false);
+    });
+
+    // `saveAutoScheduleMatches` only inserts. Editing again after a save made
+    // the diff open, which re-enabled Save, and a second press inserted the
+    // whole night a second time, on top of the first.
+    it('refuses a second save after more edits, so the night is not inserted twice', async () => {
+      mockSaveMatches.mockResolvedValue(true);
+      const result = await renderReadyToEdit();
+
+      const first = result.current.editableMatches[1];
+      act(() => {
+        result.current.updateMatchTimeslot(first.id, OTHER_BLOCK_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+      await act(async () => {
+        await result.current.handleSaveSchedule();
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(false));
+
+      // Edit again, then press Save again.
+      act(() => {
+        result.current.updateMatchTimeslot(first.id, BLOCK_SECOND_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.handleSaveSchedule();
+      });
+
+      expect(saved).toBe(false);
+      expect(mockSaveMatches).toHaveBeenCalledTimes(1);
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Already saved', variant: 'destructive' })
+      );
+    });
+
+    it('refuses a second preview save of the same schedule', async () => {
+      mockSaveMatches.mockResolvedValue(true);
+      const result = await renderReadyToEdit();
+      act(() => {
+        result.current.setIsEditMode(false);
+      });
+
+      await act(async () => {
+        await result.current.handleSaveGeneratedSchedule();
+      });
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.handleSaveGeneratedSchedule();
+      });
+
+      expect(saved).toBe(false);
+      expect(mockSaveMatches).toHaveBeenCalledTimes(1);
+    });
+
+    // The save clears the stored draft. The re-baseline right after it is a
+    // state change, and state changes are written to sessionStorage 300 ms
+    // later. That write used to put the saved night back under the cleared key,
+    // so an admin who came back saw it as unsaved work, and a Save after an
+    // edit inserted the whole night a second time.
+    it('does not write the saved schedule back to storage after the save', async () => {
+      mockSaveMatches.mockResolvedValue(true);
+      const result = await renderReadyToEdit();
+
+      const matchToEdit = result.current.editableMatches[1];
+      act(() => {
+        result.current.updateMatchTimeslot(matchToEdit.id, OTHER_BLOCK_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+      // Let the edit's own write land, so only writes after the save are counted.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
+      vi.mocked(saveAutoScheduleState).mockClear();
+
+      await act(async () => {
+        await result.current.handleSaveSchedule();
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(false));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
+
+      expect(mockSaveMatches).toHaveBeenCalledTimes(1);
+      expect(saveAutoScheduleState).not.toHaveBeenCalled();
+    });
+
+    // The controls stay live while a save is in flight. An edit made then is
+    // not in the database, so its draft write must survive the save.
+    it('keeps an edit made while the save is in flight in the stored draft', async () => {
+      let finishSave: (saved: boolean) => void = vi.fn();
+      mockSaveMatches.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          finishSave = resolve;
+        })
+      );
+      const result = await renderReadyToEdit();
+      const [first, second] = result.current.editableMatches;
+
+      act(() => {
+        result.current.updateMatchTimeslot(second.id, OTHER_BLOCK_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+
+      let savePromise: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        savePromise = result.current.handleSaveSchedule();
+      });
+      await waitFor(() => expect(mockSaveMatches).toHaveBeenCalledTimes(1));
+
+      // Edit again while the write is still pending.
+      act(() => {
+        result.current.swapTeams(first.id);
+      });
+      vi.mocked(saveAutoScheduleState).mockClear();
+
+      await act(async () => {
+        finishSave(true);
+        await savePromise;
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
+
+      expect(result.current.hasUnsavedEdits).toBe(true);
+      expect(saveAutoScheduleState).toHaveBeenCalled();
+    });
+
+    // Generate stays enabled while a save is in flight. The late save must not
+    // mark the new schedule as saved, or its own save is refused.
+    it('does not mark a schedule generated during the save as saved', async () => {
+      let finishSave: (saved: boolean) => void = vi.fn();
+      mockSaveMatches.mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          finishSave = resolve;
+        })
+      );
+      const result = await renderReadyToEdit();
+      act(() => {
+        result.current.setIsEditMode(false);
+      });
+
+      let savePromise: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        savePromise = result.current.handleSaveGeneratedSchedule();
+      });
+      await waitFor(() => expect(mockSaveMatches).toHaveBeenCalledTimes(1));
+
+      await act(async () => {
+        await result.current.handleGenerateClick();
+      });
+      await act(async () => {
+        finishSave(true);
+        await savePromise;
+      });
+
+      mockSaveMatches.mockResolvedValue(true);
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.handleSaveGeneratedSchedule();
+      });
+
+      expect(saved).toBe(true);
+      expect(mockSaveMatches).toHaveBeenCalledTimes(2);
     });
 
     // Leaving edit mode on save looked tidy and reopened the same hole from the

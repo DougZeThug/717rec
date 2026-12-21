@@ -107,12 +107,18 @@ describe('collectSeasonPopulations', () => {
     expect(populations.sweepRates).toHaveLength(3);
   });
 
-  it('falls back to zeroed statistics for a rated team with no matches in the list', () => {
-    // Rated, so it is graded — but nothing in the match list mentions it, which
-    // is what happens for a team whose matches are all still in progress.
-    const populations = collectSeasonPopulations([ranking({ teamId: 'ghost' })], new Map());
+  it('leaves a rated team with no match stats out of the sweep and clutch lists', () => {
+    // Rated, so it counts for the standings lists — but nothing in the match
+    // list mentions it (matches still in progress, or a weekly recap of a
+    // season whose matches were archived). It has no measured sweep rate, so a
+    // zero must not go in: that would lift every real team's Offense grade.
+    const populations = collectSeasonPopulations(
+      [ranking({ teamId: 'ghost' }), ranking({ teamId: 'real' })],
+      new Map([['real', stats({ sweepRate: 40 })]])
+    );
 
-    expect(populations.sweepRates).toEqual([0]);
+    expect(populations.powerScores).toHaveLength(2);
+    expect(populations.sweepRates).toEqual([40]);
     expect(populations.clutchRates).toEqual([]);
   });
 

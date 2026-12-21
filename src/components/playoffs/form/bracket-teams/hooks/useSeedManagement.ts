@@ -13,7 +13,7 @@ interface SeedManagementActions {
   setMode: (mode: 'automatic' | 'manual') => void;
   updateTeamSeed: (teamId: string, seed: number | null) => void;
   reorderTeams: (teams: ProcessedTeam[]) => void;
-  resetToAutomatic: () => void;
+  resetToAutomatic: (divisionId: string) => void;
   commitChanges: () => void;
   cancelChanges: () => void;
   setDraggedTeam: (team: ProcessedTeam | null) => void;
@@ -59,11 +59,20 @@ export const useSeedManagement = (
 
   // Adjust state during render (React's recommended pattern for
   // "reset when prop identity changes"): when the incoming seed set
-  // changes and the user has no uncommitted edits or in-flight drag,
-  // resync processedTeams to reflect the new server-side seeds.
-  if (lastFingerprint !== initialFingerprint && pendingChanges.size === 0 && !draggedTeam) {
+  // changes and no drag is in flight, resync processedTeams to the new
+  // server-side seeds. A team with an uncommitted edit keeps its local row;
+  // every other team takes the new one. Waiting for every edit to clear left
+  // a division reset to Auto showing its old seeds while another division
+  // still had an edit pending.
+  if (lastFingerprint !== initialFingerprint && !draggedTeam) {
     setLastFingerprint(initialFingerprint);
-    setProcessedTeams(safeInitialTeams);
+    setProcessedTeams((current) => {
+      if (pendingChanges.size === 0) return safeInitialTeams;
+      const localById = new Map(current.map((team) => [team.id, team]));
+      return safeInitialTeams.map((team) =>
+        pendingChanges.has(team.id) ? (localById.get(team.id) ?? team) : team
+      );
+    });
   }
 
   const isDirty = pendingChanges.size > 0;
@@ -111,21 +120,38 @@ export const useSeedManagement = (
     [onSeedChange]
   );
 
-  const resetToAutomatic = useCallback(() => {
-    setMode('automatic');
-    setPendingChanges(new Map());
-    setProcessedTeams(safeInitialTeams);
-    // Clear fingerprint so the render-time resync copies incoming teams
-    // on the next parent update (parent seed data may update async).
-    setLastFingerprint('');
+  /**
+   * Clears the manual seeds of one division only. The server reset
+   * (`reset_division_seeds`) touches only teams WHERE division_id matches, and
+   * the list can also hold picked teams from other divisions: their manual
+   * seeds must survive, or the bracket silently auto-seeds them.
+   */
+  const resetToAutomatic = useCallback(
+    (divisionId: string) => {
+      const inDivision = new Set(
+        safeInitialTeams.filter((team) => team.division_id === divisionId).map((team) => team.id)
+      );
+      const initialById = new Map(safeInitialTeams.map((team) => [team.id, team]));
 
-    // Clear all manual seeds
-    safeInitialTeams.forEach((team) => {
+      setMode('automatic');
+      setPendingChanges((prev) => {
+        const next = new Map(prev);
+        inDivision.forEach((teamId) => next.delete(teamId));
+        return next;
+      });
+      setProcessedTeams((prev) =>
+        prev.map((team) => (inDivision.has(team.id) ? (initialById.get(team.id) ?? team) : team))
+      );
+      // Clear fingerprint so the render-time resync copies incoming teams
+      // on the next parent update (parent seed data may update async).
+      setLastFingerprint('');
+
       if (onSeedChange) {
-        onSeedChange(team.id, null);
+        inDivision.forEach((teamId) => onSeedChange(teamId, null));
       }
-    });
-  }, [safeInitialTeams, onSeedChange]);
+    },
+    [safeInitialTeams, onSeedChange]
+  );
 
   const commitChanges = useCallback(() => {
     setPendingChanges(new Map());

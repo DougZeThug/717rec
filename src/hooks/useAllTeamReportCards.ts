@@ -138,7 +138,12 @@ export function useAllTeamReportCards(mode: ReportCardMode) {
           weight: GRADE_WEIGHTS.games,
         },
         {
-          grade: gradeAgainst(teamStats.sweepRate, populations.sweepRates),
+          // No match stats means no sweep rate was measured: left out of the
+          // average, as collectSeasonPopulations leaves it out of the population.
+          grade: gradeAgainst(
+            matchStats.has(team.teamId) ? teamStats.sweepRate : null,
+            populations.sweepRates
+          ),
           weight: GRADE_WEIGHTS.offense,
         },
         { grade: clutchGrade, weight: GRADE_WEIGHTS.clutch },

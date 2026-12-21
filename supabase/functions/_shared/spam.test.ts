@@ -154,3 +154,31 @@ Deno.test('countUrls still counts a link carried in a path or a query value', ()
   assertEquals(countUrls('https://example.com/r?to=www.target.com'), 1);
   assertEquals(countUrls('https://example.com/r?to=https://other.test'), 1);
 });
+
+// Redirect services and trackers percent-encode the link they carry. The inner
+// `www.` follows `%2F`, not `/`, and used to start a second count, so three
+// such links scored 6 and were refused as too many.
+Deno.test('countUrls counts a percent-encoded link inside a link only once', () => {
+  assertEquals(countUrls('https://example.com/r?to=https%3A%2F%2Fwww.target.com'), 1);
+  assertEquals(countUrls('https://www.google.com/url?q=https%3a%2f%2fwww.target.com'), 1);
+  assertEquals(countUrls('https://example.com/r?to%3Dwww.target.com'), 1);
+  assertEquals(countUrls('https://web.archive.org/web/2023/https%3A%2F%2Fwww.example.com'), 1);
+});
+
+Deno.test('countUrls lets three encoded redirect links through the spam limit', () => {
+  const message = [
+    'https://example.com/r?to=https%3A%2F%2Fwww.a.com',
+    'https://example.com/r?to=https%3A%2F%2Fwww.b.com',
+    'https://example.com/r?to=https%3A%2F%2Fwww.c.com',
+  ].join(' ');
+  assertEquals(countUrls(message), 3);
+  assertEquals(countUrls(message) > MAX_URLS_PER_MESSAGE, false);
+});
+
+// Only an encoded scheme or an encoded `=` lets a link ride inside another one.
+// Links joined on a lone `%2F` are still counted one by one.
+Deno.test('countUrls blocks a flood joined by an encoded slash', () => {
+  const six = Array.from({ length: 6 }, (_, i) => `https://spam${i}.test`).join('%2F');
+  assertEquals(countUrls(six), 6);
+  assertEquals(countUrls(six) > MAX_URLS_PER_MESSAGE, true);
+});

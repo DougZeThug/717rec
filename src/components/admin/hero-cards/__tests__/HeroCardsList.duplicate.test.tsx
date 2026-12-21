@@ -109,4 +109,25 @@ describe('HeroCardsList duplicate', () => {
       userEvent.click(screen.getByRole('button', { name: 'Duplicate card' }))
     ).resolves.not.toThrow();
   });
+
+  it('walks past the slug of a card marked for repair', async () => {
+    const broken = { ...card('2', 'blind-draw-copy', 'Broken'), needs_repair: true };
+    renderList([card('1', 'blind-draw', 'Blind Draw'), broken]);
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Duplicate card' })[0]);
+
+    expect(createCard).toHaveBeenCalledWith(
+      expect.objectContaining({ slug: 'blind-draw-copy-2', title: 'Blind Draw (Copy 2)' })
+    );
+    expect(createCard.mock.calls[0][0]).not.toHaveProperty('needs_repair');
+  });
+
+  it('labels a card marked for repair and does not let it be copied', () => {
+    renderList([{ ...card('1', 'blind-draw', 'Blind Draw'), needs_repair: true }]);
+
+    expect(screen.getByText('Needs repair')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Duplicate card' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit card' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete card' })).toBeEnabled();
+  });
 });

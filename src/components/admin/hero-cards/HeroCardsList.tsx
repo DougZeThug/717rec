@@ -195,7 +195,13 @@ const HeroCardsList: React.FC<HeroCardsListProps> = ({ cards, isLoading, onEdit 
   };
 
   const handleDuplicate = async (card: HeroCard) => {
-    const { id: _id, created_at: _createdAt, updated_at: _updatedAt, ...rest } = card;
+    const {
+      id: _id,
+      created_at: _createdAt,
+      updated_at: _updatedAt,
+      needs_repair: _needsRepair,
+      ...rest
+    } = card;
     const copy = nextFreeCopy(card.slug, card.title);
     try {
       await createCard({ ...rest, ...copy, is_visible: false });
@@ -248,10 +254,21 @@ const HeroCardsList: React.FC<HeroCardsListProps> = ({ cards, isLoading, onEdit 
             <div>
               <div className="font-medium">{card.title}</div>
               <div className="text-xs text-muted-foreground">{card.slug}</div>
+              {card.needs_repair && (
+                <Badge tone="alert" className="mt-1">
+                  Needs repair
+                </Badge>
+              )}
             </div>
           </TooltipTrigger>
           <TooltipContent>
             <p>Internal ID: {card.slug}</p>
+            {card.needs_repair && (
+              <p>
+                Its Extra Data is broken, so the homepage skips it. Edit the card to fix it, or
+                delete it.
+              </p>
+            )}
           </TooltipContent>
         </Tooltip>
       ),
@@ -306,7 +323,8 @@ const HeroCardsList: React.FC<HeroCardsListProps> = ({ cards, isLoading, onEdit 
             icon={Copy}
             label="Duplicate card"
             onClick={() => handleDuplicate(card)}
-            disabled={isCreating}
+            // A copy of a broken card would be broken too: fix it first.
+            disabled={isCreating || card.needs_repair}
           />
           <HeroCardAction
             icon={Trash2}

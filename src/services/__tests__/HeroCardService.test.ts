@@ -8,6 +8,11 @@ vi.mock('@/integrations/supabase/client', () => ({
   supabase: { from: (table: string) => mockFrom(table) },
 }));
 
+const mockErrorLog = vi.fn();
+vi.mock('@/utils/logger', () => ({
+  errorLog: (...args: unknown[]) => mockErrorLog(...args),
+}));
+
 import { HeroCardService } from '../HeroCardService';
 
 const pgError = { message: 'failed', code: '42P01', details: null, hint: null };
@@ -143,6 +148,55 @@ describe("HeroCardService pins today's behaviour", () => {
       });
 
       await expect(HeroCardService.fetchVisibleHeroCards()).rejects.toThrow(DatabaseError);
+    });
+  });
+
+  // One bad row used to reject the whole list: the home page section showed
+  // an error that "Try again" could never fix, and the admin tab said "No
+  // hero cards yet". The bad row is now logged and left out.
+  describe('a card with invalid metadata', () => {
+    const good = makeCard({ id: 'good' });
+    const bad = makeCard({ id: 'bad', metadata: { champions: { 'div-a': 7 } } as never });
+
+    it('is left out of the home page list, and the other cards still load', async () => {
+      mockFrom.mockReturnValue({
+        select: () => ({
+          eq: () => ({ order: () => Promise.resolve({ data: [bad, good], error: null }) }),
+        }),
+      });
+
+      await expect(HeroCardService.fetchVisibleHeroCards()).resolves.toEqual([good]);
+      expect(mockErrorLog).toHaveBeenCalledWith(
+        expect.stringContaining('invalid metadata'),
+        'bad',
+        expect.any(ValidationError)
+      );
+    });
+
+    // The admin must see the bad card to fix or delete it, and its slug must
+    // stay in the list so "Duplicate" does not pick it.
+    it('stays in the admin list, marked for repair with its raw metadata', async () => {
+      mockFrom.mockReturnValue({
+        select: () => ({ order: () => Promise.resolve({ data: [good, bad], error: null }) }),
+      });
+
+      await expect(HeroCardService.fetchAllHeroCards()).resolves.toEqual([
+        good,
+        { ...bad, needs_repair: true },
+      ]);
+      expect(mockErrorLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('is also marked for repair when its metadata is null', async () => {
+      const nullRow = makeCard({ id: 'null', metadata: null as never });
+      mockFrom.mockReturnValue({
+        select: () => ({ order: () => Promise.resolve({ data: [nullRow, good], error: null }) }),
+      });
+
+      await expect(HeroCardService.fetchAllHeroCards()).resolves.toEqual([
+        { ...nullRow, needs_repair: true },
+        good,
+      ]);
     });
   });
 

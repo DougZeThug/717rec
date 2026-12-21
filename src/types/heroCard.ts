@@ -64,6 +64,13 @@ export interface HeroCard {
   metadata: HeroCardMetadata;
   created_at: string;
   updated_at: string;
+  /**
+   * Not a database column. Set only by the admin list read
+   * (`HeroCardService.fetchAllHeroCards`) on a row whose metadata failed to
+   * parse: `metadata` then holds the raw stored value, so the admin can open
+   * the card and fix it. Strip it before writing a card back.
+   */
+  needs_repair?: boolean;
 }
 
 export interface HeroCardFormData {

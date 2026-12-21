@@ -65,6 +65,9 @@ export const useAutoScheduleState = () => {
 
   // Persist state changes (debounced via effect)
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  // Set right before a state change that must not be written back (the
+  // re-baseline after a save). The next persist pass consumes it.
+  const skipNextPersistRef = useRef(false);
 
   const persistState = useCallback(() => {
     // Skip initial mount to avoid overwriting with potentially stale state
@@ -76,6 +79,11 @@ export const useAutoScheduleState = () => {
     // Clear any pending save
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
+    }
+
+    if (skipNextPersistRef.current) {
+      skipNextPersistRef.current = false;
+      return;
     }
 
     // Debounce saves to avoid excessive writes
@@ -104,6 +112,30 @@ export const useAutoScheduleState = () => {
     editableMatches,
     matchQualityMetrics,
   ]);
+
+  /**
+   * A save clears the stored draft. Call this once the save succeeds so a
+   * write that is still waiting on the debounce cannot put the saved schedule
+   * back. Without it, a returning admin sees a false "not saved" warning, and
+   * a later Save inserts the whole night a second time.
+   */
+  const cancelPendingPersist = useCallback(() => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+  }, []);
+
+  /**
+   * Do not write the next state change to storage. Call it right before a
+   * state change that only records what was saved (the post-save re-baseline),
+   * so the cleared draft stays cleared. Only call it when a state change
+   * follows for certain, or the next real change is not stored.
+   */
+  const skipNextPersist = useCallback(() => {
+    cancelPendingPersist();
+    skipNextPersistRef.current = true;
+  }, [cancelPendingPersist]);
 
   // Trigger persist on state changes
   useEffect(() => {
@@ -138,5 +170,7 @@ export const useAutoScheduleState = () => {
     setEditableMatches,
     isEditMode,
     setIsEditMode,
+    cancelPendingPersist,
+    skipNextPersist,
   };
 };

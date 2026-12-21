@@ -343,6 +343,11 @@ export const confirmMatchTie = async (matchId: string): Promise<void> => {
     .update(metadataUpdate)
     .eq('id', matchId)
     .is('winner_id', null)
+    // Only a completed match can be a confirmed tie. If someone reopened it
+    // after this list loaded, a stamp here would sit on an open match: live
+    // scoring then refuses to save its result (20261220221000) and nothing in
+    // the app clears the stamp.
+    .eq('iscompleted', true)
     .select('id')
     .maybeSingle();
 
@@ -350,7 +355,7 @@ export const confirmMatchTie = async (matchId: string): Promise<void> => {
 
   if (!stamped) {
     throw new BusinessLogicError(
-      'This match already has a winner, so it was not recorded as a tie. Refresh the list to see the result that was saved.'
+      'This match already has a winner or was reopened, so it was not recorded as a tie. Refresh the list to see where it stands now.'
     );
   }
 };

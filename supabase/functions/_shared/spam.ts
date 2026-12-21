@@ -39,7 +39,11 @@
  * where a path or a query value would put one: straight after a `/` or an `=`.
  * That is what keeps a Wayback snapshot and a `?to=` redirect counted once,
  * which is the whole point of the rule, while a flood joined on any other
- * character is counted link by link.
+ * character is counted link by link. Two percent-encoded spellings are let
+ * through too, because redirect services and trackers encode the link they
+ * carry (`?q=https%3A%2F%2Fwww.target.com`) and that inner `www.` used to score
+ * a second link: an encoded scheme (`%3A%2F%2F`) and an encoded `=` (`%3D`). A
+ * lone `%2F` is not enough: `https://a.test%2Fhttps://b.test` is a flood.
  *
  * The `=` case is the one gap left, and it is deliberate. `a=b` is where a URL
  * legitimately carries another URL, so links joined on `=` still read as one.
@@ -55,7 +59,7 @@
  */
 export function countUrls(text: string): number {
   const matches = text.match(
-    /(?:https?:\/\/|www\.)(?:(?!(?<![/=])(?:https?:\/\/|www\.))[A-Za-z0-9._~:/?#@!$&*+=%-])*/gi
+    /(?:https?:\/\/|www\.)(?:(?!(?<![/=])(?<!%3[aA]%2[fF]%2[fF])(?<!%3[dD])(?:https?:\/\/|www\.))[A-Za-z0-9._~:/?#@!$&*+=%-])*/gi
   );
   return matches ? matches.length : 0;
 }

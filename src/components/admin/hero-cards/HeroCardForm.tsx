@@ -65,7 +65,10 @@ const buildFormData = (card: HeroCard | null): HeroCardFormData =>
         target_type: card.target_type,
         target_id: card.target_id || '',
         card_type: card.card_type,
-        metadata: JSON.stringify(card.metadata, null, 2),
+        // A card marked for repair may hold no metadata at all. JSON.stringify
+        // of undefined is not a string, and there is nothing to keep: start
+        // from an empty object, which Save then writes as the fix.
+        metadata: JSON.stringify(card.metadata ?? {}, null, 2),
       }
     : defaultFormData;
 
@@ -144,7 +147,9 @@ const HeroCardForm: React.FC<HeroCardFormProps> = ({ card, onClose }) => {
   // fresh form; the opening values never need to change under it.
   const [initialFormData] = useState<HeroCardFormData>(() => buildFormData(card));
   const [formData, setFormData] = useState<HeroCardFormData>(initialFormData);
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  // A card marked for repair opens with the Extra Data box on screen, so the
+  // message that says what is wrong is the first thing the admin sees.
+  const [advancedOpen, setAdvancedOpen] = useState(Boolean(card?.needs_repair));
 
   // Parsed once for the whole form: the preview, both metadata editors and the
   // save all need the same answer, and none of them may throw for it.

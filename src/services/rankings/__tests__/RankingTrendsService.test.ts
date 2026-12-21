@@ -318,6 +318,85 @@ describe('fetchPowerScoreTrends', () => {
 
     expect(result).toEqual([]);
   });
+
+  const team = (id: string, divisionId: string | null, score: number) => ({
+    team_id: id,
+    name: id,
+    divisionname: 'Open',
+    division_id: divisionId,
+    logo_url: null,
+    image_url: null,
+    power_score: score,
+  });
+
+  const queueSeasons = () => {
+    queueResult('seasons', { data: { id: 's2', start_date: '2025-01-01' }, error: null });
+    queueResult('seasons', { data: { id: 's1' }, error: null });
+  };
+
+  it('rejects when the active season query has an error', async () => {
+    queueResult('seasons', { data: null, error: pgError('active failed') });
+
+    await expect(fetchPowerScoreTrends()).rejects.toThrow(
+      'Failed to fetch active season for power score trends: active failed'
+    );
+  });
+
+  it('rejects when the previous season query has an error', async () => {
+    queueResult('seasons', { data: { id: 's2', start_date: '2025-01-01' }, error: null });
+    queueResult('seasons', { data: null, error: pgError('previous season failed') });
+
+    await expect(fetchPowerScoreTrends()).rejects.toThrow(
+      'Failed to fetch previous season for power score trends: previous season failed'
+    );
+  });
+
+  it('returns [] when the current scores come back empty', async () => {
+    queueSeasons();
+    queueResult('v_team_details', { data: null, error: null });
+
+    await expect(fetchPowerScoreTrends()).resolves.toEqual([]);
+  });
+
+  it('returns [] when the previous scores come back empty', async () => {
+    queueSeasons();
+    queueResult('v_team_details', { data: [team('t1', 'd1', 80)], error: null });
+    queueResult('team_season_stats', { data: null, error: null });
+
+    await expect(fetchPowerScoreTrends()).resolves.toEqual([]);
+  });
+
+  it('rejects when the visible divisions query has an error', async () => {
+    queueSeasons();
+    queueResult('v_team_details', { data: [team('t1', 'd1', 80)], error: null });
+    queueResult('team_season_stats', { data: [{ team_id: 't1', power_score: 0.7 }], error: null });
+    queueResult('divisions', { data: null, error: pgError('divisions failed') });
+
+    await expect(fetchPowerScoreTrends()).rejects.toThrow(
+      'Failed to fetch visible divisions for power score trends: divisions failed'
+    );
+  });
+
+  it('lists fallers biggest drop first when direction is down', async () => {
+    queueSeasons();
+    queueResult('v_team_details', {
+      data: [team('small', 'd1', 65), team('big', 'd1', 40), team('riser', 'd1', 90)],
+      error: null,
+    });
+    queueResult('team_season_stats', {
+      data: [
+        { team_id: 'small', power_score: 0.7 },
+        { team_id: 'big', power_score: 0.7 },
+        { team_id: 'riser', power_score: 0.7 },
+      ],
+      error: null,
+    });
+    queueResult('divisions', { data: [{ id: 'd1' }], error: null });
+
+    const result = await fetchPowerScoreTrends('down');
+
+    expect(result.map((t) => t.teamId)).toEqual(['big', 'small']);
+  });
 });
 
 // ─── fetchWeeklyPowerScoreTrends ─────────────────────────────────────────────
@@ -456,6 +535,55 @@ describe('fetchWeeklyPowerScoreTrends', () => {
 
     await expect(fetchWeeklyPowerScoreTrends()).rejects.toThrow(
       'Failed to fetch current weekly power score snapshots: current snapshots failed'
+    );
+  });
+
+  const queueTwoWeeks = () => {
+    queueResult('seasons', { data: { id: 's1' }, error: null });
+    queueResult('power_score_snapshots', {
+      data: [{ week_number: 2 }, { week_number: 1 }],
+      error: null,
+    });
+  };
+
+  it('rejects when the visible divisions query has an error', async () => {
+    queueTwoWeeks();
+    queueResult('divisions', { data: null, error: pgError('divisions failed') });
+
+    await expect(fetchWeeklyPowerScoreTrends()).rejects.toThrow(
+      'Failed to fetch visible divisions for weekly power score trends: divisions failed'
+    );
+  });
+
+  it('rejects when previous weekly snapshots query has an error', async () => {
+    queueTwoWeeks();
+    queueResult('divisions', { data: [{ id: 'd1' }], error: null });
+    queueResult('power_score_snapshots', { data: [], error: null });
+    queueResult('power_score_snapshots', {
+      data: null,
+      error: pgError('previous snapshots failed'),
+    });
+
+    await expect(fetchWeeklyPowerScoreTrends()).rejects.toThrow(
+      'Failed to fetch previous weekly power score snapshots: previous snapshots failed'
+    );
+  });
+
+  it('rejects when the team details query has an error', async () => {
+    queueTwoWeeks();
+    queueResult('divisions', { data: [{ id: 'd1' }], error: null });
+    queueResult('power_score_snapshots', {
+      data: [{ team_id: 't1', power_score: 90 }],
+      error: null,
+    });
+    queueResult('power_score_snapshots', {
+      data: [{ team_id: 't1', power_score: 70 }],
+      error: null,
+    });
+    queueResult('v_team_details', { data: null, error: pgError('details failed') });
+
+    await expect(fetchWeeklyPowerScoreTrends()).rejects.toThrow(
+      'Failed to fetch team details for weekly power score trends: details failed'
     );
   });
 

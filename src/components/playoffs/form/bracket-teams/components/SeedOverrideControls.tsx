@@ -119,7 +119,7 @@ export const SeedOverrideControls: React.FC<SeedOverrideControlsProps> = ({
   const handleResetToAutomatic = async () => {
     try {
       await resetDivisionSeeds.mutateAsync(divisionId);
-      actions.resetToAutomatic();
+      actions.resetToAutomatic(divisionId);
     } catch (error) {
       errorLog('Failed to reset seeds:', error);
     }
