@@ -151,5 +151,19 @@ describe('fetchAllPages', () => {
         )
       ).rejects.toThrow(DatabaseError);
     });
+
+    it('throws when a later window fails after a short first page', async () => {
+      await expect(
+        fetchAllPages<number>(
+          (from) =>
+            Promise.resolve(
+              from === 0 ? { data: [1], error: null } : { data: null, error: pgError() }
+            ),
+          'ctx',
+          2,
+          2
+        )
+      ).rejects.toThrow(DatabaseError);
+    });
   });
 });

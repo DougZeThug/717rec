@@ -47,8 +47,12 @@ export async function fetchAllPages<Row>(
       starts.map((start) => buildPage(start, start + pageSize - 1))
     );
 
-    for (const { data, error } of results) {
+    // Check every window for an error first. A short page early in the batch
+    // must not hide a failed window later in it.
+    for (const { error } of results) {
       if (error) handleDatabaseError(error as never, context);
+    }
+    for (const { data } of results) {
       const page = data ?? [];
       rows.push(...page);
       if (page.length < pageSize) return rows;
