@@ -47,9 +47,18 @@ export default defineConfig(({ mode }) => ({
               test: /[\\/]node_modules[\\/](react|react-dom|react-router)[\\/]/,
               priority: 20,
             },
+            // entriesAware: split by which entries use each module. App.tsx
+            // loads the animation features with a dynamic import
+            // (src/lib/motionFeatures.ts), so the modules only they use land in
+            // a lazy `vendor-motion~motionFeatures` chunk, and only the `m` and
+            // LazyMotion core stays eager. One plain group put all of it in one
+            // eager chunk; no group at all split the startup code into many
+            // small chunks. Do not add `entriesAwareMergeThreshold`: a large one
+            // merged the features back into an eager chunk.
             {
               name: 'vendor-motion',
               test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/,
+              entriesAware: true,
             },
             {
               name: 'vendor-supabase',

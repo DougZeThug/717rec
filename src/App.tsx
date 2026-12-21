@@ -1,5 +1,5 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { domAnimation, LazyMotion, MotionConfig } from 'framer-motion';
+import { LazyMotion, MotionConfig } from 'framer-motion';
 import React, { lazy, Suspense, useEffect, useRef } from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import {
@@ -523,15 +523,21 @@ const appRoutes = (
 const createAppRouter = () => createBrowserRouter(createRoutesFromElements(appRoutes));
 
 /**
+ * The DOM animation features, fetched once the app has drawn (a lazy chunk),
+ * not with the startup code. See src/lib/motionFeatures.ts.
+ */
+const loadMotionFeatures = () => import('./lib/motionFeatures').then((module) => module.default);
+
+/**
  * framer-motion setup.
  *
- * `LazyMotion` keeps the bundle small by loading only DOM animation features.
- * `reducedMotion="user"` makes every framer-motion animation honour the
- * operating system's reduce-motion setting; CSS animation is handled by the
- * block at the end of `src/index.css`.
+ * `LazyMotion` keeps the bundle small by loading only DOM animation features,
+ * and loads them after the first draw. `reducedMotion="user"` makes every
+ * framer-motion animation honour the operating system's reduce-motion setting;
+ * CSS animation is handled by the block at the end of `src/index.css`.
  */
 const MotionProviders = ({ children }: { children: React.ReactNode }) => (
-  <LazyMotion features={domAnimation}>
+  <LazyMotion features={loadMotionFeatures}>
     <MotionConfig reducedMotion="user">{children}</MotionConfig>
   </LazyMotion>
 );
