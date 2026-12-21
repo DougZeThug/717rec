@@ -106,9 +106,11 @@ const renderSection = () =>
     </MemoryRouter>
   );
 
+// The book's body is a lazy chunk. On a cold CI worker it can load after the
+// 1 s default, so give the first look more time.
 const openBook = () => {
   fireEvent.click(screen.getByRole('button', { name: /league record book/i }));
-  return screen.findByRole('heading', { name: 'Most championships' });
+  return screen.findByRole('heading', { name: 'Most championships' }, { timeout: 5000 });
 };
 
 /** The list item that holds one record, found by its title. */
