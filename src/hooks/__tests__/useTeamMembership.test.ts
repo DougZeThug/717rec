@@ -300,7 +300,7 @@ describe('useTeamMembership', () => {
     });
 
     it('leaves, reloads the membership and says so', async () => {
-      (leaveTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+      (leaveTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(null);
       const { result, invalidateSpy } = renderWithSpy();
       await waitFor(() => expect(result.current.membership).toEqual(mockMembership));
 
@@ -344,7 +344,7 @@ describe('useTeamMembership', () => {
   });
 
   describe('refreshMembership', () => {
-    it('reloads the membership for a signed-in player', async () => {
+    it('reloads the membership for a signed-in player', () => {
       (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
       (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(mockMembership);
       const queryClient = new QueryClient({
