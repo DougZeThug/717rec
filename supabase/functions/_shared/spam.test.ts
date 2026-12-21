@@ -174,3 +174,11 @@ Deno.test('countUrls lets three encoded redirect links through the spam limit', 
   assertEquals(countUrls(message), 3);
   assertEquals(countUrls(message) > MAX_URLS_PER_MESSAGE, false);
 });
+
+// Only an encoded scheme or an encoded `=` lets a link ride inside another one.
+// Links joined on a lone `%2F` are still counted one by one.
+Deno.test('countUrls blocks a flood joined by an encoded slash', () => {
+  const six = Array.from({ length: 6 }, (_, i) => `https://spam${i}.test`).join('%2F');
+  assertEquals(countUrls(six), 6);
+  assertEquals(countUrls(six) > MAX_URLS_PER_MESSAGE, true);
+});
