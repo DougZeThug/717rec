@@ -17,6 +17,10 @@ vi.mock('react-helmet-async', () => ({
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockUseIsMobile() }));
 vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
+const mockIsReturnToHistory = vi.hoisted(() => vi.fn(() => false));
+vi.mock('@/components/history/useScrollToLinkedSeason', () => ({
+  isReturnToHistory: mockIsReturnToHistory,
+}));
 
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -58,6 +62,7 @@ const renderPage = (entry = '/history') => {
 describe('History page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsReturnToHistory.mockReturnValue(false);
     mockUseIsMobile.mockReturnValue(false);
     mockHistoryState.mockReturnValue({ isLoading: false, isEmpty: false });
   });
@@ -82,6 +87,12 @@ describe('History page', () => {
   it('lets a fresh link to one season win over the saved scroll position', () => {
     renderPage('/history#season-abc');
     expect(useScrollRestoration).toHaveBeenCalledWith('/history', false);
+  });
+
+  it('puts the saved scroll position back on a return to a season link', () => {
+    mockIsReturnToHistory.mockReturnValue(true);
+    renderPage('/history#season-abc');
+    expect(useScrollRestoration).toHaveBeenCalledWith('/history', true);
   });
 
   it('shows empty-state branch when history content is unavailable', () => {

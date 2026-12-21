@@ -2,6 +2,7 @@ import React from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import HistoryPageContent from '@/components/history/HistoryPageContent';
+import { isReturnToHistory } from '@/components/history/useScrollToLinkedSeason';
 import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
 import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
@@ -13,11 +14,14 @@ const History: React.FC = () => {
   // Back, Forward or a reload onto an entry this visit made: the reader is
   // returning, so their own scroll position wins. A fresh arrival on a link
   // that names one season (`#season-<id>`) has its own place to go, so the
-  // season jump wins and the saved position is not put back over it.
+  // season jump wins and the saved position is not put back over it. The
+  // season jump uses the same test, so exactly one of the two runs.
   const { hash, key } = useLocation();
   const navigationType = useNavigationType();
-  const isReturning = navigationType === 'POP' && key !== 'default';
-  useScrollRestoration('/history', isReturning || !seasonIdFromHash(hash));
+  useScrollRestoration(
+    '/history',
+    isReturnToHistory(key, navigationType) || !seasonIdFromHash(hash)
+  );
 
   return (
     <PageLayout className="flex flex-col gap-4 md:gap-8">

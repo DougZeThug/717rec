@@ -33,6 +33,17 @@ import { seasonAnchorId, seasonIdFromHash } from '@/utils/historyLinks';
  */
 let landedOnSeason = false;
 
+/**
+ * Is this arrival on /history a return (Back, Forward or a reload onto an
+ * entry this visit made)? The tab's first page is a POP too, with the
+ * router's "default" key. It is a fresh arrival until a season has been
+ * scrolled to on it, and a return after that.
+ */
+export const isReturnToHistory = (
+  key: string,
+  navigationType: ReturnType<typeof useNavigationType>
+): boolean => navigationType === 'POP' && !(key === 'default' && !landedOnSeason);
+
 /** How long the heading is held in place while the cards above it load. */
 const SETTLE_MS = 4000;
 const READER_INPUT = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
@@ -126,9 +137,7 @@ export const useScrollToLinkedSeason = (seasonsReady: boolean): void => {
       return () => window.cancelAnimationFrame(frame);
     }
 
-    const firstPage = key === 'default' && !landedOnSeason;
-    const returning = navigationType === 'POP' && !firstPage;
-    if (handledKey.current === key || returning) return undefined;
+    if (handledKey.current === key || isReturnToHistory(key, navigationType)) return undefined;
     const seasonId = seasonIdFromHash(hash);
     if (!seasonId) return undefined;
 
