@@ -78,6 +78,22 @@ describe('TopTeamsSection', () => {
     expect(await screen.findByTestId('top-teams')).toHaveAttribute('data-error', 'yes');
   });
 
+  // The teams poll on league night. One dropped poll keeps the list it has,
+  // in the same order, with no message.
+  it('keeps the teams, in Power Score order, with no error when a refresh fails', async () => {
+    mocks.error = new Error('Failed to fetch');
+    mocks.teams = [
+      team('a', { wins: 1, game_wins: 2, game_losses: 1, power_score: 55 }),
+      team('b', { wins: 2, game_wins: 4, game_losses: 1, power_score: 81.2 }),
+      team('c', { wins: 1, game_wins: 2, game_losses: 2, power_score: 60 }),
+    ];
+
+    render(<TopTeamsSection />);
+
+    expect(await shownTeams()).toEqual(['Team b', 'Team c', 'Team a']);
+    expect(screen.getByTestId('top-teams')).toHaveAttribute('data-error', 'no');
+  });
+
   it('lists every team, zeros included, once one team has played', async () => {
     mocks.teams = [
       team('a'),

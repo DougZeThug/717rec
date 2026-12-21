@@ -84,7 +84,9 @@ describe('PendingScoresSection', () => {
     mocks.hook.failedToLoad = true;
     render(<PendingScoresSection />);
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Pending scores could not load');
+    // One quiet line (polite), not an alert.
+    expect(screen.getByRole('status')).toHaveTextContent('Pending scores couldn’t load.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
 
     expect(mocks.hook.refetch).toHaveBeenCalledTimes(1);

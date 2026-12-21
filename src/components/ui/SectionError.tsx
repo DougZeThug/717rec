@@ -1,7 +1,8 @@
 import { AlertCircle, RefreshCw } from 'lucide-react';
-import React from 'react';
+import React, { useContext } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { CompactSectionErrorsHiddenContext } from '@/components/ui/compactSectionErrors';
 import { cn } from '@/lib/utils';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
@@ -22,6 +23,14 @@ interface SectionErrorProps {
    * disabled) and its icon spins, so a keyboard user is not dropped on the page.
    */
   retrying?: boolean;
+  /**
+   * One quiet line, "{title} couldn’t load." with an inline Try again, polite
+   * (role="status") and with no second line. Home only: its sections fail
+   * together in an outage, and six cards that each shout the same thing were
+   * louder than the page. Hidden while the page shows one notice for all
+   * (CompactSectionErrorsHiddenContext).
+   */
+  compact?: boolean;
   className?: string;
 }
 
@@ -58,33 +67,58 @@ export const SectionError: React.FC<SectionErrorProps> = ({
   headline,
   message,
   retrying = false,
+  compact = false,
   className,
-}) => (
-  <div
-    role="alert"
-    className={cn(
-      'flex flex-col gap-3 rounded-card border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between',
-      className
-    )}
-  >
-    <div className="flex items-start gap-3">
-      <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive-text" aria-hidden="true" />
-      <div>
-        <p className="font-medium">{headline ?? `${title} could not load`}</p>
-        {message !== null && (
-          <p className="text-sm text-muted-foreground">{message ?? getUIErrorMessage(error)}</p>
-        )}
-      </div>
-    </div>
-    {onDismiss ? (
-      <div className="flex shrink-0 gap-2">
-        <RetryButton onRetry={onRetry} retrying={retrying} />
-        <Button variant="ghost" size="sm" onClick={onDismiss} className="shrink-0">
-          Close
+}) => {
+  const hiddenByPageNotice = useContext(CompactSectionErrorsHiddenContext);
+
+  if (compact) {
+    if (hiddenByPageNotice) return null;
+    return (
+      <div role="status" className={cn('flex flex-wrap items-center gap-x-2 text-sm', className)}>
+        <AlertCircle className="size-4 shrink-0 text-destructive-text" aria-hidden="true" />
+        <span>{headline ?? `${title} couldn’t load.`}</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={retrying ? undefined : onRetry}
+          aria-disabled={retrying || undefined}
+          className="gap-1 px-2"
+        >
+          <RefreshCw className={cn('size-4', retrying && 'animate-spin')} aria-hidden="true" />
+          Try again
         </Button>
       </div>
-    ) : (
-      <RetryButton onRetry={onRetry} retrying={retrying} />
-    )}
-  </div>
-);
+    );
+  }
+
+  return (
+    <div
+      role="alert"
+      className={cn(
+        'flex flex-col gap-3 rounded-card border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between',
+        className
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive-text" aria-hidden="true" />
+        <div>
+          <p className="font-medium">{headline ?? `${title} could not load`}</p>
+          {message !== null && (
+            <p className="text-sm text-muted-foreground">{message ?? getUIErrorMessage(error)}</p>
+          )}
+        </div>
+      </div>
+      {onDismiss ? (
+        <div className="flex shrink-0 gap-2">
+          <RetryButton onRetry={onRetry} retrying={retrying} />
+          <Button variant="ghost" size="sm" onClick={onDismiss} className="shrink-0">
+            Close
+          </Button>
+        </div>
+      ) : (
+        <RetryButton onRetry={onRetry} retrying={retrying} />
+      )}
+    </div>
+  );
+};

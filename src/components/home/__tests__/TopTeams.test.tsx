@@ -25,10 +25,12 @@ const renderTopTeams = (props: Partial<React.ComponentProps<typeof TopTeams>> = 
   );
 
 describe('TopTeams error state', () => {
-  it('renders a retryable error state when error is set', () => {
+  it('says in one quiet line that the top teams could not load', () => {
     renderTopTeams({ error: new Error('boom'), onRetry: vi.fn() });
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(screen.getByText(/couldn't load the top teams/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Top teams couldn’t load.');
+    // Not the big red card any more, and no generic second line.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
     // Should not fall through to the "no teams ranked" empty state.
     expect(screen.queryByText('No teams ranked yet')).not.toBeInTheDocument();
   });

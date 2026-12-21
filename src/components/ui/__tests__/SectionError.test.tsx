@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BusinessLogicError } from '@/types/errors';
 
+import { CompactSectionErrorsHiddenContext } from '../compactSectionErrors';
 import { SectionError } from '../SectionError';
 
 describe('SectionError', () => {
@@ -63,6 +64,36 @@ describe('SectionError', () => {
     expect(button.querySelector('svg')).toHaveClass('animate-spin');
     fireEvent.click(button);
     expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  describe('compact (Home)', () => {
+    it('is one quiet line with an inline Try again and no generic second line', () => {
+      const onRetry = vi.fn();
+      render(
+        <SectionError compact title="Weekly recap" error={new Error('x')} onRetry={onRetry} />
+      );
+
+      expect(screen.getByRole('status')).toHaveTextContent(
+        /^Weekly recap couldn’t load\.Try again$/
+      );
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it('steps aside while the page shows one notice for all', () => {
+      render(
+        <CompactSectionErrorsHiddenContext.Provider value>
+          <SectionError compact title="Weekly recap" onRetry={vi.fn()} />
+          <SectionError title="The score form" onRetry={vi.fn()} />
+        </CompactSectionErrorsHiddenContext.Provider>
+      );
+
+      expect(screen.queryByText(/Weekly recap/)).not.toBeInTheDocument();
+      // Only the compact lines step aside; a full card stays.
+      expect(screen.getByRole('alert')).toHaveTextContent('The score form could not load');
+    });
   });
 
   it('offers Close only when it can be dismissed', () => {

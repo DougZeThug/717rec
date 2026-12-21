@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
-import { ErrorDisplay } from '@/components/ui/error-display';
+import { SectionError } from '@/components/ui/SectionError';
 import { useAllTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
@@ -21,9 +21,6 @@ interface TopTeamsProps {
   /** Retry handler shown alongside the error state. */
   onRetry?: () => void;
 }
-
-// Reserve minimum height to prevent layout shift during loading
-const sectionStyle = { minHeight: '280px' };
 
 const RULE = 'border-paper-ink dark:border-paper-cream';
 
@@ -180,21 +177,10 @@ const TopTeams: React.FC<TopTeamsProps> = ({ teams, error, onRetry }) => {
     return map;
   }, [allBadges]);
 
-  const sectionClasses = cn(
-    'py-6 md:py-8 px-4 md:px-6 rounded-xl shadow-xs mb-4 mt-4',
-    'paper-panel'
-  );
-
+  // One quiet line, like every other Home section. It was a big red card in a
+  // 280px panel. Hidden while Home's one outage notice shows.
   if (error) {
-    return (
-      <section id="top-teams-section" className={sectionClasses} style={sectionStyle}>
-        <ErrorDisplay
-          variant="card"
-          error="We couldn't load the top teams. Please try again."
-          onRetry={onRetry}
-        />
-      </section>
-    );
+    return <SectionError compact title="Top teams" onRetry={() => onRetry?.()} />;
   }
 
   // The home page leaves the block out when no team is ranked yet.

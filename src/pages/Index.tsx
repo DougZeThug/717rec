@@ -4,6 +4,7 @@ import HeroSection from '@/components/home/HeroSection';
 import {
   ContactSection,
   HeroCardsSection,
+  HomeLoadFailures,
   MyNextMatchSection,
   ParticipationSection,
   PendingScoresSection,
@@ -41,19 +42,23 @@ const Index: React.FC = () => {
         </div>
 
         <div className="container mx-auto px-4 flex flex-col gap-4 md:gap-8">
-          <MyNextMatchSection />
-          <HeroCardsSection />
+          {/* Draws no box of its own: in an outage it puts one notice above the
+              first section and hides the sections' own "couldn't load" lines. */}
+          <HomeLoadFailures>
+            <MyNextMatchSection />
+            <HeroCardsSection />
 
-          {/* League History shows on every width: the phone bottom nav has no
-              History tab. */}
-          <LeagueHistoryBar />
+            {/* League History shows on every width: the phone bottom nav has no
+                History tab. */}
+            <LeagueHistoryBar />
 
-          <ParticipationSection />
-          <TeamOfTheWeekSection />
-          <WeeklyRecapSection />
-          <PendingScoresSection />
-          <TopTeamsSection />
-          <ContactSection />
+            <ParticipationSection />
+            <TeamOfTheWeekSection />
+            <WeeklyRecapSection />
+            <PendingScoresSection />
+            <TopTeamsSection />
+            <ContactSection />
+          </HomeLoadFailures>
         </div>
       </PageLayout>
     </>

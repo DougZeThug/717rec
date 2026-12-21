@@ -328,6 +328,53 @@ describe('Index page', () => {
   // A section whose query failed used to vanish. Each one now shows a card that
   // names it and retries only that query.
   describe('sections that fail to load', () => {
+    // A dropped refresh on league night used to swap good cards for an error,
+    // or draw the error beside them. Now they stay, with no message.
+    it('keeps the hero cards, Team of the Week, the recap and Top Teams when a refresh fails', async () => {
+      const failedRefresh = {
+        isLoading: false,
+        isError: true,
+        error: new Error('x'),
+        refetch: vi.fn(),
+      };
+      mockUseHeroCards.mockReturnValue({ data: [{ id: 'h-1' }], ...failedRefresh });
+      mockUseWeeklyPowerScoreTrends.mockReturnValue({
+        data: {
+          trends: [
+            {
+              teamId: 'a',
+              teamName: 'Team a',
+              division: 'Competitive',
+              currentScore: 55,
+              previousScore: 52.9,
+              delta: 2.1,
+              percentChange: 4,
+              currentWeek: 7,
+              previousWeek: 6,
+            },
+          ],
+          latestWeek: 7,
+        },
+        ...failedRefresh,
+      });
+      mockUseWeeklyRecap.mockReturnValue({ data: { hasData: true }, ...failedRefresh });
+      mockUseTeams.mockReturnValue({
+        teams: [{ id: 't-1', power_score: 80 }],
+        isLoading: false,
+        error: new Error('x'),
+        fetchTeams: vi.fn(),
+      });
+
+      renderPage();
+
+      expect(await screen.findByText('Hero Card')).toBeInTheDocument();
+      expect(screen.getByText('Team Of Week')).toBeInTheDocument();
+      expect(screen.getByText('Weekly Recap')).toBeInTheDocument();
+      expect(await screen.findByText('Top Teams Loaded')).toBeInTheDocument();
+      expect(screen.queryByText(/couldn’t load/)).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
     it('lets the visitor retry the hero cards', () => {
       const refetch = vi.fn();
       mockUseHeroCards.mockReturnValue({
@@ -339,7 +386,7 @@ describe('Index page', () => {
       });
       renderPage();
 
-      expect(screen.getByText('League announcements could not load')).toBeInTheDocument();
+      expect(screen.getByText('League announcements couldn’t load.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
       expect(refetch).toHaveBeenCalledTimes(1);
     });
@@ -355,7 +402,7 @@ describe('Index page', () => {
       });
       renderPage();
 
-      expect(screen.getByText('Team of the Week could not load')).toBeInTheDocument();
+      expect(screen.getByText('Team of the Week couldn’t load.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
       expect(refetch).toHaveBeenCalledTimes(1);
     });
@@ -371,7 +418,7 @@ describe('Index page', () => {
       });
       renderPage();
 
-      expect(screen.getByText('Weekly recap could not load')).toBeInTheDocument();
+      expect(screen.getByText('Weekly recap couldn’t load.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
       expect(refetchRecap).toHaveBeenCalledTimes(1);
     });
@@ -390,7 +437,7 @@ describe('Index page', () => {
       });
       renderPage();
 
-      expect(screen.getByText('Your matches could not load')).toBeInTheDocument();
+      expect(screen.getByText('Your matches couldn’t load.')).toBeInTheDocument();
       expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /try again/i }));
       expect(refetch).toHaveBeenCalledTimes(1);
@@ -410,7 +457,7 @@ describe('Index page', () => {
       renderPage();
 
       expect(screen.getByText('My Matches')).toBeInTheDocument();
-      expect(screen.queryByText('Your matches could not load')).not.toBeInTheDocument();
+      expect(screen.queryByText('Your matches couldn’t load.')).not.toBeInTheDocument();
     });
 
     it('still shows nothing for a team with no matches in a live season', () => {
@@ -429,7 +476,7 @@ describe('Index page', () => {
 
       expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
       expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
-      expect(screen.queryByText('Your matches could not load')).not.toBeInTheDocument();
+      expect(screen.queryByText('Your matches couldn’t load.')).not.toBeInTheDocument();
     });
 
     it('shows one off-season line to the career when there is no active season', () => {
@@ -464,7 +511,7 @@ describe('Index page', () => {
       });
       renderPage();
 
-      expect(screen.getByText('Your matches could not load')).toBeInTheDocument();
+      expect(screen.getByText('Your matches couldn’t load.')).toBeInTheDocument();
       expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
     });
   });
