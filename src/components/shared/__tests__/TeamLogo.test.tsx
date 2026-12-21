@@ -46,16 +46,34 @@ describe('TeamLogo', () => {
     expect(screen.getByText('Co').parentElement).toHaveClass('size-full', 'min-w-0');
   });
 
-  // The home masthead draws a team with no mark at 64px: text-xs initials were a speck.
-  it('draws larger initials in the 64px title size, and keeps the others small', () => {
-    const { rerender } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="title" />);
-    expect(screen.getByText('Co')).toHaveClass('text-xl');
-    expect(screen.getByText('Co')).not.toHaveClass('text-xs');
-
-    for (const size of ['xs', 'sm', 'md', 'lg', 'fill'] as const) {
-      rerender(<TeamLogo imageUrl={null} teamName="Corn Stars" size={size} />);
-      expect(screen.getByText('Co')).toHaveClass('text-xs');
+  // text-xs initials were a speck in the 64px masthead, the 144px team page
+  // box and a Top Teams cell. They are now about a third of the box's side.
+  it('sizes the initials to the box', () => {
+    const expected = {
+      xs: 'text-[9px]',
+      sm: 'text-xs',
+      md: 'text-sm',
+      title: 'text-xl',
+      lg: 'text-5xl',
+      fill: 'text-[clamp(0.75rem,34cqw,4.5rem)]',
+    } as const;
+    const { rerender } = render(<TeamLogo imageUrl={null} teamName="Corn Stars" size="xs" />);
+    for (const [size, textClass] of Object.entries(expected)) {
+      rerender(
+        <TeamLogo imageUrl={null} teamName="Corn Stars" size={size as keyof typeof expected} />
+      );
+      expect(screen.getByText('Co')).toHaveClass(textClass, 'font-semibold');
     }
+    // A full-cell box has no size of its own: the letters follow its width.
+    expect(screen.getByText('Co').parentElement).toHaveClass('@container');
+  });
+
+  it('lets the caller set the initials colour for its own ground', () => {
+    const { container } = render(
+      <TeamLogo imageUrl={null} teamName="Corn Stars" size="fill" className="text-paper-ink" />
+    );
+    expect(container.firstElementChild).toHaveClass('text-paper-ink');
+    expect(container.firstElementChild).not.toHaveClass('text-muted-foreground');
   });
 
   it('keeps the large size at 144px for the screens that use it', () => {

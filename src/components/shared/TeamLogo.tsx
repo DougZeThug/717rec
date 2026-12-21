@@ -44,6 +44,21 @@ const sizeClasses = {
 };
 
 /**
+ * The initials, sized to the box (about a third of its side), so a team with
+ * no logo reads at a glance in every slot: text-xs in a 144px or full-cell box
+ * was a speck. `fill` has no size of its own, so its box is a size container
+ * and the letters follow its width.
+ */
+const initialsClasses = {
+  xs: 'text-[9px]',
+  sm: 'text-xs',
+  md: 'text-sm',
+  title: 'text-xl',
+  lg: 'text-5xl',
+  fill: 'text-[clamp(0.75rem,34cqw,4.5rem)]',
+};
+
+/**
  * The drawn size in CSS pixels. It is set as the image's width and height, so
  * the browser keeps the box before the file arrives, and it picks the small
  * copy to download. `lg` and `fill` keep the original file: they are drawn
@@ -82,18 +97,23 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
 
   // Always square: team logos are square images, so a circle would cut off
   // their corners. There is no round option on purpose.
+  // The initials' colour sits on the box, so a caller that draws the box on
+  // another ground (Top Teams' cream square) can set a colour that reads on it.
   const containerClasses = cn(
-    'flex items-center justify-center bg-muted',
+    'flex items-center justify-center bg-muted text-muted-foreground',
     sizeClasses[size],
     className
   );
 
   const initials = (
     <div
-      className={cn('flex items-center justify-center text-muted-foreground', sizeClasses[size])}
+      className={cn(
+        'flex items-center justify-center',
+        sizeClasses[size],
+        size === 'fill' && '@container'
+      )}
     >
-      {/* In the 64px box (the masthead) text-xs initials were a speck. */}
-      <span className={size === 'title' ? 'text-xl' : 'text-xs'}>
+      <span className={cn('font-semibold leading-none', initialsClasses[size])}>
         {fallbackText || teamName.substring(0, 2)}
       </span>
     </div>

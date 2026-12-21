@@ -21,6 +21,13 @@ const sizeClasses = {
   lg: 'size-36 min-w-36 min-h-36',
 };
 
+/** The initials, about a third of the box's side (as in shared/TeamLogo). */
+const initialsClasses = {
+  sm: 'text-xs',
+  md: 'text-sm',
+  lg: 'text-5xl',
+};
+
 /** Team logo with size presets, initials fallback, and optional link to the team page. */
 export const TeamLogo: React.FC<TeamLogoProps> = ({
   imageUrl,
@@ -59,7 +66,10 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
         />
       ) : (
         <div className="flex items-center justify-center text-muted-foreground size-full">
-          <span className="text-xs">{fallbackText || teamName.substring(0, 2)}</span>
+          {/* Sized to the box: text-xs in the 144px team-page box was a speck. */}
+          <span className={cn('font-semibold leading-none', initialsClasses[size])}>
+            {fallbackText || teamName.substring(0, 2)}
+          </span>
         </div>
       )}
     </div>

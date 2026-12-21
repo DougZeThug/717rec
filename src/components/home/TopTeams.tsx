@@ -35,7 +35,8 @@ const PaperTeamLogo: React.FC<{ team: Team; badges?: TeamBadgeEvent[] }> = ({ te
       teamName={team.name}
       size="fill"
       decorative
-      className="bg-transparent"
+      // The square is cream in both themes: ink initials read on it.
+      className="bg-transparent text-paper-ink"
     />
     {badges && (
       <TeamBadgeCollection
