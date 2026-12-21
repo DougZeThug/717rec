@@ -1,11 +1,11 @@
 import { act, fireEvent, render } from '@testing-library/react';
-import { createMemoryRouter, RouterProvider } from 'react-router';
+import { createMemoryRouter, NavigationType, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The hook keeps one fact per tab (has the first page been drawn?), so each
 // test loads a fresh copy of it, as a new tab would.
 let useScrollToLinkedSeason: (ready: boolean) => void;
-let isReturnToHistory: (key: string, navigationType: 'POP' | 'PUSH' | 'REPLACE') => boolean;
+let isReturnToHistory: typeof import('../useScrollToLinkedSeason').isReturnToHistory;
 
 const Page = ({ ready }: { ready: boolean }) => {
   useScrollToLinkedSeason(ready);
@@ -86,12 +86,12 @@ describe('useScrollToLinkedSeason', () => {
   it('skips a Back to the tab’s first page once that page has been drawn', async () => {
     // The History page asks the same question to decide whether to put the
     // reader's saved scroll position back: no on the first arrival, yes after.
-    expect(isReturnToHistory('default', 'POP')).toBe(false);
+    expect(isReturnToHistory('default', NavigationType.Pop)).toBe(false);
     const { router } = renderAt(['/history#season-s-fall']);
     flushFrames();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(isReturnToHistory('default', 'POP')).toBe(true);
-    expect(isReturnToHistory('k1', 'PUSH')).toBe(false);
+    expect(isReturnToHistory('default', NavigationType.Pop)).toBe(true);
+    expect(isReturnToHistory('k1', NavigationType.Push)).toBe(false);
 
     await act(async () => {
       await router.navigate('/playoffs');
