@@ -173,7 +173,10 @@ and replaces this panel.
 **Toasts and notifications.** "Player added" on success; "Could not add player"
 and "Could not start game" on failure, both carrying the real reason. "Game N is
 under way" when a start whose reply was lost did save. "We couldn’t confirm Game
-N started" when the app could not read the match again within 5 seconds.
+N started" when the app could not read the match again within 5 seconds. A later
+press that starts that game, or finds it saved, takes this red toast down at
+once, and a second "couldn’t confirm" for the same game replaces the first
+(2026-12-21).
 
 **URL state.** Nothing about the selection is in the URL.
 

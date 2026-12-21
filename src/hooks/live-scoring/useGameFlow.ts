@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useRef } from 'react';
 
-import { toast } from '@/hooks/useToast';
+import { removeToast, toast } from '@/hooks/useToast';
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
 import { LiveMatchService } from '@/services/liveScoring/LiveMatchService';
 import { getUIErrorMessage } from '@/utils/errorHandler';
@@ -55,6 +56,16 @@ export function useGameFlow(matchId: string) {
     toast({ title, description: getUIErrorMessage(error), variant: 'destructive' });
   };
 
+  // The "We couldn’t confirm Game N started" toast, while it is up. When a
+  // later press shows that game did start, it comes down at once, so the doubt
+  // never sits on screen next to a game that is running.
+  const startWarning = useRef<{ gameNumber: number; toastId: string } | null>(null);
+  const clearStartWarning = (gameNumber: number) => {
+    if (startWarning.current?.gameNumber !== gameNumber) return;
+    removeToast(startWarning.current.toastId);
+    startWarning.current = null;
+  };
+
   const startGame = useMutation({
     // One call, one transaction. This used to be createGame followed by both
     // line-ups under Promise.all, with nothing wrapping the three writes:
@@ -83,6 +94,7 @@ export function useGameFlow(matchId: string) {
         queryClient.getQueryState(queryKey)?.fetchStatus !== 'paused';
       const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
       if (bundle?.games.some((game) => game.game_number === input.gameNumber)) {
+        clearStartWarning(input.gameNumber);
         toast({
           title: `Game ${input.gameNumber} is under way`,
           description: 'It was saved. Keep scoring.',
@@ -91,16 +103,20 @@ export function useGameFlow(matchId: string) {
       }
       // The server could not be asked, so the game may or may not be saved.
       if (!reached) {
-        toast({
+        // A second doubt about the same game replaces the first.
+        clearStartWarning(input.gameNumber);
+        const warning = toast({
           title: `We couldn’t confirm Game ${input.gameNumber} started`,
           description:
             'Check your connection and press Start Game again. Pressing it twice still makes one game.',
           variant: 'destructive',
         });
+        startWarning.current = { gameNumber: input.gameNumber, toastId: warning.id };
         return;
       }
       onError('Could not start game')(error);
     },
+    onSuccess: (_game, input) => clearStartWarning(input.gameNumber),
     // Bounded too: a stalled read here would also keep "Starting…" up. After
     // a failure onError has already asked the server, so do not wait again:
     // its message says "press Start Game again", and the button must be free.

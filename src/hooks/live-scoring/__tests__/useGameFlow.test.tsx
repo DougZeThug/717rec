@@ -7,6 +7,7 @@ const mockStartGameWithRoster = vi.fn();
 const mockCompleteGame = vi.fn();
 const mockReopenGame = vi.fn();
 const mockToast = vi.hoisted(() => vi.fn());
+const mockRemoveToast = vi.hoisted(() => vi.fn());
 
 vi.mock('@/services/liveScoring/LiveMatchService', () => ({
   LiveMatchService: {
@@ -18,6 +19,7 @@ vi.mock('@/services/liveScoring/LiveMatchService', () => ({
 
 vi.mock('@/hooks/useToast', () => ({
   toast: mockToast,
+  removeToast: mockRemoveToast,
   useToast: () => ({ toast: mockToast }),
 }));
 
@@ -35,6 +37,12 @@ const createWrapper = () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Each toast gets its own id, as the real one does.
+  let shown = 0;
+  mockToast.mockImplementation(() => {
+    shown += 1;
+    return { id: `toast-${shown}` };
+  });
   onlineManager.setOnline(true);
 });
 
@@ -244,6 +252,91 @@ describe('startGame when the check stalls or fails', () => {
       })
     );
     expect(result.current.startGame.isPending).toBe(false);
+  });
+
+  // Press, the reply is lost, the check cannot reach the server: a warning.
+  // Press again and it starts. The warning must come down at once, not sit
+  // next to the running game until it times out.
+  it('takes the warning down when a second press starts the game', async () => {
+    mockStartGameWithRoster
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockResolvedValueOnce({ id: 'game-1' });
+    const { result } = await renderWithStallingReads(() =>
+      Promise.reject(new Error('Failed to fetch'))
+    );
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'We couldn’t confirm Game 1 started' })
+    );
+    expect(mockRemoveToast).not.toHaveBeenCalled();
+    const warningId = mockToast.mock.results[0].value.id;
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input);
+    });
+
+    expect(mockRemoveToast).toHaveBeenCalledTimes(1);
+    expect(mockRemoveToast).toHaveBeenCalledWith(warningId);
+    // A started game shows no toast of its own: the screen moves to scoring.
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    // Both presses asked for the same game number, so the server's
+    // ON CONFLICT (match_id, game_number) keeps one game, not two.
+    expect(mockStartGameWithRoster).toHaveBeenCalledTimes(2);
+    expect(mockStartGameWithRoster).toHaveBeenNthCalledWith(
+      1,
+      'match-1',
+      1,
+      'team-1',
+      [],
+      'team-2',
+      []
+    );
+    expect(mockStartGameWithRoster).toHaveBeenNthCalledWith(
+      2,
+      'match-1',
+      1,
+      'team-1',
+      [],
+      'team-2',
+      []
+    );
+  });
+
+  // The second press loses its reply too, but this time the check reaches the
+  // server and finds the game. "Under way" replaces the warning.
+  it('takes the warning down when a later check finds the game', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    let laterReads = 0;
+    const { result } = await renderWithStallingReads(() => {
+      laterReads += 1;
+      return laterReads === 1
+        ? Promise.reject(new Error('Failed to fetch'))
+        : Promise.resolve({
+            match: {},
+            games: [{ id: 'game-1', game_number: 1 }],
+            rounds: [],
+            gamePlayers: [],
+          });
+    });
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+    const warningId = mockToast.mock.results[0].value.id;
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+
+    expect(mockRemoveToast).toHaveBeenCalledWith(warningId);
+    expect(mockToast).toHaveBeenCalledTimes(2);
+    expect(mockToast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Game 1 is under way' })
+    );
   });
 
   // After a success the read that follows can stall too.
