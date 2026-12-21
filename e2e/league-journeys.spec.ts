@@ -483,11 +483,24 @@ test.describe('History Record Book, off-season', () => {
     await expect(book.getByText('4 straight wins')).toBeVisible();
     await expect(book.getByText('71.2 Power Score')).toBeVisible();
     await expect(book).toContainText('Across 2 completed seasons: Spring 2026 to Fall 2026.');
-    // The streak ran into the playoffs: its evidence link opens that season's.
-    await expect(book.getByRole('link', { name: 'Fall 2026 playoffs' })).toHaveAttribute(
-      'href',
-      `/playoffs?season=${FALL.id}`
-    );
+    // The streak's proof opens in place: the holder's season, every match in
+    // the order the record counted it, the 4-match run marked.
+    const streakMatches = book.getByRole('button', {
+      name: 'See the 5 matches, Harbor Hawks, Fall 2026',
+    });
+    await expect(streakMatches).toHaveAttribute('aria-expanded', 'false');
+    await streakMatches.click();
+    await expect(streakMatches).toHaveAttribute('aria-expanded', 'true');
+    const seasonList = book.getByRole('list', {
+      name: 'Harbor Hawks, Fall 2026, every match in order',
+    });
+    await expect(seasonList.getByRole('listitem')).toHaveText([
+      '09.24.26LLost vs Quarry Owls',
+      '10.01.26WWon vs Quarry Owls, in the run',
+      '10.08.26WWon vs Mill Street Foxes, in the run',
+      '10.15.26WWon vs Quarry Owls, in the run',
+      'PlayoffsWWon vs Quarry Owls, in the run',
+    ]);
     // The positive control: opening the book is what read it.
     expect(recordReads.some((url) => url.includes('matches_archive'))).toBe(true);
     await shot(page, 'j5-record-book');

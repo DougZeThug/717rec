@@ -255,18 +255,20 @@ const StreakGames: React.FC<{ holder: StreakHolder }> = ({ holder }) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const whose = `${holder.teamName}, ${holder.seasonName}`;
+  const text = `See the ${count(holder.games.length, 'match', 'matches')}`;
 
   return (
     <>
+      {/* The spoken name starts with the visible words, then says whose season. */}
       <button
         type="button"
         aria-expanded={open}
         aria-controls={listId}
+        aria-label={`${text}, ${whose}`}
         onClick={() => setOpen((value) => !value)}
         className={cn(LINK_CLASS, 'inline-flex items-center gap-1')}
       >
-        {`See the ${count(holder.games.length, 'match', 'matches')}`}
-        <span className="sr-only">{`, ${whose}`}</span>
+        {text}
         <ChevronDown
           aria-hidden="true"
           className={cn('size-3.5 transition-transform duration-200', open && 'rotate-180')}
