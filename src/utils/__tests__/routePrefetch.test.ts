@@ -20,8 +20,8 @@ const MAPPED_ROUTES = [
   '/auth',
 ];
 
-// The three light pages the idle preload fetches, and nothing else.
-const PRELOADED_ROUTES = { '/teams': 1, '/schedule': 1, '/history': 1 };
+// The four tab-bar pages the idle preload fetches, and nothing else.
+const PRELOADED_ROUTES = { '/teams': 1, '/schedule': 1, '/history': 1, '/stats': 1 };
 
 const IDLE_DEADLINE = { didTimeout: false, timeRemaining: () => 50 } as IdleDeadline;
 

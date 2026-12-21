@@ -30,6 +30,7 @@ vi.mock('@/utils/analytics', () => ({
 }));
 
 vi.mock('@/utils/routePrefetch', () => ({
+  prefetchRoute: vi.fn(),
   preloadCoreRoutes: vi.fn(),
   registerRoutePrefetchers: vi.fn(),
 }));

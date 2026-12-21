@@ -45,7 +45,7 @@ const SETTLE_LIMIT_MS = 15000;
 const QUIET_MS = 1500;
 
 /**
- * Preload the light Teams, Schedule and History chunks once the open page has
+ * Preload the Teams, Schedule, History and Standings chunks once the open page has
  * what it needs. The nav links still prefetch on touch, hover and focus.
  *
  * App calls it once, after the first page has rendered. `isSettled` says
@@ -60,6 +60,9 @@ export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void =
     prefetchRoute('/teams');
     prefetchRoute('/schedule');
     prefetchRoute('/history');
+    // Standings is in the phone tab bar too. Without it here, a tap on
+    // Standings waited for the page's code before any of its reads began.
+    prefetchRoute('/stats');
   };
 
   const startedAt = Date.now();

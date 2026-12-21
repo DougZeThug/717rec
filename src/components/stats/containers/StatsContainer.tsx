@@ -2,11 +2,12 @@ import { lazy, Suspense } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useCareerRankings } from '@/hooks/useCareerRankings';
 import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { Match } from '@/types';
-import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
+import { hasNoGamesYet, teamHasNoGames } from '@/utils/standings/noGamesYet';
 
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
@@ -74,6 +75,14 @@ const StatsContainer = ({
   // and its history link wait for it; started late, it arrived after the page
   // had drawn and pushed the cards below it down.
   useActiveSeason();
+
+  // Off-season (every team 0-0 with no Power Score), the career rankings are
+  // the first rows a reader sees, and their read is the longest on the page.
+  // Start it as soon as the teams say so, beside the rest of the page's reads,
+  // instead of after the page has drawn and the career section has mounted.
+  // CareerRankingsSection uses the same query, so this is one read, not two.
+  const offSeasonByTeams = Boolean(teams?.length) && (teams ?? []).every(teamHasNoGames);
+  useCareerRankings({ enabled: offSeasonByTeams });
 
   // Only pass myTeamId if user has approved membership
   const myTeamId = membership?.is_approved ? membership.team_id : null;

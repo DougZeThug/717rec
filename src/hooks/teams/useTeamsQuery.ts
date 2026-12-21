@@ -15,6 +15,17 @@ export type { TeamsQueryOptions };
 // Unified query key for teams
 export const TEAMS_QUERY_KEY = 'teams' as const;
 
+/** The full team list, Hidden teams included. */
+const FULL_LIST: TeamsQueryOptions = { includeHidden: true };
+
+/**
+ * The plain list from the full one: the same rule fetchTeamsWithOptions uses
+ * (a team whose division is Hidden is left out). Defined once at module level,
+ * so TanStack keeps the same filtered array until the data changes.
+ */
+const dropHiddenTeams = (teams: Team[]): Team[] =>
+  teams.filter((team) => team.divisionName !== 'Hidden');
+
 /**
  * Build query key for teams based on options
  */
@@ -35,9 +46,16 @@ export function useTeamsQuery(
   /** Poll once a minute on league night. For pages people watch for scores. */
   live = false
 ): UseQueryResult<Team[], Error> {
+  // The plain team list is the full list (Hidden teams too) with the Hidden
+  // ones left out, and the full list is asked for on the same pages (career
+  // rankings, page metadata). Both used to send the same v_team_details read
+  // under two cache keys. Now the plain list reads the full one and filters
+  // it, so a page sends that read once.
+  const sharesFullList = !options?.divisionId && !options?.includeHidden;
   return useQuery({
-    queryKey: buildQueryKey(options),
-    queryFn: () => fetchTeamsWithOptions(options),
+    queryKey: sharesFullList ? buildQueryKey(FULL_LIST) : buildQueryKey(options),
+    queryFn: () => fetchTeamsWithOptions(sharesFullList ? FULL_LIST : options),
+    select: sharesFullList ? dropHiddenTeams : undefined,
     enabled: options?.enabled !== false, // Default to true unless explicitly disabled
     refetchInterval: live ? () => liveRefetchInterval() : false,
   });

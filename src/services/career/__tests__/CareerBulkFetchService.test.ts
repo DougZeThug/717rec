@@ -330,6 +330,46 @@ function buildFromMockWithBrackets(
 describe('bracket lookup cache', () => {
   beforeEach(() => vi.clearAllMocks());
 
+  // The brackets are read whole beside the other reads, so the lookup no
+  // longer waits for the playoff matches to name them.
+  it('reads every bracket up front, then needs no read by id', async () => {
+    vi.resetModules();
+    const { fetchAllTeamsCareerData: freshFetch } = await import('../CareerBulkFetchService');
+    const bracketIdCalls: string[][] = [];
+    const wholeReads: Array<[number, number]> = [];
+    const base = buildFromMockWithBrackets(
+      {
+        ...successOverrides,
+        playoff_matches: { data: ['b-old', 'b-new'].map(playoffMatchIn), error: null },
+      },
+      bracketIdCalls
+    );
+    mockFrom.mockImplementation((table: string) => {
+      if (table !== 'brackets') return base(table);
+      return {
+        select: () => ({
+          in: (_column: string, ids: string[]) => {
+            bracketIdCalls.push([...ids]);
+            return Promise.resolve({ data: [], error: null });
+          },
+          order: () => ({
+            range: (from: number, to: number) => {
+              wholeReads.push([from, to]);
+              return Promise.resolve({ data: Object.values(BRACKET_ROWS), error: null });
+            },
+          }),
+        }),
+      };
+    });
+
+    const result = await freshFetch(['t1']);
+
+    expect(result.get('t1')?.bracketDivisionWeights).toEqual({ 'b-old': 0.9, 'b-new': 1.0 });
+    expect(result.get('t1')?.bracketSeasonMap['b-new']).toBe('s-1');
+    expect(wholeReads).toEqual([[0, 999]]);
+    expect(bracketIdCalls).toEqual([]);
+  });
+
   it('resolves brackets first seen after the cache was populated, without re-querying known ones', async () => {
     // Fresh module so the module-level bracket cache starts empty
     vi.resetModules();

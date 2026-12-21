@@ -62,7 +62,12 @@
     </script>
 
     <link rel="manifest"href="https://progressier.app/zSi8fMHT6esPjglbvDZn/progressier.json"/>
-    <script defer src="https://progressier.app/zSi8fMHT6esPjglbvDZn/script.js"></script>
+    <!-- async, not defer: a deferred script runs in document order, so the
+         app's module entry below waited for this 95 KB third-party script
+         before it could start. async still loads it at once (it must be up in
+         time to catch the browser's install prompt), but the app no longer
+         waits for it. -->
+    <script async src="https://progressier.app/zSi8fMHT6esPjglbvDZn/script.js"></script>
     
     <!-- brackets-viewer script loaded dynamically only on bracket pages -->
   </head>

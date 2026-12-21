@@ -17,8 +17,11 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
   return React.createElement(QueryClientProvider, { client: activeClient }, children);
 };
 
+// The plain list reads the full list (Hidden included) and filters it.
+const FULL_LIST_KEY = [TEAMS_QUERY_KEY, { includeHidden: true }];
+
 const observerInterval = () =>
-  activeClient.getQueryCache().find({ queryKey: [TEAMS_QUERY_KEY] })?.observers[0]?.options
+  activeClient.getQueryCache().find({ queryKey: FULL_LIST_KEY })?.observers[0]?.options
     .refetchInterval;
 
 describe('useTeamsQuery polling', () => {
@@ -40,9 +43,51 @@ describe('useTeamsQuery polling', () => {
 
     const interval = observerInterval();
     expect(typeof interval).toBe('function');
-    const query = activeClient.getQueryCache().find({ queryKey: [TEAMS_QUERY_KEY] });
+    const query = activeClient.getQueryCache().find({ queryKey: FULL_LIST_KEY });
     const wait = (interval as (q: unknown) => number | false)(query);
     expect(typeof wait).toBe('number');
     expect(wait).toBeGreaterThanOrEqual(60_000);
+  });
+});
+
+describe('useTeamsQuery sharing one read', () => {
+  const team = (id: string, divisionName: string) => ({ id, name: id, divisionName });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchTeamsWithOptions.mockResolvedValue([
+      team('a', 'Competitive'),
+      team('h', 'Hidden'),
+      team('b', 'Recreational'),
+    ]);
+  });
+
+  it('serves the plain and the full list from one read', async () => {
+    const { result } = renderHook(
+      () => ({ plain: useTeamsQuery(), full: useTeamsQuery({ includeHidden: true }) }),
+      { wrapper }
+    );
+    await waitFor(() => expect(result.current.plain.isSuccess).toBe(true));
+    await waitFor(() => expect(result.current.full.isSuccess).toBe(true));
+
+    expect(mockFetchTeamsWithOptions).toHaveBeenCalledTimes(1);
+    expect(mockFetchTeamsWithOptions).toHaveBeenCalledWith({ includeHidden: true });
+    expect(result.current.plain.data?.map((t) => t.id)).toEqual(['a', 'b']);
+    expect(result.current.full.data?.map((t) => t.id)).toEqual(['a', 'h', 'b']);
+  });
+
+  it('keeps the same filtered list between renders', async () => {
+    const { result, rerender } = renderHook(() => useTeamsQuery(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    const first = result.current.data;
+    rerender();
+    expect(result.current.data).toBe(first);
+  });
+
+  it('still reads one division on its own', async () => {
+    renderHook(() => useTeamsQuery({ divisionId: 'd1' }), { wrapper });
+    await waitFor(() =>
+      expect(mockFetchTeamsWithOptions).toHaveBeenCalledWith({ divisionId: 'd1' })
+    );
   });
 });

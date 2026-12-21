@@ -23,7 +23,7 @@ import { useLazyRef } from '@/hooks/useLazyRef';
 import { initAnalytics, trackPageView } from '@/utils/analytics';
 import { routeLog } from '@/utils/logger';
 import { getPageViewTitle } from '@/utils/routeName';
-import { preloadCoreRoutes, registerRoutePrefetchers } from '@/utils/routePrefetch';
+import { prefetchRoute, preloadCoreRoutes, registerRoutePrefetchers } from '@/utils/routePrefetch';
 import { metrics } from '@/utils/sentry';
 
 import { RouteAnnouncer } from './components/a11y/RouteAnnouncer';
@@ -100,6 +100,13 @@ registerRoutePrefetchers({
   '/admin': loadAdminDashboard,
   '/auth': loadAuth,
 });
+
+// Ask for the open page's code now, while the app starts up, instead of when
+// React first draws the page. On a slow phone that first draw came about half
+// a second after this module ran (measured on Standings, 4x CPU, Slow 4G). The
+// lazy page then finds the same import already under way. Paths with no
+// loader (a team page, an admin tab) are left to the router.
+prefetchRoute(window.location.pathname);
 
 const queryClient = new QueryClient({
   defaultOptions: {

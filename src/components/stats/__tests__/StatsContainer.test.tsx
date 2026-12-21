@@ -18,6 +18,14 @@ vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => mockTeamsQuery,
 }));
 
+const careerAsks: Array<{ enabled?: boolean } | undefined> = [];
+vi.mock('@/hooks/useCareerRankings', () => ({
+  useCareerRankings: (options?: { enabled?: boolean }) => {
+    careerAsks.push(options);
+    return { data: undefined, isLoading: false, error: null, isError: false, refetch: vi.fn() };
+  },
+}));
+
 vi.mock('@/hooks/useSeasons', () => ({
   useActiveSeason: () => ({ data: null }),
 }));
@@ -232,6 +240,56 @@ describe('StatsContainer', () => {
       'data-default-open',
       'true'
     );
+  });
+
+  // Off-season the career rows are the first rows a reader sees. Their read
+  // starts with the teams, before the page has drawn.
+  it('starts the career read as soon as the teams say no team has played', () => {
+    careerAsks.length = 0;
+    mockTeamsQuery = {
+      data: [
+        {
+          id: 'alpha',
+          name: 'Alpha Aces',
+          wins: 0,
+          losses: 0,
+          game_wins: 0,
+          game_losses: 0,
+          power_score: null,
+        },
+      ] as unknown as { id: string; name: string }[],
+      isLoading: false,
+      error: null,
+    };
+    // The rest of the page is still loading.
+    mockRankingsResult = { rankings: [], isLoading: true, refetch: vi.fn() };
+
+    render(<StatsContainer matches={[]} isLoadingMatches={true} matchesError={null} />);
+
+    expect(careerAsks.at(-1)).toEqual({ enabled: true });
+  });
+
+  it('holds the career read back in season', () => {
+    careerAsks.length = 0;
+    mockTeamsQuery = {
+      data: [
+        {
+          id: 'alpha',
+          name: 'Alpha Aces',
+          wins: 3,
+          losses: 1,
+          game_wins: 7,
+          game_losses: 3,
+          power_score: 0.6,
+        },
+      ] as unknown as { id: string; name: string }[],
+      isLoading: false,
+      error: null,
+    };
+
+    render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+    expect(careerAsks.every((options) => options?.enabled === false)).toBe(true);
   });
 
   it('keeps the charts and a closed Career Statistics once one team has played', () => {
