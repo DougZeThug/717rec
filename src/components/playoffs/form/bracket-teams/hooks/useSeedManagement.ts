@@ -59,11 +59,20 @@ export const useSeedManagement = (
 
   // Adjust state during render (React's recommended pattern for
   // "reset when prop identity changes"): when the incoming seed set
-  // changes and the user has no uncommitted edits or in-flight drag,
-  // resync processedTeams to reflect the new server-side seeds.
-  if (lastFingerprint !== initialFingerprint && pendingChanges.size === 0 && !draggedTeam) {
+  // changes and no drag is in flight, resync processedTeams to the new
+  // server-side seeds. A team with an uncommitted edit keeps its local row;
+  // every other team takes the new one. Waiting for every edit to clear left
+  // a division reset to Auto showing its old seeds while another division
+  // still had an edit pending.
+  if (lastFingerprint !== initialFingerprint && !draggedTeam) {
     setLastFingerprint(initialFingerprint);
-    setProcessedTeams(safeInitialTeams);
+    setProcessedTeams((current) => {
+      if (pendingChanges.size === 0) return safeInitialTeams;
+      const localById = new Map(current.map((team) => [team.id, team]));
+      return safeInitialTeams.map((team) =>
+        pendingChanges.has(team.id) ? (localById.get(team.id) ?? team) : team
+      );
+    });
   }
 
   const isDirty = pendingChanges.size > 0;

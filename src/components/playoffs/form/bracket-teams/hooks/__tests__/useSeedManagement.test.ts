@@ -81,4 +81,21 @@ describe('useSeedManagement (PR-06 resync)', () => {
     expect(result.current.processedTeams.find((t) => t.id === 'a')?.seed).toBe(1);
     expect(result.current.processedTeams.find((t) => t.id === 'b')?.seed).toBe(4);
   });
+
+  it('shows the reset division its new seeds while another division keeps an edit', () => {
+    const initial = [mkTeam('a', 2, 'div-a'), mkTeam('b', 2, 'div-b')];
+    const { result, rerender } = renderHook(
+      ({ teams }: { teams: ProcessedTeam[] }) => useSeedManagement(teams, validation),
+      { initialProps: { teams: initial } }
+    );
+
+    act(() => result.current.actions.updateTeamSeed('b', 4));
+    act(() => result.current.actions.resetToAutomatic('div-a'));
+
+    // The server reset gives a its automatic seed; b's edit is still pending.
+    rerender({ teams: [mkTeam('a', 1, 'div-a'), mkTeam('b', 2, 'div-b')] });
+
+    expect(result.current.processedTeams.find((t) => t.id === 'a')?.seed).toBe(1);
+    expect(result.current.processedTeams.find((t) => t.id === 'b')?.seed).toBe(4);
+  });
 });
