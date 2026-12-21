@@ -315,4 +315,17 @@ describe('hero cards sections/views', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(1);
   });
+
+  it('HeroCardsTab keeps the loaded cards when a reload fails', () => {
+    hookMocks.allCards = {
+      data: [makeCard({ title: 'Still here' })],
+      isLoading: false,
+      isError: true,
+      refetch: vi.fn(),
+    };
+    wrap(<HeroCardsTab />);
+
+    expect(screen.getByText("Couldn't load the hero cards.")).toBeInTheDocument();
+    expect(screen.getByText('Still here')).toBeInTheDocument();
+  });
 });

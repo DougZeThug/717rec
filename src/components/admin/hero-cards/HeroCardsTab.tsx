@@ -52,15 +52,17 @@ const HeroCardsTab: React.FC = () => {
       <Card>
         <HeroCardsHeader onCreate={handleCreate} />
         <CardContent>
-          {/* A failed load is not "No hero cards yet": say so, and offer a retry. */}
-          {isError && !isLoading ? (
+          {/* A failed load is not "No hero cards yet": say so, and offer a retry.
+              A failed reload keeps the cards already loaded, with the notice above them. */}
+          {isError && !isLoading && (
             <div className="space-y-2 py-6 text-center">
               <p className="text-sm text-destructive-text">Couldn&apos;t load the hero cards.</p>
               <Button size="sm" variant="outline" onClick={() => refetch()}>
                 Try again
               </Button>
             </div>
-          ) : (
+          )}
+          {!(isError && !isLoading && !heroCards) && (
             <HeroCardsList cards={heroCards || []} isLoading={isLoading} onEdit={handleEdit} />
           )}
         </CardContent>
