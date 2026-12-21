@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { Card } from '@/components/ui/card';
-import { AvatarSkeleton, ShimmerSkeleton } from '@/components/ui/shimmer-skeleton';
+import { ShimmerSkeleton } from '@/components/ui/shimmer-skeleton';
 
 interface TeamListSkeletonProps {
   viewMode: 'grid' | 'list';
@@ -10,34 +10,33 @@ interface TeamListSkeletonProps {
 const skeletons = ['team-skel-1', 'team-skel-2', 'team-skel-3'];
 const innerSkeletons = ['team-stat-1', 'team-stat-2', 'team-stat-3', 'team-stat-4'];
 
+// Same shape as a compact list row: name, division, two lines of figures, players.
 const ListCardDetailsSkeleton: React.FC<{ skKey: string }> = ({ skKey }) => (
-  <div className="flex flex-col grow p-4 space-y-4">
+  <div className="flex flex-col grow min-w-0 gap-2 p-3 md:p-4">
     <div className="flex justify-between">
-      <ShimmerSkeleton variant="input" className="h-6 w-1/3" />
+      <ShimmerSkeleton variant="input" className="h-6 w-1/2" />
       <ShimmerSkeleton variant="input" className="h-6 w-8" />
     </div>
     <ShimmerSkeleton variant="input" className="h-5 w-1/4" />
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-1">
       {innerSkeletons.map((innerKey) => (
-        <div key={`${skKey}-${innerKey}`} className="bg-muted/30 p-2 rounded-input space-y-2">
-          <ShimmerSkeleton variant="input" className="h-4 w-1/2" />
-          <ShimmerSkeleton variant="input" className="h-4 w-2/3" />
-        </div>
+        <ShimmerSkeleton key={`${skKey}-${innerKey}`} variant="input" className="h-4 w-full" />
       ))}
     </div>
-    <ShimmerSkeleton variant="input" className="h-4 w-3/4 mt-4" />
+    <ShimmerSkeleton variant="input" className="h-5 w-2/3" />
   </div>
 );
 
 export const TeamListSkeleton: React.FC<TeamListSkeletonProps> = ({ viewMode }) => {
   if (viewMode === 'list') {
     return (
-      <div className="space-y-4">
+      <div className="space-y-3 sm:space-y-4">
         {skeletons.map((skKey) => (
           <Card key={skKey} className="overflow-hidden">
-            <div className="flex flex-col md:flex-row">
-              <div className="w-full md:w-[150px] h-[150px] bg-muted/50 flex items-center justify-center">
-                <AvatarSkeleton size="lg" />
+            <div className="flex">
+              <div className="shrink-0 w-24 sm:w-32 md:w-40 bg-muted/50 flex items-center justify-center p-2">
+                {/* Team logos are square, so the placeholder is too. */}
+                <ShimmerSkeleton variant="card" className="w-full aspect-square rounded-none" />
               </div>
               <ListCardDetailsSkeleton skKey={skKey} />
             </div>

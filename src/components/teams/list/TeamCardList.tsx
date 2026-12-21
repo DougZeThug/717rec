@@ -1,8 +1,9 @@
 import { m } from 'framer-motion';
-import { Edit, ExternalLink, MoreHorizontal, Trash2, Trophy, X } from 'lucide-react';
+import { Edit, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,8 +20,6 @@ import { toTeamSlug } from '@/utils/teamSlug';
 
 import { LastSeasonValue } from '../shared/LastSeasonValue';
 import { PlayerChip } from '../shared/PlayerChip';
-import { StatBlock } from '../shared/StatBlock';
-import { TeamImage } from '../shared/TeamImage';
 import { type LastSeasonRecord, useLastSeasonRecord } from '../shared/useLastSeasonRecord';
 
 interface TeamCardListProps {
@@ -52,10 +51,11 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
         <Button
           variant="ghost"
           size="icon"
-          className="size-9 -mt-1 text-muted-foreground hover:text-foreground hover:bg-accent dark:hover:bg-white/10"
+          className="hit-area-44 size-9 -mt-1 -mr-1 shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent dark:hover:bg-white/10"
         >
           <MoreHorizontal size={18} />
-          <span className="sr-only">Open menu</span>
+          {/* The team name tells one row's menu from the next. */}
+          <span className="sr-only">{`More for ${team.name}`}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[200px]">
@@ -81,13 +81,13 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
 
 // Team name (links to details) beside the "..." menu
 const TeamCardHeader: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => (
-  <div className="flex justify-between items-start mb-3">
+  <div className="flex justify-between items-start gap-2">
     {/* hit-area-44: a 44px tap area without changing how the name looks. */}
-    <Link to={`/teams/${toTeamSlug(team.name)}`} className="hit-area-44 hover:underline">
+    <Link to={`/teams/${toTeamSlug(team.name)}`} className="hit-area-44 min-w-0 hover:underline">
       <h3
         className={cn(
-          'paper-title font-bebas font-normal uppercase tracking-wide text-2xl md:text-3xl',
-          'text-foreground'
+          'paper-title font-bebas font-normal uppercase tracking-wide text-xl sm:text-2xl md:text-3xl',
+          '[overflow-wrap:anywhere] text-foreground'
         )}
       >
         {team.name}
@@ -106,73 +106,61 @@ interface TeamCardStatsProps {
   record: LastSeasonRecord | null;
 }
 
+// One figure: a small caps label, then its value on the same line, so a row
+// stays short. The values line up at the right edge of each column. A figure
+// shown alone (last season) takes the whole line, so "13–4" never breaks.
+const Stat: React.FC<{ label: string; alone?: boolean; children: React.ReactNode }> = ({
+  label,
+  alone = false,
+  children,
+}) => (
+  <div
+    className={cn('flex items-baseline gap-2 min-w-0', alone ? 'col-span-full' : 'justify-between')}
+  >
+    <dt className="paper-caps font-inter uppercase text-2xs tracking-widest text-muted-foreground">
+      {label}
+    </dt>
+    <dd className="font-mono tabular-nums whitespace-nowrap text-sm sm:text-base text-foreground">
+      {children}
+    </dd>
+  </div>
+);
+
 const TeamCardStats: React.FC<TeamCardStatsProps> = ({
   team,
   powerScoreColor,
   sosColor,
   record,
-}) => (
-  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4 text-sm">
-    {record ? (
-      <StatBlock
-        label={record.kicker}
-        value={
-          <LastSeasonValue
-            record={record}
-            className="text-lg justify-end flex"
-            skeletonClassName="ml-auto h-7 w-16"
-          />
-        }
-      />
-    ) : (
-      <StatBlock
-        label="Record"
-        value={
-          <div className="flex items-center gap-1 font-mono text-lg justify-end">
-            <Trophy size={14} className="text-emerald-400" /> {team.wins}
-            <span className="mx-1">-</span>
-            <X size={14} className="text-rose-400" /> {team.losses}
-          </div>
-        }
-      />
-    )}
+}) => {
+  const played = (team.wins || 0) + (team.losses || 0) > 0;
+  return (
+    <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
+      {record ? (
+        <Stat label={record.kicker} alone>
+          <LastSeasonValue record={record} skeletonClassName="h-5 w-12" />
+        </Stat>
+      ) : (
+        <Stat label="Record">{`${team.wins}-${team.losses}`}</Stat>
+      )}
 
-    {/* No result this season: last season alone. This season's games, Power
-        Score and SOS would only be a row of dashes. */}
-    {!record && (
-      <>
-        <StatBlock
-          label="Games"
-          value={
-            <span className="font-mono text-lg justify-end flex">
-              {`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}
+      {/* No result this season: last season alone. This season's games, Power
+          Score and SOS would only be a row of dashes. */}
+      {!record && (
+        <>
+          <Stat label="Games">{`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}</Stat>
+          <Stat label="Power Score">
+            <span className={powerScoreColor}>{formatPowerScore(team.power_score)}</span>
+          </Stat>
+          <Stat label="SOS">
+            <span className={played ? sosColor : 'text-muted-foreground'}>
+              {played ? team.sos?.toFixed(3) || '—' : '—'}
             </span>
-          }
-        />
-
-        <StatBlock
-          label="Power Score"
-          value={
-            <span className={`font-mono text-lg justify-end flex ${powerScoreColor}`}>
-              {formatPowerScore(team.power_score)}
-            </span>
-          }
-        />
-
-        <StatBlock
-          label="SOS"
-          value={
-            <span
-              className={`font-mono text-lg justify-end flex ${(team.wins || 0) + (team.losses || 0) > 0 ? sosColor : 'text-muted-foreground'}`}
-            >
-              {(team.wins || 0) + (team.losses || 0) > 0 ? team.sos?.toFixed(3) || '—' : '—'}
-            </span>
-          }
-        />
-      </>
-    )}
-  </div>
-);
+          </Stat>
+        </>
+      )}
+    </dl>
+  );
+};
 
 export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEdit }) => {
   const { isAdminAccessGranted } = useAdminAccess();
@@ -190,23 +178,35 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
       whileTap={{ scale: 0.99 }}
       transition={{ type: 'spring', stiffness: 400, damping: 25 }}
     >
-      <div className="flex flex-col md:flex-row h-full">
+      {/* A compact row: the square logo beside the name, division, figures
+          and players, so about four rows fit on a phone screen. The grid view
+          keeps the large art. */}
+      <div className="flex h-full">
+        {/* The name link below is the row's one tab stop; this is a larger
+            tap target for the same page. */}
         <Link
           to={`/teams/${toTeamSlug(team.name)}`}
+          tabIndex={-1}
+          aria-hidden="true"
           className={cn(
-            'paper-flat paper-clear team-list-card-image w-full md:w-[220px] lg:w-[240px] h-[200px] md:h-auto flex items-center justify-center p-4',
+            'paper-flat paper-clear team-list-card-image shrink-0 w-24 sm:w-32 md:w-40 flex items-center justify-center p-2 md:p-3',
             'bg-gradient-to-br from-blue-50/30 via-white to-orange-50/20 dark:from-gray-800/60 dark:via-black/40 dark:to-gray-800/50'
           )}
         >
-          <TeamImage
-            imageUrl={team.imageUrl || team.logoUrl}
-            teamName={team.name}
-            size="lg"
-            className="max-h-[180px] w-full object-contain"
-          />
+          {/* The shared logo: a team with no logo shows its initials, sized
+              to this square, not "No Team Image" in small type. */}
+          <div className="w-full aspect-square">
+            <TeamLogo
+              imageUrl={team.imageUrl || team.logoUrl}
+              teamName={team.name}
+              size="fill"
+              decorative
+              loading="lazy"
+            />
+          </div>
         </Link>
 
-        <div className="flex flex-col grow p-5">
+        <div className="flex flex-col grow min-w-0 gap-1.5 sm:gap-2 p-3 md:p-4">
           <TeamCardHeader
             team={team}
             canManage={isAdminAccessGranted}
@@ -225,7 +225,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
                       ? 'intermediate'
                       : 'recreational'
               }
-              className={`paper-tag mb-4 self-start font-inter uppercase text-xs tracking-widest ${
+              className={`paper-tag self-start font-inter uppercase text-2xs sm:text-xs tracking-widest ${
                 team.divisionName.toLowerCase().includes('hidden')
                   ? 'bg-muted text-muted-foreground border-muted'
                   : ''
