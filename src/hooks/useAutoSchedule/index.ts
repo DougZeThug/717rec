@@ -39,6 +39,8 @@ export function useAutoSchedule() {
     setEditableMatches,
     isEditMode,
     setIsEditMode,
+    cancelPendingPersist,
+    skipNextPersist,
   } = useAutoScheduleState();
 
   // Get editable matches operations
@@ -112,7 +114,11 @@ export function useAutoSchedule() {
 
   const saveMatches: typeof saveMatchesToDatabase = async (...args) => {
     const saved = await saveMatchesToDatabase(...args);
-    if (saved) setIsScheduleSaved(true);
+    if (saved) {
+      // The save cleared the stored draft. Keep a queued write from putting it back.
+      cancelPendingPersist();
+      setIsScheduleSaved(true);
+    }
     return saved;
   };
 
@@ -287,7 +293,13 @@ export function useAutoSchedule() {
     // preview, which reads `generatedPairings` — untouched by editing — and
     // offers "Save Schedule to Database" against those stale pairings, writing
     // the pre-edit night on top of the edited one just saved.
+    //
+    // The re-baseline is a state change, and state changes are written to
+    // sessionStorage. That write would put the just-saved night back under the
+    // key the save cleared, so a returning admin would see it as unsaved work,
+    // and a Save after an edit would insert it twice. Skip that one write.
     if (saved && isEditMode) {
+      skipNextPersist();
       setGeneratedMatches(structuredClone(matchesToSave));
     }
 

@@ -105,4 +105,61 @@ describe('useAutoScheduleState', () => {
       )
     );
   });
+
+  it('cancelPendingPersist drops a write that is still waiting on the debounce', async () => {
+    mockLoadAutoScheduleState.mockReturnValue(null);
+
+    const { result } = renderHook(() => useAutoScheduleState(), { wrapper: createWrapper() });
+
+    await act(async () => {
+      result.current.setActiveTab('review');
+    });
+    // The save succeeds inside the 300 ms window and clears storage.
+    act(() => result.current.cancelPendingPersist());
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+
+    expect(mockSaveAutoScheduleState).not.toHaveBeenCalled();
+  });
+
+  it('skipNextPersist keeps the post-save re-baseline out of storage, then persists again', async () => {
+    mockLoadAutoScheduleState.mockReturnValue(null);
+    const saved = [
+      {
+        id: 'm1',
+        team1Id: 't1',
+        team2Id: 't2',
+        timeslot: '7:00 PM',
+        date: new Date('2026-04-01T00:00:00.000Z'),
+      },
+    ];
+
+    const { result } = renderHook(() => useAutoScheduleState(), { wrapper: createWrapper() });
+
+    // What saveSchedule does after a successful edit-mode save.
+    await act(async () => {
+      result.current.skipNextPersist();
+      result.current.setGeneratedMatches(structuredClone(saved) as never);
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+
+    expect(result.current.generatedMatches).toHaveLength(1);
+    expect(mockSaveAutoScheduleState).not.toHaveBeenCalled();
+
+    // The skip is used up: the admin's next real change is stored as usual.
+    await act(async () => {
+      result.current.setActiveTab('review');
+    });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+
+    expect(mockSaveAutoScheduleState).toHaveBeenCalledTimes(1);
+    expect(mockSaveAutoScheduleState).toHaveBeenCalledWith(
+      expect.objectContaining({ activeTab: 'review' })
+    );
+  });
 });

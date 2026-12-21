@@ -135,6 +135,7 @@ import { getAllBackToBackTeams } from '@/services/timeslots/teamLoaderUtils';
 import { validateMatchSchedule } from '@/utils/autoSchedule/validation';
 
 import { useAutoSchedule } from '../index';
+import { saveAutoScheduleState } from '../storage';
 
 // ---- Test harness -------------------------------------------------------------
 
@@ -569,6 +570,38 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(mockSaveMatches).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(false));
       expect(result.current.hasUnsavedWork).toBe(false);
+    });
+
+    // The save clears the stored draft. The re-baseline right after it is a
+    // state change, and state changes are written to sessionStorage 300 ms
+    // later. That write used to put the saved night back under the cleared key,
+    // so an admin who came back saw it as unsaved work, and a Save after an
+    // edit inserted the whole night a second time.
+    it('does not write the saved schedule back to storage after the save', async () => {
+      mockSaveMatches.mockResolvedValue(true);
+      const result = await renderReadyToEdit();
+
+      const matchToEdit = result.current.editableMatches[1];
+      act(() => {
+        result.current.updateMatchTimeslot(matchToEdit.id, OTHER_BLOCK_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+      // Let the edit's own write land, so only writes after the save are counted.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
+      vi.mocked(saveAutoScheduleState).mockClear();
+
+      await act(async () => {
+        await result.current.handleSaveSchedule();
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(false));
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
+
+      expect(mockSaveMatches).toHaveBeenCalledTimes(1);
+      expect(saveAutoScheduleState).not.toHaveBeenCalled();
     });
 
     // Leaving edit mode on save looked tidy and reopened the same hole from the
