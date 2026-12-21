@@ -79,8 +79,8 @@ within about a screen.
 ```mermaid
 stateDiagram-v2
     [*] --> loading : open /stats
-    loading --> table : teams, matches and rankings arrived
-    loading --> failed : teams or matches failed
+    loading --> table : teams arrived (and the matches too, when sorted by streak)
+    loading --> failed : teams failed
     loading --> empty : nothing failed, but there are no teams
     failed --> loading : press Try again
     table --> table : change division/all, change sort, expand a row
@@ -91,9 +91,20 @@ stateDiagram-v2
 ### Arrive
 
 Three things load together: every team with its season numbers, every match, and
-the previous ranking snapshot used for the trend arrows. Until all three are
+the previous ranking snapshot used for the trend arrows. Until the teams are
 back, the whole page is a skeleton in the shape of the content — a table of five
 grey rows, four summary cards, two chart panels and a list.
+
+The rows need only the teams: rank, order, tie-breaks, divisions, Power, W-L,
+Win %, SOS and badges all come from them. The matches feed only the Streak
+column, so the table shows as soon as the teams arrive, and each Streak cell
+holds a grey placeholder (not "N/A") until the matches follow. Sorted by streak
+(`?sort=streak`) the order itself comes from the matches, so the page waits for
+them then. A failed matches read costs only the streaks: the table stays, the
+Streak cells keep their placeholder, and the "Updated" line says the refresh
+failed. The full-screen error panel is for a failed teams read only
+(`tests/standingsRowsWithoutMatches.integration.test.tsx` checks that every
+other cell and the order are the same either way).
 
 The ranking itself is worked out in the browser from the teams that arrive. The
 power score is not: it is computed on the server and read as a number.
@@ -199,7 +210,7 @@ rank is the row's position in the full sorted list.
 | Games    | Games won and lost across all matches.                                                                                                                                                     | wide screens      |
 | Game %   | Game win percentage.                                                                                                                                                                       | very wide screens |
 | SOS      | Strength of schedule, three decimals. The average division weight of the opponents faced — **not** the average power score of opponents.                                                   | always            |
-| Streak   | The current run, as `W3` or `L2`. "N/A" for a team with no completed match.                                                                                                                | always            |
+| Streak   | The current run, as `W3` or `L2`. "N/A" for a team with no completed match. A grey placeholder while the matches load.                                                                     | always            |
 | Trend    | How far the team has moved since the last snapshot: a green up arrow, a red down arrow, or nothing.                                                                                        | always            |
 
 The streak counts **playoff matches too**. The matches this page loads include

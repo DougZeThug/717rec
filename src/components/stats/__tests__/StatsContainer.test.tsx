@@ -15,6 +15,8 @@ let mockRankingsResult = {
 let mockMembership: { is_approved: boolean; team_id: string } | null = null;
 // The seasons read: undefined while it loads, null when no season is active.
 let mockActiveSeason: { id: string } | null | undefined;
+// The table sort in the address (`?sort=`).
+let mockSortField = 'powerScore';
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => mockTeamsQuery,
@@ -28,6 +30,10 @@ vi.mock('@/hooks/useCareerRankings', () => ({
   },
 }));
 
+vi.mock('@/hooks/stats/useStandingsSortParam', () => ({
+  useStandingsSortParam: () => [{ field: mockSortField, direction: 'desc' }, vi.fn()],
+}));
+
 vi.mock('@/hooks/useSeasons', () => ({
   useActiveSeason: () => ({ data: mockActiveSeason }),
 }));
@@ -39,21 +45,33 @@ vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => ({ membership: mockMembership }),
 }));
 
-vi.mock('../FullRankings', () => ({
-  default: ({
-    rankings,
-    myTeamId,
-  }: {
-    rankings: Array<{ teamId: string; teamName: string }>;
-    myTeamId?: string | null;
-  }) => (
-    <div data-testid="full-rankings" data-count={rankings.length} data-my-team={myTeamId ?? ''}>
-      {rankings.map((ranking) => (
-        <span key={ranking.teamId}>{ranking.teamName}</span>
-      ))}
-    </div>
-  ),
-}));
+// Reads the real streak context, so a test can see what the Streak cells would.
+vi.mock('../FullRankings', async () => {
+  const { useStreakPending } = await import('../streakPending');
+  return {
+    default: function FullRankingsStub({
+      rankings,
+      myTeamId,
+    }: {
+      rankings: Array<{ teamId: string; teamName: string }>;
+      myTeamId?: string | null;
+    }) {
+      const streakPending = useStreakPending();
+      return (
+        <div
+          data-testid="full-rankings"
+          data-count={rankings.length}
+          data-my-team={myTeamId ?? ''}
+          data-streak-pending={String(streakPending)}
+        >
+          {rankings.map((ranking) => (
+            <span key={ranking.teamId}>{ranking.teamName}</span>
+          ))}
+        </div>
+      );
+    },
+  };
+});
 
 vi.mock('../containers/StatsPageHeader', () => ({
   default: ({ refreshFailed }: { refreshFailed?: boolean }) => (
@@ -102,6 +120,7 @@ describe('StatsContainer', () => {
     mockRankingsResult = { rankings: [], isLoading: false, refetch: vi.fn() };
     mockMembership = null;
     mockActiveSeason = undefined;
+    mockSortField = 'powerScore';
   });
 
   it('renders loading skeletons when teams, matches, or rankings are loading', () => {
@@ -114,7 +133,12 @@ describe('StatsContainer', () => {
   });
 
   it('renders team and match errors instead of stats content', () => {
-    mockTeamsQuery = { data: [], isLoading: false, error: new Error('Teams unavailable') };
+    // A failed first load: no team list at all.
+    mockTeamsQuery = {
+      data: undefined as unknown as { id: string; name: string }[],
+      isLoading: false,
+      error: new Error('Teams unavailable'),
+    };
 
     render(
       <StatsContainer
@@ -133,7 +157,11 @@ describe('StatsContainer', () => {
   });
 
   it('calls useTeamRankings refetch when the retry button is clicked', () => {
-    mockTeamsQuery = { data: [], isLoading: false, error: new Error('Teams unavailable') };
+    mockTeamsQuery = {
+      data: undefined as unknown as { id: string; name: string }[],
+      isLoading: false,
+      error: new Error('Teams unavailable'),
+    };
 
     render(
       <StatsContainer
@@ -190,6 +218,96 @@ describe('StatsContainer', () => {
 
     expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
     expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
+  });
+
+  // The rows come from the teams read alone. The matches feed only the
+  // desktop Streak column, so the page no longer waits for them.
+  describe('while the matches (streaks) are still on their way', () => {
+    beforeEach(() => {
+      mockTeamsQuery = {
+        data: [{ id: 'alpha', name: 'Alpha Aces' }],
+        isLoading: false,
+        error: null,
+      };
+      mockRankingsResult = { rankings: populatedRankings, isLoading: true, refetch: vi.fn() };
+    });
+
+    it('shows the standings, with the Streak cells holding a placeholder', () => {
+      render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
+
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-count', '2');
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'true');
+      expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
+    });
+
+    // Sorted by streak, the order itself comes from the matches.
+    it('waits for them when the table is sorted by streak', () => {
+      mockSortField = 'streak';
+
+      render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
+
+      expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
+      expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(5);
+    });
+
+    it('fills the Streak cells once they arrive', () => {
+      render(
+        <StatsContainer
+          matches={[]}
+          isLoadingMatches={false}
+          matchesError={null}
+          matchesUpdatedAt={Date.now()}
+        />
+      );
+
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'false');
+    });
+
+    // A failed matches read costs only the streaks: the table stays, and the
+    // header says the refresh failed. It never swaps in the error screen.
+    it('keeps the table when the matches read failed before it ever loaded', () => {
+      render(
+        <StatsContainer
+          matches={[]}
+          isLoadingMatches={false}
+          matchesError={new Error('Failed to fetch')}
+        />
+      );
+
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'true');
+      expect(screen.queryByText(/error loading the statistics data/i)).not.toBeInTheDocument();
+      expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
+    });
+
+    it('keeps the table when sorted by streak and the matches read failed', () => {
+      mockSortField = 'streak';
+
+      render(
+        <StatsContainer
+          matches={[]}
+          isLoadingMatches={false}
+          matchesError={new Error('Failed to fetch')}
+        />
+      );
+
+      expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
+      expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
+    });
+  });
+
+  it('shows the skeleton, not the error screen, while the teams load and the matches failed', () => {
+    mockTeamsQuery = {
+      data: undefined as unknown as { id: string; name: string }[],
+      isLoading: true,
+      error: null,
+    };
+
+    render(
+      <StatsContainer matches={[]} isLoadingMatches={false} matchesError={new Error('down')} />
+    );
+
+    expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(5);
+    expect(screen.queryByText(/error loading the statistics data/i)).not.toBeInTheDocument();
   });
 
   it('renders an empty state when rankings are loaded but no teams are available', () => {

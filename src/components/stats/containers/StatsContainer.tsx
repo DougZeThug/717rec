@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
 import { useActiveSeason } from '@/hooks/useSeasons';
@@ -12,6 +13,7 @@ import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
 import StatsErrorState from '../StatsErrorState';
+import { StreakPendingContext } from '../streakPending';
 import FullRankingsSection from './FullRankingsSection';
 import LoadingStateContainer from './LoadingStateContainer';
 import StatsChartsSection from './StatsChartsSection';
@@ -69,8 +71,9 @@ const StatsContainer = ({
     dataUpdatedAt: teamsUpdatedAt,
     isFetching: teamsFetching,
   } = useTeamsQuery(undefined, true);
-  const { rankings, isLoading: isLoadingRankings, refetch } = useTeamRankings(teams, matches);
+  const { rankings, refetch } = useTeamRankings(teams, matches);
   const { membership } = useTeamMembership();
+  const [sort] = useStandingsSortParam();
   // Start the season fetch with the teams, not after them. The off-season line
   // and its history link wait for it; started late, it arrived after the page
   // had drawn and pushed the cards below it down.
@@ -93,23 +96,32 @@ const StatsContainer = ({
 
   const noGamesYet = rankings.length > 0 && hasNoGamesYet(rankings);
 
-  const isLoading = isLoadingTeams || isLoadingMatches || isLoadingRankings;
+  // The rows need only the teams read: rank, order, tie-breaks, divisions,
+  // Power Score, W-L and badges all come from it (useTeamRankings, whose own
+  // isLoading is this teams query or the matches). The matches feed only the
+  // desktop Streak column, so the page waits for them only when the table is
+  // sorted by streak; otherwise the Streak cells hold a placeholder until they
+  // arrive. `matchesUpdatedAt` is 0 until the matches first arrive (TanStack's
+  // `dataUpdatedAt`).
+  const hasMatches = matchesUpdatedAt > 0;
+  const isLoading = isLoadingTeams || (sort.field === 'streak' && isLoadingMatches);
   const hasError = teamsError || matchesError;
-  // Both reads have landed at least once. `matchesUpdatedAt` is 0 until the
-  // matches first arrive (TanStack's `dataUpdatedAt`).
-  const hasData = teams !== undefined && matchesUpdatedAt > 0;
+  // The teams have landed at least once. A failed matches read alone leaves
+  // the table on screen, with the refresh-failed line in the header.
+  const hasData = teams !== undefined;
 
-  // Standings need both the teams and the matches, so they are only as fresh as
-  // the older of the two.
+  // The rows are as fresh as the teams. Once the matches have arrived too, the
+  // standings are only as fresh as the older of the two.
   const updatedAt =
-    teamsUpdatedAt && matchesUpdatedAt ? Math.min(teamsUpdatedAt, matchesUpdatedAt) : 0;
+    teamsUpdatedAt && hasMatches ? Math.min(teamsUpdatedAt, matchesUpdatedAt) : teamsUpdatedAt;
 
-  // The full error screen only when there is nothing to show. A refetch that
-  // fails after a good load keeps its data and sets the error beside it. The
-  // teams poll every minute on league night, so one dropped poll used to swap
-  // the whole table for this screen. Now the table stays and the "Updated"
-  // line in the header says the refresh failed.
-  if (hasError && !hasData) {
+  // The full error screen only when there is nothing to show: no teams. A
+  // refetch that fails after a good load keeps its data and sets the error
+  // beside it. The teams poll every minute on league night, so one dropped poll
+  // used to swap the whole table for this screen. Now the table stays and the
+  // "Updated" line in the header says the refresh failed. A failed matches read
+  // costs only the streaks, so it never takes the table away.
+  if (teamsError && !hasData) {
     return (
       <>
         {LOADING_HEADING}
@@ -142,7 +154,9 @@ const StatsContainer = ({
       <div className="font-inter">
         {rankings.length > 0 ? (
           <>
-            <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
+            <StreakPendingContext.Provider value={!hasMatches}>
+              <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
+            </StreakPendingContext.Provider>
 
             {/* Before the first game the charts have nothing to draw. */}
             {!noGamesYet && <StatsChartsSection rankings={rankings} />}
