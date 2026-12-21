@@ -85,9 +85,8 @@ const FrameAttempt: React.FC<ScoreholioFrameProps & { onRetry: () => void }> = (
       )}
       {/* Scoreholio is another site, so allow-same-origin gives it only its own
           origin and cannot lift the sandbox. DeepSource reports JS-D010 on the
-          <iframe> line itself, so the skip sits on the line above it. */}
-      {/* skipcq: JS-D010 */}
-      <iframe
+          <iframe> line and reads only a // skipcq there, so it sits in the tag. */}
+      <iframe // skipcq: JS-D010
         src={src}
         title={title}
         className={box}
