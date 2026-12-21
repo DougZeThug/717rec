@@ -10,6 +10,7 @@ import {
   leagueTime,
   matchRow,
   mockLeague,
+  SEASON,
   seedMemberAuth,
   teamNamed,
   uuid,
@@ -363,6 +364,10 @@ test.describe('2. Member night on a phone', () => {
     await openHomeAt(page, leagueTime(NIGHT, 18, 15));
     const card = yourMatches(page);
     await expect(card).toContainText('Tonight ·');
+    // The masthead names the season being played, never "Off-season" beside
+    // tonight's matches (the mock once hid the active season from this read).
+    await expect(page.getByText(new RegExp(`^${SEASON.name}`)).first()).toBeVisible();
+    await expect(page.getByText('Off-season', { exact: true })).toHaveCount(0);
     await expect(card.getByText('Bag Bandits', { exact: true })).toBeVisible();
     await expect(card.getByText('Corn Stars', { exact: true })).toBeVisible();
     await expect(scoreLinks(page)).toHaveCount(2);
