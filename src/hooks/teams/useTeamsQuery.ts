@@ -5,6 +5,8 @@ import { fetchTeamsWithOptions, type TeamsQueryOptions } from '@/services/teams/
 import { Team } from '@/types';
 import { liveRefetchInterval } from '@/utils/leagueNight';
 
+import { buildTeamsQueryKey, FULL_TEAM_LIST } from './fullTeamListQuery';
+
 // Shared empty array reference to avoid creating a new [] on every render
 // (which would cause useEffect deps depending on this array to re-run forever).
 const EMPTY_TEAMS: readonly Team[] = Object.freeze([]);
@@ -12,11 +14,7 @@ const EMPTY_TEAMS: readonly Team[] = Object.freeze([]);
 // Re-export for any consumers that import this type from here
 export type { TeamsQueryOptions };
 
-// Unified query key for teams
-export const TEAMS_QUERY_KEY = 'teams' as const;
-
-/** The full team list, Hidden teams included. */
-const FULL_LIST: TeamsQueryOptions = { includeHidden: true };
+export { TEAMS_QUERY_KEY } from './fullTeamListQuery';
 
 /**
  * The plain list from the full one: the same rule fetchTeamsWithOptions uses
@@ -25,15 +23,6 @@ const FULL_LIST: TeamsQueryOptions = { includeHidden: true };
  */
 const dropHiddenTeams = (teams: Team[]): Team[] =>
   teams.filter((team) => team.divisionName !== 'Hidden');
-
-/**
- * Build query key for teams based on options. Every read names its options
- * (the plain list reads FULL_LIST), so the key always carries them.
- */
-function buildQueryKey(options?: TeamsQueryOptions): (string | object)[] {
-  const { enabled: _enabled, ...dataOptions } = options || {};
-  return [TEAMS_QUERY_KEY, dataOptions];
-}
 
 /**
  * Primary hook for fetching teams as an array
@@ -51,8 +40,8 @@ export function useTeamsQuery(
   // it, so a page sends that read once.
   const sharesFullList = !options?.divisionId && !options?.includeHidden;
   return useQuery({
-    queryKey: buildQueryKey(sharesFullList ? FULL_LIST : options),
-    queryFn: () => fetchTeamsWithOptions(sharesFullList ? FULL_LIST : options),
+    queryKey: buildTeamsQueryKey(sharesFullList ? FULL_TEAM_LIST : options),
+    queryFn: () => fetchTeamsWithOptions(sharesFullList ? FULL_TEAM_LIST : options),
     select: sharesFullList ? dropHiddenTeams : undefined,
     enabled: options?.enabled !== false, // Default to true unless explicitly disabled
     refetchInterval: live ? () => liveRefetchInterval() : false,

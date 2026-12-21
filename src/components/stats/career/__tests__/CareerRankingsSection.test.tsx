@@ -22,13 +22,34 @@ vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (options: unknown) => mockUseTeamsQuery(options),
 }));
 
-// Mocked to keep the Supabase client out of this file. Most cases never reach
-// it — the rankings query stays disabled while the team list is missing — but
-// the export case below drives it to produce real rows.
+// Mocked to keep the Supabase client out of this file. The section uses the
+// table-only career read; it awaits the team list (below), then the totals.
+const mockComputeTotals = vi.fn();
 const mockComputeAllTeamsTotals = vi.fn();
 vi.mock('@/services/career/computeAllTeamsTotals', () => ({
   computeAllTeamsTotals: (teams: unknown) => mockComputeAllTeamsTotals(teams),
+  computeCareerTableTotals: async (teams: PromiseLike<unknown[]>) => {
+    const list = await teams;
+    return { teams: list, totals: await mockComputeTotals(list) };
+  },
 }));
+
+// The table read awaits the full team list through the shared teams query.
+// It answers with what the mocked useTeamsQuery shows, and never answers
+// while that list is still loading.
+let mockTeamListRead: () => Promise<unknown[]> = () => new Promise(() => undefined);
+vi.mock('@/hooks/teams/fullTeamListQuery', () => ({
+  fullTeamListQuery: () => ({
+    queryKey: ['teams', { includeHidden: true }],
+    queryFn: () => mockTeamListRead(),
+  }),
+}));
+
+/** The team list arrived with these teams. */
+const teamsListed = (data: unknown[]) => {
+  mockUseTeamsQuery.mockReturnValue({ data, isLoading: false, error: null, refetch: vi.fn() });
+  mockTeamListRead = () => Promise.resolve(data);
+};
 
 const mockIsMobile = vi.fn(() => false);
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
@@ -59,13 +80,15 @@ const teamsFailed = (refetch = vi.fn().mockResolvedValue({ error: new Error('sti
   });
 
 /** The team list is still in flight, so the rankings query cannot run yet. */
-const teamsLoading = () =>
+const teamsLoading = () => {
   mockUseTeamsQuery.mockReturnValue({
     data: undefined,
     isLoading: true,
     error: null,
     refetch: vi.fn(),
   });
+  mockTeamListRead = () => new Promise(() => undefined);
+};
 
 /** Career totals for one team, enough for the hook to build a ranking row. */
 const totals = () => ({
@@ -178,13 +201,8 @@ describe('CareerRankingsSection', () => {
    * notice; this walks the whole path, hook to file, so something does.
    */
   it('carries each team division through to the exported CSV', async () => {
-    mockUseTeamsQuery.mockReturnValue({
-      data: [{ id: 't1', name: 'Baggers', divisionName: 'Premier' }],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
-    mockComputeAllTeamsTotals.mockResolvedValue(new Map([['t1', totals()]]));
+    teamsListed([{ id: 't1', name: 'Baggers', divisionName: 'Premier' }]);
+    mockComputeTotals.mockResolvedValue(new Map([['t1', totals()]]));
 
     const readCsv = captureDownloadedCsv();
     renderSection();
@@ -210,13 +228,8 @@ describe('CareerRankingsSection', () => {
    * the message exists for.
    */
   it('still says so when the league really has no history', async () => {
-    mockUseTeamsQuery.mockReturnValue({
-      data: [],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
-    mockComputeAllTeamsTotals.mockResolvedValue(new Map());
+    teamsListed([]);
+    mockComputeTotals.mockResolvedValue(new Map());
 
     renderSection();
     await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
@@ -233,17 +246,12 @@ describe('CareerRankingsSection', () => {
    * the function does run and the skip is reachable.
    */
   it('leaves out a team it has no career totals for, rather than showing zeroes', async () => {
-    mockUseTeamsQuery.mockReturnValue({
-      data: [
-        { id: 't1', name: 'Baggers', divisionName: 'Premier' },
-        { id: 't2', name: 'Ghosts', divisionName: 'Premier' },
-      ],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
+    teamsListed([
+      { id: 't1', name: 'Baggers', divisionName: 'Premier' },
+      { id: 't2', name: 'Ghosts', divisionName: 'Premier' },
+    ]);
     // Totals came back for one of the two.
-    mockComputeAllTeamsTotals.mockResolvedValue(new Map([['t1', totals()]]));
+    mockComputeTotals.mockResolvedValue(new Map([['t1', totals()]]));
 
     renderSection();
     await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
@@ -255,37 +263,29 @@ describe('CareerRankingsSection', () => {
   // The career read covers every season's matches. A closed card shows none of
   // it, so Standings does not pay for it until someone opens the card.
   it('reads career totals only once the card is opened', async () => {
-    mockUseTeamsQuery.mockReturnValue({
-      data: [{ id: 't1', name: 'Baggers', divisionName: 'Premier' }],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
-    mockComputeAllTeamsTotals.mockResolvedValue(new Map([['t1', totals()]]));
+    teamsListed([{ id: 't1', name: 'Baggers', divisionName: 'Premier' }]);
+    mockComputeTotals.mockResolvedValue(new Map([['t1', totals()]]));
 
     renderSection();
-    expect(mockComputeAllTeamsTotals).not.toHaveBeenCalled();
+    expect(mockComputeTotals).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
 
     expect(await screen.findByText('Baggers')).toBeInTheDocument();
-    expect(mockComputeAllTeamsTotals).toHaveBeenCalledTimes(1);
+    expect(mockComputeTotals).toHaveBeenCalledTimes(1);
+    // The table-only read, not the full one behind the report cards.
+    expect(mockComputeAllTeamsTotals).not.toHaveBeenCalled();
   });
 
   // Off-season the card opens by itself, so the read starts at once.
   it('reads career totals straight away when the card starts open', async () => {
-    mockUseTeamsQuery.mockReturnValue({
-      data: [{ id: 't1', name: 'Baggers', divisionName: 'Premier' }],
-      isLoading: false,
-      error: null,
-      refetch: vi.fn(),
-    });
-    mockComputeAllTeamsTotals.mockResolvedValue(new Map([['t1', totals()]]));
+    teamsListed([{ id: 't1', name: 'Baggers', divisionName: 'Premier' }]);
+    mockComputeTotals.mockResolvedValue(new Map([['t1', totals()]]));
 
     renderSection({ defaultOpen: true });
 
     expect(await screen.findByText('Baggers')).toBeInTheDocument();
-    expect(mockComputeAllTeamsTotals).toHaveBeenCalledTimes(1);
+    expect(mockComputeTotals).toHaveBeenCalledTimes(1);
   });
 
   // The generic subtitle line was cut on every screen size. The heading stays.

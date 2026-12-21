@@ -74,14 +74,19 @@ const StatsContainer = ({
   // Start the season fetch with the teams, not after them. The off-season line
   // and its history link wait for it; started late, it arrived after the page
   // had drawn and pushed the cards below it down.
-  useActiveSeason();
+  const { data: activeSeason } = useActiveSeason();
 
   // Off-season (every team 0-0 with no Power Score), the career rankings are
   // the first rows a reader sees, and their read is the longest on the page.
-  // Start it as soon as the teams say so, beside the rest of the page's reads,
-  // instead of after the page has drawn and the career section has mounted.
-  // CareerRankingsSection uses the same query, so this is one read, not two.
-  useCareerRankings({ enabled: teamsHaveNoGames(teams) });
+  // Start it as soon as the page knows: when the small seasons read finds no
+  // active season (`null`, not `undefined` while it loads), or when the teams
+  // say no team has played. Not after the page has drawn and the career
+  // section has mounted. CareerRankingsSection uses the same table query, so
+  // this is one read, not two.
+  useCareerRankings({
+    tableOnly: true,
+    enabled: activeSeason === null || teamsHaveNoGames(teams),
+  });
 
   // Only pass myTeamId if user has approved membership
   const myTeamId = membership?.is_approved ? membership.team_id : null;

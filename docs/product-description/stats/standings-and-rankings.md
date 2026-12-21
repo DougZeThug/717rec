@@ -55,7 +55,13 @@ an all-teams career power score chart, and "Career Statistics". While no
 division has a game, "Performance Charts" is not shown (it has nothing to draw)
 and "Career Statistics" starts open, because career totals are the only live
 numbers. On a cold load the page keeps each card's size while it loads (the
-closed chart card, eight grey career rows), so nothing below moves.
+closed chart card, eight grey career rows), so nothing below moves. Off-season
+the career read starts as soon as the small seasons read finds no active
+season, before the team list arrives. It reads only what the table and its CSV
+show (no archived matches, no division history); its numbers are the same as
+the full career read's. Sweep, clutch and division records come from the full
+read on the pages that show them (`useCareerRankings({ tableOnly: true })`,
+`tests/careerTablePath.integration.test.tsx`).
 
 "Career Statistics" picks its layout from the room in its own card, not the
 window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel

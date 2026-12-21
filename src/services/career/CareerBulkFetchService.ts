@@ -57,7 +57,7 @@ export interface BulkTeamCareerData extends CareerData {
 /**
  * Groups matches by team: each match appears in both team1's and team2's list.
  */
-function groupMatchesByTeam<T extends { team1_id: string | null; team2_id: string | null }>(
+export function groupMatchesByTeam<T extends { team1_id: string | null; team2_id: string | null }>(
   matches: T[],
   teamIds: Set<string>
 ): Map<string, T[]> {
@@ -83,6 +83,19 @@ function groupMatchesByTeam<T extends { team1_id: string | null; team2_id: strin
   return map;
 }
 
+/** teamId → the team's current division weight, from a teams → divisions read. */
+export function buildTeamDivisionWeights(
+  teamDivisionsData: { id: string; divisions: unknown }[] | null
+): Map<string, number | null> {
+  const teamDivisionWeights = new Map<string, number | null>();
+  for (const row of teamDivisionsData ?? []) {
+    const divisions = row.divisions as { division_weight: number | null } | null;
+    // No default: a team with no division or no weight is unrated (null). A stored 0 stays 0.
+    teamDivisionWeights.set(row.id, divisions?.division_weight ?? null);
+  }
+  return teamDivisionWeights;
+}
+
 /**
  * Builds teamDivisionWeights (teamId → weight) and teamDivisionMap
  * ("teamId_seasonId" → divisionname) from raw query results. The real division
@@ -93,12 +106,7 @@ function buildTeamDivisionMaps(
   archiveData: TeamDetailsArchive[] | null,
   realDivisions: ReadonlyMap<string, string>
 ): { teamDivisionWeights: Map<string, number | null>; teamDivisionMap: Map<string, string> } {
-  const teamDivisionWeights = new Map<string, number | null>();
-  for (const row of teamDivisionsData ?? []) {
-    const divisions = row.divisions as { division_weight: number | null } | null;
-    // No default: a team with no division or no weight is unrated (null). A stored 0 stays 0.
-    teamDivisionWeights.set(row.id, divisions?.division_weight ?? null);
-  }
+  const teamDivisionWeights = buildTeamDivisionWeights(teamDivisionsData);
 
   const teamDivisionMap = new Map<string, string>();
   for (const archive of archiveData ?? []) {
@@ -115,7 +123,10 @@ function buildTeamDivisionMaps(
 /**
  * Groups season stats rows by team_id, filtering to only tracked teams.
  */
-function groupSeasonStats(data: unknown, teamIdSet: Set<string>): Map<string, RawSeasonStatsRow[]> {
+export function groupSeasonStats(
+  data: unknown,
+  teamIdSet: Set<string>
+): Map<string, RawSeasonStatsRow[]> {
   const map = new Map<string, RawSeasonStatsRow[]>();
   for (const row of (data as RawSeasonStatsRow[]) ?? []) {
     if (!row.team_id || !teamIdSet.has(row.team_id)) continue;
@@ -236,7 +247,7 @@ interface BracketLookupRow {
  * Never throws. If it fails, nothing is cached and loadBracketLookups reads the
  * brackets it needs by id, as before, and reports a failure itself.
  */
-async function primeBracketCache(): Promise<void> {
+export async function primeBracketCache(): Promise<void> {
   if (bracketCache && Date.now() - bracketCache.timestamp < BRACKET_CACHE_TTL) return;
   try {
     const rows = await fetchAllPages<BracketLookupRow>(
@@ -272,9 +283,158 @@ async function primeBracketCache(): Promise<void> {
   }
 }
 
+/** The season row columns every career read uses (includes power_score). */
+const SEASON_STATS_COLUMNS = `
+        team_id,
+        match_wins,
+        match_losses,
+        game_wins,
+        game_losses,
+        champion,
+        runner_up,
+        playoff_rank,
+        sos,
+        division_name,
+        season_id,
+        power_score,
+        career_power_score,
+        seasons!inner(name, start_date)
+      `;
+
+/**
+ * Every team_season_stats row of these teams, or of every team when `teamIds`
+ * is null. One row per team and season, so (season_id, team_id) is a unique
+ * order. The caller keeps only its own teams' rows (groupSeasonStats).
+ */
+export function readSeasonStats(teamIds: string[] | null) {
+  return fetchAllPages((from, to) => {
+    const query = supabase.from('team_season_stats').select(SEASON_STATS_COLUMNS);
+    return (teamIds ? query.in('team_id', teamIds) : query)
+      .order('season_id', { ascending: true })
+      .order('team_id', { ascending: true })
+      .range(from, to);
+  }, 'Failed to fetch bulk team season stats');
+}
+
+/**
+ * All completed playoff matches, then their brackets' lookups. The brackets
+ * were read beside everything else (primeBracketCache), so this only reads a
+ * bracket that was not there then.
+ */
+export function readPlayoffMatchesWithBrackets(bracketsPrimed: Promise<void>) {
+  return fetchAllPages(
+    (from, to) =>
+      supabase
+        .from('playoff_matches')
+        .select(
+          `
+        winner_id,
+        loser_id,
+        team1_score,
+        team2_score,
+        team1_id,
+        team2_id,
+        bracket_id
+      `
+        )
+        .not('winner_id', 'is', null)
+        .order('id', { ascending: true })
+        .range(from, to),
+    'Failed to fetch bulk playoff matches'
+  ).then(async (playoffMatches) => {
+    await bracketsPrimed;
+    return { playoffMatches, bracketLookups: await loadBracketLookups(playoffMatches) };
+  });
+}
+
+/**
+ * Active season (just one row). maybeSingle(): between seasons there is no
+ * row, and single() would answer 406.
+ */
+export const readActiveSeason = () =>
+  supabase.from('seasons').select('id').eq('is_active', true).maybeSingle();
+
+/**
+ * The active season id from readActiveSeason. No row is a valid empty state
+ * (null). PGRST116 now only means more than one active row, which stays quiet
+ * as before; any other error must surface so callers don't silently render
+ * corrupted data.
+ */
+export function activeSeasonIdFrom(result: Awaited<ReturnType<typeof readActiveSeason>>) {
+  if (result.error && result.error.code !== 'PGRST116') {
+    handleDatabaseError(result.error, 'Failed to fetch active season');
+  }
+  return result.data?.id || null;
+}
+
+/** The career reads, grouped by team, that assembleCareerData puts together. */
+interface CareerDataParts {
+  teamIds: readonly string[];
+  seasonStatsByTeam: Map<string, RawSeasonStatsRow[]>;
+  currentMatchesByTeam: Map<string, MatchData[]>;
+  archivedMatchesByTeam: Map<string, ArchivedMatchData[]>;
+  playoffMatchesByTeam: Map<string, PlayoffMatchData[]>;
+  teamDivisionWeights: Map<string, number | null>;
+  teamDivisionMap: Map<string, string>;
+  bracketLookups: Awaited<ReturnType<typeof loadBracketLookups>>;
+  currentSeasonId: string | null;
+}
+
+/** One BulkTeamCareerData per team id, from the grouped career reads. */
+export function assembleCareerData({
+  teamIds,
+  seasonStatsByTeam,
+  currentMatchesByTeam,
+  archivedMatchesByTeam,
+  playoffMatchesByTeam,
+  teamDivisionWeights,
+  teamDivisionMap,
+  bracketLookups,
+  currentSeasonId,
+}: CareerDataParts): Map<string, BulkTeamCareerData> {
+  const { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap } = bracketLookups;
+  const result = new Map<string, BulkTeamCareerData>();
+
+  for (const teamId of teamIds) {
+    const rawStats = seasonStatsByTeam.get(teamId) || [];
+    // Strip team_id and power_score for the SeasonStats interface consumed by calculation functions
+    const seasonStats: SeasonStats[] = rawStats.map(({ team_id: _tid, ...rest }) => rest);
+    // Extract power score data for calculateCareerPowerScore
+    const seasonPowerScores = rawStats
+      .filter((s) => s.power_score !== null)
+      .map((s) => ({
+        power_score: s.power_score,
+        career_power_score: s.career_power_score,
+        match_wins: s.match_wins,
+        match_losses: s.match_losses,
+        season_id: s.season_id,
+      }));
+
+    result.set(teamId, {
+      teamData: {
+        divisions: { division_weight: teamDivisionWeights.get(teamId) ?? null },
+      },
+      seasonStats,
+      currentMatches: currentMatchesByTeam.get(teamId) || null,
+      archivedMatches: archivedMatchesByTeam.get(teamId) || null,
+      playoffMatches: playoffMatchesByTeam.get(teamId) || null,
+      teamDivisionMap,
+      bracketDivisionWeights,
+      bracketDivisionDisplayNames,
+      bracketSeasonMap,
+      teamDivisionWeight: teamDivisionWeights.get(teamId) ?? null,
+      currentSeasonId,
+      seasonPowerScores,
+    });
+  }
+
+  return result;
+}
+
 /**
  * Fetches career data for ALL teams in a small fixed number of queries (~9 total),
  * instead of ~10 queries per team. Returns a Map from teamId → BulkTeamCareerData.
+ * The Standings career table uses a lighter copy: fetchCareerTableData.
  */
 export const fetchAllTeamsCareerData = async (
   teamIds: string[]
@@ -303,36 +463,8 @@ export const fetchAllTeamsCareerData = async (
   ] = await Promise.all([
     // All teams with division weights
     supabase.from('teams').select('id, divisions(division_weight)').in('id', teamIds),
-    // All team_season_stats (includes power_score for power score calculation).
-    // One row per team and season, so (season_id, team_id) is a unique order.
-    fetchAllPages(
-      (from, to) =>
-        supabase
-          .from('team_season_stats')
-          .select(
-            `
-        team_id,
-        match_wins,
-        match_losses,
-        game_wins,
-        game_losses,
-        champion,
-        runner_up,
-        playoff_rank,
-        sos,
-        division_name,
-        season_id,
-        power_score,
-        career_power_score,
-        seasons!inner(name, start_date)
-      `
-          )
-          .in('team_id', teamIds)
-          .order('season_id', { ascending: true })
-          .order('team_id', { ascending: true })
-          .range(from, to),
-      'Failed to fetch bulk team season stats'
-    ),
+    // All team_season_stats of these teams
+    readSeasonStats(teamIds),
     // All completed matches with team division info
     fetchAllPages(
       (from, to) =>
@@ -394,35 +526,8 @@ export const fetchAllTeamsCareerData = async (
           .range(from, to),
       'Failed to fetch bulk team division history'
     ),
-    // All completed playoff matches, then their brackets' lookups. The
-    // brackets were read beside everything else (primeBracketCache), so this
-    // only reads a bracket that was not there then.
-    fetchAllPages(
-      (from, to) =>
-        supabase
-          .from('playoff_matches')
-          .select(
-            `
-        winner_id,
-        loser_id,
-        team1_score,
-        team2_score,
-        team1_id,
-        team2_id,
-        bracket_id
-      `
-          )
-          .not('winner_id', 'is', null)
-          .order('id', { ascending: true })
-          .range(from, to),
-      'Failed to fetch bulk playoff matches'
-    ).then(async (playoffMatches) => {
-      await bracketsPrimed;
-      return { playoffMatches, bracketLookups: await loadBracketLookups(playoffMatches) };
-    }),
-    // Active season (just one row). maybeSingle(): between seasons there is
-    // no row, and single() would answer 406.
-    supabase.from('seasons').select('id').eq('is_active', true).maybeSingle(),
+    readPlayoffMatchesWithBrackets(bracketsPrimed),
+    readActiveSeason(),
     // Real division of dropped-out teams: one read for the whole run, never throws
     fetchRealDivisionOverrides(),
     // The career Power Score reads the division weights next
@@ -443,66 +548,20 @@ export const fetchAllTeamsCareerData = async (
     realDivisions
   );
 
-  // Active season lookup: no row is a valid empty state (null data). PGRST116
-  // now only means more than one active row, which stays quiet as before; any
-  // other error must surface so callers don't silently render corrupted data.
-  if (activeSeasonResult.error && activeSeasonResult.error.code !== 'PGRST116') {
-    handleDatabaseError(activeSeasonResult.error, 'Failed to fetch active season');
-  }
+  const currentSeasonId = activeSeasonIdFrom(activeSeasonResult);
 
-  const currentSeasonId = activeSeasonResult.data?.id || null;
-
-  // 3. Group per-team data from bulk results
-  const seasonStatsByTeam = groupSeasonStats(allSeasonStats, teamIdSet);
-
-  const currentMatchesByTeam = groupMatchesByTeam(allMatches as unknown as MatchData[], teamIdSet);
-  const archivedMatchesByTeam = groupMatchesByTeam(
-    allArchivedMatches as ArchivedMatchData[],
-    teamIdSet
-  );
-  const playoffMatchesByTeam = groupMatchesByTeam(
-    allPlayoffMatches as PlayoffMatchData[],
-    teamIdSet
-  );
-
-  // 4. Bracket lookup maps (cache-backed), read alongside the playoff matches above
-  const { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap } = bracketLookups;
-
-  // 5. Assemble per-team CareerData
-  const result = new Map<string, BulkTeamCareerData>();
-
-  for (const teamId of teamIds) {
-    const rawStats = seasonStatsByTeam.get(teamId) || [];
-    // Strip team_id and power_score for the SeasonStats interface consumed by calculation functions
-    const seasonStats: SeasonStats[] = rawStats.map(({ team_id: _tid, ...rest }) => rest);
-    // Extract power score data for calculateCareerPowerScore
-    const seasonPowerScores = rawStats
-      .filter((s) => s.power_score !== null)
-      .map((s) => ({
-        power_score: s.power_score,
-        career_power_score: s.career_power_score,
-        match_wins: s.match_wins,
-        match_losses: s.match_losses,
-        season_id: s.season_id,
-      }));
-
-    result.set(teamId, {
-      teamData: {
-        divisions: { division_weight: teamDivisionWeights.get(teamId) ?? null },
-      },
-      seasonStats,
-      currentMatches: currentMatchesByTeam.get(teamId) || null,
-      archivedMatches: archivedMatchesByTeam.get(teamId) || null,
-      playoffMatches: playoffMatchesByTeam.get(teamId) || null,
-      teamDivisionMap,
-      bracketDivisionWeights,
-      bracketDivisionDisplayNames,
-      bracketSeasonMap,
-      teamDivisionWeight: teamDivisionWeights.get(teamId) ?? null,
-      currentSeasonId,
-      seasonPowerScores,
-    });
-  }
-
-  return result;
+  // 3. Group per-team data from bulk results, 4. with the bracket lookup maps
+  // (cache-backed) read alongside the playoff matches above, 5. into
+  // per-team CareerData.
+  return assembleCareerData({
+    teamIds,
+    seasonStatsByTeam: groupSeasonStats(allSeasonStats, teamIdSet),
+    currentMatchesByTeam: groupMatchesByTeam(allMatches as unknown as MatchData[], teamIdSet),
+    archivedMatchesByTeam: groupMatchesByTeam(allArchivedMatches as ArchivedMatchData[], teamIdSet),
+    playoffMatchesByTeam: groupMatchesByTeam(allPlayoffMatches as PlayoffMatchData[], teamIdSet),
+    teamDivisionWeights,
+    teamDivisionMap,
+    bracketLookups,
+    currentSeasonId,
+  });
 };

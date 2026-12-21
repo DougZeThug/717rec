@@ -13,21 +13,23 @@ let mockRankingsResult = {
   refetch: vi.fn(),
 };
 let mockMembership: { is_approved: boolean; team_id: string } | null = null;
+// The seasons read: undefined while it loads, null when no season is active.
+let mockActiveSeason: { id: string } | null | undefined;
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => mockTeamsQuery,
 }));
 
-const careerAsks: Array<{ enabled?: boolean } | undefined> = [];
+const careerAsks: Array<{ enabled?: boolean; tableOnly?: boolean } | undefined> = [];
 vi.mock('@/hooks/useCareerRankings', () => ({
-  useCareerRankings: (options?: { enabled?: boolean }) => {
+  useCareerRankings: (options?: { enabled?: boolean; tableOnly?: boolean }) => {
     careerAsks.push(options);
     return { data: undefined, isLoading: false, error: null, isError: false, refetch: vi.fn() };
   },
 }));
 
 vi.mock('@/hooks/useSeasons', () => ({
-  useActiveSeason: () => ({ data: null }),
+  useActiveSeason: () => ({ data: mockActiveSeason }),
 }));
 vi.mock('@/hooks/useTeamRankings', () => ({
   useTeamRankings: vi.fn(() => mockRankingsResult),
@@ -99,6 +101,7 @@ describe('StatsContainer', () => {
     mockTeamsQuery = { data: [], isLoading: false, error: null };
     mockRankingsResult = { rankings: [], isLoading: false, refetch: vi.fn() };
     mockMembership = null;
+    mockActiveSeason = undefined;
   });
 
   it('renders loading skeletons when teams, matches, or rankings are loading', () => {
@@ -266,11 +269,42 @@ describe('StatsContainer', () => {
 
     render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
 
-    expect(careerAsks.at(-1)).toEqual({ enabled: true });
+    // The table-only read: the career table shows no sweep, clutch or division record.
+    expect(careerAsks.at(-1)).toEqual({ tableOnly: true, enabled: true });
+  });
+
+  // Off-season for certain: the small seasons read found no active season.
+  // The career read need not wait for the teams read, which is larger.
+  it('starts the career read when no season is active, before the teams arrive', () => {
+    careerAsks.length = 0;
+    mockActiveSeason = null;
+    mockTeamsQuery = {
+      data: undefined as unknown as { id: string; name: string }[],
+      isLoading: true,
+      error: null,
+    };
+
+    render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
+
+    expect(careerAsks.at(-1)).toEqual({ tableOnly: true, enabled: true });
+  });
+
+  it('waits while neither the seasons read nor the teams have answered', () => {
+    careerAsks.length = 0;
+    mockTeamsQuery = {
+      data: undefined as unknown as { id: string; name: string }[],
+      isLoading: true,
+      error: null,
+    };
+
+    render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
+
+    expect(careerAsks.every((options) => options?.enabled === false)).toBe(true);
   });
 
   it('holds the career read back in season', () => {
     careerAsks.length = 0;
+    mockActiveSeason = { id: 'fall-2026' };
     mockTeamsQuery = {
       data: [
         {

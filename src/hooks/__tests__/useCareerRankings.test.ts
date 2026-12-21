@@ -6,6 +6,7 @@ import type { TeamTotals } from '@/utils/career/types';
 
 const mockUseTeamsQuery = vi.fn();
 const mockUseQuery = vi.fn();
+const mockFetchQuery = vi.fn();
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (options: unknown) => mockUseTeamsQuery(options),
@@ -13,6 +14,13 @@ vi.mock('@/hooks/teams', () => ({
 
 vi.mock('@tanstack/react-query', () => ({
   useQuery: (options: unknown) => mockUseQuery(options),
+  useQueryClient: () => ({ fetchQuery: mockFetchQuery }),
+}));
+
+// The table read awaits the full team list through this query. Mocked so the
+// team service (and the Supabase client behind it) stays out of the file.
+vi.mock('@/hooks/teams/fullTeamListQuery', () => ({
+  fullTeamListQuery: () => ({ queryKey: ['teams', { includeHidden: true }] }),
 }));
 
 // useQuery is mocked above, so the query function does not run by itself. This
@@ -22,9 +30,13 @@ vi.mock('@tanstack/react-query', () => ({
 // test's own directory and silently matches nothing.
 vi.mock('@/services/career/computeAllTeamsTotals', () => ({
   computeAllTeamsTotals: vi.fn(),
+  computeCareerTableTotals: vi.fn(),
 }));
 
-import { computeAllTeamsTotals } from '@/services/career/computeAllTeamsTotals';
+import {
+  computeAllTeamsTotals,
+  computeCareerTableTotals,
+} from '@/services/career/computeAllTeamsTotals';
 
 import { useCareerRankings } from '../useCareerRankings';
 
@@ -455,5 +467,192 @@ describe('useCareerRankings', () => {
       playoffFinishes: 3,
     });
     expect(rankings[1].careerPlayoffWinPercentage).toBe(0);
+  });
+
+  describe('the Standings career table read (tableOnly)', () => {
+    const listed = [
+      { id: 'oak', name: 'Oak', divisionName: 'Recreational' },
+      { id: 'pine', name: 'Pine', divisionName: 'Hidden' },
+    ];
+    const row = (teamId: string, careerPowerScore: number) => ({ teamId, careerPowerScore });
+
+    // Its own key under the same root: a score save and a season rollover
+    // invalidate ['careerRankings'], which covers it. It shares no cache with
+    // the full read, whose sweep and clutch figures the report cards need.
+    it('uses its own key under the career root, without team ids', () => {
+      mockUseTeamsQuery.mockReturnValue({
+        data: listed,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+
+      renderHook(() => useCareerRankings({ tableOnly: true }));
+
+      expect(mockUseQuery.mock.calls[0][0].queryKey).toEqual(['careerRankings', 'table']);
+    });
+
+    // Off-season it starts after the small seasons read, not after the teams read.
+    it('starts while the team list is still loading', () => {
+      mockUseTeamsQuery.mockReturnValue({
+        data: undefined,
+        isLoading: true,
+        error: null,
+        refetch: vi.fn(),
+      });
+
+      const { result } = renderHook(() => useCareerRankings({ tableOnly: true }));
+
+      expect(mockUseQuery.mock.calls[0][0].enabled).toBe(true);
+      expect(result.current.isLoading).toBe(true);
+    });
+
+    it('stays off when the team list failed, and reports that failure', () => {
+      const teamsError = new Error('teams down');
+      mockUseTeamsQuery.mockReturnValue({
+        data: undefined,
+        isLoading: false,
+        error: teamsError,
+        refetch: vi.fn(),
+      });
+
+      const { result } = renderHook(() => useCareerRankings({ tableOnly: true }));
+
+      expect(mockUseQuery.mock.calls[0][0].enabled).toBe(false);
+      expect(result.current.error).toBe(teamsError);
+    });
+
+    it('stays off while its caller holds it back', () => {
+      mockUseTeamsQuery.mockReturnValue({
+        data: listed,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+
+      renderHook(() => useCareerRankings({ tableOnly: true, enabled: false }));
+
+      expect(mockUseQuery.mock.calls[0][0].enabled).toBe(false);
+    });
+
+    // One teams request: the list comes from the shared teams query, and the
+    // rows are built from the list it awaited.
+    it('awaits the shared team list and builds its rows from that list', async () => {
+      mockUseTeamsQuery.mockReturnValue({
+        data: undefined,
+        isLoading: true,
+        error: null,
+        refetch: vi.fn(),
+      });
+      const teamList = Promise.resolve(listed);
+      mockFetchQuery.mockReturnValue(teamList);
+      vi.mocked(computeCareerTableTotals).mockImplementation(async (teams) => ({
+        teams: (await teams) as unknown as Team[],
+        totals: new Map([
+          ['oak', { career_match_wins: 1, career_match_losses: 1 } as unknown as TeamTotals],
+          ['pine', { career_match_wins: 3, career_match_losses: 0 } as unknown as TeamTotals],
+        ]),
+      }));
+
+      renderHook(() => useCareerRankings({ tableOnly: true }));
+      const rows = await mockUseQuery.mock.calls[0][0].queryFn();
+
+      expect(mockFetchQuery).toHaveBeenCalledWith({ queryKey: ['teams', { includeHidden: true }] });
+      expect(vi.mocked(computeCareerTableTotals).mock.calls[0][0]).toBe(teamList);
+      expect(computeAllTeamsTotals).not.toHaveBeenCalled();
+      expect(rows.map((r: { teamId: string }) => r.teamId).sort()).toEqual(['oak', 'pine']);
+    });
+
+    it('drops a team that is no longer listed, and Hidden ones for a public caller', () => {
+      mockUseTeamsQuery.mockReturnValue({
+        data: listed,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      // 'gone' was deleted after the rows were read.
+      mockUseQuery.mockReturnValue({
+        data: [row('gone', 90), row('pine', 70), row('oak', 60)],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+        refetch: vi.fn().mockResolvedValue({}),
+      });
+
+      const everyone = renderHook(() =>
+        useCareerRankings({ tableOnly: true, includeHidden: true })
+      );
+      const publicOnly = renderHook(() => useCareerRankings({ tableOnly: true }));
+
+      expect(everyone.result.current.data?.map((r) => r.teamId)).toEqual(['pine', 'oak']);
+      expect(publicOnly.result.current.data?.map((r) => r.teamId)).toEqual(['oak']);
+    });
+
+    // The key holds no ids, so a team added since the read would be missing
+    // until the cache went stale. It reads again, once for that team.
+    it('reads again once when the list holds a team the rows do not', () => {
+      const refetch = vi.fn().mockResolvedValue({});
+      mockUseTeamsQuery.mockReturnValue({
+        data: [...listed, { id: 'new', name: 'New Kids', divisionName: 'Recreational' }],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      mockUseQuery.mockReturnValue({
+        data: [row('pine', 70), row('oak', 60)],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+        refetch,
+      });
+
+      const { rerender } = renderHook(() => useCareerRankings({ tableOnly: true }));
+      rerender();
+      rerender();
+
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not read again when every listed team has a row', () => {
+      const refetch = vi.fn().mockResolvedValue({});
+      mockUseTeamsQuery.mockReturnValue({
+        data: listed,
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      mockUseQuery.mockReturnValue({
+        data: [row('pine', 70), row('oak', 60)],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+        refetch,
+      });
+
+      renderHook(() => useCareerRankings({ tableOnly: true }));
+
+      expect(refetch).not.toHaveBeenCalled();
+    });
+
+    it('never asks again on the full read, whose key holds the ids', () => {
+      const refetch = vi.fn().mockResolvedValue({});
+      mockUseTeamsQuery.mockReturnValue({
+        data: [...listed, { id: 'new', name: 'New Kids', divisionName: 'Recreational' }],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      mockUseQuery.mockReturnValue({
+        data: [row('pine', 70), row('oak', 60)],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+        refetch,
+      });
+
+      renderHook(() => useCareerRankings({ includeHidden: true }));
+
+      expect(refetch).not.toHaveBeenCalled();
+    });
   });
 });
