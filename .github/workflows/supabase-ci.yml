@@ -50,10 +50,14 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.supabase-cli
-          key: supabase-cli-${{ runner.os }}-latest-v1
+          key: supabase-cli-${{ runner.os }}-3.7.0
+      # Pinned, not "latest": "latest" asks the GitHub API which release is
+      # newest, and that call is often refused ("rate limit exceeded"), which
+      # failed this job for no fault in the code. A fixed version downloads
+      # straight from the release. To upgrade, change both 3.7.0 values.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.7.0
       - name: Apply bootstrap + all migrations for lint
         run: |
           set -euo pipefail
