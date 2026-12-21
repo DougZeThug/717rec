@@ -13,7 +13,7 @@ interface SeedManagementActions {
   setMode: (mode: 'automatic' | 'manual') => void;
   updateTeamSeed: (teamId: string, seed: number | null) => void;
   reorderTeams: (teams: ProcessedTeam[]) => void;
-  resetToAutomatic: () => void;
+  resetToAutomatic: (divisionId: string) => void;
   commitChanges: () => void;
   cancelChanges: () => void;
   setDraggedTeam: (team: ProcessedTeam | null) => void;
@@ -111,21 +111,38 @@ export const useSeedManagement = (
     [onSeedChange]
   );
 
-  const resetToAutomatic = useCallback(() => {
-    setMode('automatic');
-    setPendingChanges(new Map());
-    setProcessedTeams(safeInitialTeams);
-    // Clear fingerprint so the render-time resync copies incoming teams
-    // on the next parent update (parent seed data may update async).
-    setLastFingerprint('');
+  /**
+   * Clears the manual seeds of one division only. The server reset
+   * (`reset_division_seeds`) touches only teams WHERE division_id matches, and
+   * the list can also hold picked teams from other divisions: their manual
+   * seeds must survive, or the bracket silently auto-seeds them.
+   */
+  const resetToAutomatic = useCallback(
+    (divisionId: string) => {
+      const inDivision = new Set(
+        safeInitialTeams.filter((team) => team.division_id === divisionId).map((team) => team.id)
+      );
+      const initialById = new Map(safeInitialTeams.map((team) => [team.id, team]));
 
-    // Clear all manual seeds
-    safeInitialTeams.forEach((team) => {
+      setMode('automatic');
+      setPendingChanges((prev) => {
+        const next = new Map(prev);
+        inDivision.forEach((teamId) => next.delete(teamId));
+        return next;
+      });
+      setProcessedTeams((prev) =>
+        prev.map((team) => (inDivision.has(team.id) ? (initialById.get(team.id) ?? team) : team))
+      );
+      // Clear fingerprint so the render-time resync copies incoming teams
+      // on the next parent update (parent seed data may update async).
+      setLastFingerprint('');
+
       if (onSeedChange) {
-        onSeedChange(team.id, null);
+        inDivision.forEach((teamId) => onSeedChange(teamId, null));
       }
-    });
-  }, [safeInitialTeams, onSeedChange]);
+    },
+    [safeInitialTeams, onSeedChange]
+  );
 
   const commitChanges = useCallback(() => {
     setPendingChanges(new Map());
