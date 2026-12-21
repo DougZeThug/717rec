@@ -26,3 +26,7 @@ type TeamGames = Pick<Team, 'wins' | 'losses' | 'game_wins' | 'game_losses' | 'p
 export const teamHasNoGames = (team: TeamGames): boolean =>
   (team.wins ?? 0) + (team.losses ?? 0) + (team.game_wins ?? 0) + (team.game_losses ?? 0) === 0 &&
   team.power_score == null;
+
+/** Off-season by the teams list alone: there are teams, and none has played yet. */
+export const teamsHaveNoGames = (teams: readonly TeamGames[] | undefined): boolean =>
+  teams !== undefined && teams.length > 0 && teams.every(teamHasNoGames);

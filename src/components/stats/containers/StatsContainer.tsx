@@ -7,7 +7,7 @@ import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { Match } from '@/types';
-import { hasNoGamesYet, teamHasNoGames } from '@/utils/standings/noGamesYet';
+import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
@@ -81,8 +81,7 @@ const StatsContainer = ({
   // Start it as soon as the teams say so, beside the rest of the page's reads,
   // instead of after the page has drawn and the career section has mounted.
   // CareerRankingsSection uses the same query, so this is one read, not two.
-  const offSeasonByTeams = Boolean(teams?.length) && (teams ?? []).every(teamHasNoGames);
-  useCareerRankings({ enabled: offSeasonByTeams });
+  useCareerRankings({ enabled: teamsHaveNoGames(teams) });
 
   // Only pass myTeamId if user has approved membership
   const myTeamId = membership?.is_approved ? membership.team_id : null;
