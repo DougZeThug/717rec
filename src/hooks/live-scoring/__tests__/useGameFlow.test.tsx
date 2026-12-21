@@ -153,6 +153,65 @@ describe('startGame when the reply is lost', () => {
   });
 });
 
+describe('startGame when the check stalls', () => {
+  // The read after the failure never answers (a retry paused offline, a slow
+  // server). The screen must not stay on "Starting…": after 5 seconds it
+  // goes by what it has and says the start failed.
+  it('stops waiting after 5 seconds and says it failed', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    let reads = 0;
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(
+      () => {
+        useQuery({
+          queryKey: liveScoringKeys.liveMatch('match-1'),
+          queryFn: () =>
+            ++reads === 1
+              ? Promise.resolve({ match: {}, games: [], rounds: [], gamePlayers: [] })
+              : new Promise(() => undefined),
+        });
+        return useGameFlow('match-1');
+      },
+      { wrapper }
+    );
+    await waitFor(() => expect(reads).toBe(1));
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        result.current.startGame
+          .mutateAsync({
+            gameNumber: 1,
+            team1Id: 'team-1',
+            team2Id: 'team-2',
+            team1PlayerIds: [],
+            team2PlayerIds: [],
+          })
+          .catch(() => undefined);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4900);
+      });
+      expect(reads).toBe(2);
+      expect(mockToast).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Could not start game', variant: 'destructive' })
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('confirmGameComplete', () => {
   it('completes the game with the winner and folded totals', async () => {
     mockCompleteGame.mockResolvedValue(null);

@@ -24,6 +24,13 @@ export interface CompleteGameInput {
   seenUpdatedAt: string;
 }
 
+/**
+ * How long a failed start waits for the server's copy of the match. The read
+ * can stall (a retry paused while offline, a slow server), and "Starting…"
+ * must not stay on screen for it.
+ */
+const START_CHECK_MS = 5000;
+
 export function useGameFlow(matchId: string) {
   const queryClient = useQueryClient();
   const queryKey = liveScoringKeys.liveMatch(matchId);
@@ -54,7 +61,15 @@ export function useGameFlow(matchId: string) {
     // a second tap cannot make another. If the game is there, say so plainly
     // instead of "Could not start game" over a game that is running.
     onError: async (error: unknown, input: StartGameInput) => {
-      await queryClient.refetchQueries({ queryKey });
+      // Wait at most START_CHECK_MS, then go by what the screen has.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        queryClient.refetchQueries({ queryKey }),
+        new Promise<void>((resolve) => {
+          timer = setTimeout(resolve, START_CHECK_MS);
+        }),
+      ]);
+      clearTimeout(timer);
       const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
       if (bundle?.games.some((game) => game.game_number === input.gameNumber)) {
         toast({
