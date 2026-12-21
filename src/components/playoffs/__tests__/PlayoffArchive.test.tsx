@@ -165,10 +165,52 @@ describe('PlayoffArchive', () => {
     const scope = within(spring as HTMLElement);
     expect(scope.queryByRole('button')).toBeNull();
     expect(scope.getByText('Old format')).toBeInTheDocument();
+    // Straight to that season on the History page, not the top of it.
     expect(scope.getByRole('link', { name: 'Results in History' })).toHaveAttribute(
       'href',
-      '/history'
+      '/history#season-s-spr'
     );
+  });
+
+  it('says a finished season’s bracket record is incomplete, and links to its season', async () => {
+    mockUseSeasons.mockReturnValue({
+      data: SEASONS.map((season) => ({ ...season, is_archived: true })),
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    const onViewBracket = vi.fn();
+    renderArchive(onViewBracket);
+
+    const fall = within(
+      screen.getByRole('heading', { name: 'Fall 2026' }).closest('section') as HTMLElement
+    );
+    // Intermediate 2 was never marked completed; Recreational stores no winner.
+    expect(fall.getAllByText('Bracket record incomplete')).toHaveLength(2);
+    for (const link of fall.getAllByRole('link', { name: 'Results in History' })) {
+      expect(link).toHaveAttribute('href', '/history#season-s-fall');
+    }
+    // The verified row is still one button with its champion.
+    expect(
+      fall.getByRole('button', { name: /^Intermediate Intermediate 1 Fall 2026 Final Champion/ })
+    ).toBeInTheDocument();
+
+    // The bracket still opens, from its own button (a link cannot sit inside a button).
+    const open = fall.getByRole('button', {
+      name: 'View bracket, Intermediate, Intermediate 2 Fall 2026',
+    });
+    await userEvent.click(open);
+    expect(onViewBracket).toHaveBeenCalledWith('b-int2');
+  });
+
+  it('says the champions did not load, and reads them again on Try again', async () => {
+    const refetch = vi.fn(() => Promise.resolve());
+    mockUseChampionFlags.mockReturnValue({ data: undefined, isError: true, error: null, refetch });
+    renderArchive();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('The champions didn’t load.');
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 
   it('offers a retry instead of filing every bracket under an unknown season', () => {

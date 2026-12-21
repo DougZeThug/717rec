@@ -1,0 +1,176 @@
+import { act, render } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The hook keeps one fact per tab (has the first page been drawn?), so each
+// test loads a fresh copy of it, as a new tab would.
+let useScrollToLinkedSeason: (ready: boolean) => void;
+
+const Page = ({ ready }: { ready: boolean }) => {
+  useScrollToLinkedSeason(ready);
+  return (
+    <main tabIndex={-1}>
+      {ready && (
+        <>
+          <h3 id="season-s-fall" tabIndex={-1}>
+            Fall 2025
+          </h3>
+          <button type="button">Other</button>
+        </>
+      )}
+    </main>
+  );
+};
+
+const scrollIntoView = vi.fn();
+const flushFrames = () =>
+  act(() => {
+    vi.advanceTimersByTime(50);
+  });
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ useScrollToLinkedSeason } = await import('../useScrollToLinkedSeason'));
+  vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout'] });
+  Element.prototype.scrollIntoView = scrollIntoView;
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const renderAt = (entries: string[], ready = true) => {
+  const router = createMemoryRouter(
+    [
+      { path: '/history', element: <Page ready={ready} /> },
+      { path: '/playoffs', element: <a href="/history#season-s-fall">Results in History</a> },
+    ],
+    { initialEntries: entries, initialIndex: entries.length - 1 }
+  );
+  const view = render(<RouterProvider router={router} />);
+  return { router, view };
+};
+
+describe('useScrollToLinkedSeason', () => {
+  it('scrolls to the linked season and focuses its heading after a link press', async () => {
+    const { router } = renderAt(['/playoffs']);
+    await act(async () => {
+      await router.navigate('/history#season-s-fall');
+    });
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+  });
+
+  it('lands on the season when the tab first opens on a shared link', () => {
+    renderAt(['/history#season-s-fall']);
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+  });
+
+  it('leaves Back and Forward to the reader’s own scroll position', async () => {
+    const { router } = renderAt(['/playoffs', '/history#season-s-fall', '/playoffs']);
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    flushFrames();
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('skips a Back to the tab’s first page once that page has been drawn', async () => {
+    const { router } = renderAt(['/history#season-s-fall']);
+    flushFrames();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await router.navigate('/playoffs');
+    });
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the seasons, and does nothing for a plain /history or an unknown id', () => {
+    renderAt(['/history#season-s-fall'], false);
+    flushFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    renderAt(['/history']);
+    flushFrames();
+    renderAt(['/history#season-s-gone']);
+    flushFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('holds the heading in place while the cards above it grow, until the reader acts', () => {
+    const observed: Array<() => void> = [];
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          observed.push(callback);
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      }
+    );
+    try {
+      renderAt(['/history#season-s-fall']);
+      flushFrames();
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+      // A card above loads and grows: the heading is put back at the top.
+      observed[0]();
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+      expect(scrollIntoView).toHaveBeenLastCalledWith({ behavior: 'auto', block: 'start' });
+
+      // The reader scrolls: the page is theirs again.
+      window.dispatchEvent(new Event('wheel'));
+      expect(disconnect).toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('lets go of the heading after a few seconds on its own', () => {
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        disconnect = disconnect;
+      }
+    );
+    try {
+      renderAt(['/history#season-s-fall']);
+      flushFrames();
+      expect(disconnect).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('never takes focus from something the reader chose', async () => {
+    const { router, view } = renderAt(['/playoffs']);
+    await act(async () => {
+      await router.navigate('/history#season-s-fall');
+    });
+    view.getByRole('button', { name: 'Other' }).focus();
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveTextContent('Other');
+  });
+});

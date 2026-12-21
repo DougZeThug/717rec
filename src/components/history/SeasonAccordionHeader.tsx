@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { seasonAnchorId } from '@/utils/historyLinks';
+
 import { Season } from './seasonAccordionTypes';
 
 interface SeasonAccordionHeaderProps {
@@ -49,7 +51,13 @@ const SeasonAccordionHeader: React.FC<SeasonAccordionHeaderProps> = ({
   <div className="px-3 pt-3 pb-2 md:px-6 md:pt-5 md:pb-4 border-b border-border">
     <div className="flex items-center justify-between gap-2">
       <div className="flex flex-col gap-0.5 md:flex-row md:items-center md:gap-2 min-w-0">
-        <h3 className="paper-title paper-season-title text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight md:leading-7 text-foreground">
+        {/* The target of a `/history#season-<id>` link: focusable by script only,
+            and clear of the sticky top bar when scrolled to. */}
+        <h3
+          id={seasonAnchorId(season.id)}
+          tabIndex={-1}
+          className="paper-title paper-season-title scroll-mt-24 text-lg md:text-xl font-bebas uppercase tracking-wide leading-tight md:leading-7 text-foreground"
+        >
           {season.name}
         </h3>
         {dateRange && (

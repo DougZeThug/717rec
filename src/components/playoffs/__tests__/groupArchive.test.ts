@@ -228,3 +228,77 @@ describe('the archive champion', () => {
     expect(check(bracket({ id: 'b', wbChampion: cuzzo }))).toBeNull();
   });
 });
+
+// Live data, Dec 2026: Winter 2 2026 kept three brackets "pending" after the
+// season closed, and Fall 2025 had completed brackets with no stored winner.
+describe('an archived season whose bracket cannot name its champion', () => {
+  const archived = [
+    { id: 's-w2', name: 'Winter 2 2026', start_date: '2026-01-15', is_archived: true },
+    { id: 's-open', name: 'Fall 2026', start_date: '2026-09-01', is_archived: false },
+  ];
+  // null: the title flags could not be read (the hook has no data).
+  const rowsOf = (
+    brackets: PlayoffBracket[],
+    flags: ChampionFlag[] | null = [],
+    inPlaySeasonIds: string[] = []
+  ) =>
+    groupArchive(brackets, archived, {
+      inPlaySeasonIds,
+      championFlags: flags ?? undefined,
+      divisions,
+    }).flatMap((g) => g.rows);
+
+  it('marks a bracket never marked completed, and keeps its own status', () => {
+    const [row] = rowsOf([bracket({ id: 'b', seasonId: 's-w2', state: 'pending' })]);
+    expect(row).toMatchObject({ status: 'unfinished', champion: null, recordIncomplete: true });
+  });
+
+  it('marks a completed bracket with no stored winner once the titles are read', () => {
+    const [row] = rowsOf([bracket({ id: 'b', seasonId: 's-w2' })], []);
+    expect(row).toMatchObject({ status: 'final', champion: null, recordIncomplete: true });
+  });
+
+  it('marks a completed bracket whose stored winner has no title that season', () => {
+    const [row] = rowsOf(
+      [bracket({ id: 'b', seasonId: 's-w2', wbChampion: cuzzo })],
+      [title('t-other', 's-w2')]
+    );
+    expect(row.recordIncomplete).toBe(true);
+  });
+
+  it('does not judge a completed bracket while the titles could not be read', () => {
+    const [row] = rowsOf([bracket({ id: 'b', seasonId: 's-w2' })], null);
+    expect(row).toEqual({ bracketId: 'b', label: 'Competitive', status: 'final', champion: null });
+  });
+
+  it('leaves a bracket whose stored facts agree alone', () => {
+    const [row] = rowsOf(
+      [bracket({ id: 'b', seasonId: 's-w2', wbChampion: cuzzo })],
+      [title('t-cuzzo', 's-w2')]
+    );
+    expect(row.champion).toEqual({ name: "Cuzzo's Clinic", logoUrl: 'cuzzo.png' });
+    expect(row).not.toHaveProperty('recordIncomplete');
+  });
+
+  it('never marks a season that is not archived, or one still being played', () => {
+    const [open] = rowsOf([bracket({ id: 'b1', seasonId: 's-open', state: 'pending' })]);
+    expect(open).toMatchObject({ status: 'unfinished' });
+    expect(open).not.toHaveProperty('recordIncomplete');
+
+    const [playing] = rowsOf(
+      [bracket({ id: 'b2', seasonId: 's-w2', state: 'in_progress' })],
+      [],
+      ['s-w2']
+    );
+    expect(playing).toMatchObject({ status: 'live' });
+    expect(playing).not.toHaveProperty('recordIncomplete');
+  });
+
+  it('keeps an old-format bracket as its own row', () => {
+    const [row] = rowsOf([
+      bracket({ id: 'b', seasonId: 's-w2', uses_brackets_manager: false, state: 'pending' }),
+    ]);
+    expect(row.status).toBe('legacy');
+    expect(row).not.toHaveProperty('recordIncomplete');
+  });
+});

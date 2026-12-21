@@ -31,6 +31,13 @@ interface BracketRowProps {
    * no champion place at all: the division cards do not show one.
    */
   champion?: ArchiveChampion | null;
+  /**
+   * The archive only: the season is over, but the stored bracket cannot name
+   * its champion. The row says so and points at the season's results in History.
+   */
+  recordIncomplete?: boolean;
+  /** Where "Results in History" goes: the bracket's season on the History page. */
+  historyHref?: string;
   /** Opens the bracket. Not used for a legacy bracket: it has nothing to draw. */
   onOpen: () => void;
   className?: string;
@@ -41,13 +48,18 @@ interface BracketRowProps {
  * tall. Phone: line 1 is the label and the status, line 2 the champion and the
  * way in. From 768 px: one aligned line, label | champion | status | action.
  * A legacy bracket has no bracket to open, so its row is not a button: it
- * points at the saved results on the History page instead.
+ * points at the saved results on the History page instead. A bracket whose
+ * record is incomplete keeps a "View bracket" button of its own and also
+ * points at History, so its row is not one button either (a link cannot sit
+ * inside a button).
  */
 const BracketRow: React.FC<BracketRowProps> = ({
   label,
   detail,
   status,
   champion,
+  recordIncomplete = false,
+  historyHref = '/history',
   onOpen,
   className,
 }) => {
@@ -55,6 +67,18 @@ const BracketRow: React.FC<BracketRowProps> = ({
   // The bracket of the season being played is the one to open: its way in is orange.
   const inPlay = status === 'live' || status === 'upcoming';
   const legacy = status === 'legacy';
+  const incomplete = recordIncomplete && !legacy;
+  const historyLink = (
+    <Link
+      to={historyHref}
+      className={cn(
+        'hit-area-44 rounded-sm text-xs font-semibold text-foreground underline underline-offset-2',
+        FOCUS
+      )}
+    >
+      Results in History
+    </Link>
+  );
   const rowClass = cn(
     'grid w-full min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-2.5 text-left',
     // A fixed action column: "Results in History" is narrower than "View
@@ -85,7 +109,21 @@ const BracketRow: React.FC<BracketRowProps> = ({
         {STATUS_LABEL[status]}
       </span>{' '}
       {hasChampionPlace && (
-        <span className="col-start-1 row-start-2 flex min-w-0 items-center gap-1.5 text-sm md:col-start-2 md:row-start-1">
+        <span
+          className={cn(
+            'col-start-1 row-start-2 flex min-w-0 items-center gap-1.5 text-sm md:col-start-2 md:row-start-1',
+            // The note and its link may wrap; a champion's long name wraps in its own span.
+            incomplete && 'flex-wrap gap-y-1'
+          )}
+        >
+          {incomplete && (
+            <>
+              <span className="paper-caps text-xs text-muted-foreground">
+                Bracket record incomplete
+              </span>{' '}
+              {historyLink}
+            </>
+          )}
           {champion && (
             <>
               <TeamLogo
@@ -111,17 +149,18 @@ const BracketRow: React.FC<BracketRowProps> = ({
           inPlay && 'bg-paper-orange text-paper-ink'
         )}
       >
-        {legacy ? (
-          <Link
-            to="/history"
-            className={cn(
-              'hit-area-44 rounded-sm text-xs font-semibold text-foreground underline underline-offset-2',
-              FOCUS
-            )}
+        {legacy && historyLink}
+        {incomplete && (
+          <button
+            type="button"
+            onClick={onOpen}
+            aria-label={`View bracket, ${label}${detail ? `, ${detail}` : ''}`}
+            className={cn('hit-area-44 rounded-sm uppercase hover:underline', FOCUS)}
           >
-            Results in History
-          </Link>
-        ) : (
+            View bracket <span aria-hidden="true">→</span>
+          </button>
+        )}
+        {!legacy && !incomplete && (
           <>
             View bracket <span aria-hidden="true">→</span>
           </>
@@ -130,7 +169,7 @@ const BracketRow: React.FC<BracketRowProps> = ({
     </>
   );
 
-  if (legacy) return <div className={rowClass}>{cells}</div>;
+  if (legacy || incomplete) return <div className={rowClass}>{cells}</div>;
 
   return (
     <button

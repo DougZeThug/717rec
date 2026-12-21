@@ -21,6 +21,12 @@ interface ArchiveRow {
   status: BracketRowStatus;
   /** Null unless every check in championCheck passes. */
   champion: ArchiveChampion | null;
+  /**
+   * True: the season is over and archived, but the stored bracket cannot name
+   * its champion (the bracket was never marked completed, or its stored winner
+   * is missing or disagrees with the season's title). Left out otherwise.
+   */
+  recordIncomplete?: true;
 }
 
 export interface ArchiveGroup {
@@ -34,6 +40,8 @@ interface ArchiveSeason {
   id: string;
   name: string;
   start_date: string | null;
+  /** Set when the season was closed and archived: its results are history. */
+  is_archived?: boolean | null;
 }
 
 /** A division row: its internal name and the public division players know. */
@@ -48,6 +56,25 @@ type ArchiveBracket = Pick<
 >;
 
 export const UNKNOWN_SEASON = 'Season not recorded';
+
+/**
+ * Whether a bracket of an archived season fails to name its champion. Only a
+ * season that is archived and not being played counts: a running, upcoming or
+ * merely unfinished season keeps its own status. An old-format bracket has its
+ * own row. A completed bracket is only judged once the title flags are read,
+ * so a failed read never calls a good record incomplete.
+ */
+const isRecordIncomplete = (
+  status: BracketRowStatus,
+  champion: ArchiveChampion | null,
+  season: ArchiveSeason | undefined,
+  inPlay: boolean,
+  flagsRead: boolean
+): boolean => {
+  if (!season?.is_archived || inPlay) return false;
+  if (status === 'unfinished') return true;
+  return status === 'final' && champion === null && flagsRead;
+};
 
 /**
  * A row's status. Legacy: made with an older tool, nothing to draw. Otherwise
@@ -116,12 +143,19 @@ export const groupArchive = (
     const season = bracket.seasonId ? seasonById.get(bracket.seasonId) : undefined;
     const key = season?.id ?? null;
     const rows = rowsBySeason.get(key) ?? [];
+    const inPlay = key !== null && options.inPlaySeasonIds.includes(key);
+    const status = bracketRowStatus(bracket, inPlay);
+    const champion = championOf(bracket);
+    const flagsRead = options.championFlags !== undefined;
     rows.push({
       bracketId: bracket.id,
       label:
         (bracket.division && publicDivision.get(bracket.division)) || bracket.name || 'Bracket',
-      status: bracketRowStatus(bracket, key !== null && options.inPlaySeasonIds.includes(key)),
-      champion: championOf(bracket),
+      status,
+      champion,
+      ...(isRecordIncomplete(status, champion, season, inPlay, flagsRead)
+        ? { recordIncomplete: true as const }
+        : {}),
     });
     rowsBySeason.set(key, rows);
   }

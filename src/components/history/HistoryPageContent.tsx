@@ -12,6 +12,7 @@ import { clearOpenState } from '@/utils/historyOpenState';
 import RecordBookSection from './RecordBookSection';
 import SeasonAccordion from './SeasonAccordion';
 import type { Season } from './seasonAccordionTypes';
+import { useScrollToLinkedSeason } from './useScrollToLinkedSeason';
 
 /**
  * One labelled group of season cards. The season being played and the
@@ -51,6 +52,8 @@ const HistoryPageContent: React.FC = () => {
 
   const { data, isLoading, isError, error, refetch } = useHistoricalSeasons();
   const seasons = data ?? [];
+  // A link such as `/history#season-<id>` (a Playoffs row) lands on that season.
+  useScrollToLinkedSeason(seasons.length > 0);
 
   if (isLoading) {
     return (
