@@ -45,7 +45,7 @@ export const sendFirstPartyPageview = (payload: PageviewPayload): void => {
     // sendBeacon can't set custom headers, so we route it through fetch when
     // the anon key is required. Supabase edge functions require the apikey
     // header even for functions with verify_jwt=false.
-    void fetch(endpoint, {
+    fetch(endpoint, {
       method: 'POST',
       keepalive: true,
       headers: {
