@@ -77,8 +77,8 @@ describe('fetchTeamSeasonResults', () => {
   // The cards must not change: each figure is mapped as the season breakdown
   // (the cards' old source) maps it.
   it('maps each row exactly as the season breakdown does', async () => {
+    // Newest first, as the read returns them, so the order is not under test here.
     const rows = [
-      row(),
       // A season just begun: no result, no score, no division, no finish.
       row({
         season_id: 's-winter',
@@ -91,7 +91,14 @@ describe('fetchTeamSeasonResults', () => {
         division_name: null,
         seasons: { id: 's-winter', name: 'Winter 2027', start_date: '2027-01-05' },
       }),
-      row({ season_id: 's-spring', champion: false, runner_up: true, playoff_rank: 2 }),
+      row(),
+      row({
+        season_id: 's-spring',
+        champion: false,
+        runner_up: true,
+        playoff_rank: 2,
+        seasons: { id: 's-spring', name: 'Spring 2026', start_date: '2026-03-01' },
+      }),
       // No season embed on the row: the name reads "Unknown", as in the breakdown.
       row({ season_id: 's-orphan', seasons: null }),
     ];
@@ -119,14 +126,37 @@ describe('fetchTeamSeasonResults', () => {
       })
     );
     // Spot-check the 0-100 scale and the blanks.
-    expect(results[0]).toMatchObject({ seasonName: 'Fall 2026', powerScore: 71.25 });
-    expect(results[1]).toMatchObject({
+    expect(results[1]).toMatchObject({ seasonName: 'Fall 2026', powerScore: 71.25 });
+    expect(results[0]).toMatchObject({
       divisionName: 'Unknown',
       powerScore: null,
       isChampion: false,
       isRunnerUp: false,
     });
     expect(results[3].seasonName).toBe('Unknown');
+  });
+
+  // Two seasons that start the same day: the team page must pick the same
+  // last season as the Teams page, whatever order the database returns.
+  it('breaks a start-date tie by season id, as the Teams page does, and puts an unknown date last', async () => {
+    serve({
+      data: [
+        row({ season_id: 's-b', seasons: { id: 's-b', name: 'Fall B', start_date: '2026-09-01' } }),
+        row({ season_id: 's-none', seasons: null }),
+        row({ season_id: 's-a', seasons: { id: 's-a', name: 'Fall A', start_date: '2026-09-01' } }),
+        row({
+          season_id: 's-new',
+          seasons: { id: 's-new', name: 'Winter', start_date: '2027-01-05' },
+        }),
+      ],
+      error: null,
+    });
+
+    const results = await fetchTeamSeasonResults(TEAM_ID);
+
+    expect(results.map((result) => result.seasonId)).toEqual(['s-new', 's-a', 's-b', 's-none']);
+    // The date is only used to sort: the cards' shape is unchanged.
+    expect(results[0]).not.toHaveProperty('seasonStartDate');
   });
 
   it('returns an empty list for a team with no season row', async () => {
