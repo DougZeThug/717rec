@@ -552,6 +552,8 @@ describe('confirmMatchTie', () => {
     payload?: MatchNonResultUpdate;
     /** The column and value the write was guarded on. */
     guard?: [string, unknown];
+    /** The second guard: the match must still be completed. */
+    completedGuard?: [string, unknown];
   }
 
   /**
@@ -585,10 +587,15 @@ describe('confirmMatchTie', () => {
               is: (column: string, value: unknown) => {
                 captured.guard = [column, value];
                 return {
-                  select: () => ({
-                    maybeSingle: () =>
-                      Promise.resolve({ data: writeError ? null : stamped, error: writeError }),
-                  }),
+                  eq: (completedColumn: string, completedValue: unknown) => {
+                    captured.completedGuard = [completedColumn, completedValue];
+                    return {
+                      select: () => ({
+                        maybeSingle: () =>
+                          Promise.resolve({ data: writeError ? null : stamped, error: writeError }),
+                      }),
+                    };
+                  },
                 };
               },
             }),
@@ -633,6 +640,18 @@ describe('confirmMatchTie', () => {
     expect(captured.guard).toEqual(['winner_id', null]);
   });
 
+  // A tie confirmed from a stale list, after someone reopened the match, used
+  // to stamp an OPEN match. Live scoring then refused to save its result and
+  // nothing in the app could clear the stamp.
+  it('only writes while the match is still completed', async () => {
+    const captured: Captured = {};
+    mockReadThenUpdate(null, captured);
+
+    await confirmMatchTie(MATCH_ID);
+
+    expect(captured.completedGuard).toEqual(['iscompleted', true]);
+  });
+
   it('refuses the tie when a winner was recorded first', async () => {
     const captured: Captured = {};
     // The guarded update matched no row: something gave the match a winner.
@@ -648,7 +667,7 @@ describe('confirmMatchTie', () => {
     const thrown = await confirmMatchTie(MATCH_ID).catch((error: unknown) => error);
 
     expect(getUIErrorMessage(thrown, 'Failed to confirm the tie')).toContain(
-      'already has a winner'
+      'already has a winner or was reopened'
     );
   });
 
