@@ -7,6 +7,11 @@ interface EventDetailsProps {
   startTimeStr: string;
   buyIn: string;
   payouts: string;
+  /**
+   * One small line of label-value pairs, for a night that is over: the
+   * results lead, and the old times and buy-in stay readable below them.
+   */
+  compact?: boolean;
 }
 
 const formatTime = (isoString: string) => {
@@ -29,6 +34,7 @@ const EventDetails: React.FC<EventDetailsProps> = ({
   startTimeStr,
   buyIn,
   payouts,
+  compact = false,
 }) => {
   const cells = [
     { label: 'Check-in', value: formatTime(checkInTimeStr) },
@@ -36,6 +42,20 @@ const EventDetails: React.FC<EventDetailsProps> = ({
     { label: 'Buy-in', value: buyIn },
     { label: 'Payouts', value: payouts },
   ];
+  if (compact) {
+    return (
+      // Full cream ink, only smaller: a faded cream on the orange card would
+      // fall under 4.5:1. No rule on top: the results above end with one.
+      <dl className="paper-mono flex w-full flex-wrap gap-x-4 gap-y-1 pt-1 text-xs">
+        {cells.map(({ label, value }) => (
+          <div key={label} className="flex gap-1.5">
+            <dt>{label}</dt>
+            <dd className="tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
   return (
     // One rule on top, no box per cell, so the card does not read as a grid of boxes.
     // Two columns until xl (1280px): in four, a 768px tablet gave each time

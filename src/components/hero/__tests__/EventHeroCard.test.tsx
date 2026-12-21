@@ -68,6 +68,7 @@ vi.mock('../EventDetails', () => ({
     startTimeStr: string;
     buyIn: string;
     payouts: string;
+    compact?: boolean;
   }) => (
     <div
       data-testid="event-details"
@@ -75,6 +76,7 @@ vi.mock('../EventDetails', () => ({
       data-start={props.startTimeStr}
       data-buy-in={props.buyIn}
       data-payouts={props.payouts}
+      data-compact={String(Boolean(props.compact))}
     />
   ),
 }));
@@ -815,25 +817,24 @@ describe('EventHeroCard', () => {
         </MemoryRouter>
       );
     };
-    const openLive = () => screen.queryByRole('link', { name: 'Open live page' });
     const pastDayNote = () => screen.queryByText(/^This draw was on/);
 
-    // Sat Dec 19, Thu Dec 17's card still read like a night to come.
-    it('says the draw was on an earlier day, just above the button', () => {
+    // Sat Dec 19, Thu Dec 17's card still read like a night to come. Then it
+    // printed the date twice: on the dateline and again in a note.
+    it('says the draw was on an earlier day, with the date printed once', () => {
       renderAt(SAT_NOON);
 
       const note = pastDayNote();
-      expect(note).toHaveClass('paper-mono', 'text-sm');
-      // The day the subtitle badge prints; a screen reader hears it in words.
+      expect(note).toHaveClass('text-sm');
+      // The dateline itself says it: right under the title.
+      expect(note?.closest('.paper-mono')).toBeInTheDocument();
+      // The day the dateline prints; a screen reader hears it in words.
       expect(within(note as HTMLElement).getByText('THU 12.17.26')).toHaveAttribute(
         'aria-hidden',
         'true'
       );
       expect(within(note as HTMLElement).getByText('Thursday, December 17')).toHaveClass('sr-only');
-      expect(
-        (note as HTMLElement).compareDocumentPosition(openLive() as HTMLElement) &
-          Node.DOCUMENT_POSITION_FOLLOWING
-      ).toBeTruthy();
+      expect(screen.getAllByText('THU 12.17.26')).toHaveLength(1);
     });
 
     it('says the draw was on an earlier day even with no button to show', () => {
@@ -855,13 +856,29 @@ describe('EventHeroCard', () => {
       expect(pastDayNote()).not.toBeInTheDocument();
     });
 
-    it('swaps the saved live words for a neutral link to the live page', () => {
+    // The live page is one for the whole site, not kept per night, so a link
+    // to it from a past night may open a different week.
+    it('shows the results first, then the old logistics small, and no live link', () => {
       renderAt(SAT_NOON);
 
       expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
-      expect(openLive()).toHaveAttribute('href', '/live');
-      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-count', '1');
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(mocks.useScoreholioLiveSettings).not.toHaveBeenCalledWith('public', true);
+      const winners = screen.getByTestId('past-winners');
+      const details = screen.getByTestId('event-details');
+      expect(winners).toHaveAttribute('data-count', '1');
+      expect(details).toHaveAttribute('data-compact', 'true');
+      expect(
+        winners.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
       expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
+    });
+
+    it('keeps the big logistics on draw night', () => {
+      renderAt(new Date('2026-12-18T02:00:00Z')); // Thu 9 PM ET
+
+      expect(screen.getByTestId('event-details')).toHaveAttribute('data-compact', 'false');
+      expect(pastDayNote()).not.toBeInTheDocument();
     });
 
     it.each([
@@ -891,7 +908,7 @@ describe('EventHeroCard', () => {
         'href',
         '/live'
       );
-      expect(openLive()).not.toBeInTheDocument();
+      expect(screen.getAllByRole('link')).toHaveLength(1);
     });
 
     it('changes the words at Eastern midnight without a reload', () => {
@@ -903,7 +920,8 @@ describe('EventHeroCard', () => {
       });
 
       expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
-      expect(openLive()).toHaveAttribute('href', '/live');
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(pastDayNote()).toBeInTheDocument();
     });
 
     // A phone that slept may not have run the minute timer.
@@ -916,7 +934,8 @@ describe('EventHeroCard', () => {
       });
 
       expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
-      expect(openLive()).toHaveAttribute('href', '/live');
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+      expect(pastDayNote()).toBeInTheDocument();
     });
 
     it.each([
@@ -952,7 +971,7 @@ describe('EventHeroCard', () => {
 
         renderAt(new Date(sundayNoon), meta);
         expect(screen.queryByText('View Live Blind Draw')).not.toBeInTheDocument();
-        expect(openLive()).toHaveAttribute('href', '/live');
+        expect(pastDayNote()).toBeInTheDocument();
       }
     );
 
@@ -985,7 +1004,7 @@ describe('EventHeroCard', () => {
       renderAt(SAT_NOON, {}, { ...LIVE, cta_label: label, cta_url: url });
 
       expect(screen.queryByText(label)).not.toBeInTheDocument();
-      expect(openLive()).toHaveAttribute('href', '/live');
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
     it.each([
@@ -996,7 +1015,14 @@ describe('EventHeroCard', () => {
       renderAt(SAT_NOON, {}, { ...LIVE, cta_label: label, cta_url: url });
 
       expect(screen.getByRole('link', { name: label })).toHaveAttribute('href', href);
-      expect(openLive()).not.toBeInTheDocument();
+      expect(screen.getAllByRole('link')).toHaveLength(1);
+      // Below the results and the old logistics.
+      expect(
+        screen
+          .getByTestId('event-details')
+          .compareDocumentPosition(screen.getByRole('link', { name: label })) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
     });
   });
 });

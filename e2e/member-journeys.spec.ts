@@ -556,18 +556,22 @@ test.describe('3. Blind Draw card through the week', () => {
     await shot(page, 'j3-draw-night');
   });
 
-  test('two days later, still open: a neutral link to the live page instead', async ({ page }) => {
-    await mockBlindDraw(page, { active: true, live: [LIVE_ON] });
+  test('two days later, still open: the date once, results first, no live link', async ({
+    page,
+  }) => {
+    const draw = await mockBlindDraw(page, { active: true, live: [LIVE_ON] });
     // Saturday noon Eastern: the night is over but the admin has not closed it.
-    await openDrawCard(page, '2026-12-19T17:00:00.000Z', true);
+    await openDrawCard(page, '2026-12-19T17:00:00.000Z', false);
 
-    await expect(openLivePage(page)).toBeVisible();
+    // The live page is one for the whole site, so it may show another week.
     await expect(liveLabel(page)).toHaveCount(0);
-    await centerInView(openLivePage(page));
+    await expect(openLivePage(page)).toHaveCount(0);
+    expect(draw.settingsReads()).toBe(0);
+    const card = page.locator('.paper-ink').filter({ hasText: 'Thursday Blind Draw' });
+    await expect(card.getByText(/^This draw was on/)).toBeVisible();
+    await expect(card.getByText('THU 12.17.26')).toHaveCount(1);
+    await centerInView(card.getByText(/^This draw was on/));
     await shot(page, 'j3-day-over');
-
-    await openLivePage(page).click();
-    await expect(page).toHaveURL(/\/live$/);
   });
 
   test('closed by the admin: no live link at all', async ({ page }) => {
@@ -590,13 +594,15 @@ test.describe('3. Blind Draw card through the week', () => {
       (route) => preflight(route) ?? fulfillRows(route, live)
     );
 
-    await openDrawCard(page, '2026-12-19T17:00:00.000Z', true);
+    // Draw night, Thursday 9 PM Eastern: the one time the live settings are
+    // read. (Once the night's day is over they are not read at all.)
+    await openDrawCard(page, '2026-12-18T02:00:00.000Z', true);
     await expect(liveLabel(page)).toHaveCount(0);
     await expect(openLivePage(page)).toHaveCount(0);
     await shot(page, 'j3-live-off');
 
     live = [LIVE_EMPTY];
-    await openDrawCard(page, '2026-12-19T17:00:00.000Z', true);
+    await openDrawCard(page, '2026-12-18T02:00:00.000Z', true);
     await expect(liveLabel(page)).toHaveCount(0);
     await expect(openLivePage(page)).toHaveCount(0);
   });
