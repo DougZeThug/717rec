@@ -28,5 +28,5 @@ export const teamHasNoGames = (team: TeamGames): boolean =>
   team.power_score == null;
 
 /** Off-season by the teams list alone: there are teams, and none has played yet. */
-export const teamsHaveNoGames = (teams: readonly TeamGames[] | undefined): boolean =>
+export const teamsHaveNoGames = (teams?: readonly TeamGames[]): boolean =>
   teams !== undefined && teams.length > 0 && teams.every(teamHasNoGames);

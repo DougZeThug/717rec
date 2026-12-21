@@ -83,7 +83,7 @@ describe('teamsHaveNoGames', () => {
   });
 
   it('is false while the teams have not arrived, or when there are none', () => {
-    expect(teamsHaveNoGames(undefined)).toBe(false);
+    expect(teamsHaveNoGames()).toBe(false);
     expect(teamsHaveNoGames([])).toBe(false);
   });
 });
