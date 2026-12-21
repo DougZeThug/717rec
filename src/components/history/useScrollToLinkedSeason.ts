@@ -83,9 +83,22 @@ export const useScrollToLinkedSeason = (seasonsReady: boolean): void => {
   // The entry it was pressed on -> where the reader was and the link pressed.
   const lastKey = useRef<string | null>(null);
   const returnSpots = useRef(new Map<string, ReturnSpot>());
+  // The link last clicked. Safari (WebKit) does not focus a link on a click,
+  // so the focused element cannot always say which link was pressed.
+  const clickedLink = useRef<HTMLAnchorElement | null>(null);
 
   // Leaving the page (or unmounting) lets go of the heading.
   useEffect(() => () => stopHolding.current?.(), []);
+
+  // Capture phase, so it runs before the router starts the navigation.
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      clickedLink.current = link instanceof HTMLAnchorElement ? link : null;
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   useEffect(() => {
     const previousKey = lastKey.current;
@@ -127,10 +140,15 @@ export const useScrollToLinkedSeason = (seasonsReady: boolean): void => {
         landedOnSeason = true;
         stopHolding.current?.();
         const active = document.activeElement;
+        const clicked = clickedLink.current;
+        clickedLink.current = null;
         const pressedLink =
-          active instanceof HTMLAnchorElement && active.getAttribute('href')?.endsWith(hash)
-            ? active
-            : null;
+          [active, clicked].find(
+            (el): el is HTMLAnchorElement =>
+              el instanceof HTMLAnchorElement &&
+              el.isConnected &&
+              Boolean(el.getAttribute('href')?.endsWith(hash))
+          ) ?? null;
         // Pressed on this page (the page did not change): remember the way back.
         if (previousKey !== null && previousKey !== key) {
           returnSpots.current.set(previousKey, { y: window.scrollY, link: pressedLink });

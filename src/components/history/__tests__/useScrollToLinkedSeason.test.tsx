@@ -1,4 +1,4 @@
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -210,6 +210,40 @@ describe('useScrollToLinkedSeason', () => {
       // Back is not a new arrival: no second scroll to the season.
       expect(scrollIntoView).toHaveBeenCalledTimes(1);
     } finally {
+      scrollTo.mockRestore();
+      scrollY.mockRestore();
+    }
+  });
+
+  // Safari (WebKit) does not focus a link on a click, so the pressed link is
+  // found from the click itself, not from the focused element.
+  it('finds the pressed link from the click where the browser does not focus it', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(640);
+    // jsdom cannot follow a link; the router navigation below stands in for it.
+    const stayOnPage = (event: MouseEvent) => event.preventDefault();
+    document.addEventListener('click', stayOnPage);
+    try {
+      const { router, view } = renderAt(['/history']);
+      flushFrames();
+      const link = view.getByRole('link', { name: 'Season recap' });
+      fireEvent.click(link);
+      expect(document.activeElement).not.toBe(link);
+      await act(async () => {
+        await router.navigate('/history#season-s-fall');
+      });
+      flushFrames();
+      expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+
+      await act(async () => {
+        await router.navigate(-1);
+      });
+      flushFrames();
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 640, left: 0, behavior: 'instant' });
+      expect(document.activeElement).toBe(link);
+    } finally {
+      document.removeEventListener('click', stayOnPage);
       scrollTo.mockRestore();
       scrollY.mockRestore();
     }
