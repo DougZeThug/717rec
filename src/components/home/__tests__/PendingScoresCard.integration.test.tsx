@@ -21,8 +21,12 @@ vi.mock('@/services/matches/MatchWriteService', () => ({
   createScoreSubmission: (...args: unknown[]) => mockCreateScoreSubmission(...args),
 }));
 
+// The hook raises its toasts through the module-level toast and removeToast
+// (scoreReportStatus). toast hands back an id, as the real one does.
 vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: vi.fn() }),
+  toast: vi.fn(() => ({ id: 'toast-id' })),
+  removeToast: vi.fn(),
 }));
 
 import PendingScoresCard from '../PendingScoresCard';
