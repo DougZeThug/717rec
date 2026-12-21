@@ -215,6 +215,31 @@ describe('useScrollToLinkedSeason', () => {
     }
   });
 
+  it('puts the reader back with the plain scroll call where the browser refuses the options form', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation((arg?: unknown) => {
+      if (typeof arg === 'object') throw new TypeError('options form not supported');
+    });
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(640);
+    try {
+      const { router, view } = renderAt(['/history']);
+      flushFrames();
+      view.getByRole('link', { name: 'Season recap' }).focus();
+      await act(async () => {
+        await router.navigate('/history#season-s-fall');
+      });
+      flushFrames();
+      await act(async () => {
+        await router.navigate(-1);
+      });
+      flushFrames();
+
+      expect(scrollTo).toHaveBeenLastCalledWith(0, 640);
+    } finally {
+      scrollTo.mockRestore();
+      scrollY.mockRestore();
+    }
+  });
+
   it('never takes focus from something the reader chose', async () => {
     const { router, view } = renderAt(['/playoffs']);
     await act(async () => {

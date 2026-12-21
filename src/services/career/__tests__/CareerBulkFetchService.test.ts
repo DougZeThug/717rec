@@ -170,6 +170,22 @@ describe('fetchAllTeamsCareerData', () => {
     await expect(fetchAllTeamsCareerData(['t1'])).rejects.toThrow(DatabaseError);
   });
 
+  // The division weights are only read early here, to warm the cache for the
+  // career Power Score. A failed early read must not fail the career numbers.
+  it('still returns the career data when the early division weights read fails', async () => {
+    mockFrom.mockImplementation(
+      buildFromMock({
+        ...successOverrides,
+        divisions: { data: null, error: pgError('weights failed') },
+      })
+    );
+
+    const result = await fetchAllTeamsCareerData(['t1']);
+
+    expect(mockFrom).toHaveBeenCalledWith('divisions');
+    expect(result.get('t1')?.seasonStats).toHaveLength(1);
+  });
+
   it.each([
     ['teams', /bulk team divisions/i],
     ['matches', /bulk matches/i],

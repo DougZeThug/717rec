@@ -27,13 +27,11 @@ const dropHiddenTeams = (teams: Team[]): Team[] =>
   teams.filter((team) => team.divisionName !== 'Hidden');
 
 /**
- * Build query key for teams based on options
+ * Build query key for teams based on options. Every read names its options
+ * (the plain list reads FULL_LIST), so the key always carries them.
  */
 function buildQueryKey(options?: TeamsQueryOptions): (string | object)[] {
   const { enabled: _enabled, ...dataOptions } = options || {};
-  if (!dataOptions.divisionId && !dataOptions.includeHidden) {
-    return [TEAMS_QUERY_KEY];
-  }
   return [TEAMS_QUERY_KEY, dataOptions];
 }
 
@@ -53,7 +51,7 @@ export function useTeamsQuery(
   // it, so a page sends that read once.
   const sharesFullList = !options?.divisionId && !options?.includeHidden;
   return useQuery({
-    queryKey: sharesFullList ? buildQueryKey(FULL_LIST) : buildQueryKey(options),
+    queryKey: buildQueryKey(sharesFullList ? FULL_LIST : options),
     queryFn: () => fetchTeamsWithOptions(sharesFullList ? FULL_LIST : options),
     select: sharesFullList ? dropHiddenTeams : undefined,
     enabled: options?.enabled !== false, // Default to true unless explicitly disabled
