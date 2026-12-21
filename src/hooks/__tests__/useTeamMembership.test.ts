@@ -21,6 +21,7 @@ import {
   fetchAvailableTeams,
   fetchTeamMembership,
   joinTeamMembership,
+  leaveTeamMembership,
 } from '@/services/teams/TeamFetchService';
 import type { Team } from '@/types';
 
@@ -279,5 +280,97 @@ describe('useTeamMembership', () => {
     expect(sent).toBe(false);
     expect(toast).toHaveBeenCalled();
     expect(joinTeamMembership).not.toHaveBeenCalled();
+  });
+
+  describe('leaving a team', () => {
+    const renderWithSpy = () => {
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: 0 } },
+      });
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const wrapper = ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client: queryClient }, children);
+      const view = renderHook(() => useTeamMembership(), { wrapper });
+      return { ...view, invalidateSpy };
+    };
+
+    beforeEach(() => {
+      (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
+      (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(mockMembership);
+    });
+
+    it('leaves, reloads the membership and says so', async () => {
+      (leaveTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+      const { result, invalidateSpy } = renderWithSpy();
+      await waitFor(() => expect(result.current.membership).toEqual(mockMembership));
+
+      await act(async () => {
+        await result.current.leaveTeam();
+      });
+
+      expect(leaveTeamMembership).toHaveBeenCalledWith('user-1');
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['team-membership', 'user-1'] });
+      expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'You left the team' }));
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it('shows a failure and stops loading when leaving fails', async () => {
+      (leaveTeamMembership as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('denied'));
+      const { result } = renderWithSpy();
+      await waitFor(() => expect(result.current.membership).toEqual(mockMembership));
+
+      await act(async () => {
+        await result.current.leaveTeam();
+      });
+
+      expect(toast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Failed to leave team', variant: 'destructive' })
+      );
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    it('does nothing when there is no membership to leave', async () => {
+      (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+      const { result } = renderWithSpy();
+      await waitFor(() => expect(result.current.isFetching).toBe(false));
+
+      await act(async () => {
+        await result.current.leaveTeam();
+      });
+
+      expect(leaveTeamMembership).not.toHaveBeenCalled();
+      expect(toast).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('refreshMembership', () => {
+    it('reloads the membership for a signed-in player', async () => {
+      (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
+      (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(mockMembership);
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, gcTime: 0 } },
+      });
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const wrapper = ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client: queryClient }, children);
+      const { result } = renderHook(() => useTeamMembership(), { wrapper });
+
+      act(() => result.current.refreshMembership());
+
+      expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['team-membership', 'user-1'] });
+    });
+
+    it('does nothing when no one is signed in', () => {
+      (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: null });
+      const queryClient = new QueryClient();
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const wrapper = ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client: queryClient }, children);
+      const { result } = renderHook(() => useTeamMembership(), { wrapper });
+
+      act(() => result.current.refreshMembership());
+
+      expect(invalidateSpy).not.toHaveBeenCalled();
+    });
   });
 });
