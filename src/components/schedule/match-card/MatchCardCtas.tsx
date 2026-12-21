@@ -46,7 +46,9 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
         <TransitionLink
           to={`/matches/${match.id}/live`}
           className={`${ctaClasses} bg-primary/10 text-primary-text hover:bg-primary/20`}
-          aria-label={`Live score ${team1Name} vs ${team2Name}`}
+          // The visible words first, then the teams: a voice command that says
+          // the words finds it, and a screen reader tells the cards apart.
+          aria-label={`Live score this match, ${team1Name} vs ${team2Name}`}
         >
           <Radio className="size-4" aria-hidden />
           Live score this match
@@ -74,7 +76,7 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
         <TransitionLink
           to={`/matches/${match.id}/live`}
           className={`${ctaClasses} bg-primary/10 text-primary-text hover:bg-primary/20`}
-          aria-label={`Watch ${team1Name} vs ${team2Name} live`}
+          aria-label={`Watch live, ${team1Name} vs ${team2Name}`}
         >
           <Eye className="size-4" aria-hidden />
           Watch live

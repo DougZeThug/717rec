@@ -305,7 +305,10 @@ describe('MatchCard', () => {
 
     render(<MatchCard {...noH2H} match={{ ...baseMatch, iscompleted: false }} />);
 
-    const link = screen.getByRole('link', { name: 'Live score Team Alpha vs Team Beta' });
+    // The visible words start the name (WCAG 2.5.3), and the teams tell cards apart.
+    const link = screen.getByRole('link', {
+      name: 'Live score this match, Team Alpha vs Team Beta',
+    });
     expect(link).toHaveTextContent('Live score this match');
     expect(link).toHaveAttribute('href', '/matches/match-1/live');
     // jsdom does no layout, so this pins the class. The button was 40px tall, under the 44px tap size.
@@ -355,7 +358,7 @@ describe('MatchCard', () => {
     it('offers a non-scorer a full-width link to the live page on match day', () => {
       render(<MatchCard {...noH2H} match={matchDay} />);
 
-      const link = screen.getByRole('link', { name: 'Watch Team Alpha vs Team Beta live' });
+      const link = screen.getByRole('link', { name: 'Watch live, Team Alpha vs Team Beta' });
       expect(link).toHaveTextContent('Watch live');
       expect(link).toHaveAttribute('href', '/matches/match-1/live');
       expect(link).toHaveClass('min-h-[44px]', 'w-full');
