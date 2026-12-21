@@ -148,9 +148,11 @@ const ChartBody: React.FC<{
 const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
   // Read only once the card is opened: a closed card asks for nothing.
+  // isPending, not isLoading: offline, the read waits paused with no data,
+  // and isLoading is false then, which left the opened card blank.
   const {
     data: teamsData,
-    isLoading,
+    isPending,
     isError,
     refetch,
   } = useAllTeamsCareerPowerScores({ enabled: isOpen });
@@ -194,7 +196,7 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
 
         <CollapsibleContent>
           <CardContent>
-            {isLoading && (
+            {isPending && (
               <Skeleton
                 role="status"
                 aria-label="Loading the career chart"
