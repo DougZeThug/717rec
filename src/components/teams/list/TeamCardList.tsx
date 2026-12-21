@@ -109,13 +109,20 @@ interface TeamCardStatsProps {
 // One figure: a small caps label, then its value on the same line, so a row
 // stays short. The values line up at the right edge of each column. A figure
 // shown alone (last season) takes the whole line, so "13–4" never breaks.
+// Below 360 px a half-width column is too narrow for a label and a value such
+// as "19 - 12" side by side, so the value goes under its label there.
 const Stat: React.FC<{ label: string; alone?: boolean; children: React.ReactNode }> = ({
   label,
   alone = false,
   children,
 }) => (
   <div
-    className={cn('flex items-baseline gap-2 min-w-0', alone ? 'col-span-full' : 'justify-between')}
+    className={cn(
+      'min-w-0',
+      alone
+        ? 'flex items-baseline gap-2 col-span-full'
+        : 'flex flex-col min-[360px]:flex-row min-[360px]:items-baseline min-[360px]:justify-between min-[360px]:gap-2'
+    )}
   >
     <dt className="paper-caps font-inter uppercase text-2xs tracking-widest text-muted-foreground">
       {label}
