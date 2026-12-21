@@ -51,9 +51,18 @@ const baseForm: HeroCardFormData = {
   metadata: '{}',
 };
 
-const hookMocks = vi.hoisted((): { allCards: { data: HeroCard[]; isLoading: boolean } } => ({
-  allCards: { data: [], isLoading: false },
-}));
+const hookMocks = vi.hoisted(
+  (): {
+    allCards: {
+      data: HeroCard[] | undefined;
+      isLoading: boolean;
+      isError?: boolean;
+      refetch?: () => unknown;
+    };
+  } => ({
+    allCards: { data: [], isLoading: false },
+  })
+);
 
 vi.mock('@/hooks/useHeroCards', () => ({
   useAllHeroCards: () => hookMocks.allCards,
@@ -291,5 +300,19 @@ describe('hero cards sections/views', () => {
       </MemoryRouter>
     );
     expect(screen.getByText('Title')).toBeInTheDocument();
+  });
+
+  // A failed load used to fall through to "No hero cards yet", so an admin
+  // could not tell a broken read from every card being deleted.
+  it('HeroCardsTab shows an error with a retry when the cards fail to load, not the empty state', async () => {
+    const refetch = vi.fn();
+    hookMocks.allCards = { data: undefined, isLoading: false, isError: true, refetch };
+    wrap(<HeroCardsTab />);
+
+    expect(screen.getByText("Couldn't load the hero cards.")).toBeInTheDocument();
+    expect(screen.queryByText('No hero cards yet')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

@@ -24,7 +24,7 @@ const HeroCardsHeader: React.FC<{ onCreate: () => void }> = ({ onCreate }) => (
 );
 
 const HeroCardsTab: React.FC = () => {
-  const { data: heroCards, isLoading } = useAllHeroCards();
+  const { data: heroCards, isLoading, isError, refetch } = useAllHeroCards();
   const [editingCard, setEditingCard] = useState<HeroCard | null>(null);
   const [isCreating, setIsCreating] = useState(false);
 
@@ -52,7 +52,17 @@ const HeroCardsTab: React.FC = () => {
       <Card>
         <HeroCardsHeader onCreate={handleCreate} />
         <CardContent>
-          <HeroCardsList cards={heroCards || []} isLoading={isLoading} onEdit={handleEdit} />
+          {/* A failed load is not "No hero cards yet": say so, and offer a retry. */}
+          {isError && !isLoading ? (
+            <div className="space-y-2 py-6 text-center">
+              <p className="text-sm text-destructive-text">Couldn&apos;t load the hero cards.</p>
+              <Button size="sm" variant="outline" onClick={() => void refetch()}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <HeroCardsList cards={heroCards || []} isLoading={isLoading} onEdit={handleEdit} />
+          )}
         </CardContent>
       </Card>
       <ChallongeFallbackSection />

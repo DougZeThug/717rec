@@ -3,6 +3,7 @@ import type { Json } from '@/integrations/supabase/types';
 import { BusinessLogicError } from '@/types/errors';
 import { HeroCard } from '@/types/heroCard';
 import { handleDatabaseError } from '@/utils/errorHandler';
+import { errorLog } from '@/utils/logger';
 import { parseHeroCardMetadata } from '@/utils/parseMetadata';
 
 const HERO_CARD_SELECT =
@@ -19,11 +20,29 @@ interface TeamBasic {
   name: string;
 }
 
+/**
+ * Parse each row on its own. Bad metadata on one row is a real fault, but it
+ * must not take down every other card: one throw in a plain `.map` used to
+ * reject the whole list, which blanked the home page section and made the
+ * admin tab say "No hero cards yet". The bad row is logged and left out.
+ */
+const parseRow = (row: HeroCard): HeroCard => ({
+  ...row,
+  metadata: parseHeroCardMetadata(row.metadata, row.card_type),
+});
+
+const parseRowsSkippingInvalid = (rows: unknown[]): HeroCard[] =>
+  rows.flatMap((row) => {
+    try {
+      return [parseRow(row as HeroCard)];
+    } catch (error) {
+      errorLog('Hero card has invalid metadata, skipping it:', (row as HeroCard).id, error);
+      return [];
+    }
+  });
+
 export const HeroCardService = {
-  parseHeroCardRow: (row: HeroCard): HeroCard => ({
-    ...row,
-    metadata: parseHeroCardMetadata(row.metadata, row.card_type),
-  }),
+  parseHeroCardRow: parseRow,
 
   fetchVisibleHeroCards: async (): Promise<HeroCard[]> => {
     const { data, error } = await supabase
@@ -33,7 +52,7 @@ export const HeroCardService = {
       .order('sort_order', { ascending: true });
 
     if (error) handleDatabaseError(error, 'Failed to fetch hero cards');
-    return (data ?? []).map((row) => HeroCardService.parseHeroCardRow(row as HeroCard));
+    return parseRowsSkippingInvalid(data ?? []);
   },
 
   fetchAllHeroCards: async (): Promise<HeroCard[]> => {
@@ -43,7 +62,7 @@ export const HeroCardService = {
       .order('sort_order', { ascending: true });
 
     if (error) handleDatabaseError(error, 'Failed to fetch all hero cards');
-    return (data ?? []).map((row) => HeroCardService.parseHeroCardRow(row as HeroCard));
+    return parseRowsSkippingInvalid(data ?? []);
   },
 
   createHeroCard: async (formData: Omit<HeroCard, 'id' | 'created_at' | 'updated_at'>) => {
