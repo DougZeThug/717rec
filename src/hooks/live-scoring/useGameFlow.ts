@@ -48,7 +48,23 @@ export function useGameFlow(matchId: string) {
         input.team2Id,
         input.team2PlayerIds
       ),
-    onError: onError('Could not start game'),
+    // Ask the server before saying it failed. When the reply is lost the game
+    // may well have started: start_game_with_roster inserts with ON CONFLICT
+    // (match_id, game_number) DO NOTHING, so the game exists at most once and
+    // a second tap cannot make another. If the game is there, say so plainly
+    // instead of "Could not start game" over a game that is running.
+    onError: async (error: unknown, input: StartGameInput) => {
+      await queryClient.refetchQueries({ queryKey });
+      const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
+      if (bundle?.games.some((game) => game.game_number === input.gameNumber)) {
+        toast({
+          title: `Game ${input.gameNumber} is under way`,
+          description: 'It was saved. Keep scoring.',
+        });
+        return;
+      }
+      onError('Could not start game')(error);
+    },
     onSettled: invalidate,
   });
 

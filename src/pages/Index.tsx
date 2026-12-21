@@ -14,6 +14,7 @@ import {
 import LeagueHistoryBar from '@/components/home/LeagueHistoryBar';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
+import { useInstallButtonClearance } from '@/hooks/useInstallButtonClearance';
 
 /**
  * The home page. It only decides the order of the sections: each one in
@@ -21,6 +22,8 @@ import SeoHead from '@/components/seo/SeoHead';
  * error and empty states.
  */
 const Index: React.FC = () => {
+  useInstallButtonClearance();
+
   return (
     <>
       <SeoHead

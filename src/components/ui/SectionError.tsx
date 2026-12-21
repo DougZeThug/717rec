@@ -13,6 +13,10 @@ interface SectionErrorProps {
   onRetry: () => void;
   /** Adds a Close button, for a card that floats over the page. */
   onDismiss?: () => void;
+  /** Replaces "{title} could not load" when the section has its own words. */
+  headline?: string;
+  /** Replaces the sentence drawn from `error`. */
+  message?: string;
   className?: string;
 }
 
@@ -37,6 +41,8 @@ export const SectionError: React.FC<SectionErrorProps> = ({
   error,
   onRetry,
   onDismiss,
+  headline,
+  message,
   className,
 }) => (
   <div
@@ -49,8 +55,8 @@ export const SectionError: React.FC<SectionErrorProps> = ({
     <div className="flex items-start gap-3">
       <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive-text" aria-hidden="true" />
       <div>
-        <p className="font-medium">{title} could not load</p>
-        <p className="text-sm text-muted-foreground">{getUIErrorMessage(error)}</p>
+        <p className="font-medium">{headline ?? `${title} could not load`}</p>
+        <p className="text-sm text-muted-foreground">{message ?? getUIErrorMessage(error)}</p>
       </div>
     </div>
     {onDismiss ? (

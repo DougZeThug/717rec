@@ -94,7 +94,7 @@ describe('Schedule when the match form does not download', () => {
       </QueryClientProvider>
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The match form could not load');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The match form didn’t load.');
     expect(screen.getByText('Schedule list')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Close' }));

@@ -89,7 +89,9 @@ describe('DeferredForm', () => {
       .mockResolvedValueOnce(ScoreForm);
     render(<Page loader={createFormLoader(importForm)} />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The score form could not load');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The score form didn’t load.Check your connection and try again.'
+    );
     expect(screen.getByText('Rest of the page')).toBeInTheDocument();
     expect(screen.queryByText('This page did not download')).not.toBeInTheDocument();
     // A lost connection is not a defect, so it is not reported.
@@ -139,7 +141,9 @@ describe('DeferredForm', () => {
     };
     render(<Page loader={createFormLoader(() => Promise.resolve(Broken))} />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The score form could not load');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The score form didn’t load.Check your connection and try again.'
+    );
     expect(screen.getByText('Rest of the page')).toBeInTheDocument();
     expect(captureError).toHaveBeenCalledTimes(1);
   });

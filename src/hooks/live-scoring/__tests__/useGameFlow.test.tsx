@@ -1,4 +1,4 @@
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,7 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
+import { liveScoringKeys } from '../liveScoringKeys';
 import { useGameFlow } from '../useGameFlow';
 
 const createWrapper = () => {
@@ -86,6 +87,64 @@ describe('startGame', () => {
           team2PlayerIds: [],
         })
         .catch(() => undefined);
+    });
+
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not start game', variant: 'destructive' })
+    );
+  });
+});
+
+describe('startGame when the reply is lost', () => {
+  const input = {
+    gameNumber: 1,
+    team1Id: 'team-1',
+    team2Id: 'team-2',
+    team1PlayerIds: [],
+    team2PlayerIds: [],
+  };
+
+  // The live match as the server now has it, read again after the failure.
+  const renderWithLiveMatch = (games: Array<{ id: string; game_number: number }>) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return renderHook(
+      () => {
+        useQuery({
+          queryKey: liveScoringKeys.liveMatch('match-1'),
+          queryFn: () => Promise.resolve({ match: {}, games, rounds: [], gamePlayers: [] }),
+        });
+        return useGameFlow('match-1');
+      },
+      { wrapper }
+    );
+  };
+
+  it('checks the server and says the game is under way when it was saved', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result } = renderWithLiveMatch([{ id: 'game-1', game_number: 1 }]);
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Game 1 is under way' })
+    );
+    expect(mockToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+
+  it('still says it failed when the server has no such game', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result } = renderWithLiveMatch([]);
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
     });
 
     expect(mockToast).toHaveBeenCalledWith(

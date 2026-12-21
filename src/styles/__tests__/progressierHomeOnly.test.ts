@@ -27,6 +27,28 @@ describe('base.css install button', () => {
     );
   });
 
+  it('steps aside for dialogs, sheets, form notices, the phone menu and the keyboard', () => {
+    for (const selector of [
+      "body:has([role='dialog'][data-state='open']) .progressier-widget",
+      "body:has([role='alertdialog'][data-state='open']) .progressier-widget",
+      'body:has([data-install-hold]) .progressier-widget',
+      'body:has(#mobile-navigation-panel) .progressier-widget',
+      "textarea, select, [contenteditable='true']):focus) .progressier-widget",
+    ]) {
+      expect(baseCss).toContain(selector);
+    }
+  });
+
+  it('shows the button on Home only once the footer end is on screen', () => {
+    expect(baseCss).toContain(
+      'body:has([data-page="home"]):not([data-install-clear]) .progressier-widget {\n  display: none !important;\n}'
+    );
+  });
+
+  it('keeps the button above the phone safe area', () => {
+    expect(baseCss).toContain('env(safe-area-inset-bottom, 0px)) + 12px) !important;');
+  });
+
   it('leaves the install banner to the Progressier dashboard', () => {
     expect(baseCss).not.toContain('.progressier-install-banner');
   });

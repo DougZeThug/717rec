@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handleQueryError } from '@/hooks/queryErrorToast';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
+import { DatabaseError, ValidationError } from '@/types/errors';
 
 // One stable spy at module scope. A `() => ({ toast: vi.fn() })` factory mints a
 // new function per render, which makes call counts unassertable.
@@ -172,6 +173,36 @@ describe('usePendingScoresMatches', () => {
 
       const failures = mockToast.mock.calls.filter(([arg]) => arg?.variant === 'destructive');
       expect(failures).toHaveLength(1);
+    });
+
+    // A lost reply: the report may be saved. Never say it failed; say it is
+    // unconfirmed and that sending it again keeps one copy.
+    it('says the report is unconfirmed when no answer came back', async () => {
+      mockCreateScoreSubmission.mockRejectedValue(
+        new DatabaseError('Failed to create score submission: Failed to fetch')
+      );
+      const { result } = renderSubmit();
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await expect(result.current.submitScore('m1', submission)).resolves.toBe(false);
+
+      expect(mockToast).toHaveBeenCalledTimes(1);
+      const [shown] = mockToast.mock.calls[0];
+      expect(shown.title).toBe('We couldn’t confirm your report arrived');
+      expect(shown.description).toContain('keeps one copy');
+      expect(JSON.stringify(shown)).not.toMatch(/Couldn't submit/);
+    });
+
+    it('keeps the server’s own words when it refused the report', async () => {
+      mockCreateScoreSubmission.mockRejectedValue(new ValidationError('Match not found'));
+      const { result } = renderSubmit();
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await result.current.submitScore('m1', submission);
+
+      const [shown] = mockToast.mock.calls[0];
+      expect(shown.title).toBe("Couldn't submit score");
+      expect(shown.description).toContain('Match not found');
     });
   });
 });

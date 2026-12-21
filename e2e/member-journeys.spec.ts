@@ -635,10 +635,12 @@ test.describe('4. Score form that fails to download', () => {
     await page.route(SCORE_FORM_CODE, block);
 
     await page.goto('/');
-    const report = page.getByRole('button', { name: 'Report', exact: true });
+    const report = page.getByRole('button', {
+      name: 'Report score, Delta Porch Lights vs Echo Bag Tossers',
+    });
     await report.tap();
 
-    const failed = page.getByRole('alert').filter({ hasText: 'The score form could not load' });
+    const failed = page.getByRole('alert').filter({ hasText: 'The score form didn’t load.' });
     await expect(failed).toBeVisible();
     await expect(failed.getByRole('button', { name: 'Try again' })).toBeVisible();
     await expect(failed.getByRole('button', { name: 'Close' })).toBeVisible();

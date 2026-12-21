@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/useToast';
 import { fetchPendingScoresMatches } from '@/services/matches/MatchReadService';
 import { createScoreSubmission } from '@/services/matches/MatchWriteService';
+import { DatabaseError } from '@/types/errors';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 
@@ -82,6 +83,21 @@ export function usePendingScoresMatches() {
     },
     onError: (error) => {
       errorLog('Error submitting score:', error);
+      // No readable answer came back (the connection dropped, or the reply was
+      // lost). The report may have been saved, so do not say it failed. The
+      // server keeps one copy of an identical pending report
+      // (submit-score-report: hasPendingDuplicate and a unique index), so
+      // sending it again is safe. A refusal the server explained keeps its
+      // own words.
+      if (error instanceof DatabaseError) {
+        toast({
+          title: 'We couldn’t confirm your report arrived',
+          description:
+            'Check your connection and tap Submit Report again. Sending the same report twice keeps one copy.',
+          variant: 'destructive',
+        });
+        return;
+      }
       toast({
         title: "Couldn't submit score",
         description: getUIErrorMessage(error, 'Failed to submit score'),

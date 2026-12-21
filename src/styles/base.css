@@ -2,7 +2,7 @@
   /* Base variables */
   --page-transition-duration: 300ms;
   --theme-transition-duration: 300ms;
-  
+
   /* Safe area insets with better fallbacks */
   --sat: env(safe-area-inset-top, 0px);
   --sar: env(safe-area-inset-right, 0px);
@@ -37,7 +37,7 @@
    the widget injects its CSS at runtime, after ours. Its top/middle positions
    use a more specific `!important` rule, so they still win. */
 .progressier-widget .progressier-widget-icon {
-  bottom: calc(var(--bottom-nav-h) + 12px) !important;
+  bottom: calc(max(var(--bottom-nav-h), env(safe-area-inset-bottom, 0px)) + 12px) !important;
 }
 
 /* The admin score-entry submit bar is right-aligned at the bottom of the
@@ -50,7 +50,43 @@ body:has([data-sticky-submit-bar]) .progressier-widget .progressier-widget-icon 
 /* Doug's decision (2026-12-14): the install button shows on the Home page
    only. On other pages it covered content. The Home page marks itself with
    data-page="home" (src/pages/Index.tsx). */
-body:not(:has([data-page="home"])) .progressier-widget {
+body:not(:has([data-page='home'])) .progressier-widget {
+  display: none !important;
+}
+
+/* Scoring, dialogs, drawers, the phone menu and the keyboard come first. While
+   any of them is open the install button steps aside, so it never sits on a
+   form field, a Send button or a sheet's footer, and it cannot be tabbed to
+   behind a modal. It comes back by itself when they close. Install stays in
+   the phone menu ("Install app", MobileMenu.tsx) the whole time.
+   - [role=dialog]/[role=alertdialog] with data-state=open: every Radix dialog,
+     sheet and alert, and the vaul phone drawer (it is a Radix dialog too).
+   - [data-install-hold]: the "Opening the score form…" and "didn't load"
+     notices (DeferredForm.tsx), including a retry.
+   - #mobile-navigation-panel: the phone menu (a disclosure, not a dialog).
+   - A focused text field: on a phone that is when the keyboard is up. */
+body:has([role='dialog'][data-state='open']) .progressier-widget,
+body:has([role='alertdialog'][data-state='open']) .progressier-widget,
+body:has([data-install-hold]) .progressier-widget,
+body:has(#mobile-navigation-panel) .progressier-widget,
+body:has(
+    :is(
+      input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit']),
+      textarea,
+      select,
+      [contenteditable='true']
+    ):focus
+  )
+  .progressier-widget {
+  display: none !important;
+}
+
+/* On Home the button shows only once the page is scrolled to its end, where
+   the footer keeps empty room for it (below). Anywhere else on the page it
+   floated over Top Teams, match rows and their buttons. useInstallButtonClearance
+   (src/hooks) sets data-install-clear on <body> while the footer's last pixel
+   is on screen. No offset is tied to one screen size. */
+body:has([data-page='home']):not([data-install-clear]) .progressier-widget {
   display: none !important;
 }
 
@@ -58,7 +94,7 @@ body:not(:has([data-page="home"])) .progressier-widget {
    the last thing on the page, so give it extra bottom room: the button's
    height (52px), its 12px lift and 1rem of air. Then the last links can be
    scrolled clear of the button. */
-body:has([data-page="home"]) footer.paper-footer {
+body:has([data-page='home']) footer.paper-footer {
   padding-bottom: calc(var(--bottom-nav-h) + 12px + 52px + 1rem);
 }
 
@@ -70,9 +106,12 @@ html {
 
 body {
   @apply bg-background text-foreground;
-  font-feature-settings: "rlig" 1, "calt" 1;
-  transition: background-color var(--theme-transition-duration) ease, 
-              color var(--theme-transition-duration) ease;
+  font-feature-settings:
+    'rlig' 1,
+    'calt' 1;
+  transition:
+    background-color var(--theme-transition-duration) ease,
+    color var(--theme-transition-duration) ease;
   overflow-x: hidden;
   width: 100%;
 }
@@ -82,11 +121,14 @@ body {
 }
 
 /* Improve touch targets on mobile */
-button, a {
+button,
+a {
   @apply touch-manipulation;
 }
 
 /* Form elements - let component-level focus-visible styles take precedence */
-input, select, textarea {
+input,
+select,
+textarea {
   @apply focus:outline-hidden;
 }
