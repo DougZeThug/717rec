@@ -54,9 +54,14 @@ interface ServerOptions {
   loseReplies?: number;
   /** How long the server takes to answer, in ms. */
   delayMs?: number;
+  /** Once the lost replies are used up, refuse with this status and body. */
+  refuseWith?: { status: number; body: unknown };
 }
 
-const mockServer = async (page: Page, { loseReplies = 0, delayMs = 0 }: ServerOptions = {}) => {
+const mockServer = async (
+  page: Page,
+  { loseReplies = 0, delayMs = 0, refuseWith }: ServerOptions = {}
+) => {
   let posts = 0;
   let lose = loseReplies;
   const stored = new Set<string>();
@@ -70,15 +75,24 @@ const mockServer = async (page: Page, { loseReplies = 0, delayMs = 0 }: ServerOp
   await page.route('**/functions/v1/submit-score-report', async (route) => {
     if (preflight(route)) return;
     posts += 1;
-    // The server keeps one copy of an identical pending report.
-    stored.add(route.request().postData() ?? '');
+    // The server keeps one copy of an identical pending report, and says so
+    // the way submit-score-report does.
+    const report = route.request().postData() ?? '';
+    const duplicate = stored.has(report);
+    stored.add(report);
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
     if (lose > 0) {
       lose -= 1;
       await route.abort('connectionreset');
       return;
     }
-    await route.fulfill(jsonResponse({ ok: true }));
+    if (refuseWith) {
+      await route.fulfill(jsonResponse(refuseWith.body, refuseWith.status));
+      return;
+    }
+    await route.fulfill(
+      jsonResponse(duplicate ? { success: true, duplicate: true } : { success: true })
+    );
   });
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
 
@@ -87,6 +101,18 @@ const mockServer = async (page: Page, { loseReplies = 0, delayMs = 0 }: ServerOp
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Report Match Score' });
 const submit = (page: Page) => page.getByRole('button', { name: 'Submit Report' });
+
+const WARNING = 'We couldn’t confirm your report arrived';
+const warning = (page: Page) => page.getByText(WARNING, { exact: true });
+/** Every toast on screen, closing ones included. */
+const toastItems = (page: Page) =>
+  page.getByRole('region', { name: /Notifications/ }).locator('li');
+/**
+ * Whether "couldn’t confirm" is anywhere in the page, hidden text included.
+ * Radix copies a toast's text into a hidden status region for screen readers.
+ */
+const warningTextInPage = (page: Page) =>
+  page.evaluate(() => (document.body.textContent ?? '').includes('couldn’t confirm'));
 
 const openAndFill = async (page: Page) => {
   await page.goto('/');
@@ -108,9 +134,8 @@ test.describe('Score report on a weak signal', () => {
     await shot(page, 'w1-score-form-open');
 
     await submit(page).click();
-    await expect(
-      page.getByText('We couldn’t confirm your report arrived', { exact: true })
-    ).toBeVisible();
+    await expect(warning(page)).toBeVisible();
+    const warningShownAt = Date.now();
     // Not "failed": the report may be saved. The form stays, filled in.
     await expect(page.getByText("Couldn't submit score")).toHaveCount(0);
     await expect(dialog(page)).toBeVisible();
@@ -118,12 +143,44 @@ test.describe('Score report on a weak signal', () => {
     await shot(page, 'w1-score-reply-lost');
     expect(server.posts()).toBe(1);
 
+    // The retry reaches a server that already has the report: it answers
+    // { success: true, duplicate: true }.
     await submit(page).click();
     await expect(page.getByText('Score sent', { exact: true })).toBeVisible();
+    // One status, checked once at this moment (no waiting for it to go): the
+    // old warning is gone from the screen and from the screen-reader copy.
+    expect(await warning(page).count()).toBe(0);
+    expect(await warningTextInPage(page)).toBe(false);
+    expect(await toastItems(page).count()).toBe(1);
+    // Radix closes a toast by itself after 5 s. This is well before that, so
+    // the warning went because the report got through, not on a timer.
+    expect(Date.now() - warningShownAt).toBeLessThan(4000);
     await expect(dialog(page)).toBeHidden();
     await shot(page, 'w1-score-sent-after-lost-reply');
     expect(server.posts()).toBe(2);
     expect(server.stored()).toBe(1);
+  });
+
+  test('a lost reply, then a refusal: the refusal replaces the warning', async ({ page }) => {
+    await mockServer(page, {
+      loseReplies: 1,
+      refuseWith: { status: 404, body: { error: 'Match not found' } },
+    });
+    await openAndFill(page);
+
+    await submit(page).click();
+    await expect(warning(page)).toBeVisible();
+
+    await submit(page).click();
+    await expect(page.getByText("Couldn't submit score", { exact: true })).toBeVisible();
+    expect(await warning(page).count()).toBe(0);
+    await expect(
+      page.getByText('Failed to submit score: Match not found', { exact: true })
+    ).toBeVisible();
+    // Refused, not lost: the form stays open and filled in.
+    await expect(dialog(page)).toBeVisible();
+    await expect(page.getByLabel(/Your Name/)).toHaveValue('Pat Reporter');
+    await shot(page, 'w1-score-refused-after-lost-reply');
   });
 
   test('a double tap on Submit Report sends one report', async ({ page }) => {
