@@ -163,4 +163,83 @@ test.describe('Score report on a weak signal', () => {
     expect(server.posts()).toBe(1);
     expect(server.stored()).toBe(1);
   });
+
+  // Progressier injects its floating install button into <body> at run time
+  // and does not show it in a headless browser, so this test puts the same
+  // markup there itself. What is under test is our CSS (src/styles/base.css)
+  // and the Home footer flag (useInstallButtonClearance).
+  test('the floating install button steps aside for the score sheet and the menu', async ({
+    page,
+  }) => {
+    await mockServer(page);
+    await page.goto('/');
+    await expect(page.getByRole('button', { name: /^Report/ })).toBeVisible();
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        '<div class="progressier-widget" data-testid="install-widget">' +
+          '<div class="progressier-widget-icon" style="position:fixed;right:12px;' +
+          'width:52px;height:52px;background:#c2410c"></div></div>'
+      );
+    });
+    // The icon, not the wrapper: the wrapper has no size of its own.
+    const widget = page.getByTestId('install-widget').locator('.progressier-widget-icon');
+    // To the very end. Sections below the fold draw as they come near, so
+    // the page can grow: scroll again until its height holds still.
+    const toEnd = () =>
+      page.evaluate(async () => {
+        let height = -1;
+        while (height !== document.documentElement.scrollHeight) {
+          height = document.documentElement.scrollHeight;
+          window.scrollTo({ top: height, behavior: 'instant' });
+          await new Promise((resolve) => setTimeout(resolve, 400));
+        }
+      });
+
+    // Home, top of the page: it would float over Top Teams and match rows.
+    await expect(widget).toBeHidden();
+
+    // Home, scrolled to the end: it shows in the room the footer keeps for it.
+    await toEnd();
+    await expect(widget).toBeVisible();
+    await shot(page, 'w1-install-home-end');
+    await expect(widget).toBeVisible();
+    const overlaps = await page.evaluate(() => {
+      const box = document.querySelector('.progressier-widget-icon');
+      if (!box) return -1;
+      const icon = box.getBoundingClientRect();
+      return [...document.querySelectorAll('footer a, footer button, nav a')]
+        .map((el) => el.getBoundingClientRect())
+        .filter(
+          (r) =>
+            r.width > 0 &&
+            r.left < icon.right &&
+            r.right > icon.left &&
+            r.top < icon.bottom &&
+            r.bottom > icon.top
+        ).length;
+    });
+    expect(overlaps).toBe(0);
+
+    // The score sheet: it steps aside while the sheet is open.
+    await page.getByRole('button', { name: /^Report/ }).click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(widget).toBeHidden();
+    await page.getByLabel(/Your Name/).focus();
+    await expect(widget).toBeHidden();
+    await shot(page, 'w1-install-hidden-on-sheet');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog(page)).toBeHidden();
+    await toEnd();
+    await expect(widget).toBeVisible();
+
+    // The phone menu: it steps aside, and the menu offers Install itself.
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await expect(widget).toBeHidden();
+    await expect(page.locator('#mobile-navigation-panel .progressier-install-button')).toHaveCount(
+      1
+    );
+    await shot(page, 'w1-install-hidden-menu-open');
+    await page.keyboard.press('Escape');
+  });
 });
