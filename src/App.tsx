@@ -20,6 +20,7 @@ import { NavigationProvider } from '@/contexts/NavigationContext';
 import { handleMutationError, handleQueryError } from '@/hooks/queryErrorToast';
 import { useFirstPartyPageview } from '@/hooks/useFirstPartyPageview';
 import { useLazyRef } from '@/hooks/useLazyRef';
+import { markMotionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
 import { initAnalytics, trackPageView } from '@/utils/analytics';
 import { routeLog } from '@/utils/logger';
 import { getPageViewTitle } from '@/utils/routeName';
@@ -524,9 +525,14 @@ const createAppRouter = () => createBrowserRouter(createRoutesFromElements(appRo
 
 /**
  * The DOM animation features, fetched once the app has drawn (a lazy chunk),
- * not with the startup code. See src/lib/motionFeatures.ts.
+ * not with the startup code. See src/lib/motionFeatures.ts. Marks them loaded
+ * for elements that must not start hidden before then (motionFeaturesLoaded.ts).
  */
-const loadMotionFeatures = () => import('./lib/motionFeatures').then((module) => module.default);
+const loadMotionFeatures = () =>
+  import('./lib/motionFeatures').then((module) => {
+    markMotionFeaturesLoaded();
+    return module.default;
+  });
 
 /**
  * framer-motion setup.

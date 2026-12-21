@@ -124,6 +124,11 @@ Rotating back does the reverse. The hamburger menu, if open, closes on the next
 route change but not on rotation, so it can be left open in a layout that no
 longer shows it.
 
+The menu grows open and folds shut with a short animation. The animation code
+arrives a moment after the first draw (a small separate download). A tap before
+it arrives opens the menu at once, with no animation, rather than an invisible
+menu (`src/lib/motionFeaturesLoaded.ts`).
+
 ## The one screen built for a phone
 
 Live scoring is the exception to everything above. It is a single narrow column
