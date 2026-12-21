@@ -25,11 +25,26 @@ export interface CompleteGameInput {
 }
 
 /**
- * How long a failed start waits for the server's copy of the match. The read
- * can stall (a retry paused while offline, a slow server), and "Starting…"
- * must not stay on screen for it.
+ * How long a start waits for the server's copy of the match, after a failure
+ * and after a success. The read can stall (a retry paused while offline, a
+ * slow server), and "Starting…" must not stay on screen for it.
  */
 const START_CHECK_MS = 5000;
+
+/** True when `work` succeeds within START_CHECK_MS; false when it fails or takes longer. */
+const doneInTime = (work: Promise<unknown>): Promise<boolean> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<boolean>((resolve) => {
+    timer = setTimeout(() => resolve(false), START_CHECK_MS);
+  });
+  return Promise.race([
+    work.then(
+      () => true,
+      () => false
+    ),
+    timeUp,
+  ]).finally(() => clearTimeout(timer));
+};
 
 export function useGameFlow(matchId: string) {
   const queryClient = useQueryClient();
@@ -61,15 +76,11 @@ export function useGameFlow(matchId: string) {
     // a second tap cannot make another. If the game is there, say so plainly
     // instead of "Could not start game" over a game that is running.
     onError: async (error: unknown, input: StartGameInput) => {
-      // Wait at most START_CHECK_MS, then go by what the screen has.
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      await Promise.race([
-        queryClient.refetchQueries({ queryKey }),
-        new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, START_CHECK_MS);
-        }),
-      ]);
-      clearTimeout(timer);
+      // Wait at most START_CHECK_MS, then go by what the screen has. A read
+      // that is paused (offline) ends at once but brings nothing new.
+      const reached =
+        (await doneInTime(queryClient.refetchQueries({ queryKey }, { throwOnError: true }))) &&
+        queryClient.getQueryState(queryKey)?.fetchStatus !== 'paused';
       const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
       if (bundle?.games.some((game) => game.game_number === input.gameNumber)) {
         toast({
@@ -78,9 +89,20 @@ export function useGameFlow(matchId: string) {
         });
         return;
       }
+      // The server could not be asked, so the game may or may not be saved.
+      if (!reached) {
+        toast({
+          title: `We couldn’t confirm Game ${input.gameNumber} started`,
+          description:
+            'Check your connection and press Start Game again. Pressing it twice still makes one game.',
+          variant: 'destructive',
+        });
+        return;
+      }
       onError('Could not start game')(error);
     },
-    onSettled: invalidate,
+    // Bounded too: a stalled read here would also keep "Starting…" up.
+    onSettled: () => doneInTime(invalidate()),
   });
 
   const confirmGameComplete = useMutation({

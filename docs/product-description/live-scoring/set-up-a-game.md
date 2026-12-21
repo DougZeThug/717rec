@@ -100,15 +100,17 @@ success the panel is replaced by the scoreboard and the round input, and the
 other scorer's screen changes too, over the realtime connection.
 
 On failure the app first tries to read the match again (2026-12-21), for up
-to 5 seconds. If that read reaches the server and the game is there after all
-(the reply was lost, not the write), a plain toast reads "Game N is under way"
-with "It was saved. Keep scoring." Otherwise, including when the read cannot
-reach the server in time, a red toast says "Could not start game" with the
-reason. That toast does not prove the game was not saved: with no signal, the
-app cannot tell. **Nothing is kept**: the panel stays as it was, with the
+to 5 seconds. If the game is there after all (the reply was lost, not the
+write), a plain toast reads "Game N is under way" with "It was saved. Keep
+scoring." If the read cannot reach the server in time, the app cannot tell
+whether the game was saved, so a red toast reads "We couldn’t confirm Game N
+started" with "Check your connection and press Start Game again. Pressing it
+twice still makes one game." Otherwise a red toast says "Could not start game"
+with the reason. **Nothing is kept**: the panel stays as it was, with the
 selection intact, and the scorer can press again. Pressing again is safe: a
 second press cannot make a second game, because the server adds game N at most
-once.
+once. After a start that worked, "Starting…" also ends within 5 seconds, even
+if the read that follows is slow.
 
 > **Technical note:** the game is created first and the players are attached
 > after. If the game is created and attaching the players then fails, the match
@@ -134,7 +136,7 @@ once.
 | In-app navigation away, or switching tab within the page    | Nothing lost.                                         | **The selection is lost.** A player added to the roster is not — that was already written. A start already sent still completes, so the game may exist when the scorer returns.                  |
 | Browser back or forward                                     | Nothing lost.                                         | As above.                                                                                                                                                                                        |
 | Reload, or the tab closed                                   | The panel returns, pre-filled from the previous game. | The selection is lost; an added player survives; a sent start may have landed.                                                                                                                   |
-| Network lost mid-request                                    | The match will not load at all.                       | Read again (up to 5 s): if the game exists, "Game N is under way"; else "Could not start game" (a second press is safe). The selection stays. Adding a player fails with "Could not add player". |
+| Network lost mid-request                                    | The match will not load at all.                       | Read again (up to 5 s): if the game exists, "Game N is under way"; else "We couldn’t confirm Game N started" (press again; it is safe). Selection kept. Adding a player: "Could not add player". |
 | The request fails or times out                              | Not applicable.                                       | As above. The scorer can press again immediately; there is no lockout.                                                                                                                           |
 | The session expires                                         | Spectator view only.                                  | The write fails. The panel stays and the reason is shown.                                                                                                                                        |
 | The same record changed in another tab, or by another user  | Not applicable.                                       | **The other scorer starting the game replaces this panel mid-selection**, discarding whatever was ticked here. Their choice of players wins. Nothing warns that this happened.                   |
@@ -170,8 +172,8 @@ and replaces this panel.
 
 **Toasts and notifications.** "Player added" on success; "Could not add player"
 and "Could not start game" on failure, both carrying the real reason. "Game N is
-under way" when a start whose reply was lost did save and the app could read
-the match again within 5 seconds.
+under way" when a start whose reply was lost did save. "We couldn’t confirm Game
+N started" when the app could not read the match again within 5 seconds.
 
 **URL state.** Nothing about the selection is in the URL.
 
