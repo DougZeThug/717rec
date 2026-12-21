@@ -111,7 +111,7 @@ describe('useAutoScheduleState', () => {
 
     const { result } = renderHook(() => useAutoScheduleState(), { wrapper: createWrapper() });
 
-    await act(async () => {
+    act(() => {
       result.current.setActiveTab('review');
     });
     // The save succeeds inside the 300 ms window and clears storage.
@@ -138,7 +138,7 @@ describe('useAutoScheduleState', () => {
     const { result } = renderHook(() => useAutoScheduleState(), { wrapper: createWrapper() });
 
     // What saveSchedule does after a successful edit-mode save.
-    await act(async () => {
+    act(() => {
       result.current.skipNextPersist();
       result.current.setGeneratedMatches(structuredClone(saved) as never);
     });
@@ -150,7 +150,7 @@ describe('useAutoScheduleState', () => {
     expect(mockSaveAutoScheduleState).not.toHaveBeenCalled();
 
     // The skip is used up: the admin's next real change is stored as usual.
-    await act(async () => {
+    act(() => {
       result.current.setActiveTab('review');
     });
     await act(async () => {
