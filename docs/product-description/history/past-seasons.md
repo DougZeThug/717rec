@@ -80,10 +80,16 @@ titles", "146 wins", "92.6 Power Score"), **every joint holder** (the team's
 square mark, hidden from screen readers so the name is read once, and the
 name), that holder's season or scope ("Fall 2025 · 15–1"), and one link to
 check it (2026-12-21): titles and career wins go to the team's Career section
-(`/teams/<id>#career`), a regular-season streak and the Power Score go to that
-season's card on this page (`/history#season-<id>`), and a streak that reached
-the playoffs goes to that season's Playoffs page. A team with no page gets no
-link. The Power Score record keeps "Under current weights ·
+(`/teams/<id>#career`), and the Power Score goes to that season's card on this
+page (`/history#season-<id>`). A team with no page gets no link. The streak's
+check opens in place: a **See the N matches** button (it says whether it is
+open) lists the holder's whole season, every match in the order the record
+counted it: the date without its weekday ("08.20.26"; a playoff match says
+"Playoffs"), W or L, and the opponent. The
+run is in bold behind an orange rule, and screen readers hear "Won", "Lost" and
+"in the run". Matches that share one stored time are all listed; a loss among
+them keeps them all out of the run. The list is built from the matches the
+book already read, so it adds no read and always agrees with the record. The Power Score record keeps "Under current weights ·
 completed seasons only" under its value. On a phone the four records are
 ruled entries, one under the other. On a wide screen (1024 px and up) Most
 championships is a full-width lead row (the holder right after the value, not
@@ -105,7 +111,7 @@ rounded for display.
 | ------------------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Most championships                   | Count of titles                                                  | The champion flag on each team's stored season row (`team_season_stats.champion`): the same count as Championships on the team page. Every season, including a season that kept only totals. Hidden teams count.                                                                                                             | First and latest title season.                                                                                                                                             |
 | Most career match wins               | Wins                                                             | The career rankings' numbers (Standings career table and the team page): every season, regular season and playoffs, Hidden teams included.                                                                                                                                                                                   | Career W-L.                                                                                                                                                                |
-| Longest winning streak in one season | Wins in a row                                                    | Completed match rows: the regular season (`matches`, `matches_archive`) then the playoffs (`playoff_matches`, season from the bracket). A run never crosses into another season.                                                                                                                                             | Season, and where the run was played: regular season, playoffs, or regular season into the playoffs. A run that reached the playoffs links to that season's Playoffs page. |
+| Longest winning streak in one season | Wins in a row                                                    | Completed match rows: the regular season (`matches`, `matches_archive`) then the playoffs (`playoff_matches`, season from the bracket). A run never crosses into another season.                                                                                                                                             | Season, and where the run was played: regular season, playoffs, or regular season into the playoffs. See the N matches lists the whole season in order, the run is marked. |
 | Highest season Power Score           | Stored score x100, one decimal, labelled "under current weights" | `team_season_stats.power_score` of a **completed** season: not the active season, and its playoffs are closed (`playoffs_active` false). A partly archived season with open playoffs can still move, so it does not count. Joint only when the stored values are equal: 92.61 and 92.64 both print "92.6" but are not joint. | Season and that season's W-L.                                                                                                                                              |
 
 **Streak rules.**

@@ -6,6 +6,7 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { useRecordBook } from '@/hooks/history/useRecordBook';
 import { cn } from '@/lib/utils';
+import { formatDatelineDay } from '@/utils/dateline';
 import type {
   CareerWinsHolder,
   LeagueRecord,
@@ -121,7 +122,7 @@ const Holder: React.FC<{
       </p>
       <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
       {/* mt-2.5 keeps this link's 44px tap area clear of the name's. */}
-      {evidence && <p className="mt-2.5 text-xs">{evidence}</p>}
+      {evidence && <div className="mt-2.5 text-xs">{evidence}</div>}
     </div>
   </li>
 );
@@ -244,6 +245,67 @@ const CareerWinsRecord: React.FC<{
   );
 };
 
+/**
+ * The streak's proof: a button that opens the holder's whole season, every
+ * match in the order the record counted it, with the record run in bold and
+ * ruled in orange (and named for screen readers). Built from the matches the
+ * book already read, so it always agrees with the number above it.
+ */
+const StreakGames: React.FC<{ holder: StreakHolder }> = ({ holder }) => {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const whose = `${holder.teamName}, ${holder.seasonName}`;
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+        className={cn(LINK_CLASS, 'inline-flex items-center gap-1')}
+      >
+        {`See the ${count(holder.games.length, 'match', 'matches')}`}
+        <span className="sr-only">{`, ${whose}`}</span>
+        <ChevronDown
+          aria-hidden="true"
+          className={cn('size-3.5 transition-transform duration-200', open && 'rotate-180')}
+        />
+      </button>
+      <ol id={listId} hidden={!open} aria-label={`${whose}, every match in order`} className="mt-2">
+        {holder.games.map((game) => (
+          <li
+            key={game.matchId}
+            className={cn(
+              'flex gap-2 py-0.5 pl-1.5 border-l-2 tabular-nums',
+              game.inRun
+                ? 'border-primary font-semibold text-foreground'
+                : 'border-transparent text-muted-foreground'
+            )}
+          >
+            {/* The day without its weekday ("08.20.26"): a narrow column leaves room for the name. */}
+            <span className="w-16 shrink-0">
+              {game.playoff ? 'Playoffs' : formatDatelineDay(game.date ?? '')?.slice(4)}
+            </span>
+            <span className="w-3 shrink-0" aria-hidden="true">
+              {game.won ? 'W' : 'L'}
+            </span>
+            {/* "vs" is its own column, so a long name wraps between its words. */}
+            <span className="shrink-0">
+              <span className="sr-only">{game.won ? 'Won ' : 'Lost '}</span>
+              {'vs '}
+            </span>
+            <span className="min-w-0 break-words">
+              {game.opponentName}
+              {game.inRun && <span className="sr-only">, in the run</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+};
+
 const StreakRecord: React.FC<{ record: LeagueRecord<StreakHolder> | null }> = ({ record }) => {
   const title = 'Longest winning streak in one season';
   if (!record) return <EmptyRecord place="column" title={title} text="No match results yet." />;
@@ -258,17 +320,7 @@ const StreakRecord: React.FC<{ record: LeagueRecord<StreakHolder> | null }> = ({
           key={holderKey(holder)}
           holder={holder}
           detail={`${holder.seasonName} · ${STREAK_PART_LABEL[holder.part]}`}
-          evidence={
-            holder.part === 'regular' ? (
-              <SeasonRecapLink seasonId={holder.seasonId} seasonName={holder.seasonName} />
-            ) : (
-              <EvidenceLink
-                to={`/playoffs?season=${holder.seasonId}`}
-                label={`${holder.seasonName} playoffs`}
-                text="Playoffs"
-              />
-            )
-          }
+          evidence={<StreakGames holder={holder} />}
         />
       ))}
     </RecordEntry>

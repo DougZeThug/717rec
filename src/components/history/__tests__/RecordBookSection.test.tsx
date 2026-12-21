@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RecordBook } from '@/utils/history/recordBook';
+import type { RecordBook, StreakSeasonGame } from '@/utils/history/recordBook';
 
 const mockUseRecordBook = vi.fn();
 vi.mock('@/hooks/history/useRecordBook', () => ({
@@ -17,6 +17,15 @@ const team = (teamId: string, teamName: string, hasPage = true, logoUrl: string 
   hasPage,
   logoUrl,
 });
+
+/** One listed match of a streak holder's season. */
+const game = (
+  matchId: string,
+  opponentName: string,
+  won: boolean,
+  date: string | null,
+  inRun: boolean
+): StreakSeasonGame => ({ matchId, opponentName, won, date, playoff: date === null, inRun });
 
 const BOOK: RecordBook = {
   titles: {
@@ -39,12 +48,23 @@ const BOOK: RecordBook = {
   streak: {
     value: 14,
     holders: [
-      { ...team('t-b', 'Bravo'), seasonId: 's-fall', seasonName: 'Fall 2026', part: 'both' },
+      {
+        ...team('t-b', 'Bravo'),
+        seasonId: 's-fall',
+        seasonName: 'Fall 2026',
+        part: 'both',
+        games: [
+          game('m1', 'Delta', false, '2026-09-03T23:00:00Z', false),
+          game('m2', 'Echo', true, '2026-09-10T23:00:00Z', true),
+          game('p1', 'Delta', true, null, true),
+        ],
+      },
       {
         ...team('t-c', 'Charlie'),
         seasonId: 's-spring',
         seasonName: 'Spring 2026',
         part: 'regular',
+        games: [game('m9', 'Alpha', true, '2026-03-05T23:00:00Z', true)],
       },
     ],
   },
@@ -162,10 +182,15 @@ describe('RecordBookSection', () => {
         name: /Unknown team/,
       })
     ).toBeNull();
-    // A regular-season run: that season in History. A run into the playoffs: its bracket.
-    const streak = 'Longest winning streak in one season';
-    expect(href(streak, 'Spring 2026 season recap')).toBe('/history#season-s-spring');
-    expect(href(streak, 'Fall 2026 playoffs')).toBe('/playoffs?season=s-fall');
+    // The streak: the holder's season, every match in order (opened in place).
+    const streak = within(recordItem('Longest winning streak in one season'));
+    expect(
+      streak.getByRole('button', { name: 'See the 3 matches, Bravo, Fall 2026' })
+    ).toBeVisible();
+    expect(
+      streak.getByRole('button', { name: 'See the 1 match, Charlie, Spring 2026' })
+    ).toBeVisible();
+    expect(streak.queryByRole('link', { name: /season recap|playoffs/ })).toBeNull();
     // The Power Score: that season's recap, which prints the same score.
     expect(href('Highest season Power Score', 'Summer 1 2026 season recap')).toBe(
       '/history#season-s-sum'
@@ -196,7 +221,7 @@ describe('RecordBookSection', () => {
       within(item).getByText('14 straight wins'),
       within(item).getByRole('link', { name: 'Bravo' }),
       within(item).getByText('Fall 2026 · regular season into the playoffs'),
-      within(item).getByRole('link', { name: 'Fall 2026 playoffs' }),
+      within(item).getByRole('button', { name: 'See the 3 matches, Bravo, Fall 2026' }),
     ];
     for (let index = 1; index < parts.length; index += 1) {
       expect(
@@ -291,13 +316,38 @@ describe('RecordBookSection', () => {
 
     const streak = within(recordItem('Longest winning streak in one season'));
     expect(streak.getByText('Fall 2026 · regular season into the playoffs')).toBeInTheDocument();
-    expect(streak.getByRole('link', { name: 'Fall 2026 playoffs' })).toHaveAttribute(
-      'href',
-      '/playoffs?season=s-fall'
-    );
-    // A run in the regular season only has no playoffs link.
     expect(streak.getByText('Spring 2026 · regular season')).toBeInTheDocument();
-    expect(streak.queryByRole('link', { name: 'Spring 2026 playoffs' })).toBeNull();
+  });
+
+  // The proof of a streak: the holder's whole season in the order the record
+  // counted it, the run in bold with an orange rule, and named for screen readers.
+  it('opens the holder’s season in order, with the record run marked', async () => {
+    renderSection();
+    await openBook();
+
+    const streak = within(recordItem('Longest winning streak in one season'));
+    const button = streak.getByRole('button', { name: 'See the 3 matches, Bravo, Fall 2026' });
+    const list = document.getElementById(button.getAttribute('aria-controls') ?? '');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(list).not.toBeVisible();
+
+    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(list).toBeVisible();
+    expect(streak.getByRole('list', { name: 'Bravo, Fall 2026, every match in order' })).toBe(list);
+    const games = within(list as HTMLElement);
+    const rows = games.getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      '09.03.26LLost vs Delta',
+      '09.10.26WWon vs Echo, in the run',
+      'PlayoffsWWon vs Delta, in the run',
+    ]);
+    expect(rows[0]).not.toHaveClass('font-semibold');
+    expect(rows[1]).toHaveClass('font-semibold', 'border-primary');
+    expect(rows[2]).toHaveClass('font-semibold', 'border-primary');
+
+    fireEvent.click(button);
+    expect(list).not.toBeVisible();
   });
 
   it('prints the stored Power Score x100 to one decimal, under current weights, with W-L', async () => {
@@ -362,6 +412,7 @@ describe('RecordBookSection', () => {
                 seasonId: 's-fall',
                 seasonName: 'Fall 2026',
                 part: 'regular',
+                games: [game('m1', 'Delta', true, '2026-09-03T23:00:00Z', true)],
               },
             ],
           },
