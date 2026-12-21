@@ -144,6 +144,34 @@ describe('RecordBookSection', () => {
     expect(titles.getByText('Spring 2025 to Fall 2026')).toBeInTheDocument();
   });
 
+  it('gives every holder one link to the place that prints the same figure', async () => {
+    renderSection();
+    await openBook();
+
+    const href = (title: string, name: string) =>
+      within(recordItem(title)).getByRole('link', { name }).getAttribute('href');
+
+    // Titles and career wins: the team's Career section (titles, playoff history, record).
+    expect(href('Most championships', "Cuzzo's Clinic playoff history")).toBe(
+      '/teams/t-cuzzo#career'
+    );
+    expect(href('Most career match wins', 'Alpha career record')).toBe('/teams/t-a#career');
+    // A team with no row has no page, so no link to check it there.
+    expect(
+      within(recordItem('Most career match wins')).queryByRole('link', {
+        name: /Unknown team/,
+      })
+    ).toBeNull();
+    // A regular-season run: that season in History. A run into the playoffs: its bracket.
+    const streak = 'Longest winning streak in one season';
+    expect(href(streak, 'Spring 2026 season recap')).toBe('/history#season-s-spring');
+    expect(href(streak, 'Fall 2026 playoffs')).toBe('/playoffs?season=s-fall');
+    // The Power Score: that season's recap, which prints the same score.
+    expect(href('Highest season Power Score', 'Summer 1 2026 season recap')).toBe(
+      '/history#season-s-sum'
+    );
+  });
+
   it('shows a square mark beside the holder, hidden so the name is read once', async () => {
     renderSection();
     await openBook();
@@ -215,7 +243,9 @@ describe('RecordBookSection', () => {
     expect(
       method.getByText(/Saving new Power Score weights recalculates every season/)
     ).toBeInTheDocument();
-    expect(method.getByText(/Check it in that season's recap below\./)).toBeInTheDocument();
+    expect(
+      method.getByText(/Check it in that season's recap \(the Season recap link\)\./)
+    ).toBeInTheDocument();
     expect(
       method.getByText(/Every season, regular season and playoffs\. Hidden teams count\./)
     ).toBeInTheDocument();

@@ -231,6 +231,42 @@ describe('useScrollRestoration', () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
 
+    // History's Record Book links to a season on the same page. Back stays on
+    // the page: the spot saved for it is where the link led, so it must not
+    // be put back (useScrollToLinkedSeason returns the reader to the link).
+    it('leaves a Back inside a page that stays open to that page', () => {
+      const HistoryProbe = () => {
+        useScrollRestoration('/history');
+        const navigate = useNavigate();
+        return (
+          <>
+            <button type="button" onClick={() => navigate('/history#season-s1')}>
+              recap
+            </button>
+            <button type="button" onClick={() => navigate(-1)}>
+              back
+            </button>
+          </>
+        );
+      };
+      render(
+        <MemoryRouter initialEntries={['/', '/history']} initialIndex={1}>
+          <Routes>
+            <Route path="/history" element={<HistoryProbe />} />
+          </Routes>
+        </MemoryRouter>
+      );
+      // Opened with nothing saved. Then the link: the page saves where it led.
+      tick(50);
+      seed({ '/history': 2400 });
+      fireEvent.click(screen.getByText('recap'));
+      tick(50);
+      fireEvent.click(screen.getByText('back'));
+      tick(5000);
+
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
     // The Schedule passes false for a fresh arrival by a link that names one
     // match: the scroll to that card wins over a position left by an old visit.
     it('keeps saving but leaves the scroll alone when told not to restore', () => {

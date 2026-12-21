@@ -16,6 +16,7 @@ const Page = ({ ready }: { ready: boolean }) => {
             Fall 2025
           </h3>
           <button type="button">Other</button>
+          <a href="/history#season-s-fall">Season recap</a>
         </>
       )}
     </main>
@@ -159,6 +160,58 @@ describe('useScrollToLinkedSeason', () => {
       expect(disconnect).toHaveBeenCalledTimes(1);
     } finally {
       vi.unstubAllGlobals();
+    }
+  });
+
+  it('takes a link on the same page to its season, focus moving from the pressed link', async () => {
+    const { router, view } = renderAt(['/history']);
+    flushFrames();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    view.getByRole('link', { name: 'Season recap' }).focus();
+    await act(async () => {
+      await router.navigate('/history#season-s-fall');
+    });
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+
+    // The same link again is a new arrival: it scrolls again.
+    view.getByRole('link', { name: 'Season recap' }).focus();
+    await act(async () => {
+      await router.navigate('/history#season-s-fall');
+    });
+    flushFrames();
+    expect(scrollIntoView).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts the reader back where they pressed a same-page link, on that link, on Back', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    const scrollY = vi.spyOn(window, 'scrollY', 'get').mockReturnValue(640);
+    try {
+      const { router, view } = renderAt(['/history']);
+      flushFrames();
+      const link = view.getByRole('link', { name: 'Season recap' });
+      link.focus();
+      await act(async () => {
+        await router.navigate('/history#season-s-fall');
+      });
+      flushFrames();
+      expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+
+      await act(async () => {
+        await router.navigate(-1);
+      });
+      flushFrames();
+
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 640, left: 0, behavior: 'instant' });
+      expect(document.activeElement).toBe(link);
+      // Back is not a new arrival: no second scroll to the season.
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    } finally {
+      scrollTo.mockRestore();
+      scrollY.mockRestore();
     }
   });
 

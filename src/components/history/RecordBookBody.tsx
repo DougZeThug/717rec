@@ -15,6 +15,7 @@ import type {
   StreakPart,
   TitlesHolder,
 } from '@/utils/history/recordBook';
+import { historySeasonHref } from '@/utils/historyLinks';
 
 /**
  * The open League Record Book. Loaded lazily (React.lazy in
@@ -61,6 +62,46 @@ const HolderName: React.FC<{ teamId: string; teamName: string; hasPage: boolean 
   ) : (
     <span className="font-semibold text-foreground">{teamName}</span>
   );
+
+/**
+ * The one link that checks a record: the place where the same number is
+ * printed. The visible words sit inside the spoken name, so a voice command
+ * that names them still finds the link.
+ */
+const EvidenceLink: React.FC<{ to: string; label: string; text: string }> = ({
+  to,
+  label,
+  text,
+}) => (
+  <Link to={to} className={LINK_CLASS} aria-label={label}>
+    {text} <span aria-hidden="true">→</span>
+  </Link>
+);
+
+/** The holder's season on the History page, where its recap prints the same figures. */
+const SeasonRecapLink: React.FC<{ seasonId: string; seasonName: string }> = ({
+  seasonId,
+  seasonName,
+}) => (
+  <EvidenceLink
+    to={historySeasonHref(seasonId)}
+    label={`${seasonName} season recap`}
+    text="Season recap"
+  />
+);
+
+/** The holder's Career section on its team page: titles and the career record. */
+const CareerLink: React.FC<{ holder: TitlesHolder | CareerWinsHolder; text: string }> = ({
+  holder,
+  text,
+}) =>
+  holder.hasPage ? (
+    <EvidenceLink
+      to={`/teams/${holder.teamId}#career`}
+      label={`${holder.teamName} ${text.toLowerCase()}`}
+      text={text}
+    />
+  ) : null;
 
 /**
  * One holder: the square mark (hidden from screen readers, so the name is
@@ -164,6 +205,7 @@ const TitlesRecord: React.FC<{ record: LeagueRecord<TitlesHolder> | null }> = ({
               ? holder.firstSeasonName
               : `${holder.firstSeasonName} to ${holder.latestSeasonName}`
           }
+          evidence={<CareerLink holder={holder} text="Playoff History" />}
         />
       ))}
     </RecordEntry>
@@ -195,6 +237,7 @@ const CareerWinsRecord: React.FC<{
           key={holderKey(holder)}
           holder={holder}
           detail={`${record.value}–${holder.losses} career`}
+          evidence={<CareerLink holder={holder} text="Career record" />}
         />
       ))}
     </RecordEntry>
@@ -216,14 +259,14 @@ const StreakRecord: React.FC<{ record: LeagueRecord<StreakHolder> | null }> = ({
           holder={holder}
           detail={`${holder.seasonName} · ${STREAK_PART_LABEL[holder.part]}`}
           evidence={
-            holder.part !== 'regular' && (
-              <Link
+            holder.part === 'regular' ? (
+              <SeasonRecapLink seasonId={holder.seasonId} seasonName={holder.seasonName} />
+            ) : (
+              <EvidenceLink
                 to={`/playoffs?season=${holder.seasonId}`}
-                className={LINK_CLASS}
-                aria-label={`${holder.seasonName} playoffs`}
-              >
-                Playoffs <span aria-hidden="true">→</span>
-              </Link>
+                label={`${holder.seasonName} playoffs`}
+                text="Playoffs"
+              />
             )
           }
         />
@@ -249,6 +292,7 @@ const PowerScoreRecord: React.FC<{ record: LeagueRecord<PowerScoreHolder> | null
           key={holderKey(holder)}
           holder={holder}
           detail={`${holder.seasonName} · ${holder.wins}–${holder.losses}`}
+          evidence={<SeasonRecapLink seasonId={holder.seasonId} seasonName={holder.seasonName} />}
         />
       ))}
     </RecordEntry>
@@ -328,7 +372,7 @@ const HowCounted: React.FC<{ book: RecordBook }> = ({ book }) => {
           <dd className="text-muted-foreground">
             The stored score of one team in one completed season. Saving new Power Score weights
             recalculates every season, so this record can move. Check it in that season&apos;s recap
-            below.
+            (the Season recap link).
           </dd>
         </div>
       </dl>

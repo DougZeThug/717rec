@@ -50,6 +50,8 @@ const useScrollRestoration = (routeKey?: string, restore = true) => {
   const navigationType = useNavigationType();
   const key = routeKey || location.pathname;
   const isRestoring = useRef(false);
+  // The address the restore below last looked at while this page stayed open.
+  const lastLookedAt = useRef<string | null>(null);
 
   // Save scroll position on scroll
   useEffect(() => {
@@ -94,7 +96,12 @@ const useScrollRestoration = (routeKey?: string, restore = true) => {
   useLayoutEffect(() => {
     // Only restore on back/forward (POP) navigation within the SPA
     const isBackNavigation = navigationType === 'POP';
-    if (!isBackNavigation || !restore) return undefined;
+    // A move inside a page that stays open (a History link to a season on the
+    // same page, then Back) is that page's own: the saved spot is where the
+    // link led, not where the reader was, so restoring it would undo the Back.
+    const samePage = lastLookedAt.current === window.location.pathname;
+    lastLookedAt.current = window.location.pathname;
+    if (!isBackNavigation || !restore || samePage) return undefined;
 
     // The address this page lives at. If it changes, the page is being left and must not be scrolled.
     const startPath = window.location.pathname;
