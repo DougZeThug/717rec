@@ -658,6 +658,85 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(saveAutoScheduleState).not.toHaveBeenCalled();
     });
 
+    // The controls stay live while a save is in flight. An edit made then is
+    // not in the database, so its draft write must survive the save.
+    it('keeps an edit made while the save is in flight in the stored draft', async () => {
+      let finishSave: (saved: boolean) => void = vi.fn();
+      mockSaveMatches.mockReturnValue(
+        new Promise<boolean>((resolve) => {
+          finishSave = resolve;
+        })
+      );
+      const result = await renderReadyToEdit();
+      const [first, second] = result.current.editableMatches;
+
+      act(() => {
+        result.current.updateMatchTimeslot(second.id, OTHER_BLOCK_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+
+      let savePromise: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        savePromise = result.current.handleSaveSchedule();
+      });
+      await waitFor(() => expect(mockSaveMatches).toHaveBeenCalledTimes(1));
+
+      // Edit again while the write is still pending.
+      act(() => {
+        result.current.swapTeams(first.id);
+      });
+      vi.mocked(saveAutoScheduleState).mockClear();
+
+      await act(async () => {
+        finishSave(true);
+        await savePromise;
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 350));
+      });
+
+      expect(result.current.hasUnsavedEdits).toBe(true);
+      expect(saveAutoScheduleState).toHaveBeenCalled();
+    });
+
+    // Generate stays enabled while a save is in flight. The late save must not
+    // mark the new schedule as saved, or its own save is refused.
+    it('does not mark a schedule generated during the save as saved', async () => {
+      let finishSave: (saved: boolean) => void = vi.fn();
+      mockSaveMatches.mockReturnValueOnce(
+        new Promise<boolean>((resolve) => {
+          finishSave = resolve;
+        })
+      );
+      const result = await renderReadyToEdit();
+      act(() => {
+        result.current.setIsEditMode(false);
+      });
+
+      let savePromise: Promise<boolean> = Promise.resolve(false);
+      act(() => {
+        savePromise = result.current.handleSaveGeneratedSchedule();
+      });
+      await waitFor(() => expect(mockSaveMatches).toHaveBeenCalledTimes(1));
+
+      await act(async () => {
+        await result.current.handleGenerateClick();
+      });
+      await act(async () => {
+        finishSave(true);
+        await savePromise;
+      });
+
+      mockSaveMatches.mockResolvedValue(true);
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.handleSaveGeneratedSchedule();
+      });
+
+      expect(saved).toBe(true);
+      expect(mockSaveMatches).toHaveBeenCalledTimes(2);
+    });
+
     // Leaving edit mode on save looked tidy and reopened the same hole from the
     // other side. The preview renders generatedPairings, which editing never
     // touches, and the tab only offers "Save Schedule to Database" while edit

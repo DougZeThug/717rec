@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 import { useTeamsMap } from '@/hooks/teams';
 import { useActiveSeason } from '@/hooks/useSeasons';
@@ -55,25 +55,43 @@ export function useAutoSchedule() {
     hasUnsavedEdits: checkHasUnsavedEdits,
   } = useEditableMatches(editableMatches, isEditMode);
 
+  /**
+   * Counters a save compares before and after its write. The controls stay
+   * live while a save is in flight, so an admin can edit a match or generate
+   * a new schedule before it lands. A save must then settle only what it
+   * wrote: not mark a newer schedule as saved, and not drop a newer edit
+   * from the stored draft.
+   */
+  const scheduleRevisionRef = useRef(0);
+  const editRevisionRef = useRef(0);
+  const noteEdit = () => {
+    editRevisionRef.current += 1;
+  };
+
   // Wrap editing functions to pass setEditableMatches
   const updateMatchTeam = (matchId: string, teamPosition: 'team1' | 'team2', newTeamId: string) => {
+    noteEdit();
     updateMatchTeamBase(matchId, teamPosition, newTeamId, setEditableMatches);
   };
 
   const updateMatchTimeslot = (matchId: string, newTimeslot: string) => {
+    noteEdit();
     updateMatchTimeslotBase(matchId, newTimeslot, setEditableMatches);
   };
 
   const swapTeams = (matchId: string) => {
+    noteEdit();
     swapTeamsBase(matchId, setEditableMatches);
   };
 
   const removeMatch = (matchId: string) => {
+    noteEdit();
     removeMatchBase(matchId, setEditableMatches);
   };
 
   const resetToGenerated = () => {
     if (generatedMatches) {
+      noteEdit();
       resetToGeneratedBase(generatedMatches, setEditableMatches);
     }
   };
@@ -113,10 +131,14 @@ export function useAutoSchedule() {
   const [isScheduleSaved, setIsScheduleSaved] = useState(false);
 
   const saveMatches: typeof saveMatchesToDatabase = async (...args) => {
+    const scheduleAtStart = scheduleRevisionRef.current;
+    const editsAtStart = editRevisionRef.current;
     const saved = await saveMatchesToDatabase(...args);
-    if (saved) {
-      // The save cleared the stored draft. Keep a queued write from putting it back.
-      cancelPendingPersist();
+    // A schedule generated or applied during the write is not the one saved.
+    if (saved && scheduleRevisionRef.current === scheduleAtStart) {
+      // The save cleared the stored draft. Keep a queued write from putting it
+      // back, unless it carries an edit made during the write.
+      if (editRevisionRef.current === editsAtStart) cancelPendingPersist();
       setIsScheduleSaved(true);
     }
     return saved;
@@ -136,6 +158,7 @@ export function useAutoSchedule() {
   };
 
   const generateSchedule = async () => {
+    scheduleRevisionRef.current += 1;
     setIsScheduleSaved(false);
     // Convert return type to void by not returning the result
     await handleGenerateClick(
@@ -151,6 +174,7 @@ export function useAutoSchedule() {
   };
 
   const applySchedule = () => {
+    scheduleRevisionRef.current += 1;
     setIsScheduleSaved(false);
     const result = handleApplySchedule(
       generatedPairings,
@@ -300,6 +324,9 @@ export function useAutoSchedule() {
       }
     }
 
+    const scheduleAtStart = scheduleRevisionRef.current;
+    const editsAtStart = editRevisionRef.current;
+
     // Pass seasonId from already-fetched active season to avoid redundant query
     const saved = await saveMatches(matchesToSave, selectedDate, dualMatchMode, activeSeason?.id);
 
@@ -322,8 +349,12 @@ export function useAutoSchedule() {
     // sessionStorage. That write would put the just-saved night back under the
     // key the save cleared, so a returning admin would see it as unsaved work,
     // and a Save after an edit would insert it twice. Skip that one write.
-    if (saved && isEditMode) {
-      skipNextPersist();
+    //
+    // Both steps settle only what was written. A schedule applied during the
+    // write keeps its own baseline. An edit made during the write is still
+    // unsaved, so its draft write is kept.
+    if (saved && isEditMode && scheduleRevisionRef.current === scheduleAtStart) {
+      if (editRevisionRef.current === editsAtStart) skipNextPersist();
       setGeneratedMatches(structuredClone(matchesToSave));
     }
 
