@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { MultiSelect } from '@/components/ui/multi-select';
+import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TeamCareerData, useAllTeamsCareerPowerScores } from '@/hooks/useAllTeamsCareerPowerScores';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
@@ -15,7 +16,7 @@ import { toTeamSlug } from '@/utils/teamSlug';
 
 import type { CareerChartPoint } from './AllTeamsCareerPowerScoreLineChart';
 import { careerCardClasses } from './careerCardStyles';
-import { CareerChartHeader, CareerChartPlaceholder } from './CareerChartHeader';
+import { CareerChartHeader } from './CareerChartHeader';
 
 // Recharts loads only when the reader opens the card. The card starts closed,
 // and Radix does not mount closed content, so a closed card fetches no chart code.
@@ -90,7 +91,7 @@ const TeamHighlightPicker: React.FC<{
   </div>
 );
 
-/** The collapsible panel: team picker hint, the chart and the colour key. */
+/** The open panel once the seasons are in: team picker hint, the chart and the colour key. */
 const ChartBody: React.FC<{
   chartData: CareerChartPoint[];
   teamsData: ReturnType<typeof useAllTeamsCareerPowerScores>['data'];
@@ -108,50 +109,56 @@ const ChartBody: React.FC<{
   isMobile,
   isDark,
 }) => (
-  <CollapsibleContent>
-    <CardContent>
-      <TeamHighlightPicker
-        options={teamOptions}
-        selected={selectedTeamIds}
-        onChange={onSelectedChange}
+  <>
+    <TeamHighlightPicker
+      options={teamOptions}
+      selected={selectedTeamIds}
+      onChange={onSelectedChange}
+    />
+
+    {selectedTeamIds.length === 0 && (
+      <p className="text-sm text-muted-foreground mb-4 text-center">
+        Select teams above to highlight their trends
+      </p>
+    )}
+
+    {/* Same height as the chart, so the panel does not jump when it arrives. */}
+    <Suspense
+      fallback={<Skeleton className={cn('w-full', isMobile ? 'h-[300px]' : 'h-[400px]')} />}
+    >
+      <PowerScoreLineChart
+        chartData={chartData}
+        teamsData={teamsData}
+        selectedTeamIds={selectedTeamIds}
+        isMobile={isMobile}
+        isDark={isDark}
       />
+    </Suspense>
 
-      {selectedTeamIds.length === 0 && (
-        <p className="text-sm text-muted-foreground mb-4 text-center">
-          Select teams above to highlight their trends
-        </p>
-      )}
-
-      {/* Same height as the chart, so the panel does not jump when it arrives. */}
-      <Suspense
-        fallback={<Skeleton className={cn('w-full', isMobile ? 'h-[300px]' : 'h-[400px]')} />}
-      >
-        <PowerScoreLineChart
-          chartData={chartData}
-          teamsData={teamsData}
-          selectedTeamIds={selectedTeamIds}
-          isMobile={isMobile}
-          isDark={isDark}
-        />
-      </Suspense>
-
-      {selectedTeamIds.length > 0 && (
-        <SelectedTeamsLegend
-          teamsData={teamsData}
-          selectedTeamIds={selectedTeamIds}
-          isDark={isDark}
-        />
-      )}
-    </CardContent>
-  </CollapsibleContent>
+    {selectedTeamIds.length > 0 && (
+      <SelectedTeamsLegend
+        teamsData={teamsData}
+        selectedTeamIds={selectedTeamIds}
+        isDark={isDark}
+      />
+    )}
+  </>
 );
 
 const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
-  const { data: teamsData, isLoading } = useAllTeamsCareerPowerScores();
+  const [isOpen, setIsOpen] = useState(false);
+  // Read only once the card is opened: a closed card asks for nothing.
+  // isPending, not isLoading: offline, the read waits paused with no data,
+  // and isLoading is false then, which left the opened card blank.
+  const {
+    data: teamsData,
+    isPending,
+    isError,
+    refetch,
+  } = useAllTeamsCareerPowerScores({ enabled: isOpen });
   const { resolvedTheme } = useTheme();
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
-  const [isOpen, setIsOpen] = useState(false);
   const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([]);
 
   const chartData = useMemo(() => transformDataForChart(teamsData), [teamsData]);
@@ -167,14 +174,6 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
         .sort((a, b) => a.label.localeCompare(b.label)) || [],
     [teamsData]
   );
-
-  if (isLoading) {
-    return <CareerChartPlaceholder />;
-  }
-
-  if (!teamsData || teamsData.length === 0) {
-    return null;
-  }
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-4">
@@ -195,15 +194,36 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
           </CollapsibleTrigger>
         </h2>
 
-        <ChartBody
-          chartData={chartData}
-          teamsData={teamsData}
-          teamOptions={teamOptions}
-          selectedTeamIds={selectedTeamIds}
-          onSelectedChange={setSelectedTeamIds}
-          isMobile={isMobile}
-          isDark={isDark}
-        />
+        <CollapsibleContent>
+          <CardContent>
+            {isPending && (
+              <Skeleton
+                role="status"
+                aria-label="Loading the career chart"
+                className={cn('w-full', isMobile ? 'h-[300px]' : 'h-[400px]')}
+              />
+            )}
+            {isError && !teamsData && (
+              <SectionError title="The career chart" onRetry={() => refetch()} />
+            )}
+            {teamsData?.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center">
+                No season Power Scores yet.
+              </p>
+            )}
+            {teamsData && teamsData.length > 0 && (
+              <ChartBody
+                chartData={chartData}
+                teamsData={teamsData}
+                teamOptions={teamOptions}
+                selectedTeamIds={selectedTeamIds}
+                onSelectedChange={setSelectedTeamIds}
+                isMobile={isMobile}
+                isDark={isDark}
+              />
+            )}
+          </CardContent>
+        </CollapsibleContent>
       </Card>
     </Collapsible>
   );

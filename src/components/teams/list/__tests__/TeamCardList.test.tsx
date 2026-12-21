@@ -10,8 +10,10 @@ const { mockAdminAccess } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockAdminAccess() }));
-vi.mock('../../shared/TeamImage', () => ({
-  TeamImage: ({ teamName }: { teamName: string }) => <span>{`logo of ${teamName}`}</span>,
+vi.mock('@/components/shared/TeamLogo', () => ({
+  TeamLogo: ({ teamName, size }: { teamName: string; size: string }) => (
+    <span data-size={size}>{`logo of ${teamName}`}</span>
+  ),
 }));
 
 import { LastSeasonContext, type LastSeasonLookup } from '../../shared/useLastSeasonRecord';
@@ -71,9 +73,8 @@ describe('TeamCardList', () => {
     );
   });
 
-  // The value under a StatBlock label: the label's row, then the value box.
-  const statValue = (label: string) =>
-    screen.getByText(label).parentElement?.nextElementSibling?.textContent;
+  // The value beside a figure's label (dt, then its dd).
+  const statValue = (label: string) => screen.getByText(label).nextElementSibling?.textContent;
 
   it('shows a dash, not N/A, for the SOS and Power Score of a team with no games', () => {
     renderCard({
@@ -163,7 +164,7 @@ describe('TeamCardList', () => {
   it('gives a visitor only View Details in the menu', async () => {
     renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More for Corn Stars' }));
 
     expect(await screen.findByRole('menuitem', { name: 'View Details' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
@@ -175,7 +176,7 @@ describe('TeamCardList', () => {
     const onEdit = vi.fn();
     renderCard({ onEdit, onDelete: vi.fn() });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More for Corn Stars' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
     expect(onEdit).toHaveBeenCalledWith(team);
@@ -186,7 +187,7 @@ describe('TeamCardList', () => {
     const onDelete = vi.fn();
     renderCard({ onEdit: vi.fn(), onDelete });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More for Corn Stars' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
 
     expect(onDelete).toHaveBeenCalledWith('team-1');
@@ -198,11 +199,27 @@ describe('TeamCardList', () => {
     mockAdminAccess.mockReturnValue({ isAdminAccessGranted: true });
     renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
 
-    await userEvent.click(screen.getByRole('button', { name: 'Open menu' }));
+    await userEvent.click(screen.getByRole('button', { name: 'More for Corn Stars' }));
 
     const deleteRow = await screen.findByRole('menuitem', { name: 'Delete' });
     expect(deleteRow).toHaveClass('text-destructive-text', 'focus:text-paper-cream');
     expect(deleteRow).not.toHaveClass('focus:text-destructive-text');
+  });
+
+  it('lays the row out compactly: a square logo beside the name, figures in one list', () => {
+    renderCard();
+
+    // The logo link repeats the name link, so it is not a second tab stop.
+    const links = screen.getAllByRole('link', { name: /Corn Stars/ });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContainElement(screen.getByRole('heading', { name: 'Corn Stars' }));
+
+    // The shared logo fills its square, so a missing logo shows initials.
+    expect(screen.getByText('logo of Corn Stars')).toHaveAttribute('data-size', 'fill');
+
+    const figures = screen.getAllByRole('term').map((term) => term.textContent);
+    expect(figures).toEqual(['Record', 'Games', 'Power Score', 'SOS']);
+    expect(statValue('Record')).toBe('4-2');
   });
 
   it('draws the card on the card surface', () => {

@@ -13,10 +13,19 @@ export interface TeamCareerData {
   }>;
 }
 
-export const useAllTeamsCareerPowerScores = () => {
+/**
+ * Every team's Power Score by season, for the Standings career chart.
+ *
+ * `enabled: false` holds the read back. The chart card starts closed, and the
+ * read used to run anyway: three reads (seasons, team_season_stats, teams) that
+ * competed with the Standings rows on a slow phone. Now it runs when the card
+ * is opened.
+ */
+export const useAllTeamsCareerPowerScores = (options?: { enabled?: boolean }) => {
   return useQuery<TeamCareerData[]>({
     queryKey: ['all-teams-career-power-scores'],
     queryFn: fetchAllTeamsCareerPowerScores,
     staleTime: 60000,
+    enabled: options?.enabled ?? true,
   });
 };

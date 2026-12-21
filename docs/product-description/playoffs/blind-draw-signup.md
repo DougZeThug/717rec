@@ -30,18 +30,22 @@ already show a different week. The past winners are the closed night's results.
 Before 2026-12-19 the button read "View results" after the close. Any other
 button the admin saves (rules, a form) shows as saved in every phase.
 
-**A night left open past its day stops saying it is live (2026-12-20).** No end
-time is stored: only the admin's close ends a night. So once the start's day is
-over in Eastern time (from midnight Eastern), an event that is still active
-drops the saved live words. In their place a neutral **"Open live page"** link
-goes to `/live`, only while the live page is on and has something to show.
-Just above where that link goes, one quiet line says **"This draw was on THU
-12.17.26."** (the day the date line prints; a screen reader hears "Thursday,
-December 17"), with or without the link. Past winners still show. A late start
-on the same Eastern evening keeps the saved words, and shows no such line,
-until midnight. The card checks the clock once a minute and when
-the page comes back into view, so it changes without a reload. Nothing is
-written and nothing closes by itself: the admin still closes the night.
+**A night left open past its day reads as a past night (2026-12-20, changed
+2026-12-21).** No end time is stored: only the admin's close ends a night. So
+once the start's day is over in Eastern time (from midnight Eastern), an event
+that is still active drops every live button, saved words or not, and does not
+read the live settings: the live page is one for the whole site, so a link to it
+may open a different week. The date line under the title then reads **"This
+draw was on THU 12.17.26"** (a screen reader hears "Thursday, December 17"), so
+the date shows once. The past winners come next, then the night's check-in,
+start, buy-in and payouts as one small line, then the card's text and any
+button the admin saved that is not a live one. From 2026-12-20 to 2026-12-21 a
+neutral "Open live page" link took the live button's place and a second line
+repeated the date. A late start on the same Eastern evening keeps the saved
+words, and the big times, until midnight. The card checks the clock once a
+minute and when the page comes back into view, so it changes without a reload.
+Nothing is written and nothing closes by itself: the admin still closes the
+night.
 
 **When the live page cannot load.** If `/live` cannot read its settings on the
 first try, it says "Could not load the live blind draw — Check your connection and
@@ -69,9 +73,10 @@ The card orders its blocks by the event's phase:
 - **Before the start:** details, countdown, signed-up count, sign-up, button
   (not a live one), then past winners.
 - **During the event** (started, still active): details, then the card's button
-  (for example "View Live Blind Draw"; "Open live page" once the Eastern day is
-  over, with the "This draw was on" line just above it), then past winners. No
-  countdown and no sign-up.
+  (for example "View Live Blind Draw"), then past winners. No countdown and no
+  sign-up.
+- **Day over, still active:** the date line says "This draw was on …", then
+  past winners, then the old details as one small line. No live button.
 - **After the event** (the league closed it): past winners come first, right
   after the title. No live button.
 

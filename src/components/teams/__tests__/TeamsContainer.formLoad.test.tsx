@@ -52,7 +52,7 @@ describe('TeamsContainer when the team form does not download', () => {
 
     render(<TeamsContainer displayMode="all" viewMode="grid" sortMode="alpha" />);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The team form could not load');
+    expect(await screen.findByRole('alert')).toHaveTextContent('The team form didn’t load.');
     expect(screen.getByText('Alpha')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Close' }));

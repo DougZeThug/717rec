@@ -60,14 +60,16 @@ describe('PendingScoresCard when the score form does not download', () => {
       </QueryClientProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: 'Report' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('The score form could not load');
+    await user.click(screen.getByRole('button', { name: /^Report score, / }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The score form didn’t load.Check your connection and try again.'
+    );
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
 
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Report' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Report score, / })).toBeInTheDocument();
   });
 
   it('keeps the card on screen, says so, and opens the form on Try again', async () => {
@@ -78,9 +80,11 @@ describe('PendingScoresCard when the score form does not download', () => {
       </QueryClientProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: 'Report' }));
+    await user.click(screen.getByRole('button', { name: /^Report score, / }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The score form could not load');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The score form didn’t load.Check your connection and try again.'
+    );
     // The rest of Home is not replaced by the page-wide download screen.
     expect(screen.getByText('Team Alpha')).toBeInTheDocument();
     expect(screen.queryByText('This page did not download')).not.toBeInTheDocument();

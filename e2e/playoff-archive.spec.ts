@@ -165,8 +165,12 @@ test.describe('Playoffs off-season archive', () => {
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 
     // An old season's unfinished bracket makes no live claim and names no one.
-    const spring = page.getByRole('button', { name: /^Recreational Not finished View bracket/ });
-    await expect(spring).toBeVisible();
+    // Its record is incomplete, so the row says so and keeps its own "View
+    // bracket" button (the row itself is not a button).
+    const springOpen = page.getByRole('button', { name: /^View bracket, Recreational/ });
+    await expect(springOpen).toBeVisible();
+    const spring = page.locator('div', { has: springOpen, hasText: 'Not finished' }).last();
+    await expect(spring).toContainText('Bracket record incomplete');
     await expect(spring).not.toContainText('Champion');
   });
 

@@ -156,6 +156,6 @@ describe('PendingScoresCard score submission integration', () => {
     expect(await screen.findByText('Team Gamma')).toBeInTheDocument();
     expect(screen.queryByText('Team Alpha')).not.toBeInTheDocument();
     expect(screen.getByText('1 match awaiting score reports')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Report' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Report score, / })).toHaveLength(1);
   });
 });

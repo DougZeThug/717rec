@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { hasNoGamesYet, rankingHasNoGames, teamHasNoGames } from '../noGamesYet';
+import { hasNoGamesYet, rankingHasNoGames, teamHasNoGames, teamsHaveNoGames } from '../noGamesYet';
 
 const fresh = { wins: 0, losses: 0, gamesWon: 0, gamesLost: 0, powerScore: null };
 
@@ -66,5 +66,24 @@ describe('teamHasNoGames', () => {
     expect(
       teamHasNoGames({ wins: 0, losses: 0, game_wins: 1, game_losses: 1, power_score: 40 })
     ).toBe(false);
+  });
+});
+
+describe('teamsHaveNoGames', () => {
+  const fresh = { wins: 0, losses: 0, game_wins: 0, game_losses: 0, power_score: null };
+
+  it('is true when there are teams and none has played', () => {
+    expect(teamsHaveNoGames([fresh, fresh])).toBe(true);
+  });
+
+  it('is false when one team has played', () => {
+    expect(teamsHaveNoGames([fresh, { ...fresh, wins: 1, game_wins: 2, power_score: 61 }])).toBe(
+      false
+    );
+  });
+
+  it('is false while the teams have not arrived, or when there are none', () => {
+    expect(teamsHaveNoGames()).toBe(false);
+    expect(teamsHaveNoGames([])).toBe(false);
   });
 });

@@ -11,16 +11,26 @@ import { AllTeamsCareerPowerScoreChart } from '../AllTeamsCareerPowerScoreChart'
 let isDarkSurface = false;
 let isMobile = false;
 let resolvedTheme = 'light';
-let query: { data: TeamCareerData[] | undefined; isLoading: boolean } = {
+let query: {
+  data: TeamCareerData[] | undefined;
+  isPending: boolean;
+  isLoading?: boolean;
+  isError?: boolean;
+  refetch?: () => void;
+} = {
   data: undefined,
-  isLoading: false,
+  isPending: false,
 };
+const askedWith: Array<{ enabled?: boolean } | undefined> = [];
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({ useIsDarkSurface: () => isDarkSurface }));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => isMobile }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme }) }));
 vi.mock('@/hooks/useAllTeamsCareerPowerScores', () => ({
-  useAllTeamsCareerPowerScores: () => query,
+  useAllTeamsCareerPowerScores: (options?: { enabled?: boolean }) => {
+    askedWith.push(options);
+    return query;
+  },
 }));
 
 /** jsdom has no layout, so the responsive box would collapse to nothing. */
@@ -82,28 +92,65 @@ describe('AllTeamsCareerPowerScoreChart', () => {
     query = {
       // power_score is stored as a fraction; the chart plots it out of 100.
       data: [teamCareer('t1', 'Tigers', [0.7, 0.75]), teamCareer('t2', 'Lions', [0.6, 0.65])],
-      isLoading: false,
+      isPending: false,
     };
   });
 
   // The card starts closed, so while the seasons load it holds the closed
   // card's own size. A tall grey box here shrank to the header when the data
   // came and pulled Career Statistics up the page (Standings layout shift).
-  it('holds the closed card while the seasons load, with nothing to press yet', () => {
-    query = { data: undefined, isLoading: true };
-    const { container } = renderChart();
+  // The card starts closed and reads nothing: three reads used to compete with
+  // the Standings rows on a slow phone for a chart nobody had opened.
+  it('asks for nothing until the card is opened', async () => {
+    const user = userEvent.setup();
+    askedWith.length = 0;
+    renderChart();
 
-    expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+    expect(askedWith.every((options) => options?.enabled === false)).toBe(true);
     expect(screen.getByText('Career Power Score Trends')).toBeInTheDocument();
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(container.querySelector('.h-\\[400px\\]')).not.toBeInTheDocument();
+
+    await open(user);
+    expect(askedWith.at(-1)).toEqual({ enabled: true });
   });
 
-  it('renders nothing when no team has a career yet', () => {
-    query = { data: [], isLoading: false };
-    const { container } = renderChart();
+  it('shows a loading block inside the opened card while the seasons load', async () => {
+    const user = userEvent.setup();
+    query = { data: undefined, isPending: true, isLoading: true };
+    renderChart();
 
-    expect(container).toBeEmptyDOMElement();
+    await open(user);
+    expect(screen.getByRole('status', { name: 'Loading the career chart' })).toBeInTheDocument();
+  });
+
+  // Offline, the read waits paused: isPending stays true but isLoading is
+  // false. The card must still show the loading block, not a blank panel.
+  it('keeps the loading block while the read waits for a connection', async () => {
+    const user = userEvent.setup();
+    query = { data: undefined, isPending: true, isLoading: false };
+    renderChart();
+
+    await open(user);
+    expect(screen.getByRole('status', { name: 'Loading the career chart' })).toBeInTheDocument();
+  });
+
+  it('says so in the opened card when no team has a career yet', async () => {
+    const user = userEvent.setup();
+    query = { data: [], isPending: false };
+    renderChart();
+
+    await open(user);
+    expect(screen.getByText('No season Power Scores yet.')).toBeInTheDocument();
+  });
+
+  it('offers Try again in the opened card when the read failed', async () => {
+    const user = userEvent.setup();
+    const refetch = vi.fn();
+    query = { data: undefined, isPending: false, isError: true, refetch };
+    renderChart();
+
+    await open(user);
+    await user.click(screen.getByRole('button', { name: /Try again/ }));
+    expect(refetch).toHaveBeenCalled();
   });
 
   it('starts collapsed, so the page is not dominated by a chart nobody asked for', () => {

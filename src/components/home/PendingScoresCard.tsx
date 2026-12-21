@@ -99,6 +99,8 @@ const PendingMatchRow = ({ match, onReport }: { match: PendingMatch; onReport: (
         size="sm"
         variant="outline"
         onClick={onReport}
+        // Every row's button says "Report"; the name says which match.
+        aria-label={`Report score, ${match.team1_name} vs ${match.team2_name}`}
         onPointerDown={scoreForm.preload}
         onFocus={scoreForm.preload}
       >

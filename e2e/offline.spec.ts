@@ -76,11 +76,12 @@ test.describe('offline', () => {
     await page.evaluate((url) => import(url).then(() => undefined), scheduleUrl);
     await context.setOffline(true);
 
-    // Stats is deliberately not preloaded (routePrefetch only takes Teams,
-    // Schedule and History), so its code is not here and this fails.
+    // Playoffs is not preloaded (routePrefetch takes Teams, Schedule, History
+    // and Standings), so its code is not here and this fails. Standings joined
+    // the preload in the same batch as Schedule, so it may already be here.
     await page
       .getByRole('navigation', { name: 'Primary' })
-      .getByRole('link', { name: 'Standings' })
+      .getByRole('link', { name: 'Playoffs' })
       .click();
     await expect(page.getByRole('heading', { name: /did not download/i })).toBeVisible();
 

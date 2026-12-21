@@ -26,7 +26,12 @@ interface DeferredFormProps<P extends object> {
  */
 const Notice: React.FC<{ children: ReactNode }> = ({ children }) => (
   <ViewportPortal>
-    <div className="fixed inset-x-0 top-0 z-100 p-4 pt-[calc(1rem+var(--sat))] sm:inset-x-auto sm:right-0 sm:top-auto sm:bottom-(--bottom-nav-h) sm:w-full sm:pt-4 md:max-w-[420px]">
+    {/* data-install-hold: the floating install button steps aside while this
+        shows (src/styles/base.css), so it never covers Try again or Close. */}
+    <div
+      data-install-hold=""
+      className="fixed inset-x-0 top-0 z-100 p-4 pt-[calc(1rem+var(--sat))] sm:inset-x-auto sm:right-0 sm:top-auto sm:bottom-(--bottom-nav-h) sm:w-full sm:pt-4 md:max-w-[420px]"
+    >
       {children}
     </div>
   </ViewportPortal>
@@ -56,6 +61,10 @@ const FormLoadError: React.FC<FormLoadErrorProps> = ({ name, open, onRetry, onDi
     <Notice>
       <SectionError
         title={`The ${name}`}
+        // A form that fails here failed to download: say what happened and
+        // what to do, not a general "Something went wrong".
+        headline={`The ${name} didn’t load.`}
+        message="Check your connection and try again."
         onRetry={onRetry}
         onDismiss={onDismiss}
         className="shadow-lg"

@@ -1,7 +1,8 @@
 import { QUERY_STALE_TIMES } from '@/config/cache';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
-import { fetchAllPages } from '@/services/shared/pagination';
+import { fetchDivisionWeightsByName } from '@/services/divisionWeightsCache';
+import { fetchAllPages, SUPABASE_PAGE_SIZE } from '@/services/shared/pagination';
 import { ArchivedMatchData, MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
@@ -220,6 +221,57 @@ async function loadBracketLookups(allPlayoffMatches: PlayoffMatchData[]): Promis
   return { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap };
 }
 
+interface BracketLookupRow {
+  id: string;
+  season_id: string | null;
+  divisions: { division_weight: number; display_division: string | null } | null;
+}
+
+/**
+ * Reads every bracket (34 in Dec 2026) into the cache, beside the other career
+ * reads, when the cache is empty or old. Before this, the bracket read waited
+ * for the playoff matches to name their brackets: one more round trip at the
+ * end of the Standings first row on a slow phone.
+ *
+ * Never throws. If it fails, nothing is cached and loadBracketLookups reads the
+ * brackets it needs by id, as before, and reports a failure itself.
+ */
+async function primeBracketCache(): Promise<void> {
+  if (bracketCache && Date.now() - bracketCache.timestamp < BRACKET_CACHE_TTL) return;
+  try {
+    const rows = await fetchAllPages<BracketLookupRow>(
+      (from, to) =>
+        supabase
+          .from('brackets')
+          .select('id, season_id, divisions(division_weight, display_division)')
+          .order('id', { ascending: true })
+          .range(from, to) as unknown as PromiseLike<{
+          data: BracketLookupRow[] | null;
+          error: unknown;
+        }>,
+      'Failed to fetch bracket lookups'
+    );
+    const bracketDivisionWeights: Record<string, number> = {};
+    const bracketDivisionDisplayNames: Record<string, string> = {};
+    const bracketSeasonMap: Record<string, string> = {};
+    for (const bracket of rows) {
+      bracketDivisionWeights[bracket.id] =
+        bracket.divisions?.division_weight ?? DEFAULT_DIVISION_WEIGHT;
+      bracketDivisionDisplayNames[bracket.id] = bracket.divisions?.display_division ?? '';
+      if (bracket.season_id) bracketSeasonMap[bracket.id] = bracket.season_id;
+    }
+    bracketCache = {
+      bracketDivisionWeights,
+      bracketDivisionDisplayNames,
+      bracketSeasonMap,
+      queriedBracketIds: new Set(rows.map((bracket) => bracket.id)),
+      timestamp: Date.now(),
+    };
+  } catch {
+    // Left to loadBracketLookups, which asks by id and reports a failure.
+  }
+}
+
 /**
  * Fetches career data for ALL teams in a small fixed number of queries (~9 total),
  * instead of ~10 queries per team. Returns a Map from teamId → BulkTeamCareerData.
@@ -232,6 +284,7 @@ export const fetchAllTeamsCareerData = async (
   }
 
   const teamIdSet = new Set(teamIds);
+  const bracketsPrimed = primeBracketCache();
 
   // 1. Fetch all data in parallel (~7-9 queries total regardless of team count).
   // The many-row reads are paged: PostgREST stops one response at 1,000 rows,
@@ -244,7 +297,7 @@ export const fetchAllTeamsCareerData = async (
     allMatches,
     allArchivedMatches,
     allTeamDetailsArchive,
-    allPlayoffMatches,
+    { playoffMatches: allPlayoffMatches, bracketLookups },
     activeSeasonResult,
     realDivisions,
   ] = await Promise.all([
@@ -322,7 +375,11 @@ export const fetchAllTeamsCareerData = async (
           .eq('iscompleted', true)
           .order('id', { ascending: true })
           .range(from, to),
-      'Failed to fetch bulk archived matches'
+      'Failed to fetch bulk archived matches',
+      SUPABASE_PAGE_SIZE,
+      // Archived matches pass one page (1,680 rows in Dec 2026): ask for two
+      // windows at once instead of one after the other.
+      2
     ),
     // All team details archive — unfiltered so opponent division history is
     // available for division records. (season_id, team_id) is unique
@@ -337,7 +394,9 @@ export const fetchAllTeamsCareerData = async (
           .range(from, to),
       'Failed to fetch bulk team division history'
     ),
-    // All completed playoff matches
+    // All completed playoff matches, then their brackets' lookups. The
+    // brackets were read beside everything else (primeBracketCache), so this
+    // only reads a bracket that was not there then.
     fetchAllPages(
       (from, to) =>
         supabase
@@ -357,12 +416,20 @@ export const fetchAllTeamsCareerData = async (
           .order('id', { ascending: true })
           .range(from, to),
       'Failed to fetch bulk playoff matches'
-    ),
+    ).then(async (playoffMatches) => {
+      await bracketsPrimed;
+      return { playoffMatches, bracketLookups: await loadBracketLookups(playoffMatches) };
+    }),
     // Active season (just one row). maybeSingle(): between seasons there is
     // no row, and single() would answer 406.
     supabase.from('seasons').select('id').eq('is_active', true).maybeSingle(),
     // Real division of dropped-out teams: one read for the whole run, never throws
     fetchRealDivisionOverrides(),
+    // The career Power Score reads the division weights next
+    // (calculateCareerPowerScore). Start that memoised read now so it does not
+    // wait for these to finish. A failure here is ignored: the real read then
+    // asks again and reports it.
+    fetchDivisionWeightsByName().catch(() => undefined),
   ]);
 
   if (allTeamDivisionsResult.error) {
@@ -398,9 +465,8 @@ export const fetchAllTeamsCareerData = async (
     teamIdSet
   );
 
-  // 4. Load bracket lookup maps (cache-backed)
-  const { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap } =
-    await loadBracketLookups(allPlayoffMatches);
+  // 4. Bracket lookup maps (cache-backed), read alongside the playoff matches above
+  const { bracketDivisionWeights, bracketDivisionDisplayNames, bracketSeasonMap } = bracketLookups;
 
   // 5. Assemble per-team CareerData
   const result = new Map<string, BulkTeamCareerData>();

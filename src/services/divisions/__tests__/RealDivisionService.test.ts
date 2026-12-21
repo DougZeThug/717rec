@@ -74,17 +74,13 @@ const pagedChain = (table: string, pages: Page[]) => {
   return chain;
 };
 
-/** The divisions table is read with one .select().in(), no paging. */
+/** The divisions table is small: it is read whole, ordered, with no paging. */
 const divisionsChain = (result: Page) => ({
   select: (columns: unknown) => {
     seen.select.push({ table: 'divisions', columns: String(columns) });
     return {
-      in: (column: unknown, values: unknown) => {
-        seen.inList.push({
-          table: 'divisions',
-          column: String(column),
-          values: values as string[],
-        });
+      order: (column: unknown) => {
+        seen.order.push({ table: 'divisions', column: String(column) });
         return Promise.resolve(result);
       },
     };
@@ -238,11 +234,14 @@ describe('fetchRealDivisionOverrides', () => {
     expect(overrides.get(NEW_KEY)).toBe('Recreational');
     expect(overrides.has(`${NEW_TEAM}_${REAL_SEASON}`)).toBe(false);
     expect(overrides.has(`cccccccc-cccc-4ccc-8ccc-cccccccccccc_${NEW_SEASON}`)).toBe(false);
-    // Only the division the kept row names is looked up.
-    expect(seen.inList.find((q) => q.table === 'divisions')?.values).toEqual(['div-recreational']);
+    // The division names are read whole, in one ordered read, beside the others.
+    expect(seen.inList.find((q) => q.table === 'divisions')).toBeUndefined();
+    expect(seen.order.filter((q) => q.table === 'divisions')).toEqual([
+      { table: 'divisions', column: 'id' },
+    ]);
   });
 
-  it('leaves a team the lookup cannot answer to the list, and reads no names for it', async () => {
+  it('leaves a team the lookup cannot answer to the list', async () => {
     mockTables({
       [STATS]: rows([{ team_id: NEW_TEAM, season_id: NEW_SEASON }]),
       [VIEW]: rows([viewRow(NEW_TEAM, NEW_SEASON, null), viewRow(NEW_TEAM, NEW_SEASON, null)]),
@@ -252,7 +251,6 @@ describe('fetchRealDivisionOverrides', () => {
 
     expect(overrides.has(NEW_KEY)).toBe(false);
     expect([...overrides]).toEqual([...dougMap()]);
-    expect(mockFrom).not.toHaveBeenCalledWith('divisions');
   });
 
   it('leaves a team to the list when the division names come back empty', async () => {
@@ -269,13 +267,23 @@ describe('fetchRealDivisionOverrides', () => {
     expect(warnLog).not.toHaveBeenCalled();
   });
 
-  it('reads nothing more when no team-season is Hidden', async () => {
+  it('reads no Power Score rows when no team-season is Hidden', async () => {
     mockTables({});
 
     const overrides = await fetchRealDivisionOverrides();
 
     expect([...overrides]).toEqual([...dougMap()]);
-    expect(mockFrom.mock.calls.map((call) => call[0])).toEqual([STATS]);
+    // The small division read starts beside the Hidden read; the view is never read.
+    expect(mockFrom.mock.calls.map((call) => call[0])).toEqual(['divisions', STATS]);
+  });
+
+  it('ignores a failed division read when nothing is Hidden', async () => {
+    mockTables({ divisions: { data: null, error: pgError() } });
+
+    const overrides = await fetchRealDivisionOverrides();
+
+    expect([...overrides]).toEqual([...dougMap()]);
+    expect(warnLog).not.toHaveBeenCalled();
   });
 
   it('asks for Hidden team-seasons by name, with explicit columns and a stable order', async () => {
@@ -292,12 +300,12 @@ describe('fetchRealDivisionOverrides', () => {
 
     expect(seen.ilike).toEqual([{ column: 'division_name', pattern: '%hidden%' }]);
     expect(seen.select).toEqual([
+      { table: 'divisions', columns: 'id, name, display_division' },
       { table: STATS, columns: 'team_id, season_id' },
       {
         table: VIEW,
         columns: 'opponent_id, season_id, opp_division_id, resolved_by, match_date',
       },
-      { table: 'divisions', columns: 'id, name, display_division' },
     ]);
     expect(seen.select.every((q) => !q.columns.includes('*'))).toBe(true);
     // A team that is Hidden in two seasons is asked for once.
@@ -327,7 +335,7 @@ describe('fetchRealDivisionOverrides', () => {
 
     await fetchRealDivisionOverrides();
 
-    expect(mockFrom.mock.calls.map((call) => call[0])).toEqual([STATS, VIEW, 'divisions']);
+    expect(mockFrom.mock.calls.map((call) => call[0])).toEqual(['divisions', STATS, VIEW]);
     // A write call on these chains would throw, and a throw is logged as a warning.
     expect(warnLog).not.toHaveBeenCalled();
   });
@@ -437,7 +445,7 @@ describe('fetchRealDivisionOverrides', () => {
         fetchRealDivisionOverrides(),
       ]);
 
-      expect(tablesRead()).toEqual([STATS, VIEW, 'divisions']);
+      expect(tablesRead()).toEqual(['divisions', STATS, VIEW]);
       for (const overrides of answers) expect(overrides.get(NEW_KEY)).toBe('Intermediate');
     });
 
@@ -449,12 +457,12 @@ describe('fetchRealDivisionOverrides', () => {
 
       vi.setSystemTime(new Date('2026-12-17T19:04:59-05:00'));
       expect((await fetchRealDivisionOverrides()).get(NEW_KEY)).toBe('Intermediate');
-      expect(tablesRead()).toEqual([STATS, VIEW, 'divisions']);
+      expect(tablesRead()).toEqual(['divisions', STATS, VIEW]);
 
       vi.setSystemTime(new Date('2026-12-17T19:05:00-05:00'));
       lookupTables();
       expect((await fetchRealDivisionOverrides()).get(NEW_KEY)).toBe('Intermediate');
-      expect(tablesRead()).toEqual([STATS, VIEW, 'divisions', STATS, VIEW, 'divisions']);
+      expect(tablesRead()).toEqual(['divisions', STATS, VIEW, 'divisions', STATS, VIEW]);
     });
 
     it("never keeps a failed read: Doug's list now, the lookup on the next call", async () => {

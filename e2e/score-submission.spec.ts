@@ -85,7 +85,7 @@ test.describe('score submission workflow', () => {
     await expect(page.getByText('E2E Alpha', { exact: true })).toBeVisible();
     await expect(page.getByText('E2E Beta', { exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: /^Report$/ }).click();
+    await page.getByRole('button', { name: 'Report score, E2E Alpha vs E2E Beta' }).click();
     await expect(page.getByRole('dialog', { name: 'Report Match Score' })).toBeVisible();
 
     await page.getByLabel(/Your Name/).fill('Playwright Reporter');
@@ -131,7 +131,7 @@ test.describe('score submission workflow', () => {
       });
     });
     await page.goto('/');
-    await page.getByRole('button', { name: /^Report$/ }).click();
+    await page.getByRole('button', { name: 'Report score, E2E Alpha vs E2E Beta' }).click();
 
     await page.getByRole('button', { name: 'Submit Report' }).click();
 

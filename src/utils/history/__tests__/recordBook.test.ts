@@ -197,9 +197,36 @@ describe('buildRecordBook on the hand-worked league', () => {
           seasonId: 's1',
           seasonName: 'Fall 2024',
           part: 'playoffs',
+          games: expect.any(Array),
         },
       ],
     });
+  });
+
+  // The proof under the record: B's whole season in the order it was counted.
+  // The earlier run of 3 (m06, m07, p1) is not the record, so it is not marked.
+  it('lists the streak holder’s season in order, with the run marked', () => {
+    const games = book.streak?.holders[0].games ?? [];
+    expect(games.map((g) => [g.matchId, g.won, g.playoff, g.inRun])).toEqual([
+      ['m04', false, false, false],
+      ['m06', true, false, false],
+      ['m07', true, false, false],
+      ['p1', true, true, false],
+      ['p3', false, true, false],
+      ['p4', true, true, true],
+      ['p5', true, true, true],
+      ['p6', true, true, true],
+      ['p7', true, true, true],
+    ]);
+    expect(games[0]).toEqual({
+      matchId: 'm04',
+      opponentName: 'Aces (renamed)',
+      won: false,
+      date: '2024-09-26T23:00:00Z',
+      playoff: false,
+      inRun: false,
+    });
+    expect(games[5].date).toBeNull();
   });
 
   it('skips a tie inside a run, counts a win over a now-Hidden team, and drops a bye', () => {
@@ -346,7 +373,18 @@ describe('matches that share one stored start time', () => {
     const fromWinFirst = streakOf([...winFirst, ...rest]);
     const fromLossFirst = streakOf([...lossFirst, ...rest]);
     expect(fromWinFirst?.value).toBe(2);
-    expect(fromLossFirst).toEqual(fromWinFirst);
+    // The same holders either way. Only the listed matches differ, because
+    // the stored results differ.
+    const withoutGames = (streak: typeof fromWinFirst) =>
+      streak?.holders.map(({ games: _games, ...holder }) => holder);
+    expect(withoutGames(fromLossFirst)).toEqual(withoutGames(fromWinFirst));
+    // Both matches on the shared time are listed, and neither is in the run.
+    expect(fromWinFirst?.holders[0].games.map((g) => [g.matchId, g.won, g.inRun])).toEqual([
+      ['n1', true, false],
+      ['n2', false, false],
+      ['n3', true, true],
+      ['n4', true, true],
+    ]);
   });
 
   it('counts every win on one time when there was no loss on it', () => {

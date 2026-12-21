@@ -48,12 +48,17 @@ const fetchOpponentDivisionRows = (opponentIds: string[]): Promise<RealDivisionR
     'Failed to fetch the Power Score division of dropped-out teams'
   );
 
-/** Division id -> display name. The display name wins; the name is the fallback. */
-const fetchDivisionNames = async (divisionIds: string[]): Promise<Map<string, string>> => {
+/**
+ * Division id -> display name, for every division. The display name wins; the
+ * name is the fallback. The table is small (10 rows in Dec 2026), so it is read
+ * whole, at the same time as the Hidden seasons, rather than by id after the
+ * two reads below: that saved one round trip on the Standings first row.
+ */
+const fetchDivisionNames = async (): Promise<Map<string, string>> => {
   const { data, error } = await supabase
     .from('divisions')
     .select('id, name, display_division')
-    .in('id', divisionIds);
+    .order('id', { ascending: true });
   if (error) handleDatabaseError(error, 'Failed to fetch division names');
 
   const names = new Map<string, string>();
@@ -69,6 +74,10 @@ const fetchDivisionNames = async (divisionIds: string[]): Promise<Map<string, st
  * answer for every team-season that is Hidden now.
  */
 const lookUpRealDivisions = async (): Promise<Map<string, string>> => {
+  const divisionNames = fetchDivisionNames();
+  // Not awaited until it is needed. If the walk ends early, a failure of this
+  // read must not surface as an unhandled rejection.
+  divisionNames.catch(() => undefined);
   const hidden = await fetchHiddenTeamSeasons();
   if (hidden.length === 0) return new Map();
 
@@ -90,7 +99,7 @@ const lookUpRealDivisions = async (): Promise<Map<string, string>> => {
   ];
   if (divisionIds.length === 0) return new Map();
 
-  return pickRealDivisions(hiddenRows, await fetchDivisionNames(divisionIds));
+  return pickRealDivisions(hiddenRows, await divisionNames);
 };
 
 // The Team page asks for this up to three times at once (per-team career, the

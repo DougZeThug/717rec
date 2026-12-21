@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import useScrollRestoration from '@/hooks/useScrollRestoration';
+
 import History from '../History';
 
 const mockUseIsMobile = vi.fn();
@@ -15,6 +17,10 @@ vi.mock('react-helmet-async', () => ({
 
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockUseIsMobile() }));
 vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
+const mockIsReturnToHistory = vi.hoisted(() => vi.fn(() => false));
+vi.mock('@/components/history/useScrollToLinkedSeason', () => ({
+  isReturnToHistory: mockIsReturnToHistory,
+}));
 
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -42,11 +48,11 @@ vi.mock('@/components/history/HistoryPageContent', () => ({
 const createTestQueryClient = () =>
   new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 
-const renderPage = () => {
+const renderPage = (entry = '/history') => {
   const queryClient = createTestQueryClient();
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[entry]}>
         <History />
       </MemoryRouter>
     </QueryClientProvider>
@@ -56,6 +62,7 @@ const renderPage = () => {
 describe('History page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsReturnToHistory.mockReturnValue(false);
     mockUseIsMobile.mockReturnValue(false);
     mockHistoryState.mockReturnValue({ isLoading: false, isEmpty: false });
   });
@@ -70,6 +77,22 @@ describe('History page', () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Season History' })).toBeInTheDocument();
     expect(screen.getByText('Season history content')).toBeInTheDocument();
+  });
+
+  it('puts the saved scroll position back on a plain visit', () => {
+    renderPage();
+    expect(useScrollRestoration).toHaveBeenCalledWith('/history', true);
+  });
+
+  it('lets a fresh link to one season win over the saved scroll position', () => {
+    renderPage('/history#season-abc');
+    expect(useScrollRestoration).toHaveBeenCalledWith('/history', false);
+  });
+
+  it('puts the saved scroll position back on a return to a season link', () => {
+    mockIsReturnToHistory.mockReturnValue(true);
+    renderPage('/history#season-abc');
+    expect(useScrollRestoration).toHaveBeenCalledWith('/history', true);
   });
 
   it('shows empty-state branch when history content is unavailable', () => {

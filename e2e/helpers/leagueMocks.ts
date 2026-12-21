@@ -261,10 +261,13 @@ export const mockLeague = async (page: Page, { matches = [] }: LeagueOptions = {
   await page.route(/\/rest\/v1\/seasons/, (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
     const url = route.request().url();
-    // The participation card asks for an active season with confirmation open;
-    // this one is not.
+    // The participation card asks for an active season with confirmation open
+    // (`confirmation_open=eq.true`); this one is not. Every season read also
+    // selects the confirmation_open column, so match the filter, not the
+    // column name: matching the name hid the active season from the active
+    // season read too, and the pages read "Off-season" beside tonight's matches.
     const isActiveSeasonRead =
-      url.includes('is_active=eq.true') && !url.includes('confirmation_open');
+      url.includes('is_active=eq.true') && !url.includes('confirmation_open=eq.true');
     return fulfillRows(route, isActiveSeasonRead ? [SEASON] : []);
   });
 

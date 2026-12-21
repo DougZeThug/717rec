@@ -73,7 +73,7 @@ export const TeamList: React.FC<TeamListProps> = ({
   const gridClasses =
     viewMode === 'grid'
       ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-1.5 sm:gap-3'
-      : 'space-y-4';
+      : 'space-y-3 sm:space-y-4';
 
   return (
     <div className={gridClasses}>

@@ -118,6 +118,13 @@ sort at all and is left with whatever a phone last chose, or Power Score. See
 
 **All Teams** draws one flat grid or list of every team.
 
+**List style (2026-12-21)** is a compact row: the team's square logo on the
+left (96 pixels wide on a phone, 128 from 640, 160 from 768), and beside it the
+name, then the stats as label and value pairs, two columns on a phone and four
+from 768 pixels wide. A record that would wrap takes a full line. About four
+complete rows fit on a 390 × 844 phone screen (it was one). The "…" menu button
+is named "More for _team_". Grid style is unchanged: it stays art-first.
+
 **By Division** draws one collapsible section per division, each headed with the
 division's name and the number of teams in it, and **only one can be open at a
 time** — opening a second closes the first. Opening a section scrolls it to just

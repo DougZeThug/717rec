@@ -97,4 +97,73 @@ describe('fetchAllPages', () => {
     }, 'ctx');
     expect(calls).toEqual([[0, SUPABASE_PAGE_SIZE - 1]]);
   });
+
+  describe('with pagesAtOnce', () => {
+    // A tiny table: rows 1..n, served by window like PostgREST.
+    const table = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+    const serve =
+      (rowsInTable: number[], calls: Array<[number, number]>) => (from: number, to: number) => {
+        calls.push([from, to]);
+        return Promise.resolve({ data: rowsInTable.slice(from, to + 1), error: null });
+      };
+
+    it.each([0, 1, 2, 3, 4, 5, 6, 7])(
+      'returns the same rows, in order, as the one-at-a-time walk (%i rows)',
+      async (n) => {
+        const one = await fetchAllPages<number>(serve(table(n), []), 'ctx', 2);
+        const two = await fetchAllPages<number>(serve(table(n), []), 'ctx', 2, 2);
+        expect(two).toEqual(one);
+        expect(two).toEqual(table(n));
+      }
+    );
+
+    it('asks for the first windows together', async () => {
+      const calls: Array<[number, number]> = [];
+      await fetchAllPages<number>(serve(table(3), calls), 'ctx', 2, 2);
+      expect(calls).toEqual([
+        [0, 1],
+        [2, 3],
+      ]);
+    });
+
+    it('keeps going in batches past the first one', async () => {
+      const calls: Array<[number, number]> = [];
+      const rows = await fetchAllPages<number>(serve(table(5), calls), 'ctx', 2, 2);
+      expect(rows).toEqual([1, 2, 3, 4, 5]);
+      expect(calls).toEqual([
+        [0, 1],
+        [2, 3],
+        [4, 5],
+        [6, 7],
+      ]);
+    });
+
+    it('throws when any window in the batch fails', async () => {
+      await expect(
+        fetchAllPages<number>(
+          (from) =>
+            Promise.resolve(
+              from === 0 ? { data: [1, 2], error: null } : { data: null, error: pgError() }
+            ),
+          'ctx',
+          2,
+          2
+        )
+      ).rejects.toThrow(DatabaseError);
+    });
+
+    it('throws when a later window fails after a short first page', async () => {
+      await expect(
+        fetchAllPages<number>(
+          (from) =>
+            Promise.resolve(
+              from === 0 ? { data: [1], error: null } : { data: null, error: pgError() }
+            ),
+          'ctx',
+          2,
+          2
+        )
+      ).rejects.toThrow(DatabaseError);
+    });
+  });
 });

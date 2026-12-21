@@ -47,7 +47,7 @@ const Footer = () => {
     <footer
       className={cn(
         // The bottom padding keeps the copyright line clear of the phone tab bar.
-        'border-t pt-4 pb-[calc(1rem+var(--bottom-nav-h))] transition-colors duration-300',
+        'relative border-t pt-4 pb-[calc(1rem+var(--bottom-nav-h))] transition-colors duration-300',
         // Quiet paper small print (src/styles/paper.css).
         'paper-footer bg-muted border-border'
       )}
@@ -76,6 +76,14 @@ const Footer = () => {
           &copy; {currentYear} 717REC
         </div>
       </div>
+      {/* The footer's last pixel. On Home the floating install button shows
+          only while this is on screen (useInstallButtonClearance). The footer's
+          `contain: layout` makes it the box this sits at the bottom of. */}
+      <span
+        aria-hidden="true"
+        data-install-clear-anchor=""
+        className="absolute bottom-0 left-0 h-px w-px"
+      />
     </footer>
   );
 };

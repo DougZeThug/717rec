@@ -30,8 +30,15 @@ export const pickLastSeason = (seasons: readonly TeamSeasonResult[]): TeamSeason
       season.gameWins + season.gameLosses > 0
   ) ?? null;
 
-// Newest season first by start date; season id breaks a tie so the order is fixed.
-const newestFirst = (a: LeagueSeasonResult, b: LeagueSeasonResult): number =>
+/**
+ * The one order for "last season", on the Teams page and the team page alike:
+ * newest start date first (an unknown date last), and the season id breaks a
+ * tie, so two seasons that start the same day always come in the same order.
+ */
+export const newestSeasonFirst = (
+  a: { seasonId: string; seasonStartDate: string | null },
+  b: { seasonId: string; seasonStartDate: string | null }
+): number =>
   (b.seasonStartDate ?? '').localeCompare(a.seasonStartDate ?? '') ||
   a.seasonId.localeCompare(b.seasonId);
 
@@ -51,7 +58,7 @@ export const lastSeasonByTeam = (
 
   const last = new Map<string, TeamSeasonResult>();
   for (const [teamId, teamRows] of byTeam) {
-    const season = pickLastSeason(teamRows.sort(newestFirst));
+    const season = pickLastSeason(teamRows.sort(newestSeasonFirst));
     if (season) last.set(teamId, season);
   }
   return last;

@@ -56,12 +56,16 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
           writeOpen(openKey, next);
         }}
         className={cn(
-          'paper-recap w-full min-h-11 md:min-h-0 px-3 py-2 md:px-6 md:py-3 flex items-center justify-center gap-1.5',
+          // 44px tall at every width: a tablet is touched too (it was 41px from 768px).
+          'paper-recap w-full min-h-11 px-3 py-2 md:px-6 md:py-3 flex items-center justify-center gap-1.5',
           'text-xs font-semibold uppercase tracking-wider transition-colors',
           'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset',
           'text-muted-foreground hover:text-foreground hover:bg-muted/50 border-t border-border'
         )}
         aria-expanded={isExpanded}
+        // Every season has this button: its name says which season. The
+        // visible words come first, so a voice command that says them works.
+        aria-label={`Full Season Recap, ${season.name}`}
       >
         Full Season Recap
         <ChevronDown

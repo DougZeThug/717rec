@@ -110,11 +110,26 @@ export interface CareerWinsHolder extends TeamRef {
 
 export type StreakPart = 'regular' | 'playoffs' | 'both';
 
+/** One match in a streak holder's season, in the order the record counts it. */
+export interface StreakSeasonGame {
+  matchId: string;
+  /** The opponent's current name. */
+  opponentName: string;
+  won: boolean;
+  /** The stored date of a regular-season match. A playoff match has none. */
+  date: string | null;
+  playoff: boolean;
+  /** One of the wins in the record run. */
+  inRun: boolean;
+}
+
 export interface StreakHolder extends TeamRef {
   seasonId: string;
   seasonName: string;
   /** Which part of the season the run was played in. */
   part: StreakPart;
+  /** Every decided match of the team's season, in order, the run marked. */
+  games: StreakSeasonGame[];
 }
 
 export interface PowerScoreHolder extends TeamRef {
@@ -262,9 +277,22 @@ const PLAYOFF_GROUP_ORDER: Record<string, number> = {
 const playoffGroup = (matchType: string | null): number =>
   PLAYOFF_GROUP_ORDER[matchType ?? ''] ?? PLAYOFF_GROUP_ORDER.losers;
 
+/** One decided match, from one team's side. */
+interface StreakMatch {
+  id: string;
+  opponentId: string;
+  won: boolean;
+  date: string | null;
+  playoff: boolean;
+}
+
+/**
+ * One step of a team's season: one match, or the matches that share one
+ * stored time with a loss among them (see collapseSameTime).
+ */
 interface StreakGame {
   won: boolean;
-  playoff: boolean;
+  matches: StreakMatch[];
 }
 
 /** Decided between two real teams, and the winner is one of them. */
@@ -278,19 +306,19 @@ const isDecided = (match: {
   match.team1Id !== match.team2Id &&
   (match.winnerId === match.team1Id || match.winnerId === match.team2Id);
 
-const pushGame = (
-  games: Map<string, StreakGame[]>,
-  seasonId: string,
-  match: { team1Id: string; team2Id: string; winnerId: string },
+/** The match from each side: [team id, that team's view of it]. */
+const sides = (
+  match: { id: string; team1Id: string; team2Id: string; winnerId: string },
+  date: string | null,
   playoff: boolean
-): void => {
-  for (const teamId of [match.team1Id, match.team2Id]) {
-    const key = `${teamId}|${seasonId}`;
-    const list = games.get(key) ?? [];
-    list.push({ won: match.winnerId === teamId, playoff });
-    games.set(key, list);
-  }
-};
+): Array<[string, StreakMatch]> =>
+  [
+    [match.team1Id, match.team2Id],
+    [match.team2Id, match.team1Id],
+  ].map(([teamId, opponentId]) => [
+    teamId,
+    { id: match.id, opponentId, won: match.winnerId === teamId, date, playoff },
+  ]);
 
 /**
  * One team's regular-season games in one season, with the same-time rule:
@@ -300,15 +328,15 @@ const pushGame = (
  * a run before it or after it. Wins that share a time with no loss all count
  * (their order does not matter). So a record never depends on a guessed order.
  */
-const collapseSameTime = (games: readonly { time: number; won: boolean }[]): StreakGame[] => {
+const collapseSameTime = (games: readonly { time: number; match: StreakMatch }[]): StreakGame[] => {
   const out: StreakGame[] = [];
   let index = 0;
   while (index < games.length) {
     let end = index;
     while (end + 1 < games.length && games[end + 1].time === games[index].time) end += 1;
-    const group = games.slice(index, end + 1);
-    if (group.some((game) => !game.won)) out.push({ won: false, playoff: false });
-    else out.push(...group.map(() => ({ won: true, playoff: false })));
+    const group = games.slice(index, end + 1).map((game) => game.match);
+    if (group.some((match) => !match.won)) out.push({ won: false, matches: group });
+    else out.push(...group.map((match) => ({ won: true, matches: [match] })));
     index = end + 1;
   }
   return out;
@@ -322,16 +350,16 @@ const collapseSameTime = (games: readonly { time: number; won: boolean }[]): Str
  * playoff row with no opponent) is dropped: no one was beaten.
  */
 const collectSeasonGames = (source: RecordBookSource): Map<string, StreakGame[]> => {
-  const timed = new Map<string, { time: number; won: boolean }[]>();
+  const timed = new Map<string, { time: number; match: StreakMatch }[]>();
   const regular = source.regularMatches
     .filter((match) => match.seasonId)
     .sort((a, b) => timeOf(a.date) - timeOf(b.date) || a.id.localeCompare(b.id));
   for (const match of regular) {
     if (!isDecided(match)) continue;
-    for (const teamId of [match.team1Id, match.team2Id]) {
+    for (const [teamId, side] of sides(match, match.date, false)) {
       const key = `${teamId}|${match.seasonId as string}`;
       const list = timed.get(key) ?? [];
-      list.push({ time: timeOf(match.date), won: match.winnerId === teamId });
+      list.push({ time: timeOf(match.date), match: side });
       timed.set(key, list);
     }
   }
@@ -350,7 +378,13 @@ const collectSeasonGames = (source: RecordBookSource): Map<string, StreakGame[]>
         a.match.id.localeCompare(b.match.id)
     );
   for (const { match, seasonId } of playoffs) {
-    if (isDecided(match)) pushGame(games, seasonId as string, match, true);
+    if (!isDecided(match)) continue;
+    for (const [teamId, side] of sides(match, null, true)) {
+      const key = `${teamId}|${seasonId as string}`;
+      const list = games.get(key) ?? [];
+      list.push({ won: side.won, matches: [side] });
+      games.set(key, list);
+    }
   }
 
   return games;
@@ -364,35 +398,38 @@ const runPart = (sawRegular: boolean, sawPlayoff: boolean): StreakPart => {
 interface LongestRun {
   length: number;
   part: StreakPart;
+  /** Index of the run's last step in the season's games. */
+  end: number;
 }
 
-/** The longest run of wins in one team's season, and where it was played. */
+/** The longest run of wins in one team's season (the first, when two tie), and where it was played. */
 const longestRun = (games: readonly StreakGame[]): LongestRun => {
-  let best: LongestRun = { length: 0, part: 'regular' };
+  let best: LongestRun = { length: 0, part: 'regular', end: -1 };
   let length = 0;
   let sawRegular = false;
   let sawPlayoff = false;
 
-  for (const game of games) {
+  games.forEach((game, index) => {
     if (!game.won) {
       length = 0;
       sawRegular = false;
       sawPlayoff = false;
-      continue;
+      return;
     }
     length += 1;
-    if (game.playoff) sawPlayoff = true;
+    if (game.matches[0].playoff) sawPlayoff = true;
     else sawRegular = true;
     if (length > best.length) {
-      best = { length, part: runPart(sawRegular, sawPlayoff) };
+      best = { length, part: runPart(sawRegular, sawPlayoff), end: index };
     }
-  }
+  });
   return best;
 };
 
 interface SeasonRun extends LongestRun {
   teamId: string;
   seasonId: string;
+  games: StreakGame[];
 }
 
 const computeSeasonRuns = (source: RecordBookSource): SeasonRun[] => {
@@ -401,10 +438,23 @@ const computeSeasonRuns = (source: RecordBookSource): SeasonRun[] => {
     const run = longestRun(games);
     if (run.length === 0) continue;
     const [teamId, seasonId] = key.split('|');
-    runs.push({ teamId, seasonId, ...run });
+    runs.push({ teamId, seasonId, games, ...run });
   }
   return runs;
 };
+
+/** A holder's season as a list: every match in order, the record run marked. */
+const listSeasonGames = (run: SeasonRun, teams: TeamLookup): StreakSeasonGame[] =>
+  run.games.flatMap((game, index) =>
+    game.matches.map((match) => ({
+      matchId: match.id,
+      opponentName: teams.get(match.opponentId)?.name ?? UNKNOWN_TEAM,
+      won: match.won,
+      date: match.date,
+      playoff: match.playoff,
+      inRun: index > run.end - run.length && index <= run.end,
+    }))
+  );
 
 // ── Highest season Power Score ─────────────────────────────────────────────
 
@@ -484,6 +534,7 @@ export const buildRecordBook = (
               seasonId: run.seasonId,
               seasonName: seasonById.get(run.seasonId)?.name ?? 'Unknown season',
               part: run.part,
+              games: listSeasonGames(run, teams),
             })),
         };
 

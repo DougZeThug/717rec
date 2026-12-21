@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchAllPages } from '@/services/shared/pagination';
 import type { LeagueSeasonResult, TeamSeasonResult } from '@/types/teamAdvancedStats';
 import { handleDatabaseError } from '@/utils/errorHandler';
+import { newestSeasonFirst } from '@/utils/teamDetailsUtils/lastSeason';
 import { assertValidUuid } from '@/utils/validation';
 
 // The stored figures of one team season, with the season's name and start date.
@@ -19,7 +20,7 @@ interface SeasonResultRow {
   runner_up: boolean | null;
   playoff_rank: number | null;
   division_name: string | null;
-  seasons: { name: string } | null;
+  seasons: { name: string; start_date: string | null } | null;
 }
 
 /**
@@ -41,8 +42,9 @@ const toTeamSeasonResult = (row: SeasonResultRow): TeamSeasonResult => ({
 });
 
 /**
- * A team's stored result for each season, newest season first (by start date).
- * One read of the team's own team_season_stats rows. The team page's
+ * A team's stored result for each season, newest season first: the same order,
+ * tie-break included, as the Teams page (newestSeasonFirst), so both pages
+ * name the same last season. One read of the team's own team_season_stats rows. The team page's
  * last-season cards need only these, not the full season breakdown: its match,
  * playoff, bracket and division reads made the cards arrive seconds late.
  * An empty list means the team has no season row.
@@ -60,7 +62,13 @@ export const fetchTeamSeasonResults = async (teamId: string): Promise<TeamSeason
 
   if (error) handleDatabaseError(error, 'Failed to fetch team season results');
 
-  return (data ?? []).map(toTeamSeasonResult);
+  return (data ?? [])
+    .map((row) => ({
+      ...toTeamSeasonResult(row),
+      seasonStartDate: row.seasons?.start_date ?? null,
+    }))
+    .sort(newestSeasonFirst)
+    .map(({ seasonStartDate: _date, ...result }) => result);
 };
 
 /**

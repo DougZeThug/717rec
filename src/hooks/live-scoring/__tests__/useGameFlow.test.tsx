@@ -1,4 +1,4 @@
-import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,7 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
 }));
 
+import { liveScoringKeys } from '../liveScoringKeys';
 import { useGameFlow } from '../useGameFlow';
 
 const createWrapper = () => {
@@ -91,6 +92,183 @@ describe('startGame', () => {
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Could not start game', variant: 'destructive' })
     );
+  });
+});
+
+describe('startGame when the reply is lost', () => {
+  const input = {
+    gameNumber: 1,
+    team1Id: 'team-1',
+    team2Id: 'team-2',
+    team1PlayerIds: [],
+    team2PlayerIds: [],
+  };
+
+  // The live match as the server now has it, read again after the failure.
+  const renderWithLiveMatch = (games: Array<{ id: string; game_number: number }>) => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    return renderHook(
+      () => {
+        useQuery({
+          queryKey: liveScoringKeys.liveMatch('match-1'),
+          queryFn: () => Promise.resolve({ match: {}, games, rounds: [], gamePlayers: [] }),
+        });
+        return useGameFlow('match-1');
+      },
+      { wrapper }
+    );
+  };
+
+  it('checks the server and says the game is under way when it was saved', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result } = renderWithLiveMatch([{ id: 'game-1', game_number: 1 }]);
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Game 1 is under way' })
+    );
+    expect(mockToast).not.toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }));
+  });
+
+  it('still says it failed when the server has no such game', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result } = renderWithLiveMatch([]);
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Could not start game', variant: 'destructive' })
+    );
+  });
+});
+
+describe('startGame when the check stalls or fails', () => {
+  const input = {
+    gameNumber: 1,
+    team1Id: 'team-1',
+    team2Id: 'team-2',
+    team1PlayerIds: [],
+    team2PlayerIds: [],
+  };
+
+  // The first read loads the screen; by default every later read never answers
+  // (a retry paused offline, a slow server).
+  const renderWithStallingReads = async (
+    laterRead: () => Promise<unknown> = () => new Promise(() => undefined)
+  ) => {
+    let reads = 0;
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
+    });
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const view = renderHook(
+      () => {
+        useQuery({
+          queryKey: liveScoringKeys.liveMatch('match-1'),
+          queryFn: () =>
+            ++reads === 1
+              ? Promise.resolve({ match: {}, games: [], rounds: [], gamePlayers: [] })
+              : laterRead(),
+        });
+        return useGameFlow('match-1');
+      },
+      { wrapper }
+    );
+    await waitFor(() => expect(reads).toBe(1));
+    return { ...view, reads: () => reads };
+  };
+
+  // After a failure the screen must not stay on "Starting…": after 5 seconds
+  // it says the start could not be confirmed, not that it failed, and the
+  // button is free at once to press again.
+  it('stops waiting after 5 seconds and says the start is not confirmed', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result, reads } = await renderWithStallingReads();
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        result.current.startGame.mutateAsync(input).catch(() => undefined);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(4900);
+      });
+      expect(reads()).toBe(2);
+      expect(mockToast).not.toHaveBeenCalled();
+
+      // Just past 5 seconds: the message and a free button come together.
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(mockToast).toHaveBeenCalledTimes(1);
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'We couldn’t confirm Game 1 started',
+          variant: 'destructive',
+        })
+      );
+      expect(result.current.startGame.isPending).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A check read that fails at once is no answer about the game either.
+  it('says the start is not confirmed when the check read fails', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result } = await renderWithStallingReads(() =>
+      Promise.reject(new Error('Failed to fetch'))
+    );
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'We couldn’t confirm Game 1 started',
+        variant: 'destructive',
+      })
+    );
+    expect(result.current.startGame.isPending).toBe(false);
+  });
+
+  // After a success the read that follows can stall too.
+  it('ends "Starting…" within 5 seconds when the read after a start stalls', async () => {
+    mockStartGameWithRoster.mockResolvedValue({ id: 'game-1' });
+    const { result } = await renderWithStallingReads();
+
+    vi.useFakeTimers();
+    try {
+      act(() => {
+        result.current.startGame.mutate(input);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(100);
+      });
+      expect(result.current.startGame.isPending).toBe(true);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(5000);
+      });
+      expect(result.current.startGame.isPending).toBe(false);
+      expect(mockToast).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

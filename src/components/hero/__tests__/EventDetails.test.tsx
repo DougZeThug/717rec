@@ -74,4 +74,27 @@ describe('EventDetails', () => {
     // The check-in time beside it still reads.
     expect(screen.getByText(/^6:30\sPM\sEST$/)).toBeInTheDocument();
   });
+
+  // A past night: the results lead, so the old logistics are one small line
+  // in full cream ink (no faded text on the orange card), with no stamp.
+  it('prints a past night as one small line of the same four facts', () => {
+    const { container } = render(
+      <EventDetails
+        checkInTimeStr="2026-11-12T23:30:00Z"
+        startTimeStr="2026-11-13T00:00:00Z"
+        buyIn="$10"
+        payouts="Top 3"
+        compact
+      />
+    );
+
+    const list = container.querySelector('dl');
+    expect(list).toHaveClass('text-xs', 'flex-wrap');
+    expect(list?.className).not.toMatch(/text-paper-cream\/|opacity/);
+    expect(screen.getByText(/^6:30\sPM\sEST$/)).toBeInTheDocument();
+    expect(screen.getByText('$10')).toBeInTheDocument();
+    expect(screen.getByText('Top 3')).toBeInTheDocument();
+    expect(container.querySelector('.paper-display')).toBeNull();
+    expect(container.querySelectorAll('.paper-stamp-box')).toHaveLength(0);
+  });
 });
