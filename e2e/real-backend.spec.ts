@@ -68,7 +68,7 @@ test.describe('@real-backend golden paths', () => {
       await expect(page.getByText(seeded.team1Name)).toBeVisible();
 
       await page
-        .getByRole('button', { name: /^Report$/ })
+        .getByRole('button', { name: /^Report score, / })
         .first()
         .click();
       await expect(page.getByRole('dialog', { name: 'Report Match Score' })).toBeVisible();
