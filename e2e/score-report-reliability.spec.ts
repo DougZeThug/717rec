@@ -75,9 +75,10 @@ const mockServer = async (page: Page, { loseReplies = 0, delayMs = 0 }: ServerOp
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
     if (lose > 0) {
       lose -= 1;
-      return route.abort('connectionreset');
+      await route.abort('connectionreset');
+      return;
     }
-    return route.fulfill(jsonResponse({ ok: true }));
+    await route.fulfill(jsonResponse({ ok: true }));
   });
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
 

@@ -202,7 +202,7 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
               />
             )}
             {isError && !teamsData && (
-              <SectionError title="The career chart" onRetry={() => void refetch()} />
+              <SectionError title="The career chart" onRetry={() => refetch()} />
             )}
             {teamsData?.length === 0 && (
               <p className="text-sm text-muted-foreground text-center">

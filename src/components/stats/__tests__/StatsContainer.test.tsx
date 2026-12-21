@@ -264,7 +264,7 @@ describe('StatsContainer', () => {
     // The rest of the page is still loading.
     mockRankingsResult = { rankings: [], isLoading: true, refetch: vi.fn() };
 
-    render(<StatsContainer matches={[]} isLoadingMatches={true} matchesError={null} />);
+    render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
 
     expect(careerAsks.at(-1)).toEqual({ enabled: true });
   });

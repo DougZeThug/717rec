@@ -64,10 +64,17 @@ describe('useInstallButtonClearance', () => {
   });
 
   it('leaves the button hidden without IntersectionObserver', () => {
-    vi.stubGlobal('IntersectionObserver', undefined);
-    addAnchor();
+    // setupTests adds an IntersectionObserver; take it away for this test only.
+    const saved = globalThis.IntersectionObserver;
+    Reflect.deleteProperty(globalThis, 'IntersectionObserver');
+    try {
+      expect(typeof IntersectionObserver).toBe('undefined');
+      addAnchor();
 
-    renderHook(() => useInstallButtonClearance());
-    expect(document.body.hasAttribute(INSTALL_CLEAR_FLAG)).toBe(false);
+      renderHook(() => useInstallButtonClearance());
+      expect(document.body.hasAttribute(INSTALL_CLEAR_FLAG)).toBe(false);
+    } finally {
+      globalThis.IntersectionObserver = saved;
+    }
   });
 });
