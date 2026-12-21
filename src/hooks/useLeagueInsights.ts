@@ -84,7 +84,7 @@ export function useLeagueInsights(): LeagueInsightsData {
   const error = rankingsError ?? risersError ?? fallersError ?? null;
 
   const refetch = useCallback(() => {
-    refetchRankings?.();
+    void refetchRankings?.();
     refetchRisers?.();
     refetchFallers?.();
   }, [refetchRankings, refetchRisers, refetchFallers]);

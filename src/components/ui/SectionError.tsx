@@ -15,14 +15,28 @@ interface SectionErrorProps {
   onDismiss?: () => void;
   /** Replaces "{title} could not load" when the section has its own words. */
   headline?: string;
-  /** Replaces the sentence drawn from `error`. */
-  message?: string;
+  /** Replaces the sentence drawn from `error`. `null` leaves the second line out. */
+  message?: string | null;
+  /**
+   * A retry is under way. The button stays focusable (aria-disabled, not
+   * disabled) and its icon spins, so a keyboard user is not dropped on the page.
+   */
+  retrying?: boolean;
   className?: string;
 }
 
-const RetryButton: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
-  <Button variant="outline" size="sm" onClick={onRetry} className="shrink-0 gap-2">
-    <RefreshCw className="size-4" aria-hidden="true" />
+const RetryButton: React.FC<{ onRetry: () => void; retrying?: boolean }> = ({
+  onRetry,
+  retrying = false,
+}) => (
+  <Button
+    variant="outline"
+    size="sm"
+    onClick={retrying ? undefined : onRetry}
+    aria-disabled={retrying || undefined}
+    className="shrink-0 gap-2"
+  >
+    <RefreshCw className={cn('size-4', retrying && 'animate-spin')} aria-hidden="true" />
     Try again
   </Button>
 );
@@ -43,6 +57,7 @@ export const SectionError: React.FC<SectionErrorProps> = ({
   onDismiss,
   headline,
   message,
+  retrying = false,
   className,
 }) => (
   <div
@@ -56,18 +71,20 @@ export const SectionError: React.FC<SectionErrorProps> = ({
       <AlertCircle className="mt-0.5 size-5 shrink-0 text-destructive-text" aria-hidden="true" />
       <div>
         <p className="font-medium">{headline ?? `${title} could not load`}</p>
-        <p className="text-sm text-muted-foreground">{message ?? getUIErrorMessage(error)}</p>
+        {message !== null && (
+          <p className="text-sm text-muted-foreground">{message ?? getUIErrorMessage(error)}</p>
+        )}
       </div>
     </div>
     {onDismiss ? (
       <div className="flex shrink-0 gap-2">
-        <RetryButton onRetry={onRetry} />
+        <RetryButton onRetry={onRetry} retrying={retrying} />
         <Button variant="ghost" size="sm" onClick={onDismiss} className="shrink-0">
           Close
         </Button>
       </div>
     ) : (
-      <RetryButton onRetry={onRetry} />
+      <RetryButton onRetry={onRetry} retrying={retrying} />
     )}
   </div>
 );

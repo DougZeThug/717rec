@@ -39,6 +39,32 @@ describe('SectionError', () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the second line out when the message is null', () => {
+    render(
+      <SectionError
+        title="Standings"
+        headline="Standings couldn’t load."
+        message={null}
+        error={new Error('x')}
+        onRetry={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Standings couldn’t load\.Try again$/);
+  });
+
+  // A disabled button drops keyboard focus to the page. aria-disabled keeps it.
+  it('keeps Try again focusable but inert while a retry is under way', () => {
+    const onRetry = vi.fn();
+    render(<SectionError title="Standings" onRetry={onRetry} retrying />);
+
+    const button = screen.getByRole('button', { name: /try again/i });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).not.toBeDisabled();
+    expect(button.querySelector('svg')).toHaveClass('animate-spin');
+    fireEvent.click(button);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
   it('offers Close only when it can be dismissed', () => {
     const onDismiss = vi.fn();
     const { rerender } = render(<SectionError title="The score form" onRetry={vi.fn()} />);

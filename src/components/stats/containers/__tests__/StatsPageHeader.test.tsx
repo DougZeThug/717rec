@@ -81,6 +81,24 @@ describe('StatsPageHeader', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
+  // The rows below must not move down when the "Updated" line arrives with them.
+  it('holds the Updated line’s place while the first load is under way', () => {
+    const { container, rerender } = render(<StatsPageHeader onRefresh={vi.fn()} loading />);
+    expect(container.querySelector('.h-11[aria-hidden="true"]')).not.toBeNull();
+
+    rerender(<StatsPageHeader onRefresh={vi.fn()} updatedAt={Date.now()} />);
+    expect(container.querySelector('.h-11[aria-hidden="true"]')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Updated/);
+  });
+
+  it('gives the phone h1 to the page, focusable but out of the Tab order', () => {
+    mockIsMobile = true;
+    const headingRef = React.createRef<HTMLHeadingElement>();
+    render(<StatsPageHeader headingRef={headingRef} />);
+    expect(headingRef.current).toBe(screen.getByRole('heading', { level: 1, name: 'Standings' }));
+    expect(headingRef.current).toHaveAttribute('tabindex', '-1');
+  });
+
   it('shows exactly one Insights button per layout', () => {
     render(<StatsPageHeader />);
     expect(screen.getAllByRole('button', { name: /insights/i })).toHaveLength(1);

@@ -80,22 +80,22 @@ const ChartCardsRowSkeleton = () => (
   </div>
 );
 
+/**
+ * The page body while the standings load. The real page header (with its h1)
+ * sits above it in every state (StatsContainer), so this draws no header bar of
+ * its own and no page wrapper.
+ */
 const LoadingStateContainer = () => {
   return (
-    <div className="max-w-7xl mx-auto bg-background px-2 sm:px-4">
-      <div className="mt-2 mb-1">
-        <Skeleton className="h-8 w-64 mb-4" />
-      </div>
-      <div className="font-inter">
-        <RankingsCardSkeleton />
+    <div className="font-inter">
+      <RankingsCardSkeleton />
 
-        <StatCardsSkeleton />
+      <StatCardsSkeleton />
 
-        <ChartCardsRowSkeleton />
+      <ChartCardsRowSkeleton />
 
-        <div>
-          <TeamListCardSkeleton />
-        </div>
+      <div>
+        <TeamListCardSkeleton />
       </div>
     </div>
   );
