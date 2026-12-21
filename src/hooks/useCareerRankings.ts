@@ -18,7 +18,8 @@ interface CareerRankingsOptions {
   /** False holds the career read back (a closed section). Default true. */
   enabled?: boolean;
   /**
-   * The Standings career table only. Its rows show the same numbers, read
+   * The Standings career table (and the Record Book's career wins, which
+   * share its cache) only. Its rows show the same numbers, read
    * without the archived matches and divisions behind sweep rate, clutch rate
    * and division records, which the table does not show: those fields are 0
    * here. A report card or a percentile must use the full read (the default).

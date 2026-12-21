@@ -110,7 +110,11 @@ describe('useRecordBook', () => {
     const { result } = renderHook(() => useRecordBook(false), { wrapper });
 
     expect(fetchRecordBookSource).not.toHaveBeenCalled();
-    expect(mockUseCareerRankings).toHaveBeenCalledWith({ includeHidden: true, enabled: false });
+    expect(mockUseCareerRankings).toHaveBeenCalledWith({
+      includeHidden: true,
+      enabled: false,
+      tableOnly: true,
+    });
     expect(result.current).toMatchObject({
       book: null,
       isLoading: false,
@@ -120,7 +124,7 @@ describe('useRecordBook', () => {
     });
   });
 
-  it('builds the book once opened, with career wins from the rankings (Hidden teams included)', async () => {
+  it('builds the book once opened, with career wins from the Standings career table read (Hidden teams included)', async () => {
     mockUseCareerRankings.mockReturnValue(
       careerState({ data: [ranking('a', 12, 3), ranking('b', 4, 9)] })
     );
@@ -130,7 +134,11 @@ describe('useRecordBook', () => {
     expect(result.current.isLoading).toBe(true);
     await waitFor(() => expect(result.current.book).not.toBeNull());
 
-    expect(mockUseCareerRankings).toHaveBeenCalledWith({ includeHidden: true, enabled: true });
+    expect(mockUseCareerRankings).toHaveBeenCalledWith({
+      includeHidden: true,
+      enabled: true,
+      tableOnly: true,
+    });
     expect(result.current.isLoading).toBe(false);
     expect(result.current.book?.careerWins).toEqual({
       value: 12,

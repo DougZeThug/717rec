@@ -22,8 +22,10 @@ interface RecordBookState {
 /**
  * The League Record Book. Reads nothing until `enabled` (the reader opened
  * it). The book's own reads share one cached key; Most career wins reuses the
- * career rankings with Hidden teams included (the Standings career table's
- * cache), so it shows the same numbers and costs nothing if already loaded.
+ * Standings career table's read (tableOnly, Hidden teams included), so it
+ * shows the same numbers and costs nothing if already loaded. That read skips
+ * the archived matches the book has already read; it gives career W-L the same
+ * as the full read (careerTablePath.integration.test.tsx).
  */
 export const useRecordBook = (enabled: boolean): RecordBookState => {
   const source = useQuery({
@@ -34,7 +36,7 @@ export const useRecordBook = (enabled: boolean): RecordBookState => {
     enabled,
     staleTime: STALE_TIME,
   });
-  const career = useCareerRankings({ includeHidden: true, enabled });
+  const career = useCareerRankings({ includeHidden: true, enabled, tableOnly: true });
 
   const book = useMemo(() => {
     if (!source.data) return null;
