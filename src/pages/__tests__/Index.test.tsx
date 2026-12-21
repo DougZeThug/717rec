@@ -371,7 +371,7 @@ describe('Index page', () => {
       expect(screen.getByText('Team Of Week')).toBeInTheDocument();
       expect(screen.getByText('Weekly Recap')).toBeInTheDocument();
       expect(await screen.findByText('Top Teams Loaded')).toBeInTheDocument();
-      expect(screen.queryByText(/couldn’t load/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/couldn’t load/u)).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 

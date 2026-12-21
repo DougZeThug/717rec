@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from 'react';
  * show: its section is empty because of it. A failed refresh keeps its data, so
  * it is not one of these.
  */
-export const isUnshownFailure = (query: Query): boolean =>
+const isUnshownFailure = (query: Query): boolean =>
   query.getObserversCount() > 0 && query.state.status === 'error' && query.state.data === undefined;
 
 /** A server render has no cache to read. */

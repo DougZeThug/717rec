@@ -113,7 +113,8 @@ const StatsContainer = ({
     focusHeadingOnData.current = true;
     setRetrying(true);
     // The teams and the matches, both. Settles when both are back.
-    void refetch().finally(() => setRetrying(false));
+    const stopRetrying = () => setRetrying(false);
+    refetch().then(stopRetrying, stopRetrying);
   }, [refetch]);
 
   // The box (and the focused Try again in it) goes when the data arrives. Put

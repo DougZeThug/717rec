@@ -199,7 +199,7 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
       // Covers the team list and, through the same query key, the match list —
       // useTeamRankings' own refetch does both, so calling refetchMatches here
       // as well would only start a second fetch of the same query.
-      void refetchRankings();
+      refetchRankings().catch(() => undefined);
     },
   };
 }

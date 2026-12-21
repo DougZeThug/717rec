@@ -50,7 +50,7 @@ describe('SectionError', () => {
         onRetry={vi.fn()}
       />
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(/^Standings couldn’t load\.Try again$/);
+    expect(screen.getByRole('alert')).toHaveTextContent(/^Standings couldn’t load\.Try again$/u);
   });
 
   // A disabled button drops keyboard focus to the page. aria-disabled keeps it.
@@ -74,7 +74,7 @@ describe('SectionError', () => {
       );
 
       expect(screen.getByRole('status')).toHaveTextContent(
-        /^Weekly recap couldn’t load\.Try again$/
+        /^Weekly recap couldn’t load\.Try again$/u
       );
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
       expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();

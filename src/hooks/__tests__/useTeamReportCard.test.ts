@@ -276,7 +276,7 @@ describe('useTeamReportCard', () => {
     // Raised in review: Retry only refetched the match list, so a rankings-only
     // failure stayed in the error state until a page reload.
     it('retry refetches the rankings, which covers the teams and the matches', () => {
-      const refetchRankings = vi.fn();
+      const refetchRankings = vi.fn(() => Promise.resolve());
       mockUseTeamRankings.mockReturnValue({
         rankings: [ranking({ teamId: 'team-1' })],
         isLoading: false,

@@ -84,7 +84,9 @@ export const HomeLoadFailures: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const handleRetry = () => {
     setRetrying(true);
-    void retryFailed().finally(() => setRetrying(false));
+    const stopRetrying = () => setRetrying(false);
+    // Clears the busy state when the reads are back or fail.
+    retryFailed().then(stopRetrying, stopRetrying);
   };
 
   return (

@@ -347,7 +347,7 @@ describe('useTeamRankings', () => {
     expect(result.current.error).toBe(matchesError);
   });
 
-  it('refetch triggers both data sources', () => {
+  it('refetch triggers both data sources', async () => {
     const fetchTeams = vi.fn();
     const refetchMatches = vi.fn();
     (useTeams as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -363,7 +363,7 @@ describe('useTeamRankings', () => {
       refetchMatches,
     });
     const { result } = renderHook(() => useTeamRankings());
-    void result.current.refetch();
+    await result.current.refetch();
     expect(fetchTeams).toHaveBeenCalledTimes(1);
     expect(refetchMatches).toHaveBeenCalledTimes(1);
   });

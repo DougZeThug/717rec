@@ -24,7 +24,7 @@ const Section = ({ name, read }: { name: string; read: () => Promise<string> }) 
         compact
         title={name}
         onRetry={() => {
-          void refetch();
+          refetch().catch(() => undefined);
         }}
       />
     );
@@ -85,10 +85,10 @@ describe('HomeLoadFailures', () => {
 
     const notice = await screen.findByRole('alert');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
-    expect(notice).toHaveTextContent(/^Some league info couldn’t load\.Try again$/);
+    expect(notice).toHaveTextContent(/^Some league info couldn’t load\.Try again$/u);
     // The sections' own lines are hidden while the notice shows.
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
-    expect(screen.queryByText(/League announcements couldn’t load/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/League announcements couldn’t load/u)).not.toBeInTheDocument();
     expect(screen.getByText('Top teams card')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /try again/i }));
@@ -139,7 +139,7 @@ describe('HomeLoadFailures', () => {
     ]);
 
     await waitFor(() => expect(announcements).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.queryByText(/couldn’t load/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/couldn’t load/u)).not.toBeInTheDocument());
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });

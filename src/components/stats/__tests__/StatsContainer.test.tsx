@@ -224,7 +224,10 @@ describe('StatsContainer', () => {
         matchesUpdatedAt={Date.now()}
       />
     );
-    await act(async () => finishRetry());
+    await act(async () => {
+      finishRetry();
+      await Promise.resolve();
+    });
 
     expect(screen.queryByText('Standings couldn’t load.')).not.toBeInTheDocument();
     expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
