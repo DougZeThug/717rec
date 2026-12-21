@@ -56,7 +56,7 @@ const HeroCardsTab: React.FC = () => {
           {isError && !isLoading ? (
             <div className="space-y-2 py-6 text-center">
               <p className="text-sm text-destructive-text">Couldn&apos;t load the hero cards.</p>
-              <Button size="sm" variant="outline" onClick={() => void refetch()}>
+              <Button size="sm" variant="outline" onClick={() => refetch()}>
                 Try again
               </Button>
             </div>
