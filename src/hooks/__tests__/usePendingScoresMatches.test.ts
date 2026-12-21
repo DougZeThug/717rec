@@ -4,6 +4,7 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { handleQueryError } from '@/hooks/queryErrorToast';
+import { __resetScoreReportStatusForTests } from '@/hooks/scoreReportStatus';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { DatabaseError, ValidationError } from '@/types/errors';
 
@@ -13,6 +14,7 @@ const mockToast = vi.fn();
 vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: mockToast }),
   toast: (...args: unknown[]) => mockToast(...args),
+  removeToast: vi.fn(),
 }));
 
 const mockFetchPendingScoresMatches = vi.fn();
@@ -41,6 +43,9 @@ const createWrapper = (retry: number | boolean) => {
 describe('usePendingScoresMatches', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // An id, as the real toast hands back: a report's warning is removed by it.
+    mockToast.mockReturnValue({ id: 'toast-id' });
+    __resetScoreReportStatusForTests();
   });
 
   afterEach(() => {

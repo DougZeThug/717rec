@@ -202,9 +202,14 @@ report arrived" toast above; tapping Submit Report again stores one copy, not
 two. Nothing survives a reload. See
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
-**Toasts and notifications.** Exactly one toast per attempt: a plain one on
-success, a red one on failure. Nobody is notified that a report arrived — not the
-admin, not the other team.
+**Toasts and notifications.** At most one toast per attempt: a plain one on
+success, a red one on failure. A match shows one status at a time (2026-12-21):
+an answer to a later tap removes that match's earlier red toast at once, so
+"Score sent" never sits next to "We couldn’t confirm your report arrived". A
+late failure from an older tap shows nothing once a newer tap for that match has
+been sent, and a late success from an older tap leaves the newer tap's warning
+in place. Nobody is notified that a report arrived — not the admin, not the
+other team.
 
 **URL state.** None. The dialog is not a route, so a part-filled report cannot be
 linked to and a reload closes it.
