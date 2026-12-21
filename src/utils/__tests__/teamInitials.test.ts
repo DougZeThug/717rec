@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { teamInitials } from '../teamInitials';
 
@@ -45,5 +45,21 @@ describe('teamInitials', () => {
     // A letter made of two UTF-16 units.
     expect(teamInitials('𝔄𝔅')).toBe('𝔄𝔅');
     expect(teamInitials('𝔄 Team')).toBe('𝔄T');
+  });
+
+  describe('on a browser without Intl.Segmenter', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it('still reads names with letters, and draws the first whole symbol of an emoji name', () => {
+      vi.stubGlobal('Intl', {});
+      expect('Segmenter' in Intl).toBe(false);
+
+      expect(teamInitials('Rail Riders')).toBe('RR');
+      expect(teamInitials('🔥🔥')).toBe('🔥');
+      // No grapheme support: a joined emoji shows its first person, never half of one.
+      expect(teamInitials('👨‍👩‍👧')).toBe('👨');
+    });
   });
 });
