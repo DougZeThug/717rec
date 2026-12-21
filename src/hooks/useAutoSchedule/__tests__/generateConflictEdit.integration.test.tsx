@@ -269,6 +269,27 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
   // hands to validateMatchSchedule. MatchHistoryService has a same-named function
   // with the same signature (any season, and it throws), so only these identity
   // checks catch a wrong import. One test per call site in useEditableMatches.
+  it('"Reset" puts the generated schedule back after a hand edit', async () => {
+    const result = await renderReadyToEdit();
+    const matchToEdit = result.current.editableMatches[1];
+
+    act(() => {
+      result.current.updateMatchTeam(matchToEdit.id, 'team1', 'team-a');
+    });
+    await waitFor(() => {
+      expect(result.current.hasUnsavedEdits).toBe(true);
+    });
+
+    act(() => {
+      result.current.resetToGenerated();
+    });
+
+    await waitFor(() => {
+      expect(result.current.hasUnsavedEdits).toBe(false);
+    });
+    expect(result.current.editableMatches[1].team1Id).toBe('team-c');
+  });
+
   describe('rematch history function', () => {
     it('the edit-mode validation effect passes the SchedulingHistoryService lookup', async () => {
       const result = await renderReadyToEdit();
