@@ -173,22 +173,30 @@ describe("HeroCardService pins today's behaviour", () => {
       );
     });
 
-    it('is left out of the admin list, and the other cards still load', async () => {
+    // The admin must see the bad card to fix or delete it, and its slug must
+    // stay in the list so "Duplicate" does not pick it.
+    it('stays in the admin list, marked for repair with its raw metadata', async () => {
       mockFrom.mockReturnValue({
         select: () => ({ order: () => Promise.resolve({ data: [good, bad], error: null }) }),
       });
 
-      await expect(HeroCardService.fetchAllHeroCards()).resolves.toEqual([good]);
+      await expect(HeroCardService.fetchAllHeroCards()).resolves.toEqual([
+        good,
+        { ...bad, needs_repair: true },
+      ]);
       expect(mockErrorLog).toHaveBeenCalledTimes(1);
     });
 
-    it('is also left out when its metadata is null', async () => {
+    it('is also marked for repair when its metadata is null', async () => {
       const nullRow = makeCard({ id: 'null', metadata: null as never });
       mockFrom.mockReturnValue({
         select: () => ({ order: () => Promise.resolve({ data: [nullRow, good], error: null }) }),
       });
 
-      await expect(HeroCardService.fetchAllHeroCards()).resolves.toEqual([good]);
+      await expect(HeroCardService.fetchAllHeroCards()).resolves.toEqual([
+        { ...nullRow, needs_repair: true },
+        good,
+      ]);
     });
   });
 

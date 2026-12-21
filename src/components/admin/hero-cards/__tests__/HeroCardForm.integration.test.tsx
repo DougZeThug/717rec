@@ -281,4 +281,34 @@ describe('HeroCardForm unsaved changes', () => {
       expect(screen.getByText(/fix "extra data \(json\)"/i)).toBeInTheDocument();
     });
   });
+
+  // The admin list keeps a card whose stored metadata is broken, marked for
+  // repair. Edit opens it with the problem on screen and Save held back.
+  describe('a card marked for repair', () => {
+    it('opens with the extra data shown, saying what is wrong', () => {
+      const broken = makeCard({
+        card_type: 'event',
+        metadata: { buy_in: 20 } as never,
+        needs_repair: true,
+      });
+      renderForm(<HeroCardForm card={broken} onClose={vi.fn()} />);
+
+      expect(screen.getByLabelText('Extra Data (JSON)')).toHaveAccessibleDescription(
+        /buy_in must be a string/i
+      );
+      expect(screen.getByRole('button', { name: 'Save Changes' })).toBeDisabled();
+    });
+
+    it('starts missing metadata as an empty object, which Save writes as the fix', async () => {
+      const broken = makeCard({ metadata: null as never, needs_repair: true });
+      renderForm(<HeroCardForm card={broken} onClose={vi.fn()} />);
+
+      expect(screen.getByLabelText('Extra Data (JSON)')).toHaveValue('{}');
+      await userEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
+      expect(mocks.updateCard).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'c1', metadata: {} })
+      );
+      expect(mocks.updateCard.mock.calls[0][0]).not.toHaveProperty('needs_repair');
+    });
+  });
 });

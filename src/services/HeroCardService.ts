@@ -24,7 +24,8 @@ interface TeamBasic {
  * Parse each row on its own. Bad metadata on one row is a real fault, but it
  * must not take down every other card: one throw in a plain `.map` used to
  * reject the whole list, which blanked the home page section and made the
- * admin tab say "No hero cards yet". The bad row is logged and left out.
+ * admin tab say "No hero cards yet". The home page logs the bad row and
+ * leaves it out; the admin list keeps it, marked for repair.
  */
 const parseRow = (row: HeroCard): HeroCard => ({
   ...row,
@@ -38,6 +39,25 @@ const parseRowsSkippingInvalid = (rows: unknown[]): HeroCard[] =>
     } catch (error) {
       errorLog('Hero card has invalid metadata, skipping it:', (row as HeroCard).id, error);
       return [];
+    }
+  });
+
+/**
+ * The admin list keeps a bad row instead of leaving it out, marked
+ * `needs_repair` with its raw metadata. Left out, the admin could not see,
+ * fix or delete it, and "Duplicate" could pick its slug and be refused.
+ */
+const parseRowsMarkingInvalid = (rows: unknown[]): HeroCard[] =>
+  rows.map((row) => {
+    try {
+      return parseRow(row as HeroCard);
+    } catch (error) {
+      errorLog(
+        'Hero card has invalid metadata, marking it for repair:',
+        (row as HeroCard).id,
+        error
+      );
+      return { ...(row as HeroCard), needs_repair: true };
     }
   });
 
@@ -62,11 +82,13 @@ export const HeroCardService = {
       .order('sort_order', { ascending: true });
 
     if (error) handleDatabaseError(error, 'Failed to fetch all hero cards');
-    return parseRowsSkippingInvalid(data ?? []);
+    return parseRowsMarkingInvalid(data ?? []);
   },
 
   createHeroCard: async (formData: Omit<HeroCard, 'id' | 'created_at' | 'updated_at'>) => {
-    const payload = { ...formData, metadata: formData.metadata as unknown as Json };
+    // needs_repair is not a column: the insert would be refused with it.
+    const { needs_repair: _needsRepair, ...fields } = formData;
+    const payload = { ...fields, metadata: fields.metadata as unknown as Json };
     const { data, error } = await supabase.from('hero_cards').insert([payload]).select().single();
 
     if (error) handleDatabaseError(error, 'Failed to create hero card');
@@ -74,7 +96,8 @@ export const HeroCardService = {
   },
 
   updateHeroCard: async ({ id, ...formData }: Partial<HeroCard> & { id: string }) => {
-    const { metadata, ...rest } = formData;
+    // needs_repair is not a column: the update would be refused with it.
+    const { metadata, needs_repair: _needsRepair, ...rest } = formData;
     const payload = {
       ...rest,
       ...(metadata !== undefined ? { metadata: metadata as unknown as Json } : {}),
