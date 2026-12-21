@@ -128,6 +128,48 @@ describe('gradeTeamsForWeek', () => {
     );
   });
 
+  it('leaves offense unmeasured, and out of the population, for a team with no match stats', () => {
+    const teams = [row('a', { powerScore: 80 }), row('b', { powerScore: 60 })];
+    const aOnly = new Map([['a', stats({ sweepRate: 10 })]]);
+
+    const graded = gradeTeamsForWeek({
+      teams,
+      matchStats: aOnly,
+      previousTeams: null,
+      deltaByTeam: new Map(),
+    });
+
+    // b has no stats: no made-up zero, so no Offense grade at all.
+    expect(categoryOf(graded, 'b', 'offense')?.grade).toBeNull();
+    expect(categoryOf(graded, 'b', 'offense')?.percentile).toBeNull();
+
+    // a is graded against the teams that were measured, which is only itself.
+    // A fake zero for b would have lifted a above a team that never played.
+    const alone = gradeTeamsForWeek({
+      teams: [teams[0]],
+      matchStats: aOnly,
+      previousTeams: null,
+      deltaByTeam: new Map(),
+    });
+    expect(categoryOf(graded, 'a', 'offense')?.percentile).toBe(
+      categoryOf(alone, 'a', 'offense')?.percentile
+    );
+  });
+
+  it('grades no team on offense when the stats map is empty', () => {
+    const graded = gradeTeamsForWeek({
+      teams: [row('a', { powerScore: 80 }), row('b', { powerScore: 60 })],
+      matchStats: new Map(),
+      previousTeams: null,
+      deltaByTeam: new Map(),
+    });
+
+    for (const id of ['a', 'b']) {
+      expect(categoryOf(graded, id, 'offense')?.grade).toBeNull();
+      expect(categoryOf(graded, id, 'overall')?.grade).not.toBeNull();
+    }
+  });
+
   it('leaves clutch unmeasured, and out of the GPA, when no match reached game 3', () => {
     const teams = [row('a', { powerScore: 80 }), row('b', { powerScore: 60 })];
 

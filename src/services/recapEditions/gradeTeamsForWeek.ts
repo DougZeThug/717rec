@@ -80,7 +80,8 @@ export const gradeTeamsForWeek = ({
   const previousRanks = previousTeams ? rankByTeam(previousTeams) : null;
 
   return [...teams].sort(compareStandings).map((row, index) => {
-    const stats = matchStats.get(row.teamId) ?? EMPTY_LEAGUE_MATCH_STATS;
+    const measured = matchStats.get(row.teamId);
+    const stats = measured ?? EMPTY_LEAGUE_MATCH_STATS;
 
     // A team with no rating is ranked and listed, but not graded. Dropping it
     // from a post called "power rankings" would be worse than saying it has no
@@ -111,7 +112,9 @@ export const gradeTeamsForWeek = ({
       category('overall', row.powerScore, populations.powerScores),
       category('consistency', winPercentage(row), populations.winPcts),
       category('games', gameWinPercentage(row), populations.gameWinPcts),
-      category('offense', stats.sweepRate, populations.sweepRates),
+      // No match stats means no sweep rate was measured. Left unmeasured, as
+      // collectSeasonPopulations leaves it out of the population.
+      category('offense', measured ? measured.sweepRate : null, populations.sweepRates),
       // No deciding third game means there is no clutch rate to report, so the
       // category is left unmeasured rather than scored as a zero.
       category(
