@@ -130,6 +130,14 @@ describe('SeasonAccordion expanded paths', () => {
     sessionStorage.clear();
   });
 
+  // 41px from 768px up used to fail the 44px touch size on a tablet.
+  it('keeps the recap button 44px tall at every width, named for its season', () => {
+    wrap(<SeasonAccordion season={season} />);
+    const recap = screen.getByRole('button', { name: `Full Season Recap, ${season.name}` });
+    expect(recap).toHaveClass('min-h-11');
+    expect(recap.className).not.toMatch(/md:min-h-0/);
+  });
+
   it('renders error state', async () => {
     fetchSeasonStatsForAccordion.mockRejectedValueOnce(new Error('boom'));
     wrap(<SeasonAccordion season={season} />);
