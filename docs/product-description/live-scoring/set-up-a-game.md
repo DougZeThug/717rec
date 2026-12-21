@@ -107,10 +107,10 @@ whether the game was saved, so a red toast reads "We couldn’t confirm Game N
 started" with "Check your connection and press Start Game again. Pressing it
 twice still makes one game." Otherwise a red toast says "Could not start game"
 with the reason. **Nothing is kept**: the panel stays as it was, with the
-selection intact, and the scorer can press again. Pressing again is safe: a
-second press cannot make a second game, because the server adds game N at most
-once. After a start that worked, "Starting…" also ends within 5 seconds, even
-if the read that follows is slow.
+selection intact, and the button is free as soon as the toast shows. Pressing
+again is safe: a second press cannot make a second game, because the server
+adds game N at most once. After a start that worked, "Starting…" also ends
+within 5 seconds, even if the read that follows is slow.
 
 > **Technical note:** the game is created first and the players are attached
 > after. If the game is created and attaching the players then fails, the match

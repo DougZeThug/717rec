@@ -101,8 +101,10 @@ export function useGameFlow(matchId: string) {
       }
       onError('Could not start game')(error);
     },
-    // Bounded too: a stalled read here would also keep "Starting…" up.
-    onSettled: () => doneInTime(invalidate()),
+    // Bounded too: a stalled read here would also keep "Starting…" up. After
+    // a failure onError has already asked the server, so do not wait again:
+    // its message says "press Start Game again", and the button must be free.
+    onSettled: (_data, error) => (error ? undefined : doneInTime(invalidate())),
   });
 
   const confirmGameComplete = useMutation({

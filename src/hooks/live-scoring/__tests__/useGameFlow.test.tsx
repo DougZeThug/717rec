@@ -190,7 +190,8 @@ describe('startGame when the check stalls', () => {
   };
 
   // After a failure the screen must not stay on "Starting…": after 5 seconds
-  // it says the start could not be confirmed, not that it failed.
+  // it says the start could not be confirmed, not that it failed, and the
+  // button is free at once to press again.
   it('stops waiting after 5 seconds and says the start is not confirmed', async () => {
     mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
     const { result, reads } = await renderWithStallingReads();
@@ -206,8 +207,9 @@ describe('startGame when the check stalls', () => {
       expect(reads()).toBe(2);
       expect(mockToast).not.toHaveBeenCalled();
 
+      // Just past 5 seconds: the message and a free button come together.
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(5200);
+        await vi.advanceTimersByTimeAsync(200);
       });
       expect(mockToast).toHaveBeenCalledTimes(1);
       expect(mockToast).toHaveBeenCalledWith(
