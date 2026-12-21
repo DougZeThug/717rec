@@ -71,9 +71,6 @@ export default defineConfig(({ mode }) => ({
             // import in utils/confetti.ts, so naming it keeps its chunk from
             // being called `index-*.js` and miscounted as main.
             { name: 'vendor-canvas-confetti', test: /[\\/]node_modules[\\/]canvas-confetti[\\/]/ },
-            // use-sound loads Howler with a dynamic import on first render, so the
-            // same naming applies: keep it from being called `index-*.js`.
-            { name: 'vendor-howler', test: /[\\/]node_modules[\\/]howler[\\/]/ },
             // @capacitor/core is a static import of nativeAuth.ts (isNativePlatform
             // runs on every page through useNativePlatform), and Vite's preload
             // helper is imported by every chunk that has a dynamic import. The

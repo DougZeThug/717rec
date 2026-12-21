@@ -91,8 +91,7 @@ GitHub Actions workflows live in `.github/workflows/` (the opt-in `factory-issue
   catches any lazy chunk Rolldown happens to name `index-*.js` after its
   package's own entry file, which is why `vite.config.ts` gives `html-to-image`
   its own `vendor-html-to-image` code-splitting group. `canvas-confetti`
-  (`vendor-canvas-confetti`) and Howler, the audio engine behind `use-sound`
-  (`vendor-howler`), are named the same way.
+  (`vendor-canvas-confetti`) is named the same way.
 - **All JS chunks** — 1320 KB gzipped. This counts _every_ chunk except the
   lazy Excel export, including admin-only lazy ones no visitor ever downloads,
   so it grows whenever the admin console does. Raised from 1200 KB to 1250 KB
