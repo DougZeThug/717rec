@@ -153,7 +153,7 @@ describe('startGame when the reply is lost', () => {
   });
 });
 
-describe('startGame when the check stalls', () => {
+describe('startGame when the check stalls or fails', () => {
   const input = {
     gameNumber: 1,
     team1Id: 'team-1',
@@ -162,9 +162,11 @@ describe('startGame when the check stalls', () => {
     team2PlayerIds: [],
   };
 
-  // The first read loads the screen; every later read never answers (a retry
-  // paused offline, a slow server).
-  const renderWithStallingReads = async () => {
+  // The first read loads the screen; by default every later read never answers
+  // (a retry paused offline, a slow server).
+  const renderWithStallingReads = async (
+    laterRead: () => Promise<unknown> = () => new Promise(() => undefined)
+  ) => {
     let reads = 0;
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
@@ -179,7 +181,7 @@ describe('startGame when the check stalls', () => {
           queryFn: () =>
             ++reads === 1
               ? Promise.resolve({ match: {}, games: [], rounds: [], gamePlayers: [] })
-              : new Promise(() => undefined),
+              : laterRead(),
         });
         return useGameFlow('match-1');
       },
@@ -222,6 +224,26 @@ describe('startGame when the check stalls', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  // A check read that fails at once is no answer about the game either.
+  it('says the start is not confirmed when the check read fails', async () => {
+    mockStartGameWithRoster.mockRejectedValue(new Error('Failed to fetch'));
+    const { result } = await renderWithStallingReads(() =>
+      Promise.reject(new Error('Failed to fetch'))
+    );
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'We couldn’t confirm Game 1 started',
+        variant: 'destructive',
+      })
+    );
+    expect(result.current.startGame.isPending).toBe(false);
   });
 
   // After a success the read that follows can stall too.
