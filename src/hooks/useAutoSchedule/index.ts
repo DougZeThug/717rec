@@ -170,6 +170,25 @@ export function useAutoSchedule() {
   };
 
   /**
+   * A saved schedule is already in the database, and `saveAutoScheduleMatches`
+   * only inserts. Saving it again, even after more edits, would add the whole
+   * night a second time, because nothing in the `matches` table stops a
+   * duplicate. So once a save lands, refuse further saves of this schedule
+   * until a new one is generated or applied (both reset `isScheduleSaved`).
+   * Returns true when the save must stop.
+   */
+  const refuseSecondSave = () => {
+    if (!isScheduleSaved) return false;
+    toast({
+      title: 'Already saved',
+      description:
+        'This schedule is already in the database. Saving it again would add every match a second time. To change a saved match, edit it on the Schedule page. To start over, generate a new schedule.',
+      variant: 'destructive',
+    });
+    return true;
+  };
+
+  /**
    * Save what the Matches tab is currently previewing.
    *
    * The preview shows `generatedPairings`, which only becomes `generatedMatches`
@@ -179,6 +198,9 @@ export function useAutoSchedule() {
    * matches. Convert the live pairings instead. See UX audit A-06.
    */
   const saveGeneratedSchedule = async () => {
+    // Checked before applying: applying resets `isScheduleSaved`.
+    if (refuseSecondSave()) return false;
+
     // Taken before applying, restored if the write does not land.
     //
     // `applySchedule` was written for "Export to Match Form", and its contract
@@ -222,6 +244,8 @@ export function useAutoSchedule() {
   };
 
   const saveSchedule = async () => {
+    if (refuseSecondSave()) return false;
+
     // In edit mode the editable copy IS the schedule, the empty case included.
     // Guarding on `editableMatches.length > 0` fell back to `generatedMatches`
     // when an admin removed every match, so Save wrote the pre-edit night back

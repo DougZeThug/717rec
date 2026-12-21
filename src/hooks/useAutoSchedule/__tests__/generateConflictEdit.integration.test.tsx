@@ -572,6 +572,60 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(result.current.hasUnsavedWork).toBe(false);
     });
 
+    // `saveAutoScheduleMatches` only inserts. Editing again after a save made
+    // the diff open, which re-enabled Save, and a second press inserted the
+    // whole night a second time, on top of the first.
+    it('refuses a second save after more edits, so the night is not inserted twice', async () => {
+      mockSaveMatches.mockResolvedValue(true);
+      const result = await renderReadyToEdit();
+
+      const first = result.current.editableMatches[1];
+      act(() => {
+        result.current.updateMatchTimeslot(first.id, OTHER_BLOCK_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+      await act(async () => {
+        await result.current.handleSaveSchedule();
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(false));
+
+      // Edit again, then press Save again.
+      act(() => {
+        result.current.updateMatchTimeslot(first.id, BLOCK_SECOND_TIME);
+      });
+      await waitFor(() => expect(result.current.hasUnsavedEdits).toBe(true));
+
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.handleSaveSchedule();
+      });
+
+      expect(saved).toBe(false);
+      expect(mockSaveMatches).toHaveBeenCalledTimes(1);
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Already saved', variant: 'destructive' })
+      );
+    });
+
+    it('refuses a second preview save of the same schedule', async () => {
+      mockSaveMatches.mockResolvedValue(true);
+      const result = await renderReadyToEdit();
+      act(() => {
+        result.current.setIsEditMode(false);
+      });
+
+      await act(async () => {
+        await result.current.handleSaveGeneratedSchedule();
+      });
+      let saved: boolean | undefined;
+      await act(async () => {
+        saved = await result.current.handleSaveGeneratedSchedule();
+      });
+
+      expect(saved).toBe(false);
+      expect(mockSaveMatches).toHaveBeenCalledTimes(1);
+    });
+
     // The save clears the stored draft. The re-baseline right after it is a
     // state change, and state changes are written to sessionStorage 300 ms
     // later. That write used to put the saved night back under the cleared key,
