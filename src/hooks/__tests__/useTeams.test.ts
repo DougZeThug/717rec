@@ -42,8 +42,9 @@ describe('useTeams', () => {
     });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.teams).toEqual([mockTeam]);
-    const noOptions = undefined;
-    expect(fetchTeamsWithOptions).toHaveBeenCalledWith(noOptions);
+    // The plain list reads the full list (Hidden too) and filters it, so a page
+    // that also needs the full list sends one read.
+    expect(fetchTeamsWithOptions).toHaveBeenCalledWith({ includeHidden: true });
   });
 
   it('returns empty teams on service error', async () => {

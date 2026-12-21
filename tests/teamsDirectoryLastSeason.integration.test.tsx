@@ -174,8 +174,9 @@ describe('Teams page off-season (integration)', () => {
     expect(await screen.findByText('12–4')).toBeInTheDocument();
 
     act(() => {
+      // The full list (Hidden too): the plain list is read from it.
       queryClient.setQueryData(
-        ['teams'],
+        ['teams', { includeHidden: true }],
         TEAMS.map((team) =>
           team.id === 'z' ? { ...team, wins: 1, losses: 0, power_score: 55 } : team
         )
