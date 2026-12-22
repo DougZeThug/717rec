@@ -47,10 +47,10 @@ is emailed, and nothing tells the other team.
 | A pageview to the league's own counter | The path, and a coarse device class: iOS, Android, other mobile, desktop, or unknown                                         | Published build only                                                                             |
 | A route counter                        | The route name                                                                                                               | Published build only                                                                             |
 
-**No visit reached Google Analytics before the fix of 2026-12-22 went live.** The
-app sent its events in a form Google's script ignores without an error, so
-Google's reports are empty for the time before it. The league's own counter was
-not affected.
+**This code sent no visit to Google Analytics before the fix of 2026-12-22.** From
+the day it was added (2025-12-26) it sent its events in a form Google's script
+ignores without an error. Google's reports start on the day the fix goes live.
+The league's own counter was not affected.
 
 Google's script can also track on its own: full addresses with their query
 strings, details of forms, and a second pageview for every navigation. That
