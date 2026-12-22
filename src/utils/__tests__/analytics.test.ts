@@ -8,7 +8,7 @@ interface EventParams extends Record<string, unknown> {
 }
 
 /** A fresh copy of the module, as a new page load gets. */
-const loadAnalytics = async (published: boolean) => {
+const loadAnalytics = (published: boolean) => {
   vi.stubEnv('PROD', published);
   vi.stubEnv('VITE_GA_MEASUREMENT_ID', '');
   vi.resetModules();
@@ -24,7 +24,7 @@ const configParams = () => commands().find(([kind]) => kind === 'config')?.[2];
 
 beforeEach(() => {
   delete window.dataLayer;
-  delete window[OFF_SWITCH];
+  Reflect.deleteProperty(window, OFF_SWITCH);
 });
 
 afterEach(() => {
