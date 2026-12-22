@@ -336,11 +336,13 @@ beforeEach(() => {
 });
 
 describe('Record Book career wins: the Standings career table read', () => {
-  it('reads nothing from the database while it is not enabled', () => {
+  it('reads no matches while it is not enabled (only the shared team list loads)', async () => {
     renderHook(() => useRecordBook(false), { wrapper });
 
     // (On the page the hook is not even called while the panel is closed:
-    // RecordBookSection.test.tsx.)
+    // RecordBookSection.test.tsx.) The team list is shared and always loads;
+    // nothing else reads, even once it has arrived.
+    await waitFor(() => expect(db.teamListReads).toBe(1));
     expect(db.reads).toEqual([]);
     expect(queryClient.getQueryState(['careerRankings', 'table'])).toMatchObject({
       fetchStatus: 'idle',
