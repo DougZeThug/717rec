@@ -232,6 +232,36 @@ describe('usePendingScoresMatches: one status per score report', () => {
     expect(toasts.all()[1].id).toBe(otherWarningId);
   });
 
+  // Today's rule: the receipt is per match, not per report. A different
+  // report on the same match (Pat corrects the score) is just a newer attempt.
+  it('a different report on the same match: the newest attempt’s answer is shown', async () => {
+    const matchId = newMatchId();
+    const toasts = renderToasts();
+    const { result } = renderReporter();
+    const corrected = { ...report, message: 'Alpha won 2-0' };
+
+    // The first report's reply is lost, and a second tap is still on its way.
+    mockInvoke.mockResolvedValueOnce(answers.lost());
+    await act(() => result.current.submitScore(matchId, report));
+    const releaseRetry = holdReply();
+    let retry: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      retry = result.current.submitScore(matchId, report);
+    });
+
+    // The corrected report is newer and is saved: the old warning goes.
+    mockInvoke.mockResolvedValueOnce(answers.saved());
+    await act(() => result.current.submitScore(matchId, corrected));
+    expect(toasts.titles()).toEqual([SENT]);
+
+    // The older tap's reply is lost after all. It does not bring a warning back.
+    releaseRetry(answers.lost());
+    await act(async () => {
+      await retry;
+    });
+    expect(toasts.titles()).toEqual([SENT]);
+  });
+
   it('a lost reply, then a refusal: only the refusal is left, in the server’s words', async () => {
     const matchId = newMatchId();
     const toasts = renderToasts();
