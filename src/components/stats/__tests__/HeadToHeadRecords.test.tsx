@@ -256,7 +256,7 @@ describe('HeadToHeadRecords', () => {
     expect(screen.queryByTestId('history-modal')).not.toBeInTheDocument();
   });
 
-  it("shows the opponent's logo, or their initial when they have none", () => {
+  it("shows the opponent's logo, or their initials when they have none", () => {
     mockUseHeadToHead.mockReturnValue({
       data: [
         makeRecord({
@@ -264,7 +264,7 @@ describe('HeadToHeadRecords', () => {
           opponent_name: 'Lions',
           opponent_image_url: 'https://example.test/lions.png',
         }),
-        makeRecord({ opponent_id: 'opp-t', opponent_name: 'tigers', wins: 1 }),
+        makeRecord({ opponent_id: 'opp-t', opponent_name: 'tiger kings', wins: 1 }),
       ],
       isLoading: false,
       error: null,
@@ -275,8 +275,9 @@ describe('HeadToHeadRecords', () => {
       'src',
       'https://example.test/lions.png'
     );
-    const tigers = screen.getByRole('button', { name: 'View team details for tigers' });
-    expect(within(tigers).getByText('T')).toBeInTheDocument();
+    const tigers = screen.getByRole('button', { name: 'View team details for tiger kings' });
+    // The same initials as every other team picture, not one letter.
+    expect(within(tigers).getByText('TK')).toBeInTheDocument();
     expect(within(tigers).queryByRole('img')).not.toBeInTheDocument();
   });
 

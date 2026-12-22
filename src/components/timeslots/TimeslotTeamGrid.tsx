@@ -49,7 +49,12 @@ export const TimeslotTeamGrid: React.FC<TimeslotTeamGridProps> = ({
                   isSelected ? 'border-primary bg-primary/10' : 'border-border hover:bg-muted'
                 }`}
               >
-                <TeamLogo imageUrl={team.imageUrl || team.logoUrl} teamName={team.name} size="sm" />
+                <TeamLogo
+                  imageUrl={team.imageUrl || team.logoUrl}
+                  teamName={team.name}
+                  size="sm"
+                  decorative
+                />
                 {/* Two lines rather than an ellipsis: "Baggin' & Braggin'"
                           and "Baggin Rights" both read "Baggin…" cut short. */}
                 <span className="line-clamp-2 flex-1 wrap-break-word text-xs font-medium">

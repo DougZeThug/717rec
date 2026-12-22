@@ -47,6 +47,18 @@ describe('LeagueLeaderboardCarousel', () => {
     expect(container.querySelector('.bg-yellow-500')).toBeNull();
   });
 
+  // The logo sits in the link beside the name, so it is not named too: a
+  // screen reader used to hear "Rank 1 Rail Riders Rail Riders 80.0".
+  it('says each team name once in its link', () => {
+    renderCarousel([
+      makeRanking({ teamId: 'a', teamName: 'Rail Riders', powerScore: 80 }),
+      makeRanking({ teamId: 'b', teamName: 'Bravo', powerScore: 70 }),
+    ]);
+
+    expect(screen.getAllByRole('link')[0]).toHaveAccessibleName('Rank 1 Rail Riders 80.0');
+    expect(screen.queryByRole('img', { name: 'Rail Riders' })).not.toBeInTheDocument();
+  });
+
   it('shows nothing when no team is ranked yet', () => {
     const { container } = renderCarousel([]);
     expect(container).toBeEmptyDOMElement();

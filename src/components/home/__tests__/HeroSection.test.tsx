@@ -405,7 +405,8 @@ describe('Member masthead', () => {
   it("shows the team's initials in the square when it has no logo", () => {
     const { container } = renderHero();
 
-    const initials = screen.getAllByText('Cu');
+    // Cuzzo's Clinic: the first letter of each word.
+    const initials = screen.getAllByText('CC');
     expect(initials).toHaveLength(2);
     for (const mark of initials) {
       expect(mark.closest('.size-16')).not.toBeNull();

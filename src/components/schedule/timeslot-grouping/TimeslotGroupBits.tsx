@@ -86,6 +86,7 @@ export const TimeslotMatchRowMobile = ({
         imageUrl={teamTimeslot.teams?.image_url || teamTimeslot.teams?.logo_url}
         teamName={teamName || 'Unknown Team'}
         size="sm"
+        decorative
       />
       <span className="font-bold text-xs uppercase text-center leading-tight line-clamp-2">
         {teamName || 'Unknown'}

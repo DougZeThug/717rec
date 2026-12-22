@@ -19,7 +19,7 @@ function MoverRow({ trend, direction }: MoverRowProps) {
       to={`/teams/${toTeamSlug(trend.teamName)}`}
       className="flex min-h-6 items-center gap-2 group"
     >
-      <TeamLogo imageUrl={trend.logoUrl} teamName={trend.teamName} size="xs" />
+      <TeamLogo imageUrl={trend.logoUrl} teamName={trend.teamName} size="xs" decorative />
       <div className="flex-1 min-w-0">
         <span
           className={cn(

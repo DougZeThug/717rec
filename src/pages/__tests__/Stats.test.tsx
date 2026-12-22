@@ -53,9 +53,6 @@ vi.mock('@/components/stats/career/CareerRankingsSection', () => ({
 vi.mock('@/components/stats/containers/LoadingStateContainer', () => ({
   default: () => <div>stats-loading</div>,
 }));
-vi.mock('@/components/stats/StatsErrorState', () => ({
-  default: () => <div>stats-error</div>,
-}));
 
 // --- Factories ----------------------------------------------------------------
 const makeTeam = (overrides: Partial<Team> = {}): Team => ({
@@ -163,7 +160,7 @@ describe('Stats page', () => {
     setTeamsQuery({ data: undefined, error: new Error('boom') });
     renderStats();
 
-    expect(screen.getByText('stats-error')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Standings couldn’t load.');
     expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
   });
 
@@ -172,7 +169,7 @@ describe('Stats page', () => {
     renderStats();
 
     expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
-    expect(screen.queryByText('stats-error')).not.toBeInTheDocument();
+    expect(screen.queryByText('Standings couldn’t load.')).not.toBeInTheDocument();
   });
 
   it('renders full rankings and charts when rankings are present', () => {

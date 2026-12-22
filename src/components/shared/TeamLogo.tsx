@@ -5,6 +5,7 @@ import { useNearScreen } from '@/hooks/useNearScreen';
 import { cn } from '@/lib/utils';
 import { imageErrorLog } from '@/utils/logger';
 import { sizedLogoUrl } from '@/utils/sizedLogoUrl';
+import { teamInitials } from '@/utils/teamInitials';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 export interface TeamLogoProps {
@@ -105,16 +106,25 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
     className
   );
 
+  // Named like the image it stands in for (alt = the team name): a screen
+  // reader hears the team, not "RR", and a clickable logo's link is named by
+  // the team. A decorative logo is hidden whole, initials included.
+  const named = !decorative && teamName.trim() !== '';
   const initials = (
     <div
+      role={named ? 'img' : undefined}
+      aria-label={named ? teamName : undefined}
       className={cn(
         'flex items-center justify-center',
         sizeClasses[size],
         size === 'fill' && '@container'
       )}
     >
-      <span className={cn('font-semibold leading-none', initialsClasses[size])}>
-        {fallbackText || teamName.substring(0, 2)}
+      <span
+        aria-hidden={named || undefined}
+        className={cn('font-semibold leading-none', initialsClasses[size])}
+      >
+        {fallbackText || teamInitials(teamName)}
       </span>
     </div>
   );

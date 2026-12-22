@@ -95,6 +95,7 @@ const H2HMobileCard: React.FC<H2HMobileCardProps> = ({ record, onCardClick }) =>
         teamName={record.opponent_name}
         teamId={record.opponent_id}
         size="sm"
+        decorative
       />
       <H2HCardDetails record={record} badge={badge} />
     </button>

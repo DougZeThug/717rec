@@ -1,9 +1,11 @@
-import { lazy, Suspense } from 'react';
+import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { SectionError } from '@/components/ui/SectionError';
 import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
@@ -12,7 +14,6 @@ import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
-import StatsErrorState from '../StatsErrorState';
 import { type StreakPending, StreakPendingContext } from '../streakPending';
 import FullRankingsSection from './FullRankingsSection';
 import LoadingStateContainer from './LoadingStateContainer';
@@ -25,13 +26,6 @@ const AllTeamsCareerPowerScoreChart = lazy(() =>
     default: module.AllTeamsCareerPowerScoreChart,
   }))
 );
-
-/**
- * The page has to name itself before its data arrives. Until the rankings load,
- * the skeleton was the whole page and a screen reader landing here was told
- * nothing about where it was.
- */
-const LOADING_HEADING = <h1 className="sr-only">Standings</h1>;
 
 const NoTeamsAvailable = () => (
   <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs font-inter">
@@ -120,42 +114,59 @@ const StatsContainer = ({
   const updatedAt =
     teamsUpdatedAt && hasMatches ? Math.min(teamsUpdatedAt, matchesUpdatedAt) : teamsUpdatedAt;
 
-  // The full error screen only when there is nothing to show: no teams. A
-  // refetch that fails after a good load keeps its data and sets the error
-  // beside it. The teams poll every minute on league night, so one dropped poll
-  // used to swap the whole table for this screen. Now the table stays and the
-  // "Updated" line in the header says the refresh failed. A failed matches read
-  // costs only the streaks, so it never takes the table away.
-  if (teamsError && !hasData) {
-    return (
-      <>
-        {LOADING_HEADING}
-        <StatsErrorState teamsError={teamsError} matchesError={matchesError} onRetry={refetch} />
-      </>
-    );
-  }
+  // Offline on a first visit the reads pause: no error and not loading, so the
+  // page used to say "No teams have been added yet". The online flag decides
+  // that, never the wording of an error.
+  const isOnline = useOnlineStatus();
+  const [retrying, setRetrying] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusHeadingOnData = useRef(false);
 
-  if (isLoading) {
-    return (
-      <>
-        {LOADING_HEADING}
-        <LoadingStateContainer />
-      </>
-    );
-  }
+  // The failure box only when there is nothing to show: no teams. A refetch
+  // that fails after a good load keeps its data and sets the error beside it:
+  // the teams poll every minute on league night, so one dropped poll used to
+  // swap the whole table for an error. Now the table stays and the "Updated"
+  // line in the header says the refresh failed. A failed matches read costs
+  // only the streaks, so it never takes the table away. During a retry the
+  // reads start again (no error, loading), so `retrying` keeps the box and its
+  // focused button.
+  const showFailure = !hasData && (Boolean(teamsError) || !isOnline || retrying);
 
-  return (
-    // paper-clear: on the paper page the wash goes, so the paper shows. A faint
-    // wash (bg-muted) separates this container from a white page. A dark page
-    // needs no separation, so it stays transparent there.
-    <div className="paper-clear max-w-7xl mx-auto px-2 sm:px-4 bg-muted dark:bg-transparent">
-      <StatsPageHeader
-        updatedAt={updatedAt}
-        isRefreshing={teamsFetching || matchesFetching}
-        onRefresh={refetch}
-        refreshFailed={Boolean(hasError)}
+  const handleRetry = useCallback(() => {
+    focusHeadingOnData.current = true;
+    setRetrying(true);
+    // The teams and the matches, both. Settles when both are back.
+    const stopRetrying = () => setRetrying(false);
+    refetch().then(stopRetrying, stopRetrying);
+  }, [refetch]);
+
+  // The box (and the focused Try again in it) goes when the data arrives. Put
+  // focus on the page title, so a keyboard or screen reader user is not left
+  // on <body>. Only when focus was dropped: someone who moved on keeps it.
+  useEffect(() => {
+    if (!hasData || !focusHeadingOnData.current) return;
+    focusHeadingOnData.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body) headingRef.current?.focus();
+  }, [hasData]);
+
+  let content: ReactNode;
+  if (showFailure) {
+    content = (
+      <SectionError
+        title="Standings"
+        headline="Standings couldn’t load."
+        // One reason at most. Offline is the one the page can be sure of.
+        message={isOnline ? null : 'You’re offline. Standings load when the signal returns.'}
+        onRetry={handleRetry}
+        retrying={retrying}
+        className="mb-4"
       />
-
+    );
+  } else if (isLoading) {
+    content = <LoadingStateContainer />;
+  } else {
+    content = (
       <div className="font-inter">
         {rankings.length > 0 ? (
           <>
@@ -178,6 +189,26 @@ const StatsContainer = ({
           <NoTeamsAvailable />
         )}
       </div>
+    );
+  }
+
+  return (
+    // paper-clear: on the paper page the wash goes, so the paper shows. A faint
+    // wash (bg-muted) separates this container from a white page. A dark page
+    // needs no separation, so it stays transparent there.
+    //
+    // The header (and its h1) is drawn in every state, so the page names itself
+    // while it loads and when it fails, and there is one header, not two.
+    <div className="paper-clear max-w-7xl mx-auto px-2 sm:px-4 bg-muted dark:bg-transparent">
+      <StatsPageHeader
+        headingRef={headingRef}
+        updatedAt={updatedAt}
+        isRefreshing={teamsFetching || matchesFetching}
+        onRefresh={refetch}
+        refreshFailed={Boolean(hasError)}
+        loading={isLoading && !showFailure}
+      />
+      {content}
     </div>
   );
 };

@@ -27,6 +27,21 @@ describe('TimeslotMatchRowMobile', () => {
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
+  // The logo sits beside the name in the same link. A screen reader used to
+  // hear "Rail Riders Rail Riders Rec".
+  it('says the team name once in the card link', () => {
+    render(
+      <MemoryRouter>
+        <TimeslotMatchRowMobile
+          teamTimeslot={{ ...base, teams: { id: 't1', name: 'Rail Riders', divisionName: 'Rec' } }}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('link')).toHaveAccessibleName('Rail Riders Rec');
+    expect(screen.queryByRole('img', { name: 'Rail Riders' })).not.toBeInTheDocument();
+  });
+
   it('shows double-header badge on mobile rows', () => {
     const ts: TeamTimeslot = {
       ...base,
@@ -73,7 +88,9 @@ describe('TimeslotMatchRow team link colour', () => {
 
   it('uses the paper ink colour, not the old navy', () => {
     renderRow();
-    const link = screen.getByRole('link', { name: 'Team One' });
+    // The name link. The logo beside it is a link to the same team, also
+    // named by the team (not by its initials).
+    const link = screen.getByText('Team One', { selector: 'a' });
     expect(link).toHaveClass('text-foreground');
     expect(link).not.toHaveClass('text-cornhole-navy');
   });

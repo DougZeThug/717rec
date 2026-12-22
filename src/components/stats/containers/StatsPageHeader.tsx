@@ -1,4 +1,5 @@
 import { Lightbulb } from 'lucide-react';
+import type { Ref } from 'react';
 import { useNavigate } from 'react-router';
 
 import PageHeader from '@/components/layout/PageHeader';
@@ -15,6 +16,13 @@ interface StatsPageHeaderProps {
   onRefresh?: () => void;
   /** The last refresh failed; the standings on screen are the last that loaded. */
   refreshFailed?: boolean;
+  /**
+   * The first load is under way. Holds the "Updated" line's place, so the rows
+   * below do not move down when it arrives with them.
+   */
+  loading?: boolean;
+  /** The page h1, focusable, for the page to move focus to after a retry. */
+  headingRef?: Ref<HTMLHeadingElement>;
 }
 
 const StatsPageHeader = ({
@@ -22,6 +30,8 @@ const StatsPageHeader = ({
   isRefreshing = false,
   onRefresh,
   refreshFailed = false,
+  loading = false,
+  headingRef,
 }: StatsPageHeaderProps) => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
@@ -30,7 +40,11 @@ const StatsPageHeader = ({
     <div className="mt-1">
       {/* The visible title below is desktop-only, so a phone had no h1 at all
           and a screen reader landed on the page with nothing naming it. */}
-      {isMobile && <h1 className="sr-only">Standings</h1>}
+      {isMobile && (
+        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+          Standings
+        </h1>
+      )}
       <div className="flex items-center justify-between mb-3">
         <SeasonBadge />
         {isMobile && (
@@ -58,9 +72,18 @@ const StatsPageHeader = ({
           className="mb-2"
         />
       )}
+      {onRefresh && loading && !updatedAt && (
+        // The line's own height (its 44px button) and margin.
+        <div className="mb-2 h-11" aria-hidden="true" />
+      )}
       {!isMobile && (
         <div className="flex justify-between items-start">
-          <PageHeader title="Standings" withGradient className="paper-page-title" />
+          <PageHeader
+            title="Standings"
+            withGradient
+            className="paper-page-title"
+            headingRef={headingRef}
+          />
           <Button
             variant="outline"
             size="sm"

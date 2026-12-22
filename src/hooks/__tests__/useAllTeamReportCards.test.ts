@@ -192,7 +192,7 @@ describe('useAllTeamReportCards', () => {
   });
 
   it('retry refetches the rankings, which covers the teams and the matches', () => {
-    const refetchRankings = vi.fn();
+    const refetchRankings = vi.fn(() => Promise.resolve());
     mockUseTeamRankings.mockReturnValue({
       rankings: [ranking({ teamId: 'a' })],
       isLoading: false,

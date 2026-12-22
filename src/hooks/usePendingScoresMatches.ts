@@ -1,6 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { useToast } from '@/hooks/useToast';
+import {
+  showScoreReportProblem,
+  showScoreReportSent,
+  startScoreReport,
+} from '@/hooks/scoreReportStatus';
 import { fetchPendingScoresMatches } from '@/services/matches/MatchReadService';
 import { createScoreSubmission } from '@/services/matches/MatchWriteService';
 import { DatabaseError } from '@/types/errors';
@@ -28,7 +32,6 @@ export interface ScoreSubmission {
 const NO_PENDING_MATCHES: PendingMatch[] = [];
 
 export function usePendingScoresMatches() {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const { data, isLoading, isError, refetch } = useQuery<PendingMatch[]>({
@@ -73,16 +76,23 @@ export function usePendingScoresMatches() {
       });
       return true;
     },
-    onSuccess: () => {
-      toast({
+    // Each tap is one attempt. Only the newest attempt for a match may raise
+    // a warning, and an answer replaces that match's earlier warning, so the
+    // reader never sees "Score sent" next to an old "couldn’t confirm".
+    onMutate: ({ matchId }) => ({ seq: startScoreReport(matchId) }),
+    onSuccess: (_data, { matchId }, { seq }) => {
+      showScoreReportSent(matchId, seq, {
         title: 'Score sent',
         description: 'Your score report has been submitted for admin review.',
       });
       // Optionally invalidate queries if needed
       queryClient.invalidateQueries({ queryKey: ['matches', 'pending-scores'] });
     },
-    onError: (error) => {
+    onError: (error, { matchId }, onMutateResult) => {
       errorLog('Error submitting score:', error);
+      // onMutate cannot fail, so the attempt always has a number. If it ever
+      // had none, count it as the newest rather than hide its message.
+      const seq = onMutateResult?.seq ?? startScoreReport(matchId);
       // No readable answer came back (the connection dropped, or the reply was
       // lost). The report may have been saved, so do not say it failed. The
       // server keeps one copy of an identical pending report
@@ -90,7 +100,7 @@ export function usePendingScoresMatches() {
       // sending it again is safe. A refusal the server explained keeps its
       // own words.
       if (error instanceof DatabaseError) {
-        toast({
+        showScoreReportProblem(matchId, seq, {
           title: 'We couldn’t confirm your report arrived',
           description:
             'Check your connection and tap Submit Report again. Sending the same report twice keeps one copy.',
@@ -98,7 +108,7 @@ export function usePendingScoresMatches() {
         });
         return;
       }
-      toast({
+      showScoreReportProblem(matchId, seq, {
         title: "Couldn't submit score",
         description: getUIErrorMessage(error, 'Failed to submit score'),
         variant: 'destructive',

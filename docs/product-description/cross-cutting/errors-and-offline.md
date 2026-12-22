@@ -48,7 +48,11 @@ then abandoned.
 Schedule keeps its matches and Standings keeps its table, and the "Updated" line
 on each reads "Could not refresh. Showing the last loaded data (2:41 PM)." with
 **Try again**. The full error card is only for a first load that brought nothing
-(changed 2026-12-19).
+(changed 2026-12-19). On Standings that card is one box under the page header:
+"Standings couldn’t load." with one **Try again**, and, offline, one more line:
+"You’re offline. Standings load when the signal returns." (changed 2026-12-21; it
+used to fill the screen and also say to refresh the page). Offline on a first
+visit it used to say the league had no teams.
 
 **A write fails.** Always reported, because every service throws rather than
 returning a quiet empty result. The report is a red toast worded for the feature
@@ -278,9 +282,9 @@ failures are reported with a stack trace. See
   [`../help/contact-the-league.md`](../help/contact-the-league.md).
 - **A retry after a lost response duplicates the write.** Nothing deduplicates
   except the contact form's ticket store and the score report's own check.
-- **The standings page prints the raw error message** under its "There was an
-  error loading the statistics data" alert, which means database wording reaches
-  the user on that one page and nowhere else.
+- Fixed: **the standings page printed the raw error message** under its "There
+  was an error loading the statistics data" alert. Its box now reads only
+  "Standings couldn’t load.", plus the offline line when the browser is offline.
 - **Two writes failing together show both toasts**, stacked. Four in quick
   succession still lose the oldest.
 - **The route error screen's Home button is a full page load**, so it discards

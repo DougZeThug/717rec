@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { toast, useToast } from '@/hooks/useToast';
+import { removeToast, toast, useToast } from '@/hooks/useToast';
 
 /**
  * TOAST_LIMIT and TOAST_REMOVE_DELAY are coupled: Radix only flips a toast to
@@ -94,5 +94,39 @@ describe('useToast', () => {
     });
 
     expect(result.current.toasts.map((t) => t.title)).toEqual(['new']);
+  });
+
+  // A status that replaces another (a score report's "Score sent" after its
+  // "couldn’t confirm") must not share the screen with it, even while it
+  // animates out.
+  it('removes a toast at once, with no closing window, and leaves the others', () => {
+    const { result } = renderHook(() => useToast());
+
+    let kept = { id: '' };
+    let replaced = { id: '' };
+    act(() => {
+      kept = toast({ title: 'kept' });
+      replaced = toast({ title: 'replaced' });
+    });
+
+    act(() => {
+      removeToast(replaced.id);
+    });
+
+    expect(result.current.toasts.map((t) => t.title)).toEqual(['kept']);
+    expect(result.current.toasts[0]).toMatchObject({ id: kept.id, open: true });
+  });
+
+  it('cancels the pending removal of a closing toast it removes', () => {
+    const { result } = renderHook(() => useToast());
+
+    act(() => {
+      const closing = toast({ title: 'closing' });
+      closing.dismiss();
+      removeToast(closing.id);
+    });
+
+    expect(result.current.toasts).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

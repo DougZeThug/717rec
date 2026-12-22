@@ -179,6 +179,21 @@ function toast({ ...props }: Toast) {
   };
 }
 
+/**
+ * Take a toast off the screen at once, with no exit animation. Dismiss only
+ * closes it: it stays in the page for TOAST_REMOVE_DELAY, and Radix's copy for
+ * screen readers can stay with it. Removing it drops both in one render, so a
+ * toast added right after never shares the screen with it.
+ */
+function removeToast(toastId: string) {
+  const timeout = toastTimeouts.get(toastId);
+  if (timeout) {
+    clearTimeout(timeout);
+    toastTimeouts.delete(toastId);
+  }
+  dispatch({ type: 'REMOVE_TOAST', toastId });
+}
+
 /** Hook exposing the current toasts plus toast() and dismiss() helpers. */
 function useToast() {
   const [state, setState] = React.useState<State>(memoryState);
@@ -202,4 +217,4 @@ function useToast() {
   };
 }
 
-export { toast, useToast };
+export { removeToast, toast, useToast };

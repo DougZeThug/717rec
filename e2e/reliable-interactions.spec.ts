@@ -71,7 +71,8 @@ test.describe('Home: a section that fails its first load', () => {
 
     await page.goto('/');
 
-    const failed = page.getByRole('alert').filter({ hasText: 'Your matches could not load' });
+    // One quiet line (role="status"), not an alert: Home keeps alerts for an outage.
+    const failed = page.getByRole('status').filter({ hasText: 'Your matches couldn’t load.' });
     // Two failed reads and the app's one-second retry: allow longer than the
     // default five seconds, as the Schedule refresh test below does.
     await expect(failed).toBeVisible({ timeout: 10_000 });
