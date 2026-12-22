@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
 import { pickHomeRecapEdition } from '@/components/home/homeRecapEdition';
@@ -81,17 +81,34 @@ export const HomeLoadFailures: React.FC<{ children: React.ReactNode }> = ({ chil
   // to 0 at once. Keep the notice and its focused button until they settle.
   const [retrying, setRetrying] = useState(false);
   const outage = failedCount >= 2 || retrying;
+  const showNotice = outage && isOnline;
+  const focusMainOnClose = useRef(false);
 
   const handleRetry = () => {
+    focusMainOnClose.current = true;
     setRetrying(true);
     const stopRetrying = () => setRetrying(false);
     // Clears the busy state when the reads are back or fail.
     retryFailed().then(stopRetrying, stopRetrying);
   };
 
+  // The notice (and the focused Try again in it) goes when the reads are back,
+  // or when one read still fails and its own line takes over. Put focus on the
+  // page's main landmark, as a route change does: the phone heading is hidden
+  // and outside this notice. Only when focus was dropped: someone who moved on
+  // keeps it.
+  useEffect(() => {
+    if (showNotice || !focusMainOnClose.current) return;
+    focusMainOnClose.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body) {
+      document.getElementById('main-content')?.focus({ preventScroll: true });
+    }
+  }, [showNotice]);
+
   return (
     <CompactSectionErrorsHiddenContext.Provider value={outage}>
-      {outage && isOnline && (
+      {showNotice && (
         <SectionError
           title="League info"
           headline="Some league info couldn’t load."

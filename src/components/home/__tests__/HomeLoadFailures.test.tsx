@@ -46,13 +46,24 @@ const renderHome = (sections: Array<[string, () => Promise<string>]>) =>
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <HomeLoadFailures>
-        {sections.map(([name, read]) => (
-          <Section key={name} name={name} read={read} />
-        ))}
-      </HomeLoadFailures>
+      {/* The app's main landmark (App.tsx), which a route change focuses. */}
+      <main id="main-content" tabIndex={-1}>
+        <HomeLoadFailures>
+          {sections.map(([name, read]) => (
+            <Section key={name} name={name} read={read} />
+          ))}
+        </HomeLoadFailures>
+        <button type="button">Elsewhere</button>
+      </main>
     </QueryClientProvider>
   );
+
+/** Focuses the notice's Try again and presses it, as a keyboard user would. */
+const pressTryAgain = () => {
+  const button = screen.getByRole('button', { name: /try again/i });
+  button.focus();
+  fireEvent.click(button);
+};
 
 describe('HomeLoadFailures', () => {
   beforeEach(() => {
@@ -126,6 +137,53 @@ describe('HomeLoadFailures', () => {
     );
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  // The notice and its focused button go when the reads are back. Focus used to
+  // fall to the page body; it goes to the main landmark, as on a route change.
+  it('puts focus on the main landmark when the notice goes after Try again', async () => {
+    renderHome([
+      ['League announcements', flaky('Announcements card')],
+      ['Team of the Week', flaky('Team of the Week card')],
+    ]);
+
+    await screen.findByRole('alert');
+    pressTryAgain();
+
+    expect(await screen.findByText('Announcements card')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  // One read still down: the notice goes and that section's own line is back.
+  it('puts focus on the main landmark when one read still fails after Try again', async () => {
+    renderHome([
+      ['League announcements', flaky('Announcements card')],
+      ['Team of the Week', flaky('Team of the Week card')],
+      ['Pending scores', vi.fn(() => Promise.reject(new Error('Failed to fetch')))],
+    ]);
+
+    await screen.findByRole('alert');
+    pressTryAgain();
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Pending scores couldn’t load.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+
+  it('leaves focus alone when the reader moved on during the retry', async () => {
+    renderHome([
+      ['League announcements', flaky('Announcements card')],
+      ['Team of the Week', flaky('Team of the Week card')],
+    ]);
+
+    await screen.findByRole('alert');
+    pressTryAgain();
+    const elsewhere = screen.getByRole('button', { name: 'Elsewhere' });
+    elsewhere.focus();
+
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+    expect(elsewhere).toHaveFocus();
   });
 
   // The offline bar under the header is the one notice.
