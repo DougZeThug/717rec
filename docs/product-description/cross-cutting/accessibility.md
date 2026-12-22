@@ -172,13 +172,18 @@ When the root text size grows (checked at 200% on 320 and 390 pixel phones):
   link stays on screen.
 - **The bottom tab labels stop growing** at about 13 to 16 pixels, so the four
   words do not run into each other. The same four pages are in the phone menu,
-  where their names grow in full.
+  where their names grow in full. The small status tags (FINAL, POSTPONED on
+  the Schedule) also stay at 12 pixels.
 - **The Standings season line wraps**, so the Insights button moves under it
   instead of off the screen.
-- **The giant page titles** (TEAMS, PLAYOFFS) are capped at a fifth of the
-  screen width, so they are never clipped.
+- **The giant TEAMS title grows** until it would not fit: about a third of
+  the screen width (109 pixels on a 320 pixel phone, the full 128 on a 390
+  pixel phone). Longer titles (PLAYOFFS, SEASON HISTORY) use the long-title
+  size, 72 pixels at double text size on a phone, and wrap at a space if they
+  need to.
 - **A Teams list card** puts its text under the logo, at full width, and each
-  figure's value goes under its label.
+  figure's value goes under its label. A last-season record, shown alone on its
+  line, keeps its value beside its label.
 
 At normal text size none of this changes anything: each rule only starts when
 the text is large for the screen.
@@ -188,8 +193,8 @@ button) is wider than a 390 pixel phone at double text size. It is not part of
 this work.
 
 > _Technical note:_ these are container queries measured in rem (the nav and
-> the Standings header), `min()` caps on the tab label and the page title, and
-> a flex wrap on the List card. A container query in rem follows the real root
+> the Standings header), `min()` caps on the tab label and the page title, a
+> `max()` floor on the open menu's height, and a flex wrap on the List card. A container query in rem follows the real root
 > text size, which a screen-width media query does not. Tested in Chromium by
 > doubling the root font size; real phone text settings (iPhone Dynamic Type,
 > Android font size) are not tested.
@@ -450,3 +455,6 @@ The restore of the scroll position on Back changed again on this branch (not yet
 The 44-pixel touch targets in the admin console changed after that commit too (the admin phone polish). So did the 44-pixel history recap strip and the history standings colours (the History phone polish). The 44-pixel tap area of the history team-name links was added after it too. The tap-size fixes (commits `96b6036` to `8626e6c`) widened the 44-pixel list to nearly all of the admin console; they were measured in a real browser against fake data, not on a real phone (the remove-signup, hero card remove and reaction picker buttons are pinned by tests only).
 The text-only shade for blue text on a blue tint came in the Wave 2 phone polish
 (2026-11-09), measured as described in its paragraph.
+The Large text section came after that commit too. It was checked on
+2026-12-22 at commit `c09b2e5` (PR 1907), in headless Chromium against fake
+data, by doubling the root font size. No real phone was used.
