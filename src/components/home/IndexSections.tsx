@@ -138,8 +138,9 @@ export const HeroCardsSection: React.FC = () => {
         ))
       )}
 
-      {/* Only with no cards to show: a failed refresh keeps the cards, with no message. */}
-      {isError && !heroCards?.length && (
+      {/* Only when no list ever loaded: a failed refresh keeps what it had (even
+          an empty list, a week with no announcements), with no message. */}
+      {isError && heroCards === undefined && (
         <SectionError
           compact
           title="League announcements"

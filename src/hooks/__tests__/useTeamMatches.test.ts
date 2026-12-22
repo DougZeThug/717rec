@@ -142,5 +142,29 @@ describe('useTeamMatches', () => {
     expect(result.current.upcomingMatches).toEqual([]);
     expect(result.current.pastMatches).toEqual([]);
     expect(result.current.isOffSeason).toBe(false);
+    // Nothing loaded before: a failure with nothing to show.
+    expect(result.current.isMatchesError).toBe(true);
+    expect(result.current.matchesError).toBeInstanceOf(Error);
+  });
+
+  // League night polls: one dropped refresh must not turn the held matches
+  // into "couldn't load". matchesError still carries it for the team page.
+  it('keeps the matches after a failed refresh, and does not call it a failed load', async () => {
+    (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockResolvedValue([makeRow()]);
+    const { result } = renderHook(() => useTeamMatches('team-a'), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.upcomingMatches).toHaveLength(1));
+
+    (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error('Failed to fetch')
+    );
+    await act(async () => {
+      await result.current.refetchMatches();
+    });
+
+    await waitFor(() => expect(result.current.matchesError).toBeInstanceOf(Error));
+    expect(result.current.isMatchesError).toBe(false);
+    expect(result.current.upcomingMatches).toHaveLength(1);
   });
 });

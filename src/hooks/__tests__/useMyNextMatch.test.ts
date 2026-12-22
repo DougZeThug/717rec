@@ -402,6 +402,7 @@ describe('useMyNextMatch', () => {
         isFetching: false,
         isLoading: false,
         error: 'Failed to load team membership',
+        membershipLoadFailed: true,
         refreshMembership,
       });
       (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -472,10 +473,35 @@ describe('useMyNextMatch', () => {
         isFetching: false,
         isLoading: false,
         error: 'Failed to load team membership',
+        membershipLoadFailed: true,
       });
 
       const { result } = renderHook(() => useMyNextMatch());
       expect(result.current.isError).toBe(false);
+    });
+
+    // A dropped refresh keeps the membership it had (the hook's `error` is set,
+    // membershipLoadFailed is not): the card stays as it was, with no error.
+    it('reports no error when a membership refresh failed but the membership is held', () => {
+      (useTeamMembership as ReturnType<typeof vi.fn>).mockReturnValue({
+        membership: mockMembership,
+        isFetching: false,
+        isLoading: false,
+        error: 'Failed to load team membership',
+        membershipLoadFailed: false,
+      });
+      (useTeamMatches as ReturnType<typeof vi.fn>).mockReturnValue({
+        upcomingMatches: [],
+        pastMatches: [],
+        isLoadingMatches: false,
+        isMatchesError: false,
+        isOffSeason: true,
+      });
+
+      const { result } = renderHook(() => useMyNextMatch());
+      expect(result.current.isError).toBe(false);
+      // The off-season line stays too.
+      expect(result.current.isOffSeason).toBe(true);
     });
   });
 });

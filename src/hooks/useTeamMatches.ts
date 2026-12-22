@@ -62,7 +62,11 @@ export const useTeamMatches = (teamId: string | undefined) => {
     /** The read worked and there is no active season: the off-season. */
     isOffSeason: matchesQuery.data?.noActiveSeason === true,
     matchesError: matchesQuery.error,
-    isMatchesError: matchesQuery.isError,
+    /**
+     * The read failed with no matches to show. A failed refresh keeps the
+     * matches it had, so it is not counted here (`matchesError` still is).
+     */
+    isMatchesError: matchesQuery.isLoadingError,
     refetchMatches: matchesQuery.refetch,
   };
 };

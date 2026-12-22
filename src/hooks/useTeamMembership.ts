@@ -31,6 +31,7 @@ export function useTeamMembership({ withAvailableTeams = false }: TeamMembership
     data: membership = null,
     isLoading: isFetching,
     error: membershipError,
+    isLoadingError: membershipLoadFailed,
   } = useQuery({
     queryKey: ['team-membership', user?.id],
     queryFn: () => (user ? fetchTeamMembership(user.id) : Promise.resolve(null)),
@@ -158,6 +159,10 @@ export function useTeamMembership({ withAvailableTeams = false }: TeamMembership
     isLoading,
     isFetching,
     error,
+    // The read failed with no membership to show. `error` is also set after a
+    // failed refresh that keeps the membership; Home's matches card reads this
+    // one, so a dropped refresh there changes nothing.
+    membershipLoadFailed,
     joinTeam,
     leaveTeam,
     refreshMembership,

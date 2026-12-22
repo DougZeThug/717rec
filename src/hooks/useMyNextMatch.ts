@@ -34,7 +34,10 @@ interface MyNextMatchResult {
   overdueMatches: MatchWithOpponent[];
   /** An approved member, matches loaded, and no active season: the off-season. */
   isOffSeason: boolean;
-  /** The membership or the matches failed to load. */
+  /**
+   * The membership or the matches failed to load, with nothing to show. A
+   * failed refresh keeps what loaded before, so it is not an error here.
+   */
   isError: boolean;
   /** Loads again whichever of the two failed. */
   refetch: () => void;
@@ -61,6 +64,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     membership,
     isFetching: membershipLoading,
     error: membershipError,
+    membershipLoadFailed,
     refreshMembership,
   } = useTeamMembership();
 
@@ -167,10 +171,10 @@ export const useMyNextMatch = (): MyNextMatchResult => {
     ...result,
     isLoading: !user ? false : membershipLoading || matchesLoading,
     isOffSeason: Boolean(
-      result.hasTeamMembership && noActiveSeason && !isMatchesError && !membershipError
+      result.hasTeamMembership && noActiveSeason && !isMatchesError && !membershipLoadFailed
     ),
     // Matches only count for an approved member: nobody else gets the card.
-    isError: Boolean(user && (membershipError || (isMatchesError && membership?.is_approved))),
+    isError: Boolean(user && (membershipLoadFailed || (isMatchesError && membership?.is_approved))),
     refetch,
   };
 };

@@ -375,10 +375,26 @@ describe('Index page', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
+    // A week with no announcements is an empty list, which is data: a failed
+    // refresh after it used to say "League announcements couldn’t load."
+    it('says nothing when a refresh fails after an empty list of hero cards', () => {
+      mockUseHeroCards.mockReturnValue({
+        data: [],
+        isLoading: false,
+        isError: true,
+        error: new Error('Failed to fetch'),
+        refetch: vi.fn(),
+      });
+      renderPage();
+
+      expect(screen.queryByText('League announcements couldn’t load.')).not.toBeInTheDocument();
+      expect(screen.queryByText('Hero Card')).not.toBeInTheDocument();
+    });
+
     it('lets the visitor retry the hero cards', () => {
       const refetch = vi.fn();
       mockUseHeroCards.mockReturnValue({
-        data: [],
+        data: undefined,
         isLoading: false,
         isError: true,
         error: new Error('boom'),
