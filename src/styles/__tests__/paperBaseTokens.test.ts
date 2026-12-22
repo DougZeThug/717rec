@@ -225,3 +225,21 @@ describe('paper red danger confirms (paperDanger in button-variants.ts)', () => 
     }
   });
 });
+
+// The red toast (the destructive variant in src/components/ui/toast.tsx) uses
+// the same rule: ink type on the light red, white on the dark red. Its
+// description is full ink in light mode and 90% white in dark mode.
+describe('red toasts (destructive variant in toast.tsx)', () => {
+  const ink = fromHex(token(css('../index.css'), '--color-paper-ink') ?? '');
+
+  it('title and description read at 4.5:1 or better in light mode', () => {
+    expect(contrast(ink, color('light', '--destructive'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('title and 90% description read at 4.5:1 or better in dark mode', () => {
+    const red = color('dark', '--destructive');
+    const white = color('dark', '--destructive-foreground');
+    expect(contrast(white, red)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(tint(white, 0.9, red), red)).toBeGreaterThanOrEqual(4.5);
+  });
+});

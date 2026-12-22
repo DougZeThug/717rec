@@ -29,8 +29,11 @@ const toastVariants = cva(
     variants: {
       variant: {
         default: 'border bg-background text-foreground',
+        // Ink type in light mode (white was 3.6:1 on the light red), white in
+        // dark mode: the rule the red paper button uses. Checked in
+        // src/styles/__tests__/paperBaseTokens.test.ts.
         destructive:
-          'destructive group border-destructive bg-destructive text-destructive-foreground',
+          'destructive group border-destructive bg-destructive text-paper-ink dark:text-destructive-foreground',
         // A save worked. Green says so before the words are read.
         success: 'success group border-success bg-success text-success-foreground',
       },
@@ -104,7 +107,12 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn('text-sm opacity-90', className)}
+    className={cn(
+      // On the light red the description is full ink: at 90% it fell below
+      // 4.5:1. Dark mode keeps 90% (white on the dark red stays above 4.5:1).
+      'text-sm opacity-90 group-[.destructive]:opacity-100 dark:group-[.destructive]:opacity-90',
+      className
+    )}
     {...props}
   />
 ));
