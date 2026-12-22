@@ -49,7 +49,7 @@ type Action =
     }
   | {
       type: ActionType['REMOVE_TOAST'];
-      toastId?: ToasterToast['id'];
+      toastId: ToasterToast['id'];
     };
 
 interface State {
@@ -117,18 +117,13 @@ const reducer = (state: State, action: Action): State => {
       };
     }
     case 'REMOVE_TOAST':
-      if (action.toastId === undefined) {
-        return {
-          ...state,
-          toasts: [],
-        };
-      }
       return {
         ...state,
         toasts: state.toasts.filter((t) => t.id !== action.toastId),
       };
 
     default:
+      // skipcq: TCV-001 -- unreachable: the switch is exhaustive and TS enforces it.
       return assertNever(action, 'toast action');
   }
 };
