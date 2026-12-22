@@ -163,16 +163,16 @@ moving. Stopping either would take away information rather than motion.
 
 ## Large text
 
-**At double text size a phone still shows every control.** When the root text
-size grows (checked at 200% on 320 and 390 pixel phones):
+**At double text size a phone still shows the controls of the main pages.**
+When the root text size grows (checked at 200% on 320 and 390 pixel phones):
 
 - **The top bar wraps to two rows.** The logo stays on the first row; the
   icon buttons (and Sign in) go to the second, on the right, still 44 pixels
   square. The open phone menu leaves room for the taller bar, so its last
   link stays on screen.
 - **The bottom tab labels stop growing** at about 13 to 16 pixels, so the four
-  words do not run into each other. They are the one piece of text that does
-  not keep growing.
+  words do not run into each other. The same four pages are in the phone menu,
+  where their names grow in full.
 - **The Standings season line wraps**, so the Insights button moves under it
   instead of off the screen.
 - **The giant page titles** (TEAMS, PLAYOFFS) are capped at a fifth of the
@@ -182,6 +182,10 @@ size grows (checked at 200% on 320 and 390 pixel phones):
 
 At normal text size none of this changes anything: each rule only starts when
 the text is large for the screen.
+
+**One known gap:** the signed-in user menu (the pop-up under the profile
+button) is wider than a 390 pixel phone at double text size. It is not part of
+this work.
 
 > _Technical note:_ these are container queries measured in rem (the nav and
 > the Standings header), `min()` caps on the tab label and the page title, and
