@@ -24,9 +24,9 @@ import { createFormLoader } from '@/components/shared/formLoader';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { useLinkedMatch } from '@/hooks/scheduling/useLinkedMatch';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
+import { useScheduleSeason } from '@/hooks/scheduling/useScheduleSeason';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
 import { useScrollToLinkedMatch } from '@/hooks/scheduling/useScrollToLinkedMatch';
-import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useMatchDates } from '@/hooks/useMatchDates';
 import { useMatchManagement } from '@/hooks/useMatchManagement';
@@ -43,7 +43,6 @@ import { normalizeDate } from '@/utils/dateNormalization';
 import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 import { scheduleLog } from '@/utils/logger';
 import { countNight } from '@/utils/schedule/leagueNights';
-import { nightOutlook } from '@/utils/schedule/nightOutlook';
 import {
   nextNightToPlay,
   openingNight,
@@ -124,8 +123,6 @@ const Schedule = () => {
     return timeslotDatesError ? 'failed' : timeslotDates;
   }, [timeslotDates, timeslotDatesLoading, timeslotDatesError]);
 
-  const firstMatchNight = useMemo(() => [...matchDates].sort()[0] ?? null, [matchDates]);
-
   // Every night the page knows about: matches or posted timeslots.
   const scheduleDates = useMemo(() => {
     const dates = new Set(matchDates);
@@ -134,12 +131,15 @@ const Schedule = () => {
   }, [matchDates, timeslotDates]);
   const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
   const todayKey = leagueTodayKey();
-  const hasNightAhead = sortedNights.some((night) => night > todayKey);
 
-  // One small extra read (shared with Home, kept ten minutes), two when no
-  // season runs: where the league is, and where the season starts, so the
-  // band's arrows do not walk into the season before.
-  const season = useSeasonPhase();
+  const season = useScheduleSeason({
+    matches: matchesData,
+    matchesLoading,
+    matchDates,
+    slotNights,
+    nights: sortedNights,
+    today: todayKey,
+  });
 
   // The night a visit with no date opens on, from what has loaded so far. Null
   // while it cannot tell: the page then holds the upcoming Thursday as a guess.
@@ -167,14 +167,7 @@ const Schedule = () => {
   // Wait for the matches, and for the posted nights while the night is still a
   // guess: an empty Thursday must not show before the page moves off it. Teams
   // are lazy loaded for the form.
-  // An empty match list also waits for what explains it: the season, and
-  // between seasons the posted nights. In a season there are matches, so a
-  // league night never waits for those.
-  const waitsForSeason =
-    matchesData?.length === 0 &&
-    (season.isLoading || (season.phase === 'between' && timeslotDatesLoading));
-  const isLoading =
-    matchesLoading || waitsForSeason || (nightStatus === 'guess' && timeslotDatesLoading);
+  const isLoading = season.isLoading || (nightStatus === 'guess' && timeslotDatesLoading);
 
   // The time group the reader opened last, kept in the address so Back opens
   // it again. Closing it forgets it. Stable, so the memoised timeslot list
@@ -234,15 +227,7 @@ const Schedule = () => {
   // What the night on screen holds, from the stable query data (see above).
   const night = useMemo(() => countNight(matchesData, nightKey), [matchesData, nightKey]);
   const nightHasSlots = timeslotDates.includes(nightKey);
-  // Every match row is of the active season, so its first night says where that
-  // season is when the season read is slow or failed. With neither, the next
-  // season's first day: its opening night can have timeslots before an admin
-  // makes the season active.
-  const seasonStart = season.activeStart ?? firstMatchNight ?? season.nextStart;
-  const outlook = nightOutlook(nightKey, season.phase, seasonStart, todayKey);
-  // In the playoffs the nights to come are in the bracket, not here.
-  const nightsUnsure = !matchesData || !Array.isArray(slotNights);
-  const knowsAllNights = !nightsUnsure && (season.phase === 'season' || season.phase === 'between');
+  const outlook = season.outlookFor(nightKey);
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
@@ -456,7 +441,7 @@ const Schedule = () => {
           onDateSelect={handleDateSelect}
           dateRef={dateRef}
           nights={sortedNights}
-          nightsUnsure={nightsUnsure}
+          nightsUnsure={season.nightsUnsure}
           seasonStart={season.activeStart}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
@@ -501,14 +486,14 @@ const Schedule = () => {
               <SeasonNotice
                 phase={season.phase}
                 nextStart={season.nextStart}
-                nothingAhead={matchesData?.length === 0 && !hasNightAhead}
+                nothingAhead={season.nothingAhead}
               />
             }
             filteredMatches={filteredMatches}
             selectedDate={selectedDate}
             night={night}
             outlook={outlook}
-            knowsAllNights={knowsAllNights}
+            knowsAllNights={season.knowsAllNights}
             showAllNights={isMyTeamOn || searchTerm.trim() !== ''}
             groupedTimeslots={visibleTimeslots}
             hasAnyTimeslots={nightHasSlots || Object.keys(groupedTimeslots).length > 0}
