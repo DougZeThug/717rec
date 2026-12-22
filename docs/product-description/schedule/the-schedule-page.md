@@ -118,9 +118,8 @@ leave this page. So the first thing under the tabs is then one notice:
 - The **Between seasons** notice goes away once a night after today is known (a
   match or posted timeslots).
 - The date is the first day of the next season when an admin has made that season
-  active already. Else it is the date on the Join page. The two read the same
-  setting in the code (`src/utils/nextSeason.ts`). When that day is over, the
-  sentence with the date is left out.
+  active already. Else it is the same date that the Join page shows. When that day
+  is over, only the sentence with the date is left out. The notice stays.
 - On the first night of the next season, posted timeslots say that the match-ups are
   still to come, also when no admin has made that season active yet.
 - When the next season is made active while the playoffs still run, the playoffs
@@ -364,8 +363,10 @@ described in [`a-match-card.md`](a-match-card.md) and
 
 **Season scoping.** Total. The page asks for the active season and then for that
 season's matches. No active season means an empty schedule, with a notice that says
-why. The reads that tell which season runs are kept for ten minutes, so an open page
-can be that long behind when an admin starts the playoffs or a new season.
+why. The page does not check again by itself which season runs. When an admin starts
+the playoffs or a new season, a page that stays open and in front shows the old state
+until the reader reloads it, or leaves it and comes back. An answer less than ten
+minutes old is used again when the reader comes back.
 
 **Validation and error display.** Nothing here is validated. Two reads can show an
 error: the matches, and the timeslots of the night (see

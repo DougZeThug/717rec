@@ -17,7 +17,8 @@ interface SeasonPhaseResult {
 /**
  * Where the league is now. Starting the playoffs makes the season inactive, so
  * "no active season" alone does not mean that nothing is played. The playoffs
- * read is sent only when no season runs yet. Both reads are kept ten minutes.
+ * read is sent only when no season runs yet. Neither read polls: an open page
+ * sees a change after a reload, or on a return once the answer is ten minutes old.
  */
 export const useSeasonPhase = (): SeasonPhaseResult => {
   const active = useActiveSeason();
