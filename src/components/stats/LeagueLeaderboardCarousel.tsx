@@ -66,10 +66,12 @@ const LeagueLeaderboardCarousel: React.FC<LeagueLeaderboardCarouselProps> = ({ r
                 >
                   <RankMark idx={idx} />
 
+                  {/* The name is in the link below: the logo is not named too. */}
                   <TeamLogo
                     imageUrl={team.imageUrl || team.logoUrl}
                     teamName={team.teamName}
                     size="sm"
+                    decorative
                   />
                   <p
                     title={team.teamName}

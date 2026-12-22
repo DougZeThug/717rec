@@ -27,7 +27,12 @@ function UpsetRow({ upset }: UpsetRowProps) {
           to={`/teams/${toTeamSlug(upset.winnerName)}`}
           className="flex min-h-6 items-center gap-1.5 group min-w-0"
         >
-          <TeamLogo imageUrl={upset.winnerLogoUrl} teamName={upset.winnerName} size="xs" />
+          <TeamLogo
+            imageUrl={upset.winnerLogoUrl}
+            teamName={upset.winnerName}
+            size="xs"
+            decorative
+          />
           <span
             className={cn(
               typeScale.body,
@@ -42,7 +47,7 @@ function UpsetRow({ upset }: UpsetRowProps) {
           to={`/teams/${toTeamSlug(upset.loserName)}`}
           className="flex min-h-6 items-center gap-1.5 group min-w-0"
         >
-          <TeamLogo imageUrl={upset.loserLogoUrl} teamName={upset.loserName} size="xs" />
+          <TeamLogo imageUrl={upset.loserLogoUrl} teamName={upset.loserName} size="xs" decorative />
           <span
             className={cn(
               typeScale.body,
@@ -80,7 +85,12 @@ function UpsetMobileContent({ upset }: UpsetRowProps) {
           to={`/teams/${toTeamSlug(upset.winnerName)}`}
           className="flex min-h-6 items-center gap-1.5 group min-w-0"
         >
-          <TeamLogo imageUrl={upset.winnerLogoUrl} teamName={upset.winnerName} size="xs" />
+          <TeamLogo
+            imageUrl={upset.winnerLogoUrl}
+            teamName={upset.winnerName}
+            size="xs"
+            decorative
+          />
           <span
             className={cn(
               'text-xs font-medium transition-colors leading-tight group-hover:text-primary-text'
@@ -93,7 +103,7 @@ function UpsetMobileContent({ upset }: UpsetRowProps) {
           to={`/teams/${toTeamSlug(upset.loserName)}`}
           className="flex min-h-6 items-center gap-1.5 group min-w-0"
         >
-          <TeamLogo imageUrl={upset.loserLogoUrl} teamName={upset.loserName} size="xs" />
+          <TeamLogo imageUrl={upset.loserLogoUrl} teamName={upset.loserName} size="xs" decorative />
           <span
             className={cn(
               'text-xs transition-colors leading-tight text-muted-foreground group-hover:text-primary-text'

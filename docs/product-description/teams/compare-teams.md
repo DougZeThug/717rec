@@ -237,7 +237,10 @@ but a screen reader hears it as part of the badge.
   screen reader hears the team's name, not the letters. Two teams can still look
   alike (Rail Riders and Rally Rangers both read "RR") when neither has a logo.
   Changed 2026-12-21: it was the first two letters of the name ("RA"). The same
-  initials are used wherever the app draws a team with no logo.
+  initials are used wherever the app draws a team with no logo. Where a link
+  already shows the name beside the logo (the Standings leaderboard, a team
+  page's Next match, the weekly recap rows), the logo is not named, so a screen
+  reader hears the name once (changed 2026-12-22).
 - **The page is not in the navigation.** Only the standings link to it, only from
   a control that appears on hover, and always with the left-hand team already
   chosen.

@@ -41,10 +41,12 @@ const OpponentLine: React.FC<{ opponent: Opponent; opponentName: string }> = ({
   opponentName,
 }) => (
   <div className="flex items-center gap-2 min-w-0">
+    {/* "vs {name}" beside it names the team: the logo is not named too. */}
     <TeamLogo
       imageUrl={opponent?.image_url || opponent?.logo_url}
       teamName={opponentName}
       size="sm"
+      decorative
     />
     <p className="truncate font-semibold">vs {opponentName}</p>
   </div>
