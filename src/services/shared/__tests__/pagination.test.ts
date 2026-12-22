@@ -138,7 +138,21 @@ describe('fetchAllPages', () => {
       ]);
     });
 
-    it('throws when any window in the batch fails', async () => {
+    it('throws when the first window fails', async () => {
+      await expect(
+        fetchAllPages<number>(
+          (from) =>
+            Promise.resolve(
+              from === 0 ? { data: null, error: pgError() } : { data: [3], error: null }
+            ),
+          'ctx',
+          2,
+          2
+        )
+      ).rejects.toThrow(DatabaseError);
+    });
+
+    it('throws when the window after a full page fails: its rows are needed', async () => {
       await expect(
         fetchAllPages<number>(
           (from) =>
@@ -152,7 +166,9 @@ describe('fetchAllPages', () => {
       ).rejects.toThrow(DatabaseError);
     });
 
-    it('throws when a later window fails after a short first page', async () => {
+    // A short first page ends the table. The one-at-a-time walk never asked
+    // for the next window, so its failure must not fail the read.
+    it('returns the rows when only a window after a short page fails', async () => {
       await expect(
         fetchAllPages<number>(
           (from) =>
@@ -163,7 +179,7 @@ describe('fetchAllPages', () => {
           2,
           2
         )
-      ).rejects.toThrow(DatabaseError);
+      ).resolves.toEqual([1]);
     });
   });
 });

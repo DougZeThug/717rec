@@ -2,6 +2,7 @@ import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useStat
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SectionError } from '@/components/ui/SectionError';
+import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
@@ -13,6 +14,7 @@ import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
+import { type StreakPending, StreakPendingContext } from '../streakPending';
 import FullRankingsSection from './FullRankingsSection';
 import LoadingStateContainer from './LoadingStateContainer';
 import StatsChartsSection from './StatsChartsSection';
@@ -63,35 +65,54 @@ const StatsContainer = ({
     dataUpdatedAt: teamsUpdatedAt,
     isFetching: teamsFetching,
   } = useTeamsQuery(undefined, true);
-  const { rankings, isLoading: isLoadingRankings, refetch } = useTeamRankings(teams, matches);
+  const { rankings, refetch } = useTeamRankings(teams, matches);
   const { membership } = useTeamMembership();
+  const [sort] = useStandingsSortParam();
   // Start the season fetch with the teams, not after them. The off-season line
   // and its history link wait for it; started late, it arrived after the page
   // had drawn and pushed the cards below it down.
-  useActiveSeason();
+  const { data: activeSeason } = useActiveSeason();
 
   // Off-season (every team 0-0 with no Power Score), the career rankings are
   // the first rows a reader sees, and their read is the longest on the page.
-  // Start it as soon as the teams say so, beside the rest of the page's reads,
-  // instead of after the page has drawn and the career section has mounted.
-  // CareerRankingsSection uses the same query, so this is one read, not two.
-  useCareerRankings({ enabled: teamsHaveNoGames(teams) });
+  // Start it as soon as the page knows: when the small seasons read finds no
+  // active season (`null`, not `undefined` while it loads), or when the teams
+  // say no team has played. Not after the page has drawn and the career
+  // section has mounted. CareerRankingsSection uses the same table query, so
+  // this is one read, not two.
+  useCareerRankings({
+    tableOnly: true,
+    enabled: activeSeason === null || teamsHaveNoGames(teams),
+  });
 
   // Only pass myTeamId if user has approved membership
   const myTeamId = membership?.is_approved ? membership.team_id : null;
 
   const noGamesYet = rankings.length > 0 && hasNoGamesYet(rankings);
 
-  const isLoading = isLoadingTeams || isLoadingMatches || isLoadingRankings;
+  // The rows need only the teams read: rank, order, tie-breaks, divisions,
+  // Power Score, W-L and badges all come from it (useTeamRankings, whose own
+  // isLoading is this teams query or the matches). The matches feed only the
+  // desktop Streak column, so the page waits for them only when the table is
+  // sorted by streak; otherwise the Streak cells hold a placeholder until they
+  // arrive. `matchesUpdatedAt` is 0 until the matches first arrive (TanStack's
+  // `dataUpdatedAt`).
+  const hasMatches = matchesUpdatedAt > 0;
+  // The placeholder pulses while the matches load and stands still once their
+  // read failed with nothing loaded. A retry clears the error (TanStack does
+  // while there is no data), so it pulses again.
+  const whyNoMatches: StreakPending = matchesError ? 'failed' : 'loading';
+  const streakPending: StreakPending = hasMatches ? false : whyNoMatches;
+  const isLoading = isLoadingTeams || (sort.field === 'streak' && isLoadingMatches);
   const hasError = teamsError || matchesError;
-  // Both reads have landed at least once. `matchesUpdatedAt` is 0 until the
-  // matches first arrive (TanStack's `dataUpdatedAt`).
-  const hasData = teams !== undefined && matchesUpdatedAt > 0;
+  // The teams have landed at least once. A failed matches read alone leaves
+  // the table on screen, with the refresh-failed line in the header.
+  const hasData = teams !== undefined;
 
-  // Standings need both the teams and the matches, so they are only as fresh as
-  // the older of the two.
+  // The rows are as fresh as the teams. Once the matches have arrived too, the
+  // standings are only as fresh as the older of the two.
   const updatedAt =
-    teamsUpdatedAt && matchesUpdatedAt ? Math.min(teamsUpdatedAt, matchesUpdatedAt) : 0;
+    teamsUpdatedAt && hasMatches ? Math.min(teamsUpdatedAt, matchesUpdatedAt) : teamsUpdatedAt;
 
   // Offline on a first visit the reads pause: no error and not loading, so the
   // page used to say "No teams have been added yet". The online flag decides
@@ -101,13 +122,15 @@ const StatsContainer = ({
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusHeadingOnData = useRef(false);
 
-  // The failure box only when there is nothing to show. A refetch that fails
-  // after a good load keeps its data and sets the error beside it: the teams
-  // poll every minute on league night, so one dropped poll used to swap the
-  // whole table for an error. Now the table stays and the "Updated" line in
-  // the header says the refresh failed. During a retry the reads start again
-  // (no error, loading), so `retrying` keeps the box and its focused button.
-  const showFailure = !hasData && (Boolean(hasError) || !isOnline || retrying);
+  // The failure box only when there is nothing to show: no teams. A refetch
+  // that fails after a good load keeps its data and sets the error beside it:
+  // the teams poll every minute on league night, so one dropped poll used to
+  // swap the whole table for an error. Now the table stays and the "Updated"
+  // line in the header says the refresh failed. A failed matches read costs
+  // only the streaks, so it never takes the table away. During a retry the
+  // reads start again (no error, loading), so `retrying` keeps the box and its
+  // focused button.
+  const showFailure = !hasData && (Boolean(teamsError) || !isOnline || retrying);
 
   const handleRetry = useCallback(() => {
     focusHeadingOnData.current = true;
@@ -147,7 +170,9 @@ const StatsContainer = ({
       <div className="font-inter">
         {rankings.length > 0 ? (
           <>
-            <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
+            <StreakPendingContext.Provider value={streakPending}>
+              <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
+            </StreakPendingContext.Provider>
 
             {/* Before the first game the charts have nothing to draw. */}
             {!noGamesYet && <StatsChartsSection rankings={rankings} />}

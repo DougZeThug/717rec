@@ -124,6 +124,18 @@ Rotating back does the reverse. The hamburger menu, if open, closes on the next
 route change but not on rotation, so it can be left open in a layout that no
 longer shows it.
 
+The menu grows open and folds shut with a short animation. The animation code
+arrives a moment after the first draw (a small separate download). A tap before
+it arrives opens the menu at once, with no animation, rather than an invisible
+menu. Every other panel that grows or fades in does the same: a Teams or
+History division, the hero card forms, the next schedule night, the team page's
+sticky bar and the admin lists. If the download fails, the app tries once more a
+second later. If that also fails, everything still opens, with no animation,
+until the next reload.
+
+> _Technical note:_ the flag and the loader are in
+> `src/lib/motionFeaturesLoaded.ts`.
+
 ## The one screen built for a phone
 
 Live scoring is the exception to everything above. It is a single narrow column

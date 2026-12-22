@@ -33,6 +33,13 @@ export default defineConfig(({ mode }) => ({
     target: ['chrome107', 'edge107', 'firefox104', 'safari16'],
     rolldownOptions: {
       output: {
+        // A group with `entriesAware` (vendor-motion below) is split into chunks
+        // named after the entries that use them, such as
+        // `vendor-motion~index~TeamsPage~...`. Every chunk that imports one
+        // repeats that long name, which cost about 2 kB gzipped across the app.
+        // Keep only the part before the first `~`: the hash keeps the file
+        // names unique.
+        chunkFileNames: ({ name }) => `assets/${name.split('~')[0]}-[hash].js`,
         // Each group's `test` is anchored on a whole package folder, so `react`
         // does not also catch `react-hook-form` and the like. A group also takes
         // the package's own dependencies with it - but only for modules that are
@@ -47,9 +54,20 @@ export default defineConfig(({ mode }) => ({
               test: /[\\/]node_modules[\\/](react|react-dom|react-router)[\\/]/,
               priority: 20,
             },
+            // entriesAware: split by which entries use each module. App.tsx
+            // loads the animation features with a dynamic import
+            // (src/lib/motionFeatures.ts), so the modules only they use land in
+            // a lazy `vendor-motion` chunk of their own (Rolldown names it
+            // `vendor-motion~motionFeatures`; chunkFileNames above drops the `~`
+            // part), and only the `m` and LazyMotion core stays eager. One plain
+            // group put all of it in one eager chunk; no group at all split the
+            // startup code into many small chunks. Do not add
+            // `entriesAwareMergeThreshold`: a large one merged the features back
+            // into an eager chunk.
             {
               name: 'vendor-motion',
               test: /[\\/]node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/,
+              entriesAware: true,
             },
             {
               name: 'vendor-supabase',

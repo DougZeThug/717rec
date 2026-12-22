@@ -85,7 +85,8 @@ describe('fetchRecordBookSource', () => {
 
     expect(ordersOf('team_season_stats')).toEqual(['season_id', 'team_id']);
     expect(ordersOf('matches')).toEqual(['id']);
-    expect(ordersOf('matches_archive')).toEqual(['id']);
+    // Two windows go out together for the archive, each in the same order.
+    expect(ordersOf('matches_archive')).toEqual(['id', 'id']);
     expect(ordersOf('playoff_matches')).toEqual(['id']);
     expect(calls.get('matches')).toContainEqual(['eq', ['iscompleted', true]]);
     expect(calls.get('matches_archive')).toContainEqual(['eq', ['iscompleted', true]]);
@@ -155,6 +156,20 @@ describe('fetchRecordBookSource', () => {
       matchWins: 3,
       matchLosses: 1,
     });
+  });
+
+  it('asks for the first two archived-match pages together, not one after the other', async () => {
+    // An empty first page ends a one-at-a-time walk after one read, so two
+    // reads here mean both windows went out in the same round.
+    await fetchRecordBookSource();
+
+    const archiveRanges = (calls.get('matches_archive') ?? [])
+      .filter(([method]) => method === 'range')
+      .map(([, args]) => args);
+    expect(archiveRanges).toEqual([
+      [0, 999],
+      [1000, 1999],
+    ]);
   });
 
   it('maps teams, brackets and decided playoff matches', async () => {

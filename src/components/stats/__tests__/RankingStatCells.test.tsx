@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { Ranking } from '@/types';
 
 import { RankingStatCells } from '../RankingStatCells';
+import { type StreakPending, StreakPendingContext } from '../streakPending';
 
 const makeRanking = (overrides: Partial<Ranking> = {}): Ranking => ({
   teamId: 'team-1',
@@ -22,21 +23,27 @@ const makeRanking = (overrides: Partial<Ranking> = {}): Ranking => ({
   ...overrides,
 });
 
-const renderCells = (ranking: Ranking) =>
+const renderCells = (ranking: Ranking, streakPending: StreakPending = false) =>
   render(
-    <table>
-      <tbody>
-        <tr>
-          <RankingStatCells
-            ranking={ranking}
-            textColor="text-row-colour"
-            showDivision={false}
-            showRankChange={false}
-          />
-        </tr>
-      </tbody>
-    </table>
+    <StreakPendingContext.Provider value={streakPending}>
+      <table>
+        <tbody>
+          <tr>
+            <RankingStatCells
+              ranking={ranking}
+              textColor="text-row-colour"
+              showDivision={false}
+              showRankChange={false}
+            />
+          </tr>
+        </tbody>
+      </table>
+    </StreakPendingContext.Provider>
   );
+
+/** The Streak cell's visible placeholder (hidden from screen readers). */
+const streakPlaceholder = () =>
+  screen.getByText('Streak not loaded').parentElement?.querySelector('[aria-hidden="true"]');
 
 const RED_OR_GREEN = /text-(red|green)-/;
 
@@ -77,5 +84,31 @@ describe('RankingStatCells', () => {
     expect(screen.getByText('0-0')).toBeInTheDocument();
     expect(screen.getAllByText('0.0%')).toHaveLength(2);
     expect(screen.getByText('0.500')).toBeInTheDocument();
+  });
+
+  describe('the Streak cell before the matches arrive', () => {
+    it('shows the streak once they have arrived', () => {
+      renderCells(makeRanking({ streak: 'W3' }));
+      expect(screen.getByText('W3')).toBeInTheDocument();
+      expect(screen.queryByText('Streak not loaded')).not.toBeInTheDocument();
+    });
+
+    it('pulses while they load, never showing "N/A"', () => {
+      renderCells(makeRanking({ streak: 'W3' }), 'loading');
+      expect(screen.getByText('Streak not loaded')).toHaveClass('sr-only');
+      expect(streakPlaceholder()?.className).toMatch(/animate-/);
+      expect(screen.queryByText('N/A')).not.toBeInTheDocument();
+      expect(screen.queryByText('W3')).not.toBeInTheDocument();
+    });
+
+    // A pulse that never ends looks like loading forever.
+    it('stands still once their read failed, with the same screen-reader text', () => {
+      renderCells(makeRanking({ streak: 'W3' }), 'failed');
+      expect(screen.getByText('Streak not loaded')).toHaveClass('sr-only');
+      expect(streakPlaceholder()).toHaveClass('inline-block', 'w-[3ch]', 'bg-muted');
+      expect(streakPlaceholder()?.className).not.toMatch(/animate-|paper-skel/);
+      expect(screen.queryByText('N/A')).not.toBeInTheDocument();
+      expect(screen.queryByText('W3')).not.toBeInTheDocument();
+    });
   });
 });

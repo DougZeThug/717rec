@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/useMobile';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import HistoricalStandingsTable from './HistoricalStandingsTable';
@@ -106,7 +107,7 @@ const DivisionPanel: React.FC<DivisionPanelProps> = ({ seasonId, divisionName, t
       <AnimatePresence initial={false}>
         {isExpanded && (
           <m.div
-            initial={{ height: 0, opacity: 0 }}
+            initial={animatedStart({ height: 0, opacity: 0 })}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}

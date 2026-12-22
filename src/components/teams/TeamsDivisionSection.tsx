@@ -4,6 +4,7 @@ import React, { useEffect, useRef } from 'react';
 
 import { TeamList } from '@/components/teams/TeamList';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 
@@ -102,7 +103,7 @@ export const TeamsDivisionSection: React.FC<TeamsDivisionSectionProps> = ({
         {isExpanded && (
           <m.div
             id={contentId}
-            initial={{ height: 0, opacity: 0 }}
+            initial={animatedStart({ height: 0, opacity: 0 })}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3 }}

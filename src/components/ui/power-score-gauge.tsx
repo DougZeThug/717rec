@@ -1,6 +1,7 @@
 import { m, useSpring } from 'framer-motion';
 import React, { useEffect, useState } from 'react';
 
+import { motionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { getPowerScoreColor, getPowerScoreRingColor } from '@/utils/colors/powerScoreColors';
 
@@ -49,9 +50,27 @@ export const PowerScoreGauge: React.FC<PowerScoreGaugeProps> = ({
   const progress = Math.min(Math.max(displayScore / 100, 0), 1);
   const strokeDashoffset = circumference * (1 - progress);
 
+  // Read each render: an `m` element mounted before the animation features
+  // arrive keeps its first offset, so until then the ring is a plain circle.
+  // The animated ring that replaces it starts where the plain one stopped; a
+  // gauge mounted after they arrive still grows in from empty.
+  const animates = motionFeaturesLoaded();
+  const [plainOffset, setPlainOffset] = useState<number | null>(animates ? null : strokeDashoffset);
+  if (!animates && plainOffset !== strokeDashoffset) setPlainOffset(strokeDashoffset);
+
   // Ring color shares getPowerScoreColor's bands, so it can never disagree with
   // the number rendered inside it.
   const ringColorClass = getPowerScoreRingColor(hasScore ? displayScore : null);
+  const ringProps = {
+    cx: config.width / 2,
+    cy: config.width / 2,
+    r: radius,
+    fill: 'none',
+    strokeWidth: config.strokeWidth,
+    strokeLinecap: 'round' as const,
+    className: ringColorClass,
+    strokeDasharray: circumference,
+  };
 
   return (
     <div className={cn('relative inline-flex items-center justify-center', className)}>
@@ -74,19 +93,16 @@ export const PowerScoreGauge: React.FC<PowerScoreGaugeProps> = ({
         />
 
         {/* Progress circle */}
-        <m.circle
-          cx={config.width / 2}
-          cy={config.width / 2}
-          r={radius}
-          fill="none"
-          strokeWidth={config.strokeWidth}
-          strokeLinecap="round"
-          className={ringColorClass}
-          strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset }}
-          transition={{ duration: 1, ease: 'easeOut' }}
-        />
+        {animates ? (
+          <m.circle
+            {...ringProps}
+            initial={{ strokeDashoffset: plainOffset ?? circumference }}
+            animate={{ strokeDashoffset }}
+            transition={{ duration: 1, ease: 'easeOut' }}
+          />
+        ) : (
+          <circle {...ringProps} strokeDashoffset={strokeDashoffset} />
+        )}
       </svg>
 
       {/* Center content */}
