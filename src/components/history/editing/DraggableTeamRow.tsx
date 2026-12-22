@@ -4,6 +4,7 @@ import { m } from 'framer-motion';
 import { Crown, GripVertical, Medal, Users } from 'lucide-react';
 import React from 'react';
 
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 
 import { EditableTeam } from '../hooks/useHistoryEditing';
@@ -40,7 +41,7 @@ const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, rank }) => {
     <m.div
       ref={setNodeRef}
       style={style}
-      initial={{ opacity: 0, y: 10 }}
+      initial={animatedStart({ opacity: 0, y: 10 })}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       className={cn(

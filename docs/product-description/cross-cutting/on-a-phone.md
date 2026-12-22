@@ -127,7 +127,11 @@ longer shows it.
 The menu grows open and folds shut with a short animation. The animation code
 arrives a moment after the first draw (a small separate download). A tap before
 it arrives opens the menu at once, with no animation, rather than an invisible
-menu (`src/lib/motionFeaturesLoaded.ts`).
+menu (`src/lib/motionFeaturesLoaded.ts`). Every other panel that grows or fades
+in does the same: a Teams or History division, the hero card forms, the next
+schedule night, the team page's sticky bar and the admin lists. If the download
+fails, the app tries once more a second later. If that also fails, everything
+still opens, with no animation, until the next reload.
 
 ## The one screen built for a phone
 

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import ViewportPortal from '@/components/layout/ViewportPortal';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 
 interface Section {
@@ -219,7 +220,7 @@ const TeamDetailsStickyNav: React.FC<TeamDetailsStickyNavProps> = ({ className }
     <ViewportPortal>
       <m.div
         ref={navRef}
-        initial={{ y: -100, opacity: 0 }}
+        initial={animatedStart({ y: -100, opacity: 0 })}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: -100, opacity: 0 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}

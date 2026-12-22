@@ -17,11 +17,9 @@ import domAnimation from '@/lib/motionFeatures';
 
 const flag = vi.hoisted(() => ({ loaded: false }));
 
+// The real animatedStart, reading this test's flag.
 vi.mock('@/lib/motionFeaturesLoaded', () => ({
-  motionFeaturesLoaded: () => flag.loaded,
-  markMotionFeaturesLoaded: () => {
-    flag.loaded = true;
-  },
+  animatedStart: <T,>(initial: T) => (flag.loaded ? initial : false),
 }));
 
 vi.mock('@/components/layout/navbar/NavActions', () => ({
@@ -136,7 +134,7 @@ describe('MobileMenu with the animation features', () => {
     const user = userEvent.setup();
     renderMenu(() =>
       features.then((bundle) => {
-        flag.loaded = true; // as App.tsx's loader does
+        flag.loaded = true; // as loadMotionFeatures does
         return bundle;
       })
     );

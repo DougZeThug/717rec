@@ -20,7 +20,7 @@ import { NavigationProvider } from '@/contexts/NavigationContext';
 import { handleMutationError, handleQueryError } from '@/hooks/queryErrorToast';
 import { useFirstPartyPageview } from '@/hooks/useFirstPartyPageview';
 import { useLazyRef } from '@/hooks/useLazyRef';
-import { markMotionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
+import { loadMotionFeatures } from '@/lib/motionFeaturesLoaded';
 import { initAnalytics, trackPageView } from '@/utils/analytics';
 import { routeLog } from '@/utils/logger';
 import { getPageViewTitle } from '@/utils/routeName';
@@ -524,21 +524,11 @@ const appRoutes = (
 const createAppRouter = () => createBrowserRouter(createRoutesFromElements(appRoutes));
 
 /**
- * The DOM animation features, fetched once the app has drawn (a lazy chunk),
- * not with the startup code. See src/lib/motionFeatures.ts. Marks them loaded
- * for elements that must not start hidden before then (motionFeaturesLoaded.ts).
- */
-const loadMotionFeatures = () =>
-  import('./lib/motionFeatures').then((module) => {
-    markMotionFeaturesLoaded();
-    return module.default;
-  });
-
-/**
  * framer-motion setup.
  *
  * `LazyMotion` keeps the bundle small by loading only DOM animation features,
- * and loads them after the first draw. `reducedMotion="user"` makes every
+ * and loads them after the first draw, in a lazy chunk, with one retry
+ * (src/lib/motionFeaturesLoaded.ts). `reducedMotion="user"` makes every
  * framer-motion animation honour the operating system's reduce-motion setting;
  * CSS animation is handled by the block at the end of `src/index.css`.
  */

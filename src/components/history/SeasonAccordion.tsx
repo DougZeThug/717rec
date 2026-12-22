@@ -3,6 +3,7 @@ import { ChevronDown } from 'lucide-react';
 import React, { useState } from 'react';
 
 import { useAdminAccess } from '@/hooks/useAdminAccess';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
@@ -76,7 +77,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
       <AnimatePresence initial={false}>
         {isExpanded && (
           <m.div
-            initial={{ height: 0, opacity: 0 }}
+            initial={animatedStart({ height: 0, opacity: 0 })}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25, ease: 'easeInOut' }}

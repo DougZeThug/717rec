@@ -10,6 +10,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/useMobile';
 import { usePendingRequestsCount } from '@/hooks/useTeamRequests';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { subscribeToAdminTabRequests } from '@/utils/adminTabs';
 import { confirmDiscardUnsavedWork } from '@/utils/unsavedChanges';
@@ -121,7 +122,7 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
         <div className="flex items-center justify-between p-3 border-b border-border">
           {!isCollapsed && (
             <m.span
-              initial={{ opacity: 0 }}
+              initial={animatedStart({ opacity: 0 })}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               className="paper-caps font-semibold text-sm"
@@ -143,7 +144,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
         {/* Search */}
         <AnimatePresence>
           {!isCollapsed && (
-            <m.div {...searchAnimateProps} className="p-3 border-b border-border">
+            <m.div
+              {...searchAnimateProps}
+              initial={animatedStart(searchAnimateProps.initial)}
+              className="p-3 border-b border-border"
+            >
               <div className="relative">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                 <Input
@@ -194,7 +199,11 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
                   <item.icon className="size-5 shrink-0" />
                   <AnimatePresence>
                     {!isCollapsed && (
-                      <m.span {...labelAnimateProps} className="truncate flex-1 text-left">
+                      <m.span
+                        {...labelAnimateProps}
+                        initial={animatedStart(labelAnimateProps.initial)}
+                        className="truncate flex-1 text-left"
+                      >
                         {item.label}
                       </m.span>
                     )}

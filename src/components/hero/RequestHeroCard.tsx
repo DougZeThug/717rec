@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useTeamsArray } from '@/hooks/teams';
 import { useSubmitRequest, useTeamRequests } from '@/hooks/useTeamRequests';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { HeroCard as HeroCardType } from '@/types/heroCard';
 import { TeamRequestType } from '@/types/teamRequest';
@@ -131,7 +132,7 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
 
         {panels.showTypePicker && (
           <m.div
-            initial={{ opacity: 0, height: 0 }}
+            initial={animatedStart({ opacity: 0, height: 0 })}
             animate={{ opacity: 1, height: 'auto' }}
             className="space-y-3"
           >
@@ -143,7 +144,7 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
         <AnimatePresence>
           {panels.formType && (
             <m.div
-              initial={{ opacity: 0, height: 0 }}
+              initial={animatedStart({ opacity: 0, height: 0 })}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               className="space-y-4"
@@ -204,7 +205,7 @@ const RequestHeroCard: React.FC<RequestHeroCardProps> = ({ card }) => {
         <AnimatePresence>
           {panels.showHistory && (
             <m.div
-              initial={{ opacity: 0, height: 0 }}
+              initial={animatedStart({ opacity: 0, height: 0 })}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               className="space-y-3"

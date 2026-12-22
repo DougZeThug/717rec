@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import { Button } from '@/components/ui/button';
-import { motionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 
 import NavActions from './NavActions';
 import NavLinks from './NavLinks';
@@ -107,7 +107,7 @@ const MobileMenu: React.FC = React.memo(() => {
             // Before the animation features arrive the panel would stay at
             // this hidden start (a tap early in a slow load opened an invisible
             // menu), so it then shows at once with no grow-in.
-            initial={motionFeaturesLoaded() ? { opacity: 0, maxHeight: 0 } : false}
+            initial={animatedStart({ opacity: 0, maxHeight: 0 })}
             animate={{ opacity: 1, maxHeight: '100vh' }}
             exit={{ opacity: 0, maxHeight: 0 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}

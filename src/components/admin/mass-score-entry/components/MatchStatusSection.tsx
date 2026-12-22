@@ -2,6 +2,8 @@ import { m } from 'framer-motion';
 import { Check } from 'lucide-react';
 import React from 'react';
 
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
+
 import MatchStatusIndicator from './MatchStatusIndicator';
 
 interface MatchStatusSectionProps {
@@ -20,7 +22,7 @@ const MatchStatusSection: React.FC<MatchStatusSectionProps> = ({
     <div className="flex items-center gap-2">
       {isCompleted ? (
         <m.div
-          initial={{ opacity: 0, scale: 0.5 }}
+          initial={animatedStart({ opacity: 0, scale: 0.5 })}
           animate={{ opacity: 1, scale: 1 }}
           className="flex items-center text-success"
         >
