@@ -142,4 +142,13 @@ describe('TimeslotTeamCell', () => {
     renderCell();
     expect(screen.queryByText(/Header/)).not.toBeInTheDocument();
   });
+
+  // In a narrow box the badge wraps, and "8:30" stood on one line, "PM)" on the next.
+  it('never splits a start time over two lines', () => {
+    renderCell(['7:00 PM', '8:30 PM']);
+
+    expect(screen.getByText(/^Double Header/).textContent).toBe(
+      'Double Header (7:00\u00A0PM & 8:30\u00A0PM)'
+    );
+  });
 });

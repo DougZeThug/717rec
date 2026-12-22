@@ -118,6 +118,9 @@ export const TimeslotMatchRowMobile = ({
   );
 };
 
+/** "8:30 PM" on one line: the badge may only break between two times. */
+const unbroken = (time: string) => time.replaceAll(' ', '\u00A0');
+
 /**
  * One team of a start time from md up, in the grid. Its neighbours are only the
  * next names: the match-ups are not known when the timeslots are posted. The
@@ -175,7 +178,8 @@ export const TimeslotTeamCell = ({
         {isByeWeek && <span className="text-xs text-primary-text">Not playing this week</span>}
         {startTimes && (
           <Badge variant="doubleHeader" className="max-w-full text-xs whitespace-normal">
-            {startTimes.length > 2 ? 'Triple Header' : 'Double Header'} ({startTimes.join(' & ')})
+            {startTimes.length > 2 ? 'Triple Header' : 'Double Header'} (
+            {startTimes.map(unbroken).join(' & ')})
           </Badge>
         )}
       </div>
