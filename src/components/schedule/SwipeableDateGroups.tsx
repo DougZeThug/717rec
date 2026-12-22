@@ -3,6 +3,7 @@ import { AnimatePresence, m, PanInfo } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import React, { useEffect } from 'react';
 
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { leagueTodayKey } from '@/utils/leagueNight';
@@ -60,7 +61,7 @@ const SwipeableGroupPanel: React.FC<SwipeableGroupPanelProps> = ({
     <AnimatePresence mode="wait" initial={false}>
       <m.div
         key={index}
-        initial={{ opacity: 0, x: 50 }}
+        initial={animatedStart({ opacity: 0, x: 50 })}
         animate={{ opacity: 1, x: 0 }}
         exit={{ opacity: 0, x: -50 }}
         transition={{ type: 'spring', stiffness: 300, damping: 30 }}

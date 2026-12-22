@@ -1,5 +1,6 @@
 import { calculateCareerPowerScore } from '@/services/career/calculateCareerPowerScore';
 import { BulkTeamCareerData, fetchAllTeamsCareerData } from '@/services/career/CareerService';
+import { fetchCareerTableData } from '@/services/career/CareerTableFetchService';
 import type { CareerData } from '@/services/career/CareerTypes';
 import { Team } from '@/types';
 import {
@@ -10,8 +11,9 @@ import {
   calculatePlayoffStats,
   calculateSweepRate,
 } from '@/utils/career';
+import type { CareerClutchResult } from '@/utils/career/calculateClutchRate';
 import { calculatePlayoffConsistency } from '@/utils/career/calculatePlayoffNarratives';
-import { PlayoffFinish, TeamTotals } from '@/utils/career/types';
+import { DivisionRecords, PlayoffFinish, SweepRateResult, TeamTotals } from '@/utils/career/types';
 import { errorLog } from '@/utils/logger';
 
 interface CurrentTeamPowerData {
@@ -29,6 +31,24 @@ interface PrefetchedPowerData {
   prefetchedSeasonStats: BulkTeamCareerData['seasonPowerScores'];
   prefetchedCurrentTeamData: CurrentTeamPowerData | null;
 }
+
+/**
+ * What the table-only path (computeCareerTableTotals) gives for sweep, clutch
+ * and division records: the same as a team with no matches. It has not read
+ * the archived matches or the archived divisions those need, so a number
+ * worked out from what it has would be wrong, not just smaller.
+ */
+const NO_SWEEPS: SweepRateResult = { career_sweeps: 0, career_sweep_rate: 0 };
+const NO_CLUTCH: CareerClutchResult = {
+  career_clutch_wins: 0,
+  career_clutch_game3s: 0,
+  career_clutch_win_pct: 0,
+};
+const noDivisionRecords = (): DivisionRecords => ({
+  competitive: { wins: 0, losses: 0 },
+  intermediate: { wins: 0, losses: 0 },
+  recreational: { wins: 0, losses: 0 },
+});
 
 /**
  * Computes TeamTotals for one team from its career data. This is the ONE copy
@@ -52,7 +72,9 @@ interface PrefetchedPowerData {
 export async function computeTotalsFromCareerData(
   teamId: string,
   data: CareerData,
-  prefetched?: PrefetchedPowerData
+  prefetched?: PrefetchedPowerData,
+  /** Skip sweep, clutch and division records (see NO_SWEEPS). */
+  tableOnly = false
 ): Promise<TeamTotals> {
   const {
     seasonStats,
@@ -94,30 +116,36 @@ export async function computeTotalsFromCareerData(
     ...(Array.isArray(archivedMatches) ? archivedMatches : []),
   ];
 
-  const sweepStats = calculateSweepRate({
-    regularMatches,
-    playoffMatches,
-    teamId,
-    totalMatches,
-  });
+  const sweepStats = tableOnly
+    ? NO_SWEEPS
+    : calculateSweepRate({
+        regularMatches,
+        playoffMatches,
+        teamId,
+        totalMatches,
+      });
 
-  const clutchStats = calculateCareerClutchRate({
-    regularMatches,
-    playoffMatches,
-    teamId,
-  });
+  const clutchStats = tableOnly
+    ? NO_CLUTCH
+    : calculateCareerClutchRate({
+        regularMatches,
+        playoffMatches,
+        teamId,
+      });
 
   const career_sos = calculateCareerSOS(seasonStats);
 
-  const division_records = calculateDivisionRecords({
-    currentMatches,
-    archivedMatches,
-    playoffMatches,
-    teamDivisionMap,
-    bracketDivisionWeights,
-    bracketDivisionDisplayNames,
-    teamId,
-  });
+  const division_records = tableOnly
+    ? noDivisionRecords()
+    : calculateDivisionRecords({
+        currentMatches,
+        archivedMatches,
+        playoffMatches,
+        teamDivisionMap,
+        bracketDivisionWeights,
+        bracketDivisionDisplayNames,
+        teamId,
+      });
 
   const championships = seasonStats?.filter((stat) => stat.champion).length || 0;
   const runner_ups = seasonStats?.filter((stat) => stat.runner_up).length || 0;
@@ -184,26 +212,27 @@ export async function computeTotalsFromCareerData(
 export function computeTotalsFromBulkData(
   teamId: string,
   data: BulkTeamCareerData,
-  currentTeamPowerData: CurrentTeamPowerData | null
+  currentTeamPowerData: CurrentTeamPowerData | null,
+  tableOnly = false
 ): Promise<TeamTotals> {
-  return computeTotalsFromCareerData(teamId, data, {
-    prefetchedSeasonStats: data.seasonPowerScores,
-    prefetchedCurrentTeamData: currentTeamPowerData,
-  });
+  return computeTotalsFromCareerData(
+    teamId,
+    data,
+    {
+      prefetchedSeasonStats: data.seasonPowerScores,
+      prefetchedCurrentTeamData: currentTeamPowerData,
+    },
+    tableOnly
+  );
 }
 
-/**
- * Fetches and computes career totals for ALL teams in a small fixed number of queries.
- * Replaces the N+1 pattern of calling fetchTeamTotals per team.
- *
- * @param teams - Array of Team objects (from useTeamsQuery, includes power_score/wins/losses)
- * @returns Map from teamId → TeamTotals
- */
-export const computeAllTeamsTotals = async (teams: Team[]): Promise<Map<string, TeamTotals>> => {
+/** Totals for each team from its bulk data. Shared by both paths below. */
+async function computeTotalsForTeams(
+  teams: Team[],
+  bulkData: Map<string, BulkTeamCareerData>,
+  tableOnly: boolean
+): Promise<Map<string, TeamTotals>> {
   const teamIds = teams.map((t) => t.id);
-
-  // Single bulk fetch: ~9 queries total regardless of team count
-  const bulkData = await fetchAllTeamsCareerData(teamIds);
 
   // Build power score lookup from the teams array (already fetched from v_team_details)
   const teamPowerDataMap = new Map<
@@ -239,7 +268,8 @@ export const computeAllTeamsTotals = async (teams: Team[]): Promise<Map<string, 
       const totals = await computeTotalsFromBulkData(
         teamId,
         data,
-        teamPowerDataMap.get(teamId) || null
+        teamPowerDataMap.get(teamId) || null,
+        tableOnly
       );
       results.set(teamId, totals);
     } catch (error) {
@@ -261,4 +291,37 @@ export const computeAllTeamsTotals = async (teams: Team[]): Promise<Map<string, 
   }
 
   return results;
+}
+
+/**
+ * Fetches and computes career totals for ALL teams in a small fixed number of queries.
+ * Replaces the N+1 pattern of calling fetchTeamTotals per team.
+ *
+ * @param teams - Array of Team objects (from useTeamsQuery, includes power_score/wins/losses)
+ * @returns Map from teamId → TeamTotals
+ */
+export const computeAllTeamsTotals = async (teams: Team[]): Promise<Map<string, TeamTotals>> => {
+  const teamIds = teams.map((t) => t.id);
+
+  // Single bulk fetch: ~9 queries total regardless of team count
+  const bulkData = await fetchAllTeamsCareerData(teamIds);
+  return computeTotalsForTeams(teams, bulkData, false);
+};
+
+/**
+ * Career totals for the Standings career table only (fetchCareerTableData).
+ * Every field the table shows is the same as computeAllTeamsTotals gives; sweep,
+ * clutch and division records are left at 0 (NO_SWEEPS), so a report card or a
+ * percentile must not read these.
+ *
+ * The team list comes in as a promise: the reads start before it arrives.
+ * Returns the list too, so the caller builds its rows from the same teams.
+ */
+export const computeCareerTableTotals = async (
+  teamsPromise: PromiseLike<Team[]>
+): Promise<{ teams: Team[]; totals: Map<string, TeamTotals> }> => {
+  const teamsReady = Promise.resolve(teamsPromise);
+  const bulkData = await fetchCareerTableData(teamsReady.then((teams) => teams.map((t) => t.id)));
+  const teams = await teamsReady;
+  return { teams, totals: await computeTotalsForTeams(teams, bulkData, true) };
 };

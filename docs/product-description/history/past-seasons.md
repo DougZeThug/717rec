@@ -156,7 +156,12 @@ logic gave the same four answers.
 
 > **Technical note:** reads are in `src/services/history/RecordBookService.ts`
 > (paged past PostgREST's 1,000-row cap, each in a unique order; no metadata,
-> player or admin columns). The calculation is the pure
+> player or admin columns). The archived matches ask for their first two pages
+> at once, as the full career read does, so the book waits one round trip for
+> them, not two. Most career wins uses the Standings career table's read
+> (`useCareerRankings` with `tableOnly`), which does not read the archived
+> matches a second time; its career W-L equals the full read's
+> (`tests/careerTablePath.integration.test.tsx`). The calculation is the pure
 > `src/utils/history/recordBook.ts`, with a hand-worked test fixture.
 
 ## The interaction, event by event

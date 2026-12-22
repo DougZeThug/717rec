@@ -4,6 +4,7 @@ import { m } from 'framer-motion';
 import { GripVertical, Users } from 'lucide-react';
 import React from 'react';
 
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 
 interface SortableTeamItemProps {
@@ -44,7 +45,7 @@ export const SortableTeamItem: React.FC<SortableTeamItemProps> = ({
       ref={setNodeRef}
       style={style}
       layout
-      initial={{ opacity: 0, y: 10 }}
+      initial={animatedStart({ opacity: 0, y: 10 })}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}
       className={cn(

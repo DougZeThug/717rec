@@ -55,7 +55,16 @@ an all-teams career power score chart, and "Career Statistics". While no
 division has a game, "Performance Charts" is not shown (it has nothing to draw)
 and "Career Statistics" starts open, because career totals are the only live
 numbers. On a cold load the page keeps each card's size while it loads (the
-closed chart card, eight grey career rows), so nothing below moves.
+closed chart card, eight grey career rows), so nothing below moves. Off-season
+the career read starts as soon as the small seasons read finds no active
+season, before the team list arrives. It reads only what the table and its CSV
+show (no archived matches, no division history); its numbers are the same as
+the full career read's. Sweep, clutch and division records come from the full
+read on the pages that show them.
+
+> _Technical note:_ the table read is `useCareerRankings({ tableOnly: true })`;
+> `tests/careerTablePath.integration.test.tsx` checks that its numbers equal the
+> full read's.
 
 "Career Statistics" picks its layout from the room in its own card, not the
 window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel
@@ -73,8 +82,8 @@ within about a screen.
 ```mermaid
 stateDiagram-v2
     [*] --> loading : open /stats
-    loading --> table : teams, matches and rankings arrived
-    loading --> failed : teams or matches failed
+    loading --> table : teams arrived (and the matches too, when sorted by streak)
+    loading --> failed : teams failed
     loading --> empty : nothing failed, but there are no teams
     failed --> loading : press Try again
     table --> table : change division/all, change sort, expand a row
@@ -85,12 +94,27 @@ stateDiagram-v2
 ### Arrive
 
 Three things load together: every team with its season numbers, every match, and
-the previous ranking snapshot used for the trend arrows. Until all three are
+the previous ranking snapshot used for the trend arrows. Until the teams are
 back, the page header (the season badge and the "Standings" title) shows above a
 skeleton in the shape of the content — a table of five grey rows, four summary
 cards, two chart panels and a list. An empty space holds the place of the "Updated"
 line, so the rows do not move down when the data arrives. The header is there in
 every state, so the page always names itself.
+
+The rows need only the teams: rank, order, tie-breaks, divisions, Power, W-L,
+Win %, SOS and badges all come from them. The matches feed only the Streak
+column, so the table shows as soon as the teams arrive, and each Streak cell
+holds a grey placeholder (not "N/A") until the matches follow. Sorted by streak
+(`?sort=streak`) the order itself comes from the matches, so the page waits for
+them then. A failed matches read costs only the streaks: the table stays, the
+Streak cells keep their placeholder (it stops moving, so it does not look like
+loading forever; a screen reader still hears "Streak not loaded"), and the
+"Updated" line says the refresh failed. The "Standings couldn’t load." box is
+for a failed teams read only. Every other cell, and the order, are the same
+either way.
+
+> _Technical note:_ `tests/standingsRowsWithoutMatches.integration.test.tsx`
+> checks this.
 
 The ranking itself is worked out in the browser from the teams that arrive. The
 power score is not: it is computed on the server and read as a number.
@@ -196,7 +220,7 @@ rank is the row's position in the full sorted list.
 | Games    | Games won and lost across all matches.                                                                                                                                                     | wide screens      |
 | Game %   | Game win percentage.                                                                                                                                                                       | very wide screens |
 | SOS      | Strength of schedule, three decimals. The average division weight of the opponents faced — **not** the average power score of opponents.                                                   | always            |
-| Streak   | The current run, as `W3` or `L2`. "N/A" for a team with no completed match.                                                                                                                | always            |
+| Streak   | The current run, as `W3` or `L2`. "N/A" for a team with no completed match. A grey placeholder while the matches load.                                                                     | always            |
 | Trend    | How far the team has moved since the last snapshot: a green up arrow, a red down arrow, or nothing.                                                                                        | always            |
 
 The streak counts **playoff matches too**. The matches this page loads include
@@ -238,7 +262,7 @@ active season. The career cards say so in their headings. See
 [`foundations/seasons.md`](../foundations/seasons.md).
 
 **Validation and error display.** Nothing to validate. A first load of the teams
-or matches that fails shows the "Standings couldn’t load." box under the page
+that fails shows the "Standings couldn’t load." box under the page
 header (changed 2026-12-21; it used to be a full-screen red panel that also said to
 refresh the page). While **Try again** works, the box and its button stay, the
 button's icon spins and the button does nothing more. When the standings arrive,

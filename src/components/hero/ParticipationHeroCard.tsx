@@ -12,6 +12,7 @@ import {
   useTeamParticipation,
 } from '@/hooks/useSeasonParticipation';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { formatDatelineStamp } from '@/utils/dateline';
 
@@ -104,7 +105,7 @@ const ParticipationHeroCard: React.FC = () => {
 
         {isEditing && (
           <m.div
-            initial={{ opacity: 0, height: 0 }}
+            initial={animatedStart({ opacity: 0, height: 0 })}
             animate={{ opacity: 1, height: 'auto' }}
             className="space-y-3"
           >
@@ -164,7 +165,11 @@ const ParticipationHeroCard: React.FC = () => {
 
         {/* Saved status display */}
         {!isEditing && existingParticipation && (
-          <m.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-3">
+          <m.div
+            initial={animatedStart({ opacity: 0 })}
+            animate={{ opacity: 1 }}
+            className="space-y-3"
+          >
             <div
               className={cn(
                 'flex items-center justify-between p-4 rounded-lg',

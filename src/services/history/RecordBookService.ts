@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import { fetchAllPages } from '@/services/shared/pagination';
+import { fetchAllPages, SUPABASE_PAGE_SIZE } from '@/services/shared/pagination';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import type {
   RecordBookSource,
@@ -76,7 +76,11 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
             .eq('iscompleted', true)
             .order('id', { ascending: true })
             .range(from, to),
-        'Failed to fetch archived matches for the record book'
+        'Failed to fetch archived matches for the record book',
+        SUPABASE_PAGE_SIZE,
+        // Archived matches pass one page (1,680 rows in Dec 2026): ask for two
+        // windows at once instead of one after the other.
+        2
       ),
       fetchAllPages(
         (from, to) =>

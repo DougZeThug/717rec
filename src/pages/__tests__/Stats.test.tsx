@@ -111,7 +111,7 @@ const setMembership = (membership: unknown = null) => {
   >);
 };
 
-const renderStats = () => {
+const renderStats = (path = '/stats') => {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -120,7 +120,7 @@ const renderStats = () => {
   });
   return render(
     <QueryClientProvider client={queryClient}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[path]}>
         <Stats />
       </MemoryRouter>
     </QueryClientProvider>
@@ -139,27 +139,37 @@ describe('Stats page', () => {
     vi.clearAllMocks();
   });
 
-  it('shows the loading state while matches are loading', () => {
+  // The rows come from the teams read; the matches feed only the streaks.
+  it('shows the standings while the matches are still loading', () => {
     setRankingsData({ matchesLoading: true });
     renderStats();
+
+    expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
+    expect(screen.queryByText('stats-loading')).not.toBeInTheDocument();
+  });
+
+  it('shows the loading state while matches load when sorted by streak', () => {
+    setRankingsData({ matchesLoading: true });
+    renderStats('/stats?sort=streak');
 
     expect(screen.getByText('stats-loading')).toBeInTheDocument();
     expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
   });
 
-  it('shows the error state when teams query errors', () => {
-    setTeamsQuery({ error: new Error('boom') });
+  it('shows the error state when the teams query fails with nothing loaded', () => {
+    setTeamsQuery({ data: undefined, error: new Error('boom') });
     renderStats();
 
     expect(screen.getByRole('alert')).toHaveTextContent('Standings couldn’t load.');
     expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
   });
 
-  it('shows the error state when matchesError is set', () => {
+  it('keeps the standings when only the matches read failed', () => {
     setRankingsData({ matchesError: new Error('matches failed') });
     renderStats();
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Standings couldn’t load.');
+    expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
+    expect(screen.queryByText('Standings couldn’t load.')).not.toBeInTheDocument();
   });
 
   it('renders full rankings and charts when rankings are present', () => {

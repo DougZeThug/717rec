@@ -23,7 +23,8 @@ export const SUPABASE_PAGE_SIZE = 1000;
  * @param pageSize  Rows per page; defaults to PostgREST's cap.
  * @param pagesAtOnce Windows to ask for together. Use 2 or more only for a
  *                  table that is known to be larger than one page.
- * @throws {DatabaseError} When any page returns an error.
+ * @throws {DatabaseError} When a page the rows need returns an error. A window
+ *                  after the first short page is past the end and is ignored.
  */
 export async function fetchAllPages<Row>(
   buildPage: (from: number, to: number) => PromiseLike<{ data: Row[] | null; error: unknown }>,
@@ -40,19 +41,16 @@ export async function fetchAllPages<Row>(
   // table known to span two pages costs one round trip, not two. Pages are
   // still joined in order, and the walk stops at the first short page, so the
   // rows are exactly those of the one-at-a-time walk. A window past the end
-  // just comes back empty.
+  // just comes back empty, and its error is ignored: that walk never asked
+  // for it.
   while (true) {
     const starts = Array.from({ length: batch }, (_, i) => from + i * pageSize);
     const results = await Promise.all(
       starts.map((start) => buildPage(start, start + pageSize - 1))
     );
 
-    // Check every window for an error first. A short page early in the batch
-    // must not hide a failed window later in it.
-    for (const { error } of results) {
+    for (const { data, error } of results) {
       if (error) handleDatabaseError(error as never, context);
-    }
-    for (const { data } of results) {
       const page = data ?? [];
       rows.push(...page);
       if (page.length < pageSize) return rows;
