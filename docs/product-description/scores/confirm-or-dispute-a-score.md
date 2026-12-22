@@ -174,8 +174,8 @@ stamped, so the queue never clears on a stale match.
   notification, and the match keeps its Report button.
 - **Any number of contradictory reports can be filed for one match**, by anyone,
   including people on neither team.
-- **Two reporters with byte-identical wording produce one report**, so a second
-  team agreeing in exactly the same words is silently discarded and told it worked.
+- **Two reporters with byte-identical wording produce two reports**, one for each
+  name. Only the same name with the same words counts as a copy.
 - **A reporter cannot see their own report.** The database allows it; no screen
   asks for it.
 - **A decided submission cannot be found again.** The list asks only for pending
