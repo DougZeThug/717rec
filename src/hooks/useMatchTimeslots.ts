@@ -17,6 +17,8 @@ const filterToPrimaryTimeslots = (data: TeamTimeslot[]): TeamTimeslot[] => {
   });
 };
 
+const NO_TIMESLOTS: TeamTimeslot[] = [];
+
 export const useMatchTimeslots = (date: Date | null) => {
   const query = useQuery({
     queryKey: ['match-timeslots', date ? format(date, 'yyyy-MM-dd') : null],
@@ -64,7 +66,8 @@ export const useMatchTimeslots = (date: Date | null) => {
       scheduleLog('Grouped timeslots:', sortedGrouped);
 
       return {
-        timeslots: filteredData,
+        // Every row, so a team's second back-to-back start time is there too.
+        timeslots: formattedData,
         groupedTimeslots: sortedGrouped,
       };
     },
@@ -76,16 +79,19 @@ export const useMatchTimeslots = (date: Date | null) => {
       if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
       return 60_000;
     },
-    // Keep previous data while refetching so the UI never goes blank
-    placeholderData: (prev) => prev,
+    // No placeholderData: another night is another key, and the old night's
+    // teams must not stand under the new date. A refetch of the same night
+    // keeps its data by itself.
     retry: 2,
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),
   });
 
   return {
-    timeslots: query.data?.timeslots || [],
+    timeslots: query.data?.timeslots ?? NO_TIMESLOTS,
     groupedTimeslots: query.data?.groupedTimeslots || {},
-    isLoading: query.isLoading,
+    // isPending, not isLoading: offline the read waits, and "nothing scheduled"
+    // would be a guess about a night that never loaded.
+    isLoading: Boolean(date) && query.isPending,
     error: query.error?.message || null,
   };
 };
