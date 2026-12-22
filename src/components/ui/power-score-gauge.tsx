@@ -1,6 +1,7 @@
 import { m, useSpring } from 'framer-motion';
 import React, { useEffect, useState } from 'react';
 
+import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { getPowerScoreColor, getPowerScoreRingColor } from '@/utils/colors/powerScoreColors';
 
@@ -83,7 +84,7 @@ export const PowerScoreGauge: React.FC<PowerScoreGaugeProps> = ({
           strokeLinecap="round"
           className={ringColorClass}
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
+          initial={animatedStart({ strokeDashoffset: circumference })}
           animate={{ strokeDashoffset }}
           transition={{ duration: 1, ease: 'easeOut' }}
         />
