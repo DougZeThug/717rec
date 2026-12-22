@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -9,7 +9,8 @@ vi.mock('@/services/teams/TeamFetchService', () => ({
   fetchTeamsWithOptions: mockFetchTeamsWithOptions,
 }));
 
-import { TEAMS_QUERY_KEY, useTeamsQuery } from '../useTeamsQuery';
+import { fullTeamListQuery } from '../fullTeamListQuery';
+import { TEAMS_QUERY_KEY, useTeamsArray, useTeamsMap, useTeamsQuery } from '../useTeamsQuery';
 
 let activeClient: QueryClient;
 const wrapper = ({ children }: { children: React.ReactNode }) => {
@@ -89,5 +90,83 @@ describe('useTeamsQuery sharing one read', () => {
     await waitFor(() =>
       expect(mockFetchTeamsWithOptions).toHaveBeenCalledWith({ divisionId: 'd1' })
     );
+  });
+});
+
+describe('fullTeamListQuery', () => {
+  const team = (id: string, divisionName: string) => ({ id, name: id, divisionName });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchTeamsWithOptions.mockResolvedValue([team('a', 'Competitive'), team('h', 'Hidden')]);
+  });
+
+  // Career rankings await the full list outside a hook. The plain list on the
+  // same page then draws from that read at once.
+  it('reads the full list under the key the plain list shares', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+    const full = await client.fetchQuery(fullTeamListQuery());
+
+    expect(fullTeamListQuery().queryKey).toEqual(FULL_LIST_KEY);
+    expect(mockFetchTeamsWithOptions).toHaveBeenCalledWith({ includeHidden: true });
+    expect(full.map((t) => t.id)).toEqual(['a', 'h']);
+
+    const { result } = renderHook(() => useTeamsQuery(), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client }, children),
+    });
+    // From the cache on the first render, with the Hidden team left out.
+    expect(result.current.data?.map((t) => t.id)).toEqual(['a']);
+  });
+});
+
+describe('useTeamsMap and useTeamsArray', () => {
+  const team = (id: string, divisionName: string) => ({ id, name: id, divisionName });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchTeamsWithOptions.mockResolvedValue([
+      team('a', 'Competitive'),
+      team('h', 'Hidden'),
+      team('b', 'Recreational'),
+    ]);
+  });
+
+  it('gives the plain teams by id, and refetch reads again', async () => {
+    const { result } = renderHook(() => useTeamsMap(), { wrapper });
+
+    expect(result.current.isLoading).toBe(true);
+    expect(result.current.teams).toEqual({});
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+    // A Hidden team is left out of the plain list.
+    expect(Object.keys(result.current.teams)).toEqual(['a', 'b']);
+    expect(result.current.teams.b).toEqual(team('b', 'Recreational'));
+    expect(result.current.error).toBeNull();
+
+    act(() => {
+      result.current.refetch();
+    });
+    await waitFor(() => expect(mockFetchTeamsWithOptions).toHaveBeenCalledTimes(2));
+  });
+
+  it('reports a failed read with no teams', async () => {
+    mockFetchTeamsWithOptions.mockRejectedValue(new Error('teams are down'));
+
+    const { result } = renderHook(() => useTeamsMap(), { wrapper });
+
+    await waitFor(() => expect(result.current.error?.message).toBe('teams are down'));
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.teams).toEqual({});
+  });
+
+  it('gives the plain teams as a list, empty until they arrive', async () => {
+    const { result } = renderHook(() => useTeamsArray(), { wrapper });
+
+    expect(result.current.teams).toEqual([]);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.teams.map((t) => t.id)).toEqual(['a', 'b']);
+    expect(result.current.error).toBeNull();
   });
 });
