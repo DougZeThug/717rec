@@ -78,6 +78,7 @@ const contentProps = (overrides: Partial<ContentProps> = {}): ContentProps => {
     timeslotsLoading: false,
     hasAnyTimeslots: false,
     onDateSelect: vi.fn(),
+    onOpenNight: vi.fn(),
     onClear: vi.fn(),
     ...overrides,
   };
@@ -384,31 +385,31 @@ describe('ScheduleContent', () => {
 
   // One night at a time hides last month's unscored match. This line is the way
   // back to it.
-  describe('earlier matches that need a score', () => {
+  describe('other matches that still need a score', () => {
     const old = [
       buildMatch('o1', '2026-07-08'),
       buildMatch('o2', '2026-07-01'),
       buildMatch('called-off', '2026-06-24', { status: 'canceled' }),
       buildMatch('scored', '2026-06-17', done),
     ];
-    const line = () => screen.queryByRole('button', { name: /earlier match/ });
+    const line = () => screen.queryByRole('button', { name: /other match/ });
 
     it('counts them and goes to the oldest night, on the same tab', async () => {
-      const { onDateSelect, setActiveTab } = renderContent({
+      const { onOpenNight, setActiveTab } = renderContent({
         filteredMatches: [...old, buildMatch('m1', '2026-07-15')],
       });
 
-      expect(line()).toHaveTextContent('2 earlier matches need a score');
+      expect(line()).toHaveTextContent('2 other matches still need a score');
       await userEvent.click(line() as HTMLElement);
 
-      expect(onDateSelect).toHaveBeenCalledWith(leagueDayDate('2026-07-01'));
+      expect(onOpenNight).toHaveBeenCalledWith(leagueDayDate('2026-07-01'));
       expect(setActiveTab).not.toHaveBeenCalled();
     });
 
     it('says one match in the singular, also under an empty night', () => {
       renderContent({ filteredMatches: [old[0]] });
 
-      expect(line()).toHaveTextContent('1 earlier match needs a score');
+      expect(line()).toHaveTextContent('1 other match still needs a score');
       expect(screen.getByText('Nothing scheduled for WED 07.15.26')).toBeInTheDocument();
     });
 

@@ -15,6 +15,8 @@ interface ScheduleHeaderProps {
   /** The night on screen, 'yyyy-MM-dd'. */
   nightKey: string;
   onDateSelect: (date: Date) => void;
+  /** The date, for a control far below it that opens another night. */
+  dateRef?: React.Ref<HTMLHeadingElement>;
   /** Every night with matches or posted timeslots, oldest first. */
   nights: string[];
   /** True until those have loaded, or when a read failed: the band then says no label. */
@@ -137,6 +139,7 @@ const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'on
 const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   nightKey,
   onDateSelect,
+  dateRef,
   nights,
   nightsUnsure = false,
   seasonStart,
@@ -166,7 +169,12 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
           <NightArrow label="Previous league night" target={previous} onDateSelect={onDateSelect}>
             <ChevronLeft className="size-6" aria-hidden="true" />
           </NightArrow>
-          <h2 className="paper-display text-[2.125rem] leading-none min-[360px]:text-[2.5rem] md:text-[3.25rem]">
+          {/* scroll-mt: scrolled to, the label over the date stays in view. */}
+          <h2
+            ref={dateRef}
+            tabIndex={-1}
+            className="paper-display scroll-mt-24 text-[2.125rem] leading-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-paper-cream min-[360px]:text-[2.5rem] md:text-[3.25rem]"
+          >
             <span aria-hidden="true">{shortNight(leagueDayDate(nightKey))}</span>
             <span className="sr-only">{spokenDay}</span>
           </h2>

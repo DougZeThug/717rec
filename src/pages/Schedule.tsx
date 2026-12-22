@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';
@@ -21,6 +21,7 @@ import { useMatchDates } from '@/hooks/useMatchDates';
 import { useMatchManagement } from '@/hooks/useMatchManagement';
 import { useMatchTimeslots } from '@/hooks/useMatchTimeslots';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
+import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
@@ -320,6 +321,17 @@ const Schedule = () => {
     setSelectedDate(date);
   };
 
+  // The line under the list that opens a night with scores missing: the band is
+  // far above it, and the pressed line may go away. So the date takes the focus,
+  // and comes into view, or nothing would seem to happen.
+  const dateRef = useRef<HTMLHeadingElement>(null);
+  const scrollBehavior = useScrollBehavior();
+  const handleOpenNight = (date: Date) => {
+    handleDateSelect(date);
+    dateRef.current?.focus({ preventScroll: true });
+    dateRef.current?.scrollIntoView({ behavior: scrollBehavior });
+  };
+
   // Division chips and "my team" (UX audit SC-02), plus the search box.
   const {
     divisionOptions,
@@ -415,6 +427,7 @@ const Schedule = () => {
         <ScheduleHeader
           nightKey={nightKey}
           onDateSelect={handleDateSelect}
+          dateRef={dateRef}
           nights={sortedNights}
           nightsUnsure={!matchesData || slotNights === 'loading' || slotNights === 'failed'}
           seasonStart={activeSeason?.start_date}
@@ -470,6 +483,7 @@ const Schedule = () => {
             lastPlayedDate={lastPlayedDate}
             nextScheduledDate={nextScheduledDate}
             onDateSelect={handleDateSelect}
+            onOpenNight={handleOpenNight}
             onEditMatch={(match) => handleOpenForm(match)}
             onDeleteMatch={(matchId) => setDeleteMatchId(matchId)}
             openSlot={openSlot}

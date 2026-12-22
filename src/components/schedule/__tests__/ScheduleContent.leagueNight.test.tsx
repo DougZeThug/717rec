@@ -69,6 +69,7 @@ const renderNight = (nightKey: string, showAllNights = false) =>
       timeslotsLoading={false}
       hasAnyTimeslots={false}
       onDateSelect={vi.fn()}
+      onOpenNight={vi.fn()}
       onClear={vi.fn()}
     />
   );

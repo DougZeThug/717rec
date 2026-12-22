@@ -75,12 +75,14 @@ vi.mock('@/components/layout/PageLayout', () => ({
 
 vi.mock('@/components/schedule/ScheduleHeader', () => ({
   default: ({
+    dateRef,
     nights,
     nightsUnsure,
     seasonStart,
     onRefresh,
     refreshFailed,
   }: {
+    dateRef?: React.Ref<HTMLHeadingElement>;
     nights: string[];
     nightsUnsure?: boolean;
     seasonStart?: string | null;
@@ -88,6 +90,9 @@ vi.mock('@/components/schedule/ScheduleHeader', () => ({
     refreshFailed?: boolean;
   }) => (
     <div>
+      <h2 ref={dateRef} tabIndex={-1}>
+        The date
+      </h2>
       <button onClick={onRefresh}>Refresh schedule</button>
       <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
       <p>Nights: {nights.join(' ')}</p>
@@ -139,6 +144,7 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     onEditMatch,
     onDeleteMatch,
     onDateSelect,
+    onOpenNight,
     openSlot,
     onSlotToggle,
   }: {
@@ -162,6 +168,7 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     onEditMatch?: (match: { id: string }) => void;
     onDeleteMatch?: (matchId: string) => void;
     onDateSelect?: (date: Date) => void;
+    onOpenNight?: (date: Date) => void;
     openSlot?: string | null;
     onSlotToggle?: (timeSlot: string, open: boolean) => void;
   }) => (
@@ -190,6 +197,7 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
       <button onClick={() => onEditMatch?.({ id: 'm-edit' })}>Edit match</button>
       <button onClick={() => onDeleteMatch?.('m-del')}>Delete match</button>
       <button onClick={() => onDateSelect?.(new Date(2026, 11, 24))}>Pick Dec 24</button>
+      <button onClick={() => onOpenNight?.(new Date(2026, 11, 3))}>Open Dec 3</button>
     </section>
   ),
 }));
@@ -541,6 +549,22 @@ describe('Schedule page', () => {
 
     expect(refetchNight).toHaveBeenCalledTimes(1);
     expect(refetchDates).toHaveBeenCalledTimes(1);
+  });
+
+  // The line sits under the list, far below the band, and may go away on the tap.
+  it('takes the focus and the view to the date when a night is opened from under the list', () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    renderPage('/schedule?date=2026-12-17');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Dec 3' }));
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ nightKey: '2026-12-03', pickedByHand: true })
+    );
+    const date = screen.getByRole('heading', { name: 'The date' });
+    expect(date).toHaveFocus();
+    expect(scrollIntoView.mock.contexts).toEqual([date]);
   });
 
   it('changes tabs from interaction', () => {

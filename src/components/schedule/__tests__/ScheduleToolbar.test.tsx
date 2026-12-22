@@ -48,7 +48,7 @@ const everythingOn = {
 };
 
 const filterButton = () => screen.getByRole('button', { name: /^Search and filter/ });
-const summary = () => screen.queryByText(/^Showing:/);
+const summary = () => screen.queryByText(/^Showing/);
 
 describe('ScheduleToolbar', () => {
   it('shows the three tabs as words, with no icons', () => {
@@ -116,7 +116,7 @@ describe('ScheduleToolbar', () => {
     it('names everything that is on, counts it on the button, and clears it all', async () => {
       const { onClear } = renderToolbar(everythingOn);
 
-      expect(summary()).toHaveTextContent('Showing: Competitive, My team, "rail"');
+      expect(summary()).toHaveTextContent('Showing all nights: Competitive, My team, "rail"');
       expect(filterButton()).toHaveAccessibleName('Search and filter, 3 on');
       await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
       expect(onClear).toHaveBeenCalledTimes(1);
@@ -130,6 +130,17 @@ describe('ScheduleToolbar', () => {
       expect(summary()).toHaveTextContent(/^Showing: Competitive, My team$/);
     });
 
+    // A division alone stays on the night in the band.
+    it.each([
+      ['a division', { selectedDivision: options[0] }, 'Showing: Competitive'],
+      ['My team', { isMyTeamOn: true }, 'Showing all nights: My team'],
+      ['a search', { searchTerm: 'rail' }, 'Showing all nights: "rail"'],
+    ])('says if %s alone lists every night', (_name, props, text) => {
+      renderToolbar(props);
+
+      expect(summary()?.textContent).toBe(text);
+    });
+
     it('still offers to clear a search on Timeslots', () => {
       renderToolbar({ activeTab: 'timeslots', searchTerm: 'rail' });
 
@@ -141,7 +152,7 @@ describe('ScheduleToolbar', () => {
     it('cuts a very long search', () => {
       renderToolbar({ searchTerm: 'x'.repeat(80) });
 
-      expect(summary()).toHaveTextContent(/^Showing: "x{20,40}…"$/);
+      expect(summary()).toHaveTextContent(/^Showing all nights: "x{20,40}…"$/);
     });
 
     // An address can name a division the league does not have, or My team for a

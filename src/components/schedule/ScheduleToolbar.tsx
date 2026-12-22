@@ -95,7 +95,10 @@ const ScheduleToolbar: React.FC<ScheduleToolbarProps> = ({ onClear, ...props }) 
   const chips = [selectedDivision?.label, isMyTeamOn && 'My team'].filter(Boolean);
   const count = chips.length + (search ? 1 : 0);
   // The search does nothing on Timeslots, so the line does not claim it there.
-  const shown = search && activeTab !== 'timeslots' ? [...chips, `"${search}"`] : chips;
+  const isTimeslots = activeTab === 'timeslots';
+  const shown = search && !isTimeslots ? [...chips, `"${search}"`] : chips;
+  // A search or My team lists the whole season there, not the night in the band.
+  const isEveryNight = !isTimeslots && (Boolean(search) || isMyTeamOn);
 
   return (
     <>
@@ -117,7 +120,7 @@ const ScheduleToolbar: React.FC<ScheduleToolbarProps> = ({ onClear, ...props }) 
         <div className="flex items-center justify-between gap-2 px-1 text-sm">
           <p className="min-w-0 break-words">
             {shown.length > 0
-              ? `Showing: ${shown.join(', ')}`
+              ? `Showing${isEveryNight ? ' all nights' : ''}: ${shown.join(', ')}`
               : 'Search does not change Timeslots.'}
           </p>
           <button

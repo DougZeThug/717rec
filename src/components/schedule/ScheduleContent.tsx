@@ -49,6 +49,8 @@ interface ScheduleContentProps {
   /** Next night with matches scheduled, if any. */
   nextScheduledDate?: Date | null;
   onDateSelect: (date: Date) => void;
+  /** Opens a night from below the list: the focus and the view go to its date too. */
+  onOpenNight: (date: Date) => void;
   onEditMatch?: (match: Match) => void;
   onDeleteMatch?: (matchId: string) => void;
   /** True when a division or "my team" chip is narrowing the list. */
@@ -81,25 +83,27 @@ const groupByNight = (matches: Match[]): [string, Match[]][] => {
   return [...nights].sort(([a], [b]) => a.localeCompare(b));
 };
 
-interface EarlierScoresProps {
+interface OtherScoresProps {
   nights: [string, Match[]][];
-  onDateSelect: (date: Date) => void;
+  onOpenNight: (date: Date) => void;
 }
 
 /**
  * The one way back to old matches that nobody scored: the list shows one night,
  * so without this line they would be behind many arrow taps.
  */
-const EarlierScores: React.FC<EarlierScoresProps> = ({ nights, onDateSelect }) => {
+const OtherScores: React.FC<OtherScoresProps> = ({ nights, onOpenNight }) => {
   const count = nights.reduce((sum, [, matches]) => sum + matches.length, 0);
   if (count === 0) return null;
   return (
     <button
       type="button"
-      onClick={() => onDateSelect(leagueDayDate(nights[0][0]))}
+      onClick={() => onOpenNight(leagueDayDate(nights[0][0]))}
       className="mt-2 flex min-h-11 w-full items-center justify-between gap-3 px-1 text-left text-sm text-muted-foreground underline underline-offset-4"
     >
-      {count === 1 ? '1 earlier match needs a score' : `${count} earlier matches need a score`}
+      {count === 1
+        ? '1 other match still needs a score'
+        : `${count} other matches still need a score`}
       <span aria-hidden="true">→</span>
     </button>
   );
@@ -121,6 +125,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   lastPlayedDate,
   nextScheduledDate,
   onDateSelect,
+  onOpenNight,
   onEditMatch,
   onDeleteMatch,
   hasFilters = false,
@@ -156,7 +161,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const nightMatches = nights.find(([key]) => key === nightKey)?.[1];
 
   const now = useOverdueClock(filteredMatches);
-  const earlierUnscored = nights
+  const otherUnscored = nights
     .filter(([key]) => activeTab === 'upcoming' && !showAllNights && key !== nightKey)
     .map(([key, matches]): [string, Match[]] => [
       key,
@@ -342,7 +347,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           top, under the 60px sticky bar. scroll-mt-16 leaves room for the bar. */}
       <TabsContent key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">
         {activeTab === 'timeslots' ? timeslots() : matchList()}
-        <EarlierScores nights={earlierUnscored} onDateSelect={onDateSelect} />
+        <OtherScores nights={otherUnscored} onOpenNight={onOpenNight} />
       </TabsContent>
     </Tabs>
   );
