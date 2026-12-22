@@ -16,6 +16,7 @@ import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
 import ScheduleHeader from '@/components/schedule/ScheduleHeader';
 import ScheduleToolbar from '@/components/schedule/ScheduleToolbar';
+import SeasonNotice from '@/components/schedule/SeasonNotice';
 import YourNight from '@/components/schedule/YourNight';
 import SeoHead from '@/components/seo/SeoHead';
 import { DeferredForm } from '@/components/shared/DeferredForm';
@@ -129,6 +130,8 @@ const Schedule = () => {
     return dates;
   }, [matchDates, timeslotDates]);
   const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
+  const todayKey = leagueTodayKey();
+  const hasNightAhead = sortedNights.some((night) => night > todayKey);
 
   // One small extra read (shared with Home, kept ten minutes), two when no
   // season runs: where the league is, and where the season starts, so the
@@ -199,7 +202,6 @@ const Schedule = () => {
   // skipped for next week. Keyed on day strings so the Dates handed downstream
   // stay referentially stable between renders.
   const lastPlayedKey = useMemo(() => {
-    const todayKey = leagueTodayKey();
     // completedMatches is sorted most-recent-first by useScheduleData.
     return (
       completedMatches
@@ -210,7 +212,7 @@ const Schedule = () => {
         })
         .find((key) => key <= todayKey) ?? null
     );
-  }, [completedMatches]);
+  }, [completedMatches, todayKey]);
 
   const nextScheduledKey = useMemo(
     () => nextNightToPlay(matchesData, timeslotDates),
@@ -481,6 +483,13 @@ const Schedule = () => {
             activeTab={activeTab}
             setActiveTab={handleTabChange}
             toolbar={toolbar}
+            notice={
+              <SeasonNotice
+                phase={season.phase}
+                nextStart={season.nextStart}
+                nothingAhead={matchesData?.length === 0 && !hasNightAhead}
+              />
+            }
             filteredMatches={filteredMatches}
             selectedDate={selectedDate}
             night={night}

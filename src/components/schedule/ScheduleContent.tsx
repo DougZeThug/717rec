@@ -25,6 +25,8 @@ interface ScheduleContentProps {
   setActiveTab: (value: string) => void;
   /** The tab row (ScheduleToolbar), drawn inside this Tabs context. */
   toolbar: React.ReactNode;
+  /** The line about the playoffs or the time between seasons (SeasonNotice), under the tabs. */
+  notice?: React.ReactNode;
   /** The season's matches for this tab, after the search and the chips. */
   filteredMatches: Match[];
   selectedDate: Date;
@@ -113,6 +115,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   activeTab,
   setActiveTab,
   toolbar,
+  notice,
   filteredMatches,
   selectedDate,
   night,
@@ -343,6 +346,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
       {toolbar}
+      {notice}
       {/* The tab panel takes keyboard focus, and the browser scrolls it to the very
           top, under the 60px sticky bar. scroll-mt-16 leaves room for the bar. */}
       <TabsContent key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">
