@@ -89,6 +89,42 @@ const NightArrow: React.FC<NightArrowProps> = ({ label, target, onDateSelect, ch
   </button>
 );
 
+type NightDateProps = Pick<
+  ScheduleHeaderProps,
+  'nightKey' | 'nights' | 'seasonStart' | 'onDateSelect' | 'dateRef'
+>;
+
+/** The date in large type, with an arrow to the league night on each side of it. */
+const NightDate: React.FC<NightDateProps> = ({
+  nightKey,
+  nights,
+  seasonStart,
+  onDateSelect,
+  dateRef,
+}) => {
+  const { previous, next } = nightsBeside(nightKey, nights, seasonStart?.slice(0, 10));
+
+  return (
+    <div className="-ml-3.5 flex items-center">
+      <NightArrow label="Previous league night" target={previous} onDateSelect={onDateSelect}>
+        <ChevronLeft className="size-6" aria-hidden="true" />
+      </NightArrow>
+      {/* scroll-mt: scrolled to, the label over the date stays in view. */}
+      <h2
+        ref={dateRef}
+        tabIndex={-1}
+        className="paper-display scroll-mt-24 text-[2.125rem] leading-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-paper-cream min-[360px]:text-[2.5rem] md:text-[3.25rem]"
+      >
+        <span aria-hidden="true">{shortNight(leagueDayDate(nightKey))}</span>
+        <span className="sr-only">{formatSpokenDay(nightKey)}</span>
+      </h2>
+      <NightArrow label="Next league night" target={next} onDateSelect={onDateSelect}>
+        <ChevronRight className="size-6" aria-hidden="true" />
+      </NightArrow>
+    </div>
+  );
+};
+
 const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'onDateSelect'>> = ({
   nightKey,
   nights,
@@ -150,7 +186,6 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
 }) => {
   const label = nightsUnsure ? '' : leagueNightLabel(nightKey, nights);
   const spokenDay = formatSpokenDay(nightKey);
-  const { previous, next } = nightsBeside(nightKey, nights, seasonStart?.slice(0, 10));
 
   return (
     <header className="paper-band bg-cornhole-navy -mx-1 flex flex-col gap-0.5 px-3 py-2.5 font-inter sm:-mx-3 md:mx-0 md:px-5 md:py-4">
@@ -165,23 +200,13 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
       </div>
       {/* Wraps: the failed-refresh line takes a row of its own, and large text may. */}
       <div className="flex flex-wrap items-center justify-between">
-        <div className="-ml-3.5 flex items-center">
-          <NightArrow label="Previous league night" target={previous} onDateSelect={onDateSelect}>
-            <ChevronLeft className="size-6" aria-hidden="true" />
-          </NightArrow>
-          {/* scroll-mt: scrolled to, the label over the date stays in view. */}
-          <h2
-            ref={dateRef}
-            tabIndex={-1}
-            className="paper-display scroll-mt-24 text-[2.125rem] leading-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-paper-cream min-[360px]:text-[2.5rem] md:text-[3.25rem]"
-          >
-            <span aria-hidden="true">{shortNight(leagueDayDate(nightKey))}</span>
-            <span className="sr-only">{spokenDay}</span>
-          </h2>
-          <NightArrow label="Next league night" target={next} onDateSelect={onDateSelect}>
-            <ChevronRight className="size-6" aria-hidden="true" />
-          </NightArrow>
-        </div>
+        <NightDate
+          nightKey={nightKey}
+          nights={nights}
+          seasonStart={seasonStart}
+          onDateSelect={onDateSelect}
+          dateRef={dateRef}
+        />
         <LastUpdated
           updatedAt={updatedAt}
           isRefreshing={isRefreshing}

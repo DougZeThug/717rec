@@ -26,13 +26,49 @@ interface TimeSlotMatchGroupProps {
   onSlotToggle?: (timeSlot: string, open: boolean) => void;
 }
 
+interface SlotTriggerProps {
+  heading: 'h3' | 'h4';
+  timeSlot: string;
+  matchCount: number;
+  isOpen: boolean;
+}
+
+const SlotTrigger: React.FC<SlotTriggerProps> = ({
+  heading: Heading,
+  timeSlot,
+  matchCount,
+  isOpen,
+}) => (
+  <Heading>
+    <CollapsibleTrigger
+      className={cn(
+        'flex w-full min-h-11 md:min-h-0 items-center justify-between p-2 text-left text-sm rounded transition-all',
+        'paper-chip bg-muted hover:bg-muted-foreground/10'
+      )}
+    >
+      <div className="flex items-center gap-2">
+        <span className="font-medium">{timeSlot}</span>
+        <Badge variant="secondary" className="text-xs px-2 py-0.5">
+          {matchCount} {matchCount === 1 ? 'match' : 'matches'}
+        </Badge>
+      </div>
+      <ChevronDown
+        className={cn(
+          'size-4 transition-transform duration-200',
+          isOpen ? 'transform rotate-180' : ''
+        )}
+      />
+    </CollapsibleTrigger>
+  </Heading>
+);
+
 const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   timeSlot,
   matches,
   onEditMatch,
   onDeleteMatch,
   isFirstTimeSlot = false,
-  heading: Heading = 'h3',
+  heading = 'h3',
   liveScoredMatchIds,
   startOpen = false,
   onSlotToggle,
@@ -76,27 +112,12 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
 
   return (
     <Collapsible open={isOpen} onOpenChange={handleOpenChange} className="mb-2 overflow-hidden">
-      <Heading>
-        <CollapsibleTrigger
-          className={cn(
-            'flex w-full min-h-11 md:min-h-0 items-center justify-between p-2 text-left text-sm rounded transition-all',
-            'paper-chip bg-muted hover:bg-muted-foreground/10'
-          )}
-        >
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{timeSlot}</span>
-            <Badge variant="secondary" className="text-xs px-2 py-0.5">
-              {matches.length} {matches.length === 1 ? 'match' : 'matches'}
-            </Badge>
-          </div>
-          <ChevronDown
-            className={cn(
-              'size-4 transition-transform duration-200',
-              isOpen ? 'transform rotate-180' : ''
-            )}
-          />
-        </CollapsibleTrigger>
-      </Heading>
+      <SlotTrigger
+        heading={heading}
+        timeSlot={timeSlot}
+        matchCount={matches.length}
+        isOpen={isOpen}
+      />
       <CollapsibleContent>
         {/* One row for the group: without it a failed read just drops every
             card's H2H line, which reads like "no record". */}

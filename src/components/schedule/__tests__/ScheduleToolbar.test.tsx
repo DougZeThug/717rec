@@ -152,7 +152,7 @@ describe('ScheduleToolbar', () => {
     it('cuts a very long search', () => {
       renderToolbar({ searchTerm: 'x'.repeat(80) });
 
-      expect(summary()).toHaveTextContent(/^Showing all nights: "x{20,40}…"$/);
+      expect(summary()).toHaveTextContent(/^Showing all nights: "x{20,40}…"$/u);
     });
 
     // An address can name a division the league does not have, or My team for a
