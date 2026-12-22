@@ -314,7 +314,7 @@ export const PendingScoresSection: React.FC = () => {
 
 /** Top teams by power score. */
 export const TopTeamsSection: React.FC = () => {
-  const { teams, isLoading, error, fetchTeams } = useTeams();
+  const { teams, isLoading, error, failedToLoad, fetchTeams } = useTeams();
 
   const topTeams = React.useMemo(() => {
     // Before the season's first game no team has a score, so the block is
@@ -325,9 +325,10 @@ export const TopTeamsSection: React.FC = () => {
   }, [teams]);
 
   if (isLoading) return TEAMS_PLACEHOLDER;
-  // The error only when there are no teams at all. A failed refresh keeps the
-  // teams it has, with no message.
-  const failed = Boolean(error) && teams.length === 0;
+  // The error only when the list never loaded. A failed refresh keeps the
+  // teams it has, with no message, even when that list is empty. The Home
+  // outage notice uses the same rule, so the two agree.
+  const failed = failedToLoad;
   // Off-season: draw nothing rather than an empty block. A failed load still
   // shows its error with Try again.
   if (!failed && topTeams.length === 0) return null;

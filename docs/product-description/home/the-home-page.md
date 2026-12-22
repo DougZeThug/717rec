@@ -275,7 +275,7 @@ message form is submitted, which creates a request an admin will see.
 
 - **Before the season's first game the "Top Teams" block is left out.** It is
   absent only while every team is 0-0 with no games and no power score (or there
-  are no teams). A failed load with no teams still shows "Top teams couldn’t load." with Try again; a failed refresh keeps the teams it has, with no message. Once any team has played (a tie counts), every team is listed again,
+  are no teams). A load that failed before the list ever loaded still shows "Top teams couldn’t load." with Try again; a failed refresh keeps the teams it has, with no message, even when the list it loaded was empty (changed 2026-12-22: an empty list then a failed refresh used to show the line, while the outage notice did not count it). Once any team has played (a tie counts), every team is listed again,
   the ones still at 0-0 included.
 - **The "Top Teams" block shows four teams on a wide screen and ten on a phone.**
   The desktop grid is cut to the first four with a "View All" button beside the

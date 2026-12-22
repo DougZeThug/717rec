@@ -7,6 +7,7 @@ import type { Team } from '@/types';
 const mocks = vi.hoisted(() => ({
   teams: [] as Team[],
   error: null as Error | null,
+  failedToLoad: false,
 }));
 
 vi.mock('@/hooks/useTeams', () => ({
@@ -14,6 +15,7 @@ vi.mock('@/hooks/useTeams', () => ({
     teams: mocks.teams,
     isLoading: false,
     error: mocks.error,
+    failedToLoad: mocks.failedToLoad,
     fetchTeams: vi.fn(),
   }),
 }));
@@ -52,6 +54,7 @@ describe('TopTeamsSection', () => {
   beforeEach(() => {
     mocks.teams = [];
     mocks.error = null;
+    mocks.failedToLoad = false;
   });
 
   // Preseason or off-season: no team has played, so the block is left out.
@@ -70,8 +73,9 @@ describe('TopTeamsSection', () => {
   });
 
   // A failed load must still reach the card, which shows Try Again.
-  it('still hands the card a load error when there are no teams', async () => {
+  it('still hands the card a load error when the list never loaded', async () => {
     mocks.error = new Error('boom');
+    mocks.failedToLoad = true;
 
     render(<TopTeamsSection />);
 
@@ -92,6 +96,16 @@ describe('TopTeamsSection', () => {
 
     expect(await shownTeams()).toEqual(['Team b', 'Team c', 'Team a']);
     expect(screen.getByTestId('top-teams')).toHaveAttribute('data-error', 'no');
+  });
+
+  // The list loaded empty (off-season), then a refresh failed. That is not
+  // "couldn't load": the Home outage notice does not count it either.
+  it('draws nothing when a refresh fails after an empty list loaded', () => {
+    mocks.error = new Error('Failed to fetch');
+
+    const { container } = render(<TopTeamsSection />);
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('lists every team, zeros included, once one team has played', async () => {
