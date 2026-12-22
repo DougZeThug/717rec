@@ -101,8 +101,9 @@ column, so the table shows as soon as the teams arrive, and each Streak cell
 holds a grey placeholder (not "N/A") until the matches follow. Sorted by streak
 (`?sort=streak`) the order itself comes from the matches, so the page waits for
 them then. A failed matches read costs only the streaks: the table stays, the
-Streak cells keep their placeholder, and the "Updated" line says the refresh
-failed. The full-screen error panel is for a failed teams read only
+Streak cells keep their placeholder (it stops moving, so it does not look like
+loading forever; a screen reader still hears "Streak not loaded"), and the
+"Updated" line says the refresh failed. The full-screen error panel is for a failed teams read only
 (`tests/standingsRowsWithoutMatches.integration.test.tsx` checks that every
 other cell and the order are the same either way).
 

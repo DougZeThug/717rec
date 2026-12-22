@@ -24,15 +24,21 @@ interface RankingStatCellsProps {
 const CELL = 'py-3 px-3 text-center';
 const NUMERIC = 'font-medium tabular-nums';
 
+const PLACEHOLDER_SIZE = 'inline-block h-[1em] w-[3ch] align-middle';
+
 /**
  * Stands in for the streak until the matches arrive: as wide as "N/A" and one
  * text line high, inside the same cell, so nothing moves when it is replaced.
+ * It pulses while they load. Once their read failed it stands still: a pulse
+ * that never ends looks like loading forever.
  */
-const StreakPlaceholder: React.FC = () => (
+const StreakPlaceholder: React.FC<{ failed: boolean }> = ({ failed }) => (
   <>
     <span
       aria-hidden="true"
-      className={skeletonClasses({ className: 'inline-block h-[1em] w-[3ch] align-middle' })}
+      className={
+        failed ? cn(PLACEHOLDER_SIZE, 'bg-muted') : skeletonClasses({ className: PLACEHOLDER_SIZE })
+      }
     />
     <span className="sr-only">Streak not loaded</span>
   </>
@@ -97,7 +103,11 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
         </span>
       </td>
       <td className={cn(CELL, NUMERIC, textColor)}>
-        {streakPending ? <StreakPlaceholder /> : ranking.streak || 'N/A'}
+        {streakPending ? (
+          <StreakPlaceholder failed={streakPending === 'failed'} />
+        ) : (
+          ranking.streak || 'N/A'
+        )}
       </td>
       <td className={CELL}>
         {showRankChange && Boolean(ranking.rankChange) && (

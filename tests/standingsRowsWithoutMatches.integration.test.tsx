@@ -190,7 +190,7 @@ const drawTable = (
 ) =>
   render(
     <MemoryRouter initialEntries={[`/stats${search}`]}>
-      <StreakPendingContext.Provider value={pending}>
+      <StreakPendingContext.Provider value={pending ? 'loading' : false}>
         <RankingsTable
           rankings={rankings}
           showUnified={unified}

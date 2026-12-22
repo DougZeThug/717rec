@@ -13,7 +13,7 @@ import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
 import StatsErrorState from '../StatsErrorState';
-import { StreakPendingContext } from '../streakPending';
+import { type StreakPending, StreakPendingContext } from '../streakPending';
 import FullRankingsSection from './FullRankingsSection';
 import LoadingStateContainer from './LoadingStateContainer';
 import StatsChartsSection from './StatsChartsSection';
@@ -104,6 +104,11 @@ const StatsContainer = ({
   // arrive. `matchesUpdatedAt` is 0 until the matches first arrive (TanStack's
   // `dataUpdatedAt`).
   const hasMatches = matchesUpdatedAt > 0;
+  // The placeholder pulses while the matches load and stands still once their
+  // read failed with nothing loaded. A retry clears the error (TanStack does
+  // while there is no data), so it pulses again.
+  const whyNoMatches: StreakPending = matchesError ? 'failed' : 'loading';
+  const streakPending: StreakPending = hasMatches ? false : whyNoMatches;
   const isLoading = isLoadingTeams || (sort.field === 'streak' && isLoadingMatches);
   const hasError = teamsError || matchesError;
   // The teams have landed at least once. A failed matches read alone leaves
@@ -154,7 +159,7 @@ const StatsContainer = ({
       <div className="font-inter">
         {rankings.length > 0 ? (
           <>
-            <StreakPendingContext.Provider value={!hasMatches}>
+            <StreakPendingContext.Provider value={streakPending}>
               <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
             </StreakPendingContext.Provider>
 

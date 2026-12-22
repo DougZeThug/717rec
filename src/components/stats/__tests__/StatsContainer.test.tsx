@@ -236,7 +236,7 @@ describe('StatsContainer', () => {
       render(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
 
       expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-count', '2');
-      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'true');
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'loading');
       expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
     });
 
@@ -264,7 +264,8 @@ describe('StatsContainer', () => {
     });
 
     // A failed matches read costs only the streaks: the table stays, and the
-    // header says the refresh failed. It never swaps in the error screen.
+    // header says the refresh failed. It never swaps in the error screen. The
+    // placeholder stands still, so it does not look like loading forever.
     it('keeps the table when the matches read failed before it ever loaded', () => {
       render(
         <StatsContainer
@@ -274,8 +275,24 @@ describe('StatsContainer', () => {
         />
       );
 
-      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'true');
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'failed');
       expect(screen.queryByText(/error loading the statistics data/i)).not.toBeInTheDocument();
+      expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
+    });
+
+    // League night: the matches loaded, then one poll failed. The streaks
+    // already on screen stay; no placeholder comes back.
+    it('keeps the streaks when a later matches refresh fails', () => {
+      render(
+        <StatsContainer
+          matches={[]}
+          isLoadingMatches={false}
+          matchesError={new Error('Failed to fetch')}
+          matchesUpdatedAt={Date.now()}
+        />
+      );
+
+      expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-streak-pending', 'false');
       expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
     });
 
