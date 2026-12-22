@@ -1,0 +1,84 @@
+import { useMemo } from 'react';
+
+import { withOpponent } from '@/hooks/useMyNextMatch';
+import { useTeamMembership } from '@/hooks/useTeamMembership';
+import type { Match, TeamTimeslot } from '@/types';
+import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
+import { matchInvolvesTeam } from '@/utils/schedule/matchFilters';
+
+export interface YourNightInput {
+  /** The night on screen, 'yyyy-MM-dd'. */
+  nightKey: string;
+  /** Every match of the season; undefined until they have loaded. */
+  matches: Match[] | undefined;
+  matchesLoading: boolean;
+  /** Every timeslot row of the night, second back-to-back slots included. */
+  slots: TeamTimeslot[];
+  slotsLoading: boolean;
+}
+
+const startOf = (match: Match) => new Date(match.date ?? 0).getTime();
+
+/** The line for a night with no match row for the team. Null: say nothing. */
+const messageFor = (
+  { nightKey, matches, slots }: YourNightInput,
+  teamId: string
+): string | null => {
+  const nightHasMatches = matches?.some((match) => leagueNightKey(match.date) === nightKey);
+  const none = nightHasMatches || slots.length > 0 ? 'No match this night.' : null;
+  if (nightKey < leagueTodayKey()) return nightHasMatches ? none : null;
+
+  const mine = new Set<string>();
+  for (const slot of slots) if (slot.team_id === teamId) mine.add(slot.timeslot);
+  const times = [...mine]
+    .filter((time) => time && time !== 'BYE')
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  if (times.length > 0) {
+    return `Your ${times.length === 1 ? 'slot' : 'slots'}: ${times.join(', ')}. Opponent not posted yet.`;
+  }
+  return mine.has('BYE') ? 'Bye this week.' : none;
+};
+
+/**
+ * The signed-in member's own part of one league night: their matches by start
+ * time, or one line when there are none. Null for anyone without an approved
+ * team, and for a night with nothing to say. It reads nothing itself: the
+ * matches, the slots and the membership are already on the page.
+ */
+export const useYourNight = (input: YourNightInput) => {
+  const { activeMembership, isFetching } = useTeamMembership();
+  const { nightKey, matches, matchesLoading, slotsLoading } = input;
+  const teamId = activeMembership?.is_approved ? activeMembership.team_id : null;
+
+  const rows = useMemo(
+    () =>
+      teamId && matches
+        ? matches
+            .filter(
+              (match) => leagueNightKey(match.date) === nightKey && matchInvolvesTeam(match, teamId)
+            )
+            .sort((a, b) => startOf(a) - startOf(b))
+            .map((match) => withOpponent(match, teamId))
+        : [],
+    [matches, nightKey, teamId]
+  );
+
+  if (isFetching) return 'loading' as const;
+  if (!teamId) return null;
+  if (rows.length === 0 && (matchesLoading || (slotsLoading && nightKey >= leagueTodayKey()))) {
+    return 'loading' as const;
+  }
+  const message = rows.length === 0 && matches ? messageFor(input, teamId) : null;
+  if (rows.length === 0 && !message) return null;
+
+  const team = activeMembership?.team;
+  return {
+    team: {
+      id: teamId,
+      name: team?.name || 'My Team',
+      logoUrl: team?.logoUrl || team?.imageUrl || null,
+    },
+    rows,
+    message,
+  };
+};

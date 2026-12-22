@@ -1,7 +1,9 @@
 import { format } from 'date-fns';
 import type React from 'react';
-import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
+
+import { errorLog } from '@/utils/logger';
 
 /**
  * Local midnight on the same day, with any time of day stripped.
@@ -42,8 +44,12 @@ const parseSlot = (raw: string | null): string | null =>
 
 interface ScheduleUrlState {
   selectedDate: Date;
-  /** Stores local midnight on the given day, whatever time of day it carries. */
-  setSelectedDate: (date: Date) => void;
+  /**
+   * Stores local midnight on the given day, whatever time of day it carries.
+   * `byPage` marks the page's own choice of night: it keeps the `#match-` part
+   * of the address, which a night the reader picks drops.
+   */
+  setSelectedDate: (date: Date, byPage?: boolean) => void;
   searchTerm: string;
   setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
   /**
@@ -68,8 +74,7 @@ interface ScheduleUrlState {
   /** Whether the week is narrowed to the signed-in member's own team. */
   team: TeamFilter;
   setTeam: (team: TeamFilter) => void;
-  /** True when a division or team chip is on, for the "nothing matches" state. */
-  hasFilters: boolean;
+  /** Clears the search text and both chips. */
   clearFilters: () => void;
   /**
    * The time group the reader opened last on the selected night ("7:00 PM"),
@@ -101,7 +106,10 @@ interface ScheduleUrlState {
  * here for the same reason.
  */
 export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const pickedByReader = useRef(false);
 
   const [incoming] = useState(() => ({
     date: parseDayKey(searchParams.get('date')),
@@ -115,16 +123,17 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     () => incoming.date ?? toLocalMidnight(defaultDate())
   );
 
-  const setSelectedDate = useCallback(
-    (date: Date) => setSelectedDateState(toLocalMidnight(date)),
-    []
-  );
+  const setSelectedDate = useCallback((date: Date, byPage = false) => {
+    if (!byPage) pickedByReader.current = true;
+    setSelectedDateState(toLocalMidnight(date));
+  }, []);
   const [searchTerm, setSearchTerm] = useState(incoming.search);
   const [division, setDivision] = useState<DivisionFilter>(incoming.division);
   const [team, setTeam] = useState<TeamFilter>(incoming.team);
   const [slot, setSlot] = useState<string | null>(incoming.slot);
 
   const clearFilters = useCallback(() => {
+    setSearchTerm('');
     setDivision('all');
     setTeam('all');
   }, []);
@@ -200,13 +209,18 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     else next.delete('slot');
 
     if (next.toString() === searchParams.toString()) return;
-    setSearchParams(next, { replace: true });
-    // Neither `searchParams` nor `setSearchParams` is a dependency. This effect
+    // The page filling in or moving the date must not lose the match a link
+    // names (`/schedule#match-…`). Every change the reader makes drops it.
+    const keepHash = !pickedByReader.current && searchParams.get('date') !== dayKey;
+    Promise.resolve(
+      navigate({ search: next.toString(), hash: keepHash ? hash : '' }, { replace: true })
+    ).catch((error: unknown) => errorLog('Could not update the Schedule address', error));
+    // Neither `searchParams` nor `navigate` is a dependency. This effect
     // writes `searchParams`, so reacting to its own write would loop — and
-    // `setSearchParams` is memoised on `searchParams`, so its identity changes
-    // on every navigation. Leaving it in made a navigation re-run this effect
-    // in the same pass the reader above ran, before that reader's state landed,
-    // and write the stale values back over the address just navigated to.
+    // `navigate` is a new function after a navigation. Leaving it in made a
+    // navigation re-run this effect in the same pass the reader above ran,
+    // before that reader's state landed, and write the stale values back over
+    // the address just navigated to.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, searchTerm, division, team, slot]);
 
@@ -220,7 +234,6 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     setDivision,
     team,
     setTeam,
-    hasFilters: division !== 'all' || team === 'mine',
     clearFilters,
     slot,
     setSlot,

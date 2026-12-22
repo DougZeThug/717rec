@@ -1,27 +1,30 @@
-import { Calendar } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
+import { labelDayButton } from 'react-day-picker';
 
-import { Button } from '@/components/ui/button';
 import { buttonClasses } from '@/components/ui/button-variants';
 import { Calendar as CalendarComponent } from '@/components/ui/calendar';
 import { LastUpdated } from '@/components/ui/LastUpdated';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-
-import DateStrip from './DateStrip';
-import ScheduleSearch from './ScheduleSearch';
+import { cn } from '@/lib/utils';
+import { formatSpokenDay } from '@/utils/dateline';
+import { leagueDayDate } from '@/utils/leagueNight';
+import { leagueNightLabel, nightsBeside, shortNight } from '@/utils/schedule/leagueNights';
 
 interface ScheduleHeaderProps {
-  searchTerm: string;
-  setSearchTerm: (term: string) => void;
-  selectedDate?: Date;
-  onDateSelect?: (date: Date) => void;
-  matchDates?: Set<string>;
-  /** The division and "my team" chips, when the page has any to show. */
-  filters?: React.ReactNode;
-  /** When the matches last arrived, and a way to ask again. Omit to hide both. */
-  updatedAt?: number;
-  isRefreshing?: boolean;
-  onRefresh?: () => void;
+  /** The night on screen, 'yyyy-MM-dd'. */
+  nightKey: string;
+  onDateSelect: (date: Date) => void;
+  /** Every night with matches or posted timeslots, oldest first. */
+  nights: string[];
+  /** True until those are known: the band then says no label. */
+  nightsLoading?: boolean;
+  /** The active season's first day. The arrows stop there; the calendar does not. */
+  seasonStart?: string | null;
+  /** When the matches last arrived, and a way to ask again. */
+  updatedAt: number;
+  isRefreshing: boolean;
+  onRefresh: () => void;
   /** The last refresh failed; the matches on screen are the last that loaded. */
   refreshFailed?: boolean;
 }
@@ -48,91 +51,144 @@ const calendarClassNames = () => {
   };
 };
 
-const SearchSlot: React.FC<React.ComponentProps<typeof ScheduleSearch>> = (props) => (
-  <div className="flex-1">
-    <ScheduleSearch {...props} />
-  </div>
+// A dot under each night the page knows about.
+const LEAGUE_NIGHT_DOT = {
+  leagueNight:
+    'after:pointer-events-none after:absolute after:bottom-1 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-current',
+};
+
+const calendarLabels: React.ComponentProps<typeof CalendarComponent>['labels'] = {
+  labelDayButton: (date, modifiers, ...rest) =>
+    `${labelDayButton(date, modifiers, ...rest)}${modifiers.leagueNight ? ', league night' : ''}`,
+};
+
+// Cream on the navy band, in both themes. `.paper-button` is for paper ground.
+const BAND_FOCUS =
+  'focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-3px] focus-visible:outline-paper-cream focus-visible:ring-0 focus-visible:ring-offset-0';
+const BAND_BUTTON = `flex min-h-11 min-w-11 items-center justify-center text-paper-cream hover:bg-white/10 hover:text-paper-cream ${BAND_FOCUS}`;
+
+interface NightArrowProps {
+  label: string;
+  target?: string;
+  onDateSelect: (date: Date) => void;
+  children: React.ReactNode;
+}
+
+// aria-disabled at an end, not disabled: the focus stays on the arrow there.
+const NightArrow: React.FC<NightArrowProps> = ({ label, target, onDateSelect, children }) => (
+  <button
+    type="button"
+    aria-label={target ? `${label}, ${formatSpokenDay(target)}` : label}
+    aria-disabled={!target}
+    onClick={() => target && onDateSelect(leagueDayDate(target))}
+    className={cn(BAND_BUTTON, 'aria-disabled:cursor-default aria-disabled:opacity-40')}
+  >
+    {children}
+  </button>
 );
 
-const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
-  searchTerm,
-  setSearchTerm,
-  selectedDate = new Date(),
+const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'onDateSelect'>> = ({
+  nightKey,
+  nights,
   onDateSelect,
-  matchDates = new Set(),
-  filters,
-  updatedAt,
-  isRefreshing = false,
-  onRefresh,
-  refreshFailed = false,
 }) => {
   // Controlled, so a pick can close the pop-up. onOpenChange keeps Escape,
   // an outside press and the trigger button working.
-  const [calendarOpen, setCalendarOpen] = React.useState(false);
+  const [open, setOpen] = React.useState(false);
+  const selected = leagueDayDate(nightKey);
 
-  const handleDateSelect = (date: Date | undefined) => {
-    if (date && onDateSelect) {
-      onDateSelect(date);
-    }
+  const handleSelect = (date: Date | undefined) => {
+    if (date) onDateSelect(date);
     // Close on any click on a day. Pressing the selected day again hands back
     // undefined, and the pop-up closes then too.
-    setCalendarOpen(false);
+    setOpen(false);
   };
 
   return (
-    <header className="mt-1 mb-1 font-inter">
-      {/* The page carries no title of its own — the date strip is the point of
-          it — so the heading is spoken rather than drawn. */}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        className={cn(
+          BAND_BUTTON,
+          'paper-mono gap-1.5 border border-paper-cream/60 px-2.5 text-xs'
+        )}
+      >
+        Change date
+        <ChevronDown className="size-4" aria-hidden="true" />
+      </PopoverTrigger>
+      {/* The calendar pop-up keeps its own ink frame and hard edge (paper look). */}
+      <PopoverContent className="w-auto p-0" align="end">
+        <CalendarComponent
+          mode="single"
+          selected={selected}
+          defaultMonth={selected}
+          onSelect={handleSelect}
+          className="p-3 pointer-events-auto"
+          classNames={calendarClassNames()}
+          modifiers={{ leagueNight: nights.map(leagueDayDate) }}
+          modifiersClassNames={LEAGUE_NIGHT_DOT}
+          labels={calendarLabels}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+/** The night band: which league night is on screen, and the ways to another one. */
+const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
+  nightKey,
+  onDateSelect,
+  nights,
+  nightsLoading = false,
+  seasonStart,
+  updatedAt,
+  isRefreshing,
+  onRefresh,
+  refreshFailed = false,
+}) => {
+  const label = nightsLoading ? '' : leagueNightLabel(nightKey, nights);
+  const spokenDay = formatSpokenDay(nightKey);
+  const { previous, next } = nightsBeside(nightKey, nights, seasonStart?.slice(0, 10));
+
+  return (
+    <header className="paper-band bg-cornhole-navy -mx-1 flex flex-col gap-0.5 px-3 py-2.5 font-inter sm:-mx-3 md:mx-0 md:px-5 md:py-4">
       <h1 className="sr-only">Schedule</h1>
-      <div className="flex flex-col gap-2">
-        {/* Date Strip - swipeable horizontal date picker */}
-        {onDateSelect && (
-          <DateStrip
-            selectedDate={selectedDate}
-            onDateSelect={onDateSelect}
-            matchDates={matchDates}
-          />
-        )}
-
-        {/* Search + Calendar row */}
-        <div className="flex items-center gap-2">
-          <SearchSlot value={searchTerm} onChange={setSearchTerm} />
-          {onDateSelect && (
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="paper-button shrink-0 size-9"
-                  aria-label="Filter schedule by date"
-                >
-                  <Calendar className="size-4" aria-hidden="true" />
-                </Button>
-              </PopoverTrigger>
-              {/* The calendar pop-up keeps its own ink frame and hard edge (paper look). */}
-              <PopoverContent className="w-auto p-0" align="end">
-                <CalendarComponent
-                  mode="single"
-                  selected={selectedDate}
-                  onSelect={handleDateSelect}
-                  className="p-3 pointer-events-auto"
-                  classNames={calendarClassNames()}
-                />
-              </PopoverContent>
-            </Popover>
-          )}
+      {/* In the page from the start, so another night is read out. */}
+      <span role="status" className="sr-only">
+        {label && `${label}, ${spokenDay}`}
+      </span>
+      <div className="flex items-center justify-between gap-2">
+        <p className="paper-mono text-xs">{label}</p>
+        <ChangeDate nightKey={nightKey} nights={nights} onDateSelect={onDateSelect} />
+      </div>
+      {/* Wraps: the failed-refresh line takes a row of its own, and large text may. */}
+      <div className="flex flex-wrap items-center justify-between">
+        <div className="-ml-3.5 flex items-center">
+          <NightArrow label="Previous league night" target={previous} onDateSelect={onDateSelect}>
+            <ChevronLeft className="size-6" aria-hidden="true" />
+          </NightArrow>
+          <h2 className="paper-display text-[2.125rem] leading-none min-[360px]:text-[2.5rem] md:text-[3.25rem]">
+            <span aria-hidden="true">{shortNight(leagueDayDate(nightKey))}</span>
+            <span className="sr-only">{spokenDay}</span>
+          </h2>
+          <NightArrow label="Next league night" target={next} onDateSelect={onDateSelect}>
+            <ChevronRight className="size-6" aria-hidden="true" />
+          </NightArrow>
         </div>
-
-        {filters}
-
-        {onRefresh && updatedAt !== undefined && (
-          <LastUpdated
-            updatedAt={updatedAt}
-            isRefreshing={isRefreshing}
-            onRefresh={onRefresh}
-            refreshFailed={refreshFailed}
-          />
-        )}
+        <LastUpdated
+          updatedAt={updatedAt}
+          isRefreshing={isRefreshing}
+          onRefresh={onRefresh}
+          refreshFailed={refreshFailed}
+          // No transition: with reduced motion on, every element has a very short
+          // one, and this line would wrap for a frame or two when it appears.
+          className={cn(
+            'text-paper-cream transition-none',
+            refreshFailed
+              ? 'basis-full justify-between'
+              : '-mr-3 text-right max-[359px]:[&>span:first-child]:w-min'
+          )}
+          buttonClassName={cn('hover:bg-white/10 hover:text-paper-cream', BAND_FOCUS)}
+        />
       </div>
     </header>
   );

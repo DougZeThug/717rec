@@ -56,6 +56,13 @@ describe('TimeSlotMatchGroup', () => {
     expect(cards[1]).toHaveTextContent('match-2');
   });
 
+  it('is a heading under the night, so a screen reader can jump between start times', () => {
+    renderAt(<TimeSlotMatchGroup timeSlot="10:00 AM" matches={matches} isFirstTimeSlot />);
+
+    const heading = screen.getByRole('heading', { level: 3, name: /10:00 AM/ });
+    expect(heading.querySelector('button')).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('only enables the H2H fetch while the group is expanded', async () => {
     renderAt(<TimeSlotMatchGroup timeSlot="10:00 AM" matches={matches} isFirstTimeSlot />);
 

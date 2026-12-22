@@ -19,7 +19,7 @@ export const FilteredOutEmptyState: React.FC<FilteredOutEmptyStateProps> = ({ on
   <EmptyState
     icon={Filter}
     title="No matches match these filters"
-    description="Nothing here is in the division or team you picked. Clear the filters to see the whole week."
+    description="Nothing here is in the division or team you picked. Clear the filters to see every match."
     actions={
       onClearFilters
         ? [

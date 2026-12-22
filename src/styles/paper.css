@@ -357,39 +357,6 @@ body:has(.paper-ground) {
 }
 
 /* ---- Paper hooks for the Schedule page ---- */
-/* Date strip chips: square, no lift. The chosen night is logo orange with
-   ink type (ink on orange is about 5.5:1), not a glowing pill. */
-.paper-ground .paper-day {
-  border-radius: 0;
-  background-color: transparent;
-  border: 1px solid transparent;
-}
-.paper-ground .paper-day[aria-current='date'],
-.paper-ground .paper-day[data-selected='true'] {
-  background-color: var(--color-paper-orange);
-  border-color: var(--color-paper-ink);
-  transform: none;
-  /* Only the chosen chip drops its glow; today's ring-1 marker stays. */
-  box-shadow: none;
-  /* Tailwind v4 scale-* uses the separate scale property. */
-  scale: none;
-}
-.paper-ground .paper-day[data-selected='true'] :is(span, div) {
-  color: var(--color-paper-ink);
-}
-.paper-ground .paper-day[data-selected='true'] div {
-  background-color: var(--color-paper-ink);
-}
-.paper-ground .paper-day > span:first-child {
-  font-family: var(--font-mono);
-}
-.paper-ground .paper-day > span:nth-child(2) {
-  font-family: var(--font-archivo);
-  word-spacing: 0.08em;
-  font-weight: 900;
-  font-size: 1.5rem;
-  line-height: 1.75rem;
-}
 /* Filter chips: square with an ink outline. A chip that is on keeps its
    own fill (a division's colour is a meaning colour). */
 .paper-ground .paper-chip {
@@ -463,25 +430,13 @@ body:has(.paper-ground) {
 /* Keyboard focus stays visible on every paper control: an ink outline,
    which no fill or shadow rule above can hide. */
 .paper-ground
-  :is(
-    .paper-toggle > [data-state],
-    .paper-button,
-    .paper-chip,
-    .paper-day,
-    .paper-input
-  ):focus-visible {
+  :is(.paper-toggle > [data-state], .paper-button, .paper-chip, .paper-input):focus-visible {
   outline: 2px solid var(--color-paper-ink);
   outline-offset: 2px;
 }
 .dark
   .paper-ground
-  :is(
-    .paper-toggle > [data-state],
-    .paper-button,
-    .paper-chip,
-    .paper-day,
-    .paper-input
-  ):focus-visible {
+  :is(.paper-toggle > [data-state], .paper-button, .paper-chip, .paper-input):focus-visible {
   outline-color: var(--color-paper-cream);
 }
 /* A text field on the paper: square, ink outline, no fill. */
@@ -931,7 +886,6 @@ body:has(.paper-ground) {
     .paper-toggle > [data-state],
     .paper-button,
     .paper-chip,
-    .paper-day,
     .paper-input,
     .paper-seg > button,
     .paper-section-head
@@ -944,7 +898,6 @@ body:has(.paper-ground) {
     .paper-toggle > [data-state],
     .paper-button,
     .paper-chip,
-    .paper-day,
     .paper-input,
     .paper-seg > button,
     .paper-section-head

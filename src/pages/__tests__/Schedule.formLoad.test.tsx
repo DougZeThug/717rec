@@ -26,7 +26,7 @@ vi.mock('@/hooks/useScheduleData', () => ({
 }));
 vi.mock('@/hooks/useMatchDates', () => ({ useMatchDates: () => new Set() }));
 vi.mock('@/hooks/useMatchTimeslots', () => ({
-  useMatchTimeslots: () => ({ groupedTimeslots: {}, isLoading: false }),
+  useMatchTimeslots: () => ({ timeslots: [], groupedTimeslots: {}, isLoading: false }),
 }));
 vi.mock('@/hooks/useTimeslotDates', () => ({
   useTimeslotDates: () => ({ timeslotDates: [], isLoading: false, error: null }),
@@ -46,6 +46,7 @@ vi.mock('@/hooks/useDivisions', () => ({
 vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => ({ activeMembership: null }),
 }));
+vi.mock('@/hooks/useSeasons', () => ({ useActiveSeason: () => ({ data: null }) }));
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

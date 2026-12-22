@@ -1,19 +1,21 @@
 import { render, screen } from '@testing-library/react';
 import { format } from 'date-fns';
-import React from 'react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
 import { leagueDayDate } from '@/utils/leagueNight';
+import { countNight } from '@/utils/schedule/leagueNights';
 
-const mockIsMobile = vi.hoisted(() => vi.fn(() => false));
-
-vi.mock('@/hooks/useMobile', () => ({
-  useIsMobile: () => mockIsMobile(),
-}));
+import ScheduleContent from '../ScheduleContent';
 
 vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
   useLiveScoredMatchIds: () => ({ liveScoredIds: new Set<string>(), isLoading: false }),
+}));
+
+vi.mock('../TimeSlotList', () => ({
+  default: ({ matches }: { matches: Match[] }) => (
+    <div data-testid="night-list">{matches.map((match) => match.id).join(' ')}</div>
+  ),
 }));
 
 // Each night prints its day key, its match count and whether it is "today".
@@ -32,26 +34,6 @@ vi.mock('../DateMatchGroup', () => ({
     </div>
   ),
 }));
-
-vi.mock('../SwipeableDateGroups', () => ({
-  default: ({
-    groupedMatches,
-    activeIndex,
-  }: {
-    groupedMatches: Array<{ date: Date }>;
-    activeIndex: number;
-  }) => (
-    <div data-testid="carousel-night">
-      {groupedMatches[activeIndex] ? format(groupedMatches[activeIndex].date, 'yyyy-MM-dd') : ''}
-    </div>
-  ),
-}));
-
-vi.mock('../TimeslotGrouping', () => ({
-  default: () => <div />,
-}));
-
-import ScheduleContent from '../ScheduleContent';
 
 // Nights group by league night (America/New_York) for every viewer. Node reads
 // process.env.TZ again whenever it changes.
@@ -73,16 +55,21 @@ const MATCHES = [
   game('next-week', '2026-12-25T02:00:00.000Z'),
 ];
 
-const renderContent = (selectedDate: Date) =>
+const renderNight = (nightKey: string, showAllNights = false) =>
   render(
     <ScheduleContent
       activeTab="upcoming"
       setActiveTab={vi.fn()}
+      toolbar={null}
       filteredMatches={MATCHES}
-      teams={[]}
-      selectedDate={selectedDate}
+      selectedDate={leagueDayDate(nightKey)}
+      night={countNight(MATCHES, nightKey)}
+      showAllNights={showAllNights}
       groupedTimeslots={{}}
       timeslotsLoading={false}
+      hasAnyTimeslots={false}
+      onDateSelect={vi.fn()}
+      onClear={vi.fn()}
     />
   );
 
@@ -96,7 +83,6 @@ describe.each(ZONES)('schedule nights on a device in %s', (zone) => {
     else process.env.TZ = originalTz;
   });
   beforeEach(() => {
-    mockIsMobile.mockReturnValue(false);
     // 9:30 PM Eastern on the Thursday: Friday already in UTC and Tokyo.
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-18T02:30:00.000Z'));
@@ -105,20 +91,19 @@ describe.each(ZONES)('schedule nights on a device in %s', (zone) => {
     vi.useRealTimers();
   });
 
-  it('puts the 9 PM game under Thursday with the 6:30 PM game, and marks Thursday as today', () => {
-    // A night picked on the strip that has no games, so only "today" opens a night.
-    renderContent(leagueDayDate('2026-12-10'));
+  it('puts the 9 PM game under Thursday with the 6:30 PM game', () => {
+    renderNight('2026-12-17');
+
+    expect(screen.getByTestId('night-list')).toHaveTextContent(/^early late$/);
+  });
+
+  it('does the same in the list of every night, and marks Thursday as today', () => {
+    // A picked night with no games, so only "today" opens a night.
+    renderNight('2026-12-10', true);
 
     expect(screen.getAllByTestId('night').map((night) => night.textContent)).toEqual([
       '2026-12-17:2:open',
       '2026-12-24:1:closed',
     ]);
-  });
-
-  it('opens the phone carousel on tonight, not on next week', () => {
-    mockIsMobile.mockReturnValue(true);
-    renderContent(leagueDayDate('2026-12-10'));
-
-    expect(screen.getByTestId('carousel-night')).toHaveTextContent('2026-12-17');
   });
 });

@@ -18,6 +18,8 @@ interface LastUpdatedProps {
    */
   refreshFailed?: boolean;
   className?: string;
+  /** Extra classes for the button, for a place whose ground is not the page's. */
+  buttonClassName?: string;
 }
 
 /**
@@ -37,13 +39,15 @@ export const LastUpdated: React.FC<LastUpdatedProps> = ({
   onRefresh,
   refreshFailed = false,
   className,
+  buttonClassName,
 }) => {
   // Before any data there is no line and no button, only the empty status
   // region (sr-only, out of the layout). A live region has to be in the page
   // before its text changes, so the first "Updated …" is read out: a page that
   // recovers from a failed first load says so. Same element in both cases.
   const hasTime = updatedAt > 0;
-  const shownAt = hasTime ? format(new Date(updatedAt), 'h:mm a') : '';
+  // A no-break space, so the time stays whole where the line has to wrap.
+  const shownAt = hasTime ? format(new Date(updatedAt), 'h:mm\u00a0a') : '';
   const failedLine = `Could not refresh. Showing the last loaded data (${shownAt}).`;
   let statusText = '';
   if (hasTime) {
@@ -76,7 +80,7 @@ export const LastUpdated: React.FC<LastUpdatedProps> = ({
             size="sm"
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="gap-1 text-xs"
+            className={cn('gap-1 text-xs', buttonClassName)}
           >
             <RefreshCw
               className={cn('size-4', isRefreshing && 'animate-spin')}
@@ -92,6 +96,7 @@ export const LastUpdated: React.FC<LastUpdatedProps> = ({
             onClick={onRefresh}
             disabled={isRefreshing}
             aria-label="Refresh"
+            className={buttonClassName}
           >
             <RefreshCw
               className={cn('size-4', isRefreshing && 'animate-spin')}

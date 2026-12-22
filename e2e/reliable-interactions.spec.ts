@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -31,7 +31,7 @@ import { jsonResponse, seedAdminAuth, stubSupabase } from './helpers/supabaseMoc
  * the app shell, with a real router, real history and a real scroll.
  */
 
-/** Two league nights inside the date strip's window, whatever day it is. */
+/** Two league nights still to come, whatever day it is. */
 const NIGHTS = [leagueDay(2), leagueDay(5)];
 
 test.use({ timezoneId: LEAGUE_TIME_ZONE });
@@ -43,13 +43,15 @@ test.beforeEach(async ({ page }) => {
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
 });
 
-/** The date strip chip for `day`: "Mon 21", or "Dec 1" on the first of a month. */
-const dateChip = (page: Page, day: string) => {
-  const dayOfMonth = Number(day.slice(8));
-  return page.locator('button.paper-day').filter({
-    has: page.locator('span', { hasText: new RegExp(`^${dayOfMonth}$`, 'u') }),
-  });
-};
+/** The big date in the Schedule's night band reads this day: "THU 12.17". */
+const nightHeading = (page: Page, day: string) =>
+  page
+    .locator('main header')
+    .getByRole('heading', { level: 2 })
+    .filter({ hasText: `${day.slice(5, 7)}.${day.slice(8)}` });
+
+/** The distance from the top of the screen, in CSS pixels. */
+const topOf = async (locator: Locator) => (await locator.boundingBox())?.y ?? Infinity;
 
 const scrollY = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
 
@@ -105,10 +107,14 @@ test.describe('Schedule on a phone: Back from a team page', () => {
     // the page happened to open there).
     const opened = new URL(page.url()).searchParams.get('date');
     const night = opened === NIGHTS[1] ? NIGHTS[0] : NIGHTS[1];
-    // One tap each, straight after the page's own address write: a tap in that
-    // moment used to be lost (useScheduleUrlState.tapRace.test.tsx).
-    await dateChip(page, night).click();
+    // Straight after the page's own address write: a tap in that moment used to
+    // be lost (useScheduleUrlState.tapRace.test.tsx).
+    await page
+      .getByRole('button', { name: night === NIGHTS[1] ? /^Next league/ : /^Previous league/ })
+      .click();
+    await page.getByRole('button', { name: 'Search and filter' }).click();
     await page.getByRole('button', { name: 'Comp (Competitive)' }).click();
+    await page.keyboard.press('Escape');
     await expect(page).toHaveURL(new RegExp(`date=${night}.*division=competitive`, 'u'));
 
     // Open the last time group of the night.
@@ -132,11 +138,8 @@ test.describe('Schedule on a phone: Back from a team page', () => {
     await page.goBack();
 
     await expect(page).toHaveURL(leftAt);
-    await expect(dateChip(page, night)).toHaveAttribute('data-selected', 'true');
-    await expect(page.getByRole('button', { name: 'Comp (Competitive)' })).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    await expect(nightHeading(page, night)).toBeVisible();
+    await expect(page.getByText('Showing: Competitive')).toBeVisible();
     await expect(page.getByRole('button', { name: /^8:30 PM/ })).toHaveAttribute(
       'aria-expanded',
       'true'
@@ -144,6 +147,33 @@ test.describe('Schedule on a phone: Back from a team page', () => {
     await expect.poll(() => scrollY(page)).toBe(savedScroll);
     // Keyboard and screen-reader focus is back on the team that was pressed.
     await expect(page.getByRole('link', { name: 'Corn Stars', exact: true }).last()).toBeFocused();
+  });
+});
+
+// The point of the page on league night: the reader sees matches, not controls.
+test.describe('Schedule on a phone: the first screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('shows a visitor the first match near the top', async ({ page }) => {
+    await mockLeague(page, { matches: scheduleFor(NIGHTS) });
+    await page.goto('/schedule');
+    const ticket = page.locator('[id^="match-"]').first();
+    await expect(ticket).toBeVisible();
+
+    await expect.poll(() => topOf(ticket)).toBeLessThanOrEqual(330);
+  });
+
+  test('shows members their own matches first', async ({ page }) => {
+    await seedMemberAuth(page, teamNamed('Rail Riders'));
+    await mockLeague(page, { matches: scheduleFor(NIGHTS) });
+    await page.goto('/schedule');
+    const mine = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Your night' }),
+    });
+    const firstRow = mine.getByRole('link', { name: /^Score Rail Riders/ }).first();
+    await expect(firstRow).toBeVisible();
+
+    await expect.poll(() => topOf(firstRow)).toBeLessThanOrEqual(240);
   });
 });
 

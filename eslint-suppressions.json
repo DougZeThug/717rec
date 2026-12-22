@@ -354,11 +354,6 @@
       "count": 1
     }
   },
-  "src/components/schedule/ScheduleContent.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/seo/SeoHead.tsx": {
     "no-nested-ternary": {
       "count": 1

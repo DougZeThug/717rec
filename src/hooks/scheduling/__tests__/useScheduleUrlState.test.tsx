@@ -63,8 +63,9 @@ const Probe = () => {
   const location = useLocation();
   return (
     <>
-      <div data-testid="url">{location.pathname + location.search}</div>
+      <div data-testid="url">{location.pathname + location.search + location.hash}</div>
       <button onClick={() => state.setSelectedDate(new Date(2026, 8, 3))}>pick night</button>
+      <button onClick={() => state.setSelectedDate(new Date(2026, 8, 3), true)}>page moves</button>
       <button onClick={() => state.setSearchTerm('amigos')}>search</button>
       <button onClick={() => state.setSearchTerm('')}>clear search</button>
       <button onClick={() => state.setDivision('intermediate')}>pick division</button>
@@ -73,7 +74,6 @@ const Probe = () => {
       <button onClick={() => state.clearFilters()}>clear filters</button>
       <button onClick={() => state.setSlot('8:00 PM')}>open slot</button>
       <button onClick={() => state.setSlot(null)}>close slot</button>
-      <div data-testid="has-filters">{state.hasFilters ? 'yes' : 'no'}</div>
     </>
   );
 };
@@ -129,6 +129,28 @@ describe('useScheduleUrlState writes', () => {
 
     expect(url()).toContain('ref=email');
   });
+
+  // A link to one match (`/schedule#match-m1`) must keep naming it while the
+  // page fills in the date and moves to the night of that match.
+  it('keeps the match a link names through the page own date writes', () => {
+    renderProbe('/schedule#match-m1');
+    expect(url()).toBe('/schedule?date=2026-09-10#match-m1');
+
+    act(() => screen.getByText('page moves').click());
+    expect(url()).toBe('/schedule?date=2026-09-03#match-m1');
+  });
+
+  it('drops that match once the reader picks a night', () => {
+    renderProbe('/schedule?date=2026-09-10#match-m1');
+    act(() => screen.getByText('pick night').click());
+    expect(url()).toBe('/schedule?date=2026-09-03');
+  });
+
+  it('drops it for a search too', () => {
+    renderProbe('/schedule?date=2026-09-10#match-m1');
+    act(() => screen.getByText('search').click());
+    expect(url()).toBe('/schedule?date=2026-09-10&q=amigos');
+  });
 });
 
 describe('useScheduleUrlState date handling', () => {
@@ -165,14 +187,12 @@ describe('useScheduleUrlState filters', () => {
     const { result } = renderState('/schedule?division=intermediate');
 
     expect(result.current.division).toBe('intermediate');
-    expect(result.current.hasFilters).toBe(true);
   });
 
   it('reads the my-team chip from the address', () => {
     const { result } = renderState('/schedule?team=mine');
 
     expect(result.current.team).toBe('mine');
-    expect(result.current.hasFilters).toBe(true);
   });
 
   // Anything else in that parameter is not a division slug.
@@ -204,15 +224,12 @@ describe('useScheduleUrlState filters', () => {
     expect(url()).toBe('/schedule?date=2026-09-10&division=intermediate&team=mine');
   });
 
-  it('clears both chips at once and leaves the night alone', () => {
-    renderProbe('/schedule?date=2026-09-03&division=intermediate&team=mine');
-
-    expect(screen.getByTestId('has-filters')).toHaveTextContent('yes');
+  it('clears the search and both chips at once and leaves the night alone', () => {
+    renderProbe('/schedule?date=2026-09-03&q=amigos&division=intermediate&team=mine');
 
     act(() => screen.getByText('clear filters').click());
 
     expect(url()).toBe('/schedule?date=2026-09-03');
-    expect(screen.getByTestId('has-filters')).toHaveTextContent('no');
   });
 
   // One hook owns this address. A chip must never drop the night or the search.
