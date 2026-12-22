@@ -255,7 +255,9 @@ the chip is not the cause.
 
 **The tabs.** Switching tabs writes the choice to session storage at once.
 
-Groups remember being opened until the reader goes to another night.
+Groups remember being opened until the reader goes to another night or changes
+tabs. After a change of tab, the group opened last opens again, because it is in
+the address.
 
 ### Your night
 
@@ -440,8 +442,10 @@ ordinary pageview.
 - **"Tonight" is worked out when the page draws.** A tab left open past midnight
   keeps the old label until something on the page changes.
 - **A called-off match has no home in the data today.** The page can show
-  "Canceled" and "Postponed", but the matches table has no status column, so no
-  match carries one yet.
+  "Canceled" and "Postponed", but no match carries one yet.
+
+  > **Technical note:** the matches table has no status column.
+
 - **The search box searches locations too**, so typing a venue name finds matches
   the user was not looking for by team.
 - **A completed match with no game wins recorded** shows "0 – 0" under a "Final"
