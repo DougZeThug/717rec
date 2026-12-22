@@ -221,10 +221,12 @@ body:has(.paper-ground) {
   color: var(--color-paper-ink);
   -webkit-text-fill-color: currentColor;
 }
-/* Capped at 20vw so large text does not push a title off a phone screen. At
-   normal text this is still 4rem (20vw is 64px on a 320px phone). */
+/* Capped at 34vw so large text does not push a title off a phone screen.
+   Only short titles use this rule (TEAMS, and WEEK 12 on a recap, which can
+   wrap at its space); longer ones add paper-fit below. TEAMS at 34vw is about
+   290px wide, so it fits a 320px phone. At normal text this is still 4rem. */
 .paper-ground .paper-page-title h1 {
-  font-size: min(4rem, 20vw);
+  font-size: min(4rem, 34vw);
   line-height: 0.82;
 }
 /* A page title that can be long (a team name): poster size on wide
