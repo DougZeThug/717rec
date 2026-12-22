@@ -48,6 +48,7 @@ const RivalryCard: React.FC<RivalryCardProps> = ({
       teamName={opponentName}
       teamId={opponentId}
       size="sm"
+      decorative
     />
     <div className="min-w-0 flex-1">
       <div className="flex items-center gap-1.5">

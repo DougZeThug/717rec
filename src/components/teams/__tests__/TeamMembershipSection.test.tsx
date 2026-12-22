@@ -63,6 +63,17 @@ describe('TeamMembershipSection', () => {
     expect(screen.getByRole('combobox', { name: 'Team to join' })).toBeInTheDocument();
   });
 
+  // Each option shows the logo beside the name. A screen reader used to hear
+  // "Hawks Hawks".
+  it('says each team name once in the team picker', async () => {
+    render(<TeamMembershipSection />);
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Team to join' }));
+
+    expect(await screen.findByRole('option', { name: 'Hawks' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Wolves' })).toBeInTheDocument();
+  });
+
   it('shows a pending request as waiting for approval', () => {
     mockUseTeamMembership.mockReturnValue({ ...baseState, membership: membership() });
     render(<TeamMembershipSection />);

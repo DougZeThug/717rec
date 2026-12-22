@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { teamInitials } from '@/utils/teamInitials';
+
 import { recapColors, recapFonts } from './recapGraphicTokens';
 
 interface GraphicTeamMarkProps {
@@ -15,15 +17,8 @@ interface GraphicTeamMarkProps {
  * The fallback matters more here than on screen: a logo that fails to inline
  * during export would otherwise leave a hole in a published graphic. Drawing
  * initials means one missing image degrades rather than ruining the pack.
+ * The initials are the app's own (teamInitials), which keep an emoji whole.
  */
-const initialsOf = (teamName: string): string =>
-  teamName
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0]?.toUpperCase() ?? '')
-    .join('');
-
 const GraphicTeamMark: React.FC<GraphicTeamMarkProps> = ({ teamName, logoSrc, size }) => {
   const shared: React.CSSProperties = {
     width: size,
@@ -37,7 +32,10 @@ const GraphicTeamMark: React.FC<GraphicTeamMarkProps> = ({ teamName, logoSrc, si
   }
 
   return (
+    // Decorative, like the logo it stands in for (alt=""): the team's name is
+    // written beside it.
     <div
+      aria-hidden="true"
       style={{
         ...shared,
         backgroundColor: recapColors.navy,
@@ -50,7 +48,7 @@ const GraphicTeamMark: React.FC<GraphicTeamMarkProps> = ({ teamName, logoSrc, si
         letterSpacing: 0,
       }}
     >
-      {initialsOf(teamName)}
+      {teamInitials(teamName)}
     </div>
   );
 };

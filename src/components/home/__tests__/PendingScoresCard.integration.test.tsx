@@ -21,8 +21,12 @@ vi.mock('@/services/matches/MatchWriteService', () => ({
   createScoreSubmission: (...args: unknown[]) => mockCreateScoreSubmission(...args),
 }));
 
+// The hook raises its toasts through the module-level toast and removeToast
+// (scoreReportStatus). toast hands back an id, as the real one does.
 vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast: vi.fn() }),
+  toast: vi.fn(() => ({ id: 'toast-id' })),
+  removeToast: vi.fn(),
 }));
 
 import PendingScoresCard from '../PendingScoresCard';
@@ -138,6 +142,19 @@ describe('PendingScoresCard score submission integration', () => {
       // The box around the logo and name takes an equal share of the row.
       expect(nameEl.parentElement?.parentElement).toHaveClass('flex-1');
     }
+  });
+
+  // It used to show one letter ("E" for E2E Alpha), unlike every other team picture.
+  it("draws a team's initials when it has no logo", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mockFetchPendingScoresMatches.mockResolvedValue([
+      { ...pendingMatch, team1_name: 'E2E Alpha', team2_name: 'Offdogs' },
+    ]);
+
+    renderWithQueryClient(queryClient);
+
+    expect(await screen.findByText('EA')).toBeInTheDocument();
+    expect(screen.getByText('OF')).toBeInTheDocument();
   });
 
   it('leaves out the matches it is told Your matches already covers, and counts the rest', async () => {

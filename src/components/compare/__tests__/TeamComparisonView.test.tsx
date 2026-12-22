@@ -254,6 +254,17 @@ describe('TeamComparisonView team names', () => {
       expect(heading.parentElement).toHaveClass('min-w-0');
     }
   });
+
+  // It was the first two letters, so Rail Riders read "RA".
+  it('shows each team’s initials, named by the team, when it has no logo', () => {
+    render(
+      <TeamComparisonView team1={side('Rail Riders')} team2={side('Offdogs')} headToHead={null} />
+    );
+
+    expect(screen.getByRole('img', { name: 'Rail Riders' })).toHaveTextContent('RR');
+    expect(screen.getByRole('img', { name: 'Offdogs' })).toHaveTextContent('OF');
+    expect(screen.getByText('RR')).toHaveAttribute('aria-hidden', 'true');
+  });
 });
 
 describe('TeamComparisonView when career totals could not be read', () => {

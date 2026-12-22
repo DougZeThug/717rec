@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useHomeLoadFailures } from '../useHomeLoadFailures';
 import { useTeams } from '../useTeams';
 
 vi.mock('@/services/teams/TeamFetchService', () => ({
@@ -84,5 +85,43 @@ describe('useTeams', () => {
     expect(typeof result.current.updateTeam).toBe('function');
     expect(typeof result.current.deleteTeam).toBe('function');
     expect(typeof result.current.fetchTeams).toBe('function');
+  });
+});
+
+// Top teams shows "couldn't load" on failedToLoad. The Home outage notice
+// counts failed reads with nothing to show. The two must agree.
+describe('useTeams failedToLoad, next to the Home outage notice', () => {
+  const renderWithNotice = () =>
+    renderHook(() => ({ teams: useTeams(), notice: useHomeLoadFailures() }), {
+      wrapper: createWrapper(),
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('is false, and not counted, when a refresh fails after an empty list loaded', async () => {
+    (fetchTeamsWithOptions as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce([])
+      .mockRejectedValueOnce(new Error('Failed to fetch'));
+    const { result } = renderWithNotice();
+    await waitFor(() => expect(result.current.teams.isLoading).toBe(false));
+
+    act(() => {
+      result.current.teams.fetchTeams();
+    });
+    await waitFor(() => expect(result.current.teams.error).toBeInstanceOf(Error));
+
+    expect(result.current.teams.teams).toEqual([]);
+    expect(result.current.teams.failedToLoad).toBe(false);
+    expect(result.current.notice.failedCount).toBe(0);
+  });
+
+  it('is true, and counted, when the list never loaded', async () => {
+    (fetchTeamsWithOptions as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('boom'));
+    const { result } = renderWithNotice();
+
+    await waitFor(() => expect(result.current.teams.failedToLoad).toBe(true));
+    expect(result.current.notice.failedCount).toBe(1);
   });
 });

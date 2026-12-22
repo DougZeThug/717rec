@@ -81,3 +81,16 @@ describe.each(['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'])(
     });
   }
 );
+
+// The opponent's logo sits beside "vs {name}" in the same link, so it is not
+// named too: a screen reader used to hear "Next match 717 vs 717 …".
+describe('NextMatchStrip link name', () => {
+  it('says the opponent once', () => {
+    renderStrip('2026-12-17T23:30:00.000Z');
+
+    expect(screen.getByRole('link')).toHaveAccessibleName(
+      /^Next match vs Baggin Rights Thursday, December 17, 2026/u
+    );
+    expect(screen.queryByRole('img', { name: 'Baggin Rights' })).not.toBeInTheDocument();
+  });
+});

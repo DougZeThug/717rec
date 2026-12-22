@@ -1,18 +1,23 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let mockTeamsQuery = {
-  data: [] as { id: string; name: string }[],
+  data: [] as { id: string; name: string }[] | undefined,
   isLoading: false,
   error: null as Error | null,
 };
 let mockRankingsResult = {
   rankings: [] as Array<{ teamId: string; teamName: string; [key: string]: unknown }>,
   isLoading: false,
-  refetch: vi.fn(),
+  refetch: vi.fn(() => Promise.resolve()),
 };
 let mockMembership: { is_approved: boolean; team_id: string } | null = null;
+let mockOnline = true;
+
+vi.mock('@/hooks/useOnlineStatus', () => ({
+  useOnlineStatus: () => mockOnline,
+}));
 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: () => mockTeamsQuery,
@@ -54,9 +59,17 @@ vi.mock('../FullRankings', () => ({
 }));
 
 vi.mock('../containers/StatsPageHeader', () => ({
-  default: ({ refreshFailed }: { refreshFailed?: boolean }) => (
+  default: ({
+    refreshFailed,
+    headingRef,
+  }: {
+    refreshFailed?: boolean;
+    headingRef?: React.Ref<HTMLHeadingElement>;
+  }) => (
     <>
-      <h1>Stats</h1>
+      <h1 ref={headingRef} tabIndex={-1}>
+        Standings
+      </h1>
       <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
     </>
   ),
@@ -97,8 +110,13 @@ describe('StatsContainer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockTeamsQuery = { data: [], isLoading: false, error: null };
-    mockRankingsResult = { rankings: [], isLoading: false, refetch: vi.fn() };
+    mockRankingsResult = {
+      rankings: [],
+      isLoading: false,
+      refetch: vi.fn(() => Promise.resolve()),
+    };
     mockMembership = null;
+    mockOnline = true;
   });
 
   it('renders loading skeletons when teams, matches, or rankings are loading', () => {
@@ -110,7 +128,7 @@ describe('StatsContainer', () => {
     expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
   });
 
-  it('renders team and match errors instead of stats content', () => {
+  it('says the standings could not load, once, with one Try again', () => {
     mockTeamsQuery = { data: [], isLoading: false, error: new Error('Teams unavailable') };
 
     render(
@@ -121,15 +139,35 @@ describe('StatsContainer', () => {
       />
     );
 
-    expect(screen.getByText(/error loading the statistics data/i)).toBeInTheDocument();
-    // The reason is reduced to a safe sentence; the raw text stays out of the page.
-    expect(screen.getByText('Something went wrong. Please try again.')).toBeInTheDocument();
+    expect(screen.getAllByText('Standings couldn’t load.')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /try again/i })).toHaveLength(1);
+    // One reason at most: online there is no second line, and no "refresh the page".
+    expect(screen.queryByText(/refresh the page/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Something went wrong. Please try again.')).not.toBeInTheDocument();
+    // The raw text stays out of the page.
     expect(screen.queryByText('Teams unavailable')).not.toBeInTheDocument();
     expect(screen.queryByText('Matches unavailable')).not.toBeInTheDocument();
     expect(screen.queryByTestId('full-rankings')).not.toBeInTheDocument();
   });
 
-  it('calls useTeamRankings refetch when the retry button is clicked', () => {
+  // Offline on a first visit the reads pause: no error and not loading. The
+  // page used to call that a league with no teams.
+  it('says it is offline, not that the league has no teams, on a first visit with no signal', () => {
+    mockOnline = false;
+    mockTeamsQuery = { data: undefined, isLoading: false, error: null };
+
+    render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+    expect(screen.getByText('Standings couldn’t load.')).toBeInTheDocument();
+    expect(
+      screen.getByText('You’re offline. Standings load when the signal returns.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No teams available')).not.toBeInTheDocument();
+    expect(screen.queryByText('No teams have been added yet.')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /try again/i })).toHaveLength(1);
+  });
+
+  it('calls useTeamRankings refetch (teams and matches) when Try again is clicked', () => {
     mockTeamsQuery = { data: [], isLoading: false, error: new Error('Teams unavailable') };
 
     render(
@@ -140,10 +178,102 @@ describe('StatsContainer', () => {
       />
     );
 
-    const retryButton = screen.getByRole('button', { name: /try again/i });
-    fireEvent.click(retryButton);
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
 
     expect(mockRankingsResult.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the box and its button during the retry, then puts focus on the page title', async () => {
+    let finishRetry: () => void = () => undefined;
+    mockRankingsResult.refetch = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishRetry = resolve;
+        })
+    );
+    mockTeamsQuery = { data: undefined, isLoading: false, error: new Error('Teams unavailable') };
+    const failed = { matches: [], isLoadingMatches: false, matchesError: new Error('down') };
+
+    const { rerender } = render(<StatsContainer {...failed} />);
+    const retry = screen.getByRole('button', { name: /try again/i });
+    retry.focus();
+    fireEvent.click(retry);
+
+    // The reads start again: no error, loading. The box stays, not the skeleton.
+    mockTeamsQuery = { data: undefined, isLoading: true, error: null };
+    rerender(<StatsContainer matches={[]} isLoadingMatches matchesError={null} />);
+
+    expect(screen.getByText('Standings couldn’t load.')).toBeInTheDocument();
+    expect(screen.queryAllByTestId('skeleton')).toHaveLength(0);
+    const busy = screen.getByRole('button', { name: /try again/i });
+    expect(busy).toHaveAttribute('aria-disabled', 'true');
+    expect(busy).toHaveFocus();
+    expect(busy.querySelector('svg')).toHaveClass('animate-spin');
+    // A second press while busy does not start a second retry.
+    fireEvent.click(busy);
+    expect(mockRankingsResult.refetch).toHaveBeenCalledTimes(1);
+
+    // The data arrives.
+    mockTeamsQuery = { data: [{ id: 'alpha', name: 'Alpha Aces' }], isLoading: false, error: null };
+    mockRankingsResult = { ...mockRankingsResult, rankings: populatedRankings };
+    rerender(
+      <StatsContainer
+        matches={[]}
+        isLoadingMatches={false}
+        matchesError={null}
+        matchesUpdatedAt={Date.now()}
+      />
+    );
+    await act(async () => {
+      finishRetry();
+      await Promise.resolve();
+    });
+
+    expect(screen.queryByText('Standings couldn’t load.')).not.toBeInTheDocument();
+    expect(screen.getByTestId('full-rankings')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Standings' })).toHaveFocus();
+  });
+
+  it('keeps the box with a live button when the retry fails too', async () => {
+    mockTeamsQuery = { data: undefined, isLoading: false, error: new Error('Teams unavailable') };
+
+    render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+    fireEvent.click(screen.getByRole('button', { name: /try again/i }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: /try again/i })).not.toHaveAttribute(
+        'aria-disabled'
+      )
+    );
+    expect(screen.getByText('Standings couldn’t load.')).toBeInTheDocument();
+  });
+
+  it.each([
+    [
+      'loading',
+      () => {
+        mockTeamsQuery = { data: [], isLoading: true, error: null };
+      },
+    ],
+    [
+      'failure',
+      () => {
+        mockTeamsQuery = { data: [], isLoading: false, error: new Error('down') };
+      },
+    ],
+    [
+      'data',
+      () => {
+        mockRankingsResult = { ...mockRankingsResult, rankings: populatedRankings };
+      },
+    ],
+  ])('names the page with one "Standings" h1 in the %s state', (_state, arrange) => {
+    arrange();
+
+    render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1, name: 'Standings' })).toBeInTheDocument();
   });
 
   // A refetch that fails after a good load keeps its data and sets the error
@@ -167,7 +297,7 @@ describe('StatsContainer', () => {
     );
 
     expect(screen.getByTestId('full-rankings')).toHaveAttribute('data-count', '2');
-    expect(screen.queryByText(/error loading the statistics data/i)).not.toBeInTheDocument();
+    expect(screen.queryByText('Standings couldn’t load.')).not.toBeInTheDocument();
     // The header's "Updated" line is told, so it can say the data is the last that loaded.
     expect(screen.getByText('Refresh failed: yes')).toBeInTheDocument();
   });

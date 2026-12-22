@@ -347,7 +347,7 @@ describe('useTeamRankings', () => {
     expect(result.current.error).toBe(matchesError);
   });
 
-  it('refetch triggers both data sources', () => {
+  it('refetch triggers both data sources', async () => {
     const fetchTeams = vi.fn();
     const refetchMatches = vi.fn();
     (useTeams as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -363,8 +363,43 @@ describe('useTeamRankings', () => {
       refetchMatches,
     });
     const { result } = renderHook(() => useTeamRankings());
-    result.current.refetch();
+    await result.current.refetch();
     expect(fetchTeams).toHaveBeenCalledTimes(1);
     expect(refetchMatches).toHaveBeenCalledTimes(1);
+  });
+
+  // Standings keeps its Try again busy until both reads are back.
+  it('refetch settles only when both reads are back', async () => {
+    let teamsBack: () => void = () => undefined;
+    const fetchTeams = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          teamsBack = resolve;
+        })
+    );
+    (useTeams as ReturnType<typeof vi.fn>).mockReturnValue({
+      teams: [],
+      isLoading: false,
+      error: null,
+      fetchTeams,
+    });
+    (useRankingsData as ReturnType<typeof vi.fn>).mockReturnValue({
+      latestMatches: [],
+      matchesLoading: false,
+      matchesError: null,
+      refetchMatches: vi.fn(() => Promise.resolve()),
+    });
+    const { result } = renderHook(() => useTeamRankings());
+
+    let settled = false;
+    const done = result.current.refetch().then(() => {
+      settled = true;
+    });
+    await Promise.resolve();
+    expect(settled).toBe(false);
+
+    teamsBack();
+    await done;
+    expect(settled).toBe(true);
   });
 });

@@ -24,10 +24,13 @@ export const useTeamRankings = (teams?: Team[] | undefined, matches?: Match[] | 
   // a retryable error state instead of an empty/"no data" screen.
   const error = teamsError ?? matchesError ?? null;
 
-  const refetch = useCallback(() => {
-    fetchTeams();
-    refetchMatches?.();
-  }, [fetchTeams, refetchMatches]);
+  // Settles when both reads are back, so Standings can keep its Try again
+  // state until then. `fetchTeams` is TanStack's own refetch: it returns a
+  // promise at run time although its type says void, and Promise.all waits for it.
+  const refetch = useCallback(
+    () => Promise.all([fetchTeams(), refetchMatches?.()]).then(() => undefined),
+    [fetchTeams, refetchMatches]
+  );
 
   /**
    * Worked out during render, not in an effect.

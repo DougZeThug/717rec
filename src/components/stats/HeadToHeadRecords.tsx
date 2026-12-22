@@ -31,6 +31,7 @@ import type { HeadToHeadRecord } from '@/types/headToHead';
 import { formatDatelineDay } from '@/utils/dateline';
 import { exportHeadToHeadToCSV } from '@/utils/exportUtils';
 import { getRivalryType, rivalryBadgeConfig } from '@/utils/teamDetailsUtils/rivalryUtils';
+import { teamInitials } from '@/utils/teamInitials';
 
 import H2HMobileCard from './H2HMobileCard';
 import { OpponentHistoryModal } from './OpponentHistoryModal';
@@ -92,7 +93,7 @@ const H2HTableHeader: React.FC<{
   </TableHeader>
 );
 
-/** The opponent's logo, or their initial when they have none. */
+/** The opponent's logo, or their initials when they have none. */
 const OpponentAvatar: React.FC<{ record: HeadToHeadRecord }> = ({ record }) =>
   record.opponent_image_url ? (
     <img
@@ -103,7 +104,7 @@ const OpponentAvatar: React.FC<{ record: HeadToHeadRecord }> = ({ record }) =>
   ) : (
     <div className="size-8 rounded-sm bg-muted flex items-center justify-center shrink-0">
       <span className="text-xs font-medium text-muted-foreground">
-        {record.opponent_name.charAt(0).toUpperCase()}
+        {teamInitials(record.opponent_name)}
       </span>
     </div>
   );

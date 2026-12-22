@@ -110,6 +110,32 @@ describe('useTeamMembership', () => {
     });
 
     await waitFor(() => expect(result.current.error).toBe('Failed to load team membership'));
+    // Nothing loaded before, so this is a failure with nothing to show.
+    expect(result.current.membershipLoadFailed).toBe(true);
+  });
+
+  // `error` stays set for its other readers. Home's matches card reads
+  // membershipLoadFailed, so a dropped refresh does not say "couldn't load".
+  it('keeps the membership after a failed refresh, and does not call it a failed load', async () => {
+    (useAuth as ReturnType<typeof vi.fn>).mockReturnValue({ user: { id: 'user-1' } });
+    (fetchTeamMembership as ReturnType<typeof vi.fn>).mockResolvedValue(mockMembership);
+
+    const { result } = renderHook(() => useTeamMembership(), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => expect(result.current.membership).toEqual(mockMembership));
+    expect(result.current.membershipLoadFailed).toBe(false);
+
+    (fetchTeamMembership as ReturnType<typeof vi.fn>).mockRejectedValue(
+      new Error('Failed to fetch')
+    );
+    act(() => {
+      result.current.refreshMembership();
+    });
+
+    await waitFor(() => expect(result.current.error).toBe('Failed to load team membership'));
+    expect(result.current.membership).toEqual(mockMembership);
+    expect(result.current.membershipLoadFailed).toBe(false);
   });
 
   it('reports a failed team list and loads it again on retry', async () => {

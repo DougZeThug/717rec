@@ -6,6 +6,7 @@ import { createFormLoader } from '@/components/shared/formLoader';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
+import { teamInitials } from '@/utils/teamInitials';
 
 import { formatDate, formatTime } from './utils';
 
@@ -54,7 +55,7 @@ const PendingTeamLogo = ({ logo, name }: { logo: string | null; name: string }) 
       <img src={logo} alt={`${name} logo`} className="size-8 object-cover" />
     ) : (
       <div className="size-8 flex items-center justify-center text-xs font-medium bg-muted text-muted-foreground">
-        {name.charAt(0).toUpperCase()}
+        {teamInitials(name)}
       </div>
     )}
   </div>

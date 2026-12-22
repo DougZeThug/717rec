@@ -252,7 +252,7 @@ so numbers elsewhere move some time afterwards.
   chosen one to the match, and only then stamps the submission. A failed write
   leaves the submission pending.
 - **Fixed: the Pending Scores card no longer fails silently.** A failed first
-  load shows "Pending scores could not load" with **Try again** in the card's
+  load shows "Pending scores couldn’t load." with **Try again** in the card's
   place on Home. It raises no toast, so the failure is said once.
 - **None of the three queues is season-scoped**, so they accumulate across seasons
   with nothing to clear them.

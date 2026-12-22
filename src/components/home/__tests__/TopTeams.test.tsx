@@ -2,11 +2,28 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { TeamBadgeEvent } from '@/types/badges';
+
+let mockAllBadges: TeamBadgeEvent[] | undefined;
 vi.mock('@/hooks/useTeamBadges', () => ({
-  useAllTeamBadges: () => ({ data: undefined }),
+  useAllTeamBadges: () => ({ data: mockAllBadges }),
   useTeamBadges: () => ({ data: [], isLoading: false, error: null }),
+}));
+// Shows which badges each team's square was given.
+vi.mock('@/components/badges/TeamBadgeCollection', () => ({
+  default: ({
+    teamId,
+    prefetchedBadges,
+  }: {
+    teamId: string;
+    prefetchedBadges: TeamBadgeEvent[];
+  }) => (
+    <span data-testid={`badges-${teamId}`}>
+      {prefetchedBadges.map((badge) => badge.badge_type).join(', ')}
+    </span>
+  ),
 }));
 // Embla needs ResizeObserver, which jsdom lacks.
 vi.mock('@/components/ui/carousel', () => ({
@@ -24,11 +41,17 @@ const renderTopTeams = (props: Partial<React.ComponentProps<typeof TopTeams>> = 
     </MemoryRouter>
   );
 
+beforeEach(() => {
+  mockAllBadges = undefined;
+});
+
 describe('TopTeams error state', () => {
-  it('renders a retryable error state when error is set', () => {
+  it('says in one quiet line that the top teams could not load', () => {
     renderTopTeams({ error: new Error('boom'), onRetry: vi.fn() });
-    expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(screen.getByText(/couldn't load the top teams/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Top teams couldn’t load.');
+    // Not the big red card any more, and no generic second line.
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
     // Should not fall through to the "no teams ranked" empty state.
     expect(screen.queryByText('No teams ranked yet')).not.toBeInTheDocument();
   });
@@ -63,5 +86,44 @@ describe('TopTeams quiet paper look', () => {
     aceLinks.forEach((link) => expect(link).toHaveAttribute('href', '/teams/aces-high'));
     expect(document.querySelector('.paper-section')).not.toBeNull();
     expect(document.querySelector('[class*="bg-gradient"]')).toBeNull();
+  });
+
+  it('gives each team its own badges on its square, two when it has two', () => {
+    const badge = (
+      id: string,
+      teamId: string,
+      badgeType: TeamBadgeEvent['badge_type']
+    ): TeamBadgeEvent => ({
+      id,
+      team_id: teamId,
+      badge_type: badgeType,
+      season_id: 'season-1',
+      awarded_at: '2026-06-15T12:00:00Z',
+      metadata: {},
+      is_active: true,
+      created_at: '2026-06-15T12:00:00Z',
+    });
+    mockAllBadges = [
+      badge('b1', 't1', 'competitive_champion'),
+      badge('b2', 't2', 'intermediate_champion'),
+      badge('b3', 't1', 'competitive_runner_up'),
+    ];
+
+    renderTopTeams({ teams });
+
+    // Only the desktop grid shows badges, so one set per team.
+    expect(screen.getByTestId('badges-t1')).toHaveTextContent(
+      'competitive_champion, competitive_runner_up'
+    );
+    expect(screen.getByTestId('badges-t2')).toHaveTextContent('intermediate_champion');
+  });
+
+  it('gives a square no badges when the team has none', () => {
+    mockAllBadges = [];
+
+    renderTopTeams({ teams });
+
+    expect(screen.getByTestId('badges-t1')).toBeEmptyDOMElement();
+    expect(screen.getByTestId('badges-t2')).toBeEmptyDOMElement();
   });
 });

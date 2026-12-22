@@ -95,6 +95,8 @@ export function useTeamsArray(options?: TeamsQueryOptions): {
   teams: Team[];
   isLoading: boolean;
   error: Error | null;
+  /** The read failed and never loaded, so `teams` is empty because of it. */
+  failedToLoad: boolean;
   fetchTeams: () => void;
 } {
   const query = useTeamsQuery(options);
@@ -103,6 +105,10 @@ export function useTeamsArray(options?: TeamsQueryOptions): {
     teams: query.data ?? (EMPTY_TEAMS as Team[]),
     isLoading: query.isLoading,
     error: query.error,
+    // `teams` is [] both when the list never loaded and when it loaded empty.
+    // Only the first is a failure: a failed refresh keeps the list it had,
+    // even an empty one. The same rule as the Home outage notice.
+    failedToLoad: query.isError && query.data === undefined,
     fetchTeams: query.refetch,
   };
 }

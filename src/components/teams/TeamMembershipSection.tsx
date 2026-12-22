@@ -148,7 +148,12 @@ const JoinTeamSelect: React.FC<{
       {teams.map((team) => (
         <SelectItem key={team.id} value={team.id}>
           <div className="flex items-center gap-2">
-            <TeamLogo imageUrl={team.logoUrl || team.imageUrl} teamName={team.name} size="sm" />
+            <TeamLogo
+              imageUrl={team.logoUrl || team.imageUrl}
+              teamName={team.name}
+              size="sm"
+              decorative
+            />
             <span>{team.name}</span>
           </div>
         </SelectItem>

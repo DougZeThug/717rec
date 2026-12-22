@@ -17,7 +17,7 @@ function MobileStreakRow({ team }: StreakRowProps) {
       to={`/teams/${toTeamSlug(team.teamName)}`}
       className="flex min-h-6 items-center gap-1.5 group"
     >
-      <TeamLogo imageUrl={team.logoUrl} teamName={team.teamName} size="xs" />
+      <TeamLogo imageUrl={team.logoUrl} teamName={team.teamName} size="xs" decorative />
       <span
         className={cn(
           'text-xs font-medium transition-colors flex-1 min-w-0 leading-tight group-hover:text-primary-text'
@@ -38,7 +38,7 @@ function StreakRow({ team }: StreakRowProps) {
       to={`/teams/${toTeamSlug(team.teamName)}`}
       className="flex min-h-6 items-center gap-2 group"
     >
-      <TeamLogo imageUrl={team.logoUrl} teamName={team.teamName} size="xs" />
+      <TeamLogo imageUrl={team.logoUrl} teamName={team.teamName} size="xs" decorative />
       <div className="flex-1 min-w-0">
         <span
           className={cn(

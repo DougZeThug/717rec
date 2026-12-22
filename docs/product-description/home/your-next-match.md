@@ -88,7 +88,7 @@ depend on the date (`useCanScoreMatch`).
 | Season over, nothing more posted, after the results window | "Last played · 12.17"                                                                         | the last night's final rows                                                        | nothing                                                                            | `pickMyMatchNight` fallback (`isPrevious`); within the window it reads "Thu 12.17 · 1-1" |
 | Off-season (no active season)                              | no card                                                                                       | none                                                                               | one line: "Career record →" to `/teams/<slug>#career`                              | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
 | Loading                                                    | a skeleton of the card                                                                        | none                                                                               | nothing                                                                            | `MyNextMatchSkeleton`                                                                    |
-| The read failed (after one retry)                          | "Your matches could not load" with **Try again**                                              | none (rows from an earlier load stay)                                              | nothing                                                                            | `SectionError` in `MyNextMatchSection`                                                   |
+| The read failed (after one retry)                          | "Your matches couldn’t load." with **Try again**                                              | none (rows from an earlier load stay)                                              | nothing                                                                            | `SectionError` in `MyNextMatchSection`                                                   |
 
 The held night never beats tonight: if next week's night were today, today's
 rows would show. Time passing never makes a match final or scorable; it only
@@ -224,8 +224,8 @@ Not applicable. The card writes nothing. Every action on it is a navigation.
 | In-app navigation away, or switching tab within the page    | The card is discarded with the home page. Nothing is lost, because nothing was held.                                                                                                                                             | No effect. The card sends no requests of its own.                                                                                                                       |
 | Browser back or forward                                     | Returns to a freshly built card, which may differ from the one that was left.                                                                                                                                                    | No effect.                                                                                                                                                              |
 | Reload, or the tab closed                                   | The card is rebuilt from the database.                                                                                                                                                                                           | No effect.                                                                                                                                                              |
-| Network lost mid-request                                    | The membership or the matches fail to load. The card's place says "Your matches could not load" with a **Try again** button, so "we could not check" no longer looks like "you have no matches". Matches already on screen stay. | No effect.                                                                                                                                                              |
-| The request fails or times out                              | The read is retried once. Then the card's place says "Your matches could not load". **Try again** reloads only the part that failed. No toast.                                                                                   | No effect.                                                                                                                                                              |
+| Network lost mid-request                                    | The membership or the matches fail to load. The card's place says "Your matches couldn’t load." with a **Try again** button, so "we could not check" no longer looks like "you have no matches". Matches already on screen stay. | No effect.                                                                                                                                                              |
+| The request fails or times out                              | The read is retried once. Then the card's place says "Your matches couldn’t load.". **Try again** reloads only the part that failed. No toast.                                                                                   | No effect.                                                                                                                                                              |
 | The session expires                                         | The card disappears at the next refetch, with no explanation.                                                                                                                                                                    | No effect.                                                                                                                                                              |
 | The same record changed in another tab, or by another user  | No realtime. A score entered by the opponent does not reach this card until a refetch.                                                                                                                                           | Same.                                                                                                                                                                   |
 | Browser autofill or a password manager writes into the form | No effect. There are no fields.                                                                                                                                                                                                  | No effect.                                                                                                                                                              |
@@ -246,7 +246,7 @@ on one of the two teams. See
 not say so.
 
 **Validation and error display.** There is nothing to validate. A failed load
-puts a small "Your matches could not load" card with **Try again** where the
+puts a small "Your matches couldn’t load." line with **Try again** where the
 card would be. A failed refresh keeps the matches already shown and says nothing.
 Signed out, no approved team, or no matches still shows nothing.
 
@@ -259,7 +259,7 @@ live. See
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
 **Offline.** The card keeps showing whatever was last fetched. After a reload it
-says "Your matches could not load" with **Try again**.
+says "Your matches couldn’t load." with **Try again**.
 
 **Toasts and notifications.** None. A failed load shows the error card described
 above, not a toast.
@@ -351,7 +351,7 @@ Verified against `717rec` commit `ea5c8f4`, and amended alongside the code for
 card now reads the membership fetch, so its skeleton is shown on a first load).
 Those passages were written from the change and its tests, not from a fresh pass
 over the running app.
-The "Your matches could not load" card (2026-12-16) was also written from the
+The "Your matches couldn’t load." line (2026-12-16) was also written from the
 change and its tests, not seen in a browser.
 The **Score live** button height (44 pixels, was 40) changed after that (commit `fd5d43a`). It is pinned by a test; it was not measured in a browser.
 The name width, the 24-pixel link and its colour came in the Wave 4 phone polish

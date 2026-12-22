@@ -170,7 +170,7 @@ describe('useLeagueInsights', () => {
   });
 
   it('refetch triggers rankings and both trend queries', () => {
-    const refetchRankings = vi.fn();
+    const refetchRankings = vi.fn(() => Promise.resolve());
     const refetchTrends = vi.fn();
     (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({
       rankings: [],

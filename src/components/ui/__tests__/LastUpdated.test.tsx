@@ -65,9 +65,25 @@ describe('LastUpdated', () => {
   });
 
   it('says nothing before any data has arrived', () => {
-    const { container } = render(
+    render(<LastUpdated updatedAt={0} isRefreshing={false} onRefresh={vi.fn()} />);
+    expect(screen.queryByText(/updated/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The status region is there, empty, so the first time can be read out.
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  // A page that recovers from a failed first load announces it: the live
+  // region must already be in the page when its text arrives.
+  it('keeps the same status region when the first data arrives', () => {
+    const { rerender } = render(
       <LastUpdated updatedAt={0} isRefreshing={false} onRefresh={vi.fn()} />
     );
-    expect(container).toBeEmptyDOMElement();
+    const region = screen.getByRole('status');
+    const at = new Date(2026, 9, 8, 14, 41, 5).getTime();
+
+    rerender(<LastUpdated updatedAt={at} isRefreshing={false} onRefresh={vi.fn()} />);
+
+    expect(screen.getByRole('status')).toBe(region);
+    expect(region).toHaveTextContent(`Updated ${format(at, 'h:mm:ss a')}`);
   });
 });

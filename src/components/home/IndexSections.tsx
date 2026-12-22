@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
 import { pickHomeRecapEdition } from '@/components/home/homeRecapEdition';
@@ -12,9 +12,12 @@ import TeamOfTheWeekSkeleton from '@/components/home/TeamOfTheWeekSkeleton';
 import WeeklyRecapCard from '@/components/home/WeeklyRecapCard';
 import { hasVisibleMovers } from '@/components/home/weeklyRecapMovers';
 import WeeklyRecapSkeleton from '@/components/home/WeeklyRecapSkeleton';
+import { CompactSectionErrorsHiddenContext } from '@/components/ui/compactSectionErrors';
 import { SectionError } from '@/components/ui/SectionError';
 import { useHeroCards } from '@/hooks/useHeroCards';
+import { useHomeLoadFailures } from '@/hooks/useHomeLoadFailures';
 import { useMyNextMatch } from '@/hooks/useMyNextMatch';
+import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
 import { useConfirmationSeason } from '@/hooks/useSeasonParticipation';
@@ -61,6 +64,64 @@ const hasRecapToShow = (
 ): recap is WeeklyRecapData =>
   Boolean(recap && (recap.hasData || hasVisibleMovers(risers, faller)));
 
+/**
+ * One notice for an outage, above the first section.
+ *
+ * Each section says on its own line when it could not load. In an outage
+ * several fail together, and the page stacked up to six of those lines. When
+ * two or more reads have failed with nothing to show, this shows one notice
+ * with one Try again (it refetches only those reads, no page reload) and hides
+ * the per-section lines. Offline it adds nothing: the offline bar under the
+ * header is the one notice, and the reads run again when the signal returns.
+ */
+export const HomeLoadFailures: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { failedCount, retryFailed } = useHomeLoadFailures();
+  const isOnline = useOnlineStatus();
+  // The reads start again on Try again (no error, loading), so the count drops
+  // to 0 at once. Keep the notice and its focused button until they settle.
+  const [retrying, setRetrying] = useState(false);
+  const outage = failedCount >= 2 || retrying;
+  const showNotice = outage && isOnline;
+  const focusMainOnClose = useRef(false);
+
+  const handleRetry = () => {
+    focusMainOnClose.current = true;
+    setRetrying(true);
+    const stopRetrying = () => setRetrying(false);
+    // Clears the busy state when the reads are back or fail.
+    retryFailed().then(stopRetrying, stopRetrying);
+  };
+
+  // The notice (and the focused Try again in it) goes when the reads are back,
+  // or when one read still fails and its own line takes over. Put focus on the
+  // page's main landmark, as a route change does: the phone heading is hidden
+  // and outside this notice. Only when focus was dropped: someone who moved on
+  // keeps it.
+  useEffect(() => {
+    if (showNotice || !focusMainOnClose.current) return;
+    focusMainOnClose.current = false;
+    const active = document.activeElement;
+    if (!active || active === document.body) {
+      document.getElementById('main-content')?.focus({ preventScroll: true });
+    }
+  }, [showNotice]);
+
+  return (
+    <CompactSectionErrorsHiddenContext.Provider value={outage}>
+      {showNotice && (
+        <SectionError
+          title="League info"
+          headline="Some league info couldn’t load."
+          message={null}
+          onRetry={handleRetry}
+          retrying={retrying}
+        />
+      )}
+      {children}
+    </CompactSectionErrorsHiddenContext.Provider>
+  );
+};
+
 /** Dynamic hero cards from the database, shown prominently below the header. */
 export const HeroCardsSection: React.FC = () => {
   const { data: heroCards, isLoading, isError, error, refetch } = useHeroCards();
@@ -77,8 +138,11 @@ export const HeroCardsSection: React.FC = () => {
         ))
       )}
 
-      {isError && (
+      {/* Only when no list ever loaded: a failed refresh keeps what it had (even
+          an empty list, a week with no announcements), with no message. */}
+      {isError && heroCards === undefined && (
         <SectionError
+          compact
           title="League announcements"
           error={error}
           onRetry={() => {
@@ -102,7 +166,7 @@ export const MyNextMatchSection: React.FC = () => {
     // A failed load is not an off-season: say so. Matches held from an earlier
     // load still show (the branch below), so a failed refresh changes nothing.
     if (myNextMatch.isError) {
-      return <SectionError title="Your matches" onRetry={myNextMatch.refetch} />;
+      return <SectionError compact title="Your matches" onRetry={myNextMatch.refetch} />;
     }
     // Off-season (no active season): one quiet line to the team's career, not
     // an empty block. A team with no matches in a live season still shows nothing.
@@ -143,9 +207,11 @@ export const TeamOfTheWeekSection: React.FC = () => {
   // different teams. See services/rankings/weeklyTrendsForWeek.
   const topGainer = pickTeamOfTheWeek(data?.trends ?? []);
 
-  if (isError) {
+  // Only with no data: a failed refresh keeps the card, with no message.
+  if (isError && !data) {
     return (
       <SectionError
+        compact
         title="Team of the Week"
         error={error}
         onRetry={() => {
@@ -184,9 +250,11 @@ export const WeeklyRecapSection: React.FC = () => {
   const risers = (trendData?.trends ?? []).filter((t) => t.teamId !== topGainer?.teamId);
   const faller = fallerData?.trends?.[0];
 
-  if (recapFailed && !publishedRecap) {
+  // Only with nothing to show: a failed refresh keeps the card, with no message.
+  if (recapFailed && !publishedRecap && !recapData) {
     return (
       <SectionError
+        compact
         title="Weekly recap"
         error={recapError}
         onRetry={() => {
@@ -230,6 +298,7 @@ export const PendingScoresSection: React.FC = () => {
   if (failedToLoad) {
     return (
       <SectionError
+        compact
         title="Pending scores"
         onRetry={() => {
           refetch().catch(() => undefined);
@@ -245,7 +314,7 @@ export const PendingScoresSection: React.FC = () => {
 
 /** Top teams by power score. */
 export const TopTeamsSection: React.FC = () => {
-  const { teams, isLoading, error, fetchTeams } = useTeams();
+  const { teams, isLoading, error, failedToLoad, fetchTeams } = useTeams();
 
   const topTeams = React.useMemo(() => {
     // Before the season's first game no team has a score, so the block is
@@ -256,13 +325,17 @@ export const TopTeamsSection: React.FC = () => {
   }, [teams]);
 
   if (isLoading) return TEAMS_PLACEHOLDER;
+  // The error only when the list never loaded. A failed refresh keeps the
+  // teams it has, with no message, even when that list is empty. The Home
+  // outage notice uses the same rule, so the two agree.
+  const failed = failedToLoad;
   // Off-season: draw nothing rather than an empty block. A failed load still
-  // shows its error with Try Again.
-  if (!error && topTeams.length === 0) return null;
+  // shows its error with Try again.
+  if (!failed && topTeams.length === 0) return null;
 
   return (
     <Suspense fallback={TEAMS_PLACEHOLDER}>
-      <TopTeams teams={topTeams} error={error} onRetry={fetchTeams} />
+      <TopTeams teams={topTeams} error={failed ? error : null} onRetry={fetchTeams} />
     </Suspense>
   );
 };

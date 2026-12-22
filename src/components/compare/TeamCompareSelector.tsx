@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Team } from '@/types';
+import { teamInitials } from '@/utils/teamInitials';
 
 interface TeamCompareSelectorProps {
   teams: Team[];
@@ -25,8 +26,9 @@ const TeamOption: React.FC<{ team: Team }> = ({ team }) => (
   <div className="flex items-center gap-2">
     <Avatar className="size-6 rounded-none">
       <AvatarImage src={team.logoUrl || undefined} alt={team.name} className="object-contain" />
-      <AvatarFallback className="rounded-none text-xs bg-muted">
-        {team.name.substring(0, 2).toUpperCase()}
+      {/* Named like the logo it stands in for (alt = the team name). */}
+      <AvatarFallback className="rounded-none text-xs bg-muted" role="img" aria-label={team.name}>
+        <span aria-hidden="true">{teamInitials(team.name)}</span>
       </AvatarFallback>
     </Avatar>
     <span className="truncate">{team.name}</span>

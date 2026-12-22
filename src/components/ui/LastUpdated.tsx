@@ -38,47 +38,67 @@ export const LastUpdated: React.FC<LastUpdatedProps> = ({
   refreshFailed = false,
   className,
 }) => {
-  if (!updatedAt) return null;
-
-  const shownAt = format(new Date(updatedAt), 'h:mm a');
+  // Before any data there is no line and no button, only the empty status
+  // region (sr-only, out of the layout). A live region has to be in the page
+  // before its text changes, so the first "Updated …" is read out: a page that
+  // recovers from a failed first load says so. Same element in both cases.
+  const hasTime = updatedAt > 0;
+  const shownAt = hasTime ? format(new Date(updatedAt), 'h:mm a') : '';
   const failedLine = `Could not refresh. Showing the last loaded data (${shownAt}).`;
+  let statusText = '';
+  if (hasTime) {
+    statusText = refreshFailed ? failedLine : `Updated ${format(new Date(updatedAt), 'h:mm:ss a')}`;
+  }
 
   return (
     <div
-      className={cn('flex items-center justify-end gap-1 text-xs text-muted-foreground', className)}
+      className={
+        hasTime
+          ? cn('flex items-center justify-end gap-1 text-xs text-muted-foreground', className)
+          : 'sr-only'
+      }
     >
-      <span aria-hidden="true">{refreshFailed ? failedLine : `Updated ${shownAt}`}</span>
+      {hasTime && (
+        <span aria-hidden="true">{refreshFailed ? failedLine : `Updated ${shownAt}`}</span>
+      )}
       {/* For a screen reader. Seconds are in the text on purpose: the visible
           time changes only on the minute, so two refreshes inside one minute
           would read the same and the second would never be announced. One
           region for both lines, so a failed refresh is announced too. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {refreshFailed ? failedLine : `Updated ${format(new Date(updatedAt), 'h:mm:ss a')}`}
+        {statusText}
       </span>
-      {refreshFailed ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          className="gap-1 text-xs"
-        >
-          <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin')} aria-hidden="true" />
-          Try again
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          onClick={onRefresh}
-          disabled={isRefreshing}
-          aria-label="Refresh"
-        >
-          <RefreshCw className={cn('size-4', isRefreshing && 'animate-spin')} aria-hidden="true" />
-        </Button>
-      )}
+      {hasTime &&
+        (refreshFailed ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            className="gap-1 text-xs"
+          >
+            <RefreshCw
+              className={cn('size-4', isRefreshing && 'animate-spin')}
+              aria-hidden="true"
+            />
+            Try again
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label="Refresh"
+          >
+            <RefreshCw
+              className={cn('size-4', isRefreshing && 'animate-spin')}
+              aria-hidden="true"
+            />
+          </Button>
+        ))}
     </div>
   );
 };
