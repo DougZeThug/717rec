@@ -120,7 +120,8 @@ export const TimeslotMatchRowMobile = ({
 
 /**
  * One team of a start time from md up, in the grid. Its neighbours are only the
- * next names: the match-ups are not known when the timeslots are posted.
+ * next names: the match-ups are not known when the timeslots are posted. The
+ * name's link covers the whole box, so a press anywhere opens the team page.
  */
 export const TimeslotTeamCell = ({
   teamTimeslot,
@@ -136,19 +137,23 @@ export const TimeslotTeamCell = ({
     ? doubleHeaderInfo.get(teamTimeslot.team_id)
     : undefined;
 
+  const hoverTint = isByeWeek
+    ? 'hover:bg-orange-100/50 dark:hover:bg-orange-800/20'
+    : 'hover:bg-accent';
+
   return (
     <div
       className={cn(
-        'flex min-w-0 items-center gap-3 border bg-card p-3',
-        isByeWeek ? 'border-orange-200 dark:border-orange-700' : 'border-border'
+        'relative flex min-h-11 min-w-0 items-center gap-3 border bg-card p-3',
+        isByeWeek ? 'border-orange-200 dark:border-orange-700' : 'border-border',
+        teamName && hoverTint
       )}
     >
       <TeamLogo
         imageUrl={teamTimeslot.teams?.image_url || teamTimeslot.teams?.logo_url}
         teamName={teamName || 'Unknown Team'}
-        teamId={teamTimeslot.team_id}
         size="sm"
-        clickable
+        decorative
       />
       <div className="flex min-w-0 flex-col items-start gap-1">
         {teamName ? (
@@ -156,6 +161,9 @@ export const TimeslotTeamCell = ({
             to={`/teams/${toTeamSlug(teamName)}`}
             className={cn(
               'max-w-full font-medium text-base wrap-break-word hover:underline',
+              'after:absolute after:inset-0',
+              // The focus ring goes round the box, not only round the name.
+              'focus-visible:outline-hidden focus-visible:after:outline-2 focus-visible:after:outline-ring',
               isByeWeek ? 'text-orange-800 dark:text-orange-200' : 'text-foreground'
             )}
           >

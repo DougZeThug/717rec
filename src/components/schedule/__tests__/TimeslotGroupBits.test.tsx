@@ -91,11 +91,47 @@ describe('TimeslotTeamCell', () => {
 
   it('uses the paper ink colour, not the old navy', () => {
     renderCell();
-    // The name link. The logo beside it is a link to the same team, also
-    // named by the team (not by its initials).
     const link = screen.getByText('Team One', { selector: 'a' });
     expect(link).toHaveClass('text-foreground');
     expect(link).not.toHaveClass('text-cornhole-navy');
+  });
+
+  // The logo and the name used to be two links to one page, with dead space
+  // around them.
+  it('is one link that fills the box, and shows where the keyboard is', () => {
+    renderCell(['7:00 PM', '8:30 PM']);
+
+    const link = screen.getByRole('link');
+    expect(link).toHaveAccessibleName('Team One');
+    expect(link).toHaveAttribute('href', '/teams/team-one');
+    expect(link).toHaveClass('after:absolute', 'after:inset-0');
+    expect(link).toHaveClass('focus-visible:after:outline-2', 'focus-visible:after:outline-ring');
+    // The box is what the link fills: nothing between them is positioned.
+    expect(link.closest('.relative')).toHaveClass('min-h-11', 'hover:bg-accent');
+  });
+
+  it('keeps the orange of a bye under the pointer', () => {
+    render(
+      <MemoryRouter>
+        <TimeslotTeamCell teamTimeslot={named} isByeWeek doubleHeaderInfo={new Map()} />
+      </MemoryRouter>
+    );
+
+    const box = screen.getByRole('link').closest('.relative');
+    expect(box).toHaveClass('hover:bg-orange-100/50');
+    expect(box).not.toHaveClass('hover:bg-accent');
+  });
+
+  it('is no link, and does not look like one, for a team with no name', () => {
+    render(
+      <MemoryRouter>
+        <TimeslotTeamCell teamTimeslot={base} doubleHeaderInfo={new Map()} />
+      </MemoryRouter>
+    );
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    const box = screen.getByText('Unknown Team').closest('.relative');
+    expect(box).not.toHaveClass('hover:bg-accent');
   });
 
   it('writes out a triple header, and nothing for one match', () => {

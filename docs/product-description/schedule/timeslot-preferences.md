@@ -27,8 +27,8 @@ per timeslot for **the selected date**, earliest first.
 
 Each card has a dark navy header with the time and a count: "7:00 PM · 6 teams".
 Only the first card is open. Opening one shows a box per team, side by side: the
-team logo, the team name as a link to its page, and, for a team playing twice that
-night, a yellow "Double Header (7:00 PM & 8:30 PM)" badge.
+team logo, the team name, and, for a team playing twice that night, a yellow "Double
+Header (7:00 PM & 8:30 PM)" badge. The whole box opens the team's page.
 
 **The teams stand in order of name, and the tab never shows who plays who** (Doug,
 2026-12-22). Timeslots are posted before the match-ups are set, so two boxes beside
@@ -123,13 +123,13 @@ admin screen.
 
 ## Modifiers
 
-| Modifier                                           | Set at arrival                                                                                                                                                                                                                              | Changed while editing                                                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| The user's role (visitor, player, admin)           | No effect on this tab. A visitor, a player, and an admin see exactly the same read-only list, with no marker for the viewer's own team. An admin changes assignments in the admin dashboard's Timeslots tab, which is not linked from here. | No effect.                                                                                                   |
-| The record's state                                 | An assignment is either a real timeslot or BYE. BYE rows are orange, sorted last, and carry the words "Not playing this week". A back-to-back second slot and a double header's later slot exist but are never drawn.                       | An assignment changed by an admin arrives within a minute, because this is the one polled query on the page. |
-| The season's state (active, archived, playoffs on) | No effect. Timeslot rows carry a date and a team and **no season**, so the tab shows whatever is stored for that date regardless of which season is active.                                                                                 | No effect.                                                                                                   |
-| Viewport                                           | From 768 pixels up the teams stand in two columns, from 1024 pixels in three, each a box with the logo, the name, and its badge. On a narrow screen they are a two-column grid of small tiles, each a tap target that opens the team page.  | No effect beyond re-flowing.                                                                                 |
-| Keys the form honours                              | Tab reaches each card header and each team link. Nothing is focused on arrival.                                                                                                                                                             | Enter or Space opens and closes a card. There are no shortcuts.                                              |
+| Modifier                                           | Set at arrival                                                                                                                                                                                                                                                      | Changed while editing                                                                                        |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| The user's role (visitor, player, admin)           | No effect on this tab. A visitor, a player, and an admin see exactly the same read-only list, with no marker for the viewer's own team. An admin changes assignments in the admin dashboard's Timeslots tab, which is not linked from here.                         | No effect.                                                                                                   |
+| The record's state                                 | An assignment is either a real timeslot or BYE. BYE rows are orange, sorted last, and carry the words "Not playing this week". A back-to-back second slot and a double header's later slot exist but are never drawn.                                               | An assignment changed by an admin arrives within a minute, because this is the one polled query on the page. |
+| The season's state (active, archived, playoffs on) | No effect. Timeslot rows carry a date and a team and **no season**, so the tab shows whatever is stored for that date regardless of which season is active.                                                                                                         | No effect.                                                                                                   |
+| Viewport                                           | From 768 pixels up the teams stand in two columns, from 1024 pixels in three, each a box with the logo, the name, and its badge that opens the team page. On a narrow screen they are a two-column grid of small tiles, each a tap target that opens the team page. | No effect beyond re-flowing.                                                                                 |
+| Keys the form honours                              | Tab reaches each card header and each team link. Nothing is focused on arrival.                                                                                                                                                                                     | Enter or Space opens and closes a card. There are no shortcuts.                                              |
 
 ## Cancel and interrupt
 
@@ -192,9 +192,11 @@ name. Card headers keep a 44-pixel touch height. The double-header badge shrinks
 "DH 7:00 PM/8:30 PM".
 
 **Accessibility.** Card headers are real buttons and report expanded or collapsed.
-Team names are ordinary links. The BYE cards are distinguished by an orange
-background and a calendar icon as well as the words "BYE WEEK", so the meaning does
-not rest on colour. The minute poll changes content with no announcement.
+Each team is one link, named by the team, and it fills the box, so the focus ring
+goes round the box. A team with no name is not a link. The BYE cards are
+distinguished by an orange background and a calendar icon as well as the words "BYE
+WEEK", so the meaning does not rest on colour. The minute poll changes content with
+no announcement.
 
 **Side effects the user can notice.** None from this tab. The assignments it shows
 are what the auto-scheduler reads when an admin builds a schedule, so a wrong
