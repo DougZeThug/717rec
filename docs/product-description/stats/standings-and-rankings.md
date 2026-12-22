@@ -60,8 +60,11 @@ the career read starts as soon as the small seasons read finds no active
 season, before the team list arrives. It reads only what the table and its CSV
 show (no archived matches, no division history); its numbers are the same as
 the full career read's. Sweep, clutch and division records come from the full
-read on the pages that show them (`useCareerRankings({ tableOnly: true })`,
-`tests/careerTablePath.integration.test.tsx`).
+read on the pages that show them.
+
+> _Technical note:_ the table read is `useCareerRankings({ tableOnly: true })`;
+> `tests/careerTablePath.integration.test.tsx` checks that its numbers equal the
+> full read's.
 
 "Career Statistics" picks its layout from the room in its own card, not the
 window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel
@@ -106,9 +109,12 @@ holds a grey placeholder (not "N/A") until the matches follow. Sorted by streak
 them then. A failed matches read costs only the streaks: the table stays, the
 Streak cells keep their placeholder (it stops moving, so it does not look like
 loading forever; a screen reader still hears "Streak not loaded"), and the
-"Updated" line says the refresh failed. The "Standings couldn’t load." box is for a failed teams read only
-(`tests/standingsRowsWithoutMatches.integration.test.tsx` checks that every
-other cell and the order are the same either way).
+"Updated" line says the refresh failed. The "Standings couldn’t load." box is
+for a failed teams read only. Every other cell, and the order, are the same
+either way.
+
+> _Technical note:_ `tests/standingsRowsWithoutMatches.integration.test.tsx`
+> checks this.
 
 The ranking itself is worked out in the browser from the teams that arrive. The
 power score is not: it is computed on the server and read as a number.
