@@ -115,7 +115,7 @@ npm run typecheck:full
 
 ### Two TypeScript installs
 
-- `typescript` is pinned to **7.0.2** — the native compiler used by
+- `typescript` is pinned to **7.1.2** — the native compiler used by
   `npm run typecheck` and by the editor.
 - `typescript-6` is an alias of **typescript@6.0.3**, used **only by ESLint**.
   typescript-eslint still needs the JavaScript compiler API, which TypeScript 7

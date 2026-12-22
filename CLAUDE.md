@@ -274,7 +274,7 @@ export const ExampleService = {
   CI runs `npm run typecheck` (`.github/workflows/ci.yml`), so this is only a
   hazard when checking by hand.
 
-- **Two TypeScript installs.** `typescript` is 7.0.2 (native compiler, used by
+- **Two TypeScript installs.** `typescript` is 7.1.2 (native compiler, used by
   `npm run typecheck`). `typescript-6` is an alias of typescript@6.0.3 used
   **only by ESLint**, because typescript-eslint still needs the JavaScript
   compiler API that TypeScript 7 dropped. The `lint` scripts preload
