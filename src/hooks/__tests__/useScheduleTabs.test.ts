@@ -24,6 +24,7 @@ const baseProps: Props = {
   ready: true,
   night: PLAYED,
   hasSlots: true,
+  slotsLoading: false,
   pickedByHand: false,
   linkedTab: null,
 };
@@ -109,6 +110,55 @@ describe('useScheduleTabs', () => {
       rerender(pick(props));
 
       expect(result.current.activeTab).toBe(to);
+    });
+
+    // An address that names a night opens before the list of posted nights is
+    // there. "No timeslots" is not known yet, so the tab must not move for it.
+    describe('from Timeslots, while the posted nights still load', () => {
+      const waiting = pick({ nightKey: TWO_WEEKS_AGO, hasSlots: false, slotsLoading: true });
+
+      /** On Timeslots, the reader goes to another night too early to know its slots. */
+      const goTooEarly = () => {
+        const view = renderTabs({ slotsLoading: true });
+        act(() => view.result.current.handleTabChange('timeslots'));
+        view.rerender(waiting);
+        return view;
+      };
+
+      it('stays while it waits, and then too when the night has timeslots', () => {
+        const { result, rerender } = goTooEarly();
+        expect(result.current.activeTab).toBe('timeslots');
+
+        rerender({ ...waiting, hasSlots: true, slotsLoading: false });
+        expect(result.current.activeTab).toBe('timeslots');
+      });
+
+      // Also when that read failed: there is no list then, so no timeslots.
+      it('moves once the list is there and the night has no timeslots', () => {
+        const { result, rerender } = goTooEarly();
+        expect(result.current.activeTab).toBe('timeslots');
+
+        rerender({ ...waiting, slotsLoading: false });
+        expect(result.current.activeTab).toBe('completed');
+      });
+
+      // Upcoming has nothing for this night, so a late pick would leave it.
+      it('keeps a tab the reader taps during the wait', () => {
+        const { result, rerender } = goTooEarly();
+        act(() => result.current.handleTabChange('upcoming'));
+        expect(result.current.activeTab).toBe('upcoming');
+
+        rerender({ ...waiting, slotsLoading: false });
+        expect(result.current.activeTab).toBe('upcoming');
+      });
+
+      it('still picks for the next night after a tap during the wait', () => {
+        const { result, rerender } = goTooEarly();
+        act(() => result.current.handleTabChange('upcoming'));
+
+        rerender({ ...waiting, nightKey: LAST_WEEK });
+        expect(result.current.activeTab).toBe('completed');
+      });
     });
   });
 

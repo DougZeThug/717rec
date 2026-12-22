@@ -271,6 +271,7 @@ const Schedule = () => {
     ready: Boolean(matchesData) && !isLoading,
     night,
     hasSlots: nightHasSlots,
+    slotsLoading: slotNights === 'loading',
     pickedByHand: handPicked === `${visit} ${nightKey}`,
     linkedTab,
     isReturning,

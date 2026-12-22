@@ -16,6 +16,8 @@ interface UseScheduleTabsOptions {
   night: NightCounts;
   /** The night has posted timeslots. */
   hasSlots: boolean;
+  /** The list of posted nights is still loading, so a false `hasSlots` is not an answer yet. */
+  slotsLoading: boolean;
   /** The reader chose this night (arrows, calendar), not the page. */
   pickedByHand: boolean;
   /** The tab of the match a shared link names, while its night is on screen. */
@@ -53,7 +55,8 @@ const tabForNight = (nightKey: string, { completed, upcoming, open }: NightCount
  *   page may move off its first guess after the first pick; that night is still
  *   the page's own choice.
  * - A night the reader picked: keep the tab they are on while it has something
- *   for that night, else tabForNight.
+ *   for that night, else tabForNight. On Timeslots that waits for the list of
+ *   posted nights. A tab they tap during the wait stays.
  * - Back keeps the tab the reader left. Picking a tab for the night again
  *   swapped a Timeslots reader onto Upcoming, and with it went the open time
  *   group and the place in the list. First pick only.
@@ -64,6 +67,7 @@ export const useScheduleTabs = ({
   ready,
   night,
   hasSlots,
+  slotsLoading,
   pickedByHand,
   linkedTab,
   isReturning = false,
@@ -79,15 +83,23 @@ export const useScheduleTabs = ({
   // so the effect runs its pick once per night and can never loop.
   const pickedFor = useRef<string | null>(null);
 
-  const handleTabChange = (tabId: string) => {
+  const thisNight = `${visit} ${nightKey}`;
+  const waitsForSlots = ready && pickedByHand && slotsLoading && activeTab === 'timeslots';
+
+  const showTab = (tabId: string) => {
     setActiveTab(tabId);
     sessionStorage.setItem(SCHEDULE_TAB_KEY, tabId);
   };
 
+  const handleTabChange = (tabId: string) => {
+    // The reader's own answer, so the pick that waits is not made any more.
+    if (waitsForSlots) pickedFor.current = thisNight;
+    showTab(tabId);
+  };
+
   // A layout effect, so the wrong tab is never painted first.
   useLayoutEffect(() => {
-    const thisNight = `${visit} ${nightKey}`;
-    if (!ready || pickedFor.current === thisNight) return;
+    if (!ready || waitsForSlots || pickedFor.current === thisNight) return;
     const isFirstPick = pickedFor.current === null;
     pickedFor.current = thisNight;
 
@@ -101,8 +113,19 @@ export const useScheduleTabs = ({
       return;
     }
 
-    handleTabChange((!pickedByHand && linkedTab) || tabForNight(nightKey, night));
-  }, [visit, nightKey, ready, night, hasSlots, pickedByHand, linkedTab, keepStoredTab, activeTab]);
+    showTab((!pickedByHand && linkedTab) || tabForNight(nightKey, night));
+  }, [
+    thisNight,
+    nightKey,
+    ready,
+    waitsForSlots,
+    night,
+    hasSlots,
+    pickedByHand,
+    linkedTab,
+    keepStoredTab,
+    activeTab,
+  ]);
 
   return { activeTab, handleTabChange };
 };

@@ -684,8 +684,19 @@ describe('Schedule page', () => {
       expect.objectContaining({
         night: { completed: 1, upcoming: 2, open: 1 },
         hasSlots: true,
+        slotsLoading: false,
         ready: true,
       })
+    );
+  });
+
+  // The address names a night, so the page is ready before the posted nights are.
+  it('tells the tab picker while the posted nights still load', () => {
+    mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: true, error: null });
+    renderPage('/schedule?date=2026-12-17');
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ hasSlots: false, slotsLoading: true, ready: true })
     );
   });
 
