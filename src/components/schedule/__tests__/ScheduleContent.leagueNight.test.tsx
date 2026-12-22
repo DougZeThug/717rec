@@ -65,6 +65,7 @@ const renderNight = (nightKey: string, showAllNights = false) =>
       selectedDate={leagueDayDate(nightKey)}
       night={countNight(MATCHES, nightKey)}
       outlook="toCome"
+      knowsAllNights
       showAllNights={showAllNights}
       groupedTimeslots={{}}
       timeslotsLoading={false}

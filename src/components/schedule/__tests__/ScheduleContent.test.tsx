@@ -81,6 +81,7 @@ const contentProps = (overrides: Partial<ContentProps> = {}): ContentProps => {
     selectedDate,
     night: countNight(filteredMatches, format(selectedDate, 'yyyy-MM-dd')),
     outlook: 'toCome',
+    knowsAllNights: true,
     groupedTimeslots: {},
     timeslotsLoading: false,
     hasAnyTimeslots: false,
@@ -291,10 +292,29 @@ describe('ScheduleContent', () => {
     );
 
     it('does not promise match-ups for a night that is over', () => {
-      renderContent({ selectedDate: leagueDayDate('2026-07-08'), hasAnyTimeslots: true });
+      renderContent({
+        selectedDate: leagueDayDate('2026-07-08'),
+        outlook: 'slotsOnly',
+        hasAnyTimeslots: true,
+      });
 
       expect(screen.getByText('No matches on WED 07.08')).toBeInTheDocument();
-      expect(screen.queryByText(/not posted yet/)).not.toBeInTheDocument();
+      expect(screen.getByText('This night has timeslots only.')).toBeInTheDocument();
+    });
+
+    // A playoff night, a night of an archived season: its matches exist, not here.
+    describe.each(['upcoming', 'completed'])('on %s, with slots only', (activeTab) => {
+      it.each([
+        ['bracket', 'No league matches on', 'Playoff match-ups are on the Playoffs page.'],
+        ['notHere', 'No results here for', 'The Schedule shows the current season only.'],
+        ['unknown', 'No results here for', 'The Schedule shows the current season only.'],
+      ] as const)('claims nothing false when the outlook is %s', (outlook, title, text) => {
+        renderContent({ activeTab, outlook, hasAnyTimeslots: true });
+
+        expect(screen.getByText(`${title} WED 07.15`)).toBeInTheDocument();
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'View Timeslots' })).toBeInTheDocument();
+      });
     });
 
     it.each(['timeslots', 'upcoming', 'completed'])(
@@ -496,6 +516,13 @@ describe('ScheduleContent', () => {
         screen.getByText('No more league nights are on the schedule yet.')
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^go to /i })).not.toBeInTheDocument();
+    });
+
+    it('does not say the season is over when the page cannot know', () => {
+      renderContent({ activeTab: 'timeslots', knowsAllNights: false });
+
+      expect(screen.getByText('This night has no matches and no timeslots.')).toBeInTheDocument();
+      expect(screen.queryByText(/No more league nights/)).not.toBeInTheDocument();
     });
 
     it('stays out of the way when there are slots, a load, or a match that day', () => {

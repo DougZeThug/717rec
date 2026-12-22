@@ -7,10 +7,13 @@ import type { Match, Team, TeamTimeslot } from '@/types';
 import { hasStoredAuthSession } from '@/utils/auth/storedSession';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import { matchInvolvesTeam } from '@/utils/schedule/matchFilters';
+import type { NightOutlook } from '@/utils/schedule/nightOutlook';
 
 export interface YourNightInput {
   /** The night on screen, 'yyyy-MM-dd'. */
   nightKey: string;
+  /** What it means when that night has no match row. */
+  outlook: NightOutlook;
   /** Every match of the season; undefined until they have loaded. */
   matches: Match[] | undefined;
   matchesLoading: boolean;
@@ -40,14 +43,23 @@ const teamInfo = (id: string, team: Team | undefined) => ({
   logoUrl: team?.logoUrl || team?.imageUrl || null,
 });
 
+/** Where the opponents of the slots are. Nothing when the page does not know. */
+const OPPONENT_LINE: Partial<Record<NightOutlook, string>> = {
+  toCome: ' Opponent not posted yet.',
+  bracket: ' See the Playoffs page for your opponent.',
+};
+
 /** The line for a night with no match row for the team. Null: say nothing. */
 const messageFor = (
-  { nightKey, matches, slots, slotsFailed }: YourNightInput,
+  { nightKey, outlook, matches, slots, slotsFailed }: YourNightInput,
   teamId: string
 ): string | null => {
   if (!matches || slotsFailed) return null;
   const nightHasMatches = matches.some((match) => leagueNightKey(match.date) === nightKey);
-  const none = nightHasMatches || slots.length > 0 ? 'No match this night.' : null;
+  // Slots alone say who does not play only while the match-ups are to come: in
+  // the playoffs a team can be in the bracket without a slot.
+  const saysNone = nightHasMatches || (outlook === 'toCome' && slots.length > 0);
+  const none = saysNone ? 'No match this night.' : null;
   if (nightKey < leagueTodayKey()) return nightHasMatches ? none : null;
 
   const mine = new Set<string>();
@@ -56,7 +68,8 @@ const messageFor = (
     .filter((time) => time && time !== 'BYE')
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   if (times.length > 0) {
-    return `Your ${times.length === 1 ? 'slot' : 'slots'}: ${times.join(', ')}. Opponent not posted yet.`;
+    const opponent = OPPONENT_LINE[outlook] ?? '';
+    return `Your ${times.length === 1 ? 'slot' : 'slots'}: ${times.join(', ')}.${opponent}`;
   }
   return mine.has('BYE') ? 'Bye this week.' : none;
 };

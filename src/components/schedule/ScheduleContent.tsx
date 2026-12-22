@@ -35,6 +35,8 @@ interface ScheduleContentProps {
   night: NightCounts;
   /** What it means when that night has no match row. */
   outlook: NightOutlook;
+  /** The page knows every night of the league, so it may say that no more are planned. */
+  knowsAllNights: boolean;
   /** Search text or My team is on: list every matching night, not only this one. */
   showAllNights?: boolean;
   groupedTimeslots: Record<string, TeamTimeslot[]>;
@@ -88,6 +90,30 @@ const groupByNight = (matches: Match[]): [string, Match[]][] => {
   return [...nights].sort(([a], [b]) => a.localeCompare(b));
 };
 
+/** Upcoming and Completed of a night that has timeslots and no match row. */
+const slotsOnlyText = (outlook: NightOutlook, day: string) => {
+  switch (outlook) {
+    case 'toCome':
+      return {
+        title: `Match-ups for ${day} are not posted yet`,
+        description: 'The start time of each team is on Timeslots.',
+      };
+    case 'slotsOnly':
+      return { title: `No matches on ${day}`, description: 'This night has timeslots only.' };
+    case 'bracket':
+      return {
+        title: `No league matches on ${day}`,
+        description: 'Playoff match-ups are on the Playoffs page.',
+      };
+    case 'notHere':
+    case 'unknown':
+      return {
+        title: `No results here for ${day}`,
+        description: 'The Schedule shows the current season only.',
+      };
+  }
+};
+
 interface OtherScoresProps {
   nights: [string, Match[]][];
   onOpenNight: (date: Date) => void;
@@ -123,6 +149,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   selectedDate,
   night,
   outlook,
+  knowsAllNights,
   showAllNights = false,
   groupedTimeslots,
   timeslotsLoading,
@@ -187,6 +214,9 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
 
   // A date with neither timeslots nor matches: offer a way out. See UX audit
   // SC-01.
+  const noNextNight = knowsAllNights
+    ? 'No more league nights are on the schedule yet.'
+    : 'This night has no matches and no timeslots.';
   const nothingScheduled = () => (
     <EmptyState
       icon={CalendarDays}
@@ -194,7 +224,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       description={
         nextScheduledDate
           ? `The next league night is ${formatDatelineDate(nextScheduledDate)}.`
-          : 'No more league nights are on the schedule yet.'
+          : noNextNight
       }
       actions={[
         ...(lastPlayedDate
@@ -283,14 +313,10 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     // Not known yet, or not readable: the Timeslots view says which.
     if (timeslotsFailed || (timeslotsLoading && !hasAnyTimeslots)) return timeslots();
     if (!hasAnyTimeslots) return nothingScheduled();
-    const isPast = nightKey < leagueTodayKey();
     return (
       <EmptyState
         icon={CalendarDays}
-        title={isPast ? `No matches on ${day}` : `Match-ups for ${day} are not posted yet`}
-        description={
-          isPast ? 'This night has timeslots only.' : 'The start time of each team is on Timeslots.'
-        }
+        {...slotsOnlyText(outlook, day)}
         actions={[viewTab('timeslots', 'View Timeslots')]}
       />
     );

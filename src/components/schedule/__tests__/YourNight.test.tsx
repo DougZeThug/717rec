@@ -70,6 +70,7 @@ const tree = (props: Partial<NightProps> = {}) => (
   <MemoryRouter>
     <YourNight
       nightKey={TONIGHT}
+      outlook="toCome"
       matches={[]}
       matchesLoading={false}
       slots={[]}
@@ -196,6 +197,33 @@ describe('YourNight', () => {
 
       expect(line()).toHaveTextContent('Bye this week.');
     });
+
+    // A playoff night: the opponent is in the bracket, not "not posted yet".
+    it('sends the member to the Playoffs page for the opponent in the playoffs', () => {
+      renderNight({ outlook: 'bracket', slots: [slot('6:30 PM')] });
+
+      expect(line()).toHaveTextContent(
+        'Your slot: 6:30 PM. See the Playoffs page for your opponent.'
+      );
+    });
+
+    it.each(['notHere', 'unknown'] as const)('names the times only when it is %s', (outlook) => {
+      renderNight({ outlook, slots: [slot('6:30 PM'), slot('7:00 PM')] });
+
+      expect(line()).toHaveTextContent(/^Your slots: 6:30 PM, 7:00 PM\.$/u);
+    });
+
+    it.each(['bracket', 'notHere', 'unknown'] as const)(
+      'says bye, but never that a team without a slot has no match (%s)',
+      (outlook) => {
+        const others = [slot('7:00 PM', 'team-x')];
+        const { container, rerender } = renderNight({ outlook, slots: others });
+        expect(container).toBeEmptyDOMElement();
+
+        rerender(tree({ outlook, slots: [...others, slot('BYE')] }));
+        expect(line()).toHaveTextContent('Bye this week.');
+      }
+    );
 
     it.each([
       ['others have slots', { slots: [slot('7:00 PM', 'team-x')] }],

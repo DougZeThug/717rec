@@ -238,6 +238,9 @@ const Schedule = () => {
   // season is when the season read is slow or failed.
   const seasonStart = season.activeStart ?? firstMatchNight;
   const outlook = nightOutlook(nightKey, season.phase, seasonStart, todayKey);
+  // In the playoffs the nights to come are in the bracket, not here.
+  const nightsUnsure = !matchesData || !Array.isArray(slotNights);
+  const knowsAllNights = !nightsUnsure && (season.phase === 'season' || season.phase === 'between');
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
@@ -450,7 +453,7 @@ const Schedule = () => {
           onDateSelect={handleDateSelect}
           dateRef={dateRef}
           nights={sortedNights}
-          nightsUnsure={!matchesData || !Array.isArray(slotNights)}
+          nightsUnsure={nightsUnsure}
           seasonStart={season.activeStart}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
@@ -462,6 +465,7 @@ const Schedule = () => {
 
         <YourNight
           nightKey={nightKey}
+          outlook={outlook}
           matches={matchesData}
           matchesLoading={isLoading}
           slots={nightSlots}
@@ -501,6 +505,7 @@ const Schedule = () => {
             selectedDate={selectedDate}
             night={night}
             outlook={outlook}
+            knowsAllNights={knowsAllNights}
             showAllNights={isMyTeamOn || searchTerm.trim() !== ''}
             groupedTimeslots={visibleTimeslots}
             hasAnyTimeslots={nightHasSlots || Object.keys(groupedTimeslots).length > 0}
