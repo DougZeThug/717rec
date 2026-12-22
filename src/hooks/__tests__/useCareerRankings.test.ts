@@ -613,6 +613,36 @@ describe('useCareerRankings', () => {
       expect(refetch).toHaveBeenCalledTimes(1);
     });
 
+    // A refetch ignores `enabled`, so a closed section with cached rows would
+    // start a read. It waits until the section opens.
+    it('does not read again for a new team while held back, then reads once enabled', () => {
+      const refetch = vi.fn().mockResolvedValue({});
+      mockUseTeamsQuery.mockReturnValue({
+        data: [...listed, { id: 'new', name: 'New Kids', divisionName: 'Recreational' }],
+        isLoading: false,
+        error: null,
+        refetch: vi.fn(),
+      });
+      mockUseQuery.mockReturnValue({
+        data: [row('pine', 70), row('oak', 60)],
+        isLoading: false,
+        isFetching: false,
+        error: null,
+        refetch,
+      });
+
+      const { rerender } = renderHook(
+        ({ enabled }) => useCareerRankings({ tableOnly: true, enabled }),
+        { initialProps: { enabled: false } }
+      );
+      rerender({ enabled: false });
+      expect(refetch).not.toHaveBeenCalled();
+
+      rerender({ enabled: true });
+      rerender({ enabled: true });
+      expect(refetch).toHaveBeenCalledTimes(1);
+    });
+
     it('does not read again when every listed team has a row', () => {
       const refetch = vi.fn().mockResolvedValue({});
       mockUseTeamsQuery.mockReturnValue({

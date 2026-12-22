@@ -141,7 +141,7 @@ export function useCareerRankings(options?: CareerRankingsOptions) {
     staleTime: 1000 * 60 * 10, // 10 minutes - career data is extremely static
   });
 
-  useRefetchTableForNewTeams(tableOnly, teams, query);
+  useRefetchTableForNewTeams(tableOnly, tableQuery.enabled, teams, query);
 
   // The rankings query is disabled until the team list arrives, so it can never
   // report the team fetch's own failure: `error` stayed null and `data` stayed
@@ -211,16 +211,19 @@ export function useCareerRankings(options?: CareerRankingsOptions) {
  * would be missing until the cache went stale. When the team list holds an id
  * the rows do not, read again, once for each such set of ids: a team that
  * still has no totals after that (see toCareerRankings) does not loop.
+ * `enabled` is the table query's own: a refetch ignores it, so a closed
+ * section would otherwise start a read.
  */
 function useRefetchTableForNewTeams(
   tableOnly: boolean,
+  enabled: boolean,
   teams: Team[] | undefined,
   query: { data: CareerRanking[] | undefined; isFetching: boolean; refetch: () => Promise<unknown> }
 ) {
   const askedFor = useRef('');
   const { data, isFetching, refetch } = query;
   useEffect(() => {
-    if (!tableOnly || !teams || !data || isFetching) return;
+    if (!tableOnly || !enabled || !teams || !data || isFetching) return;
     const read = new Set(data.map((ranking) => ranking.teamId));
     const missing = teams
       .filter((team) => !read.has(team.id))
@@ -230,5 +233,5 @@ function useRefetchTableForNewTeams(
     if (!missing || missing === askedFor.current) return;
     askedFor.current = missing;
     refetch().catch(() => undefined);
-  }, [tableOnly, teams, data, isFetching, refetch]);
+  }, [tableOnly, enabled, teams, data, isFetching, refetch]);
 }
