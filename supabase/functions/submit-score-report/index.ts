@@ -51,7 +51,10 @@ const PayloadSchema = z
   .strict();
 
 const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
-const RATE_LIMIT_MAX = 5;
+// One address can be many people: a home, a workplace, a phone company. The
+// Pending Scores card lists at most ten matches, both teams can report each
+// one, and a retry counts too.
+const RATE_LIMIT_MAX = 30;
 const ENDPOINT_KEY = 'submit-score-report';
 
 function jsonResponse(body: unknown, status: number, cors: Record<string, string>): Response {

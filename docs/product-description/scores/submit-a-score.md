@@ -126,7 +126,7 @@ name, the team, and the message. It does not write to the database directly.
 
 The league then does four things the reporter never sees:
 
-> **Technical note:** it refuses more than **five reports in ten minutes** from one
+> **Technical note:** it refuses more than **thirty reports in ten minutes** from one
 > address; it trims and caps the name and team at 120 characters and the message at
 > 2000; if the request carries a signed-in session it **replaces the typed name and
 > team with the profile's name and the approved membership's team**, and marks the
@@ -240,7 +240,7 @@ the match is not marked in any way.
 - **Two people reporting the same match with byte-identical wording produce one
   report.** The league de-duplicates on the match and the message alone, so the
   second person's report is silently discarded and they are told it succeeded.
-- **The sixth report in ten minutes from one address is refused**, as is a message
+- **The 31st report in ten minutes from one address is refused**, as is a message
   over 2000 characters, both with the same "please try again" toast. Nothing in the
   dialog counts characters, and a retry cannot help in either case.
 - **A report can be filed against a match that is already completed**, because the

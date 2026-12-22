@@ -32,10 +32,10 @@ Symptom-first. Skim the bold lines; drop into the sub-steps only when you're the
 
 ### 2a. A score won't submit (public score-report form)
 
-The public form has an app-level rate limit: **5 submissions per 10 minutes per IP**, after which it returns "Too many requests. Please try again later." (HTTP 429). This is enforced in the `submit-score-report` edge function, not a dashboard setting.
+The public form has an app-level rate limit: **30 submissions per 10 minutes per IP**, after which it returns "Too many requests. Please try again later." (HTTP 429). One address can be many people (a home, a workplace, a phone company), and a retry counts too. This is enforced in the `submit-score-report` edge function, not a dashboard setting. A merged change to this function is live only after the function is deployed.
 
 1. **Did it maybe already go through?** Check the pending queue first: **Admin → League Night Status → Pending queues → Score reports** (or the Scores tab). A submitted-but-unapproved report sits there — it isn't lost.
-2. **Rate-limited?** If they've retried several times within a few minutes, they've likely hit the 5-per-10-min cap. Wait it out, or just enter the score yourself via **Mass Score Entry**.
+2. **Rate-limited?** Rare. It takes more than 30 reports from one address in 10 minutes, and other people on the same address count too. Wait it out, or just enter the score yourself via **Mass Score Entry**.
 3. **Nothing lands at all, for anyone?** Treat it as "Site is down" (§2f) and check Supabase status.
 
 ### 2b. Live scoring is stuck (round won't advance, throws don't register)

@@ -438,7 +438,7 @@ Deno.test({
 });
 
 Deno.test({
-  name: 'rate limiter is asked with the endpoint key, a 10 minute window and 5 hits',
+  name: 'rate limiter is asked with the endpoint key, a 10 minute window and 30 hits',
   sanitizeOps: false,
   sanitizeResources: false,
   fn: async () => {
@@ -454,7 +454,7 @@ Deno.test({
       const opts = seen as Record<string, unknown>;
       assertEquals(opts.endpoint, 'submit-score-report');
       assertEquals(opts.windowSeconds, 600);
-      assertEquals(opts.maxHits, 5);
+      assertEquals(opts.maxHits, 30);
       assert(typeof opts.ipHash === 'string' && (opts.ipHash as string).length === 64);
     } finally {
       restoreFetch();

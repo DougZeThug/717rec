@@ -66,7 +66,7 @@ tunes defaults over time, so "defaults" is not a value, the number is.
 | Email sends (per hour)     | Authentication → Rate Limits | Defaults active — record → **\____**            | Caps outbound auth email so a loop can't burn the quota. Relevant to §1f (SMTP).                     | _needs DW_    |
 
 > **Not the same as the score-report rate limit.** The public score-submission
-> form has its _own_ app-level limit — **5 submissions per 10 minutes per IP**,
+> form has its _own_ app-level limit — **30 submissions per 10 minutes per IP**,
 > returning HTTP 429 — enforced in code (`supabase/functions/submit-score-report/index.ts`),
 > not in this dashboard. See the "score won't submit" entry in
 > [`OPERATIONS.md` §2](OPERATIONS.md#2-league-night-playbook).
