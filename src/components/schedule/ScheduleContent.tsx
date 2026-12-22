@@ -92,26 +92,26 @@ const groupByNight = (matches: Match[]): [string, Match[]][] => {
 
 /** Upcoming and Completed of a night that has timeslots and no match row. */
 const slotsOnlyText = (outlook: NightOutlook, day: string) => {
-  switch (outlook) {
-    case 'toCome':
-      return {
-        title: `Match-ups for ${day} are not posted yet`,
-        description: 'The start time of each team is on Timeslots.',
-      };
-    case 'slotsOnly':
-      return { title: `No matches on ${day}`, description: 'This night has timeslots only.' };
-    case 'bracket':
-      return {
-        title: `No league matches on ${day}`,
-        description: 'Playoff match-ups are on the Playoffs page.',
-      };
-    case 'notHere':
-    case 'unknown':
-      return {
-        title: `No results here for ${day}`,
-        description: 'Past seasons and playoffs are not on this page.',
-      };
+  if (outlook === 'toCome') {
+    return {
+      title: `Match-ups for ${day} are not posted yet`,
+      description: 'The start time of each team is on Timeslots.',
+    };
   }
+  if (outlook === 'slotsOnly') {
+    return { title: `No matches on ${day}`, description: 'This night has timeslots only.' };
+  }
+  if (outlook === 'bracket') {
+    return {
+      title: `No league matches on ${day}`,
+      description: 'Playoff match-ups are on the Playoffs page.',
+    };
+  }
+  // `notHere` and `unknown`.
+  return {
+    title: `No results here for ${day}`,
+    description: 'Past seasons and playoffs are not on this page.',
+  };
 };
 
 interface OtherScoresProps {
