@@ -10,7 +10,7 @@ import { LoadingState } from '@/components/ui/loading-state';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useIsMobile } from '@/hooks/useMobile';
 import { usePendingRequestsCount } from '@/hooks/useTeamRequests';
-import { animatedStart } from '@/lib/motionFeaturesLoaded';
+import { animatedStart, motionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { subscribeToAdminTabRequests } from '@/utils/adminTabs';
 import { confirmDiscardUnsavedWork } from '@/utils/unsavedChanges';
@@ -115,7 +115,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ section: activeTab }) => {
         className={cn(
           // paper-admin-menu: ink menu on paper (src/styles/paper.css).
           'paper-admin-menu flex flex-col bg-card border border-border rounded-lg overflow-hidden',
-          'shrink-0'
+          'shrink-0',
+          // Until the animation features arrive, the width cannot animate: it
+          // stays at its first value. This CSS width always equals the target,
+          // so Collapse still works. Once they arrive, the next render drops it
+          // and the width animates as before.
+          !motionFeaturesLoaded() && (isCollapsed ? 'w-[60px]!' : 'w-[240px]!')
         )}
       >
         {/* Header with collapse toggle */}

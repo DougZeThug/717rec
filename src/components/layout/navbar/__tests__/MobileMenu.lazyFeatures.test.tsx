@@ -17,9 +17,10 @@ import domAnimation from '@/lib/motionFeatures';
 
 const flag = vi.hoisted(() => ({ loaded: false }));
 
-// The real animatedStart, reading this test's flag.
+// The real animatedStart and motionFeaturesLoaded, reading this test's flag.
 vi.mock('@/lib/motionFeaturesLoaded', () => ({
   animatedStart: <T,>(initial: T) => (flag.loaded ? initial : false),
+  motionFeaturesLoaded: () => flag.loaded,
 }));
 
 vi.mock('@/components/layout/navbar/NavActions', () => ({

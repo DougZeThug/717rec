@@ -19,6 +19,9 @@ let loaded = false;
 /** `initial` for an `m` element that starts hidden: that start once it can animate, else `false`. */
 export const animatedStart = <T>(initial: T): T | false => (loaded ? initial : false);
 
+/** Whether the features have arrived. Not reactive: read it in a render. */
+export const motionFeaturesLoaded = (): boolean => loaded;
+
 /** The wait before the one retry: a dropped connection is often back by then. */
 const RETRY_DELAY_MS = 1000;
 

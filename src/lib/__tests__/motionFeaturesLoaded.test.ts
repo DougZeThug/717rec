@@ -50,6 +50,27 @@ describe('animatedStart', () => {
   });
 });
 
+describe('motionFeaturesLoaded', () => {
+  it('is false until the features arrive, then true', async () => {
+    const { loadMotionFeatures, motionFeaturesLoaded } = await freshModule();
+    expect(motionFeaturesLoaded()).toBe(false);
+
+    await loadMotionFeatures(arrives);
+
+    expect(motionFeaturesLoaded()).toBe(true);
+  });
+
+  it('stays false when both tries fail', async () => {
+    const { loadMotionFeatures, motionFeaturesLoaded } = await freshModule();
+
+    void loadMotionFeatures(() => Promise.reject(chunkError));
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(mocks.errorLog).toHaveBeenCalledTimes(1);
+    expect(motionFeaturesLoaded()).toBe(false);
+  });
+});
+
 describe('loadMotionFeatures', () => {
   it('gives LazyMotion the features and lets elements start hidden from then on', async () => {
     const { animatedStart, loadMotionFeatures } = await freshModule();
