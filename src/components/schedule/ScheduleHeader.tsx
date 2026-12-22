@@ -116,7 +116,7 @@ const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'on
         <ChevronDown className="size-4" aria-hidden="true" />
       </PopoverTrigger>
       {/* The calendar pop-up keeps its own ink frame and hard edge (paper look). */}
-      <PopoverContent className="w-auto p-0" align="end">
+      <PopoverContent aria-label="Change date" className="w-auto p-0" align="end">
         <CalendarComponent
           mode="single"
           selected={selected}
@@ -185,7 +185,9 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
             'text-paper-cream transition-none',
             refreshFailed
               ? 'basis-full justify-between'
-              : '-mr-3 text-right max-[359px]:[&>span:first-child]:w-min'
+              : // As narrow as "Updated" over the time, so it stays on this row beside
+                // any date. It takes the space that is left, and one line where that fits.
+                '-mr-3 grow basis-[min-content] text-right'
           )}
           buttonClassName={cn('hover:bg-white/10 hover:text-paper-cream', BAND_FOCUS)}
         />

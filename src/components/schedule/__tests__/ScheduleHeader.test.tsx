@@ -130,6 +130,13 @@ describe('ScheduleHeader', () => {
       expect(paperBox).not.toHaveClass('shadow-md', 'border-border', 'bg-popover');
     });
 
+    it('has a name of its own', async () => {
+      renderHeader();
+      await openCalendar();
+
+      expect(screen.getByRole('dialog', { name: 'Change date' })).toBeInTheDocument();
+    });
+
     it('opens on the month of the night on screen', async () => {
       renderHeader({ nightKey: '2026-10-08' });
 
@@ -158,8 +165,25 @@ describe('ScheduleHeader', () => {
       expect(onDateSelect).toHaveBeenCalledTimes(1);
       expect(format(onDateSelect.mock.calls[0][0], 'yyyy-MM-dd')).toBe('2026-12-01');
       await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
+    });
 
-      expect(await openCalendar()).toBeInTheDocument();
+    it('opens again after a pick closed it, on the picked day', async () => {
+      const Page = () => {
+        const [nightKey, setNightKey] = React.useState('2026-12-17');
+        return (
+          <ScheduleHeader
+            {...headerProps({ nightKey })}
+            onDateSelect={(date) => setNightKey(format(date, 'yyyy-MM-dd'))}
+          />
+        );
+      };
+      render(<Page />);
+      await userEvent.click(dayButton(await openCalendar(), /December 10th, 2026/));
+      await waitFor(() => expect(screen.queryByRole('grid')).not.toBeInTheDocument());
+
+      const picked = dayButton(await openCalendar(), /December 10th, 2026/);
+
+      expect(picked.closest('[role="gridcell"]')).toHaveAttribute('aria-selected', 'true');
     });
 
     it('closes when the selected day is clicked again, without picking a new date', async () => {
@@ -211,6 +235,16 @@ describe('ScheduleHeader', () => {
       expect(onRefresh).toHaveBeenCalledTimes(1);
       // The no-break space keeps the time whole.
       expect(screen.getByText(/^Updated \d+:\d\d\s[AP]M$/)).toBeInTheDocument();
+    });
+
+    // At 360 to 389px the line dropped to a third row when the matches arrived.
+    // jsdom does no layout, so this pins the class.
+    it('needs no more width than its longest word, so it stays beside the date', () => {
+      renderHeader();
+
+      expect(screen.getByRole('button', { name: 'Refresh' }).parentElement).toHaveClass(
+        'basis-[min-content]'
+      );
     });
 
     it('takes a row of its own after a failed refresh, with Try again', () => {
