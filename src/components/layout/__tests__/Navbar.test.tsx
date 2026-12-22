@@ -64,7 +64,7 @@ describe('Navbar', () => {
     );
 
     const nav = screen.getByRole('navigation', { name: 'Primary' });
-    expect(nav.getAttribute('class')).toBe('z-50 safe-area-top relative paper-nav');
+    expect(nav.getAttribute('class')).toBe('z-50 safe-area-top relative @container paper-nav');
   });
 
   it('renders route links and toggles mobile menu open/close', () => {

@@ -37,7 +37,7 @@ const StatsPageHeader = ({
   const isMobile = useIsMobile();
 
   return (
-    <div className="mt-1">
+    <div className="mt-1 @container">
       {/* The visible title below is desktop-only, so a phone had no h1 at all
           and a screen reader landed on the page with nothing naming it. */}
       {isMobile && (
@@ -45,7 +45,7 @@ const StatsPageHeader = ({
           Standings
         </h1>
       )}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex @max-[18rem]:flex-wrap gap-y-2 items-center justify-between mb-3">
         <SeasonBadge />
         {isMobile && (
           <Button

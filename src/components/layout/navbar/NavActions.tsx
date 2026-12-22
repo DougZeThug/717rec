@@ -12,7 +12,12 @@ interface NavActionsProps {
 
 const NavActions: React.FC<NavActionsProps> = React.memo(({ className, size = 'default' }) => {
   return (
-    <div className={cn('flex items-center gap-2', className)}>
+    <div
+      className={cn(
+        'flex items-center gap-2 @max-[20rem]:flex-wrap @max-[20rem]:justify-end',
+        className
+      )}
+    >
       <UserMenu />
       <NotificationBell />
       <ThemeToggle size={size} />
