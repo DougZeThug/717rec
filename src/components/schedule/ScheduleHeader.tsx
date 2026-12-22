@@ -17,8 +17,8 @@ interface ScheduleHeaderProps {
   onDateSelect: (date: Date) => void;
   /** Every night with matches or posted timeslots, oldest first. */
   nights: string[];
-  /** True until those are known: the band then says no label. */
-  nightsLoading?: boolean;
+  /** True until those have loaded, or when a read failed: the band then says no label. */
+  nightsUnsure?: boolean;
   /** The active season's first day. The arrows stop there; the calendar does not. */
   seasonStart?: string | null;
   /** When the matches last arrived, and a way to ask again. */
@@ -138,14 +138,14 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   nightKey,
   onDateSelect,
   nights,
-  nightsLoading = false,
+  nightsUnsure = false,
   seasonStart,
   updatedAt,
   isRefreshing,
   onRefresh,
   refreshFailed = false,
 }) => {
-  const label = nightsLoading ? '' : leagueNightLabel(nightKey, nights);
+  const label = nightsUnsure ? '' : leagueNightLabel(nightKey, nights);
   const spokenDay = formatSpokenDay(nightKey);
   const { previous, next } = nightsBeside(nightKey, nights, seasonStart?.slice(0, 10));
 
@@ -154,7 +154,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
       <h1 className="sr-only">Schedule</h1>
       {/* In the page from the start, so another night is read out. */}
       <span role="status" className="sr-only">
-        {label && `${label}, ${spokenDay}`}
+        {label ? `${label}, ${spokenDay}` : spokenDay}
       </span>
       <div className="flex items-center justify-between gap-2">
         <p className="paper-mono text-xs">{label}</p>

@@ -92,6 +92,22 @@ describe('useMatchTimeslots', () => {
     await waitFor(() => expect(result.current.timeslots[0].id).toBe('b'));
   });
 
+  // An empty list from a read that failed must not pass for an empty night.
+  it('reports a read that failed, but not a failed refresh of a night it has', async () => {
+    mockFetch.mockRejectedValue(new Error('boom'));
+    const { result, queryClient } = setup(THIS_WEEK);
+    await waitFor(() => expect(result.current.error).toBe('boom'), { timeout: 5000 });
+    expect(result.current.isLoading).toBe(false);
+
+    mockFetch.mockResolvedValueOnce([row('a', 'a', '6:30 PM')]);
+    await act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.error).toBeNull());
+    expect(result.current.timeslots).toHaveLength(1);
+
+    await act(() => queryClient.refetchQueries({ queryKey: ['match-timeslots'] }));
+    expect(result.current).toMatchObject({ error: null, timeslots: [{ id: 'a' }] });
+  }, 15_000);
+
   it('does nothing without a night', () => {
     const { result } = setup(null);
 

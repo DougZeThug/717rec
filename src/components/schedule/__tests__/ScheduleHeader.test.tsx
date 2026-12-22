@@ -57,11 +57,13 @@ describe('ScheduleHeader', () => {
     expect(status).toHaveTextContent('Last league night, Thursday, December 10');
   });
 
-  it('says no label until the nights are known, so it never says a wrong one', () => {
-    renderHeader({ nightsLoading: true, nights: [] });
+  it('says no label while the nights are not known, so it never says a wrong one', () => {
+    renderHeader({ nightsUnsure: true, nights: [] });
 
     expect(screen.queryByText(/today|tonight|league night$/i)).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('THU 12.17');
+    // The day is still read out when the night changes.
+    expect(screen.getAllByRole('status')[0]).toHaveTextContent(/^Thursday, December 17$/);
   });
 
   describe('the arrows', () => {

@@ -210,9 +210,16 @@ describe('YourNight', () => {
       ['a day with nothing on it', { nightKey: '2026-12-31' }],
       ['a past night with slots only', { nightKey: LAST_WEEK, slots: [slot('6:30 PM')] }],
       ['matches that did not load', { matches: undefined }],
+      ['slots that did not load', { slotsFailed: true, matches: [otherGame()] }],
     ])('draws nothing for %s', (_name, props) => {
       expect(renderNight(props).container).toBeEmptyDOMElement();
     });
+  });
+
+  it('still lists the matches when the slots did not load', () => {
+    renderNight({ slotsFailed: true, matches: [game('m1', 'Bag Bandits', 7)] });
+
+    expect(screen.getByText('Bag Bandits')).toBeInTheDocument();
   });
 
   // The member's page must not jump when the parts arrive one by one.

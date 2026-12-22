@@ -15,6 +15,8 @@ export interface YourNightInput {
   /** Every timeslot row of the night, second back-to-back slots included. */
   slots: TeamTimeslot[];
   slotsLoading: boolean;
+  /** The slots could not be read: say nothing about a night with no match row. */
+  slotsFailed?: boolean;
 }
 
 const startOf = (match: Match) => new Date(match.date ?? 0).getTime();
@@ -47,7 +49,7 @@ const messageFor = (
  */
 export const useYourNight = (input: YourNightInput) => {
   const { activeMembership, isFetching } = useTeamMembership();
-  const { nightKey, matches, matchesLoading, slotsLoading } = input;
+  const { nightKey, matches, matchesLoading, slotsLoading, slotsFailed } = input;
   const teamId = activeMembership?.is_approved ? activeMembership.team_id : null;
 
   const rows = useMemo(
@@ -68,7 +70,7 @@ export const useYourNight = (input: YourNightInput) => {
   if (rows.length === 0 && (matchesLoading || (slotsLoading && nightKey >= leagueTodayKey()))) {
     return 'loading' as const;
   }
-  const message = rows.length === 0 && matches ? messageFor(input, teamId) : null;
+  const message = rows.length === 0 && matches && !slotsFailed ? messageFor(input, teamId) : null;
   if (rows.length === 0 && !message) return null;
 
   const team = activeMembership?.team;

@@ -72,6 +72,7 @@ const Schedule = () => {
     timeslotDates,
     isLoading: timeslotDatesLoading,
     error: timeslotDatesError,
+    refetch: refetchTimeslotDates,
   } = useTimeslotDates();
 
   // An empty list from a read that failed is not a season with nothing posted.
@@ -245,7 +246,12 @@ const Schedule = () => {
     timeslots: nightSlots,
     groupedTimeslots,
     isLoading: timeslotsLoading,
+    error: timeslotsError,
+    refetch: refetchTimeslots,
   } = useMatchTimeslots(selectedDate);
+
+  const retryTimeslots = () =>
+    Promise.all([refetchTimeslots(), timeslotDatesError ? refetchTimeslotDates() : null]);
 
   // The night the reader chose with the arrows or the calendar. Any other night
   // on screen is the page's own choice, and its tab is picked by that rule. With
@@ -410,7 +416,7 @@ const Schedule = () => {
           nightKey={nightKey}
           onDateSelect={handleDateSelect}
           nights={sortedNights}
-          nightsLoading={matchesLoading || timeslotDatesLoading}
+          nightsUnsure={!matchesData || slotNights === 'loading' || slotNights === 'failed'}
           seasonStart={activeSeason?.start_date}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
@@ -426,6 +432,7 @@ const Schedule = () => {
           matchesLoading={isLoading}
           slots={nightSlots}
           slotsLoading={timeslotsLoading}
+          slotsFailed={Boolean(timeslotsError)}
         />
 
         {/* Matches section with Timeslots tab */}
@@ -458,6 +465,8 @@ const Schedule = () => {
             onClear={clearFilters}
             searchTerm={searchTerm}
             timeslotsLoading={timeslotsLoading}
+            timeslotsFailed={Boolean(timeslotsError)}
+            onRetryTimeslots={retryTimeslots}
             lastPlayedDate={lastPlayedDate}
             nextScheduledDate={nextScheduledDate}
             onDateSelect={handleDateSelect}

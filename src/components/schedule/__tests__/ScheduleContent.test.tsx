@@ -283,6 +283,43 @@ describe('ScheduleContent', () => {
 
   // A search that finds nothing used to say "No Upcoming Matches ... check back
   // soon", a claim about the league that the search caused.
+  // A read that failed is not a night with nothing on it.
+  describe('when the timeslots of the night do not load', () => {
+    const failed = { timeslotsFailed: true, lastPlayedDate: leagueDayDate('2026-07-09') };
+
+    it.each(['timeslots', 'upcoming', 'completed'])(
+      'says so on %s, with a way to try again',
+      async (activeTab) => {
+        const { onRetryTimeslots } = renderContent({
+          ...failed,
+          activeTab,
+          onRetryTimeslots: vi.fn(),
+        });
+
+        expect(screen.getByRole('alert')).toHaveTextContent(
+          "We couldn't load the timeslots for this night."
+        );
+        expect(screen.queryByText(/nothing scheduled|not posted yet/i)).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+        expect(onRetryTimeslots).toHaveBeenCalledTimes(1);
+      }
+    );
+
+    it('leaves the matches of the night alone', () => {
+      renderContent({ ...failed, filteredMatches: [buildMatch('u1', '2026-07-15')] });
+
+      expect(nightList()).toHaveTextContent('u1');
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('waits for them on an empty Upcoming, and says nothing before', () => {
+      renderContent({ timeslotsLoading: true });
+
+      expect(screen.queryByText(/nothing scheduled/i)).not.toBeInTheDocument();
+      expect(screen.getByTestId('timeslot-grouping')).toBeInTheDocument();
+    });
+  });
+
   describe('a search that finds nothing', () => {
     const search = (searchTerm: string) => ({ searchTerm, showAllNights: true });
 

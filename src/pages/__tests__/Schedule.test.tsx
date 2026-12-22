@@ -76,11 +76,13 @@ vi.mock('@/components/layout/PageLayout', () => ({
 vi.mock('@/components/schedule/ScheduleHeader', () => ({
   default: ({
     nights,
+    nightsUnsure,
     seasonStart,
     onRefresh,
     refreshFailed,
   }: {
     nights: string[];
+    nightsUnsure?: boolean;
     seasonStart?: string | null;
     onRefresh: () => void;
     refreshFailed?: boolean;
@@ -89,15 +91,24 @@ vi.mock('@/components/schedule/ScheduleHeader', () => ({
       <button onClick={onRefresh}>Refresh schedule</button>
       <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
       <p>Nights: {nights.join(' ')}</p>
+      <p>Nights known: {nightsUnsure ? 'no' : 'yes'}</p>
       <p>Season start: {seasonStart}</p>
     </div>
   ),
 }));
 
 vi.mock('@/components/schedule/YourNight', () => ({
-  default: ({ nightKey, slots }: { nightKey: string; slots: unknown[] }) => (
+  default: ({
+    nightKey,
+    slots,
+    slotsFailed,
+  }: {
+    nightKey: string;
+    slots: unknown[];
+    slotsFailed?: boolean;
+  }) => (
     <p>
-      Your night: {nightKey}, {slots.length} slots
+      Your night: {nightKey}, {slotsFailed ? 'failed' : slots.length} slots
     </p>
   ),
 }));
@@ -119,6 +130,8 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     showAllNights = false,
     groupedTimeslots = {},
     hasFilters = false,
+    timeslotsFailed = false,
+    onRetryTimeslots,
     searchTerm = '',
     onClear,
     lastPlayedDate,
@@ -140,6 +153,8 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     showAllNights?: boolean;
     groupedTimeslots?: Record<string, unknown[]>;
     hasFilters?: boolean;
+    timeslotsFailed?: boolean;
+    onRetryTimeslots?: () => void;
     searchTerm?: string;
     onClear: () => void;
     lastPlayedDate?: Date | null;
@@ -163,6 +178,8 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
         <p>Showing {filteredMatches.length} matches</p>
       )}
       <p>Timeslot rows: {Object.values(groupedTimeslots).flat().length}</p>
+      <p>Timeslots failed: {timeslotsFailed ? 'yes' : 'no'}</p>
+      <button onClick={onRetryTimeslots}>Try timeslots again</button>
       <p>Filters on: {hasFilters ? 'yes' : 'no'}</p>
       <p>Search text: [{searchTerm}]</p>
       <p>Nights listed: {showAllNights ? 'every night' : 'one night'}</p>
@@ -493,6 +510,37 @@ describe('Schedule page', () => {
     renderPage('/schedule?date=2026-12-17');
 
     expect(screen.getByText('Your night: 2026-12-17, 2 slots')).toBeInTheDocument();
+  });
+
+  // A read that failed is never "nothing scheduled", and the band names no night.
+  it('tells the page which timeslots reads failed, and reads both again', () => {
+    const refetchNight = vi.fn();
+    const refetchDates = vi.fn();
+    mockUseMatchTimeslots.mockReturnValue({
+      timeslots: [],
+      groupedTimeslots: {},
+      isLoading: false,
+      error: 'boom',
+      refetch: refetchNight,
+    });
+    renderPage('/schedule?date=2026-12-17');
+    expect(screen.getByText('Your night: 2026-12-17, failed slots')).toBeInTheDocument();
+    expect(screen.getByText('Timeslots failed: yes')).toBeInTheDocument();
+    expect(screen.getByText('Nights known: yes')).toBeInTheDocument();
+    cleanup();
+
+    mockUseTimeslotDates.mockReturnValue({
+      timeslotDates: [],
+      isLoading: false,
+      error: 'boom',
+      refetch: refetchDates,
+    });
+    renderPage('/schedule?date=2026-12-17');
+    expect(screen.getByText('Nights known: no')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try timeslots again' }));
+
+    expect(refetchNight).toHaveBeenCalledTimes(1);
+    expect(refetchDates).toHaveBeenCalledTimes(1);
   });
 
   it('changes tabs from interaction', () => {

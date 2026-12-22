@@ -3,6 +3,7 @@ import { CalendarDays, CheckCircle, Search, X } from 'lucide-react';
 import React, { useMemo } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorDisplay } from '@/components/ui/error-display';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchIds';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
@@ -33,6 +34,9 @@ interface ScheduleContentProps {
   showAllNights?: boolean;
   groupedTimeslots: Record<string, TeamTimeslot[]>;
   timeslotsLoading: boolean;
+  /** The night's timeslots could not be read, so nothing may say there are none. */
+  timeslotsFailed?: boolean;
+  onRetryTimeslots?: () => void;
   /**
    * Whether the night has any timeslot at all, before the chips are applied.
    * `groupedTimeslots` arrives already filtered, so it cannot answer "is
@@ -111,6 +115,8 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   showAllNights = false,
   groupedTimeslots,
   timeslotsLoading,
+  timeslotsFailed = false,
+  onRetryTimeslots,
   hasAnyTimeslots,
   lastPlayedDate,
   nextScheduledDate,
@@ -209,6 +215,37 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     />
   );
 
+  const timeslots = () => {
+    if (timeslotsFailed) {
+      return (
+        <ErrorDisplay
+          variant="card"
+          context="Loading timeslots"
+          error="We couldn't load the timeslots for this night."
+          onRetry={onRetryTimeslots}
+        />
+      );
+    }
+    if (!timeslotsLoading && !hasAnyTimeslots && !nightHasMatches) return nothingScheduled();
+    // Scheduled, but not in the division or team asked for. Saying "nothing
+    // scheduled" here would blame the league for the reader's own chip.
+    if (!timeslotsLoading && hasFilters && Object.keys(groupedTimeslots).length === 0) {
+      return <FilteredOutEmptyState onClearFilters={onClear} />;
+    }
+    // Keyed on the night: another night starts from its own first slot, as
+    // before. Within one night a refetch or a chip keeps the reader's open
+    // slots (useTimeslotGrouping).
+    return (
+      <TimeslotGrouping
+        key={nightKey}
+        groupedTimeslots={groupedTimeslots}
+        isLoading={timeslotsLoading}
+        openSlot={openSlot}
+        onSlotToggle={onSlotToggle}
+      />
+    );
+  };
+
   // The night has nothing on this tab. Say which night, and offer another tab
   // only when that tab has something for the same night.
   const emptyNight = () => {
@@ -230,6 +267,8 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         />
       );
     }
+    // Not known yet, or not readable: the Timeslots view says which.
+    if (timeslotsFailed || (timeslotsLoading && !hasAnyTimeslots)) return timeslots();
     if (!hasAnyTimeslots) return nothingScheduled();
     const isPast = nightKey < leagueTodayKey();
     return (
@@ -292,27 +331,6 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         openSlot={openSlot}
         onSlotToggle={onSlotToggle}
         {...listProps}
-      />
-    );
-  };
-
-  const timeslots = () => {
-    if (!timeslotsLoading && !hasAnyTimeslots && !nightHasMatches) return nothingScheduled();
-    // Scheduled, but not in the division or team asked for. Saying "nothing
-    // scheduled" here would blame the league for the reader's own chip.
-    if (!timeslotsLoading && hasFilters && Object.keys(groupedTimeslots).length === 0) {
-      return <FilteredOutEmptyState onClearFilters={onClear} />;
-    }
-    // Keyed on the night: another night starts from its own first slot, as
-    // before. Within one night a refetch or a chip keeps the reader's open
-    // slots (useTimeslotGrouping).
-    return (
-      <TimeslotGrouping
-        key={nightKey}
-        groupedTimeslots={groupedTimeslots}
-        isLoading={timeslotsLoading}
-        openSlot={openSlot}
-        onSlotToggle={onSlotToggle}
       />
     );
   };

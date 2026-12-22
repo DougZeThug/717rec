@@ -92,6 +92,8 @@ export const useMatchTimeslots = (date: Date | null) => {
     // isPending, not isLoading: offline the read waits, and "nothing scheduled"
     // would be a guess about a night that never loaded.
     isLoading: Boolean(date) && query.isPending,
-    error: query.error?.message || null,
+    // Only a read with nothing to show. After a failed refresh the rows stay.
+    error: query.isLoadingError ? query.error.message : null,
+    refetch: query.refetch,
   };
 };
