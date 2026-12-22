@@ -81,7 +81,7 @@ const sendEvent = (eventName: string, params: Record<string, string | number | b
     page_title: document.title,
     ...params,
     event_callback: () => {
-      unsent -= 1;
+      unsent = Math.max(0, unsent - 1);
       if (unsent === 0) window[OFF_SWITCH] = true;
     },
   });

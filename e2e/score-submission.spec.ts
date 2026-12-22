@@ -109,7 +109,7 @@ test.describe('score submission workflow', () => {
   test('blocks an invalid score report before calling submission API', async ({ page }) => {
     let submitRequests = 0;
 
-    await page.route(/\/functions\/v1\/submit-score-report\?request_id=/, async (route) => {
+    await page.route(/\/functions\/v1\/submit-score-report/, async (route) => {
       if (route.request().method() === 'OPTIONS') {
         await route.fulfill({
           status: 204,

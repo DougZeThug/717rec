@@ -140,14 +140,15 @@ The league then does four things the reporter never sees:
 > once the updated server function is deployed.
 
 On success the fields are cleared, the dialog closes, and one toast says "Score
-Submitted". The reporter cannot get back to what they wrote and there is no copy
+sent". The reporter cannot get back to what they wrote and there is no copy
 of it anywhere they can reach.
 
 On failure nothing is cleared. **The dialog stays open**, every field keeps its
-text, the buttons come back, and one red toast says **"Error — Failed to submit
-score. Please try again."** The reason is discarded: too many reports, a message
-too long, a match that no longer exists, and the league being unreachable all
-produce that one sentence.
+text, the buttons come back, and one red toast appears. When the league refuses the
+report, the title is **"Couldn't submit score"** and the text gives the league's
+reason, such as "Failed to submit score: Too many requests. Please try again
+later." or "Match not found". When no readable answer comes back, it says **"We
+couldn’t confirm your report arrived"** instead.
 
 ## Modifiers
 
@@ -163,7 +164,7 @@ produce that one sentence.
 
 | Event                                                       | Before the first edit                                                                                                                                                                                  | While editing or submitting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | Closes the dialog. Nothing was typed, so nothing is lost.                                                                                                                                              | **Discards everything typed with no confirmation.** Cancel is disabled while a request is in flight, but Escape and a press outside the dialog are not, so the dialog can still be dismissed mid-request — the report still lands and its toast appears over whatever comes next.                                                                                                                                                                                                                                                            |
+| Escape, or a Cancel button                                  | Closes the dialog. Nothing was typed, so nothing is lost.                                                                                                                                              | **Discards everything typed with no confirmation.** While a request is in flight, Cancel, Escape and a press outside the dialog do nothing, so a failed report is never lost.                                                                                                                                                                                                                                                                                                                                                                |
 | In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                                       | **Everything typed is lost, with no warning.** There is no unsaved-changes guard. A request already sent still reaches the league; the reporter sees the toast but not the dialog closing.                                                                                                                                                                                                                                                                                                                                                   |
 | Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                                                                     | Same as navigating away, and the dialog cannot prevent it. Coming forward again gives the home page with the dialog closed.                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | Reload, or the tab closed                                   | Gives a fresh home page.                                                                                                                                                                               | **Everything typed is lost.** A request already sent still lands with the league; one not yet sent is gone. After a reload nothing distinguishes the two — the match is still in the list either way.                                                                                                                                                                                                                                                                                                                                        |
@@ -243,19 +244,20 @@ the match is not marked in any way.
   "Dave from Alpha" and submitting stores whatever the profile says. If the profile
   has no name, the username is used; if there is no approved membership, no team is
   stored at all — including the one that was typed.
-- **Two people reporting the same match with byte-identical wording produce one
-  report.** The league de-duplicates on the match and the message alone, so the
-  second person's report is silently discarded and they are told it succeeded.
+- **Two people reporting the same match with byte-identical wording produce two
+  reports.** The league looks at the match, the message and the reporter's name, so
+  only the same name with the same words counts as a copy.
 - **A retry after a page reload can make a second copy**, but only if an admin has
   already reviewed the first one. The reload drops the report's id, so the league
   can only recognise an identical report that is still pending.
 - **The 31st report in ten minutes from one address is refused**, as is a message
-  over 2000 characters, both with the same "please try again" toast. Nothing in the
-  dialog counts characters, and a retry cannot help in either case.
+  over 2000 characters. The toast gives the reason for the first ("Too many
+  requests. Please try again later."); for the second it does not mention length,
+  and nothing in the dialog counts characters.
 - **A report can be filed against a match that is already completed**, because the
   dialog does not re-check the match's state before sending it.
-- **The dialog can be dismissed while the request is in flight** with Escape or a
-  press outside, and the toast then appears over the home page.
+- **The dialog cannot be dismissed while the request is in flight.** Cancel, Escape
+  and a press outside do nothing until the answer comes.
 - **"Your Team" is free text**, not a choice between the two teams playing, so a
   report can name a team that is not in the match.
 
