@@ -114,4 +114,17 @@ describe('useMatchTimeslots', () => {
     expect(result.current).toMatchObject({ isLoading: false, timeslots: [] });
     expect(mockFetch).not.toHaveBeenCalled();
   });
+
+  it('stays empty, and reads nothing, when asked to read again without a night', async () => {
+    const { result } = setup(null);
+
+    await act(async () => {
+      await result.current.refetch();
+    });
+
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ isLoading: false, error: null });
+    expect(result.current.timeslots).toEqual([]);
+    expect(result.current.groupedTimeslots).toEqual({});
+  });
 });
