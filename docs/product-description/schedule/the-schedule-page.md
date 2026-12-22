@@ -32,10 +32,12 @@ that was played** instead — or, before a season starts, to the next night
 scheduled. On a league night itself (Thursday) the order flips to the next
 scheduled night rather than last week's results. A night whose timeslots are
 posted but whose matches are not yet created counts as a known night the page can
-stay on.
+stay on. **Every visit with no date in its address opens this way**, also when
+the reader presses Schedule while the page is already open.
 
 The label comes from the nights the page knows (nights with matches or posted
-timeslots), and it is empty until they have loaded:
+timeslots). It is empty until they have loaded, and when one of those two reads
+failed, because the page would then guess:
 
 | The night on screen                   | Label             |
 | ------------------------------------- | ----------------- |
@@ -78,20 +80,22 @@ division alone stays on the one night.
 
 An empty tab names the night:
 
-| The night                                | Message                                      | Button                                 |
-| ---------------------------------------- | -------------------------------------------- | -------------------------------------- |
-| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"       | View Completed                         |
-| Completed, and no match has a result yet | "No results yet for THU 12.17"               | View Upcoming                          |
-| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet" | View Timeslots                         |
-| The same, on a night that is over        | "No matches on THU 12.17"                    | View Timeslots                         |
-| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"         | The last played night and the next one |
+| The night                                | Message                                          | Button                                 |
+| ---------------------------------------- | ------------------------------------------------ | -------------------------------------- |
+| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                         |
+| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                          |
+| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                         |
+| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                         |
+| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one |
+| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                              |
 
 A button shows only when that tab has something for the same night.
 
 **Old matches with no score stay easy to find.** Under the Upcoming list one line
-reads "2 earlier matches need a score" when matches on other nights are overdue
-(more than sixteen hours after their start). It goes to the oldest of those
-nights and stays on Upcoming.
+reads "2 other matches still need a score" when matches on other nights are
+overdue (more than sixteen hours after their start). It goes to the oldest of
+those nights and stays on Upcoming. The page then scrolls up to the date in the
+band, and the focus goes there too, so the reader sees that the night changed.
 
 **Every date and time is the league's, in Eastern time (America/New_York)**, for
 every viewer (Doug, 2026-12). A match is filed under the night it is played in
@@ -125,9 +129,19 @@ The page fetches every match in the active season, with both teams' details
 joined. It reads them a thousand at a time until a short page comes back, so a
 season larger than one response can hold is not quietly cut off. Until they land,
 the page shows the band and the same tab row as the loaded page, with greyed card
-outlines under it. For a signed-in reader the place of **Your night** is held too.
-Nothing moves when the matches arrive, except on a night with no match row for
-the member's team: there the two held rows become one line.
+outlines under it. The page also waits for the posted nights when it needs them to
+choose the night, so an empty Thursday never shows first. The band keeps its
+height: on a narrow phone "Updated" and the time stand on two lines.
+
+In a browser with a saved sign-in the place of **Your night** (two rows) is held
+from the first paint. For a member with two matches nothing moves when the data
+arrives. The list still moves in these cases, once:
+
+- The member's team has one match: on a phone the place gets one row shorter.
+- It has no match row yet: the two rows become one line (about 71 pixels on a
+  390-pixel phone).
+- The reader has no approved team, the saved sign-in has expired, or the night
+  has nothing to say: the place goes away.
 
 If the fetch fails, the whole tab area is replaced by a card headed "Loading
 schedule" that shows **the actual failure message** and a Try Again button. This
@@ -141,13 +155,17 @@ Two things are decided at arrival and never re-decided:
   scheduled night on a league night itself, otherwise to the last night
   played. A night whose timeslots are posted but whose matches are not yet
   created counts as a known night too. That correction happens **once**,
-  when the matches and the posted nights have arrived, so it can never override a
-  date the player picks.
+  for each visit, when the matches and the posted nights have arrived, so it can
+  never override a date the player picks. When the posted nights cannot be read,
+  the matches alone decide it, but on a Thursday with no match the page stays on
+  today: the timeslots may be there.
 - **The tab** starts from `scheduleActiveTab` in session storage, then is
   overwritten by the rule above once the matches have loaded. If the page then
-  moves to another night, it picks again for that night. Coming Back (or Forward) to the page, the stored tab stays instead
-  (since 2026-12-19): the reader returns to the tab they left. A reload of a
-  Schedule reached inside the app counts as coming back too.
+  moves to another night, it picks again for that night. Coming Back (or Forward)
+  to the page, the stored tab stays instead (since 2026-12-19): the reader returns
+  to the tab they left. A reload counts as coming back too. The one exception is a
+  page opened from a link that names a night, when the reader has changed nothing
+  in the address since: a reload then picks the tab again.
 
 **Nothing is written by arriving.** No draft, no record that the page was opened
 beyond an ordinary pageview.
@@ -161,9 +179,10 @@ The time group the reader opened last on the selected night is in the address
 (`slot`), so Back opens it again beside the first one; every other expanded
 group is thrown away. The search text, the selected date and
 the chips are in the address (see **URL state** below): the browser's Back button
-brings them back, and so does a reload. Coming back by the Schedule link, which
-carries no parameters, gives the default night, no search, the All chip pressed
-and the first time group open.
+brings them back, and so does a reload. The Schedule link carries no parameters. It
+gives the night and the tab a new visit opens on, no search and the All chip
+pressed, from another page and from the Schedule itself. From another page only
+the first time group is open.
 
 ### Begin editing
 
@@ -194,9 +213,11 @@ on a night never moves the tab.
 **The filter button.** On a phone it is an icon; on a wide screen it reads
 "Search and filter". The pop-up does not open the phone's keyboard by itself. When
 something is on, the button shows how many ("2") and one line under the tabs says
-what: `Showing: Competitive, My team, "rail"`, with **Clear**. Clear removes the
-search and both chips together. On Timeslots the line leaves the search out,
-because the search does nothing there.
+what, with **Clear**. A division alone reads `Showing: Competitive`. With a search
+or My team, Upcoming and Completed list the whole season, so there the line reads
+`Showing all nights: Competitive, My team, "rail"`. Clear removes the search and
+both chips together. On Timeslots the line says `Showing:` and leaves the search
+out, because the search does nothing there and the tab stays on one night.
 
 **The search box.** It matches, case-insensitively, against either team's name or
 the match's location. It applies to Upcoming and Completed and does nothing to
@@ -252,6 +273,8 @@ sits between the band and the tabs, with the team's name on the right.
   "No match this night." when other teams play and theirs does not.
 - On a past night with no match for the team it says "No match this night.", or
   the section is not there when nobody has a match that night.
+- When the timeslots could not be read, it says nothing about a night with no
+  match row: "No match" or "Bye" would be a guess. Match rows still show.
 
 ### Submit
 
@@ -263,29 +286,29 @@ that own their own commits.
 | Modifier                                           | Set at arrival                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Changed while editing                                                                                                                                                                                                                                                                                 |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role (visitor, player, admin)           | A visitor and a player see the same list. A member with an approved team also sees Your night above it, and the My team chip. A player who may score one of the listed matches also sees "Live score this match" on that card. On the day of a match, everyone who may not score it — a visitor, or a player of another team — sees "Watch live" on that card instead. An admin sees "Live score this match" on every open match and never "Watch live", and additionally sees an Edit and a Delete button on every card. | Admin granted or revoked elsewhere does not reach this page until something re-fetches the profile. The buttons stay as they were.                                                                                                                                                                    |
-| The record's state                                 | Each match's own state decides which card it gets and which tab it appears in. Completed matches are only in Completed, everything else only in Upcoming — including a match whose result was never recorded, which counts as Upcoming rather than falling out of both tabs.                                                                                                                                                                                                                                              | A match completed elsewhere does not move between tabs here until the schedule is re-fetched, which this page does not do on its own.                                                                                                                                                                 |
-| The season's state (active, archived, playoffs on) | Only the active season's matches are ever listed. With no active season the page is empty rather than broken. Archived seasons are read at [`history/past-seasons.md`](../history/past-seasons.md).                                                                                                                                                                                                                                                                                                                       | A season activated elsewhere does not reach this page until a reload.                                                                                                                                                                                                                                 |
+| The record's state                                 | Each match's own state decides which card it gets and which tab it appears in. Completed matches are only in Completed, everything else only in Upcoming — including a match whose result was never recorded, which counts as Upcoming rather than falling out of both tabs.                                                                                                                                                                                                                                              | A match completed elsewhere moves to the other tab when the schedule is re-fetched: every minute on a league night (Thursday from 4 PM Eastern), and when the reader comes back to the browser tab. The tab on screen does not change for it.                                                         |
+| The season's state (active, archived, playoffs on) | Only the active season's matches are ever listed. With no active season the page is empty rather than broken. Archived seasons are read at [`history/past-seasons.md`](../history/past-seasons.md).                                                                                                                                                                                                                                                                                                                       | A season activated elsewhere reaches the match list at its next re-fetch. The left arrow's stop at the start of the season can be ten minutes behind.                                                                                                                                                 |
 | Viewport                                           | The same page and the same one night on every screen. On a wide screen time groups lay their cards out in up to three columns, Your night has two columns, and the filter button has words.                                                                                                                                                                                                                                                                                                                               | Rotating a phone re-flows the cards. Nothing is lost.                                                                                                                                                                                                                                                 |
 | Keys the form honours                              | Nothing is focused on arrival. Tab reaches Change date, the two arrows, Refresh, the Score buttons in Your night, the tabs, the filter button, and every group heading.                                                                                                                                                                                                                                                                                                                                                   | Left and Right arrows move between the three tabs. Escape closes the calendar or the filter pop-up, as does picking a day in the calendar. Enter or Space opens and closes a group. The focus stays on a night arrow after a press, also at the last night. There are no shortcuts and no type-ahead. |
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                          | While editing or submitting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                    | Closes the calendar or the filter pop-up if one is open, or an admin's dialog. It does not clear the search box and does not abort a write already sent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                               | Every expanded group is lost except the time group opened last on the selected night, which is in the address. The search text, the selected date and the chips are in the address, so they come back with the browser's Back button, but not when the reader returns by the Schedule link, which starts from the default night. When the reader comes back by Back, the tab they left stays; by a link, the tab is picked again for the night. Switching tab inside the page keeps the reader's choice, also on another night while that tab has something for it. An admin's write already sent still lands, and the toast may appear over the next page. |
-| Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                             | Back and Forward bring the search text, the selected date and the chips back from the address, the page returns to where it was scrolled, and the time group opened last on the selected night opens again (both since 2026-12-19); other expanded groups are lost. The page cannot prevent leaving.                                                                                                                                                                                                                                                                                                                                                        |
-| Reload, or the tab closed                                   | Re-fetches everything from scratch.                                                            | **The search text, the selected date and the chips survive**, because they are in the address. So does the time group opened last on the selected night; other expanded groups are lost. The tab the reader left stays when the page was reached inside the app; otherwise it is picked again for the night once the matches arrive.                                                                                                                                                                                                                                                                                                                        |
-| Network lost mid-request                                    | The matches do not load and the "Loading schedule" error card appears with a Try Again button. | Reading carries on with what is already on screen. The Timeslots tab's minute poll pauses while the browser reports itself offline. An admin's write fails and reports through its own dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| The request fails or times out                              | The error card appears. The failed read is retried once before that.                           | A refresh that fails after a good load keeps the matches on screen. The "Updated" line then reads "Could not refresh. Showing the last loaded data (2:41 PM)." with **Try again**. The Timeslots query retries twice on its own, waiting longer each time.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| The session expires                                         | No effect. Every read on this page is public.                                                  | Reads keep working. An admin's Edit or Delete fails at the database, and the buttons stay on screen because the browser still believes it is signed in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                | **The match list does not update.** It is fetched once and neither tab focus nor page re-mount brings it back for more; only an explicit invalidation after a write on this device, Try Again, or a reload does. The Timeslots tab is the exception and updates within a minute.                                                                                                                                                                                                                                                                                                                                                                            |
-| Browser autofill or a password manager writes into the form | The search box asks the browser not to autofill.                                               | No effect. There is no form on this page to fill.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| The window loses focus                                      | Nothing.                                                                                       | **The match list does not re-fetch on return**, unlike most of the app. The Timeslots tab pauses its poll while the tab is hidden and resumes on return, so timeslots can visibly change and matches cannot.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Event                                                       | Before the first edit                                                                          | While editing or submitting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                    | Closes the calendar or the filter pop-up if one is open, or an admin's dialog. It does not clear the search box and does not abort a write already sent.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                               | Every expanded group is lost except the time group opened last on the selected night, which is in the address. The search text, the selected date and the chips are in the address, so they come back with the browser's Back button, but not when the reader returns by the Schedule link, which starts a new visit. When the reader comes back by Back, the tab they left stays; by a link, the tab is picked again for the night. Switching tab inside the page keeps the reader's choice, also on another night while that tab has something for it. An admin's write already sent still lands, and the toast may appear over the next page. |
+| Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                             | Back and Forward bring the search text, the selected date and the chips back from the address, the page returns to where it was scrolled, and the time group opened last on the selected night opens again (both since 2026-12-19); other expanded groups are lost. The page cannot prevent leaving.                                                                                                                                                                                                                                                                                                                                             |
+| Reload, or the tab closed                                   | Re-fetches everything from scratch.                                                            | **The search text, the selected date and the chips survive**, because they are in the address. So does the time group opened last on the selected night; other expanded groups are lost. The tab the reader left stays too, except on a page opened from a link that names a night and not changed since: there it is picked again for the night.                                                                                                                                                                                                                                                                                                |
+| Network lost mid-request                                    | The matches do not load and the "Loading schedule" error card appears with a Try Again button. | Reading carries on with what is already on screen. The minute polls pause while the browser reports itself offline. An admin's write fails and reports through its own dialog.                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| The request fails or times out                              | The error card appears. The failed read is retried once before that.                           | A refresh that fails after a good load keeps the matches on screen. The "Updated" line then reads "Could not refresh. Showing the last loaded data (2:41 PM)." with **Try again**. The two timeslots reads retry twice on their own, waiting longer each time. When a night's timeslots still do not load, the Timeslots tab, and an empty Upcoming or Completed of that night, show "We couldn't load the timeslots for this night." with Try again, never "Nothing scheduled".                                                                                                                                                                 |
+| The session expires                                         | No effect. Every read on this page is public.                                                  | Reads keep working. An admin's Edit or Delete fails at the database, and the buttons stay on screen because the browser still believes it is signed in.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                | The match list re-fetches every minute on a league night (Thursday from 4 PM Eastern to midnight), when the reader comes back to the browser tab or to the page, after a write on this device, and on Refresh. At other times an open page can be up to an hour behind. The Timeslots tab updates within a minute.                                                                                                                                                                                                                                                                                                                               |
+| Browser autofill or a password manager writes into the form | The search box asks the browser not to autofill.                                               | No effect. There is no form on this page to fill.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The window loses focus                                      | Nothing.                                                                                       | The polls pause while the tab is hidden. On return the match list re-fetches at once, and so do timeslots older than a minute, so both can visibly change.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 
 After any interrupt the user comes back to a schedule rebuilt from the address and
 from what was loaded. Nothing warns the reader when a link back to the Schedule
-starts from the default night.
+starts a new visit.
 
 ## Interactions with other systems
 
@@ -298,8 +321,9 @@ described in [`a-match-card.md`](a-match-card.md) and
 season's matches. No active season means an empty schedule, which looks the same
 as a season with no matches yet.
 
-**Validation and error display.** Nothing here is validated. The one error path is
-the failed match fetch. With nothing loaded yet, an error card shows the reason
+**Validation and error display.** Nothing here is validated. Two reads can show an
+error: the matches, and the timeslots of the night (see
+[Cancel and interrupt](#cancel-and-interrupt)). With no matches loaded yet, an error card shows the reason
 and Try Again. A refresh that fails after a good load keeps the matches on
 screen, and the "Updated" line, now on its own row in the band, reads "Could not refresh.
 Showing the last loaded data (2:41 PM)." with **Try again** (changed
@@ -317,7 +341,7 @@ address.
 match card do subscribe; see [`a-match-card.md`](a-match-card.md).
 
 **Offline.** Whatever is already loaded stays readable. Nothing new arrives, the
-Timeslots poll stops, and an admin's write fails and is lost. See
+polls stop, and an admin's write fails and is lost. See
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
 **Toasts and notifications.** The page raises none of its own. Toasts seen here
@@ -389,9 +413,11 @@ nothing scrolls sideways, also with the text at 200%; then the date may take two
 lines.
 
 **Accessibility.** The night is a second-level heading, and a screen reader hears
-the full date ("Thursday, December 17"), also each time the night changes. Every
-time group is a third-level heading around a real button that reports whether it
-is expanded. Its link to the group it opens uses an id the component library
+the full date ("Thursday, December 17"), also each time the night changes. The
+lists sit under a second-level heading that only a screen reader finds, "League
+matches". Every time group is a third-level heading around a real button that
+reports whether it is expanded. In a list of every night each date is the
+third-level heading and its time groups are one level below. Its link to the group it opens uses an id the component library
 makes; before 2026-11-10 the page made that id from the date, with spaces, and
 the link was not valid. Every control in the band, the tab row and the pop-up is
 at least 44 pixels high.
@@ -423,16 +449,11 @@ ordinary pageview.
 
 ## Open questions and verification
 
-- **The match list never re-fetches by itself.** It is marked as always stale and
-  simultaneously told not to re-fetch when the page mounts or when the tab regains
-  focus, so a schedule loaded once in a browser tab stays as it was until a
-  reload. This contradicts the refetch triggers in
-  [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
-  **May be worth treating as a bug rather than documenting.**
-- **The Timeslots tab polls every sixty seconds.** That is the only poll in the
-  schedule area and it contradicts "nothing polls" in
-  [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
-  The foundation is the document that needs correcting, not this one.
+- **Two reads poll.** The Timeslots tab asks every sixty seconds, and the match
+  list every minute on a league night.
+  [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md)
+  lists the first and not the second. The foundation is the document that needs
+  correcting, not this one.
 - Not confirmed by hand: whether the tab bar's sticky backdrop reads correctly
   over a long list on a phone.
 - Assumption: Thursday is the league's night. It is written into the page as a
