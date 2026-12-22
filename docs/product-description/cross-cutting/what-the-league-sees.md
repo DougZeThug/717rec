@@ -39,11 +39,23 @@ is emailed, and nothing tells the other team.
 
 ## What is recorded on every page
 
-| What                                   | Carries                                                                              | When                                                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| A Google Analytics pageview            | The path and the page's title                                                        | Published build only. Nothing is sent from a development build; it prints to the console instead |
-| A pageview to the league's own counter | The path, and a coarse device class: iOS, Android, other mobile, desktop, or unknown | Published build only                                                                             |
-| A route counter                        | The route name                                                                       | Published build only                                                                             |
+| What                                   | Carries                                                                                                                      | When                                                                                             |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A Google Analytics pageview            | The path, the page's title, the page's address and the address the visitor came from, both without anything after `?` or `#` | Published build only. Nothing is sent from a development build; it prints to the console instead |
+| A pageview to the league's own counter | The path, and a coarse device class: iOS, Android, other mobile, desktop, or unknown                                         | Published build only                                                                             |
+| A route counter                        | The route name                                                                                                               | Published build only                                                                             |
+
+**No visit reached Google Analytics before the fix of 2026-12-22 went live.** The
+app sent its events in a form Google's script ignores without an error, so
+Google's reports are empty for the time before it. The league's own counter was
+not affected.
+
+Google's script can also track on its own: full addresses with their query
+strings, details of forms, and a second pageview for every navigation. That
+automatic tracking is held off. Google's off switch is on, except while one of
+the app's own events is being sent. The only events sent are the pageview, a
+sent contact form (`contact_form_submit`, with the topic picked from the list),
+and a league sign-up (below).
 
 The league's own counter deliberately avoids identifying anybody. It stores no
 address and no user agent. It stores a 16-character fingerprint made from the
@@ -61,7 +73,8 @@ visitors, pageviews, and how many were iOS, Android, or something else.
 
 In the published app, a successful league sign-up request sends a
 `join_league_signup` event to the existing Google Analytics property. It carries
-only `source` (`join_page` or `contact_page`) and `signup_kind` (`solo` or `team`).
+`source` (`join_page` or `contact_page`), `signup_kind` (`solo` or `team`), and the
+page's title and address without anything after `?` or `#`.
 The Join page's three sign-up links carry the source into the shared form.
 No names, contacts, players' names or message text are sent with this event.
 Failed requests, incomplete forms, clicks and bot-trap submissions do not count.
@@ -69,7 +82,8 @@ An analytics failure does not change the saved request or ask the player to rese
 
 In Google Analytics, open **Reports → Engagement → Events** and select
 **join_league_signup**. Its event count is submitted requests, not unique players,
-paid registrations or approved teams. Use source and signup kind as event-scoped
+paid registrations or approved teams. No sign-up from before that fix
+is in it (see above). Use source and signup kind as event-scoped
 custom dimensions for breakdowns. Tracking starts after publication; old requests
 have no source attribution. Browser blocking or a lost response can undercount;
 the Contact Inbox remains the saved record. These totals do not appear in the
@@ -156,7 +170,7 @@ stateDiagram-v2
     route_change --> suppressed : development build (nothing is sent)
     route_change --> sent : published build
     sent --> counted : the league's counter stores path + device class
-    sent --> counted_ga : Google Analytics stores path + title
+    sent --> counted_ga : Google Analytics stores path + title + where the visitor came from
     sent --> counted_metrics : a route counter
     counted --> dropped : more than 60 in a minute from one address
     counted --> [*] : readable by an admin, per day
@@ -228,7 +242,8 @@ third party; no message is ever sent because of something a player did. See
 [`foundations/messages-to-the-user.md`](../foundations/messages-to-the-user.md).
 
 **URL state.** The recorded path is the **path** only — never the query string
-or the hash. Some views do reach the address now (the schedule's night and
+or the hash. The same holds for the page address and the referring address that
+Google Analytics gets. Some views do reach the address now (the schedule's night and
 search, the standings view, the compared teams, the playoff bracket, the
 team-page section), and none of them is counted or sent: changing one leaves the
 path alone, so no second pageview is raised either.
