@@ -19,6 +19,7 @@ const CALLED_OFF = { completed: 0, upcoming: 6, open: 0 };
 type Props = Parameters<typeof useScheduleTabs>[0];
 
 const baseProps: Props = {
+  visit: 'first',
   nightKey: LAST_WEEK,
   ready: true,
   night: PLAYED,
@@ -124,6 +125,22 @@ describe('useScheduleTabs', () => {
     expect(result.current.activeTab).toBe('upcoming');
   });
 
+  // The Schedule link, pressed while the page is open: a new visit, also when it
+  // lands on the night already on screen.
+  it('picks by the rule again on a new visit, over the tab and the night picked by hand', () => {
+    const byHand = { ...baseProps, pickedByHand: true };
+    const { result, rerender } = renderTabs({ isReturning: true });
+    rerender({ ...byHand, nightKey: TWO_WEEKS_AGO });
+    rerender(byHand);
+    act(() => result.current.handleTabChange('timeslots'));
+    rerender(byHand);
+    expect(result.current.activeTab).toBe('timeslots');
+
+    rerender({ ...baseProps, visit: 'second' });
+
+    expect(result.current.activeTab).toBe('completed');
+  });
+
   it('keeps a tab the reader picks', () => {
     const { result, rerender } = renderTabs({ linkedTab: 'upcoming' });
     act(() => result.current.handleTabChange('timeslots'));
@@ -170,6 +187,13 @@ describe('useScheduleTabs', () => {
   // Back from a team page. The rule would say Completed for this past night, but
   // the reader had picked Timeslots: Back keeps it.
   describe('coming Back to the page', () => {
+    it('ignores a stored tab on a fresh arrival', () => {
+      sessionStorage.setItem('scheduleActiveTab', 'timeslots');
+      const { result } = renderTabs({ isReturning: false });
+      expect(result.current.activeTab).toBe('completed');
+      expect(sessionStorage.getItem('scheduleActiveTab')).toBe('completed');
+    });
+
     it('keeps the tab the reader left instead of picking one for the night', () => {
       sessionStorage.setItem('scheduleActiveTab', 'timeslots');
       const { result } = renderTabs({ isReturning: true });

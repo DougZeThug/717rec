@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import PageLayout from '@/components/layout/PageLayout';
@@ -29,16 +29,11 @@ import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
-import {
-  leagueDayDate,
-  leagueNightKey,
-  leagueToday,
-  leagueTodayKey,
-  nextThursday,
-} from '@/utils/leagueNight';
-import { errorLog, scheduleLog } from '@/utils/logger';
+import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
+import { scheduleLog } from '@/utils/logger';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 import { countNight } from '@/utils/schedule/leagueNights';
+import { openingNight, type SlotNights, upcomingThursdayKey } from '@/utils/schedule/openingNight';
 
 // Only an admin opens the match form. Its form library, date picker and
 // select load when it is first opened, not with the public page.
@@ -50,42 +45,57 @@ const matchForm = createFormLoader(() =>
 // reset its state on every render while matches load, looping forever.
 const NO_MATCHES: Match[] = [];
 
-// The upcoming Thursday in league time (today when today is Thursday there),
-// as local midnight on that day. League time, so a phone in Tokyo on Friday
-// morning still opens on the Thursday night being played in Eastern.
-const getUpcomingThursday = () => {
-  const thursday = nextThursday();
-  return new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate());
-};
-
 /** 'yyyy-MM-dd' to a local-midnight Date. */
 const dayKeyToDate = leagueDayDate;
 
-/**
- * Every night holding a match the predicate accepts, oldest first.
- *
- * Takes the raw query data rather than the tab's lists, so the result is stable
- * enough to feed an effect that sets state. Nights are league nights, as in
- * useMatchDates: a match whose date cannot be read is not a night the page can
- * open on.
- */
-const nightsMatching = (
-  matches: Match[] | undefined,
-  predicate: (match: Match) => boolean
-): Date[] => {
-  const keys = new Set<string>();
-
-  matches?.forEach((match) => {
-    if (!match.date || !predicate(match)) return;
-    const key = leagueNightKey(match.date);
-    if (key) keys.add(key);
-    else errorLog('Failed to parse match date "%s"', match.date);
-  });
-
-  return [...keys].sort().map(dayKeyToDate);
-};
-
 const Schedule = () => {
+  // Match data includes team details via JOIN - no separate teams query needed for display
+  const {
+    matchesData,
+    matchesLoading,
+    matchesError,
+    matchesErrorMessage,
+    refetchMatches,
+    matchesUpdatedAt,
+    matchesFetching,
+    upcomingMatches,
+    completedMatches,
+  } = useScheduleData();
+
+  // Nights that have matches
+  const matchDates = useMatchDates(matchesData);
+
+  // Nights whose timeslots are posted, even when no match row exists yet. On
+  // league night the slots go up before any match is created, so the night
+  // band and the opening night below must know about them or the page opens on last week.
+  const {
+    timeslotDates,
+    isLoading: timeslotDatesLoading,
+    error: timeslotDatesError,
+  } = useTimeslotDates();
+
+  // An empty list from a read that failed is not a season with nothing posted.
+  const slotNights = useMemo<SlotNights>(() => {
+    if (timeslotDatesLoading) return 'loading';
+    return timeslotDatesError ? 'failed' : timeslotDates;
+  }, [timeslotDates, timeslotDatesLoading, timeslotDatesError]);
+
+  // Every night the page knows about: matches or posted timeslots.
+  const scheduleDates = useMemo(() => {
+    const dates = new Set(matchDates);
+    timeslotDates.forEach((key) => dates.add(key));
+    return dates;
+  }, [matchDates, timeslotDates]);
+  const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
+
+  // One small extra read (shared with Home, kept ten minutes): where the
+  // season starts, so the band's arrows do not walk into the season before.
+  const { data: activeSeason } = useActiveSeason();
+
+  // The night a visit with no date opens on, from what has loaded so far. Null
+  // while it cannot tell: the page then holds the upcoming Thursday as a guess.
+  const findOpeningNight = () => (matchesLoading ? null : openingNight(matchesData, slotNights));
+
   // The night and the search text live in the address, so a week can be linked
   // to and neither resets on the way back. See UX audit SC-04.
   const {
@@ -93,7 +103,8 @@ const Schedule = () => {
     setSelectedDate,
     searchTerm,
     setSearchTerm,
-    hadDateInUrl,
+    nightStatus,
+    visit,
     division,
     setDivision,
     team: teamFilter,
@@ -101,8 +112,13 @@ const Schedule = () => {
     clearFilters,
     slot: openSlot,
     setSlot,
-  } = useScheduleUrlState(getUpcomingThursday);
+  } = useScheduleUrlState(() => dayKeyToDate(findOpeningNight() ?? upcomingThursdayKey()));
   const nightKey = format(selectedDate, 'yyyy-MM-dd');
+
+  // Wait for the matches, and for the posted nights while the night is still a
+  // guess: an empty Thursday must not show before the page moves off it. Teams
+  // are lazy loaded for the form.
+  const isLoading = matchesLoading || (nightStatus === 'guess' && timeslotDatesLoading);
 
   // The time group the reader opened last, kept in the address so Back opens
   // it again. Closing it forgets it. Stable, so the memoised timeslot list
@@ -126,61 +142,6 @@ const Schedule = () => {
       normalizedDate: normalizeDate(selectedDate, 'Schedule'),
     });
   }, [selectedDate]);
-
-  // Match data includes team details via JOIN - no separate teams query needed for display
-  const {
-    matchesData,
-    matchesLoading,
-    matchesError,
-    matchesErrorMessage,
-    refetchMatches,
-    matchesUpdatedAt,
-    matchesFetching,
-    upcomingMatches,
-    completedMatches,
-  } = useScheduleData();
-
-  // Nights that have matches
-  const matchDates = useMatchDates(matchesData);
-
-  // Nights whose timeslots are posted, even when no match row exists yet. On
-  // league night the slots go up before any match is created, so the night
-  // band and the auto-pick below must know about them or the page opens on last week.
-  const {
-    timeslotDates,
-    isLoading: timeslotDatesLoading,
-    error: timeslotDatesError,
-  } = useTimeslotDates();
-
-  // Every night the page knows about: matches or posted timeslots.
-  const scheduleDates = useMemo(() => {
-    const dates = new Set(matchDates);
-    timeslotDates.forEach((key) => dates.add(key));
-    return dates;
-  }, [matchDates, timeslotDates]);
-  const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
-
-  // One small extra read (shared with Home, kept ten minutes): where the
-  // season starts, so the band's arrows do not walk into the season before.
-  const { data: activeSeason } = useActiveSeason();
-
-  // The nights the auto-pick below may land on, oldest first. matchDates holds
-  // every night with any match row, called-off ones included, so it cannot tell
-  // a night that was played from one that was called off — which is how the
-  // page used to open on a cancellation. Both are keyed on matchesData, the
-  // stable query data: upcomingMatches/completedMatches are rebuilt on every
-  // render and must never feed an effect that sets state.
-  const playedNights = useMemo(() => nightsMatching(matchesData, isMatchCompleted), [matchesData]);
-  const scheduledNights = useMemo(
-    () => nightsMatching(matchesData, isMatchOpenForScoring),
-    [matchesData]
-  );
-
-  // Posted-timeslot nights, oldest first.
-  const timeslotNights = useMemo(
-    () => [...timeslotDates].sort().map(dayKeyToDate),
-    [timeslotDates]
-  );
 
   // The nights either side of today, for the empty state's two ways out. These
   // come from the played/scheduled splits rather than the all-status matchDates
@@ -261,77 +222,24 @@ const Schedule = () => {
   const linkedNight = linkedMatch ? getMatchDateKey(linkedMatch) : null;
   const linkedTab = linkedMatch && isMatchCompleted(linkedMatch) ? 'completed' : 'upcoming';
 
-  // The date is guessed as "the upcoming Thursday" before any data exists. Once
-  // the matches arrive, move off that guess if it turns out to be an empty
-  // night: prefer the last night actually played, so a player opening the app
-  // the morning after league night lands on results rather than a blank page.
-  // Runs at most once, so it can never fight a date the user picked, and can
-  // never loop. A date in the address counts as picked, so a shared link is
-  // never moved off the night it named. See UX audit SC-01. The one exception
-  // is a link to a match: its night is where the match is, not where the
-  // address says or the guess lands.
+  // The upcoming Thursday is only a guess while the data loads. Once it is there,
+  // move off the guess to the night the page should open on, once per visit: a
+  // night that is `settled` is never moved, so this cannot fight a date the
+  // reader picked, and cannot loop. A date in the address counts as picked, so a
+  // shared link is never moved off the night it named. See UX audit SC-01. The
+  // one exception is a link to a match: its night is where the match is, not
+  // where the address says or the guess lands.
+  // A visit that starts with the data already there (the Schedule link, while
+  // the page is open) gets the same night from useScheduleUrlState at once.
   // A layout effect, so the guess is never painted once the data is there.
-  const hasAutoPickedDate = useRef(false);
-
   useLayoutEffect(() => {
-    if (hasAutoPickedDate.current || matchesLoading) return;
-    if (linkedNight || hadDateInUrl) {
-      // No matches yet (a first read that failed): the link still waits for them.
-      if (linkedMatchId && !matchesData) return;
-      hasAutoPickedDate.current = true;
-      if (linkedNight && linkedNight !== nightKey) {
-        setSelectedDate(dayKeyToDate(linkedNight), true);
-      }
-      return;
-    }
-    if (timeslotDatesLoading) return;
-    // A failed read is not an empty season: leave the guess alone and let a
-    // successful retry make the choice. The same holds for the posted slots —
-    // an empty list from a read that failed is not a night with nothing on it,
-    // and taken as one on league night it opened the page on last week.
-    if (matchesError) return;
-    if (timeslotDatesError) return;
-    hasAutoPickedDate.current = true;
-
-    // A night with posted timeslots is a real night, even with no match rows.
-    if (scheduleDates.has(nightKey)) return;
-
-    // Today and its weekday in league time, not on the phone's calendar.
-    const today = leagueToday();
-    const todayKey = leagueTodayKey();
-    const lastPlayed = [...playedNights]
-      .reverse()
-      .find((night) => format(night, 'yyyy-MM-dd') <= todayKey);
-    const nextNight = scheduledNights.find((night) => format(night, 'yyyy-MM-dd') > todayKey);
-    // The newest night whose timeslots are posted, today or earlier.
-    const latestPostedNight = [...timeslotNights]
-      .reverse()
-      .find((night) => format(night, 'yyyy-MM-dd') <= todayKey);
-    // On league night itself, upcoming matches matter more than last week's
-    // results: if tonight is not entered yet, open on the next scheduled
-    // night, and failing that on the most recently posted timeslot night.
-    // Every other day, prefer the last played night so the morning after
-    // league night still lands on results.
-    const fallback =
-      today.getDay() === 4
-        ? (nextNight ?? latestPostedNight ?? lastPlayed)
-        : (lastPlayed ?? nextNight ?? latestPostedNight);
-
-    if (fallback) {
-      scheduleLog('No matches on the default date; opening on', fallback);
-      setSelectedDate(fallback, true);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot, guarded by hasAutoPickedDate
-  }, [
-    matchesLoading,
-    timeslotDatesLoading,
-    matchesError,
-    timeslotDatesError,
-    playedNights,
-    scheduledNights,
-    timeslotNights,
-    linkedNight,
-  ]);
+    if (matchesLoading || nightStatus === 'settled') return;
+    // No matches yet (a first read that failed): the link still waits for them.
+    if (linkedMatchId && !matchesData) return;
+    const opening = linkedNight ?? (nightStatus === 'named' ? nightKey : findOpeningNight());
+    if (opening) setSelectedDate(dayKeyToDate(opening), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- findOpeningNight is made each render, from the values listed here
+  }, [matchesLoading, matchesData, slotNights, nightStatus, nightKey, linkedMatchId, linkedNight]);
 
   const {
     timeslots: nightSlots,
@@ -340,15 +248,17 @@ const Schedule = () => {
   } = useMatchTimeslots(selectedDate);
 
   // The night the reader chose with the arrows or the calendar. Any other night
-  // on screen is the page's own choice, and its tab is picked by that rule.
-  const [handPickedNight, setHandPickedNight] = useState<string | null>(null);
+  // on screen is the page's own choice, and its tab is picked by that rule. With
+  // its visit, so opening the page anew on that night is the page's choice again.
+  const [handPicked, setHandPicked] = useState<string | null>(null);
 
   const { activeTab, handleTabChange } = useScheduleTabs({
+    visit,
     nightKey,
-    ready: Boolean(matchesData),
+    ready: Boolean(matchesData) && !isLoading,
     night,
     hasSlots: nightHasSlots,
-    pickedByHand: handPickedNight === nightKey,
+    pickedByHand: handPicked === `${visit} ${nightKey}`,
     linkedTab: linkedNight === nightKey ? linkedTab : null,
     isReturning,
   });
@@ -394,12 +304,11 @@ const Schedule = () => {
   // Handle date selection with proper normalization
   // Stripping the time of day is the hook's job now: it owns the date, and the
   // address it writes carries the local day. All that is left here is recording
-  // that the night was chosen, so the auto-pick above leaves it alone.
+  // that the reader chose the night, for the tab rule.
   const handleDateSelect = (date: Date) => {
     scheduleLog('Date selection changed:', date);
-    hasAutoPickedDate.current = true;
     const key = format(date, 'yyyy-MM-dd');
-    setHandPickedNight(key);
+    setHandPicked(`${visit} ${key}`);
     // Another night starts from its own first time group, so the kept one goes.
     if (key !== nightKey) setSlot(null);
     setSelectedDate(date);
@@ -426,9 +335,6 @@ const Schedule = () => {
   const handleUpdateMatchAdapter = (matchData: Omit<Match, 'id'>) =>
     handleUpdateMatch(matchData, teams || []);
   const handleDeleteMatchAdapter = () => handleDeleteMatch(teams || []);
-
-  // Only wait for matches - teams are lazy loaded for form
-  const isLoading = matchesLoading;
 
   const scheduleJsonLd = useMemo(() => {
     const items = (upcomingMatches ?? []).slice(0, 20).map((match, idx) => {
@@ -517,7 +423,7 @@ const Schedule = () => {
         <YourNight
           nightKey={nightKey}
           matches={matchesData}
-          matchesLoading={matchesLoading}
+          matchesLoading={isLoading}
           slots={nightSlots}
           slotsLoading={timeslotsLoading}
         />

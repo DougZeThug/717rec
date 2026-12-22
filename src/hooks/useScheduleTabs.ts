@@ -6,6 +6,8 @@ import type { NightCounts } from '@/utils/schedule/leagueNights';
 const SCHEDULE_TAB_KEY = 'scheduleActiveTab';
 
 interface UseScheduleTabsOptions {
+  /** Changes when the reader opens the page anew while it is on screen: pick again. */
+  visit: string;
   /** The night on screen, 'yyyy-MM-dd'. */
   nightKey: string;
   /** False until the matches have loaded: no tab is picked before that. */
@@ -45,7 +47,7 @@ const tabForNight = (nightKey: string, { completed, upcoming, open }: NightCount
  * Manages the active tab state for the Schedule page.
  *
  * - Persists the selected tab across navigation via sessionStorage.
- * - Picks a tab once per night, when the matches are there. Data that changes
+ * - Picks a tab once per night of a visit, when the matches are there. Data that changes
  *   while the reader stays on a night never moves the tab.
  * - A night the page opened on: the linked match's tab, else tabForNight. The
  *   page may move off its first guess after the first pick; that night is still
@@ -57,6 +59,7 @@ const tabForNight = (nightKey: string, { completed, upcoming, open }: NightCount
  *   group and the place in the list. First pick only.
  */
 export const useScheduleTabs = ({
+  visit,
   nightKey,
   ready,
   night,
@@ -72,8 +75,8 @@ export const useScheduleTabs = ({
   const [keepStoredTab] = useState(
     () => isReturning && sessionStorage.getItem(SCHEDULE_TAB_KEY) !== null
   );
-  // The night a tab was last picked for. It guards the effect below, so the
-  // effect runs its pick once per night and can never loop.
+  // The visit and night a tab was last picked for. It guards the effect below,
+  // so the effect runs its pick once per night and can never loop.
   const pickedFor = useRef<string | null>(null);
 
   const handleTabChange = (tabId: string) => {
@@ -83,9 +86,10 @@ export const useScheduleTabs = ({
 
   // A layout effect, so the wrong tab is never painted first.
   useLayoutEffect(() => {
-    if (!ready || pickedFor.current === nightKey) return;
+    const thisNight = `${visit} ${nightKey}`;
+    if (!ready || pickedFor.current === thisNight) return;
     const isFirstPick = pickedFor.current === null;
-    pickedFor.current = nightKey;
+    pickedFor.current = thisNight;
 
     if (pickedByHand) {
       const tabHasSomething =
@@ -98,7 +102,7 @@ export const useScheduleTabs = ({
     }
 
     handleTabChange((!pickedByHand && linkedTab) || tabForNight(nightKey, night));
-  }, [nightKey, ready, night, hasSlots, pickedByHand, linkedTab, keepStoredTab, activeTab]);
+  }, [visit, nightKey, ready, night, hasSlots, pickedByHand, linkedTab, keepStoredTab, activeTab]);
 
   return { activeTab, handleTabChange };
 };

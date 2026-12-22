@@ -42,6 +42,8 @@ const parseDivision = (raw: string | null): DivisionFilter =>
 const parseSlot = (raw: string | null): string | null =>
   raw && /^[A-Za-z0-9][A-Za-z0-9: ]{0,19}$/.test(raw) ? raw : null;
 
+type NightStatus = 'guess' | 'named' | 'settled';
+
 interface ScheduleUrlState {
   selectedDate: Date;
   /**
@@ -53,17 +55,19 @@ interface ScheduleUrlState {
   searchTerm: string;
   setSearchTerm: React.Dispatch<React.SetStateAction<string>>;
   /**
-   * True when the address named a usable date **at mount**. The page uses this
-   * to leave its own "pick a sensible night" guess alone: a date in a link is a
-   * chosen date.
-   *
-   * Deliberately not recomputed per render. The writer below always writes a
-   * `date`, so a live reading would be true on the second commit of every
-   * visit — including a bare `/schedule` — and the page's one-shot auto-pick
-   * would never run (UX audit SC-01). It is therefore stale after a
-   * same-route navigation, which is the lesser of the two wrongs.
+   * How the night on screen was chosen:
+   * - `guess`: the address named no date, so it is `defaultDate()`. The page may
+   *   still move off it once it knows more (UX audit SC-01).
+   * - `named`: the address the visit began with named it.
+   * - `settled`: the page or the reader has set it. The page leaves it alone.
    */
-  hadDateInUrl: boolean;
+  nightStatus: NightStatus;
+  /**
+   * Changes each time the reader goes to an address with no date, also while
+   * the page is open (the Schedule link in the menu). That is a new visit: the
+   * night and the tab are picked again.
+   */
+  visit: string;
   /**
    * The division chip, as its lowercased label. A value naming no real division
    * simply filters nothing — the chip row shows "All" — rather than being
@@ -107,7 +111,7 @@ interface ScheduleUrlState {
  */
 export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState => {
   const [searchParams] = useSearchParams();
-  const { hash } = useLocation();
+  const { hash, key: locationKey } = useLocation();
   const navigate = useNavigate();
   const pickedByReader = useRef(false);
 
@@ -119,13 +123,22 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     slot: parseSlot(searchParams.get('slot')),
   }));
 
-  const [selectedDate, setSelectedDateState] = useState<Date>(
-    () => incoming.date ?? toLocalMidnight(defaultDate())
-  );
+  const [night, setNight] = useState<{ date: Date; status: NightStatus; visit: string }>(() => ({
+    date: incoming.date ?? toLocalMidnight(defaultDate()),
+    status: incoming.date ? 'named' : 'guess',
+    visit: locationKey,
+  }));
+  const { date: selectedDate, visit } = night;
 
   const setSelectedDate = useCallback((date: Date, byPage = false) => {
     if (!byPage) pickedByReader.current = true;
-    setSelectedDateState(toLocalMidnight(date));
+    const day = toLocalMidnight(date);
+    setNight((current) => ({
+      ...current,
+      // The same day keeps its Date, so nothing that depends on it runs again.
+      date: current.date.getTime() === day.getTime() ? current.date : day,
+      status: 'settled',
+    }));
   }, []);
   const [searchTerm, setSearchTerm] = useState(incoming.search);
   const [division, setDivision] = useState<DivisionFilter>(incoming.division);
@@ -147,7 +160,8 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
   //
   // A parameter that is absent resets to its default rather than being left
   // alone. That is what makes a bare `/schedule` a reset: the nav links, the
-  // bottom bar and the command palette all point at one.
+  // bottom bar and the command palette all point at one. It also starts a new
+  // visit, so the page picks the night and the tab as if it had just opened.
   //
   // The date is compared by value. `parseDayKey` and `toLocalMidnight` both
   // allocate a fresh Date every call, so comparing by identity would set state
@@ -163,7 +177,7 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
   // older value over the tap in the same render: the tap was never drawn and
   // never written, so a date or division chip tap could be lost.
   useEffect(() => {
-    const incomingDate = parseDayKey(searchParams.get('date')) ?? toLocalMidnight(defaultDate());
+    const namedDate = parseDayKey(searchParams.get('date'));
     const incomingSearch = searchParams.get('q') ?? '';
     const incomingDivision = parseDivision(searchParams.get('division'));
     const incomingTeam = searchParams.get('team') === 'mine' ? 'mine' : 'all';
@@ -173,11 +187,17 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     // returns the current value unchanged when nothing applies, so a pass that
     // has nothing to apply schedules no render.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSelectedDateState((current) =>
-      current.getTime() === selectedDate.getTime() && current.getTime() !== incomingDate.getTime()
-        ? incomingDate
-        : current
-    );
+    setNight((current) => {
+      if (current.date.getTime() !== selectedDate.getTime()) return current;
+      if (namedDate) {
+        return namedDate.getTime() === current.date.getTime()
+          ? current
+          : { ...current, date: namedDate, status: 'settled' };
+      }
+      return current.visit === locationKey
+        ? current
+        : { date: toLocalMidnight(defaultDate()), status: 'guess', visit: locationKey };
+    });
     setSearchTerm((current) => (current === searchTerm ? incomingSearch : current));
     setDivision((current) => (current === division ? incomingDivision : current));
     setTeam((current) => (current === team ? incomingTeam : current));
@@ -185,7 +205,8 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     // Only the address is a dependency. The on-screen values are read from the
     // render in which it changed (see above), and `defaultDate` is left out
     // because callers pass an inline lambda, which would run this on every
-    // render of a hook that re-renders per keystroke.
+    // render of a hook that re-renders per keystroke. `locationKey` is that same
+    // render's: it changes with every write of ours, which is not a new visit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
 
@@ -221,15 +242,18 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     // navigation re-run this effect in the same pass the reader above ran,
     // before that reader's state landed, and write the stale values back over
     // the address just navigated to.
+    // `visit` is one: a new visit can land on the night already on screen, and
+    // its address still needs the date.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDate, searchTerm, division, team, slot]);
+  }, [selectedDate, searchTerm, division, team, slot, visit]);
 
   return {
     selectedDate,
     setSelectedDate,
     searchTerm,
     setSearchTerm,
-    hadDateInUrl: incoming.date !== null,
+    nightStatus: night.status,
+    visit,
     division,
     setDivision,
     team,

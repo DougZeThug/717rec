@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { format } from 'date-fns';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tabs } from '@/components/ui/tabs';
@@ -235,6 +235,7 @@ const scheduleTree = (initialPath = '/schedule') => {
   return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialPath]}>
+        <Link to="/schedule">Schedule link</Link>
         <Schedule />
       </MemoryRouter>
     </QueryClientProvider>
@@ -1237,7 +1238,12 @@ describe('Schedule page', () => {
     it('leaves the guess alone when the read failed, and picks after a retry', () => {
       vi.useFakeTimers();
       vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
-      onNights(['2026-09-03'], { matchesError: true, matchesErrorMessage: 'boom' });
+      onNights(['2026-09-03'], {
+        // A first load that failed has no data at all.
+        matchesData: undefined,
+        matchesError: true,
+        matchesErrorMessage: 'boom',
+      });
 
       const { rerender } = renderPage();
 
@@ -1275,6 +1281,103 @@ describe('Schedule page', () => {
       rerender(scheduleTree());
 
       expect(asKey(selectedDate())).toBe('2026-09-03');
+    });
+
+    // With no posted nights to read, the matches still say where last night was.
+    it('opens on the last night played when the timeslots read failed on another day', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
+      onNights(['2026-08-27', '2026-09-03']);
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: false, error: 'boom' });
+
+      renderPage();
+
+      expect(asKey(selectedDate())).toBe('2026-09-03');
+    });
+
+    // The guess is an empty Thursday: its "Nothing scheduled" must not show.
+    it('keeps the loading view until it can tell which night to open on', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
+      onNights(['2026-09-03']);
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: true, error: null });
+      const { rerender } = renderPage();
+      expect(screen.getByText('Loading schedule...')).toBeInTheDocument();
+      expect(mockUseScheduleTabs.mock.calls.at(-1)?.[0]).toMatchObject({ ready: false });
+
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: false, error: null });
+      rerender(scheduleTree());
+
+      expect(screen.queryByText('Loading schedule...')).not.toBeInTheDocument();
+      expect(asKey(selectedDate())).toBe('2026-09-03');
+    });
+
+    it('does not wait for the posted nights when tonight has matches', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 19, 0));
+      onNights([{ date: '2026-09-10', played: false }]);
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: true, error: null });
+
+      renderPage();
+
+      expect(screen.queryByText('Loading schedule...')).not.toBeInTheDocument();
+      expect(asKey(selectedDate())).toBe('2026-09-10');
+    });
+
+    // The Schedule link in the menu, pressed while the page is open. It used to
+    // land on the raw next Thursday, an empty night on most days.
+    describe('the Schedule link, while the page is open', () => {
+      const tabCall = () => mockUseScheduleTabs.mock.calls.at(-1)?.[0];
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
+        onNights(['2026-08-27', '2026-09-03']);
+      });
+
+      it.each(['/schedule', '/schedule?date=2026-08-27', '/schedule?date=2026-09-03'])(
+        'opens the night a fresh visit opens, after a visit to %s',
+        (path) => {
+          renderPage(path);
+          const firstVisit = tabCall().visit;
+          mockUseMatchTimeslots.mockClear();
+
+          fireEvent.click(screen.getByText('Schedule link'));
+
+          expect(asKey(selectedDate())).toBe('2026-09-03');
+          expect(tabCall()).toMatchObject({ nightKey: '2026-09-03', pickedByHand: false });
+          expect(tabCall().visit).not.toBe(firstVisit);
+          // The empty Thursday (Sep 10) was never on screen on the way.
+          const seen = mockUseMatchTimeslots.mock.calls.map(([date]) => asKey(date));
+          expect(seen).not.toContain('2026-09-10');
+        }
+      );
+
+      it('does so after a pick by hand, and leaves the next pick alone', () => {
+        renderPage();
+        const pick = () => fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+        pick();
+        expect(asKey(selectedDate())).toBe('2026-12-24');
+
+        fireEvent.click(screen.getByText('Schedule link'));
+        expect(asKey(selectedDate())).toBe('2026-09-03');
+
+        pick();
+        expect(asKey(selectedDate())).toBe('2026-12-24');
+        expect(tabCall()).toMatchObject({ pickedByHand: true });
+      });
+
+      it('picks the night when the matches arrive, if they were still loading', () => {
+        const path = '/schedule?date=2026-08-27';
+        onNights(['2026-09-03'], { matchesLoading: true, matchesData: undefined });
+        const { rerender } = renderPage(path);
+        fireEvent.click(screen.getByText('Schedule link'));
+
+        onNights(['2026-08-27', '2026-09-03']);
+        rerender(scheduleTree(path));
+
+        expect(asKey(selectedDate())).toBe('2026-09-03');
+      });
     });
 
     // The auto-pick used to read every night that had a match, called-off ones
