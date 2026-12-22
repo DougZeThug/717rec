@@ -114,6 +114,9 @@ export function useGameFlow(matchId: string) {
         startWarning.current = { gameNumber: input.gameNumber, toastId: warning.id };
         return;
       }
+      // The server answered and the game is not there: the refusal replaces
+      // any earlier doubt about the same game, so the two never sit together.
+      clearStartWarning(input.gameNumber);
       onError('Could not start game')(error);
     },
     onSuccess: (_game, input) => clearStartWarning(input.gameNumber),

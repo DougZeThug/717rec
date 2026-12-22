@@ -176,7 +176,8 @@ under way" when a start whose reply was lost did save. "We couldn’t confirm Ga
 N started" when the app could not read the match again within 5 seconds. A later
 press that starts that game, or finds it saved, takes this red toast down at
 once, and a second "couldn’t confirm" for the same game replaces the first
-(2026-12-21).
+(2026-12-21). A later press that the server refuses also takes it down: only
+"Could not start game" is left (2026-12-22).
 
 **URL state.** Nothing about the selection is in the URL.
 

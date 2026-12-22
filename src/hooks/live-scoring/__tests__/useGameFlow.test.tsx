@@ -339,6 +339,41 @@ describe('startGame when the check stalls or fails', () => {
     );
   });
 
+  // The second press reaches the server, which refuses it, and the check finds
+  // no game. The refusal replaces the warning: "couldn’t confirm" must not sit
+  // beside "Could not start game" for the same game.
+  it('takes the warning down when a later press is refused', async () => {
+    mockStartGameWithRoster
+      .mockRejectedValueOnce(new Error('Failed to fetch'))
+      .mockRejectedValueOnce(new Error('Match not found'));
+    let laterReads = 0;
+    const { result } = await renderWithStallingReads(() => {
+      laterReads += 1;
+      return laterReads === 1
+        ? Promise.reject(new Error('Failed to fetch'))
+        : Promise.resolve({ match: {}, games: [], rounds: [], gamePlayers: [] });
+    });
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'We couldn’t confirm Game 1 started' })
+    );
+    const warningId = mockToast.mock.results[0].value.id;
+
+    await act(async () => {
+      await result.current.startGame.mutateAsync(input).catch(() => undefined);
+    });
+
+    expect(mockRemoveToast).toHaveBeenCalledTimes(1);
+    expect(mockRemoveToast).toHaveBeenCalledWith(warningId);
+    expect(mockToast).toHaveBeenCalledTimes(2);
+    expect(mockToast).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Could not start game', variant: 'destructive' })
+    );
+  });
+
   // After a success the read that follows can stall too.
   it('ends "Starting…" within 5 seconds when the read after a start stalls', async () => {
     mockStartGameWithRoster.mockResolvedValue({ id: 'game-1' });
