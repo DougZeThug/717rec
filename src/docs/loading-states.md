@@ -18,7 +18,7 @@ Is this a button/action state?
 
 ### 1. Full Page Loading
 
-Use a full-page Skeleton component (e.g., `ScheduleContentSkeleton`, which the Schedule page shows while its matches load) for page-level loading.
+Use a full-page Skeleton component (e.g., `ScheduleContentSkeleton`, which the Schedule page shows while its matches load) for page-level loading. Give it the same rows as the loaded page: the Schedule hands one tab row to both views, so nothing jumps.
 
 ```tsx
 import { LoadingState } from "@/components/ui/loading-state";

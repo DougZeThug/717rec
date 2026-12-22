@@ -117,7 +117,7 @@ there is [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-mat
 **Watch live** appears in the same place for everyone who cannot score the match,
 signed out or not, when all of this is true: the match is still open for a score,
 its date is today, and both teams are set. "Today" is the league's day in
-Eastern time (America/New_York), the same one the date strip marks, wherever the
+Eastern time (America/New_York), the same one the night band calls "Tonight", wherever the
 viewer's device is. Nothing is drawn while the app is still
 working out whether the viewer may score, so a scorer never sees "Watch live"
 flash before "Live score this match". It navigates to the same
@@ -158,7 +158,7 @@ deletion to the admin dialogs.
 | The user's role (visitor, player, admin)           | A visitor sees the card and no controls except the recap, the comment list and, on match day, "Watch live". A player sees the live-scoring button on their own team's upcoming matches and "Watch live" on the other matches of the day, and can comment and react. An admin sees the live-scoring button on every open match plus Edit and Delete, and never "Watch live". | Admin or membership granted or revoked elsewhere does not reach the card until the profile or the membership is re-fetched. The controls stay as they were and a write started from a stale control fails at the database. |
 | The record's state                                 | Decides nearly everything: which badges appear, whether the score pill shows points or games won, whether there is a countdown and a prediction or a recap and comments.                                                                                                                                                                                                    | The card does not update when the match changes elsewhere. It re-draws only when the whole schedule is re-fetched.                                                                                                         |
 | The season's state (active, archived, playoffs on) | No effect on the card. It draws whatever match it is given.                                                                                                                                                                                                                                                                                                                 | No effect.                                                                                                                                                                                                                 |
-| Viewport                                           | On a wide screen cards sit up to three across inside a time group. On a narrow screen they are one column, full width, and the whole date group is inside the schedule's carousel.                                                                                                                                                                                          | No effect beyond re-flowing.                                                                                                                                                                                               |
+| Viewport                                           | On a wide screen cards sit up to three across inside a time group. On a narrow screen they are one column, full width.                                                                                                                                                                                                                                                      | No effect beyond re-flowing.                                                                                                                                                                                               |
 | Keys the form honours                              | Tab reaches both team links, the live-scoring or recap button, the comment toggle, each reaction, and the admin buttons. Nothing is focused by default.                                                                                                                                                                                                                     | Enter or Space activates whatever is focused. Escape closes the recap dialog, the reaction picker, and the delete confirmation. There are no shortcuts.                                                                    |
 
 The card is drawn from the light or dark theme in force at the moment, and
@@ -218,7 +218,7 @@ reaction gets a plain one. Nothing about a card sends a notification to anyone.
 Home's "my match" row is built that way. The time group that holds the named
 match opens by itself, as well as the first one; before the 2026-11-09 phone
 polish it stayed closed, so a match after the first start time had no card to
-scroll to. On a phone the carousel opens on the named night. The card holds no
+scroll to. The schedule opens on the night of that match. The card holds no
 other state, and its live scoring address still only exists for matches opened
 there.
 

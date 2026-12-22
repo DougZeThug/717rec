@@ -102,9 +102,9 @@ When a poll brings back changed data, the open and closed cards are **reset** to
 "first one open". A player who opened the 9:00 PM card to look for their team can
 have it close under them within a minute.
 
-Choosing a different date on the schedule's date strip replaces the whole tab with
-that date's assignments. This is the one place on the schedule page where the
-selected date does what it looks like it does.
+Going to another night with the schedule's arrows or **Change date** replaces the
+whole tab with that night's assignments. Until they arrive the tab shows a loading
+state, not the teams of the night before (since 2026-12-22).
 
 ### Submit
 

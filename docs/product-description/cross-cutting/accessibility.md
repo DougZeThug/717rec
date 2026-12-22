@@ -54,7 +54,7 @@ and the live-scoring page had no heading at all, the standings had one only on a
 wide screen, and the sign-in card, the profile setup card, the insights header
 and the page-not-found screen all started at a lower level. Where a page shows
 its title, that title is now the heading; where it does not — the schedule,
-whose date strip is the point of the page, and live scoring — the heading is
+whose night band shows the date instead, and live scoring — the heading is
 spoken but not drawn.
 
 That holds for **every state of a page**, not only the one where everything

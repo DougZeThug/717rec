@@ -215,11 +215,11 @@ step. Its six documents start at
 - **No label is under 12 pixels** on the home page, the teams list or history,
   nor on the standings outside its Power Score charts (see below). Labels there
   were 9 to 11 pixels, which is unreadable in a bar. The schedule and live
-  scoring followed on 2026-11-09: the date strip's weekdays, a match card's prediction numbers, High/Medium/Low, "Won", the
+  scoring followed on 2026-11-09: a match card's prediction numbers, High/Medium/Low, "Won", the
   rivalry tag, the timeslot double-header pill and division badge, and live
   scoring's "Games" and thrower headings are 12 pixels (they were 11). Each sits
-  in a 16-pixel line, as before, so nothing around them moved; a date chip is
-  still 64 pixels tall and "100%" fits its box.
+  in a 16-pixel line, as before, so nothing around them moved, and "100%" fits
+  its box.
   The admin console followed on 2026-11-10: the team names over the Scores
   result buttons are 12 pixels (they were 11), in the same 16-pixel line. On
   2026-11-11 the Contact Inbox time and the notification dates, EXPIRED tag and
@@ -271,11 +271,10 @@ step. Its six documents start at
   - Live scoring: the round preview ("_Team_ +N") stays on one line. A long
     team name ends in "…" and "+N" stays whole, so the score grids do not move
     when the second score is tapped.
-  - Schedule: the phone carousel keeps the night it shows when the matches are
-    fetched again. If a refetch adds or removes an earlier night, the carousel
-    stays on its night. If that night is gone (a filter removed it), the
-    carousel shows the nearest night by date. A swipe changes the kept night.
-    Picking a night on the date strip still moves the carousel to it. A shared
+  - Schedule: the page shows one league night, and it stays on that night when
+    the matches are fetched again. The arrows in the night band go to the next
+    or the previous night (since 2026-12-22; before, a date strip and a swipe
+    carousel did this). The first match is in the top half of the screen. A shared
     link to one match (`#match-<id>`) opens the tab that holds that match. See
     [the schedule page](../schedule/the-schedule-page.md).
     Measured in headless Chromium with fake data at 320, 390 and 1280 pixels.
@@ -558,11 +557,10 @@ were measured in headless Chromium with fake data at 320, 390 and 1280 pixels,
 not on a real phone. The swipe on the Edit round drawer was a scripted touch
 drag.
 The team page layout, the message board margin, wrap and name truncation, the
-signed-out board, the one-line round preview, the carousel that keeps its night
+signed-out board, the one-line round preview
 and the linked match that opens its tab came in the Wave 5 phone polish
 (2026-11-10). They were measured in headless Chromium with fake data at 320,
-390 and 1280 pixels, not on a real phone. The carousel refetch cases are pinned
-by tests only.
+390 and 1280 pixels, not on a real phone.
 The seeding and Create Bracket pop-ups that fit, the playoff score pop-up that
 asks before it loses a typed score, the hidden bracket id, the wrapping division
 tabs, the history title and the recap tables came in the Wave 6 phone polish

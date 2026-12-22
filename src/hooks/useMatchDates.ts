@@ -9,7 +9,7 @@ import { errorLog } from '@/utils/logger';
  * Returns a Set of league nights as 'yyyy-MM-dd' strings.
  *
  * A night is the match's date in league time (America/New_York), whatever zone
- * the phone is in, so the date strip puts a 9 PM Thursday game on Thursday
+ * the phone is in, so the Schedule puts a 9 PM Thursday game on Thursday
  * for every viewer.
  */
 export const useMatchDates = (matchesData?: Match[]): Set<string> => {
