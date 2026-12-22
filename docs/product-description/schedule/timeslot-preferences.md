@@ -80,7 +80,9 @@ Two filters are applied before anything is drawn:
   7:00 PM also stores 7:30 PM as the second half of the pair; the second half is
   filtered out here, so the tab shows one row per team per pair.
 - **A team playing a double header appears only in its earlier slot**, with the
-  badge naming both times, rather than once in each card.
+  badge naming both times, rather than once in each card. A start time with no other
+  team then has no card at all, for example the later time of the reader's own team
+  with **My team** on (2026-12-22; it was a card with "0 teams").
 
 Slots are then sorted by their label and BYE is forced last. Inside a slot the
 teams are sorted by name.

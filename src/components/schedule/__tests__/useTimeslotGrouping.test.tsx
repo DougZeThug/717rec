@@ -34,7 +34,8 @@ describe('useTimeslotGrouping', () => {
 
     expect(result.current.regularTimeslots[0].timeslot).toBe('7:00 PM');
     expect(result.current.regularTimeslots[0].teams.map((t) => t.team_id)).toEqual(['A', 'B']);
-    expect(result.current.regularTimeslots[1].teams).toEqual([]);
+    // Nobody is left at 8:00, so it has no card ("0 teams").
+    expect(result.current.regularTimeslots).toHaveLength(1);
   });
 
   it('sorts deterministically with BYE last', () => {
@@ -159,6 +160,34 @@ describe('useTimeslotGrouping', () => {
 
       expect(result.current.expandedTimeslots['9:00 PM']).toBe(true);
       expect(result.current.expandedTimeslots['7:00 PM']).toBe(true);
+    });
+
+    // My team on, for a team that plays twice: its later slot has no card.
+    describe('when a start time has no card of its own', () => {
+      const early = makeSlot('1', '7:00 PM', 'A', 1, true);
+      const late = makeSlot('2', '8:30 PM', 'A', 1, true);
+      const mine = { '7:00 PM': [early], '8:30 PM': [late] };
+
+      it('shows one open card, also when the address names the other time', () => {
+        const { result } = renderHook(() => useTimeslotGrouping(mine, '8:30 PM'));
+
+        expect(result.current.regularTimeslots.map((t) => t.timeslot)).toEqual(['7:00 PM']);
+        expect(result.current.doubleHeaderInfo.get('A')).toEqual(['7:00 PM', '8:30 PM']);
+        expect(result.current.expandedTimeslots).toEqual({ '7:00 PM': true });
+      });
+
+      it('opens the first card when the only open one goes away', () => {
+        const everyone = { ...mine, '8:30 PM': [late, makeSlot('3', '8:30 PM', 'B')] };
+        const { result, rerender } = renderHook(({ grouped }) => useTimeslotGrouping(grouped), {
+          initialProps: { grouped: everyone },
+        });
+        act(() => result.current.toggleTimeslot('7:00 PM'));
+        act(() => result.current.toggleTimeslot('8:30 PM'));
+
+        rerender({ grouped: mine });
+
+        expect(result.current.expandedTimeslots).toEqual({ '7:00 PM': true });
+      });
     });
 
     it('ignores a named slot the night does not have', () => {

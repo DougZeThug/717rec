@@ -18,7 +18,7 @@ time.
 | [admin.md](admin.md)                             | `admin/*`                                |
 | [cross-cutting.md](cross-cutting.md)             | `cross-cutting/*`                        |
 
-There are **2,009 items** across the nine files. **95** P1 rows and **2** P2
+There are **2,010 items** across the nine files. **95** P1 rows and **2** P2
 rows (NAV-10 and MSG-07) are marked **(suspected bug)**. `admin.md` is the
 largest at 395 and carries a safety warning: the dev server writes to the
 league's real database, and 71 of its items are marked **(destructive)**. An item is a table row whose first cell is an ID, such

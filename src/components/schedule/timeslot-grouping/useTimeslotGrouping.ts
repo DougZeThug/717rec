@@ -17,14 +17,10 @@ const nameOf = ({ teams }: TeamTimeslot) => teams?.name || 'Unknown Team';
 const byTeamName = (a: TeamTimeslot, b: TeamTimeslot): number =>
   nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true, sensitivity: 'base' });
 
-/** The first slot open, and the slot the address names (Back) when the night has it. */
-const buildInitialExpandedState = (
-  groupedTimeslots: Record<string, TeamTimeslot[]>,
-  preferredSlot: string | null
-) => {
+/** The first shown slot open, and the slot the address names (Back) when it is shown. */
+const buildInitialExpandedState = (shownTimeslots: string[], preferredSlot: string | null) => {
   const initialState: Record<string, boolean> = {};
-  const sortedTimeslots = Object.keys(groupedTimeslots).sort(sortTimeslotKeys);
-  sortedTimeslots.forEach((timeslot, index) => {
+  shownTimeslots.forEach((timeslot, index) => {
     initialState[timeslot] = index === 0 || timeslot === preferredSlot;
   });
   return initialState;
@@ -40,12 +36,11 @@ const buildInitialExpandedState = (
  */
 const reconcileExpandedState = (
   previous: Record<string, boolean>,
-  groupedTimeslots: Record<string, TeamTimeslot[]>,
+  keys: string[],
   preferredSlot: string | null
 ): Record<string, boolean> => {
-  const keys = Object.keys(groupedTimeslots).sort(sortTimeslotKeys);
   if (!keys.some((key) => previous[key])) {
-    return buildInitialExpandedState(groupedTimeslots, preferredSlot);
+    return buildInitialExpandedState(keys, preferredSlot);
   }
   const next: Record<string, boolean> = {};
   keys.forEach((key) => {
@@ -62,21 +57,7 @@ export const useTimeslotGrouping = (
   /** The slot named in the address. Opens with the first one on arrival. */
   preferredSlot: string | null = null
 ) => {
-  const [expandedTimeslots, setExpandedTimeslots] = useState<Record<string, boolean>>(() =>
-    buildInitialExpandedState(groupedTimeslots, preferredSlot)
-  );
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
-    setExpandedTimeslots((previous) =>
-      reconcileExpandedState(previous, groupedTimeslots, preferredSlot)
-    );
-    // `preferredSlot` is read, not followed: it changes as the reader opens
-    // slots, and the reader's own toggles already set the state.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [groupedTimeslots]);
-
-  const { regularTimeslots, byeWeekTimeslots, doubleHeaderInfo } = useMemo(() => {
+  const { regularTimeslots, byeWeekTimeslots, doubleHeaderInfo, shownTimeslots } = useMemo(() => {
     const orderedEntries = Object.entries(groupedTimeslots).sort(([a], [b]) =>
       sortTimeslotKeys(a, b)
     );
@@ -99,24 +80,43 @@ export const useTimeslotGrouping = (
       }
     });
 
-    const processed = orderedEntries.map(([timeslot, teams]) => ({
-      timeslot,
-      teams: teams
-        .filter((ts) => {
-          if (!ts.is_double_header) return true;
-          if (seenDoubleHeaderTeams.has(ts.team_id)) return false;
-          seenDoubleHeaderTeams.add(ts.team_id);
-          return true;
-        })
-        .sort(byTeamName),
-    }));
+    const processed = orderedEntries
+      .map(([timeslot, teams]) => ({
+        timeslot,
+        teams: teams
+          .filter((ts) => {
+            if (!ts.is_double_header) return true;
+            if (seenDoubleHeaderTeams.has(ts.team_id)) return false;
+            seenDoubleHeaderTeams.add(ts.team_id);
+            return true;
+          })
+          .sort(byTeamName),
+      }))
+      // Every team of this start time stands at its first one, and its badge
+      // names this one too. A card for it would say "0 teams".
+      .filter(({ teams }) => teams.length > 0);
 
     return {
       regularTimeslots: processed.filter((entry) => entry.timeslot !== 'BYE'),
       byeWeekTimeslots: processed.filter((entry) => entry.timeslot === 'BYE'),
       doubleHeaderInfo: doubleHeaderTeams,
+      shownTimeslots: processed.map(({ timeslot }) => timeslot),
     };
   }, [groupedTimeslots]);
+
+  const [expandedTimeslots, setExpandedTimeslots] = useState<Record<string, boolean>>(() =>
+    buildInitialExpandedState(shownTimeslots, preferredSlot)
+  );
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
+    setExpandedTimeslots((previous) =>
+      reconcileExpandedState(previous, shownTimeslots, preferredSlot)
+    );
+    // `preferredSlot` is read, not followed: it changes as the reader opens
+    // slots, and the reader's own toggles already set the state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownTimeslots]);
 
   const toggleTimeslot = useCallback((timeslot: string) => {
     setExpandedTimeslots((prev) => ({ ...prev, [timeslot]: !prev[timeslot] }));
