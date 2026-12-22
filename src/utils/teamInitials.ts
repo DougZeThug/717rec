@@ -19,14 +19,10 @@
 const WORD_BREAK = /[\s\-/_]+/u;
 const NOT_LETTER_OR_DIGIT = /[^\p{L}\p{N}]/gu;
 
-// Built once, on first use: building one is slow and this runs for every logo.
-let graphemeSegmenter: Intl.Segmenter | undefined;
-
 /** The first user-perceived character (an emoji with its joiners), not half of one. */
 const firstCharacter = (text: string): string => {
   if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    graphemeSegmenter ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
-    const [first] = graphemeSegmenter.segment(text);
+    const [first] = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(text);
     return first?.segment ?? '';
   }
   return Array.from(text)[0] ?? '';
