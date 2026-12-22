@@ -108,16 +108,18 @@ describe('PowerScoreGauge when the features arrive while it is on screen', () =>
   // A gauge drawn plain on a slow phone must not stay plain for good.
   it('animates the next score change from where the plain ring stopped', async () => {
     let arrive: (features: FeatureBundle) => void = () => undefined;
-    const arrivesLater = () =>
-      new Promise<FeatureBundle>((resolve) => {
-        arrive = resolve;
-      });
+    const featuresArrive = new Promise<FeatureBundle>((resolve) => {
+      arrive = resolve;
+    });
+    const arrivesLater = () => featuresArrive;
     const { container, rerender } = renderGauge(arrivesLater, 25);
     expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE * 0.75, 3);
 
     flag.loaded = true;
     await act(async () => {
       arrive(domAnimation);
+      // LazyMotion's own `.then` was attached first, so it runs before this.
+      await featuresArrive;
     });
 
     rerender(
