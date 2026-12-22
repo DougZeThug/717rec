@@ -48,16 +48,21 @@ is emailed, and nothing tells the other team.
 | A route counter                        | The route name                                                                                                               | Published build only                                                                             |
 
 **This code sent no visit to Google Analytics before the fix of 2026-12-22.** From
-the day it was added (2025-12-26) it sent its events in a form Google's script
-ignores without an error. Google's reports start on the day the fix goes live.
-The league's own counter was not affected.
+the day it was added (2025-12-26) Google ignored everything it sent, without an
+error. Google's reports start on the day the fix goes live. The league's own
+counter was not affected.
 
 Google's script can also track on its own: full addresses with their query
 strings, details of forms, and a second pageview for every navigation. That
-automatic tracking is held off. Google's off switch is on, except while one of
-the app's own events is being sent. The only events sent are the pageview, a
-sent contact form (`contact_form_submit`, with the topic picked from the list),
-and a league sign-up (below).
+automatic tracking is held off. The only events sent are the pageview, a sent
+contact form (`contact_form_submit`, with the topic picked from the list), and a
+league sign-up (below).
+
+> **Technical note:** Google's script reads a command only when it is a real
+> `arguments` object, and the app used to queue plain arrays. The automatic
+> tracking is held off with Google's own off switch for the property. The switch is
+> on, except from the moment one of the app's own events is queued until Google's
+> script confirms it (about 8 ms once the script is up).
 
 The league's own counter deliberately avoids identifying anybody. It stores no
 address and no user agent. It stores a 16-character fingerprint made from the
