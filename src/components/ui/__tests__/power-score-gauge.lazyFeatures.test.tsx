@@ -16,9 +16,10 @@ import domAnimation from '@/lib/motionFeatures';
 
 const flag = vi.hoisted(() => ({ loaded: false }));
 
-// The real animatedStart, reading this test's flag.
+// The real animatedStart and motionFeaturesLoaded, reading this test's flag.
 vi.mock('@/lib/motionFeaturesLoaded', () => ({
   animatedStart: <T,>(initial: T) => (flag.loaded ? initial : false),
+  motionFeaturesLoaded: () => flag.loaded,
 }));
 
 /** A slow phone: the features chunk has not arrived (and never does here). */
@@ -64,6 +65,21 @@ describe('PowerScoreGauge before the animation features arrive', () => {
     const { container } = renderGauge(neverArrives, null);
 
     expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE, 3);
+  });
+
+  // A Standings refresh changes the score of a gauge already on screen.
+  it('moves the ring when the score changes on the same gauge', () => {
+    const { container, rerender } = renderGauge(neverArrives, 25);
+    expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE * 0.75, 3);
+
+    rerender(
+      <LazyMotion features={neverArrives}>
+        <PowerScoreGauge score={75} />
+      </LazyMotion>
+    );
+
+    const ring = container.querySelectorAll('circle')[1];
+    expect(Number(ring?.getAttribute('stroke-dashoffset'))).toBeCloseTo(CIRCUMFERENCE * 0.25, 3);
   });
 
   // The test catches the old bug: the animated start, with no features to
