@@ -63,11 +63,12 @@ describe('motionFeaturesLoaded', () => {
   it('stays false when both tries fail', async () => {
     const { loadMotionFeatures, motionFeaturesLoaded } = await freshModule();
 
-    void loadMotionFeatures(() => Promise.reject(chunkError));
+    const settled = track(loadMotionFeatures(() => Promise.reject(chunkError)));
     await vi.advanceTimersByTimeAsync(1000);
 
     expect(mocks.errorLog).toHaveBeenCalledTimes(1);
     expect(motionFeaturesLoaded()).toBe(false);
+    expect(settled.state).toBe('pending');
   });
 });
 
