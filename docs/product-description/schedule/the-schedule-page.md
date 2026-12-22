@@ -121,6 +121,8 @@ leave this page. So the first thing under the tabs is then one notice:
   active already. Else it is the date on the Join page. The two read the same
   setting in the code (`src/utils/nextSeason.ts`). When that day is over, the
   sentence with the date is left out.
+- On the first night of the next season, posted timeslots say that the match-ups are
+  still to come, also when no admin has made that season active yet.
 - When the next season is made active while the playoffs still run, the playoffs
   notice stays until they are finalized, or until the first day of the new season.
 

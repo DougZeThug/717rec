@@ -235,8 +235,10 @@ const Schedule = () => {
   const night = useMemo(() => countNight(matchesData, nightKey), [matchesData, nightKey]);
   const nightHasSlots = timeslotDates.includes(nightKey);
   // Every match row is of the active season, so its first night says where that
-  // season is when the season read is slow or failed.
-  const seasonStart = season.activeStart ?? firstMatchNight;
+  // season is when the season read is slow or failed. With neither, the next
+  // season's first day: its opening night can have timeslots before an admin
+  // makes the season active.
+  const seasonStart = season.activeStart ?? firstMatchNight ?? season.nextStart;
   const outlook = nightOutlook(nightKey, season.phase, seasonStart, todayKey);
   // In the playoffs the nights to come are in the bracket, not here.
   const nightsUnsure = !matchesData || !Array.isArray(slotNights);

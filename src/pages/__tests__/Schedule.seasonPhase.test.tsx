@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -135,6 +135,41 @@ describe('Schedule when the season on screen has no matches', () => {
       expect(screen.getByText('No results here for THU 11.19')).toBeInTheDocument();
       expect(noticeTitles()).toEqual(['Between seasons']);
     }
+  });
+
+  // Winter opens on January 7, and nobody has made it the active season yet.
+  describe('with the timeslots of the next opening night posted', () => {
+    const JAN_7 = '2027-01-07';
+
+    beforeEach(() => {
+      reads.posted.mockResolvedValue([JAN_7, NOV_19]);
+      reads.slots.mockResolvedValue([slotRow('Wolves')]);
+    });
+
+    it.each([
+      ['on that day', 7],
+      ['the day before', 6],
+    ])('says that its match-ups are still to come, %s', async (_when, day) => {
+      vi.setSystemTime(leagueNoon(2027, 1, day));
+      await openSchedule(`/schedule?date=${JAN_7}`);
+      expect(screen.getByText('Match-ups are posted later.')).toBeInTheDocument();
+
+      openTab('Upcoming');
+      expect(screen.getByText('Match-ups for THU 01.07 are not posted yet')).toBeInTheDocument();
+    });
+
+    it('promises nothing for a night before it, or once that day is over', async () => {
+      vi.setSystemTime(leagueNoon(2027, 1, 7));
+      await openSchedule(`/schedule?date=${NOV_19}`);
+      openTab('Upcoming');
+      expect(screen.getByText('No results here for THU 11.19')).toBeInTheDocument();
+      cleanup();
+
+      vi.setSystemTime(leagueNoon(2027, 1, 8));
+      await openSchedule(`/schedule?date=${JAN_7}`);
+      openTab('Upcoming');
+      expect(screen.getByText('No results here for THU 01.07')).toBeInTheDocument();
+    });
   });
 
   it('says so on an empty night too, where no more nights are planned', async () => {
