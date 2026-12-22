@@ -1,9 +1,17 @@
 import { format } from 'date-fns';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
+import type MatchFormDialog from '@/components/schedule/MatchFormDialog';
 import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
 import ScheduleHeader from '@/components/schedule/ScheduleHeader';
@@ -13,6 +21,7 @@ import SeoHead from '@/components/seo/SeoHead';
 import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import { ErrorDisplay } from '@/components/ui/error-display';
+import { useLinkedMatch } from '@/hooks/scheduling/useLinkedMatch';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
 import { useScrollToLinkedMatch } from '@/hooks/scheduling/useScrollToLinkedMatch';
@@ -32,7 +41,7 @@ import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
 import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 import { scheduleLog } from '@/utils/logger';
-import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
+import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { countNight } from '@/utils/schedule/leagueNights';
 import { openingNight, type SlotNights, upcomingThursdayKey } from '@/utils/schedule/openingNight';
 
@@ -41,6 +50,33 @@ import { openingNight, type SlotNights, upcomingThursdayKey } from '@/utils/sche
 const matchForm = createFormLoader(() =>
   import('@/components/schedule/MatchFormDialog').then((m) => m.default)
 );
+
+type MatchFormProps = ComponentProps<typeof MatchFormDialog>;
+
+interface ScheduleMatchFormProps extends Omit<MatchFormProps, 'teams' | 'onSubmit'> {
+  /** The form was asked for once in this visit. */
+  wasRequested: boolean;
+  /** Undefined until they have loaded. */
+  teams: MatchFormProps['teams'] | undefined;
+  onCreate: MatchFormProps['onSubmit'];
+  onUpdate: MatchFormProps['onSubmit'];
+}
+
+/** The admin's match form. Mounted from its first opening on, so it can animate closed. */
+const ScheduleMatchForm = ({
+  wasRequested,
+  teams,
+  onCreate,
+  onUpdate,
+  ...form
+}: ScheduleMatchFormProps) =>
+  form.isOpen || wasRequested ? (
+    <DeferredForm loader={matchForm} name="match form" open={form.isOpen} onDismiss={form.onClose}>
+      {(MatchForm) => (
+        <MatchForm {...form} teams={teams || []} onSubmit={form.match ? onUpdate : onCreate} />
+      )}
+    </DeferredForm>
+  ) : null;
 
 // One shared empty list. A fresh `[]` each render made useMatchManagement
 // reset its state on every render while matches load, looping forever.
@@ -205,24 +241,11 @@ const Schedule = () => {
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
-  const { hash, key: locationKey } = useLocation();
-  const linkedMatchId = hash.startsWith('#match-') ? hash.slice('#match-'.length) : undefined;
-
-  // Back, Forward or a reload onto an entry this visit made: the reader is
-  // returning to a place they left, so their own scroll position wins. The
-  // router gives an entry it never pushed the key 'default' (a link opened
-  // from outside, or typed): that is a fresh arrival, and a link naming one
-  // match is an explicit place to go, so its scroll to the card wins instead.
-  const navigationType = useNavigationType();
-  const isReturning = navigationType === 'POP' && locationKey !== 'default';
-  useScrollRestoration('/schedule', isReturning || !linkedMatchId);
-
-  const linkedMatch =
-    linkedMatchId && !isReturning
-      ? matchesData?.find((match) => match.id === linkedMatchId)
-      : undefined;
-  const linkedNight = linkedMatch ? getMatchDateKey(linkedMatch) : null;
-  const linkedTab = linkedMatch && isMatchCompleted(linkedMatch) ? 'completed' : 'upcoming';
+  const { linkedMatchId, linkedNight, linkedTab, isReturning, restoresScroll } = useLinkedMatch(
+    matchesData,
+    nightKey
+  );
+  useScrollRestoration('/schedule', restoresScroll);
 
   // The upcoming Thursday is only a guess while the data loads. Once it is there,
   // move off the guess to the night the page should open on, once per visit: a
@@ -266,7 +289,7 @@ const Schedule = () => {
     night,
     hasSlots: nightHasSlots,
     pickedByHand: handPicked === `${visit} ${nightKey}`,
-    linkedTab: linkedNight === nightKey ? linkedTab : null,
+    linkedTab,
     isReturning,
   });
 
@@ -295,9 +318,6 @@ const Schedule = () => {
     handleUpdateMatch,
     handleDeleteMatch,
   } = useMatchManagement(matchesData ?? NO_MATCHES);
-
-  // Mount the lazy form from its first opening on, so it can animate closed.
-  const formWasOpened = isFormOpen || shouldLoadTeams;
 
   // Trigger teams loading when form is about to open
   const handleOpenForm = (match?: typeof editingMatch) => {
@@ -429,7 +449,7 @@ const Schedule = () => {
           onDateSelect={handleDateSelect}
           dateRef={dateRef}
           nights={sortedNights}
-          nightsUnsure={!matchesData || slotNights === 'loading' || slotNights === 'failed'}
+          nightsUnsure={!matchesData || !Array.isArray(slotNights)}
           seasonStart={activeSeason?.start_date}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
@@ -493,27 +513,18 @@ const Schedule = () => {
         )}
       </div>
 
-      {formWasOpened && (
-        <DeferredForm
-          loader={matchForm}
-          name="match form"
-          open={isFormOpen}
-          onDismiss={() => setIsFormOpen(false)}
-        >
-          {(MatchFormDialog) => (
-            <MatchFormDialog
-              isOpen={isFormOpen}
-              onClose={() => setIsFormOpen(false)}
-              match={editingMatch}
-              teams={teams || []}
-              onSubmit={editingMatch ? handleUpdateMatchAdapter : handleCreateMatchAdapter}
-              isLoadingTeams={teamsLoading}
-              isUpdating={isUpdating}
-              isCreating={isCreating}
-            />
-          )}
-        </DeferredForm>
-      )}
+      <ScheduleMatchForm
+        wasRequested={shouldLoadTeams}
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        match={editingMatch}
+        teams={teams}
+        onCreate={handleCreateMatchAdapter}
+        onUpdate={handleUpdateMatchAdapter}
+        isLoadingTeams={teamsLoading}
+        isUpdating={isUpdating}
+        isCreating={isCreating}
+      />
 
       <DeleteMatchDialog
         isOpen={deleteMatchId !== null}

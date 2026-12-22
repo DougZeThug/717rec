@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { withOpponent } from '@/hooks/useMyNextMatch';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
-import type { Match, TeamTimeslot } from '@/types';
+import type { Match, Team, TeamTimeslot } from '@/types';
 import { hasStoredAuthSession } from '@/utils/auth/storedSession';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import { matchInvolvesTeam } from '@/utils/schedule/matchFilters';
@@ -23,12 +23,30 @@ export interface YourNightInput {
 
 const startOf = (match: Match) => new Date(match.date ?? 0).getTime();
 
+/** The team's matches of the night, by start time. */
+const rowsFor = (matches: Match[], nightKey: string, teamId: string) =>
+  matches
+    .filter((match) => leagueNightKey(match.date) === nightKey && matchInvolvesTeam(match, teamId))
+    .sort((a, b) => startOf(a) - startOf(b))
+    .map((match) => withOpponent(match, teamId));
+
+/** Too early to say that the team has no match: what would tell is still loading. */
+const isNightLoading = ({ nightKey, matchesLoading, slotsLoading }: YourNightInput): boolean =>
+  matchesLoading || (slotsLoading && nightKey >= leagueTodayKey());
+
+const teamInfo = (id: string, team: Team | undefined) => ({
+  id,
+  name: team?.name || 'My Team',
+  logoUrl: team?.logoUrl || team?.imageUrl || null,
+});
+
 /** The line for a night with no match row for the team. Null: say nothing. */
 const messageFor = (
-  { nightKey, matches, slots }: YourNightInput,
+  { nightKey, matches, slots, slotsFailed }: YourNightInput,
   teamId: string
 ): string | null => {
-  const nightHasMatches = matches?.some((match) => leagueNightKey(match.date) === nightKey);
+  if (!matches || slotsFailed) return null;
+  const nightHasMatches = matches.some((match) => leagueNightKey(match.date) === nightKey);
   const none = nightHasMatches || slots.length > 0 ? 'No match this night.' : null;
   if (nightKey < leagueTodayKey()) return nightHasMatches ? none : null;
 
@@ -56,38 +74,19 @@ export const useYourNight = (input: YourNightInput) => {
   const [hadStoredSession] = useState(hasStoredAuthSession);
   const isRestoring = !user && !authInitialized && hadStoredSession;
   const { activeMembership, isFetching } = useTeamMembership();
-  const { nightKey, matches, matchesLoading, slotsLoading, slotsFailed } = input;
+  const { nightKey, matches } = input;
   const teamId = activeMembership?.is_approved ? activeMembership.team_id : null;
 
   const rows = useMemo(
-    () =>
-      teamId && matches
-        ? matches
-            .filter(
-              (match) => leagueNightKey(match.date) === nightKey && matchInvolvesTeam(match, teamId)
-            )
-            .sort((a, b) => startOf(a) - startOf(b))
-            .map((match) => withOpponent(match, teamId))
-        : [],
+    () => (teamId && matches ? rowsFor(matches, nightKey, teamId) : []),
     [matches, nightKey, teamId]
   );
 
   if (isRestoring || isFetching) return 'loading' as const;
   if (!teamId) return null;
-  if (rows.length === 0 && (matchesLoading || (slotsLoading && nightKey >= leagueTodayKey()))) {
-    return 'loading' as const;
-  }
-  const message = rows.length === 0 && matches && !slotsFailed ? messageFor(input, teamId) : null;
+  if (rows.length === 0 && isNightLoading(input)) return 'loading' as const;
+  const message = rows.length === 0 ? messageFor(input, teamId) : null;
   if (rows.length === 0 && !message) return null;
 
-  const team = activeMembership?.team;
-  return {
-    team: {
-      id: teamId,
-      name: team?.name || 'My Team',
-      logoUrl: team?.logoUrl || team?.imageUrl || null,
-    },
-    rows,
-    message,
-  };
+  return { team: teamInfo(teamId, activeMembership?.team), rows, message };
 };
