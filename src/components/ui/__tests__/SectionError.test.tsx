@@ -66,6 +66,16 @@ describe('SectionError', () => {
     expect(onRetry).not.toHaveBeenCalled();
   });
 
+  // At 320 px with large text the one-line "Try again" ran out of its button.
+  // It may wrap and grow now, and keeps its 44 px touch target.
+  it('lets Try again wrap and grow, with its touch target kept', () => {
+    render(<SectionError title="Standings" onRetry={vi.fn()} />);
+
+    const button = screen.getByRole('button', { name: /try again/i });
+    expect(button).toHaveClass('whitespace-normal', 'h-auto', 'min-h-[44px]');
+    expect(button).not.toHaveClass('whitespace-nowrap', 'h-9');
+  });
+
   describe('compact (Home)', () => {
     it('is one quiet line with an inline Try again and no generic second line', () => {
       const onRetry = vi.fn();

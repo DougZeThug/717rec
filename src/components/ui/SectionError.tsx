@@ -43,7 +43,9 @@ const RetryButton: React.FC<{ onRetry: () => void; retrying?: boolean }> = ({
     size="sm"
     onClick={retrying ? undefined : onRetry}
     aria-disabled={retrying || undefined}
-    className="shrink-0 gap-2"
+    // May wrap and grow: at 320 px with large text the one-line label ran out
+    // of the button. At normal text it is the same 44 px button as before.
+    className="h-auto shrink-0 gap-2 py-2 text-center whitespace-normal"
   >
     <RefreshCw className={cn('size-4', retrying && 'animate-spin')} aria-hidden="true" />
     Try again
