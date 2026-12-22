@@ -1,7 +1,7 @@
 import { m, useSpring } from 'framer-motion';
 import React, { useEffect, useState } from 'react';
 
-import { animatedStart, motionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
+import { motionFeaturesLoaded } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { getPowerScoreColor, getPowerScoreRingColor } from '@/utils/colors/powerScoreColors';
 
@@ -37,10 +37,6 @@ export const PowerScoreGauge: React.FC<PowerScoreGaugeProps> = ({
   // Animate the score number
   const [displayValue, setDisplayValue] = useState(0);
   const springValue = useSpring(0, { stiffness: 50, damping: 15 });
-  // Decided once: an `m` element without the animation features keeps its
-  // first offset, so a later score would leave the ring stale. Without them,
-  // a plain circle that React keeps current.
-  const [animates] = useState(motionFeaturesLoaded);
 
   useEffect(() => {
     springValue.set(displayScore);
@@ -53,6 +49,14 @@ export const PowerScoreGauge: React.FC<PowerScoreGaugeProps> = ({
   // Calculate stroke dash offset for the progress ring
   const progress = Math.min(Math.max(displayScore / 100, 0), 1);
   const strokeDashoffset = circumference * (1 - progress);
+
+  // Read each render: an `m` element mounted before the animation features
+  // arrive keeps its first offset, so until then the ring is a plain circle.
+  // The animated ring that replaces it starts where the plain one stopped; a
+  // gauge mounted after they arrive still grows in from empty.
+  const animates = motionFeaturesLoaded();
+  const [plainOffset, setPlainOffset] = useState<number | null>(animates ? null : strokeDashoffset);
+  if (!animates && plainOffset !== strokeDashoffset) setPlainOffset(strokeDashoffset);
 
   // Ring color shares getPowerScoreColor's bands, so it can never disagree with
   // the number rendered inside it.
@@ -92,7 +96,7 @@ export const PowerScoreGauge: React.FC<PowerScoreGaugeProps> = ({
         {animates ? (
           <m.circle
             {...ringProps}
-            initial={animatedStart({ strokeDashoffset: circumference })}
+            initial={{ strokeDashoffset: plainOffset ?? circumference }}
             animate={{ strokeDashoffset }}
             transition={{ duration: 1, ease: 'easeOut' }}
           />

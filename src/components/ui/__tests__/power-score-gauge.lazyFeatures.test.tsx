@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { type FeatureBundle, LazyMotion } from 'framer-motion';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -98,6 +98,36 @@ describe('PowerScoreGauge with the animation features', () => {
     const { container } = renderGauge(domAnimation, 75);
 
     expect(undrawn(container)).toBeGreaterThan(CIRCUMFERENCE * 0.25 + 1);
+    await vi.waitFor(() => expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE * 0.25, 1), {
+      timeout: 3000,
+    });
+  });
+});
+
+describe('PowerScoreGauge when the features arrive while it is on screen', () => {
+  // A gauge drawn plain on a slow phone must not stay plain for good.
+  it('animates the next score change from where the plain ring stopped', async () => {
+    let arrive: (features: FeatureBundle) => void = () => undefined;
+    const arrivesLater = () =>
+      new Promise<FeatureBundle>((resolve) => {
+        arrive = resolve;
+      });
+    const { container, rerender } = renderGauge(arrivesLater, 25);
+    expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE * 0.75, 3);
+
+    flag.loaded = true;
+    await act(async () => {
+      arrive(domAnimation);
+    });
+
+    rerender(
+      <LazyMotion features={arrivesLater}>
+        <PowerScoreGauge score={75} />
+      </LazyMotion>
+    );
+
+    // At 25's offset (not empty, not jumped to 75), then animating to 75.
+    expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE * 0.75, 0);
     await vi.waitFor(() => expect(undrawn(container)).toBeCloseTo(CIRCUMFERENCE * 0.25, 1), {
       timeout: 3000,
     });
