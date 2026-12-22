@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import type { LucideIcon } from 'lucide-react';
 import { Calendar, Info, MapPin, Users } from 'lucide-react';
 import React from 'react';
@@ -7,8 +8,13 @@ import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { leagueDayDate } from '@/utils/leagueNight';
+import { NEXT_SEASON_START } from '@/utils/nextSeason';
 
 const SIGNUP_LINK = '/contact?type=join_league&source=join_page';
+
+/** "Jan 7, 2027". The constant itself, so the page never loses its date. */
+const START_DATE = format(leagueDayDate(NEXT_SEASON_START), 'MMM d, yyyy');
 
 const JoinHeader: React.FC = () => (
   // paper-flyer: on the paper page the header is a navy flyer block with a
@@ -73,7 +79,7 @@ const DetailRow: React.FC<DetailRowProps> = ({ label, value, last = false, value
 
 const SeasonDetails: React.FC = () => (
   <InfoSection icon={Calendar} title="Season Details" subtitle="When we play">
-    <DetailRow label="Start Date" value="Jan 7, 2027" />
+    <DetailRow label="Start Date" value={START_DATE} />
     <DetailRow label="Schedule" value="Thursdays" />
     <DetailRow label="Timeslots" value="6:00 PM – 10:00 PM" />
     <DetailRow label="Duration" value="One-hour slots" last />
@@ -140,7 +146,7 @@ const Join: React.FC = () => {
     <>
       <SeoHead
         title="Join the League — 717REC"
-        description="Register for the upcoming 717REC cornhole league season starting Jan 7, 2027 at Marion Court Room."
+        description={`Register for the upcoming 717REC cornhole league season starting ${START_DATE} at Marion Court Room.`}
         path="/join"
       />
       <PageLayout className="flex flex-col gap-6 md:gap-10 pb-12">

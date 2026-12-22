@@ -67,6 +67,7 @@ vi.mock('@/hooks/useTeamMembership', () => ({
 }));
 vi.mock('@/hooks/useSeasons', () => ({
   useActiveSeason: () => ({ data: { start_date: '2026-08-20' } }),
+  usePlayoffActiveSeason: () => ({ data: undefined }),
 }));
 
 vi.mock('@/components/layout/PageLayout', () => ({

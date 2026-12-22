@@ -25,6 +25,7 @@ import { useLinkedMatch } from '@/hooks/scheduling/useLinkedMatch';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
 import { useScrollToLinkedMatch } from '@/hooks/scheduling/useScrollToLinkedMatch';
+import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useMatchDates } from '@/hooks/useMatchDates';
 import { useMatchManagement } from '@/hooks/useMatchManagement';
@@ -34,7 +35,6 @@ import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
-import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
@@ -130,9 +130,10 @@ const Schedule = () => {
   }, [matchDates, timeslotDates]);
   const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
 
-  // One small extra read (shared with Home, kept ten minutes): where the
-  // season starts, so the band's arrows do not walk into the season before.
-  const { data: activeSeason } = useActiveSeason();
+  // One small extra read (shared with Home, kept ten minutes), two when no
+  // season runs: where the league is, and where the season starts, so the
+  // band's arrows do not walk into the season before.
+  const season = useSeasonPhase();
 
   // The night a visit with no date opens on, from what has loaded so far. Null
   // while it cannot tell: the page then holds the upcoming Thursday as a guess.
@@ -160,7 +161,14 @@ const Schedule = () => {
   // Wait for the matches, and for the posted nights while the night is still a
   // guess: an empty Thursday must not show before the page moves off it. Teams
   // are lazy loaded for the form.
-  const isLoading = matchesLoading || (nightStatus === 'guess' && timeslotDatesLoading);
+  // An empty match list also waits for what explains it: the season, and
+  // between seasons the posted nights. In a season there are matches, so a
+  // league night never waits for those.
+  const waitsForSeason =
+    matchesData?.length === 0 &&
+    (season.isLoading || (season.phase === 'between' && timeslotDatesLoading));
+  const isLoading =
+    matchesLoading || waitsForSeason || (nightStatus === 'guess' && timeslotDatesLoading);
 
   // The time group the reader opened last, kept in the address so Back opens
   // it again. Closing it forgets it. Stable, so the memoised timeslot list
@@ -434,7 +442,7 @@ const Schedule = () => {
           dateRef={dateRef}
           nights={sortedNights}
           nightsUnsure={!matchesData || !Array.isArray(slotNights)}
-          seasonStart={activeSeason?.start_date}
+          seasonStart={season.activeStart}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
           onRefresh={() => {

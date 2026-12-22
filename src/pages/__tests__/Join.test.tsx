@@ -1,9 +1,13 @@
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import Join from '../Join';
+
+vi.mock('react-helmet-async', () => ({
+  Helmet: ({ children }: { children: React.ReactNode }) => children,
+}));
 
 describe('Join Page', () => {
   it('renders league facts correctly', () => {
@@ -13,7 +17,11 @@ describe('Join Page', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Jan 7, 2027/iu)).toBeInTheDocument();
+    expect(screen.getByText('Jan 7, 2027')).toBeInTheDocument();
+    expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
+      'content',
+      'Register for the upcoming 717REC cornhole league season starting Jan 7, 2027 at Marion Court Room.'
+    );
     expect(screen.getByText(/Thursdays/iu)).toBeInTheDocument();
     expect(screen.getByText(/6:00 PM – 10:00 PM/iu)).toBeInTheDocument();
     expect(screen.getByText(/Marion Court Room/iu)).toBeInTheDocument();
