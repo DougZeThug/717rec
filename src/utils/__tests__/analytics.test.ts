@@ -91,6 +91,30 @@ describe('commands for Google Analytics', () => {
   });
 });
 
+describe('loadAnalyticsScript', () => {
+  const tags = () => document.querySelectorAll('script[src*="googletagmanager"]');
+
+  it('is the only thing that adds Google’s script, and adds it once', async () => {
+    const { loadAnalyticsScript, trackPageView } = await loadAnalytics(true);
+    trackPageView('/', 'Home');
+    expect(tags()).toHaveLength(0);
+    expect(events()).toHaveLength(1);
+
+    loadAnalyticsScript();
+    loadAnalyticsScript();
+    expect(tags()).toHaveLength(1);
+    expect(tags()[0].getAttribute('src')).toBe(
+      'https://www.googletagmanager.com/gtag/js?id=G-C2L4XZJ00B'
+    );
+  });
+
+  it('does nothing in a development build', async () => {
+    const { loadAnalyticsScript } = await loadAnalytics(false);
+    loadAnalyticsScript();
+    expect(tags()).toHaveLength(0);
+  });
+});
+
 describe('the off switch for Google’s automatic tracking', () => {
   it('is lifted for our event and set again when the event has left', async () => {
     const { trackPageView } = await loadAnalytics(true);

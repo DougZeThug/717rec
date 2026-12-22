@@ -2,8 +2,13 @@
  * Google Analytics integration for 717REC.
  *
  * Only the events in this file are sent. Google's own automatic tracking is
- * held off (see sendEvent). Commands wait in window.dataLayer until gtag.js is
- * there to read them.
+ * held off (see sendEvent).
+ *
+ * App loads Google's script only when the first page has its data and has been
+ * quiet for a moment, so it does not slow that page. Events wait in
+ * window.dataLayer until then. The trade: a visit that ends before the page has
+ * settled is missing from Google Analytics. It is still in the league's own
+ * counter (firstPartyPageview.ts).
  */
 
 const GA_MEASUREMENT_ID = import.meta.env.VITE_GA_MEASUREMENT_ID || 'G-C2L4XZJ00B';
@@ -22,8 +27,9 @@ const analyticsDisabled = (): boolean => !GA_MEASUREMENT_ID || !import.meta.env.
 
 let scriptRequested = false;
 
-const loadGtag = () => {
-  if (scriptRequested) return;
+/** Loads Google's script, once. Does nothing in a development build. */
+export const loadAnalyticsScript = (): void => {
+  if (analyticsDisabled() || scriptRequested) return;
   scriptRequested = true;
 
   const script = document.createElement('script');
@@ -67,7 +73,6 @@ let unsent = 0;
  */
 const sendEvent = (eventName: string, params: Record<string, string | number | boolean>) => {
   setUpQueue();
-  loadGtag();
 
   unsent += 1;
   window[OFF_SWITCH] = false;
@@ -80,28 +85,6 @@ const sendEvent = (eventName: string, params: Record<string, string | number | b
       if (unsent === 0) window[OFF_SWITCH] = true;
     },
   });
-};
-
-export const initAnalytics = () => {
-  if (analyticsDisabled()) {
-    console.log('[Analytics] Disabled - no measurement ID or dev mode'); // skipcq: JS-0002
-    return;
-  }
-
-  // Load ASAP once the document is interactive, but never later than 1s.
-  const schedule = () => {
-    if ('requestIdleCallback' in window) {
-      requestIdleCallback(loadGtag, { timeout: 1000 });
-    } else {
-      setTimeout(loadGtag, 500);
-    }
-  };
-
-  if (document.readyState === 'complete' || document.readyState === 'interactive') {
-    schedule();
-  } else {
-    document.addEventListener('DOMContentLoaded', schedule, { once: true });
-  }
 };
 
 export const trackPageView = (path: string, title?: string) => {

@@ -21,11 +21,12 @@ import { handleMutationError, handleQueryError } from '@/hooks/queryErrorToast';
 import { useFirstPartyPageview } from '@/hooks/useFirstPartyPageview';
 import { useLazyRef } from '@/hooks/useLazyRef';
 import { loadMotionFeatures } from '@/lib/motionFeaturesLoaded';
-import { initAnalytics, trackPageView } from '@/utils/analytics';
+import { loadAnalyticsScript, trackPageView } from '@/utils/analytics';
 import { routeLog } from '@/utils/logger';
 import { getPageViewTitle } from '@/utils/routeName';
 import { prefetchRoute, preloadCoreRoutes, registerRoutePrefetchers } from '@/utils/routePrefetch';
 import { metrics } from '@/utils/sentry';
+import { loadInstallScript, loadInstallScriptForSpecialLink } from '@/utils/thirdPartyScripts';
 
 import { RouteAnnouncer } from './components/a11y/RouteAnnouncer';
 import { RouteFocusManager } from './components/a11y/RouteFocusManager';
@@ -39,8 +40,9 @@ import AppNavigation from './components/navigation/AppNavigation';
 import { UnsavedWorkBlocker } from './components/navigation/UnsavedWorkBlocker';
 import { RouteErrorBoundary } from './components/RouteErrorBoundary';
 
-// Initialize Analytics on app load (Sentry already initialized in main.tsx)
-initAnalytics();
+// A push message or a shared install link needs the install service at once.
+// Every other visit loads it later, in PreloadAfterFirstPage.
+loadInstallScriptForSpecialLink();
 
 // One loader per page that has a nav link. The lazy line below and the prefetch
 // map further down share it, so both ask for the same chunk.
@@ -126,11 +128,18 @@ const queryClient = new QueryClient({
  * Mounts beside the page inside its Suspense boundary, so its effect runs only
  * once the page's code has arrived and the page has drawn (and started its
  * queries). The preload then waits for those queries before it fetches the
- * light pages' code. It mounts once, with the layout, so it runs once.
+ * light pages' code, then the analytics and install scripts. It mounts once,
+ * with the layout, so it runs once.
  */
 const PreloadAfterFirstPage = () => {
   useEffect(() => {
-    preloadCoreRoutes(() => queryClient.isFetching() === 0);
+    preloadCoreRoutes(
+      () => queryClient.isFetching() === 0,
+      () => {
+        loadAnalyticsScript();
+        loadInstallScript();
+      }
+    );
   }, []);
   return null;
 };

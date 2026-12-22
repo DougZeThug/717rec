@@ -281,6 +281,23 @@ describe('preloadCoreRoutes', () => {
     expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES);
   });
 
+  // App loads the analytics and install scripts here.
+  it('runs the other work once, after the preload has started', () => {
+    const loaders = registerFakeLoaders();
+    const { idle } = stubIdleQueue();
+    const onSettled = vi.fn(() => expect(callCounts(loaders)).toEqual(PRELOADED_ROUTES));
+
+    preloadCoreRoutes(() => true, onSettled);
+
+    idle();
+    idle(QUIET_MS - 1);
+    expect(onSettled).not.toHaveBeenCalled();
+
+    idle(1);
+    idle(QUIET_MS);
+    expect(onSettled).toHaveBeenCalledTimes(1);
+  });
+
   it('starts the quiet wait again when the page fetches in between', () => {
     const loaders = registerFakeLoaders();
     const { idle } = stubIdleQueue();

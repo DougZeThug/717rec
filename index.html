@@ -32,7 +32,6 @@
     
     <!-- Preconnect hints for faster resource loading -->
     <link rel="preconnect" href="https://wcitdamvochthvxvtxyb.supabase.co" crossorigin />
-    <link rel="preconnect" href="https://progressier.app" crossorigin />
     <link rel="dns-prefetch" href="https://wcitdamvochthvxvtxyb.supabase.co" />
 
     <!-- Preload self-hosted fonts used above the fold. Archivo Condensed is the
@@ -62,13 +61,17 @@
     </script>
 
     <link rel="manifest"href="https://progressier.app/zSi8fMHT6esPjglbvDZn/progressier.json"/>
-    <!-- async, not defer: a deferred script runs in document order, so the
-         app's module entry below waited for this 95 KB third-party script
-         before it could start. async still loads it at once (it must be up in
-         time to catch the browser's install prompt), but the app no longer
-         waits for it. -->
-    <script async src="https://progressier.app/zSi8fMHT6esPjglbvDZn/script.js"></script>
-    
+    <!-- The install service's own script (95 KB) is not here: the app loads it
+         once the first page has its data (src/utils/thirdPartyScripts.ts). The
+         browser can offer its install prompt before that, and it offers it only
+         once. Keep it, so the service can use it when it is up. -->
+    <script>
+      window.addEventListener('beforeinstallprompt', function (event) {
+        event.preventDefault();
+        window.__installPrompt = event;
+      });
+    </script>
+
     <!-- brackets-viewer script loaded dynamically only on bracket pages -->
   </head>
   <body>

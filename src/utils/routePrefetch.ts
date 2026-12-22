@@ -54,8 +54,14 @@ const QUIET_MS = 1500;
  * for at most SETTLE_LIMIT_MS, so the next page's code never competes with
  * this page's code, data and images. A repeat call is harmless: a chunk is
  * only downloaded once.
+ *
+ * `onSettled` runs right after the preload has started, for other work that must
+ * not compete with the first page.
  */
-export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void => {
+export const preloadCoreRoutes = (
+  isSettled: () => boolean = () => true,
+  onSettled?: () => void
+): void => {
   const preloadLight = () => {
     prefetchRoute('/teams');
     prefetchRoute('/schedule');
@@ -81,6 +87,7 @@ export const preloadCoreRoutes = (isSettled: () => boolean = () => true): void =
     const quietLongEnough = quietSince !== null && now - quietSince >= QUIET_MS;
     if (quietLongEnough || now - startedAt > SETTLE_LIMIT_MS) {
       preloadLight();
+      onSettled?.();
       return;
     }
     nextIdle(whenSettled);
