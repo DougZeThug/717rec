@@ -57,8 +57,25 @@ export function showScoreReportSent(matchId: string, seq: number, content: Toast
   toast(content);
 }
 
-/** Test only: forgets every match's attempts. */
+// The id sent with a match's report. It is held until a report with it is
+// saved, so a second tap after a lost reply sends the same id.
+const requestIdByMatch = new Map<string, string>();
+
+/** The id to send with this match's next report: the held one, or a new one. */
+export function reportRequestId(matchId: string): string {
+  const id = requestIdByMatch.get(matchId) ?? crypto.randomUUID();
+  requestIdByMatch.set(matchId, id);
+  return id;
+}
+
+/** A report with this id was saved. Drops it, unless a newer id is held by now. */
+export function settleReportRequestId(matchId: string, id: string): void {
+  if (requestIdByMatch.get(matchId) === id) requestIdByMatch.delete(matchId);
+}
+
+/** Test only: forgets every match's attempts and held ids. */
 export function __resetScoreReportStatusForTests(): void {
   lastSeq = 0;
   statusByMatch.clear();
+  requestIdByMatch.clear();
 }

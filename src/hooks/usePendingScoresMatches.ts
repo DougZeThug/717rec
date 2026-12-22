@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
+  reportRequestId,
+  settleReportRequestId,
   showScoreReportProblem,
   showScoreReportSent,
   startScoreReport,
@@ -64,11 +66,14 @@ export function usePendingScoresMatches() {
     mutationFn: async ({
       matchId,
       submission,
+      requestId,
     }: {
       matchId: string;
       submission: ScoreSubmission;
+      requestId: string;
     }) => {
       await createScoreSubmission({
+        request_id: requestId,
         match_id: matchId,
         submitter_name: submission.submitter_name,
         submitter_team: submission.submitter_team || null,
@@ -80,7 +85,9 @@ export function usePendingScoresMatches() {
     // a warning, and an answer replaces that match's earlier warning, so the
     // reader never sees "Score sent" next to an old "couldn’t confirm".
     onMutate: ({ matchId }) => ({ seq: startScoreReport(matchId) }),
-    onSuccess: (_data, { matchId }, { seq }) => {
+    onSuccess: (_data, { matchId, requestId }, { seq }) => {
+      // Any failure keeps the id, so the next tap sends it again.
+      settleReportRequestId(matchId, requestId);
       showScoreReportSent(matchId, seq, {
         title: 'Score sent',
         description: 'Your score report has been submitted for admin review.',
@@ -94,11 +101,11 @@ export function usePendingScoresMatches() {
       // had none, count it as the newest rather than hide its message.
       const seq = onMutateResult?.seq ?? startScoreReport(matchId);
       // No readable answer came back (the connection dropped, or the reply was
-      // lost). The report may have been saved, so do not say it failed. The
-      // server keeps one copy of an identical pending report
-      // (submit-score-report: hasPendingDuplicate and a unique index), so
-      // sending it again is safe. A refusal the server explained keeps its
-      // own words.
+      // lost). The report may have been saved, so do not say it failed. The next
+      // tap sends the same request id, and the server keeps one copy of the
+      // same report with the same id, reviewed or not (submit-score-report:
+      // deriveReportId), so sending it again is safe. A refusal the server
+      // explained keeps its own words.
       if (error instanceof DatabaseError) {
         showScoreReportProblem(matchId, seq, {
           title: 'We couldn’t confirm your report arrived',
@@ -126,7 +133,8 @@ export function usePendingScoresMatches() {
    */
   const submitScore = async (matchId: string, submission: ScoreSubmission): Promise<boolean> => {
     try {
-      await submitMutation.mutateAsync({ matchId, submission });
+      const requestId = reportRequestId(matchId);
+      await submitMutation.mutateAsync({ matchId, submission, requestId });
       return true;
     } catch {
       return false;

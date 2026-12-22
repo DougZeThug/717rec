@@ -14,8 +14,8 @@ import { handleRequest, setRateLimiter } from './index.ts';
 
 const MATCH_ID = '11111111-1111-4111-8111-111111111111';
 
-function makeReq(body: unknown, init: RequestInit = {}): Request {
-  return new Request('http://localhost/submit-score-report', {
+function makeReq(body: unknown, init: RequestInit = {}, query = ''): Request {
+  return new Request(`http://localhost/submit-score-report${query}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -87,9 +87,23 @@ function stubFetch() {
         }
         const rows = JSON.parse((init?.body as string) ?? '[]');
         const list = Array.isArray(rows) ? rows : [rows];
+        // The primary key: a row id that is taken refuses the insert.
+        if (list.some((r) => pending.some((row) => row.id === r.id))) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                code: '23505',
+                message: 'duplicate key value violates unique constraint',
+                details: null,
+                hint: null,
+              }),
+              { status: 409, headers: { 'Content-Type': 'application/json' } }
+            )
+          );
+        }
         for (const r of list) {
           pending.push({
-            id: crypto.randomUUID(),
+            id: r.id ?? crypto.randomUUID(),
             match_id: r.match_id,
             message: r.message,
             status: 'pending',
@@ -211,6 +225,61 @@ Deno.test({
       const body = await res.json();
       assertEquals(body.success, true);
       assertEquals(body.duplicate, true);
+    } finally {
+      restoreFetch();
+      resetLimiter();
+    }
+  },
+});
+
+// ─── Request id ───────────────────────────────────────────────────────────────
+// The app sends one id per report in the address and sends it again on a retry.
+// The row id is made from it, so a retry can never add a second row.
+
+const REQUEST_ID = '22222222-2222-4222-8222-222222222222';
+const withRequestId = (body: unknown, id = REQUEST_ID) =>
+  makeReq(body, {}, `?request_id=${encodeURIComponent(id)}`);
+
+Deno.test({
+  name: 'a retry with the same request id keeps one row, even after an admin approved the first',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    allowAll();
+    stubFetch();
+    try {
+      const first = await handleRequest(withRequestId(validPayload));
+      assertEquals(await first.json(), { success: true });
+      // Approved: the "identical pending report" check no longer finds it.
+      pending[0].status = 'approved';
+
+      const retry = await handleRequest(withRequestId(validPayload));
+      assertEquals(retry.status, 200);
+      assertEquals(await retry.json(), { success: true, duplicate: true });
+      assertEquals(pending.length, 1);
+      assertEquals(pending[0].status, 'approved');
+    } finally {
+      restoreFetch();
+      resetLimiter();
+    }
+  },
+});
+
+Deno.test({
+  name: 'the same request id with corrected text is saved as a second row',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    allowAll();
+    stubFetch();
+    try {
+      await handleRequest(withRequestId(validPayload));
+      const res = await handleRequest(
+        withRequestId({ ...validPayload, message: 'Alpha beat Beta 21-19' })
+      );
+      assertEquals(await res.json(), { success: true });
+      assertEquals(pending.length, 2);
+      assert(pending[0].id !== pending[1].id);
     } finally {
       restoreFetch();
       resetLimiter();
@@ -615,6 +684,79 @@ Deno.test({
       'GET score_submissions',
       'POST score_submissions',
     ]);
+  },
+});
+
+Deno.test({
+  name: 'the row id is a valid uuid, stable for one report, and never the request id itself',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const idFor = async (body: unknown, id = REQUEST_ID) => {
+      const { stub } = await runFlow(withRequestId(body, id));
+      return stub.inserted[0].id as string;
+    };
+    const id = await idFor(validPayload);
+    assert(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id), id);
+    assert(id !== REQUEST_ID);
+    assertEquals(await idFor(validPayload), id);
+
+    // Any typed value, or another request id, gives another row.
+    const others = [
+      await idFor({ ...validPayload, match_id: '33333333-3333-4333-8333-333333333333' }),
+      await idFor({ ...validPayload, submitter_name: 'Bob' }),
+      await idFor({ ...validPayload, submitter_team: null }),
+      await idFor({ ...validPayload, message: 'Alpha beat Beta 21-19' }),
+      await idFor(validPayload, '44444444-4444-4444-8444-444444444444'),
+    ];
+    assertEquals(new Set([id, ...others]).size, 6);
+  },
+});
+
+Deno.test({
+  name: 'the row id uses the typed name, so a retry after sign-out still matches',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const signedOut = await runFlow(withRequestId(validPayload));
+    const signedIn = await runFlow(
+      makeReq(
+        validPayload,
+        {
+          headers: {
+            Authorization: 'Bearer good-token',
+          },
+        },
+        `?request_id=${REQUEST_ID}`
+      ),
+      {
+        user: { id: 'user-1' },
+        profile: { id: 'user-1', username: 'ali', full_name: 'Alice Verified' },
+      }
+    );
+    assertEquals(signedIn.stub.inserted[0].submitter_name, 'Alice Verified');
+    assertEquals(signedIn.stub.inserted[0].id, signedOut.stub.inserted[0].id);
+  },
+});
+
+Deno.test({
+  name: 'a missing or bad request id is ignored: the insert carries no id',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const requests = [
+      makeReq(validPayload),
+      withRequestId(validPayload, ''),
+      withRequestId(validPayload, 'nope'),
+      withRequestId(validPayload, `${REQUEST_ID}x`),
+    ];
+    for (const req of requests) {
+      const { res, body, stub } = await runFlow(req);
+      assertEquals(res.status, 200, req.url);
+      assertEquals(body, { success: true }, req.url);
+      assertEquals(stub.inserted.length, 1, req.url);
+      assertEquals('id' in stub.inserted[0], false, req.url);
+    }
   },
 });
 

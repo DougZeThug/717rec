@@ -103,6 +103,7 @@ describe('PendingScoresCard score submission integration', () => {
 
     await waitFor(() => {
       expect(mockCreateScoreSubmission).toHaveBeenCalledWith({
+        request_id: expect.any(String),
         match_id: 'match-1',
         submitter_name: 'John Doe',
         submitter_team: 'Team Alpha',
