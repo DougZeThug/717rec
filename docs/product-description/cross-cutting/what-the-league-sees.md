@@ -165,7 +165,7 @@ Three third-party addresses are contacted while using 717rec:
 - A bracket-drawing script from a public code network, only on playoff pages.
 
 The scripts of the first two load once per visit, after the first page has its
-data and has been quiet for 1.5 seconds, or about 15 seconds after the page loads at
+data and has been quiet for 1.5 seconds, or 15 seconds after the app starts at
 the latest (2026-12-22). They used to load with the page and slow it on a phone.
 A push message that opens the app, and a shared install or subscribe link, still
 start the first one at once.

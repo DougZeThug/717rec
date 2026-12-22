@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -43,10 +43,17 @@ describe('third-party scripts', () => {
     render(<App />);
     expect(await screen.findByRole('heading', { name: 'Home Page' })).toBeInTheDocument();
 
-    expect(mockPreloadCoreRoutes).toHaveBeenCalledTimes(1);
+    // React runs the page's effects just after it has drawn.
+    await waitFor(() => expect(mockPreloadCoreRoutes).toHaveBeenCalledTimes(1));
     expect(thirdPartyScripts()).toEqual([]);
 
-    const onSettled = mockPreloadCoreRoutes.mock.calls[0][1] as () => void;
+    // The gate asks App whether the page's data is in. This page reads nothing.
+    const [isSettled, onSettled] = mockPreloadCoreRoutes.mock.calls[0] as [
+      () => boolean,
+      () => void,
+    ];
+    expect(isSettled()).toBe(true);
+
     onSettled();
     onSettled();
     expect(thirdPartyScripts()).toEqual(['www.googletagmanager.com', 'progressier.app']);

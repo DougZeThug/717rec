@@ -124,6 +124,16 @@ const queryClient = new QueryClient({
   mutationCache: new MutationCache({ onError: handleMutationError }),
 });
 
+/** Analytics and the install service. Each loader adds its script only once. */
+const loadThirdPartyScripts = () => {
+  loadAnalyticsScript();
+  loadInstallScript();
+};
+
+// The longest the two scripts wait when the first page's code never arrives, so
+// that the page below never gets to start them.
+const THIRD_PARTY_LIMIT_MS = 15_000;
+
 /**
  * Mounts beside the page inside its Suspense boundary, so its effect runs only
  * once the page's code has arrived and the page has drawn (and started its
@@ -133,13 +143,7 @@ const queryClient = new QueryClient({
  */
 const PreloadAfterFirstPage = () => {
   useEffect(() => {
-    preloadCoreRoutes(
-      () => queryClient.isFetching() === 0,
-      () => {
-        loadAnalyticsScript();
-        loadInstallScript();
-      }
-    );
+    preloadCoreRoutes(() => queryClient.isFetching() === 0, loadThirdPartyScripts);
   }, []);
   return null;
 };
@@ -237,6 +241,11 @@ const AppLayout = () => {
 
   // First-party pageview beacon (fires per route change, PWA-safe)
   useFirstPartyPageview();
+
+  useEffect(() => {
+    const timer = setTimeout(loadThirdPartyScripts, THIRD_PARTY_LIMIT_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Alias to a local to avoid the 'location.*' mutable-global heuristic.
   const pathname = location.pathname;
