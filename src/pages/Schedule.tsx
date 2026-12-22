@@ -43,6 +43,7 @@ import { normalizeDate } from '@/utils/dateNormalization';
 import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 import { scheduleLog } from '@/utils/logger';
 import { countNight } from '@/utils/schedule/leagueNights';
+import { nightOutlook } from '@/utils/schedule/nightOutlook';
 import {
   nextNightToPlay,
   openingNight,
@@ -122,6 +123,8 @@ const Schedule = () => {
     if (timeslotDatesLoading) return 'loading';
     return timeslotDatesError ? 'failed' : timeslotDates;
   }, [timeslotDates, timeslotDatesLoading, timeslotDatesError]);
+
+  const firstMatchNight = useMemo(() => [...matchDates].sort()[0] ?? null, [matchDates]);
 
   // Every night the page knows about: matches or posted timeslots.
   const scheduleDates = useMemo(() => {
@@ -231,6 +234,10 @@ const Schedule = () => {
   // What the night on screen holds, from the stable query data (see above).
   const night = useMemo(() => countNight(matchesData, nightKey), [matchesData, nightKey]);
   const nightHasSlots = timeslotDates.includes(nightKey);
+  // Every match row is of the active season, so its first night says where that
+  // season is when the season read is slow or failed.
+  const seasonStart = season.activeStart ?? firstMatchNight;
+  const outlook = nightOutlook(nightKey, season.phase, seasonStart, todayKey);
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
@@ -493,6 +500,7 @@ const Schedule = () => {
             filteredMatches={filteredMatches}
             selectedDate={selectedDate}
             night={night}
+            outlook={outlook}
             showAllNights={isMyTeamOn || searchTerm.trim() !== ''}
             groupedTimeslots={visibleTimeslots}
             hasAnyTimeslots={nightHasSlots || Object.keys(groupedTimeslots).length > 0}

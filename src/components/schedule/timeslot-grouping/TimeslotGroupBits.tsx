@@ -118,79 +118,59 @@ export const TimeslotMatchRowMobile = ({
   );
 };
 
-const DivisionBadge = ({ divisionName }: { divisionName: string }) => (
-  <Badge
-    tone="outline"
-    className={cn('text-xs font-medium px-2.5 py-0.5', getDivisionBadgeColor(divisionName))}
-  >
-    {divisionName}
-  </Badge>
-);
-
-export const TimeslotMatchRow = ({
+/**
+ * One team of a start time from md up, in the grid. Its neighbours are only the
+ * next names: the match-ups are not known when the timeslots are posted.
+ */
+export const TimeslotTeamCell = ({
   teamTimeslot,
-  teamIndex,
+  isByeWeek = false,
   doubleHeaderInfo,
 }: {
   teamTimeslot: TeamTimeslot;
-  teamIndex: number;
+  isByeWeek?: boolean;
   doubleHeaderInfo: Map<string, string[]>;
-}) => (
-  <div
-    className={cn(
-      'flex flex-col gap-2 p-3 sm:flex-row sm:items-center sm:justify-between',
-      teamIndex % 2 === 1 && 'bg-muted',
-      'hover:bg-accent',
-      'transition-colors duration-150',
-      'touch-manipulation'
-    )}
-  >
-    <div className="flex w-full items-center min-w-0 gap-3 sm:flex-1 sm:gap-6">
-      <div className="shrink-0">
-        <TeamLogo
-          imageUrl={teamTimeslot.teams?.image_url || teamTimeslot.teams?.logo_url}
-          teamName={teamTimeslot.teams?.name || 'Unknown Team'}
-          teamId={teamTimeslot.team_id}
-          size="sm"
-          clickable
-        />
-      </div>
-      <div className="flex flex-col min-w-0">
-        {teamTimeslot.teams?.name ? (
+}) => {
+  const teamName = teamTimeslot.teams?.name;
+  const startTimes = teamTimeslot.is_double_header
+    ? doubleHeaderInfo.get(teamTimeslot.team_id)
+    : undefined;
+
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 items-center gap-3 border bg-card p-3',
+        isByeWeek ? 'border-orange-200 dark:border-orange-700' : 'border-border'
+      )}
+    >
+      <TeamLogo
+        imageUrl={teamTimeslot.teams?.image_url || teamTimeslot.teams?.logo_url}
+        teamName={teamName || 'Unknown Team'}
+        teamId={teamTimeslot.team_id}
+        size="sm"
+        clickable
+      />
+      <div className="flex min-w-0 flex-col items-start gap-1">
+        {teamName ? (
           <Link
-            to={`/teams/${toTeamSlug(teamTimeslot.teams.name)}`}
-            className="font-medium text-base truncate hover:underline transition-colors duration-200 text-foreground"
+            to={`/teams/${toTeamSlug(teamName)}`}
+            className={cn(
+              'max-w-full font-medium text-base wrap-break-word hover:underline',
+              isByeWeek ? 'text-orange-800 dark:text-orange-200' : 'text-foreground'
+            )}
           >
-            {teamTimeslot.teams.name}
+            {teamName}
           </Link>
         ) : (
-          <span className="text-muted-foreground truncate">Unknown Team</span>
+          <span className="text-muted-foreground">Unknown Team</span>
+        )}
+        {isByeWeek && <span className="text-xs text-primary-text">Not playing this week</span>}
+        {startTimes && (
+          <Badge variant="doubleHeader" className="max-w-full text-xs whitespace-normal">
+            {startTimes.length > 2 ? 'Triple Header' : 'Double Header'} ({startTimes.join(' & ')})
+          </Badge>
         )}
       </div>
     </div>
-    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-      {teamTimeslot.is_double_header && doubleHeaderInfo.has(teamTimeslot.team_id) && (
-        <Badge
-          variant="doubleHeader"
-          className={cn(
-            'w-full max-w-full text-2xs leading-tight',
-            'flex-col items-start gap-0.5 whitespace-normal wrap-break-word',
-            'sm:w-auto sm:flex-row sm:items-center sm:gap-1 sm:text-xs'
-          )}
-        >
-          <span className="font-semibold">
-            {(doubleHeaderInfo.get(teamTimeslot.team_id)?.length ?? 0) > 2
-              ? 'Triple Header'
-              : 'Double Header'}
-          </span>
-          <span className="opacity-90">
-            ({doubleHeaderInfo.get(teamTimeslot.team_id)?.join(' & ')})
-          </span>
-        </Badge>
-      )}
-      {teamTimeslot.teams?.divisionName && (
-        <DivisionBadge divisionName={teamTimeslot.teams.divisionName} />
-      )}
-    </div>
-  </div>
-);
+  );
+};

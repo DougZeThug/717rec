@@ -13,6 +13,7 @@ import { leagueDayDate, leagueNightKey, leagueTodayKey } from '@/utils/leagueNig
 import { isMatchCompleted } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
 import { type NightCounts, shortNight } from '@/utils/schedule/leagueNights';
+import type { NightOutlook } from '@/utils/schedule/nightOutlook';
 
 import DateMatchGroup from './DateMatchGroup';
 import { FilteredOutEmptyState } from './FilteredOutEmptyState';
@@ -32,6 +33,8 @@ interface ScheduleContentProps {
   selectedDate: Date;
   /** What the selected night holds, before the search and the chips. */
   night: NightCounts;
+  /** What it means when that night has no match row. */
+  outlook: NightOutlook;
   /** Search text or My team is on: list every matching night, not only this one. */
   showAllNights?: boolean;
   groupedTimeslots: Record<string, TeamTimeslot[]>;
@@ -119,6 +122,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   filteredMatches,
   selectedDate,
   night,
+  outlook,
   showAllNights = false,
   groupedTimeslots,
   timeslotsLoading,
@@ -248,6 +252,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         key={nightKey}
         groupedTimeslots={groupedTimeslots}
         isLoading={timeslotsLoading}
+        matchupsToCome={outlook === 'toCome' && !nightHasMatches}
         openSlot={openSlot}
         onSlotToggle={onSlotToggle}
       />

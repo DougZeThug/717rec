@@ -8,6 +8,15 @@ const sortTimeslotKeys = (a: string, b: string): number => {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
 };
 
+const nameOf = ({ teams }: TeamTimeslot) => teams?.name || 'Unknown Team';
+
+/**
+ * The teams of one start time by name. In the order they were posted, two teams
+ * beside each other looked like a match, and that is not known yet.
+ */
+const byTeamName = (a: TeamTimeslot, b: TeamTimeslot): number =>
+  nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true, sensitivity: 'base' });
+
 /** The first slot open, and the slot the address names (Back) when the night has it. */
 const buildInitialExpandedState = (
   groupedTimeslots: Record<string, TeamTimeslot[]>,
@@ -92,12 +101,14 @@ export const useTimeslotGrouping = (
 
     const processed = orderedEntries.map(([timeslot, teams]) => ({
       timeslot,
-      teams: teams.filter((ts) => {
-        if (!ts.is_double_header) return true;
-        if (seenDoubleHeaderTeams.has(ts.team_id)) return false;
-        seenDoubleHeaderTeams.add(ts.team_id);
-        return true;
-      }),
+      teams: teams
+        .filter((ts) => {
+          if (!ts.is_double_header) return true;
+          if (seenDoubleHeaderTeams.has(ts.team_id)) return false;
+          seenDoubleHeaderTeams.add(ts.team_id);
+          return true;
+        })
+        .sort(byTeamName),
     }));
 
     return {

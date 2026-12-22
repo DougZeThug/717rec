@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import {
-  TimeslotMatchRow,
   TimeslotMatchRowMobile,
+  TimeslotTeamCell,
 } from '@/components/schedule/timeslot-grouping/TimeslotGroupBits';
 import { TeamTimeslot } from '@/types';
 
@@ -73,25 +73,37 @@ describe('TimeslotMatchRowMobile', () => {
   });
 });
 
-describe('TimeslotMatchRow team link colour', () => {
+describe('TimeslotTeamCell', () => {
   const named: TeamTimeslot = {
     ...base,
     teams: { id: 't1', name: 'Team One', divisionName: 'Rec' },
   };
 
-  const renderRow = () =>
+  const renderCell = (startTimes?: string[]) =>
     render(
       <MemoryRouter>
-        <TimeslotMatchRow teamTimeslot={named} teamIndex={0} doubleHeaderInfo={new Map()} />
+        <TimeslotTeamCell
+          teamTimeslot={{ ...named, is_double_header: Boolean(startTimes) }}
+          doubleHeaderInfo={new Map(startTimes ? [['t1', startTimes]] : [])}
+        />
       </MemoryRouter>
     );
 
   it('uses the paper ink colour, not the old navy', () => {
-    renderRow();
+    renderCell();
     // The name link. The logo beside it is a link to the same team, also
     // named by the team (not by its initials).
     const link = screen.getByText('Team One', { selector: 'a' });
     expect(link).toHaveClass('text-foreground');
     expect(link).not.toHaveClass('text-cornhole-navy');
+  });
+
+  it('writes out a triple header, and nothing for one match', () => {
+    const { unmount } = renderCell(['6:30 PM', '7:30 PM', '8:30 PM']);
+    expect(screen.getByText('Triple Header (6:30 PM & 7:30 PM & 8:30 PM)')).toBeInTheDocument();
+    unmount();
+
+    renderCell();
+    expect(screen.queryByText(/Header/)).not.toBeInTheDocument();
   });
 });

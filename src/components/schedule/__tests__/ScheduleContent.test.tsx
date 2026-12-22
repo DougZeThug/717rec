@@ -43,9 +43,15 @@ vi.mock('../DateMatchGroup', () => ({
 }));
 
 vi.mock('../TimeslotGrouping', () => ({
-  default: ({ openSlot }: { openSlot?: string | null }) => (
+  default: ({
+    openSlot,
+    matchupsToCome,
+  }: {
+    openSlot?: string | null;
+    matchupsToCome?: boolean;
+  }) => (
     <div data-testid="timeslot-grouping" data-open-slot={openSlot ?? 'none'}>
-      TimeslotGrouping
+      {matchupsToCome ? 'match-ups to come' : 'timeslots only'}
     </div>
   ),
 }));
@@ -74,6 +80,7 @@ const contentProps = (overrides: Partial<ContentProps> = {}): ContentProps => {
     filteredMatches,
     selectedDate,
     night: countNight(filteredMatches, format(selectedDate, 'yyyy-MM-dd')),
+    outlook: 'toCome',
     groupedTimeslots: {},
     timeslotsLoading: false,
     hasAnyTimeslots: false,
@@ -228,6 +235,24 @@ describe('ScheduleContent', () => {
 
       expect(screen.getByTestId('timeslot-grouping')).toHaveAttribute('data-open-slot', '7:00 PM');
     });
+  });
+
+  it('tells the Timeslots tab that match-ups are to come, until the night has one', () => {
+    const slots = {
+      activeTab: 'timeslots',
+      groupedTimeslots: { '7:00 PM': [] },
+      hasAnyTimeslots: true,
+    };
+    const props = contentProps(slots);
+    const { rerender } = render(<ScheduleContent {...props} />);
+    const tab = screen.getByTestId('timeslot-grouping');
+    expect(tab).toHaveTextContent('match-ups to come');
+
+    rerender(<ScheduleContent {...props} night={{ completed: 0, upcoming: 1, open: 1 }} />);
+    expect(tab).toHaveTextContent('timeslots only');
+
+    rerender(<ScheduleContent {...props} outlook="bracket" />);
+    expect(tab).toHaveTextContent('timeslots only');
   });
 
   describe('a night with nothing on this tab', () => {
