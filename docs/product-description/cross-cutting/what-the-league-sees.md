@@ -23,11 +23,13 @@ really is recorded differently from a desktop.
 
 ## The simple case
 
-A player opens the schedule. Before the page has finished drawing, three things
-have already left the browser: a pageview to Google Analytics carrying the path
-and the page title, a pageview to the league's own counter carrying the path and
-whether the device is an iPhone, an Android, another phone, or a desktop, and a
-counter increment to the error-monitoring service tagged with the route.
+A player opens the schedule. Three things are recorded: a pageview to Google
+Analytics carrying the path, the page's address and the page title, a pageview to
+the league's own counter carrying the path and whether the device is an iPhone, an
+Android, another phone, or a desktop, and a counter increment to the
+error-monitoring service tagged with the route. The league's own pageview leaves
+before the page has finished drawing. Google's waits until Google's script has
+loaded (see [below](#what-the-browser-fetches-from-other-people)).
 
 None of the three carries their name, their email address, or their account.
 
@@ -39,11 +41,28 @@ is emailed, and nothing tells the other team.
 
 ## What is recorded on every page
 
-| What                                   | Carries                                                                              | When                                                                                             |
-| -------------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| A Google Analytics pageview            | The path and the page's title                                                        | Published build only. Nothing is sent from a development build; it prints to the console instead |
-| A pageview to the league's own counter | The path, and a coarse device class: iOS, Android, other mobile, desktop, or unknown | Published build only                                                                             |
-| A route counter                        | The route name                                                                       | Published build only                                                                             |
+| What                                   | Carries                                                                                                                      | When                                                                                             |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| A Google Analytics pageview            | The path, the page's title, the page's address and the address the visitor came from, both without anything after `?` or `#` | Published build only. Nothing is sent from a development build; it prints to the console instead |
+| A pageview to the league's own counter | The path, and a coarse device class: iOS, Android, other mobile, desktop, or unknown                                         | Published build only                                                                             |
+| A route counter                        | The route name                                                                                                               | Published build only                                                                             |
+
+**This code sent no visit to Google Analytics before the fix of 2026-12-22.** From
+the day it was added (2025-12-26) Google ignored everything it sent, without an
+error. Google's reports start on the day the fix goes live. The league's own
+counter was not affected.
+
+Google's script can also track on its own: full addresses with their query
+strings, details of forms, and a second pageview for every navigation. That
+automatic tracking is held off. The only events sent are the pageview, a sent
+contact form (`contact_form_submit`, with the topic picked from the list), and a
+league sign-up (below).
+
+> **Technical note:** Google's script reads a command only when it is a real
+> `arguments` object, and the app used to queue plain arrays. The automatic
+> tracking is held off with Google's own off switch for the property. The switch is
+> on, except from the moment one of the app's own events is queued until Google's
+> script confirms it (about 8 ms once the script is up).
 
 The league's own counter deliberately avoids identifying anybody. It stores no
 address and no user agent. It stores a 16-character fingerprint made from the
@@ -61,7 +80,8 @@ visitors, pageviews, and how many were iOS, Android, or something else.
 
 In the published app, a successful league sign-up request sends a
 `join_league_signup` event to the existing Google Analytics property. It carries
-only `source` (`join_page` or `contact_page`) and `signup_kind` (`solo` or `team`).
+`source` (`join_page` or `contact_page`), `signup_kind` (`solo` or `team`), and the
+page's title and address without anything after `?` or `#`.
 The Join page's three sign-up links carry the source into the shared form.
 No names, contacts, players' names or message text are sent with this event.
 Failed requests, incomplete forms, clicks and bot-trap submissions do not count.
@@ -69,7 +89,8 @@ An analytics failure does not change the saved request or ask the player to rese
 
 In Google Analytics, open **Reports → Engagement → Events** and select
 **join_league_signup**. Its event count is submitted requests, not unique players,
-paid registrations or approved teams. Use source and signup kind as event-scoped
+paid registrations or approved teams. No sign-up from before that fix
+is in it (see above). Use source and signup kind as event-scoped
 custom dimensions for breakdowns. Tracking starts after publication; old requests
 have no source attribution. Browser blocking or a lost response can undercount;
 the Contact Inbox remains the saved record. These totals do not appear in the
@@ -144,9 +165,19 @@ describes the in-app kind.
 
 Three third-party addresses are contacted while using 717rec:
 
-- The installable-app and push service, on **every page**.
-- Google Analytics, in the published build, loaded shortly after the page.
+- The installable-app and push service, on **every visit**.
+- Google Analytics, in the published build.
 - A bracket-drawing script from a public code network, only on playoff pages.
+
+The scripts of the first two load once per visit, after the first page has its
+data and has been quiet for 1.5 seconds, or 15 seconds after the app starts at
+the latest (2026-12-22). They used to load with the page and slow it on a phone.
+A push message that opens the app, and a shared install or subscribe link, still
+start the first one at once.
+
+The trade: a visit that ends before that moment is **missing from Google
+Analytics**. It is still in the league's own counter, so that counter is the one to
+trust for the number of visits.
 
 ## The life of one recorded event
 
@@ -156,7 +187,10 @@ stateDiagram-v2
     route_change --> suppressed : development build (nothing is sent)
     route_change --> sent : published build
     sent --> counted : the league's counter stores path + device class
-    sent --> counted_ga : Google Analytics stores path + title
+    sent --> waiting : Google's script is not up yet
+    waiting --> counted_ga : the script loads and sends what waited
+    waiting --> lost : the visit ends first
+    sent --> counted_ga : Google Analytics stores path + title + where the visitor came from
     sent --> counted_metrics : a route counter
     counted --> dropped : more than 60 in a minute from one address
     counted --> [*] : readable by an admin, per day
@@ -182,18 +216,18 @@ all switched off, and analytics prints to the console instead.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                               | While editing or submitting                                                                                                                                                                      |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Escape, or a Cancel button                                  | No effect. Nothing recorded here can be cancelled.                                                                                  | Abandoning a form records nothing. Only completed writes are stored; a half-filled form leaves no trace anywhere.                                                                                |
-| In-app navigation away, or switching tab within the page    | The new route is recorded immediately, before the page has drawn.                                                                   | A write already sent still lands and is still stored, and the user never sees the result. Two rapid navigations to the same path within half a second are counted once.                          |
-| Browser back or forward                                     | Recorded as a fresh pageview, so bouncing between two pages inflates both counts.                                                   | Same.                                                                                                                                                                                            |
-| Reload, or the tab closed                                   | A reload records another pageview for the same path.                                                                                | **The pageview survives a tab close**, because it is sent in a way the browser finishes after the page is gone. A write in flight may or may not land, and nothing records which.                |
-| Network lost mid-request                                    | Nothing is recorded and nothing is queued. The league sees a gap, not an error.                                                     | The write fails and is not stored. The failure is counted for monitoring but the plain network error itself is deliberately not reported.                                                        |
-| The request fails or times out                              | A failed pageview is swallowed. No retry, no message, no record.                                                                    | The failure is counted, and the error is reported with a stack unless it is a plain network failure.                                                                                             |
-| The session expires                                         | Pageviews carry no session, so they keep being recorded exactly as before.                                                          | The refused write is not stored. The refusal is counted as a failed write like any other.                                                                                                        |
-| The same record changed in another tab, or by another user  | Nothing announces it. Notifications are the one exception: a notice posted by an admin arrives in an open browser without a reload. | Two people writing the same record store the last write. Nothing records that there were two.                                                                                                    |
-| Browser autofill or a password manager writes into the form | Nothing is recorded.                                                                                                                | A form filled by a tool is stored exactly like a typed one. The contact form's hidden bot trap is the one case where a submission is accepted, stored nowhere, and reported to the user as sent. |
-| The window loses focus                                      | Nothing new is recorded; there is no session-length or dwell-time measurement anywhere.                                             | Returning to the tab refetches data, which is not recorded either.                                                                                                                               |
+| Event                                                       | Before the first edit                                                                                                               | While editing or submitting                                                                                                                                                                                                                       |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. Nothing recorded here can be cancelled.                                                                                  | Abandoning a form records nothing. Only completed writes are stored; a half-filled form leaves no trace anywhere.                                                                                                                                 |
+| In-app navigation away, or switching tab within the page    | The new route is recorded immediately, before the page has drawn (by Google too, once its script is up).                            | A write already sent still lands and is still stored, and the user never sees the result. Two rapid navigations to the same path within half a second are counted once.                                                                           |
+| Browser back or forward                                     | Recorded as a fresh pageview, so bouncing between two pages inflates both counts.                                                   | Same.                                                                                                                                                                                                                                             |
+| Reload, or the tab closed                                   | A reload records another pageview for the same path.                                                                                | **The league's own pageview survives a tab close**, because it is sent in a way the browser finishes after the page is gone. Google's is lost if its script had not loaded yet. A write in flight may or may not land, and nothing records which. |
+| Network lost mid-request                                    | Nothing is recorded and nothing is queued. The league sees a gap, not an error.                                                     | The write fails and is not stored. The failure is counted for monitoring but the plain network error itself is deliberately not reported.                                                                                                         |
+| The request fails or times out                              | A failed pageview is swallowed. No retry, no message, no record.                                                                    | The failure is counted, and the error is reported with a stack unless it is a plain network failure.                                                                                                                                              |
+| The session expires                                         | Pageviews carry no session, so they keep being recorded exactly as before.                                                          | The refused write is not stored. The refusal is counted as a failed write like any other.                                                                                                                                                         |
+| The same record changed in another tab, or by another user  | Nothing announces it. Notifications are the one exception: a notice posted by an admin arrives in an open browser without a reload. | Two people writing the same record store the last write. Nothing records that there were two.                                                                                                                                                     |
+| Browser autofill or a password manager writes into the form | Nothing is recorded.                                                                                                                | A form filled by a tool is stored exactly like a typed one. The contact form's hidden bot trap is the one case where a submission is accepted, stored nowhere, and reported to the user as sent.                                                  |
+| The window loses focus                                      | Nothing new is recorded; there is no session-length or dwell-time measurement anywhere.                                             | Returning to the tab refetches data, which is not recorded either.                                                                                                                                                                                |
 
 After any interrupt, what reached the league is what the league has. Nothing is
 reconciled and nothing is re-sent.
@@ -228,7 +262,8 @@ third party; no message is ever sent because of something a player did. See
 [`foundations/messages-to-the-user.md`](../foundations/messages-to-the-user.md).
 
 **URL state.** The recorded path is the **path** only — never the query string
-or the hash. Some views do reach the address now (the schedule's night and
+or the hash. The same holds for the page address and the referring address that
+Google Analytics gets. Some views do reach the address now (the schedule's night and
 search, the standings view, the compared teams, the playoff bracket, the
 team-page section), and none of them is counted or sent: changing one leaves the
 path alone, so no second pageview is raised either.

@@ -31,7 +31,7 @@
   }
 }
 
-/* Progressier install button (third-party, loaded by index.html). Its own
+/* Progressier install button (third-party, loaded by thirdPartyScripts.ts). Its own
    stylesheet pins `.progressier-widget-icon` at `bottom: 17px`, which covers
    the Playoffs tab on a phone. Lift it above the tab bar. `!important` because
    the widget injects its CSS at runtime, after ours. Its top/middle positions

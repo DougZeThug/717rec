@@ -51,7 +51,10 @@ const PayloadSchema = z
   .strict();
 
 const RATE_LIMIT_WINDOW_SECONDS = 10 * 60;
-const RATE_LIMIT_MAX = 5;
+// One address can be many people: a home, a workplace, a phone company. The
+// Pending Scores card lists at most ten matches, both teams can report each
+// one, and a retry counts too.
+const RATE_LIMIT_MAX = 30;
 const ENDPOINT_KEY = 'submit-score-report';
 
 function jsonResponse(body: unknown, status: number, cors: Record<string, string>): Response {
@@ -95,6 +98,40 @@ async function parseReportPayload(
     };
   }
   return { ok: true, payload: parsed.data };
+}
+
+const RequestIdSchema = z.string().uuid();
+
+/**
+ * The app's id for one report, the same on every retry. Null when absent or not
+ * a uuid. It is in the address, not the body: the body schema refuses unknown
+ * fields, and the app and this function go live at different times.
+ */
+function readRequestId(req: Request): string | null {
+  const parsed = RequestIdSchema.safeParse(new URL(req.url).searchParams.get('request_id'));
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * The row id for a report, made from the request id and what was typed. A retry
+ * gives the same id; the same request id with other text gives another one. The
+ * caller never picks a row id directly.
+ */
+async function deriveReportId(requestId: string, payload: ReportPayload): Promise<string> {
+  const source = JSON.stringify([
+    requestId,
+    payload.match_id,
+    payload.submitter_name,
+    payload.submitter_team ?? null,
+    payload.message,
+  ]);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source));
+  const bytes = new Uint8Array(digest).slice(0, 16);
+  // The version (8, custom) and variant bits of a valid uuid.
+  bytes[6] = (bytes[6] & 0x0f) | 0x80;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
 }
 
 function isHoneypotFilled(payload: ReportPayload): boolean {
@@ -223,8 +260,10 @@ async function saveReport(
   const { error: insertError } = await supabase.from('score_submissions').insert(insertRow);
   if (!insertError) return 'saved';
 
-  // 23505 = unique_violation — partial unique index caught a racing duplicate
-  // between the pre-check and the insert. Same friendly response.
+  // 23505 = unique_violation. Two ways: the partial unique index caught a racing
+  // duplicate between the pre-check and the insert, or the row id is taken: a
+  // retry of a report already saved, even one an admin has since reviewed. Same
+  // friendly response.
   if ((insertError as { code?: string }).code === '23505') return 'duplicate';
 
   console.error('[ScoreReport] insert error:', insertError);
@@ -267,7 +306,10 @@ async function handleRequest(req: Request): Promise<Response> {
 
   const submitter = await resolveVerifiedSubmitter(supabase, req.headers.get('Authorization'));
 
+  const requestId = readRequestId(req);
   const insertRow = {
+    // No request id (an older app): leave the id out, so the database makes one.
+    ...(requestId ? { id: await deriveReportId(requestId, payload) } : {}),
     match_id: payload.match_id,
     submitter_name: submitter.verifiedName ?? payload.submitter_name,
     submitter_team: submitter.verifiedTeam ?? payload.submitter_team ?? null,

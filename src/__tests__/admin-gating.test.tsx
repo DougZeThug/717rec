@@ -25,7 +25,7 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('@/utils/analytics', () => ({
-  initAnalytics: vi.fn(),
+  loadAnalyticsScript: vi.fn(),
   trackPageView: vi.fn(),
 }));
 

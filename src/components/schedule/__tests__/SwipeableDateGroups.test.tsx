@@ -6,15 +6,34 @@ import type { Match } from '@/types';
 
 import SwipeableDateGroups from '../SwipeableDateGroups';
 
+type DragEnd = (event: unknown, info: { offset: { x: number }; velocity: { x: number } }) => void;
+
+const drag = vi.hoisted(() => ({ end: undefined as DragEnd | undefined }));
+
 // Strip motion-only props so a plain <div> doesn't receive unknown DOM attrs.
+// jsdom has no layout, so a real drag cannot run: keep the panel's drag handler
+// and call it with what framer-motion reports when the finger lifts.
 vi.mock('framer-motion', () => ({
   AnimatePresence: ({ children }: { children: ReactNode }) => children,
   m: {
-    div: ({ children, className }: { children: ReactNode; className?: string }) => (
-      <div className={className}>{children}</div>
-    ),
+    div: ({
+      children,
+      className,
+      onDragEnd,
+    }: {
+      children: ReactNode;
+      className?: string;
+      onDragEnd?: DragEnd;
+    }) => {
+      drag.end = onDragEnd;
+      return <div className={className}>{children}</div>;
+    },
   },
 }));
+
+/** A finished swipe: how far it went, and how fast it was at the end. */
+const swipe = (offset: number, velocity = 0) =>
+  drag.end?.({}, { offset: { x: offset }, velocity: { x: velocity } });
 
 // Sentinel child that reveals which group's date it received, and whether it was
 // told to open itself as the first group.
@@ -187,6 +206,68 @@ describe('SwipeableDateGroups', () => {
     );
 
     expect(container.firstChild).toBeNull();
+  });
+
+  describe('a swipe', () => {
+    const renderAt = (activeIndex: number) => {
+      const onIndexChange = vi.fn();
+      render(
+        <SwipeableDateGroups
+          groupedMatches={groups}
+          selectedDate={groups[0].date}
+          activeIndex={activeIndex}
+          onIndexChange={onIndexChange}
+        />
+      );
+      return onIndexChange;
+    };
+
+    it.each([
+      { name: 'a long swipe left', offset: -51, velocity: 0, goesTo: 2 },
+      { name: 'a short, fast flick left', offset: -10, velocity: -501, goesTo: 2 },
+      { name: 'a long swipe right', offset: 51, velocity: 0, goesTo: 0 },
+      { name: 'a short, fast flick right', offset: 10, velocity: 501, goesTo: 0 },
+    ])('$name goes from date 1 to date $goesTo', ({ offset, velocity, goesTo }) => {
+      const onIndexChange = renderAt(1);
+
+      swipe(offset, velocity);
+
+      expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(goesTo);
+    });
+
+    it.each([
+      { name: 'a short, slow swipe', at: 1, offset: 50, velocity: 500 },
+      { name: 'a short, slow swipe the other way', at: 1, offset: -50, velocity: -500 },
+      { name: 'a swipe left on the last date', at: 2, offset: -200, velocity: -900 },
+      { name: 'a swipe right on the first date', at: 0, offset: 200, velocity: 900 },
+    ])('$name stays on the same date', ({ at, offset, velocity }) => {
+      const onIndexChange = renderAt(at);
+      expect(drag.end).toBeDefined();
+
+      swipe(offset, velocity);
+
+      expect(onIndexChange).not.toHaveBeenCalled();
+    });
+  });
+
+  it('moves to the last date when a filter leaves fewer dates than the one it was on', () => {
+    const onIndexChange = vi.fn();
+    const at = (nights: DateGroup[]) => (
+      <SwipeableDateGroups
+        groupedMatches={nights}
+        selectedDate={groups[0].date}
+        activeIndex={2}
+        onIndexChange={onIndexChange}
+      />
+    );
+    const { rerender } = render(at(groups));
+    expect(onIndexChange).not.toHaveBeenCalled();
+
+    rerender(at(groups.slice(0, 2)));
+
+    expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(1);
+    // Until the page has the new index, the last date left is already on screen.
+    expect(screen.getByTestId('date-match-group')).toHaveTextContent(groups[1].date.toISOString());
   });
 
   describe('the group on screen', () => {

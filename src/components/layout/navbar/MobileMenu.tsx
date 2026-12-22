@@ -122,8 +122,8 @@ const MobileMenu: React.FC = React.memo(() => {
                 fits under the bar. */}
             <div className="pt-2 pb-3 space-y-1 max-h-[calc(100vh-5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-5rem)] @max-[20rem]:max-h-[max(calc(100vh-8rem),25vh)] @max-[20rem]:supports-[height:100dvh]:max-h-[max(calc(100dvh-8rem),25dvh)] overflow-y-auto overscroll-contain">
               <NavLinks isMobile onLinkClick={handleLinkClose} />
-              {/* Install entry. The install service loaded in index.html
-                  (Progressier) finds any element with the class
+              {/* Install entry. The install service (Progressier, loaded once
+                  the first page has its data) finds any element with the class
                   progressier-install-button and runs the install on a tap.
                   It replaces everything inside the button with its own text
                   (data-install, or data-installed once the app is installed),

@@ -15,7 +15,7 @@ Review: RLS, permissions, admin-only functions, client-side trust, score manipul
 - Email confirmation is OFF on purpose. Do not report it as a bug. See `docs/PRODUCTION_SETTINGS.md` section 1a.
 - The Supabase publishable key in the client is public by design. Report a **service-role** key or a private secret in client code, git history or logs. See `docs/SECRETS.md`, `.gitleaks.toml`.
 - Admin checks must be enforced in RLS or in SQL functions (`current_user_is_admin()`), never only in the UI.
-- Public edge functions have `verify_jwt = false` in `supabase/config.toml`. Check each one for rate limits and input checks (`submit-score-report` limits 5 per 10 minutes per IP).
+- Public edge functions have `verify_jwt = false` in `supabase/config.toml`. Check each one for rate limits and input checks (`submit-score-report` limits 30 per 10 minutes per IP).
 - Public read on `seasons` and `team_season_stats` is deliberate (`docs/RLS_NOTES.md`).
 - Dashboard settings cannot be verified from the repo. Mark them UNKNOWN unless a doc row has a date.
 

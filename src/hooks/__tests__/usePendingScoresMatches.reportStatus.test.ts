@@ -100,6 +100,12 @@ const holdReply = () => {
   return (answer: Answer) => release(answer);
 };
 
+/** The request id of each report sent so far, read from the address. */
+const sentIds = () =>
+  mockInvoke.mock.calls.map(([name]) =>
+    new URLSearchParams(String(name).split('?')[1]).get('request_id')
+  );
+
 describe('usePendingScoresMatches: one status per score report', () => {
   beforeEach(() => {
     mockInvoke.mockReset();
@@ -276,5 +282,55 @@ describe('usePendingScoresMatches: one status per score report', () => {
 
     expect(toasts.titles()).toEqual([REFUSED]);
     expect(toasts.all()[0].description).toContain('Match not found');
+  });
+
+  // The server keeps one copy per request id, so a retry must send the same one.
+  it('a retry after a lost reply sends the same request id, and the next report a new one', async () => {
+    const matchId = newMatchId();
+    const { result } = renderReporter();
+
+    mockInvoke.mockResolvedValueOnce(answers.lost());
+    await act(() => result.current.submitScore(matchId, report));
+    mockInvoke.mockResolvedValueOnce(answers.saved());
+    await act(() => result.current.submitScore(matchId, report));
+    mockInvoke.mockResolvedValueOnce(answers.saved());
+    await act(() => result.current.submitScore(matchId, report));
+
+    const [first, retry, next] = sentIds();
+    expect(first).toMatch(/^[0-9a-f-]{36}$/);
+    expect(retry).toBe(first);
+    expect(next).toMatch(/^[0-9a-f-]{36}$/);
+    expect(next).not.toBe(first);
+  });
+
+  it('a late success of an older report leaves the newer report’s request id in place', async () => {
+    const matchId = newMatchId();
+    const { result } = renderReporter();
+
+    // A is on its way. B, a second tap, sends the same id and is saved.
+    const releaseA = holdReply();
+    let attemptA: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      attemptA = result.current.submitScore(matchId, report);
+    });
+    mockInvoke.mockResolvedValueOnce(answers.saved());
+    await act(() => result.current.submitScore(matchId, report));
+
+    // C is a new report with a new id, and its reply is lost.
+    mockInvoke.mockResolvedValueOnce(answers.lost());
+    await act(() => result.current.submitScore(matchId, report));
+
+    // A's own answer arrives only now. C's retry must still send C's id.
+    releaseA(answers.duplicate());
+    await act(async () => {
+      await attemptA;
+    });
+    mockInvoke.mockResolvedValueOnce(answers.saved());
+    await act(() => result.current.submitScore(matchId, report));
+
+    const [idA, idB, idC, retryC] = sentIds();
+    expect(idB).toBe(idA);
+    expect(idC).not.toBe(idA);
+    expect(retryC).toBe(idC);
   });
 });

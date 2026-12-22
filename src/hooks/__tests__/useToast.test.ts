@@ -129,4 +129,57 @@ describe('useToast', () => {
     expect(result.current.toasts).toHaveLength(0);
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('changes one toast in place and leaves the others', () => {
+    const { result } = renderHook(() => useToast());
+
+    act(() => {
+      toast({ title: 'other' });
+      const saving = toast({ title: 'Saving', description: 'Please wait' });
+      saving.update({ id: saving.id, title: 'Saved' });
+    });
+
+    expect(result.current.toasts).toMatchObject([
+      { title: 'Saved', description: 'Please wait', open: true },
+      { title: 'other', open: true },
+    ]);
+  });
+
+  // Radix calls onOpenChange when a toast times out, is swiped away or its close
+  // button is pressed.
+  it('closes when Radix reports it closed, and not when it reports it open', () => {
+    const { result } = renderHook(() => useToast());
+
+    act(() => {
+      toast({ title: 'timed' });
+    });
+
+    act(() => {
+      result.current.toasts[0].onOpenChange?.(true);
+    });
+    expect(result.current.toasts[0].open).toBe(true);
+
+    act(() => {
+      result.current.toasts[0].onOpenChange?.(false);
+    });
+    expect(result.current.toasts[0].open).toBe(false);
+  });
+
+  it('plans one removal for a toast that is closed twice', () => {
+    const { result } = renderHook(() => useToast());
+
+    act(() => {
+      const closing = toast({ title: 'closing' });
+      closing.dismiss();
+      vi.advanceTimersByTime(600);
+      closing.dismiss();
+    });
+    expect(vi.getTimerCount()).toBe(1);
+
+    // The second close does not restart the wait.
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(result.current.toasts).toHaveLength(0);
+  });
 });

@@ -178,10 +178,14 @@ empty room for it, above the phone's safe area (2026-12-21). It steps aside
 while a dialog, sheet, drawer, the phone menu, a form notice or the on-screen
 keyboard is up, and comes back when they close (browser test
 `e2e/score-report-reliability.spec.ts`). The phone menu (the hamburger) also has an "Install app" row on every
-page. The row appears only after the service loads, so if the service fails to
-load there is no row. The service writes the row's text, hides the row inside
-the installed app, and shows it greyed out when the browser cannot install. The
-service's own automatic install banner is turned off in its dashboard.
+page. The row appears only after the service loads. That happens once the first
+page has its data and has been quiet for 1.5 seconds, so the row shows a little
+later than before (2026-12-22). A page that is still busy, or never arrives, does
+not hold it back for ever: the service then starts 15 seconds after the app does.
+A push message that opens the app, and a shared install or subscribe link, start
+it at once. If the service fails to load there is no row. The service writes the
+row's text, hides the row inside the installed app, and shows it greyed out when
+the browser cannot install. The service's own automatic install banner is turned off in its dashboard.
 
 > **Technical note:** the app used to carry a helper that turned a failure whose
 > message mentioned the network into "Network error. Please check your connection

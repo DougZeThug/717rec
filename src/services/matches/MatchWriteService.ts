@@ -191,6 +191,8 @@ export const saveAutoScheduleMatches = async (
  * @throws raw Supabase error on failure
  */
 export interface ScoreSubmissionInsertData {
+  /** The same on every retry of one report, so the server keeps one copy. */
+  request_id: string;
   match_id: string;
   submitter_name: string;
   submitter_team: string | null;
@@ -199,14 +201,19 @@ export interface ScoreSubmissionInsertData {
 
 /** Invoke the submit-score-report edge function; throws on any error, returns true on success. */
 export const createScoreSubmission = async (data: ScoreSubmissionInsertData) => {
-  const { data: result, error } = await supabase.functions.invoke('submit-score-report', {
-    body: {
-      match_id: data.match_id,
-      submitter_name: data.submitter_name,
-      submitter_team: data.submitter_team,
-      message: data.message,
-    },
-  });
+  // The id goes in the address: an older live function ignores it there, but
+  // refuses a body field it does not know.
+  const { data: result, error } = await supabase.functions.invoke(
+    `submit-score-report?request_id=${data.request_id}`,
+    {
+      body: {
+        match_id: data.match_id,
+        submitter_name: data.submitter_name,
+        submitter_team: data.submitter_team,
+        message: data.message,
+      },
+    }
+  );
   if (error) await throwEdgeFunctionError(error, 'Failed to create score submission');
   if (result && typeof result === 'object' && 'error' in result) {
     // A 2xx carrying an error field: the function's own wording, so keep it.

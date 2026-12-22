@@ -768,7 +768,9 @@ describe('updateScoreSubmissionStatus', () => {
 
 describe('createScoreSubmission', () => {
   const SUBMISSION_MATCH_ID = '55555555-5555-4555-8555-555555555555';
+  const REQUEST_ID = '66666666-6666-4666-8666-666666666666';
   const payload = {
+    request_id: REQUEST_ID,
     match_id: SUBMISSION_MATCH_ID,
     submitter_name: 'Jane',
     submitter_team: 'Bag Boys',
@@ -780,6 +782,23 @@ describe('createScoreSubmission', () => {
   it('returns true when the function accepts the report', async () => {
     mockInvoke.mockResolvedValue({ data: { ok: true }, error: null });
     await expect(createScoreSubmission(payload)).resolves.toBe(true);
+  });
+
+  // The live function refuses a body field it does not know, so the id must stay
+  // out of the body.
+  it('sends the request id in the address and leaves the body as it was', async () => {
+    mockInvoke.mockResolvedValue({ data: { success: true }, error: null });
+    await createScoreSubmission(payload);
+
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockInvoke).toHaveBeenCalledWith(`submit-score-report?request_id=${REQUEST_ID}`, {
+      body: {
+        match_id: SUBMISSION_MATCH_ID,
+        submitter_name: 'Jane',
+        submitter_team: 'Bag Boys',
+        message: '21-18',
+      },
+    });
   });
 
   it('surfaces the reason the edge function gave', async () => {

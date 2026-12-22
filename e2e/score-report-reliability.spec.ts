@@ -16,9 +16,9 @@ import { jsonResponse } from './helpers/supabaseMocks';
  *    report waits (TanStack Query pauses a mutation while offline) and goes
  *    once when the signal is back, with no second tap.
  *
- * The made-up server below keeps one copy of an identical pending report, as
- * submit-score-report does (hasPendingDuplicate and a unique index). Every
- * request is answered here; nothing reaches a real backend.
+ * The made-up server below keeps one copy of the same report with the same
+ * request id, as submit-score-report does (deriveReportId). Every request is
+ * answered here; nothing reaches a real backend.
  */
 
 const SHOTS_DIR = process.env.JOURNEY_SHOTS ?? '/tmp/shots/journeys';
@@ -72,12 +72,12 @@ const mockServer = async (
     '**/rest/v1/v_pending_matches**',
     (route) => preflight(route) ?? route.fulfill(jsonResponse([PENDING_MATCH]))
   );
-  await page.route('**/functions/v1/submit-score-report', async (route) => {
+  await page.route(/\/functions\/v1\/submit-score-report\?request_id=/, async (route) => {
     if (preflight(route)) return;
     posts += 1;
-    // The server keeps one copy of an identical pending report, and says so
-    // the way submit-score-report does.
-    const report = route.request().postData() ?? '';
+    // The server keeps one copy of the same report with the same request id,
+    // and says so the way submit-score-report does. The address holds the id.
+    const report = `${route.request().url()} ${route.request().postData() ?? ''}`;
     const duplicate = stored.has(report);
     stored.add(report);
     if (delayMs) await new Promise((resolve) => setTimeout(resolve, delayMs));
