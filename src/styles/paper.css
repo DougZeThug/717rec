@@ -221,8 +221,12 @@ body:has(.paper-ground) {
   color: var(--color-paper-ink);
   -webkit-text-fill-color: currentColor;
 }
+/* Capped at 34vw so large text does not push a title off a phone screen.
+   Only short titles use this rule (TEAMS, and WEEK 12 on a recap, which can
+   wrap at its space); longer ones add paper-fit below. TEAMS at 34vw is about
+   290px wide, so it fits a 320px phone. At normal text this is still 4rem. */
 .paper-ground .paper-page-title h1 {
-  font-size: 4rem;
+  font-size: min(4rem, 34vw);
   line-height: 0.82;
 }
 /* A page title that can be long (a team name): poster size on wide
@@ -1002,6 +1006,20 @@ body:has(.paper-ground) {
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+/* Phone: the header buttons hold icons (Sign in adds one word). Keep them
+   44px tall, and the bell and theme buttons 44px square (their size at
+   normal text), so large text does not push them off the screen. */
+@media (max-width: 767px) {
+  .paper-nav.paper-nav button:not(.progressier-install-button) {
+    min-width: 44px;
+    min-height: 44px;
+    height: 44px;
+  }
+  .paper-nav.paper-nav :is(.paper-theme-toggle, [aria-label^='Notifications']) {
+    width: 44px;
+    padding: 0;
+  }
 }
 /* Desktop links and the open phone menu: mono caps, orange for this page. */
 .paper-nav.paper-nav a:not(:has(img)) {

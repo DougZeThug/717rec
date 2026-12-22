@@ -63,9 +63,14 @@ export const NavItem: React.FC<NavItemProps> = React.memo(
               {styledIcon}
             </div>
           )}
+          {/* Capped at 4vw: with large text the labels used to overlap. At
+              normal text 0.75rem is the smaller value, so nothing changes. */}
           {label && (
             <span
-              className={cn('text-xs transition-all', isActive ? 'font-semibold' : 'font-normal')}
+              className={cn(
+                'text-[length:min(0.75rem,4vw)] leading-4 transition-all',
+                isActive ? 'font-semibold' : 'font-normal'
+              )}
             >
               {label}
             </span>

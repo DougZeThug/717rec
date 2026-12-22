@@ -109,8 +109,10 @@ interface TeamCardStatsProps {
 // One figure: a small caps label, then its value on the same line, so a row
 // stays short. The values line up at the right edge of each column. A figure
 // shown alone (last season) takes the whole line, so "13–4" never breaks.
-// Below 360 px a half-width column is too narrow for a label and a value such
-// as "19 - 12" side by side, so the value goes under its label there.
+// When the figures box is under 14.375rem (230 px: its width on a 360 px phone
+// at normal text) a half-width column is too narrow for a label and a value
+// such as "19 - 12" side by side, so the value goes under its label there. The
+// box is measured, not the screen, so this also holds with large text.
 const Stat: React.FC<{ label: string; alone?: boolean; children: React.ReactNode }> = ({
   label,
   alone = false,
@@ -121,7 +123,7 @@ const Stat: React.FC<{ label: string; alone?: boolean; children: React.ReactNode
       'min-w-0',
       alone
         ? 'flex items-baseline gap-2 col-span-full'
-        : 'flex flex-col min-[360px]:flex-row min-[360px]:items-baseline min-[360px]:justify-between min-[360px]:gap-2'
+        : 'flex flex-col @min-[14.375rem]:flex-row @min-[14.375rem]:items-baseline @min-[14.375rem]:justify-between @min-[14.375rem]:gap-2'
     )}
   >
     <dt className="paper-caps font-inter uppercase text-2xs tracking-widest text-muted-foreground">
@@ -141,7 +143,7 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({
 }) => {
   const played = (team.wins || 0) + (team.losses || 0) > 0;
   return (
-    <dl className="grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
+    <dl className="@container grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
       {record ? (
         <Stat label={record.kicker} alone>
           <LastSeasonValue record={record} skeletonClassName="h-5 w-12" />
@@ -188,7 +190,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
       {/* A compact row: the square logo beside the name, division, figures
           and players, so about four rows fit on a phone screen. The grid view
           keeps the large art. */}
-      <div className="flex h-full">
+      <div className="flex flex-wrap h-full">
         {/* The name link below is the row's one tab stop; this is a larger
             tap target for the same page. */}
         <Link
@@ -213,7 +215,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           </div>
         </Link>
 
-        <div className="flex flex-col grow min-w-0 gap-1.5 sm:gap-2 p-3 md:p-4">
+        <div className="flex flex-col grow basis-[min(10rem,100%)] min-w-0 gap-1.5 sm:gap-2 p-3 md:p-4">
           <TeamCardHeader
             team={team}
             canManage={isAdminAccessGranted}

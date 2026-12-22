@@ -28,7 +28,7 @@ const SkipToContent: React.FC = () => (
  * deep before it reaches any of this.
  */
 const NavbarControls: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
-  <div className="flex items-center gap-2">
+  <div className="flex items-center gap-2 ml-auto">
     <div className="hidden lg:flex items-center space-x-1">
       <NavLinks />
 
@@ -50,7 +50,7 @@ const NavbarControls: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
 
 /** The brand on the left and its controls on the right. */
 const NavbarRow: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
-  <div className="flex justify-between items-center py-2 md:py-1">
+  <div className="flex @max-[20rem]:flex-wrap justify-between items-center py-2 md:py-1">
     {/* self-start: the open phone menu grows this row, and items-center used to
         carry the brand down to the middle of it. shrink-0 stops the brand being
         squeezed, under the buttons on a narrow phone and under the Home pill on
@@ -77,7 +77,7 @@ const Navbar: React.FC = React.memo(() => {
         // phone screen for the page. The bars that pin themselves under it
         // (Schedule dates, Message Board) therefore stick at the very top.
         className={cn(
-          'z-50 safe-area-top relative',
+          'z-50 safe-area-top relative @container',
           // The quiet paper poster header (src/styles/paper.css).
           'paper-nav'
         )}
