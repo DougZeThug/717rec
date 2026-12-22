@@ -63,6 +63,12 @@ describe('TimeSlotMatchGroup', () => {
     expect(heading.querySelector('button')).toHaveAttribute('aria-expanded', 'true');
   });
 
+  it('goes one level down under a date heading', () => {
+    renderAt(<TimeSlotMatchGroup timeSlot="10:00 AM" matches={matches} heading="h4" />);
+
+    expect(screen.getByRole('heading', { level: 4, name: /10:00 AM/ })).toBeInTheDocument();
+  });
+
   it('only enables the H2H fetch while the group is expanded', async () => {
     renderAt(<TimeSlotMatchGroup timeSlot="10:00 AM" matches={matches} isFirstTimeSlot />);
 

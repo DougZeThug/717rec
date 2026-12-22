@@ -366,6 +366,7 @@ describe('Schedule page', () => {
     renderPage();
 
     expect(screen.getByText('Loading schedule...')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'League matches' })).toBeInTheDocument();
   });
 
   it('shows empty state when no matches are available', () => {

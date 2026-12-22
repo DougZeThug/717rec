@@ -448,6 +448,7 @@ const Schedule = () => {
           slotsFailed={Boolean(timeslotsError)}
         />
 
+        <h2 className="sr-only">League matches</h2>
         {/* Matches section with Timeslots tab */}
         {/* The error card only when there is nothing to show. A refetch that
             fails after a good load keeps the matches and sets the error beside

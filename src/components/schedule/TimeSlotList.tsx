@@ -10,6 +10,8 @@ export interface TimeSlotListProps {
   onEditMatch?: (match: Match) => void;
   onDeleteMatch?: (matchId: string) => void;
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** The level of the time headings. */
+  heading?: 'h3' | 'h4';
   /** The time group the address names. Only the selected night's list gets one. */
   openSlot?: string | null;
   /** Told when the reader opens or closes a time group, so the address can keep it. */

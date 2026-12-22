@@ -17,6 +17,8 @@ interface TimeSlotMatchGroupProps {
   onEditMatch?: (match: Match) => void;
   onDeleteMatch?: (matchId: string) => void;
   isFirstTimeSlot?: boolean;
+  /** h4 under a date heading of its own; h3 when the night is the band's. */
+  heading?: 'h3' | 'h4';
   liveScoredMatchIds?: ReadonlySet<string>;
   /** The address names this slot (the reader opened it before leaving): start open. */
   startOpen?: boolean;
@@ -30,6 +32,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   onEditMatch,
   onDeleteMatch,
   isFirstTimeSlot = false,
+  heading: Heading = 'h3',
   liveScoredMatchIds,
   startOpen = false,
   onSlotToggle,
@@ -73,7 +76,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
 
   return (
     <Collapsible open={isOpen} onOpenChange={handleOpenChange} className="mb-2 overflow-hidden">
-      <h3>
+      <Heading>
         <CollapsibleTrigger
           className={cn(
             'flex w-full min-h-11 md:min-h-0 items-center justify-between p-2 text-left text-sm rounded transition-all',
@@ -93,7 +96,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
             )}
           />
         </CollapsibleTrigger>
-      </h3>
+      </Heading>
       <CollapsibleContent>
         {/* One row for the group: without it a failed read just drops every
             card's H2H line, which reads like "no record". */}
