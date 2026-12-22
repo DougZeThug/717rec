@@ -5,12 +5,13 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { cn } from '@/lib/utils';
+import { MATCH_STATUS_LABELS } from '@/types/matchStatus';
 import {
   formatTeamMatchResult,
   readTeamMatchResult,
   type TeamMatchResult,
 } from '@/utils/matchResult';
-import { isMatchCompleted } from '@/utils/matchStatus';
+import { deriveMatchStatus, isMatchCompleted } from '@/utils/matchStatus';
 import type { SeriesLine } from '@/utils/teamDetailsUtils/seriesLine';
 
 import { matchDateParts } from './matchRowStyles';
@@ -25,6 +26,8 @@ interface MatchRowProps {
    * never waits for it. Null: no line.
    */
   seriesLine?: SeriesLine | null;
+  /** The time and the opponent link to the match on the Schedule. Off on the Schedule itself. */
+  linked?: boolean;
 }
 
 // Final rows print faded. 65%, not less: ink on the light paper stays over
@@ -60,12 +63,15 @@ const TimeStub = ({
 // The result from the member's side: W, L or T, then the game wins, as in
 // "W 2–1", or "W · FINAL" when the game counts are missing or do not agree
 // with the recorded result. The rules live in src/utils/matchResult.ts.
+const BOX =
+  'paper-mono flex h-9 min-w-[76px] items-center justify-center whitespace-nowrap border px-2 text-[13px] tabular-nums';
+
 const ResultBox = ({ result }: { result: TeamMatchResult }) => {
   const { printed, spoken } = formatTeamMatchResult(result);
   return (
     <span
       className={cn(
-        'paper-mono flex h-9 min-w-[76px] items-center justify-center whitespace-nowrap border px-2 text-[13px] tabular-nums',
+        BOX,
         result.outcome === 'W'
           ? 'border-paper-ink bg-paper-ink text-paper-cream dark:border-paper-cream dark:bg-paper-cream dark:text-paper-ink'
           : 'border-paper-ink text-paper-ink dark:border-paper-cream dark:text-paper-cream'
@@ -131,23 +137,55 @@ const OpponentCell = ({
   </div>
 );
 
-// One match as a printed fixture: [time stub | opponent | action]. The stub
-// and the opponent are one link to the schedule; the action is a sibling, so
-// links never nest.
-export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, seriesLine = null }) => {
-  const { match, opponent } = matchInfo;
-
+// The end of the row: the result once final, "Canceled" or "Postponed" for a
+// called-off match (never Score), else Score for someone who may score it.
+const RowEnd = ({
+  matchInfo: { match, opponent },
+  myTeam,
+}: Pick<MatchRowProps, 'matchInfo' | 'myTeam'>) => {
   const { canScore } = useCanScoreMatch({
     team1_id: match.team1Id ?? null,
     team2_id: match.team2Id ?? null,
     iscompleted: match.iscompleted,
     status: match.status,
   });
-
-  const { formattedTime } = matchDateParts(match.date);
-
   // The member's result. Null until the match is final.
   const result = readTeamMatchResult(match, myTeam.id);
+  if (result) return <ResultBox result={result} />;
+
+  const status = deriveMatchStatus(match);
+  if (status !== 'scheduled') {
+    return <span className={cn(BOX, 'border-current')}>{MATCH_STATUS_LABELS[status]}</span>;
+  }
+  if (!canScore) return null;
+
+  return (
+    <Link
+      to={`/matches/${match.id}/live`}
+      className={cn(
+        'paper-mono flex min-h-11 min-w-[76px] items-center justify-center px-3 text-xs no-underline',
+        'border border-paper-ink bg-paper-orange text-paper-ink hover:bg-[#f07a1f]',
+        'shadow-[2px_2px_0_var(--color-paper-ink)] dark:shadow-[2px_2px_0_#000]',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+      )}
+      aria-label={`Score ${myTeam.name} vs ${opponent.name} live`}
+    >
+      Score
+    </Link>
+  );
+};
+
+// One match as a printed fixture: [time stub | opponent | action]. The stub
+// and the opponent are one link to the schedule; the action is a sibling, so
+// links never nest.
+export const MatchRow: React.FC<MatchRowProps> = ({
+  matchInfo,
+  myTeam,
+  seriesLine = null,
+  linked = true,
+}) => {
+  const { match, opponent } = matchInfo;
+  const { formattedTime } = matchDateParts(match.date);
   // Decided per row, not per card: tonight's card can hold a final match next
   // to one still to play, and the final one shows its result, not Score.
   const isCompleted = isMatchCompleted(match);
@@ -158,46 +196,38 @@ export const MatchRow: React.FC<MatchRowProps> = ({ matchInfo, myTeam, seriesLin
   const dayKey = getMatchDateKey(match);
   const scheduleHref = dayKey ? `/schedule?date=${dayKey}#match-${match.id}` : '/schedule';
 
+  const stub = <TimeStub formattedTime={formattedTime} isCompleted={isCompleted} />;
+  const cell = (
+    <OpponentCell
+      opponent={opponent}
+      isCompleted={isCompleted}
+      seriesLine={isCompleted ? null : seriesLine}
+    />
+  );
+
   return (
     <div className="flex min-h-16 border-t border-paper-ink text-paper-ink md:even:border-l dark:border-paper-cream/60 dark:text-paper-cream">
-      <Link
-        to={scheduleHref}
-        className={cn(
-          'flex min-w-0 flex-1 items-stretch no-underline',
-          'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
-          'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
-        )}
-      >
-        <TimeStub formattedTime={formattedTime} isCompleted={isCompleted} />
-        <OpponentCell
-          opponent={opponent}
-          isCompleted={isCompleted}
-          seriesLine={isCompleted ? null : seriesLine}
-        />
-      </Link>
-
-      {isCompleted && result ? (
-        <div className="flex shrink-0 items-center pr-2.5">
-          <ResultBox result={result} />
-        </div>
+      {linked ? (
+        <Link
+          to={scheduleHref}
+          className={cn(
+            'flex min-w-0 flex-1 items-stretch no-underline',
+            'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+            'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+          )}
+        >
+          {stub}
+          {cell}
+        </Link>
       ) : (
-        canScore && (
-          <div className="flex shrink-0 items-center pr-2.5">
-            <Link
-              to={`/matches/${match.id}/live`}
-              className={cn(
-                'paper-mono flex min-h-11 min-w-[76px] items-center justify-center px-3 text-xs no-underline',
-                'border border-paper-ink bg-paper-orange text-paper-ink hover:bg-[#f07a1f]',
-                'shadow-[2px_2px_0_var(--color-paper-ink)] dark:shadow-[2px_2px_0_#000]',
-                'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
-              )}
-              aria-label={`Score ${myTeam.name} vs ${opponent.name} live`}
-            >
-              Score
-            </Link>
-          </div>
-        )
+        <div className="flex min-w-0 flex-1 items-stretch">
+          {stub}
+          {cell}
+        </div>
       )}
+      <div className="flex shrink-0 items-center pr-2.5 empty:hidden">
+        <RowEnd matchInfo={matchInfo} myTeam={myTeam} />
+      </div>
     </div>
   );
 };

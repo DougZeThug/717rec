@@ -17,12 +17,19 @@ vi.mock('@/components/schedule/TimeSlotMatchGroup', () => ({
     timeSlot,
     matches,
     startOpen,
+    heading,
   }: {
     timeSlot: string;
     matches: Match[];
     startOpen?: boolean;
+    heading?: string;
   }) => (
-    <div data-testid="time-slot-group" data-slot={timeSlot} data-start-open={String(startOpen)}>
+    <div
+      data-heading={heading}
+      data-testid="time-slot-group"
+      data-slot={timeSlot}
+      data-start-open={String(startOpen)}
+    >
       {timeSlot} ({matches.length})
     </div>
   ),
@@ -48,6 +55,16 @@ describe('DateMatchGroup', () => {
 
     expect(screen.getByText('WED 06.24.26')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByText(formattedDate)).toHaveClass('sr-only');
+  });
+
+  it('is a heading, with its start times one level below', () => {
+    render(<DateMatchGroup date={date} matches={matches} isCurrentDay />);
+
+    const heading = screen.getByRole('heading', { level: 3, name: new RegExp(formattedDate) });
+    expect(heading.querySelector('button')).toHaveAttribute('aria-expanded', 'true');
+    for (const group of screen.getAllByTestId('time-slot-group')) {
+      expect(group).toHaveAttribute('data-heading', 'h4');
+    }
   });
 
   it('renders the formatted date header and one TimeSlotMatchGroup per time slot', () => {

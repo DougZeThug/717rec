@@ -3,7 +3,7 @@ import React from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 
 // One fixture row: [time stub | logo and name | action], 64px tall like MatchRow.
-const FixtureRowSkeleton: React.FC = () => (
+export const FixtureRowSkeleton: React.FC = () => (
   <div className="flex min-h-16 items-stretch border-t border-paper-ink md:even:border-l dark:border-paper-cream/60">
     <div className="flex w-[68px] shrink-0 flex-col items-center justify-center gap-1.5 border-r border-dashed border-paper-ink dark:border-paper-cream/60">
       <Skeleton className="h-6 w-11" />

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -34,6 +34,19 @@ describe("useTimeslotDates pins today's behaviour", () => {
     expect(result.current.error).toBeNull();
     expect(queryClient.getQueryData(['timeslot-dates'])).toEqual(dates);
   });
+
+  // An empty list from a read that failed must not pass for a season with no nights.
+  it('reports a read that failed, but not a failed refresh of the nights it has', async () => {
+    mockFetchTimeslotDates.mockResolvedValueOnce(['2027-04-08']);
+    mockFetchTimeslotDates.mockRejectedValue(new Error('boom'));
+    const { result } = setup();
+    await waitFor(() => expect(result.current.timeslotDates).toHaveLength(1));
+
+    await act(() => result.current.refetch());
+
+    expect(mockFetchTimeslotDates.mock.calls.length).toBeGreaterThan(1);
+    expect(result.current).toMatchObject({ error: null, timeslotDates: ['2027-04-08'] });
+  }, 15_000);
 
   it('shows an empty list while the first read is pending (no earlier dates to keep)', () => {
     mockFetchTimeslotDates.mockImplementation(() => new Promise<string[]>(() => undefined));

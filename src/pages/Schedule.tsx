@@ -1,17 +1,27 @@
-import { format, isSameDay } from 'date-fns';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigationType } from 'react-router';
+import { format } from 'date-fns';
+import {
+  type ComponentProps,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
+import type MatchFormDialog from '@/components/schedule/MatchFormDialog';
 import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
-import { ScheduleFilters } from '@/components/schedule/ScheduleFilters';
 import ScheduleHeader from '@/components/schedule/ScheduleHeader';
+import ScheduleToolbar from '@/components/schedule/ScheduleToolbar';
+import YourNight from '@/components/schedule/YourNight';
 import SeoHead from '@/components/seo/SeoHead';
 import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import { ErrorDisplay } from '@/components/ui/error-display';
+import { useLinkedMatch } from '@/hooks/scheduling/useLinkedMatch';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
 import { useScrollToLinkedMatch } from '@/hooks/scheduling/useScrollToLinkedMatch';
@@ -20,22 +30,24 @@ import { useMatchDates } from '@/hooks/useMatchDates';
 import { useMatchManagement } from '@/hooks/useMatchManagement';
 import { useMatchTimeslots } from '@/hooks/useMatchTimeslots';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
+import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
+import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
+import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
+import { scheduleLog } from '@/utils/logger';
+import { countNight } from '@/utils/schedule/leagueNights';
 import {
-  leagueDayDate,
-  leagueNightKey,
-  leagueToday,
-  leagueTodayKey,
-  nextThursday,
-} from '@/utils/leagueNight';
-import { errorLog, scheduleLog } from '@/utils/logger';
-import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
+  nextNightToPlay,
+  openingNight,
+  type SlotNights,
+  upcomingThursdayKey,
+} from '@/utils/schedule/openingNight';
 
 // Only an admin opens the match form. Its form library, date picker and
 // select load when it is first opened, not with the public page.
@@ -43,46 +55,89 @@ const matchForm = createFormLoader(() =>
   import('@/components/schedule/MatchFormDialog').then((m) => m.default)
 );
 
+type MatchFormProps = ComponentProps<typeof MatchFormDialog>;
+
+interface ScheduleMatchFormProps extends Omit<MatchFormProps, 'teams' | 'onSubmit'> {
+  /** The form was asked for once in this visit. */
+  wasRequested: boolean;
+  /** Undefined until they have loaded. */
+  teams: MatchFormProps['teams'] | undefined;
+  onCreate: MatchFormProps['onSubmit'];
+  onUpdate: MatchFormProps['onSubmit'];
+}
+
+/** The admin's match form. Mounted from its first opening on, so it can animate closed. */
+const ScheduleMatchForm = ({
+  wasRequested,
+  teams,
+  onCreate,
+  onUpdate,
+  ...form
+}: ScheduleMatchFormProps) =>
+  form.isOpen || wasRequested ? (
+    <DeferredForm loader={matchForm} name="match form" open={form.isOpen} onDismiss={form.onClose}>
+      {(MatchForm) => (
+        <MatchForm {...form} teams={teams || []} onSubmit={form.match ? onUpdate : onCreate} />
+      )}
+    </DeferredForm>
+  ) : null;
+
 // One shared empty list. A fresh `[]` each render made useMatchManagement
 // reset its state on every render while matches load, looping forever.
 const NO_MATCHES: Match[] = [];
 
-// The upcoming Thursday in league time (today when today is Thursday there),
-// as local midnight on that day. League time, so a phone in Tokyo on Friday
-// morning still opens on the Thursday night being played in Eastern.
-const getUpcomingThursday = () => {
-  const thursday = nextThursday();
-  return new Date(thursday.getFullYear(), thursday.getMonth(), thursday.getDate());
-};
-
 /** 'yyyy-MM-dd' to a local-midnight Date. */
 const dayKeyToDate = leagueDayDate;
 
-/**
- * Every night holding a match the predicate accepts, oldest first.
- *
- * Takes the raw query data rather than the tab's lists, so the result is stable
- * enough to feed an effect that sets state. Nights are league nights, as in
- * useMatchDates: a match whose date cannot be read is not a night the page can
- * open on.
- */
-const nightsMatching = (
-  matches: Match[] | undefined,
-  predicate: (match: Match) => boolean
-): Date[] => {
-  const keys = new Set<string>();
-
-  matches?.forEach((match) => {
-    if (!match.date || !predicate(match)) return;
-    const key = leagueNightKey(match.date);
-    if (key) keys.add(key);
-    else errorLog('Failed to parse match date "%s"', match.date);
-  });
-
-  return [...keys].sort().map(dayKeyToDate);
-};
-
 const Schedule = () => {
+  // Match data includes team details via JOIN - no separate teams query needed for display
+  const {
+    matchesData,
+    matchesLoading,
+    matchesError,
+    matchesErrorMessage,
+    refetchMatches,
+    matchesUpdatedAt,
+    matchesFetching,
+    upcomingMatches,
+    completedMatches,
+  } = useScheduleData();
+
+  // Nights that have matches
+  const matchDates = useMatchDates(matchesData);
+
+  // Nights whose timeslots are posted, even when no match row exists yet. On
+  // league night the slots go up before any match is created, so the night
+  // band and the opening night below must know about them or the page opens on last week.
+  const {
+    timeslotDates,
+    isLoading: timeslotDatesLoading,
+    error: timeslotDatesError,
+    refetch: refetchTimeslotDates,
+  } = useTimeslotDates();
+
+  // An empty list from a read that failed is not a season with nothing posted.
+  const slotNights = useMemo<SlotNights>(() => {
+    if (timeslotDatesLoading) return 'loading';
+    return timeslotDatesError ? 'failed' : timeslotDates;
+  }, [timeslotDates, timeslotDatesLoading, timeslotDatesError]);
+
+  // Every night the page knows about: matches or posted timeslots.
+  const scheduleDates = useMemo(() => {
+    const dates = new Set(matchDates);
+    timeslotDates.forEach((key) => dates.add(key));
+    return dates;
+  }, [matchDates, timeslotDates]);
+  const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
+
+  // One small extra read (shared with Home, kept ten minutes): where the
+  // season starts, so the band's arrows do not walk into the season before.
+  const { data: activeSeason } = useActiveSeason();
+
+  // The night a visit with no date opens on, from what has loaded so far. Null
+  // while it cannot tell: the page then holds the upcoming Thursday as a guess.
+  const findOpeningNight = () => (matchesLoading ? null : openingNight(matchesData, slotNights));
+
   // The night and the search text live in the address, so a week can be linked
   // to and neither resets on the way back. See UX audit SC-04.
   const {
@@ -90,16 +145,22 @@ const Schedule = () => {
     setSelectedDate,
     searchTerm,
     setSearchTerm,
-    hadDateInUrl,
+    nightStatus,
+    visit,
     division,
     setDivision,
     team: teamFilter,
     setTeam: setTeamFilter,
-    hasFilters,
     clearFilters,
     slot: openSlot,
     setSlot,
-  } = useScheduleUrlState(getUpcomingThursday);
+  } = useScheduleUrlState(() => dayKeyToDate(findOpeningNight() ?? upcomingThursdayKey()));
+  const nightKey = format(selectedDate, 'yyyy-MM-dd');
+
+  // Wait for the matches, and for the posted nights while the night is still a
+  // guess: an empty Thursday must not show before the page moves off it. Teams
+  // are lazy loaded for the form.
+  const isLoading = matchesLoading || (nightStatus === 'guess' && timeslotDatesLoading);
 
   // The time group the reader opened last, kept in the address so Back opens
   // it again. Closing it forgets it. Stable, so the memoised timeslot list
@@ -124,60 +185,10 @@ const Schedule = () => {
     });
   }, [selectedDate]);
 
-  // Match data includes team details via JOIN - no separate teams query needed for display
-  const {
-    matchesData,
-    matchesLoading,
-    matchesError,
-    matchesErrorMessage,
-    refetchMatches,
-    matchesUpdatedAt,
-    matchesFetching,
-    upcomingMatches,
-    completedMatches,
-  } = useScheduleData();
-
-  // Get dates that have matches for the date strip
-  const matchDates = useMatchDates(matchesData);
-
-  // Nights whose timeslots are posted, even when no match row exists yet. On
-  // league night the slots go up before any match is created, so the strip and
-  // the auto-pick below must know about them or the page opens on last week.
-  const {
-    timeslotDates,
-    isLoading: timeslotDatesLoading,
-    error: timeslotDatesError,
-  } = useTimeslotDates();
-
-  // Every night the page knows about: matches or posted timeslots.
-  const scheduleDates = useMemo(() => {
-    const dates = new Set(matchDates);
-    timeslotDates.forEach((key) => dates.add(key));
-    return dates;
-  }, [matchDates, timeslotDates]);
-
-  // The nights the auto-pick below may land on, oldest first. matchDates holds
-  // every night with any match row, called-off ones included, so it cannot tell
-  // a night that was played from one that was called off — which is how the
-  // page used to open on a cancellation. Both are keyed on matchesData, the
-  // stable query data: upcomingMatches/completedMatches are rebuilt on every
-  // render and must never feed an effect that sets state.
-  const playedNights = useMemo(() => nightsMatching(matchesData, isMatchCompleted), [matchesData]);
-  const scheduledNights = useMemo(
-    () => nightsMatching(matchesData, isMatchOpenForScoring),
-    [matchesData]
-  );
-
-  // Posted-timeslot nights, oldest first.
-  const timeslotNights = useMemo(
-    () => [...timeslotDates].sort().map(dayKeyToDate),
-    [timeslotDates]
-  );
-
-  // The nights either side of today, for the empty state's two ways out. These
-  // come from the played/scheduled splits rather than the all-status matchDates
-  // set: a night whose matches have not been played yet is not a night with
-  // results to look at. Keyed on day strings so the Dates handed downstream
+  // The nights either side of today, for the empty state's two ways out. Not from
+  // the all-status matchDates set: a night whose matches have not been played yet
+  // is not a night with results to look at. Both count today, so tonight is never
+  // skipped for next week. Keyed on day strings so the Dates handed downstream
   // stay referentially stable between renders.
   const lastPlayedKey = useMemo(() => {
     const todayKey = leagueTodayKey();
@@ -193,31 +204,10 @@ const Schedule = () => {
     );
   }, [completedMatches]);
 
-  const nextScheduledKey = useMemo(() => {
-    const todayKey = leagueTodayKey();
-    // upcomingMatches is sorted soonest-first by useScheduleData.
-    //
-    // Inclusive of today, to match lastPlayedKey above. A match that has not
-    // been played yet is a night still to come even when it is tonight, so a
-    // strict `>` here skipped it: the card pointed at next week instead of this
-    // evening, and — when tonight was the only unplayed match left — printed
-    // "No more league nights are on the schedule yet" on a league night.
-    //
-    // "Not played" is not the same as "still to play": upcomingMatches holds
-    // every match without a result, called-off ones included. A night whose only
-    // matches are canceled or postponed is not a night still to come, so it must
-    // not be named as the next one.
-    return (
-      upcomingMatches
-        .filter(isMatchOpenForScoring)
-        .flatMap((match) => {
-          // A date that cannot be read is not a night the page can open on.
-          const key = getMatchDateKey(match);
-          return key ? [key] : [];
-        })
-        .find((key) => key >= todayKey) ?? null
-    );
-  }, [upcomingMatches]);
+  const nextScheduledKey = useMemo(
+    () => nextNightToPlay(matchesData, timeslotDates),
+    [matchesData, timeslotDates]
+  );
 
   const lastPlayedDate = useMemo(
     () => (lastPlayedKey ? dayKeyToDate(lastPlayedKey) : null),
@@ -228,96 +218,68 @@ const Schedule = () => {
     [nextScheduledKey]
   );
 
-  // Whether the selected day has any match at all, played or not. Read from the
-  // all-status matchDates set rather than the tab's filtered list, which holds
-  // only completed matches while the Timeslots tab is open.
-  const hasMatchesOnSelectedDate = matchDates.has(format(selectedDate, 'yyyy-MM-dd'));
+  // What the night on screen holds, from the stable query data (see above).
+  const night = useMemo(() => countNight(matchesData, nightKey), [matchesData, nightKey]);
+  const nightHasSlots = timeslotDates.includes(nightKey);
 
-  // The date is guessed as "the upcoming Thursday" before any data exists. Once
-  // the matches arrive, move off that guess if it turns out to be an empty
-  // night: prefer the last night actually played, so a player opening the app
-  // the morning after league night lands on results rather than a blank page.
-  // Runs at most once, so it can never fight a date the user picked, and can
-  // never loop. A date in the address counts as picked, so a shared link is
-  // never moved off the night it named. See UX audit SC-01.
-  const hasAutoPickedDate = useRef(hadDateInUrl);
+  // A shared link to one match (`#match-<id>`) opens its night, and the tab
+  // that holds it.
+  const { linkedMatchId, linkedNight, linkedTab, isReturning, restoresScroll } = useLinkedMatch(
+    matchesData,
+    nightKey
+  );
+  useScrollRestoration('/schedule', restoresScroll);
 
-  useEffect(() => {
-    if (hasAutoPickedDate.current || matchesLoading || timeslotDatesLoading) return;
-    // A failed read is not an empty season: leave the guess alone and let a
-    // successful retry make the choice. The same holds for the posted slots —
-    // an empty list from a read that failed is not a night with nothing on it,
-    // and taken as one on league night it opened the page on last week.
-    if (matchesError) return;
-    if (timeslotDatesError) return;
-    hasAutoPickedDate.current = true;
+  // The upcoming Thursday is only a guess while the data loads. Once it is there,
+  // move off the guess to the night the page should open on, once per visit: a
+  // night that is `settled` is never moved, so this cannot fight a date the
+  // reader picked, and cannot loop. A date in the address counts as picked, so a
+  // shared link is never moved off the night it named. See UX audit SC-01. The
+  // one exception is a link to a match: its night is where the match is, not
+  // where the address says or the guess lands.
+  // A visit that starts with the data already there (the Schedule link, while
+  // the page is open) gets the same night from useScheduleUrlState at once.
+  // A layout effect, so the guess is never painted once the data is there.
+  useLayoutEffect(() => {
+    if (matchesLoading || nightStatus === 'settled') return;
+    // No matches yet (a first read that failed): the link still waits for them.
+    if (linkedMatchId && !matchesData) return;
+    const opening = linkedNight ?? (nightStatus === 'named' ? nightKey : findOpeningNight());
+    if (opening) setSelectedDate(dayKeyToDate(opening), true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- findOpeningNight is made each render, from the values listed here
+  }, [matchesLoading, matchesData, slotNights, nightStatus, nightKey, linkedMatchId, linkedNight]);
 
-    // A night with posted timeslots is a real night, even with no match rows.
-    if (scheduleDates.has(format(selectedDate, 'yyyy-MM-dd'))) return;
+  const {
+    timeslots: nightSlots,
+    groupedTimeslots,
+    isLoading: timeslotsLoading,
+    error: timeslotsError,
+    refetch: refetchTimeslots,
+  } = useMatchTimeslots(selectedDate);
 
-    // Today and its weekday in league time, not on the phone's calendar.
-    const today = leagueToday();
-    const todayKey = leagueTodayKey();
-    const lastPlayed = [...playedNights]
-      .reverse()
-      .find((night) => format(night, 'yyyy-MM-dd') <= todayKey);
-    const nextNight = scheduledNights.find((night) => format(night, 'yyyy-MM-dd') > todayKey);
-    // The newest night whose timeslots are posted, today or earlier.
-    const latestPostedNight = [...timeslotNights]
-      .reverse()
-      .find((night) => format(night, 'yyyy-MM-dd') <= todayKey);
-    // On league night itself, upcoming matches matter more than last week's
-    // results: if tonight is not entered yet, open on the next scheduled
-    // night, and failing that on the most recently posted timeslot night.
-    // Every other day, prefer the last played night so the morning after
-    // league night still lands on results.
-    const fallback =
-      today.getDay() === 4
-        ? (nextNight ?? latestPostedNight ?? lastPlayed)
-        : (lastPlayed ?? nextNight ?? latestPostedNight);
+  const retryTimeslots = () =>
+    Promise.all([refetchTimeslots(), timeslotDatesError ? refetchTimeslotDates() : null]);
 
-    if (fallback) {
-      scheduleLog('No matches on the default date; opening on', fallback);
-      setSelectedDate(fallback);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot, guarded by hasAutoPickedDate
-  }, [
-    matchesLoading,
-    timeslotDatesLoading,
-    matchesError,
-    timeslotDatesError,
-    playedNights,
-    scheduledNights,
-    timeslotNights,
-  ]);
-
-  const { groupedTimeslots, isLoading: timeslotsLoading } = useMatchTimeslots(selectedDate);
-
-  // A shared link to one match (`#match-<id>`) opens the tab that holds it.
-  const { hash, key: locationKey } = useLocation();
-  const linkedMatchId = hash.startsWith('#match-') ? hash.slice('#match-'.length) : undefined;
-
-  // Back, Forward or a reload onto an entry this visit made: the reader is
-  // returning to a place they left, so their own scroll position wins. The
-  // router gives an entry it never pushed the key 'default' (a link opened
-  // from outside, or typed): that is a fresh arrival, and a link naming one
-  // match is an explicit place to go, so its scroll to the card wins instead.
-  const navigationType = useNavigationType();
-  const isReturning = navigationType === 'POP' && locationKey !== 'default';
-  useScrollRestoration('/schedule', isReturning || !linkedMatchId);
+  // The night the reader chose with the arrows or the calendar. Any other night
+  // on screen is the page's own choice, and its tab is picked by that rule. With
+  // its visit, so opening the page anew on that night is the page's choice again.
+  const [handPicked, setHandPicked] = useState<string | null>(null);
 
   const { activeTab, handleTabChange } = useScheduleTabs({
-    selectedDate,
-    matchesLoading,
-    timeslotsLoading,
-    upcomingMatches,
-    completedMatches,
-    linkedMatchId,
+    visit,
+    nightKey,
+    ready: Boolean(matchesData) && !isLoading,
+    night,
+    hasSlots: nightHasSlots,
+    slotsLoading: slotNights === 'loading',
+    pickedByHand: handPicked === `${visit} ${nightKey}`,
+    linkedTab,
     isReturning,
   });
 
-  // After useScheduleTabs: the card may only appear once the tab has settled.
-  useScrollToLinkedMatch(matchesLoading, activeTab, !isReturning);
+  // After useScheduleTabs: the card may only appear once the night and the tab
+  // have settled.
+  useScrollToLinkedMatch(matchesLoading, `${nightKey} ${activeTab}`, !isReturning);
 
   // Lazy load teams only when form dialog is open (for team selection dropdown)
   const [shouldLoadTeams, setShouldLoadTeams] = useState(false);
@@ -341,9 +303,6 @@ const Schedule = () => {
     handleDeleteMatch,
   } = useMatchManagement(matchesData ?? NO_MATCHES);
 
-  // Mount the lazy form from its first opening on, so it can animate closed.
-  const formWasOpened = isFormOpen || shouldLoadTeams;
-
   // Trigger teams loading when form is about to open
   const handleOpenForm = (match?: typeof editingMatch) => {
     setShouldLoadTeams(true);
@@ -356,17 +315,36 @@ const Schedule = () => {
   // Handle date selection with proper normalization
   // Stripping the time of day is the hook's job now: it owns the date, and the
   // address it writes carries the local day. All that is left here is recording
-  // that the night was chosen, so the auto-pick above leaves it alone.
+  // that the reader chose the night, for the tab rule.
   const handleDateSelect = (date: Date) => {
     scheduleLog('Date selection changed:', date);
-    hasAutoPickedDate.current = true;
+    const key = format(date, 'yyyy-MM-dd');
+    setHandPicked(`${visit} ${key}`);
     // Another night starts from its own first time group, so the kept one goes.
-    if (!isSameDay(date, selectedDate)) setSlot(null);
+    if (key !== nightKey) setSlot(null);
     setSelectedDate(date);
   };
 
+  // The line under the list that opens a night with scores missing: the band is
+  // far above it, and the pressed line may go away. So the date takes the focus,
+  // and comes into view, or nothing would seem to happen.
+  const dateRef = useRef<HTMLHeadingElement>(null);
+  const scrollBehavior = useScrollBehavior();
+  const handleOpenNight = (date: Date) => {
+    handleDateSelect(date);
+    dateRef.current?.focus({ preventScroll: true });
+    dateRef.current?.scrollIntoView({ behavior: scrollBehavior });
+  };
+
   // Division chips and "my team" (UX audit SC-02), plus the search box.
-  const { divisionOptions, myTeamId, filteredMatches, visibleTimeslots } = useScheduleFiltering({
+  const {
+    divisionOptions,
+    myTeamId,
+    selectedDivision,
+    isMyTeamOn,
+    filteredMatches,
+    visibleTimeslots,
+  } = useScheduleFiltering({
     division,
     team: teamFilter,
     matches: activeTab === 'upcoming' ? upcomingMatches : completedMatches,
@@ -379,9 +357,6 @@ const Schedule = () => {
   const handleUpdateMatchAdapter = (matchData: Omit<Match, 'id'>) =>
     handleUpdateMatch(matchData, teams || []);
   const handleDeleteMatchAdapter = () => handleDeleteMatch(teams || []);
-
-  // Only wait for matches - teams are lazy loaded for form
-  const isLoading = matchesLoading;
 
   const scheduleJsonLd = useMemo(() => {
     const items = (upcomingMatches ?? []).slice(0, 20).map((match, idx) => {
@@ -426,6 +401,24 @@ const Schedule = () => {
     []
   );
 
+  // The loading and the loaded view draw the same row, so nothing jumps.
+  const toolbar = (
+    <ScheduleToolbar
+      activeTab={activeTab}
+      searchTerm={searchTerm}
+      onSearchChange={setSearchTerm}
+      options={divisionOptions}
+      division={division}
+      onDivisionChange={setDivision}
+      team={teamFilter}
+      onTeamChange={setTeamFilter}
+      showMyTeam={myTeamId !== null}
+      selectedDivision={selectedDivision}
+      isMyTeamOn={isMyTeamOn}
+      onClear={clearFilters}
+    />
+  );
+
   return (
     <PageLayout>
       <SeoHead
@@ -436,29 +429,30 @@ const Schedule = () => {
       />
       <div className="max-w-7xl mx-auto font-inter">
         <ScheduleHeader
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          selectedDate={selectedDate}
+          nightKey={nightKey}
           onDateSelect={handleDateSelect}
-          matchDates={scheduleDates}
+          dateRef={dateRef}
+          nights={sortedNights}
+          nightsUnsure={!matchesData || !Array.isArray(slotNights)}
+          seasonStart={activeSeason?.start_date}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
           onRefresh={() => {
             refetchMatches();
           }}
           refreshFailed={matchesError}
-          filters={
-            <ScheduleFilters
-              options={divisionOptions}
-              division={division}
-              onDivisionChange={setDivision}
-              team={teamFilter}
-              onTeamChange={setTeamFilter}
-              showMyTeam={myTeamId !== null}
-            />
-          }
         />
 
+        <YourNight
+          nightKey={nightKey}
+          matches={matchesData}
+          matchesLoading={isLoading}
+          slots={nightSlots}
+          slotsLoading={timeslotsLoading}
+          slotsFailed={Boolean(timeslotsError)}
+        />
+
+        <h2 className="sr-only">League matches</h2>
         {/* Matches section with Timeslots tab */}
         {/* The error card only when there is nothing to show. A refetch that
             fails after a good load keeps the matches and sets the error beside
@@ -466,7 +460,7 @@ const Schedule = () => {
             refresh failed. This page refetches on focus and every minute on
             league night, so one blip on venue wifi used to blank the night. */}
         {isLoading ? (
-          <ScheduleContentSkeleton activeTab={activeTab} />
+          <ScheduleContentSkeleton activeTab={activeTab} toolbar={toolbar} />
         ) : matchesError && !matchesData ? (
           <ErrorDisplay
             variant="card"
@@ -478,22 +472,23 @@ const Schedule = () => {
           <ScheduleContent
             activeTab={activeTab}
             setActiveTab={handleTabChange}
+            toolbar={toolbar}
             filteredMatches={filteredMatches}
-            teams={teams || []}
             selectedDate={selectedDate}
+            night={night}
+            showAllNights={isMyTeamOn || searchTerm.trim() !== ''}
             groupedTimeslots={visibleTimeslots}
-            hasAnyTimeslots={Object.keys(groupedTimeslots).length > 0}
-            hasFilters={hasFilters}
-            onClearFilters={clearFilters}
+            hasAnyTimeslots={nightHasSlots || Object.keys(groupedTimeslots).length > 0}
+            hasFilters={isMyTeamOn || selectedDivision !== null}
+            onClear={clearFilters}
             searchTerm={searchTerm}
-            onClearSearch={() => setSearchTerm('')}
-            hasUpcomingMatches={upcomingMatches.length > 0}
-            hasCompletedMatches={completedMatches.length > 0}
             timeslotsLoading={timeslotsLoading}
-            hasMatchesOnSelectedDate={hasMatchesOnSelectedDate}
+            timeslotsFailed={Boolean(timeslotsError)}
+            onRetryTimeslots={retryTimeslots}
             lastPlayedDate={lastPlayedDate}
             nextScheduledDate={nextScheduledDate}
             onDateSelect={handleDateSelect}
+            onOpenNight={handleOpenNight}
             onEditMatch={(match) => handleOpenForm(match)}
             onDeleteMatch={(matchId) => setDeleteMatchId(matchId)}
             openSlot={openSlot}
@@ -502,27 +497,18 @@ const Schedule = () => {
         )}
       </div>
 
-      {formWasOpened && (
-        <DeferredForm
-          loader={matchForm}
-          name="match form"
-          open={isFormOpen}
-          onDismiss={() => setIsFormOpen(false)}
-        >
-          {(MatchFormDialog) => (
-            <MatchFormDialog
-              isOpen={isFormOpen}
-              onClose={() => setIsFormOpen(false)}
-              match={editingMatch}
-              teams={teams || []}
-              onSubmit={editingMatch ? handleUpdateMatchAdapter : handleCreateMatchAdapter}
-              isLoadingTeams={teamsLoading}
-              isUpdating={isUpdating}
-              isCreating={isCreating}
-            />
-          )}
-        </DeferredForm>
-      )}
+      <ScheduleMatchForm
+        wasRequested={shouldLoadTeams}
+        isOpen={isFormOpen}
+        onClose={() => setIsFormOpen(false)}
+        match={editingMatch}
+        teams={teams}
+        onCreate={handleCreateMatchAdapter}
+        onUpdate={handleUpdateMatchAdapter}
+        isLoadingTeams={teamsLoading}
+        isUpdating={isUpdating}
+        isCreating={isCreating}
+      />
 
       <DeleteMatchDialog
         isOpen={deleteMatchId !== null}

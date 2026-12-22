@@ -29,6 +29,10 @@ interface ScheduleFiltering {
   divisionOptions: DivisionOption[];
   /** The signed-in member's team, or null when they have none approved. */
   myTeamId: string | null;
+  /** The division that really narrows the lists. Null for one the league does not have. */
+  selectedDivision: DivisionOption | null;
+  /** My team really narrows the lists: the reader has an approved team. */
+  isMyTeamOn: boolean;
   filteredMatches: Match[];
   visibleTimeslots: Record<string, TeamTimeslot[]>;
 }
@@ -100,5 +104,12 @@ export const useScheduleFiltering = ({
     [groupedTimeslots, selectedDivision, myTeamFilterId]
   );
 
-  return { divisionOptions, myTeamId, filteredMatches, visibleTimeslots };
+  return {
+    divisionOptions,
+    myTeamId,
+    selectedDivision,
+    isMyTeamOn: myTeamFilterId !== null,
+    filteredMatches,
+    visibleTimeslots,
+  };
 };

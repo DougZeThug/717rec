@@ -1,20 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
-import { leagueToday } from '@/utils/leagueNight';
+import { leagueTodayKey } from '@/utils/leagueNight';
+import type { NightCounts } from '@/utils/schedule/leagueNights';
 
 const SCHEDULE_TAB_KEY = 'scheduleActiveTab';
 
 interface UseScheduleTabsOptions {
-  selectedDate: Date;
-  matchesLoading: boolean;
-  timeslotsLoading: boolean;
-  upcomingMatches: { id: string }[] | undefined;
-  completedMatches?: { id: string }[];
-  /**
-   * The match a shared link names (`#match-<id>`). On the first tab pick only,
-   * the page opens the tab that holds it, before the date rule.
-   */
-  linkedMatchId?: string;
+  /** Changes when the reader opens the page anew while it is on screen: pick again. */
+  visit: string;
+  /** The night on screen, 'yyyy-MM-dd'. */
+  nightKey: string;
+  /** False until the matches have loaded: no tab is picked before that. */
+  ready: boolean;
+  /** What that night holds. Memoised by the page. */
+  night: NightCounts;
+  /** The night has posted timeslots. */
+  hasSlots: boolean;
+  /** The list of posted nights is still loading, so a false `hasSlots` is not an answer yet. */
+  slotsLoading: boolean;
+  /** The reader chose this night (arrows, calendar), not the page. */
+  pickedByHand: boolean;
+  /** The tab of the match a shared link names, while its night is on screen. */
+  linkedTab: 'upcoming' | 'completed' | null;
   /**
    * The reader is coming Back (or Forward, or reloading) to this entry. The
    * first pick then keeps the tab they left, from session storage, instead of
@@ -29,40 +36,40 @@ interface UseScheduleTabsResult {
 }
 
 /**
- * The tab that holds the linked match: 'upcoming' while it has no score,
- * 'completed' once scored. null with no link or an id the page does not know.
+ * The tab for a night the page chose, from what that night holds. On a past
+ * night results come first. From today on, a match still to play does.
  */
-const tabHoldingMatch = (
-  linkedMatchId: string | undefined,
-  upcomingMatches: { id: string }[] | undefined,
-  completedMatches: { id: string }[] | undefined
-): 'upcoming' | 'completed' | null => {
-  if (!linkedMatchId) return null;
-  if (upcomingMatches?.some((match) => match.id === linkedMatchId)) return 'upcoming';
-  if (completedMatches?.some((match) => match.id === linkedMatchId)) return 'completed';
-  return null;
+const tabForNight = (nightKey: string, { completed, upcoming, open }: NightCounts): string => {
+  if (open > 0 && nightKey >= leagueTodayKey()) return 'upcoming';
+  if (completed > 0) return 'completed';
+  return upcoming > 0 ? 'upcoming' : 'timeslots';
 };
 
 /**
  * Manages the active tab state for the Schedule page.
  *
  * - Persists the selected tab across navigation via sessionStorage.
- * - Automatically picks a sensible default tab whenever the selected date
- *   changes, once match and timeslot data have finished loading.
- * - A link to one match opens the tab that holds it, so last week's unscored
- *   match shows under Upcoming. This is the first pick only: the hash stays in
- *   the address, and a later date change must follow the date rule.
+ * - Picks a tab once per night of a visit, when the matches are there. Data that changes
+ *   while the reader stays on a night never moves the tab.
+ * - A night the page opened on: the linked match's tab, else tabForNight. The
+ *   page may move off its first guess after the first pick; that night is still
+ *   the page's own choice.
+ * - A night the reader picked: keep the tab they are on while it has something
+ *   for that night, else tabForNight. On Timeslots that waits for the list of
+ *   posted nights. A tab they tap during the wait stays.
  * - Back keeps the tab the reader left. Picking a tab for the night again
  *   swapped a Timeslots reader onto Upcoming, and with it went the open time
- *   group and the place in the list. First pick only, as with the link.
+ *   group and the place in the list. First pick only.
  */
 export const useScheduleTabs = ({
-  selectedDate,
-  matchesLoading,
-  timeslotsLoading,
-  upcomingMatches,
-  completedMatches,
-  linkedMatchId,
+  visit,
+  nightKey,
+  ready,
+  night,
+  hasSlots,
+  slotsLoading,
+  pickedByHand,
+  linkedTab,
   isReturning = false,
 }: UseScheduleTabsOptions): UseScheduleTabsResult => {
   const [activeTab, setActiveTab] = useState<string>(
@@ -72,76 +79,52 @@ export const useScheduleTabs = ({
   const [keepStoredTab] = useState(
     () => isReturning && sessionStorage.getItem(SCHEDULE_TAB_KEY) !== null
   );
-  const hasInitializedTab = useRef(false);
-  // State, not a ref: the link may pick the tab once, on the first pick only.
-  const [linkUsed, setLinkUsed] = useState(false);
+  // The visit and night a tab was last picked for. It guards the effect below,
+  // so the effect runs its pick once per night and can never loop.
+  const pickedFor = useRef<string | null>(null);
 
-  const handleTabChange = (tabId: string) => {
+  const thisNight = `${visit} ${nightKey}`;
+  const waitsForSlots = ready && pickedByHand && slotsLoading && activeTab === 'timeslots';
+
+  const showTab = (tabId: string) => {
     setActiveTab(tabId);
     sessionStorage.setItem(SCHEDULE_TAB_KEY, tabId);
   };
 
-  // Reset initialization flag when date changes so smart-default runs again.
-  useEffect(() => {
-    hasInitializedTab.current = false;
-  }, [selectedDate]);
+  const handleTabChange = (tabId: string) => {
+    // The reader's own answer, so the pick that waits is not made any more.
+    if (waitsForSlots) pickedFor.current = thisNight;
+    showTab(tabId);
+  };
 
-  // Smart default tab logic - only runs once per date selection, after data loads.
-  useEffect(() => {
-    if (hasInitializedTab.current) return;
-    if (matchesLoading || timeslotsLoading) return;
+  // A layout effect, so the wrong tab is never painted first.
+  useLayoutEffect(() => {
+    if (!ready || waitsForSlots || pickedFor.current === thisNight) return;
+    const isFirstPick = pickedFor.current === null;
+    pickedFor.current = thisNight;
 
-    hasInitializedTab.current = true;
-
-    // Back → the tab the reader left (first pick only). It already reflects
-    // the link, if one picked it on the way in.
-    if (keepStoredTab && !linkUsed) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- picks the tab when the selected date changes (intentional)
-      setLinkUsed(true);
+    if (pickedByHand) {
+      const tabHasSomething =
+        (activeTab === 'timeslots' && hasSlots) ||
+        (activeTab === 'upcoming' && night.upcoming > 0) ||
+        (activeTab === 'completed' && night.completed > 0);
+      if (tabHasSomething) return;
+    } else if (isFirstPick && keepStoredTab) {
       return;
     }
 
-    // A link to one match → the tab that holds it (first pick only).
-    const linkedTab = linkUsed
-      ? null
-      : tabHoldingMatch(linkedMatchId, upcomingMatches, completedMatches);
-
-    // Today in league time (America/New_York), as local midnight like the
-    // selected date: a phone in Tokyo on Friday morning is still on Thursday's
-    // night while it is being played.
-    const today = leagueToday();
-
-    const selected = new Date(selectedDate);
-    selected.setHours(0, 0, 0, 0);
-
-    // Past dates → show completed matches (a linked match picks its own tab).
-    // With no completed match in the season the Completed tab is empty, so a
-    // past date falls through to the rule below instead.
-    const hasCompleted = (completedMatches?.length ?? 0) > 0;
-    if (linkedTab === 'completed' || (!linkedTab && selected < today && hasCompleted)) {
-      handleTabChange('completed');
-      setLinkUsed(true);
-      return;
-    }
-
-    // Today / future, or a linked unscored match: prefer upcoming matches, then timeslots
-    if (linkedTab === 'upcoming' || (upcomingMatches && upcomingMatches.length > 0)) {
-      handleTabChange('upcoming');
-      setLinkUsed(true);
-      return;
-    }
-
-    handleTabChange('timeslots');
-    setLinkUsed(true);
+    showTab((!pickedByHand && linkedTab) || tabForNight(nightKey, night));
   }, [
-    selectedDate,
-    matchesLoading,
-    timeslotsLoading,
-    upcomingMatches,
-    completedMatches,
-    linkedMatchId,
-    linkUsed,
+    thisNight,
+    nightKey,
+    ready,
+    waitsForSlots,
+    night,
+    hasSlots,
+    pickedByHand,
+    linkedTab,
     keepStoredTab,
+    activeTab,
   ]);
 
   return { activeTab, handleTabChange };

@@ -51,6 +51,22 @@ interface MyNextMatchResult {
  */
 export const getMatchDateKey = (match: Match): string | null => leagueNightKey(match.date);
 
+/** A team's match with the other side picked out. */
+export const withOpponent = (match: Match, myTeamId: string): MatchWithOpponent => {
+  const isTeam1 = match.team1Id === myTeamId;
+  const opponentDetails = isTeam1 ? match.team2Details : match.team1Details;
+
+  return {
+    match,
+    opponent: {
+      id: isTeam1 ? match.team2Id : match.team1Id,
+      name: opponentDetails?.name || 'TBD',
+      logoUrl: opponentDetails?.image_url || opponentDetails?.logo_url || null,
+    },
+    weekNumber: match.round_number || null,
+  };
+};
+
 /**
  * Hook to get the logged-in user's matches for the home card.
  * Returns every match of the active league night (see pickMyMatchNight), falls
@@ -124,24 +140,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
       logoUrl: myTeamLogo,
     };
 
-    // Helper to build match info with opponent details
-    const buildMatchInfo = (match: Match): MatchWithOpponent => {
-      const isTeam1 = match.team1Id === myTeamId;
-      const opponentDetails = isTeam1 ? match.team2Details : match.team1Details;
-      const opponentId = isTeam1 ? match.team2Id : match.team1Id;
-
-      const opponent: TeamInfo = {
-        id: opponentId,
-        name: opponentDetails?.name || 'TBD',
-        logoUrl: opponentDetails?.image_url || opponentDetails?.logo_url || null,
-      };
-
-      return {
-        match,
-        opponent,
-        weekNumber: match.round_number || null,
-      };
-    };
+    const buildMatchInfo = (match: Match) => withOpponent(match, myTeam.id);
 
     // Tonight's league night (played and unplayed), else matches with no date
     // yet, else the last night played. An unscored match from an earlier week
@@ -158,7 +157,7 @@ export const useMyNextMatch = (): MyNextMatchResult => {
       nextMatches: next.map(buildMatchInfo),
       overdueMatches: overdue.map(buildMatchInfo),
     };
-  }, [user, membership, membershipLoading, matchesLoading, allMatches, now, myTeamId]);
+  }, [user, membership, membershipLoading, matchesLoading, allMatches, now]);
 
   const refetch = () => {
     if (membershipError) refreshMembership();

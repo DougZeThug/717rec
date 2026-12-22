@@ -2,9 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { format } from 'date-fns';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Tabs } from '@/components/ui/tabs';
 import { getLeagueTimeUtc } from '@/utils/timezone';
 
 import Schedule from '../Schedule';
@@ -64,31 +65,56 @@ vi.mock('@/hooks/useDivisions', () => ({
 vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => mockUseTeamMembership(),
 }));
+vi.mock('@/hooks/useSeasons', () => ({
+  useActiveSeason: () => ({ data: { start_date: '2026-08-20' } }),
+}));
 
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));
 
-// The real chip row renders inside this slot, so the filter tests click real
-// chips rather than a stand-in.
 vi.mock('@/components/schedule/ScheduleHeader', () => ({
   default: ({
-    setSearchTerm,
-    filters,
+    dateRef,
+    nights,
+    nightsUnsure,
+    seasonStart,
     onRefresh,
     refreshFailed,
   }: {
-    setSearchTerm: (term: string) => void;
-    filters?: React.ReactNode;
-    onRefresh?: () => void;
+    dateRef?: React.Ref<HTMLHeadingElement>;
+    nights: string[];
+    nightsUnsure?: boolean;
+    seasonStart?: string | null;
+    onRefresh: () => void;
     refreshFailed?: boolean;
   }) => (
     <div>
-      <button onClick={() => setSearchTerm('alpha')}>Filter Alpha</button>
+      <h2 ref={dateRef} tabIndex={-1}>
+        The date
+      </h2>
       <button onClick={onRefresh}>Refresh schedule</button>
       <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
-      {filters}
+      <p>Nights: {nights.join(' ')}</p>
+      <p>Nights known: {nightsUnsure ? 'no' : 'yes'}</p>
+      <p>Season start: {seasonStart}</p>
     </div>
+  ),
+}));
+
+vi.mock('@/components/schedule/YourNight', () => ({
+  default: ({
+    nightKey,
+    slots,
+    slotsFailed,
+  }: {
+    nightKey: string;
+    slots: unknown[];
+    slotsFailed?: boolean;
+  }) => (
+    <p>
+      Your night: {nightKey}, {slotsFailed ? 'failed' : slots.length} slots
+    </p>
   ),
 }));
 
@@ -98,21 +124,27 @@ vi.mock('@/components/schedule/ScheduleContentSkeleton', () => ({
 
 const dayKey = (date?: Date | null) => (date ? format(date, 'yyyy-MM-dd') : 'none');
 
+// The real tab row renders inside this stub, so the filter tests use the real
+// search field and the real chips.
 vi.mock('@/components/schedule/ScheduleContent', () => ({
   default: ({
     filteredMatches,
     activeTab,
     setActiveTab,
+    toolbar,
+    showAllNights = false,
     groupedTimeslots = {},
     hasFilters = false,
-    onClearFilters,
+    timeslotsFailed = false,
+    onRetryTimeslots,
     searchTerm = '',
-    onClearSearch,
+    onClear,
     lastPlayedDate,
     nextScheduledDate,
     onEditMatch,
     onDeleteMatch,
     onDateSelect,
+    onOpenNight,
     openSlot,
     onSlotToggle,
   }: {
@@ -123,20 +155,25 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
     }>;
     activeTab: string;
     setActiveTab: (value: string) => void;
+    toolbar: React.ReactNode;
+    showAllNights?: boolean;
     groupedTimeslots?: Record<string, unknown[]>;
     hasFilters?: boolean;
-    onClearFilters?: () => void;
+    timeslotsFailed?: boolean;
+    onRetryTimeslots?: () => void;
     searchTerm?: string;
-    onClearSearch?: () => void;
+    onClear: () => void;
     lastPlayedDate?: Date | null;
     nextScheduledDate?: Date | null;
     onEditMatch?: (match: { id: string }) => void;
     onDeleteMatch?: (matchId: string) => void;
     onDateSelect?: (date: Date) => void;
+    onOpenNight?: (date: Date) => void;
     openSlot?: string | null;
     onSlotToggle?: (timeSlot: string, open: boolean) => void;
   }) => (
     <section>
+      <Tabs value={activeTab}>{toolbar}</Tabs>
       <p>Open slot: {openSlot ?? 'none'}</p>
       <button onClick={() => onSlotToggle?.('8:00 PM', true)}>Open 8 PM</button>
       <button onClick={() => onSlotToggle?.('7:00 PM', false)}>Close 7 PM</button>
@@ -148,16 +185,19 @@ vi.mock('@/components/schedule/ScheduleContent', () => ({
         <p>Showing {filteredMatches.length} matches</p>
       )}
       <p>Timeslot rows: {Object.values(groupedTimeslots).flat().length}</p>
+      <p>Timeslots failed: {timeslotsFailed ? 'yes' : 'no'}</p>
+      <button onClick={onRetryTimeslots}>Try timeslots again</button>
       <p>Filters on: {hasFilters ? 'yes' : 'no'}</p>
       <p>Search text: [{searchTerm}]</p>
+      <p>Nights listed: {showAllNights ? 'every night' : 'one night'}</p>
       <p>Next night: {dayKey(nextScheduledDate)}</p>
       <p>Last played: {dayKey(lastPlayedDate)}</p>
       <button onClick={() => setActiveTab('completed')}>Switch To Completed</button>
-      <button onClick={() => onClearFilters?.()}>Clear filters</button>
-      <button onClick={() => onClearSearch?.()}>Clear search</button>
+      <button onClick={onClear}>Clear filters</button>
       <button onClick={() => onEditMatch?.({ id: 'm-edit' })}>Edit match</button>
       <button onClick={() => onDeleteMatch?.('m-del')}>Delete match</button>
       <button onClick={() => onDateSelect?.(new Date(2026, 11, 24))}>Pick Dec 24</button>
+      <button onClick={() => onOpenNight?.(new Date(2026, 11, 3))}>Open Dec 3</button>
     </section>
   ),
 }));
@@ -220,6 +260,7 @@ const scheduleTree = (initialPath = '/schedule') => {
   return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialPath]}>
+        <Link to="/schedule">Schedule link</Link>
         <Schedule />
       </MemoryRouter>
     </QueryClientProvider>
@@ -227,6 +268,15 @@ const scheduleTree = (initialPath = '/schedule') => {
 };
 
 const renderPage = (initialPath?: string) => render(scheduleTree(initialPath));
+
+/** The search and the chips sit behind this one button. It stays open for the next tap. */
+const openFilters = () =>
+  fireEvent.click(screen.getByRole('button', { name: /^Search and filter/ }));
+
+const searchFor = (text: string) =>
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search matches' }), {
+    target: { value: text },
+  });
 
 const baseScheduleData = {
   matchesData: [],
@@ -280,7 +330,11 @@ describe('Schedule page', () => {
 
     mockUseScheduleData.mockReturnValue(baseScheduleData);
     mockUseMatchDates.mockReturnValue(new Set());
-    mockUseMatchTimeslots.mockReturnValue({ groupedTimeslots: {}, isLoading: false });
+    mockUseMatchTimeslots.mockReturnValue({
+      timeslots: [],
+      groupedTimeslots: {},
+      isLoading: false,
+    });
     mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: false, error: null });
     mockUseScheduleTabs.mockReturnValue({ activeTab: 'upcoming', handleTabChange: vi.fn() });
     mockUseTeamsQuery.mockReturnValue({ data: [], isLoading: false });
@@ -312,6 +366,7 @@ describe('Schedule page', () => {
     renderPage();
 
     expect(screen.getByText('Loading schedule...')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'League matches' })).toBeInTheDocument();
   });
 
   it('shows empty state when no matches are available', () => {
@@ -416,21 +471,101 @@ describe('Schedule page', () => {
 
     expect(screen.getByText('Showing 2 matches')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filter Alpha' }));
+    openFilters();
+    searchFor('alpha');
 
     expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
   });
 
-  it('hands the list the search text and a way to clear it', () => {
+  // Doug, 2026-12-22: one night at a time, except for a search or My team.
+  it('hands the list the search text, every night for it, and a way to clear it', () => {
     renderPage();
 
     expect(screen.getByText('Search text: []')).toBeInTheDocument();
+    expect(screen.getByText('Nights listed: one night')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filter Alpha' }));
+    openFilters();
+    searchFor('alpha');
     expect(screen.getByText('Search text: [alpha]')).toBeInTheDocument();
+    expect(screen.getByText('Nights listed: every night')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    searchFor('   ');
+    expect(screen.getByText('Nights listed: one night')).toBeInTheDocument();
+
+    searchFor('alpha');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.getByText('Search text: []')).toBeInTheDocument();
+  });
+
+  it('hands the band every night with matches or slots, and where the season starts', () => {
+    mockUseMatchDates.mockReturnValue(new Set(['2026-12-17', '2026-12-10']));
+    mockUseTimeslotDates.mockReturnValue({
+      timeslotDates: ['2026-12-24', '2026-12-17'],
+      isLoading: false,
+      error: null,
+    });
+    renderPage();
+
+    expect(screen.getByText('Nights: 2026-12-10 2026-12-17 2026-12-24')).toBeInTheDocument();
+    expect(screen.getByText('Season start: 2026-08-20')).toBeInTheDocument();
+  });
+
+  it('hands Your night the night on screen and all of its slots', () => {
+    mockUseMatchTimeslots.mockReturnValue({
+      timeslots: [{ id: 's1' }, { id: 's2' }],
+      groupedTimeslots: { '6:30 PM': [{ id: 's1' }] },
+      isLoading: false,
+    });
+    renderPage('/schedule?date=2026-12-17');
+
+    expect(screen.getByText('Your night: 2026-12-17, 2 slots')).toBeInTheDocument();
+  });
+
+  // A read that failed is never "nothing scheduled", and the band names no night.
+  it('tells the page which timeslots reads failed, and reads both again', () => {
+    const refetchNight = vi.fn();
+    const refetchDates = vi.fn();
+    mockUseMatchTimeslots.mockReturnValue({
+      timeslots: [],
+      groupedTimeslots: {},
+      isLoading: false,
+      error: 'boom',
+      refetch: refetchNight,
+    });
+    renderPage('/schedule?date=2026-12-17');
+    expect(screen.getByText('Your night: 2026-12-17, failed slots')).toBeInTheDocument();
+    expect(screen.getByText('Timeslots failed: yes')).toBeInTheDocument();
+    expect(screen.getByText('Nights known: yes')).toBeInTheDocument();
+    cleanup();
+
+    mockUseTimeslotDates.mockReturnValue({
+      timeslotDates: [],
+      isLoading: false,
+      error: 'boom',
+      refetch: refetchDates,
+    });
+    renderPage('/schedule?date=2026-12-17');
+    expect(screen.getByText('Nights known: no')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try timeslots again' }));
+
+    expect(refetchNight).toHaveBeenCalledTimes(1);
+    expect(refetchDates).toHaveBeenCalledTimes(1);
+  });
+
+  // The line sits under the list, far below the band, and may go away on the tap.
+  it('takes the focus and the view to the date when a night is opened from under the list', () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    renderPage('/schedule?date=2026-12-17');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open Dec 3' }));
+
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ nightKey: '2026-12-03', pickedByHand: true })
+    );
+    const date = screen.getByRole('heading', { name: 'The date' });
+    expect(date).toHaveFocus();
+    expect(scrollIntoView.mock.contexts).toEqual([date]);
   });
 
   it('changes tabs from interaction', () => {
@@ -444,20 +579,124 @@ describe('Schedule page', () => {
     expect(handleTabChange).toHaveBeenCalledWith('completed');
   });
 
-  // Doug, 2026-11-10: a link to one match opens the tab that holds it.
-  it('hands the tab picker the match id from a #match- link', () => {
-    renderPage('/schedule?date=2026-11-05#match-abc-123');
+  // Doug, 2026-11-10: a link to one match opens the tab that holds it. Its night
+  // is where the match is, whatever the address says.
+  describe('a link to one match', () => {
+    const NIGHT = '2026-11-05';
+    const linked = (id: string, iscompleted: boolean) => ({
+      id,
+      date: `${NIGHT}T23:30:00.000Z`,
+      iscompleted,
+    });
+    const lastTabCall = () => mockUseScheduleTabs.mock.calls.at(-1)?.[0];
+
+    beforeEach(() => {
+      mockUseScheduleData.mockReturnValue({
+        ...baseScheduleData,
+        matchesData: [linked('unscored', false), linked('scored', true)],
+      });
+    });
+
+    it.each([
+      ['with its date', `/schedule?date=${NIGHT}#match-unscored`],
+      ['with no date', '/schedule#match-unscored'],
+      ['with the wrong date', '/schedule?date=2026-11-19#match-unscored'],
+    ])('opens the night of the match (%s)', (_name, path) => {
+      renderPage(path);
+
+      expect(lastTabCall()).toMatchObject({
+        nightKey: NIGHT,
+        linkedTab: 'upcoming',
+        pickedByHand: false,
+      });
+    });
+
+    it('names the Completed tab for a match with a score', () => {
+      renderPage('/schedule#match-scored');
+
+      expect(lastTabCall()).toMatchObject({ nightKey: NIGHT, linkedTab: 'completed' });
+    });
+
+    it.each(['#match-not-a-match', '#top'])('names no tab for %s', (hash) => {
+      renderPage(`/schedule?date=${NIGHT}${hash}`);
+
+      expect(lastTabCall()).toMatchObject({ nightKey: NIGHT, linkedTab: null });
+    });
+
+    it('lets the reader leave that night by hand', () => {
+      renderPage('/schedule#match-unscored');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+
+      expect(lastTabCall()).toMatchObject({
+        nightKey: '2026-12-24',
+        linkedTab: null,
+        pickedByHand: true,
+      });
+    });
+
+    it('waits for the matches when the first read failed', () => {
+      const path = '/schedule?date=2026-11-19#match-unscored';
+      mockUseScheduleData.mockReturnValue({
+        ...baseScheduleData,
+        matchesData: undefined,
+        matchesError: true,
+      });
+      const { rerender } = renderPage(path);
+      expect(lastTabCall()).toMatchObject({ nightKey: '2026-11-19', ready: false });
+
+      mockUseScheduleData.mockReturnValue({
+        ...baseScheduleData,
+        matchesData: [linked('unscored', false)],
+      });
+      rerender(scheduleTree(path));
+
+      expect(lastTabCall()).toMatchObject({ nightKey: NIGHT, ready: true });
+    });
+  });
+
+  // The tab follows what the night on screen holds, not the season.
+  it('tells the tab picker what the night holds', () => {
+    const match = (id: string, date: string, overrides: Record<string, unknown> = {}) => ({
+      id,
+      date,
+      iscompleted: false,
+      ...overrides,
+    });
+    mockUseScheduleData.mockReturnValue({
+      ...baseScheduleData,
+      matchesData: [
+        match('a', '2026-12-17T23:30:00.000Z', { iscompleted: true }),
+        // 9 PM on the same night is already Friday in UTC.
+        match('b', '2026-12-18T02:00:00.000Z'),
+        match('c', '2026-12-17T23:30:00.000Z', { status: 'canceled' }),
+        match('other night', '2026-12-10T23:30:00.000Z', { iscompleted: true }),
+      ],
+    });
+    mockUseTimeslotDates.mockReturnValue({
+      timeslotDates: ['2026-12-17'],
+      isLoading: false,
+      error: null,
+    });
+    renderPage('/schedule?date=2026-12-17');
 
     expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
-      expect.objectContaining({ linkedMatchId: 'abc-123' })
+      expect.objectContaining({
+        night: { completed: 1, upcoming: 2, open: 1 },
+        hasSlots: true,
+        slotsLoading: false,
+        ready: true,
+      })
     );
   });
 
-  it('hands the tab picker no match id when the link names none', () => {
-    renderPage('/schedule?date=2026-11-05#top');
+  // The address names a night, so the page is ready before the posted nights are.
+  it('tells the tab picker while the posted nights still load', () => {
+    mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: true, error: null });
+    renderPage('/schedule?date=2026-12-17');
 
     expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
-      expect.objectContaining({ linkedMatchId: undefined })
+      expect.objectContaining({ hasSlots: false, slotsLoading: true, ready: true })
     );
   });
 
@@ -817,20 +1056,23 @@ describe('Schedule page', () => {
       // Thursday Dec 17, league night, morning.
       vi.setSystemTime(getLeagueTimeUtc(2026, 12, 17, 9, 0));
       mockUseMatchDates.mockReturnValue(new Set(matchDates));
+      const upcomingMatches = upcoming.map((night, i) => ({
+        id: `u${i}`,
+        iscompleted: false,
+        ...(typeof night === 'string'
+          ? { date: eveningOf(night) }
+          : { ...night, date: eveningOf(night.date) }),
+      }));
+      const completedMatches = completed.map((date, i) => ({
+        id: `c${i}`,
+        date: eveningOf(date),
+        iscompleted: true,
+      }));
       mockUseScheduleData.mockReturnValue({
         ...baseScheduleData,
-        upcomingMatches: upcoming.map((night, i) => ({
-          id: `u${i}`,
-          iscompleted: false,
-          ...(typeof night === 'string'
-            ? { date: eveningOf(night) }
-            : { ...night, date: eveningOf(night.date) }),
-        })),
-        completedMatches: completed.map((date, i) => ({
-          id: `c${i}`,
-          date: eveningOf(date),
-          iscompleted: true,
-        })),
+        matchesData: [...upcomingMatches, ...completedMatches],
+        upcomingMatches,
+        completedMatches,
       });
       renderPage();
     };
@@ -1083,7 +1325,12 @@ describe('Schedule page', () => {
     it('leaves the guess alone when the read failed, and picks after a retry', () => {
       vi.useFakeTimers();
       vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
-      onNights(['2026-09-03'], { matchesError: true, matchesErrorMessage: 'boom' });
+      onNights(['2026-09-03'], {
+        // A first load that failed has no data at all.
+        matchesData: undefined,
+        matchesError: true,
+        matchesErrorMessage: 'boom',
+      });
 
       const { rerender } = renderPage();
 
@@ -1121,6 +1368,103 @@ describe('Schedule page', () => {
       rerender(scheduleTree());
 
       expect(asKey(selectedDate())).toBe('2026-09-03');
+    });
+
+    // With no posted nights to read, the matches still say where last night was.
+    it('opens on the last night played when the timeslots read failed on another day', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
+      onNights(['2026-08-27', '2026-09-03']);
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: false, error: 'boom' });
+
+      renderPage();
+
+      expect(asKey(selectedDate())).toBe('2026-09-03');
+    });
+
+    // The guess is an empty Thursday: its "Nothing scheduled" must not show.
+    it('keeps the loading view until it can tell which night to open on', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
+      onNights(['2026-09-03']);
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: true, error: null });
+      const { rerender } = renderPage();
+      expect(screen.getByText('Loading schedule...')).toBeInTheDocument();
+      expect(mockUseScheduleTabs.mock.calls.at(-1)?.[0]).toMatchObject({ ready: false });
+
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: false, error: null });
+      rerender(scheduleTree());
+
+      expect(screen.queryByText('Loading schedule...')).not.toBeInTheDocument();
+      expect(asKey(selectedDate())).toBe('2026-09-03');
+    });
+
+    it('does not wait for the posted nights when tonight has matches', () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(getLeagueTimeUtc(2026, 9, 10, 19, 0));
+      onNights([{ date: '2026-09-10', played: false }]);
+      mockUseTimeslotDates.mockReturnValue({ timeslotDates: [], isLoading: true, error: null });
+
+      renderPage();
+
+      expect(screen.queryByText('Loading schedule...')).not.toBeInTheDocument();
+      expect(asKey(selectedDate())).toBe('2026-09-10');
+    });
+
+    // The Schedule link in the menu, pressed while the page is open. It used to
+    // land on the raw next Thursday, an empty night on most days.
+    describe('the Schedule link, while the page is open', () => {
+      const tabCall = () => mockUseScheduleTabs.mock.calls.at(-1)?.[0];
+
+      beforeEach(() => {
+        vi.useFakeTimers();
+        vi.setSystemTime(getLeagueTimeUtc(2026, 9, 4, 9, 0));
+        onNights(['2026-08-27', '2026-09-03']);
+      });
+
+      it.each(['/schedule', '/schedule?date=2026-08-27', '/schedule?date=2026-09-03'])(
+        'opens the night a fresh visit opens, after a visit to %s',
+        (path) => {
+          renderPage(path);
+          const firstVisit = tabCall().visit;
+          mockUseMatchTimeslots.mockClear();
+
+          fireEvent.click(screen.getByText('Schedule link'));
+
+          expect(asKey(selectedDate())).toBe('2026-09-03');
+          expect(tabCall()).toMatchObject({ nightKey: '2026-09-03', pickedByHand: false });
+          expect(tabCall().visit).not.toBe(firstVisit);
+          // The empty Thursday (Sep 10) was never on screen on the way.
+          const seen = mockUseMatchTimeslots.mock.calls.map(([date]) => asKey(date));
+          expect(seen).not.toContain('2026-09-10');
+        }
+      );
+
+      it('does so after a pick by hand, and leaves the next pick alone', () => {
+        renderPage();
+        const pick = () => fireEvent.click(screen.getByRole('button', { name: 'Pick Dec 24' }));
+        pick();
+        expect(asKey(selectedDate())).toBe('2026-12-24');
+
+        fireEvent.click(screen.getByText('Schedule link'));
+        expect(asKey(selectedDate())).toBe('2026-09-03');
+
+        pick();
+        expect(asKey(selectedDate())).toBe('2026-12-24');
+        expect(tabCall()).toMatchObject({ pickedByHand: true });
+      });
+
+      it('picks the night when the matches arrive, if they were still loading', () => {
+        const path = '/schedule?date=2026-08-27';
+        onNights(['2026-09-03'], { matchesLoading: true, matchesData: undefined });
+        const { rerender } = renderPage(path);
+        fireEvent.click(screen.getByText('Schedule link'));
+
+        onNights(['2026-08-27', '2026-09-03']);
+        rerender(scheduleTree(path));
+
+        expect(asKey(selectedDate())).toBe('2026-09-03');
+      });
     });
 
     // The auto-pick used to read every night that had a match, called-off ones
@@ -1331,6 +1675,7 @@ describe('Schedule page', () => {
     it('offers one chip per display division, not one per real division', () => {
       withMatches();
       renderPage();
+      openFilters();
 
       // Competitive High and Competitive Low are one chip.
       expect(screen.getByRole('button', { name: /\(Competitive\)$/ })).toBeInTheDocument();
@@ -1341,11 +1686,14 @@ describe('Schedule page', () => {
     it('narrows the week to one division in one tap', () => {
       withMatches();
       renderPage();
+      openFilters();
 
       fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
 
       // The all-Intermediate match and the cross-division one.
       expect(screen.getByText('Showing 2 matches')).toBeInTheDocument();
+      // A division alone stays on the one night.
+      expect(screen.getByText('Nights listed: one night')).toBeInTheDocument();
     });
 
     it('keeps a cross-division match under either chip', () => {
@@ -1354,6 +1702,7 @@ describe('Schedule page', () => {
         upcomingMatches: [crossDivision],
       });
       renderPage();
+      openFilters();
 
       fireEvent.click(screen.getByRole('button', { name: /\(Competitive\)$/ }));
       expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
@@ -1365,6 +1714,7 @@ describe('Schedule page', () => {
     it('marks the chosen chip as pressed', () => {
       withMatches();
       renderPage();
+      openFilters();
 
       fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
 
@@ -1378,6 +1728,7 @@ describe('Schedule page', () => {
     it('opens on the division the address names', () => {
       withMatches();
       renderPage('/schedule?division=intermediate');
+      openFilters();
 
       expect(screen.getByText('Showing 2 matches')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /\(Intermediate\)$/ })).toHaveAttribute(
@@ -1389,6 +1740,7 @@ describe('Schedule page', () => {
     it('shows everything when the address names a division the league does not have', () => {
       withMatches();
       renderPage('/schedule?division=hyperbolic');
+      openFilters();
 
       expect(screen.getByText('Showing 3 matches')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
@@ -1397,6 +1749,7 @@ describe('Schedule page', () => {
     it('hides My team from a visitor with no approved team', () => {
       withMatches();
       renderPage();
+      openFilters();
 
       expect(screen.queryByRole('button', { name: /my team/i })).not.toBeInTheDocument();
     });
@@ -1407,6 +1760,7 @@ describe('Schedule page', () => {
         activeMembership: { team_id: 't3', is_approved: false },
       });
       renderPage();
+      openFilters();
 
       expect(screen.queryByRole('button', { name: /my team/i })).not.toBeInTheDocument();
     });
@@ -1417,25 +1771,29 @@ describe('Schedule page', () => {
         activeMembership: { team_id: 't3', is_approved: true },
       });
       renderPage();
+      openFilters();
 
       fireEvent.click(screen.getByRole('button', { name: /my team/i }));
 
       expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
+      expect(screen.getByText('Nights listed: every night')).toBeInTheDocument();
     });
 
     it('combines a division chip with the search box', () => {
       withMatches();
       renderPage();
+      openFilters();
 
       fireEvent.click(screen.getByRole('button', { name: /\(Competitive\)$/ }));
-      // The mocked header types "alpha", which only the first match carries.
-      fireEvent.click(screen.getByText('Filter Alpha'));
+      // Only the first match carries this word.
+      searchFor('alpha');
 
       expect(screen.getByText('Showing 1 matches')).toBeInTheDocument();
     });
 
     it('narrows the timeslots tab by the same chip', () => {
       mockUseMatchTimeslots.mockReturnValue({
+        timeslots: [],
         groupedTimeslots: {
           '6:30 PM': [
             { id: 'ts1', team_id: 't1', teams: { divisionName: 'Competitive High' } },
@@ -1445,6 +1803,7 @@ describe('Schedule page', () => {
         isLoading: false,
       });
       renderPage();
+      openFilters();
 
       expect(screen.getByText('Timeslot rows: 2')).toBeInTheDocument();
 
@@ -1456,6 +1815,7 @@ describe('Schedule page', () => {
     it('tells the page a filter is on, and clears back to everything', () => {
       withMatches();
       renderPage();
+      openFilters();
 
       fireEvent.click(screen.getByRole('button', { name: /\(Intermediate\)$/ }));
       expect(screen.getByText('Filters on: yes')).toBeInTheDocument();

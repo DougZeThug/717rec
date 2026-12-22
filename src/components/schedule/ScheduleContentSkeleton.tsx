@@ -1,49 +1,32 @@
 import React from 'react';
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { ShimmerSkeleton } from '@/components/ui/shimmer-skeleton';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 
-import DateMatchGroupSkeleton from './DateMatchGroupSkeleton';
+import MatchCardSkeleton from './MatchCardSkeleton';
 
 interface ScheduleContentSkeletonProps {
   activeTab: string;
+  /** The same tab row the loaded page draws (ScheduleToolbar). */
+  toolbar: React.ReactNode;
 }
 
-interface SkeletonTabProps {
-  value: string;
-  label: string;
-}
-
-const SkeletonTab: React.FC<SkeletonTabProps> = ({ value, label }) => (
-  <TabsTrigger
-    value={value}
-    className="flex-1 md:grow-0 data-[state=active]:bg-background px-2 md:px-6"
-  >
-    <div className="flex items-center justify-center">
-      <span className="text-sm md:text-base md:whitespace-nowrap">{label}</span>
-    </div>
-  </TabsTrigger>
+const ScheduleContentSkeleton: React.FC<ScheduleContentSkeletonProps> = ({
+  activeTab,
+  toolbar,
+}) => (
+  <Tabs value={activeTab} className="mb-6">
+    {toolbar}
+    {/* One time group: its 44px head, then cards where the first ones will be. */}
+    <TabsContent value={activeTab} className="mt-0">
+      <ShimmerSkeleton className="h-11 w-full" />
+      <div className="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2 lg:grid-cols-3">
+        <MatchCardSkeleton />
+        <MatchCardSkeleton />
+        <MatchCardSkeleton />
+      </div>
+    </TabsContent>
+  </Tabs>
 );
-
-const ScheduleContentSkeleton: React.FC<ScheduleContentSkeletonProps> = ({ activeTab }) => {
-  return (
-    <Tabs value={activeTab} className="mb-6">
-      {/* Keep these triggers in step with ScheduleContent's tab bar. The active
-          tab is often 'timeslots' while data loads, and a missing trigger
-          leaves no tab selected. */}
-      <TabsList className="w-full md:min-w-[340px] font-inter bg-muted">
-        <SkeletonTab value="timeslots" label="Timeslots" />
-        <SkeletonTab value="upcoming" label="Upcoming" />
-        <SkeletonTab value="completed" label="Completed" />
-      </TabsList>
-
-      <TabsContent value={activeTab} className="mt-6 dark:bg-background">
-        <div className="space-y-4">
-          <DateMatchGroupSkeleton matchCount={3} />
-          <DateMatchGroupSkeleton matchCount={2} />
-        </div>
-      </TabsContent>
-    </Tabs>
-  );
-};
 
 export default ScheduleContentSkeleton;

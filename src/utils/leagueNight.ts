@@ -35,7 +35,7 @@ export const leagueTodayKey = (now: Date = new Date()): string => {
 /**
  * A `YYYY-MM-DD` league day as local midnight on that calendar day.
  *
- * The Schedule's date strip, its day groups and its `?date=` link all hold a
+ * The Schedule's night band, its day groups and its `?date=` link all hold a
  * league day as a local-midnight Date, so `format(date, 'yyyy-MM-dd')` gives the
  * key straight back in every time zone. This builds that carrier from a key.
  */

@@ -38,11 +38,13 @@ either**, the tab says "Nothing scheduled for {day}" and offers up to two ways
 out: "See results from {last night played}", which switches to Completed, and
 "Go to {next league night}". Both count today: the last night played can be
 today, and the next league night is tonight when tonight's matches have not been
-played yet. A night whose every remaining match is postponed or canceled is not
-counted — it is not a night still to play. When there are no more nights
-scheduled it says so instead. If there are matches on the date but no timeslot
-assignments, the older one-line "No timeslots scheduled for this date." still
-shows.
+played yet. A night with posted timeslots and no matches yet counts as well,
+because timeslots are posted before the match-ups are set. Once a night has
+matches, they decide it: a night whose every remaining match is postponed or
+canceled is not counted — it is not a night still to play. When there are no more
+nights scheduled it says so instead. If there are matches on the date but no
+timeslot assignments, the older one-line "No timeslots scheduled for this date."
+still shows.
 
 ## The interaction, event by event
 
@@ -102,9 +104,9 @@ When a poll brings back changed data, the open and closed cards are **reset** to
 "first one open". A player who opened the 9:00 PM card to look for their team can
 have it close under them within a minute.
 
-Choosing a different date on the schedule's date strip replaces the whole tab with
-that date's assignments. This is the one place on the schedule page where the
-selected date does what it looks like it does.
+Going to another night with the schedule's arrows or **Change date** replaces the
+whole tab with that night's assignments. Until they arrive the tab shows a loading
+state, not the teams of the night before (since 2026-12-22).
 
 ### Submit
 
@@ -130,7 +132,7 @@ admin screen.
 | Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                           | Same as navigating away.                                                                                                                                                |
 | Reload, or the tab closed                                   | Re-fetches from scratch.                                                                                                                                     | The open cards are lost; nothing else was held.                                                                                                                         |
 | Network lost mid-request                                    | The tab shows the spinner, then keeps whatever it had.                                                                                                       | The poll pauses while the browser reports itself offline. The last fetched list stays on screen with nothing to say it is old.                                          |
-| The request fails or times out                              | The fetch is retried twice with a growing wait. If all three fail, the tab shows the empty "No timeslots scheduled for this date" line rather than an error. | Same. A failed poll leaves the previous list on screen and says nothing.                                                                                                |
+| The request fails or times out                              | The fetch is retried twice with a growing wait. If all three fail, a card says "We couldn't load the timeslots for this night." with a **Try again** button. | Same. A failed poll leaves the previous list on screen and says nothing.                                                                                                |
 | The session expires                                         | No effect. These rows are public.                                                                                                                            | No effect.                                                                                                                                                              |
 | The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                              | **Arrives within a minute** through the poll, with no announcement, and resets which cards are open. This is the only part of the schedule page that updates by itself. |
 | Browser autofill or a password manager writes into the form | No effect. There is no form.                                                                                                                                 | No effect.                                                                                                                                                              |
@@ -152,8 +154,9 @@ the home page with an "Access Denied" toast. See
 assignments are not attached to a season and do not disappear when a season is
 archived.
 
-**Validation and error display.** Nothing on this tab is validated. A failed fetch
-shows no error at all — it falls through to the empty state.
+**Validation and error display.** Nothing on this tab is validated. When a
+night's timeslots do not load, after the retries, a card says "We couldn't load
+the timeslots for this night." with **Try again**.
 
 **Unsaved changes.** None. Nothing is editable.
 
@@ -163,7 +166,8 @@ shows no error at all — it falls through to the empty state.
 subscription; see
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
-**Offline.** The last fetched list stays readable and the poll stops. Nothing can
+**Offline.** The last fetched list stays readable and the poll stops. A night not
+read before stays loading until the network is back, and then it loads. Nothing can
 be written from here in any case.
 
 **Toasts and notifications.** This tab raises none.
@@ -224,9 +228,9 @@ assignment turns into a wrong match date later.
 - **The open and closed cards reset whenever the polled data changes.** On a league
   night, when assignments are being edited, a player's open card can close under
   them. **May be worth treating as a bug rather than documenting.**
-- **A failed fetch is indistinguishable from an empty date.** After three failed
-  attempts the tab says "No timeslots scheduled for this date", which is a
-  statement about the league rather than about the request.
+- Resolved: **a failed fetch is no longer indistinguishable from an empty date.**
+  After three failed attempts the tab says "We couldn't load the timeslots for
+  this night." and offers Try again.
 - Not confirmed by hand: whether the minute poll is visible as a flicker, or
   whether the list changes silently.
 - Not confirmed by hand: whether the league actually uses back-to-back pairs and

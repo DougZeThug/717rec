@@ -32,10 +32,10 @@ const makeMatchInfo = (overrides: Partial<Match> = {}): MatchWithOpponent => ({
   weekNumber: 4,
 });
 
-const renderRow = (matchInfo = makeMatchInfo()) =>
+const renderRow = (matchInfo = makeMatchInfo(), linked?: boolean) =>
   render(
     <MemoryRouter>
-      <MatchRow matchInfo={matchInfo} myTeam={myTeam} />
+      <MatchRow matchInfo={matchInfo} myTeam={myTeam} linked={linked} />
     </MemoryRouter>
   );
 
@@ -69,6 +69,28 @@ describe('MyMatchRow link', () => {
 
     expect(scheduleLink()).toHaveAttribute('href', '/schedule');
     expect(scheduleLink()).toHaveTextContent('TBD');
+  });
+
+  // On the Schedule itself the link would only clear the reader's own filters.
+  it('has no schedule link when the row is on the Schedule, and still offers Score', () => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    renderRow(makeMatchInfo(), false);
+
+    expect(scheduleLink()).toBeUndefined();
+    expect(screen.getByText('7:00')).toBeInTheDocument();
+    expect(screen.getByText('Baggin Rights')).toBeInTheDocument();
+    expect(scoreLink()).toHaveAttribute('href', '/matches/match-9/live');
+  });
+
+  it.each([
+    ['canceled', 'Canceled'],
+    ['postponed', 'Postponed'],
+  ] as const)('says %s on a called-off match and never Score', (status, label) => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    renderRow(makeMatchInfo({ status }));
+
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(scoreLink()).not.toBeInTheDocument();
   });
 
   // The stub and the opponent are one link; the Score button sits beside it.

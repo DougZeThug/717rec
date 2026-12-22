@@ -1,0 +1,75 @@
+import React from 'react';
+
+import type { MatchWithOpponent, TeamInfo } from '@/components/home/myMatchesTypes';
+import { MatchRow } from '@/components/home/MyMatchRow';
+import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
+import PaperSection from '@/components/home/PaperSection';
+import { useSeriesLines } from '@/components/home/useSeriesLines';
+import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
+import { cn } from '@/lib/utils';
+
+// The rows keep one height, so a series line that arrives later moves nothing.
+const ROWS = 'grid grid-cols-1 [&>*]:min-h-[4.25rem]';
+
+const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
+  teamName,
+  children,
+}) => (
+  <PaperSection
+    title="Your night"
+    meta={<div className="text-right">{teamName}</div>}
+    bleed={false}
+    className="-mx-1 border-t-0! border-b-2 sm:-mx-3 md:mx-0"
+  >
+    {children}
+  </PaperSection>
+);
+
+const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
+  const seriesLines = useSeriesLines(rows, team, true);
+  return (
+    <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
+      {rows.map((row) => (
+        <MatchRow
+          key={row.match.id}
+          matchInfo={row}
+          myTeam={team}
+          seriesLine={seriesLines.get(row.match.id)}
+          linked={false}
+        />
+      ))}
+    </div>
+  );
+};
+
+/**
+ * The member's own matches on the night on screen, above the league's list.
+ * Draws nothing for a visitor or a member without an approved team.
+ */
+const YourNight: React.FC<YourNightInput> = (props) => {
+  const state = useYourNight(props);
+  if (!state) return null;
+  if (state === 'loading') {
+    return (
+      <Frame>
+        <div className={cn(ROWS, 'md:grid-cols-2')}>
+          <FixtureRowSkeleton />
+          <FixtureRowSkeleton />
+        </div>
+      </Frame>
+    );
+  }
+  return (
+    <Frame teamName={state.team.name}>
+      {state.message ? (
+        <p className="border-t border-paper-ink p-3 text-sm dark:border-paper-cream/60">
+          {state.message}
+        </p>
+      ) : (
+        <Rows rows={state.rows} team={state.team} />
+      )}
+    </Frame>
+  );
+};
+
+export default YourNight;

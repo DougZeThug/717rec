@@ -234,10 +234,12 @@ Home (/)
 └─ User's next match
 
 Schedule (/schedule)
-├─ Matches (by date/timeslot)
+├─ Matches (one league night, by start time)
 ├─ Timeslots (available slots)
+├─ Your night (the member's own matches, from the same reads)
+├─ Active season (where the night arrows stop)
 ├─ Teams (for match creation)
-└─ Match dates (calendar)
+└─ Match and timeslot dates (night arrows, calendar)
 
 Teams (/teams)
 ├─ All teams (with stats)

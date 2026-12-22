@@ -5,9 +5,17 @@ import type { Match } from '@/types';
 
 import { useScheduleFiltering } from '../useScheduleFiltering';
 
-vi.mock('@/hooks/useDivisions', () => ({ useDivisions: () => ({ divisions: [] }) }));
+const membership = vi.hoisted(() => vi.fn((): unknown => null));
+
+vi.mock('@/hooks/useDivisions', () => ({
+  useDivisions: () => ({
+    divisions: [
+      { id: 'd1', name: 'Competitive', display_division: 'Competitive', division_weight: 3 },
+    ],
+  }),
+}));
 vi.mock('@/hooks/useTeamMembership', () => ({
-  useTeamMembership: () => ({ activeMembership: null }),
+  useTeamMembership: () => ({ activeMembership: membership() }),
 }));
 
 const makeMatch = (id: string, team1: string, team2: string, location?: string) =>
@@ -69,5 +77,37 @@ describe('useScheduleFiltering search', () => {
   it('still finds nothing for text that matches nothing, with or without a trailing space', () => {
     expect(search('zzzz')).toEqual([]);
     expect(search('zzzz ')).toEqual([]);
+  });
+});
+
+// What the page says is on must be what really narrows the lists: an old link
+// can name a division the league no longer has, or My team for a visitor.
+describe('useScheduleFiltering chips', () => {
+  const chips = (division: string, team: 'all' | 'mine') =>
+    renderHook(() =>
+      useScheduleFiltering({
+        division,
+        team,
+        matches: MATCHES,
+        searchTerm: '',
+        groupedTimeslots: {},
+      })
+    ).result.current;
+
+  it('reports the division only when the league has it', () => {
+    expect(chips('competitive', 'all').selectedDivision?.label).toBe('Competitive');
+    expect(chips('hyperbolic', 'all').selectedDivision).toBeNull();
+    expect(chips('all', 'all').selectedDivision).toBeNull();
+  });
+
+  it('reports My team only for a member with an approved team', () => {
+    expect(chips('all', 'mine').isMyTeamOn).toBe(false);
+
+    membership.mockReturnValue({ team_id: 't1', is_approved: false });
+    expect(chips('all', 'mine').isMyTeamOn).toBe(false);
+
+    membership.mockReturnValue({ team_id: 't1', is_approved: true });
+    expect(chips('all', 'mine').isMyTeamOn).toBe(true);
+    expect(chips('all', 'all').isMyTeamOn).toBe(false);
   });
 });

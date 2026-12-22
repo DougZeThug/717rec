@@ -60,8 +60,8 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
   // Not while the scorer check loads: a scorer would see "Watch live" flash
   // before "Live score this match". Both teams must be set to have a match to
   // watch. "Today" is the league night: the match's date in league time
-  // (America/New_York) is today there, like the date strip's today
-  // (DateStrip.tsx). A phone in Tokyo still sees "Watch live" at 9 PM Eastern.
+  // (America/New_York) is today there, like "Tonight" in the
+  // Schedule's night band. A phone in Tokyo still sees "Watch live" at 9 PM Eastern.
   const isMatchDay = leagueNightKey(match.date) === leagueTodayKey();
   const isWatchable =
     isMatchOpenForScoring(match) &&

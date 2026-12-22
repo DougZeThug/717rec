@@ -5,7 +5,7 @@ import type { Match } from '@/types';
 
 import { useMatchDates } from '../useMatchDates';
 
-// The date strip's dots sit on league nights (America/New_York) for every
+// The Schedule's nights are league nights (America/New_York) for every
 // viewer. Node reads process.env.TZ again whenever it changes.
 const ZONES = ['America/New_York', 'America/Los_Angeles', 'UTC', 'Asia/Tokyo'];
 

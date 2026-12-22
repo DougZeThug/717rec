@@ -1,35 +1,26 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 import ScheduleContentSkeleton from '../ScheduleContentSkeleton';
 
+const TOOLBAR = (
+  <TabsList>
+    <TabsTrigger value="timeslots">Timeslots</TabsTrigger>
+    <TabsTrigger value="completed">Completed</TabsTrigger>
+  </TabsList>
+);
+
 describe('ScheduleContentSkeleton', () => {
-  it('shows the same three tabs as the loaded schedule', () => {
-    render(<ScheduleContentSkeleton activeTab="timeslots" />);
-
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Timeslots', 'Upcoming', 'Completed']);
-    // Words only, like the loaded tab bar.
-    for (const tab of tabs) {
-      expect(tab.querySelector('svg')).toBeNull();
-    }
-  });
-
+  // The page hands both views the same tab row, so nothing jumps between them.
   // useScheduleTabs starts on 'timeslots' for a first visit, and stays there
-  // until the data loads. With no matching trigger, no tab was selected.
-  it('marks the Timeslots tab as selected while loading on the default tab', () => {
-    render(<ScheduleContentSkeleton activeTab="timeslots" />);
+  // until the data loads.
+  it.each(['timeslots', 'completed'])('marks the %s tab as selected while loading', (activeTab) => {
+    render(<ScheduleContentSkeleton activeTab={activeTab} toolbar={TOOLBAR} />);
 
-    expect(screen.getByRole('tab', { name: 'Timeslots' })).toHaveAttribute('aria-selected', 'true');
-  });
-
-  it('marks a saved tab as selected', () => {
-    render(<ScheduleContentSkeleton activeTab="completed" />);
-
-    expect(screen.getByRole('tab', { name: 'Completed' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Timeslots' })).toHaveAttribute(
-      'aria-selected',
-      'false'
+    expect(screen.getByRole('tab', { selected: true })).toHaveAccessibleName(
+      new RegExp(activeTab, 'i')
     );
   });
 });

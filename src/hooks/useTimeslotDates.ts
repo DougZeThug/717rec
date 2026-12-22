@@ -21,6 +21,8 @@ export const useTimeslotDates = () => {
   return {
     timeslotDates: query.data ?? [],
     isLoading: query.isLoading,
-    error: query.error?.message ?? null,
+    // Only a read with nothing to show. After a failed refresh the nights stay.
+    error: query.isLoadingError ? query.error.message : null,
+    refetch: query.refetch,
   };
 };
