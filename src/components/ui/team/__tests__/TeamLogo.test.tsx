@@ -71,6 +71,23 @@ describe('ui/team TeamLogo', () => {
     );
   });
 
+  // Beside the team name in the same link or button, the logo is not named
+  // too, so a screen reader hears the name once.
+  it('hides a decorative logo whole, picture or initials', () => {
+    const { container, rerender } = render(
+      <TeamLogo imageUrl="https://example.test/a.webp" teamName="Rail Riders" decorative />
+    );
+
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+
+    rerender(<TeamLogo imageUrl={null} teamName="Rail Riders" decorative />);
+
+    expect(screen.getByText('RR')).toBeInTheDocument();
+    expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
   it('tries a new logo again after an earlier one failed', () => {
     const { rerender } = render(
       <TeamLogo imageUrl="https://example.test/broken.webp" teamName="Corn Stars" />

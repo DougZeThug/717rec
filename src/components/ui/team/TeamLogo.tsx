@@ -14,6 +14,13 @@ export interface TeamLogoProps {
   clickable?: boolean;
   className?: string;
   fallbackText?: string;
+  /**
+   * Hide the logo from screen readers. Use it inside a link or button that
+   * already shows the team name as text, so the name is read once, not twice.
+   * Do not combine with `clickable`: the logo would then be the link's only
+   * content, and a hidden link has no name.
+   */
+  decorative?: boolean;
 }
 
 const sizeClasses = {
@@ -38,6 +45,7 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   clickable = false,
   className,
   fallbackText,
+  decorative = false,
 }) => {
   // The address that failed to load. A failed logo shows the initials instead
   // of an empty box, as the shared TeamLogo does. A new logo gets a fresh try.
@@ -45,8 +53,9 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
   const showImage = Boolean(imageUrl) && failedUrl !== imageUrl;
   // The initials are named like the image they stand in for (alt = the team
   // name): a screen reader hears the team, not "RR", and a clickable logo's
-  // link is named by the team.
-  const named = teamName.trim() !== '';
+  // link is named by the team. A decorative logo is hidden whole, initials
+  // included.
+  const named = !decorative && teamName.trim() !== '';
 
   // Always square: team logos are square images, so a circle would cut off
   // their corners. There is no round option on purpose.
@@ -58,7 +67,7 @@ export const TeamLogo: React.FC<TeamLogoProps> = ({
 
   /** The logo box: team image, or fallback text/initials (no logo, or it failed to load). */
   const logoContent = (
-    <div className={containerClasses}>
+    <div className={containerClasses} aria-hidden={decorative || undefined}>
       {imageUrl && showImage ? (
         <img
           src={imageUrl}

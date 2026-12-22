@@ -240,7 +240,10 @@ but a screen reader hears it as part of the badge.
   initials are used wherever the app draws a team with no logo. Where a link
   already shows the name beside the logo (the Standings leaderboard, a team
   page's Next match, the weekly recap rows), the logo is not named, so a screen
-  reader hears the name once (changed 2026-12-22).
+  reader hears the name once (changed 2026-12-22). The same holds for the
+  Schedule team cards on a phone, a team page's rivalry cards, the phone
+  head-to-head cards, the Career rankings table, the join-team picker and the
+  admin team grid for a night's slots (changed 2026-12-22).
 - **The page is not in the navigation.** Only the standings link to it, only from
   a control that appears on hover, and always with the left-hand team already
   chosen.

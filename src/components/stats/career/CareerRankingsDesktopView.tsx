@@ -160,6 +160,7 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                       className="shrink-0"
                       // The first rows show at once; the rest load near the screen.
                       loading={rank > 8 ? 'lazy' : 'eager'}
+                      decorative
                     />
                     {/* At the table's narrowest (858px, Team column 150px) a long
                         name wraps to two lines instead of being cut to one. */}
