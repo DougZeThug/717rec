@@ -292,6 +292,7 @@ const Schedule = () => {
     night,
     hasSlots: nightHasSlots,
     slotsLoading: slotNights === 'loading',
+    slotsFailed: slotNights === 'failed',
     pickedByHand: handPicked === `${visit} ${nightKey}`,
     linkedTab,
     isReturning,

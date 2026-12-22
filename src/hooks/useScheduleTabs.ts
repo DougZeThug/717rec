@@ -18,6 +18,8 @@ interface UseScheduleTabsOptions {
   hasSlots: boolean;
   /** The list of posted nights is still loading, so a false `hasSlots` is not an answer yet. */
   slotsLoading: boolean;
+  /** That list could not be read, so a false `hasSlots` says nothing at all. */
+  slotsFailed?: boolean;
   /** The reader chose this night (arrows, calendar), not the page. */
   pickedByHand: boolean;
   /** The tab of the match a shared link names, while its night is on screen. */
@@ -56,7 +58,8 @@ const tabForNight = (nightKey: string, { completed, upcoming, open }: NightCount
  *   the page's own choice.
  * - A night the reader picked: keep the tab they are on while it has something
  *   for that night, else tabForNight. On Timeslots that waits for the list of
- *   posted nights. A tab they tap during the wait stays.
+ *   posted nights, and stays when that list cannot be read. A tab they tap
+ *   during the wait stays.
  * - Back keeps the tab the reader left. Picking a tab for the night again
  *   swapped a Timeslots reader onto Upcoming, and with it went the open time
  *   group and the place in the list. First pick only.
@@ -68,6 +71,7 @@ export const useScheduleTabs = ({
   night,
   hasSlots,
   slotsLoading,
+  slotsFailed = false,
   pickedByHand,
   linkedTab,
   isReturning = false,
@@ -105,7 +109,7 @@ export const useScheduleTabs = ({
 
     if (pickedByHand) {
       const tabHasSomething =
-        (activeTab === 'timeslots' && hasSlots) ||
+        (activeTab === 'timeslots' && (hasSlots || slotsFailed)) ||
         (activeTab === 'upcoming' && night.upcoming > 0) ||
         (activeTab === 'completed' && night.completed > 0);
       if (tabHasSomething) return;
@@ -121,6 +125,7 @@ export const useScheduleTabs = ({
     waitsForSlots,
     night,
     hasSlots,
+    slotsFailed,
     pickedByHand,
     linkedTab,
     keepStoredTab,
