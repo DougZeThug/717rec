@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { formatDatelineDay } from '@/utils/dateline';
 import { type MatchResult, readMatchResult } from '@/utils/matchResult';
+import { teamInitials } from '@/utils/teamInitials';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 interface TeamGameScoreRowProps {
@@ -60,7 +61,7 @@ const TeamLogoLink: React.FC<{ name: string; logo: string }> = ({ name, logo }) 
   >
     <Avatar className="size-7 rounded-none md:size-8">
       <AvatarImage src={logo} alt={name} className="object-contain" />
-      <AvatarFallback className="rounded-none">{name.charAt(0)}</AvatarFallback>
+      <AvatarFallback className="rounded-none">{teamInitials(name)}</AvatarFallback>
     </Avatar>
   </TransitionLink>
 );

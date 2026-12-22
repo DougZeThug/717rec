@@ -144,6 +144,19 @@ describe('PendingScoresCard score submission integration', () => {
     }
   });
 
+  // It used to show one letter ("E" for E2E Alpha), unlike every other team picture.
+  it("draws a team's initials when it has no logo", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    mockFetchPendingScoresMatches.mockResolvedValue([
+      { ...pendingMatch, team1_name: 'E2E Alpha', team2_name: 'Offdogs' },
+    ]);
+
+    renderWithQueryClient(queryClient);
+
+    expect(await screen.findByText('EA')).toBeInTheDocument();
+    expect(screen.getByText('OF')).toBeInTheDocument();
+  });
+
   it('leaves out the matches it is told Your matches already covers, and counts the rest', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     mockFetchPendingScoresMatches.mockResolvedValue([

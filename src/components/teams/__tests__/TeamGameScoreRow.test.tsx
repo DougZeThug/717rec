@@ -93,10 +93,11 @@ describe('TeamGameScoreRow', () => {
     expect(name.className).not.toContain('truncate');
   });
 
-  it('falls back to the first letter when a team has no logo', () => {
+  it("falls back to the team's initials when a team has no logo", () => {
     renderRow();
 
-    expect(screen.getByText('B')).toBeInTheDocument();
+    // Bag Bandits: the same initials as every other team picture, not one letter.
+    expect(screen.getByText('BB')).toBeInTheDocument();
   });
 
   it('colours the winner green and the loser red when highlighting is on', () => {
