@@ -43,6 +43,9 @@ vi.mock('@/hooks/useMatchManagement', () => ({
 vi.mock('@/hooks/useDivisions', () => ({
   useDivisions: () => ({ divisions: [], isLoading: false, error: null }),
 }));
+vi.mock('@/contexts/auth-context', () => ({
+  useAuth: () => ({ user: null, authInitialized: true }),
+}));
 vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => ({ activeMembership: null }),
 }));

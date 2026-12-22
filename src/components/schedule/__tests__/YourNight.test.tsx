@@ -8,8 +8,10 @@ import type { Match, TeamTimeslot } from '@/types';
 import YourNight from '../YourNight';
 
 const mockMembership = vi.hoisted(() => vi.fn());
+const mockAuth = vi.hoisted(() => vi.fn());
 const mockHeadToHead = vi.hoisted(() => vi.fn());
 
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockAuth() }));
 vi.mock('@/hooks/useTeamMembership', () => ({ useTeamMembership: () => mockMembership() }));
 vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: false, isLoading: false }),
@@ -85,10 +87,12 @@ beforeEach(() => {
   // Thursday 17 Dec 2026, 7:45 PM in the league's zone: already Friday in UTC.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-18T00:45:00.000Z'));
+  mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
   mockMembership.mockReturnValue(member());
   mockHeadToHead.mockReturnValue(null);
 });
 afterEach(() => {
+  localStorage.clear();
   vi.useRealTimers();
 });
 
@@ -237,6 +241,25 @@ describe('YourNight', () => {
 
       rerender(tree({ slotsLoading: true }));
       expect(isHolding()).toBe(true);
+    });
+
+    // A saved sign-in takes a moment to restore: until then there is no user.
+    it('holds its place from the first paint while a saved sign-in is restored', () => {
+      const noTeam = { activeMembership: null, isFetching: false };
+      mockAuth.mockReturnValue({ user: null, authInitialized: false });
+      mockMembership.mockReturnValue(noTeam);
+      const { container, unmount } = renderNight();
+      expect(container).toBeEmptyDOMElement();
+      unmount();
+
+      localStorage.setItem('sb-wcitdamvochthvxvtxyb-auth-token', '{}');
+      const { container: held, rerender } = renderNight();
+      expect(isHolding()).toBe(true);
+
+      // The sign-in had expired: a visitor after all.
+      mockAuth.mockReturnValue({ user: null, authInitialized: true });
+      rerender(tree());
+      expect(held).toBeEmptyDOMElement();
     });
 
     it('does not wait for the slots when the team has a match, or the night is over', () => {

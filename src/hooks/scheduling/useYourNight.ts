@@ -1,8 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
+import { useAuth } from '@/contexts/auth-context';
 import { withOpponent } from '@/hooks/useMyNextMatch';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import type { Match, TeamTimeslot } from '@/types';
+import { hasStoredAuthSession } from '@/utils/auth/storedSession';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import { matchInvolvesTeam } from '@/utils/schedule/matchFilters';
 
@@ -48,6 +50,11 @@ const messageFor = (
  * matches, the slots and the membership are already on the page.
  */
 export const useYourNight = (input: YourNightInput) => {
+  const { user, authInitialized } = useAuth();
+  // Read once, on the first render, as Home's masthead does: a saved sign-in can
+  // take a moment to restore, and the member's list must not move down then.
+  const [hadStoredSession] = useState(hasStoredAuthSession);
+  const isRestoring = !user && !authInitialized && hadStoredSession;
   const { activeMembership, isFetching } = useTeamMembership();
   const { nightKey, matches, matchesLoading, slotsLoading, slotsFailed } = input;
   const teamId = activeMembership?.is_approved ? activeMembership.team_id : null;
@@ -65,7 +72,7 @@ export const useYourNight = (input: YourNightInput) => {
     [matches, nightKey, teamId]
   );
 
-  if (isFetching) return 'loading' as const;
+  if (isRestoring || isFetching) return 'loading' as const;
   if (!teamId) return null;
   if (rows.length === 0 && (matchesLoading || (slotsLoading && nightKey >= leagueTodayKey()))) {
     return 'loading' as const;
