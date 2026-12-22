@@ -116,8 +116,11 @@ const MobileMenu: React.FC = React.memo(() => {
                 once it is open: a fixed 500px cap used to cut off the last links
                 (Admin) when the list was taller, and on a short phone held on its
                 side. 5rem leaves room for the top bar. With large text the bar
-                wraps to two rows (nav under 20rem), so leave 8rem. */}
-            <div className="pt-2 pb-3 space-y-1 max-h-[calc(100vh-5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-5rem)] @max-[20rem]:max-h-[calc(100vh-8rem)] @max-[20rem]:supports-[height:100dvh]:max-h-[calc(100dvh-8rem)] overflow-y-auto overscroll-contain">
+                wraps to two rows (nav under 20rem), so leave 8rem. On a very
+                short screen (a phone on its side) 8rem of large text is more
+                than the screen, so keep at least a quarter of it, which still
+                fits under the bar. */}
+            <div className="pt-2 pb-3 space-y-1 max-h-[calc(100vh-5rem)] supports-[height:100dvh]:max-h-[calc(100dvh-5rem)] @max-[20rem]:max-h-[max(calc(100vh-8rem),25vh)] @max-[20rem]:supports-[height:100dvh]:max-h-[max(calc(100dvh-8rem),25dvh)] overflow-y-auto overscroll-contain">
               <NavLinks isMobile onLinkClick={handleLinkClose} />
               {/* Install entry. The install service loaded in index.html
                   (Progressier) finds any element with the class
