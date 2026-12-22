@@ -109,7 +109,7 @@ const slotsOnlyText = (outlook: NightOutlook, day: string) => {
     case 'unknown':
       return {
         title: `No results here for ${day}`,
-        description: 'The Schedule shows the current season only.',
+        description: 'Past seasons and playoffs are not on this page.',
       };
   }
 };

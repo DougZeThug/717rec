@@ -94,9 +94,10 @@ An empty tab names the night:
 | No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                              |
 
 A button shows only when that tab has something for the same night. On a playoff
-night the line under the title says "Playoff match-ups are on the Playoffs page."
-On a night of an old season it says "The Schedule shows the current season only."
-The page says the same when it could not read which season runs.
+night, today or later, the line under the title says "Playoff match-ups are on the
+Playoffs page." On a night of an old season, and on a past playoff night, it says
+"Past seasons and playoffs are not on this page." The page says the same when it
+could not read which season runs.
 
 A night with nothing names the next league night. When there is none, it says "No
 more league nights are on the schedule yet." only when the page knows that: in the

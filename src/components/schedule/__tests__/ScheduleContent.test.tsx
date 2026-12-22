@@ -306,8 +306,8 @@ describe('ScheduleContent', () => {
     describe.each(['upcoming', 'completed'])('on %s, with slots only', (activeTab) => {
       it.each([
         ['bracket', 'No league matches on', 'Playoff match-ups are on the Playoffs page.'],
-        ['notHere', 'No results here for', 'The Schedule shows the current season only.'],
-        ['unknown', 'No results here for', 'The Schedule shows the current season only.'],
+        ['notHere', 'No results here for', 'Past seasons and playoffs are not on this page.'],
+        ['unknown', 'No results here for', 'Past seasons and playoffs are not on this page.'],
       ] as const)('claims nothing false when the outlook is %s', (outlook, title, text) => {
         renderContent({ activeTab, outlook, hasAnyTimeslots: true });
 
