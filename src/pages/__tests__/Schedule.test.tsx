@@ -1045,20 +1045,23 @@ describe('Schedule page', () => {
       // Thursday Dec 17, league night, morning.
       vi.setSystemTime(getLeagueTimeUtc(2026, 12, 17, 9, 0));
       mockUseMatchDates.mockReturnValue(new Set(matchDates));
+      const upcomingMatches = upcoming.map((night, i) => ({
+        id: `u${i}`,
+        iscompleted: false,
+        ...(typeof night === 'string'
+          ? { date: eveningOf(night) }
+          : { ...night, date: eveningOf(night.date) }),
+      }));
+      const completedMatches = completed.map((date, i) => ({
+        id: `c${i}`,
+        date: eveningOf(date),
+        iscompleted: true,
+      }));
       mockUseScheduleData.mockReturnValue({
         ...baseScheduleData,
-        upcomingMatches: upcoming.map((night, i) => ({
-          id: `u${i}`,
-          iscompleted: false,
-          ...(typeof night === 'string'
-            ? { date: eveningOf(night) }
-            : { ...night, date: eveningOf(night.date) }),
-        })),
-        completedMatches: completed.map((date, i) => ({
-          id: `c${i}`,
-          date: eveningOf(date),
-          iscompleted: true,
-        })),
+        matchesData: [...upcomingMatches, ...completedMatches],
+        upcomingMatches,
+        completedMatches,
       });
       renderPage();
     };

@@ -46,7 +46,7 @@ interface ScheduleContentProps {
   hasAnyTimeslots: boolean;
   /** Most recent night that was played, for the "see last night's results" link. */
   lastPlayedDate?: Date | null;
-  /** Next night with matches scheduled, if any. */
+  /** Next night still to play, if any. It may have only posted timeslots so far. */
   nextScheduledDate?: Date | null;
   onDateSelect: (date: Date) => void;
   /** Opens a night from below the list: the focus and the view go to its date too. */

@@ -41,9 +41,13 @@ import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
 import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 import { scheduleLog } from '@/utils/logger';
-import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { countNight } from '@/utils/schedule/leagueNights';
-import { openingNight, type SlotNights, upcomingThursdayKey } from '@/utils/schedule/openingNight';
+import {
+  nextNightToPlay,
+  openingNight,
+  type SlotNights,
+  upcomingThursdayKey,
+} from '@/utils/schedule/openingNight';
 
 // Only an admin opens the match form. Its form library, date picker and
 // select load when it is first opened, not with the public page.
@@ -181,10 +185,10 @@ const Schedule = () => {
     });
   }, [selectedDate]);
 
-  // The nights either side of today, for the empty state's two ways out. These
-  // come from the played/scheduled splits rather than the all-status matchDates
-  // set: a night whose matches have not been played yet is not a night with
-  // results to look at. Keyed on day strings so the Dates handed downstream
+  // The nights either side of today, for the empty state's two ways out. Not from
+  // the all-status matchDates set: a night whose matches have not been played yet
+  // is not a night with results to look at. Both count today, so tonight is never
+  // skipped for next week. Keyed on day strings so the Dates handed downstream
   // stay referentially stable between renders.
   const lastPlayedKey = useMemo(() => {
     const todayKey = leagueTodayKey();
@@ -200,31 +204,10 @@ const Schedule = () => {
     );
   }, [completedMatches]);
 
-  const nextScheduledKey = useMemo(() => {
-    const todayKey = leagueTodayKey();
-    // upcomingMatches is sorted soonest-first by useScheduleData.
-    //
-    // Inclusive of today, to match lastPlayedKey above. A match that has not
-    // been played yet is a night still to come even when it is tonight, so a
-    // strict `>` here skipped it: the card pointed at next week instead of this
-    // evening, and — when tonight was the only unplayed match left — printed
-    // "No more league nights are on the schedule yet" on a league night.
-    //
-    // "Not played" is not the same as "still to play": upcomingMatches holds
-    // every match without a result, called-off ones included. A night whose only
-    // matches are canceled or postponed is not a night still to come, so it must
-    // not be named as the next one.
-    return (
-      upcomingMatches
-        .filter(isMatchOpenForScoring)
-        .flatMap((match) => {
-          // A date that cannot be read is not a night the page can open on.
-          const key = getMatchDateKey(match);
-          return key ? [key] : [];
-        })
-        .find((key) => key >= todayKey) ?? null
-    );
-  }, [upcomingMatches]);
+  const nextScheduledKey = useMemo(
+    () => nextNightToPlay(matchesData, timeslotDates),
+    [matchesData, timeslotDates]
+  );
 
   const lastPlayedDate = useMemo(
     () => (lastPlayedKey ? dayKeyToDate(lastPlayedKey) : null),

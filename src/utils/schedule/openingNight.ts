@@ -18,6 +18,30 @@ const nightsOf = (matches: Match[], accepts: (match: Match) => boolean): string[
 export const upcomingThursdayKey = (now?: Date): string => format(nextThursday(now), 'yyyy-MM-dd');
 
 /**
+ * The next league night still to play, today included: a match that has not been
+ * played yet is a night still to come even when it is tonight.
+ *
+ * Timeslots are posted before the match-ups are set, so a posted night with no
+ * match row counts too. Once a night has match rows, they decide it: a night
+ * that is all played, or whose matches were all called off, is not still to
+ * come, whatever its timeslots say.
+ *
+ * Null: no such night, or the matches have not loaded.
+ */
+export const nextNightToPlay = (
+  matches: Match[] | undefined,
+  postedNights: string[],
+  now: Date = new Date()
+): string | null => {
+  if (!matches) return null;
+  const today = leagueTodayKey(now);
+  const withMatches = new Set(nightsOf(matches, () => true));
+  const slotsOnly = postedNights.filter((night) => !withMatches.has(night));
+  const candidates = [...nightsOf(matches, isMatchOpenForScoring), ...slotsOnly].sort();
+  return candidates.find((night) => night >= today) ?? null;
+};
+
+/**
  * The night `/schedule` opens on when its address names none.
  *
  * The upcoming Thursday when it holds anything: a match, or posted timeslots

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Match } from '@/types';
 import { getLeagueTimeUtc } from '@/utils/timezone';
 
-import { openingNight, upcomingThursdayKey } from '../openingNight';
+import { nextNightToPlay, openingNight, upcomingThursdayKey } from '../openingNight';
 
 // Thursday is league night. 9 AM in the league's zone on each day.
 const THURSDAY = getLeagueTimeUtc(2026, 12, 17, 9, 0);
@@ -92,5 +92,61 @@ describe('openingNight', () => {
   // 9 PM Eastern on Thursday is Friday in UTC and in Tokyo.
   it('reads today in league time', () => {
     expect(upcomingThursdayKey(getLeagueTimeUtc(2026, 12, 17, 21, 0))).toBe('2026-12-17');
+  });
+});
+
+// Timeslots are posted before the match-ups are set, so the next night often has
+// no match row yet.
+describe('nextNightToPlay', () => {
+  it.each([
+    [
+      'a night with posted timeslots only',
+      [played('2026-12-10')],
+      ['2026-12-24', '2026-12-10'],
+      '2026-12-24',
+    ],
+    ['tonight, with timeslots only', [], ['2026-12-24', '2026-12-17'], '2026-12-17'],
+    ['tonight, with a match to play', [match('2026-12-17')], ['2026-12-17'], '2026-12-17'],
+    [
+      'a match night before a timeslots-only one',
+      [match('2026-12-24')],
+      ['2026-12-31'],
+      '2026-12-24',
+    ],
+    [
+      'a timeslots-only night before a match night',
+      [match('2026-12-31')],
+      ['2026-12-24'],
+      '2026-12-24',
+    ],
+    [
+      'next week when tonight is all played, although its timeslots are posted',
+      [played('2026-12-17'), match('2026-12-24')],
+      ['2026-12-17'],
+      '2026-12-24',
+    ],
+    [
+      'tonight while one match is called off and one is still to play',
+      [canceled('2026-12-17'), match('2026-12-17')],
+      ['2026-12-17'],
+      '2026-12-17',
+    ],
+  ])('is %s', (_name, matches, slots, night) => {
+    expect(nextNightToPlay(matches, slots, THURSDAY)).toBe(night);
+  });
+
+  it.each([
+    ['tonight is all played and its timeslots are posted', [played('2026-12-17')], ['2026-12-17']],
+    ['a posted night has only canceled matches', [canceled('2026-12-24')], ['2026-12-24']],
+    [
+      'a posted night has only postponed matches',
+      [match('2026-12-24', { status: 'postponed' })],
+      ['2026-12-24'],
+    ],
+    ['every night left without a score is in the past', [match('2026-12-10')], ['2026-12-03']],
+    ['there is nothing at all', [], []],
+    ['the matches have not loaded', undefined, ['2026-12-24']],
+  ])('is none when %s', (_name, matches, slots) => {
+    expect(nextNightToPlay(matches, slots, THURSDAY)).toBeNull();
   });
 });
