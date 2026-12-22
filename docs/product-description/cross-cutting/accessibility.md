@@ -161,6 +161,35 @@ moving. Stopping either would take away information rather than motion.
 > styles; and a React hook covers what neither can — the scroll calls that
 > choose their behaviour in code.
 
+## Large text
+
+**At double text size a phone still shows every control.** When the root text
+size grows (checked at 200% on 320 and 390 pixel phones):
+
+- **The top bar wraps to two rows.** The logo stays on the first row; the
+  icon buttons (and Sign in) go to the second, on the right, still 44 pixels
+  square. The open phone menu leaves room for the taller bar, so its last
+  link stays on screen.
+- **The bottom tab labels stop growing** at about 13 to 16 pixels, so the four
+  words do not run into each other. They are the one piece of text that does
+  not keep growing.
+- **The Standings season line wraps**, so the Insights button moves under it
+  instead of off the screen.
+- **The giant page titles** (TEAMS, PLAYOFFS) are capped at a fifth of the
+  screen width, so they are never clipped.
+- **A Teams list card** puts its text under the logo, at full width, and each
+  figure's value goes under its label.
+
+At normal text size none of this changes anything: each rule only starts when
+the text is large for the screen.
+
+> _Technical note:_ these are container queries measured in rem (the nav and
+> the Standings header), `min()` caps on the tab label and the page title, and
+> a flex wrap on the List card. A container query in rem follows the real root
+> text size, which a screen-width media query does not. Tested in Chromium by
+> doubling the root font size; real phone text settings (iPhone Dynamic Type,
+> Android font size) are not tested.
+
 ## Contrast and themes
 
 There are two themes: light and dark. One button in the top bar switches between
