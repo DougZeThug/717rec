@@ -121,12 +121,12 @@ export function useLiveMatchRealtime(matchId?: string) {
               table: 'match_rounds',
               filter: `match_id=eq.${matchId}`,
             },
-            (payload) => onRoundInsert(payload.new as RoundInsertPayload)
+            (payload) => onRoundInsert(payload.new)
           )
           .on(
             'postgres_changes',
             { event: 'DELETE', schema: 'public', table: 'match_rounds' },
-            (payload) => onRoundDelete(payload.old as DeletedRowPayload)
+            (payload) => onRoundDelete(payload.old)
           )
           .on(
             'postgres_changes',
@@ -141,13 +141,12 @@ export function useLiveMatchRealtime(matchId?: string) {
           .on(
             'postgres_changes',
             { event: '*', schema: 'public', table: 'games', filter: `match_id=eq.${matchId}` },
-            (payload) => onGameChange((payload.new ?? {}) as GameRowPayload)
+            (payload) => onGameChange(payload.new ?? {})
           )
           .on(
             'postgres_changes',
             { event: '*', schema: 'public', table: 'game_players' },
-            (payload) =>
-              onGamePlayersChange((payload.new ?? payload.old ?? {}) as DeletedRowPayload)
+            (payload) => onGamePlayersChange(payload.new ?? payload.old ?? {})
           )
           .on(
             'postgres_changes',
