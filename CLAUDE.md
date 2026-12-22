@@ -195,6 +195,10 @@ export const ExampleService = {
   `rollupOptions` or `manualChunks`: Vite 8 dropped the object form.
 - A group only catches modules that are really bundled. If a package only
   re-exports another one, name the real package in the group's `test` too.
+- `chunkFileNames` in `vite.config.ts` drops the `~entries` part that
+  `entriesAware` adds to a chunk name (`vendor-motion~index~...` becomes
+  `vendor-motion-<hash>.js`). The long names cost about 2 kB gzipped in import
+  paths. Keep it while any group uses `entriesAware`.
 - `build.target` is pinned to Vite 7's browser list on purpose, so iPhones on
   iOS 16.0-16.3 still load the app. Do not remove it unless we decide to drop
   those phones.
