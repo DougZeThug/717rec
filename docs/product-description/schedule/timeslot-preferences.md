@@ -26,12 +26,19 @@ page starts when the chosen date has no upcoming matches. The tab shows one card
 per timeslot for **the selected date**, earliest first.
 
 Each card has a dark navy header with the time and a count: "7:00 PM · 6 teams".
-Only the first card is open. Opening one shows a row per team: the team logo, the
-team name as a link to its page, and, for a team playing twice that night, an
-amber "Double Header (7:00 PM & 8:30 PM)" badge.
+Only the first card is open. Opening one shows a box per team, side by side: the
+team logo, the team name as a link to its page, and, for a team playing twice that
+night, a yellow "Double Header (7:00 PM & 8:30 PM)" badge.
 
-Teams not playing that week are last, in an orange card headed "BYE WEEK". Each
-row there reads "Not playing this week".
+**The teams stand in order of name, and the tab never shows who plays who** (Doug,
+2026-12-22). Timeslots are posted before the match-ups are set, so two boxes beside
+each other are not a match. On today or a later night with timeslots and no matches
+yet, one line above the cards says "Match-ups are posted later." It goes away when
+the night has its matches. It does not show on a playoff night or on a night of an
+old season.
+
+Teams not playing that week are last, in an orange card headed "BYE WEEK". On a
+wide screen each box there reads "Not playing this week".
 
 If nothing is assigned for the chosen date **and no match is scheduled on it
 either**, the tab says "Nothing scheduled for {day}" and offers up to two ways
@@ -54,7 +61,7 @@ stateDiagram-v2
     loading --> empty : no team is assigned to this date
     loading --> listing : timeslots arrive
     listing --> listing : expand or collapse a timeslot card
-    listing --> listing : the minute poll returns changed data (cards reset)
+    listing --> listing : the minute poll returns changed data (open cards stay open)
     listing --> loading : pick another date
     empty --> loading : pick another date
     listing --> [*] : follow a team link
@@ -75,17 +82,18 @@ Two filters are applied before anything is drawn:
 - **A team playing a double header appears only in its earlier slot**, with the
   badge naming both times, rather than once in each card.
 
-Slots are then sorted by their label and BYE is forced last.
+Slots are then sorted by their label and BYE is forced last. Inside a slot the
+teams are sorted by name.
 
-**The first card is open and the rest are closed.** Which one is "first" is
-decided from the sorted list each time the data changes.
+**The first card is open and the rest are closed.** The card the reader opened last
+on that night is in the address, so Back opens it too.
 
 **Nothing is written by arriving.**
 
 ### Leave without changing anything
 
-Nothing is recorded and nothing is remembered. Coming back to the tab gives the
-first card open again.
+Only the card opened last is remembered, in the address (`slot`). Coming back to the
+tab gives the first card open, and that one.
 
 ### Begin editing
 
@@ -100,9 +108,9 @@ Behind it, the tab **re-fetches every sixty seconds**. The poll stops while the
 browser tab is hidden or the device reports itself offline, and resumes on return.
 A failed fetch is retried twice, waiting longer each time, up to ten seconds.
 
-When a poll brings back changed data, the open and closed cards are **reset** to
-"first one open". A player who opened the 9:00 PM card to look for their team can
-have it close under them within a minute.
+When a poll brings back changed data, **the open cards stay open**. A slot that is
+new starts closed. Only when none of the open cards is left does the first one open
+again.
 
 Going to another night with the schedule's arrows or **Change date** replaces the
 whole tab with that night's assignments. Until they arrive the tab shows a loading
@@ -120,27 +128,28 @@ admin screen.
 | The user's role (visitor, player, admin)           | No effect on this tab. A visitor, a player, and an admin see exactly the same read-only list, with no marker for the viewer's own team. An admin changes assignments in the admin dashboard's Timeslots tab, which is not linked from here. | No effect.                                                                                                   |
 | The record's state                                 | An assignment is either a real timeslot or BYE. BYE rows are orange, sorted last, and carry the words "Not playing this week". A back-to-back second slot and a double header's later slot exist but are never drawn.                       | An assignment changed by an admin arrives within a minute, because this is the one polled query on the page. |
 | The season's state (active, archived, playoffs on) | No effect. Timeslot rows carry a date and a team and **no season**, so the tab shows whatever is stored for that date regardless of which season is active.                                                                                 | No effect.                                                                                                   |
-| Viewport                                           | On a wide screen each team is a full-width row with the logo, the name, and its badges. On a narrow screen the rows become a two-column grid of small tiles, each a tap target that opens the team page.                                    | No effect beyond re-flowing.                                                                                 |
+| Viewport                                           | From 768 pixels up the teams stand in two columns, from 1024 pixels in three, each a box with the logo, the name, and its badge. On a narrow screen they are a two-column grid of small tiles, each a tap target that opens the team page.  | No effect beyond re-flowing.                                                                                 |
 | Keys the form honours                              | Tab reaches each card header and each team link. Nothing is focused on arrival.                                                                                                                                                             | Enter or Space opens and closes a card. There are no shortcuts.                                              |
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                                        | While editing or submitting                                                                                                                                             |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel on this tab.                                                                                                                   | No effect. There is nothing in progress to abort.                                                                                                                       |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                             | Which cards were open is lost. Switching to Upcoming and back gives the first card open again.                                                                          |
-| Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                           | Same as navigating away.                                                                                                                                                |
-| Reload, or the tab closed                                   | Re-fetches from scratch.                                                                                                                                     | The open cards are lost; nothing else was held.                                                                                                                         |
-| Network lost mid-request                                    | The tab shows the spinner, then keeps whatever it had.                                                                                                       | The poll pauses while the browser reports itself offline. The last fetched list stays on screen with nothing to say it is old.                                          |
-| The request fails or times out                              | The fetch is retried twice with a growing wait. If all three fail, a card says "We couldn't load the timeslots for this night." with a **Try again** button. | Same. A failed poll leaves the previous list on screen and says nothing.                                                                                                |
-| The session expires                                         | No effect. These rows are public.                                                                                                                            | No effect.                                                                                                                                                              |
-| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                              | **Arrives within a minute** through the poll, with no announcement, and resets which cards are open. This is the only part of the schedule page that updates by itself. |
-| Browser autofill or a password manager writes into the form | No effect. There is no form.                                                                                                                                 | No effect.                                                                                                                                                              |
-| The window loses focus                                      | Nothing.                                                                                                                                                     | **The poll stops** while the tab is hidden and resumes when it comes back, so returning to a tab left open for an hour re-fetches once rather than sixty times.         |
+| Event                                                       | Before the first edit                                                                                                                                        | While editing or submitting                                                                                                                                     |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel on this tab.                                                                                                                   | No effect. There is nothing in progress to abort.                                                                                                               |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                             | Which cards were open is lost, except the one opened last. Switching to Upcoming and back gives the first card and that one open again.                         |
+| Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                           | Back opens the first card and the card opened last on that night.                                                                                               |
+| Reload, or the tab closed                                   | Re-fetches from scratch.                                                                                                                                     | The open cards are lost, except the one opened last, which is in the address.                                                                                   |
+| Network lost mid-request                                    | The tab shows the spinner, then keeps whatever it had.                                                                                                       | The poll pauses while the browser reports itself offline. The last fetched list stays on screen with nothing to say it is old.                                  |
+| The request fails or times out                              | The fetch is retried twice with a growing wait. If all three fail, a card says "We couldn't load the timeslots for this night." with a **Try again** button. | Same. A failed poll leaves the previous list on screen and says nothing.                                                                                        |
+| The session expires                                         | No effect. These rows are public.                                                                                                                            | No effect.                                                                                                                                                      |
+| The same record changed in another tab, or by another user  | Not applicable before arriving.                                                                                                                              | **Arrives within a minute** through the poll, with no announcement. The open cards stay open. On a league night the match list updates by itself too.           |
+| Browser autofill or a password manager writes into the form | No effect. There is no form.                                                                                                                                 | No effect.                                                                                                                                                      |
+| The window loses focus                                      | Nothing.                                                                                                                                                     | **The poll stops** while the tab is hidden and resumes when it comes back, so returning to a tab left open for an hour re-fetches once rather than sixty times. |
 
 After any interrupt the tab is rebuilt from the database. Nothing was held that
 could be lost beyond which cards were open and the night: a reload or Back brings
-the night back from the address, and the Schedule link does not.
+the night and the card opened last back from the address, and the Schedule link does
+not.
 
 ## Interactions with other systems
 
@@ -174,10 +183,11 @@ be written from here in any case.
 
 **URL state.** The night is in the address (`?date=`), because this tab reads the
 same selected night as the rest of the schedule page, so a link opens that night.
-The tab itself, which the page picks for the night, and which cards are open are
-not in the address, so a link cannot open this tab on purpose.
+The card opened last is there too (`slot=`). The tab itself, which the page picks for
+the night, and the other open cards are not in the address, so a link cannot open
+this tab on purpose.
 
-**On a phone.** Team rows become a two-column grid of tiles with the logo above the
+**On a phone.** The teams are a two-column grid of tiles with the logo above the
 name. Card headers keep a 44-pixel touch height. The double-header badge shrinks to
 "DH 7:00 PM/8:30 PM".
 
@@ -193,7 +203,8 @@ assignment turns into a wrong match date later.
 ## Edge cases
 
 - **The division badge never appears.** Every row is built with an empty division,
-  so the badge the layout reserves space for is always absent. See [Open
+  so the badge that the phone tiles have a place for is always absent. The boxes on a
+  wide screen have no place for it any more (2026-12-22). See [Open
   questions](#open-questions-and-verification).
 - **Assigning one slot stores two.** A batch assignment writes the chosen slot and
   the next half-hour as a back-to-back pair. Only the first is shown here, so the
@@ -221,13 +232,12 @@ assignment turns into a wrong match date later.
   in the app collects one. Either the product is missing the feature or the word
   is wrong. This needs a decision from the league rather than a change to this
   document.
-- **The division badge is dead code on this tab.** The two queries behind it never
+- **The division badge is dead code on the phone tiles.** The two queries behind it never
   ask for the division and the shared transformer sets it to nothing with a comment
   saying it will be filled in "if needed". **May be worth treating as a bug rather
   than documenting.**
-- **The open and closed cards reset whenever the polled data changes.** On a league
-  night, when assignments are being edited, a player's open card can close under
-  them. **May be worth treating as a bug rather than documenting.**
+- Resolved: **the open cards no longer reset when the polled data changes.** A card
+  stays open while its slot is still there.
 - Resolved: **a failed fetch is no longer indistinguishable from an empty date.**
   After three failed attempts the tab says "We couldn't load the timeslots for
   this night." and offers Try again.
@@ -241,5 +251,7 @@ assignment turns into a wrong match date later.
 
 Verified against `717rec` commit `ea5c8f4`, except the "Nothing scheduled for
 {day}" card and the two ways out it offers, added after that commit alongside UX
-audit item SC-01 and written from the change and its tests rather than a fresh
-pass over the running app.
+audit item SC-01, and except the boxes side by side, the order by name, the line
+"Match-ups are posted later." and the open cards that stay open (checked against the
+code on 2026-12-22). Those passages were written from the change and its tests
+rather than a fresh pass over the running app.
