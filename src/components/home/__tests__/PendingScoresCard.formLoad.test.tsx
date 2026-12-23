@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,8 +15,12 @@ vi.mock('../ScoreSubmissionModal', () => {
     );
   }
   return {
-    ScoreSubmissionModal: ({ open }: { open: boolean }) =>
-      open ? <div role="dialog">Score form</div> : null,
+    ScoreSubmissionModal: ({ open, onClose }: { open: boolean; onClose: () => void }) =>
+      open ? (
+        <div role="dialog">
+          Score form <button onClick={onClose}>Done</button>
+        </div>
+      ) : null,
   };
 });
 
@@ -95,5 +99,26 @@ describe('PendingScoresCard when the score form does not download', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('Score form');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(formCode.downloads).toBeGreaterThanOrEqual(2);
+  });
+
+  it('leaves focus where the reader put it when the form closes', async () => {
+    formCode.fails = false;
+    const user = userEvent.setup();
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <input aria-label="Elsewhere" />
+        <PendingScoresCard />
+      </QueryClientProvider>
+    );
+
+    await user.click(screen.getByRole('button', { name: /^Report score, / }));
+    const done = await screen.findByRole('button', { name: 'Done' });
+    const elsewhere = screen.getByRole('textbox', { name: 'Elsewhere' });
+    elsewhere.focus();
+    // fireEvent, not user.click: a real click would move focus to the button.
+    fireEvent.click(done);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(elsewhere).toHaveFocus();
   });
 });

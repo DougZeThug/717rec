@@ -1,6 +1,6 @@
 import { ArrowLeft, BarChart3, GraduationCap, Swords, TrendingUp } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
@@ -33,6 +33,7 @@ import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { cn } from '@/lib/utils';
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
@@ -308,6 +309,17 @@ const TeamFiguresColumn = ({
         />
       )}
     </section>
+
+    {/* Compare lists no Hidden team, so its link would open an empty side. */}
+    {!isHiddenDivisionName(team.divisionName) && (
+      <Link
+        to={`/compare?team1=${team.id}`}
+        className="paper-mono flex min-h-11 items-center justify-between border-b border-border text-xs text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-current"
+      >
+        Compare with another team
+        <span aria-hidden="true">→</span>
+      </Link>
+    )}
   </div>
 );
 

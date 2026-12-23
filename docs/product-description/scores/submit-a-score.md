@@ -41,8 +41,10 @@ Great match!" and presses **Submit Report**. The button reads "Submitting…" an
 goes dead.
 
 The dialog closes and a toast says **"Score sent — Your score report has been
-submitted for admin review."** The match stays in the Pending Scores list, and
-nothing anywhere shows that a report was sent.
+submitted for admin review."** The match stays in the Pending Scores list.
+Its row now says "Sent for review" and its button reads **Correct**, which opens
+the same empty dialog to send another report (2026-12-23). The mark means the
+report arrived, not that an admin approved it.
 
 ## The interaction, event by event
 
@@ -155,7 +157,7 @@ couldn’t confirm your report arrived"** instead.
 | Modifier                                           | Set at arrival                                                                                                                                                                                              | Changed while editing                                                                                                                                                                                                                                                                                          |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role (visitor, player, admin)           | No effect on what is drawn. All three see the same card, the same button, and the same three empty fields, and all three may submit.                                                                        | **Effect at submit time, invisibly.** A signed-in reporter's typed name and team are thrown away and replaced with their profile name and approved team, and the report is stamped as verified. A visitor's typed name and team are used as typed and the report is unverified. Nothing in the dialog says so. |
-| The record's state                                 | Only matches that are not completed and are more than sixteen hours old are offered at all. A match already reported looks exactly like one that has not been.                                              | A match completed by somebody else mid-typing still accepts the report; it lands as a pending score submission against a finished match.                                                                                                                                                                       |
+| The record's state                                 | Only matches that are not completed and are more than sixteen hours old are offered at all. One reported from this page reads "Sent for review" with a Correct button.                                      | A match completed by somebody else mid-typing still accepts the report; it lands as a pending score submission against a finished match.                                                                                                                                                                       |
 | The season's state (active, archived, playoffs on) | No effect. The list is not season-scoped, so matches from any season can appear and be reported.                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                     |
 | Viewport                                           | On a wide screen the dialog is a centred panel about 28 rem across. On a narrow screen it is a **bottom drawer** that slides up. The card's rows stack the team names above the date and the Report button. | No effect beyond re-flowing on rotation.                                                                                                                                                                                                                                                                       |
 | Keys the form honours                              | Tab moves through Your Name, Your Team, Score Report, Cancel, Submit Report. Focus is trapped inside the dialog.                                                                                            | Enter in either single-line field submits. Enter in the Score Report box adds a newline. Escape closes the dialog and discards everything.                                                                                                                                                                     |
@@ -176,8 +178,8 @@ couldn’t confirm your report arrived"** instead.
 | The window loses focus                                      | Nothing.                                                                                                                                                                                               | Nothing. Nothing re-fetches, nothing revalidates, and a request in flight continues.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 After any interrupt the reporter is left wherever it took them. The only state
-that survives is what already reached the league, and nothing in the app shows
-them that it did.
+that survives is what already reached the league. The row shows "Sent for review"
+until the page is reloaded; after that nothing in the app shows them that it did.
 
 ## Interactions with other systems
 
@@ -226,20 +228,22 @@ rows tall. The card's rows stack, putting the Report button under the team names
 
 **Accessibility.** Every field has a real label and required fields are marked with
 a red asterisk as well as the word "required" in their error message. Errors are
-tied to their fields. The dialog is properly modal and traps focus. The dialog
-closing on success moves focus back without announcing that the report was sent;
-the toast carries that.
+tied to their fields. The dialog is properly modal and traps focus. However it
+closes (sent, Cancel, Esc, a swipe), focus goes back to that row's Report or
+Correct button, unless the reader has already moved to another control. The move
+does not announce that the report was sent; the toast carries that.
 
 **Side effects the user can notice.** A stored report waiting in the league's
 review list, and nothing else. No email is sent, no notification is raised, and
-the match is not marked in any way.
+the match itself is not marked. Only the page that sent the report shows "Sent for
+review" beside it.
 
 ## Edge cases
 
 - **The match stays in the Pending Scores list after being reported.** The list is
   built from matches without a result, and a report does not give a match a result.
-  The same match can be reported by five different people and look untouched to all
-  of them.
+  The same match can be reported by five different people. Each of them sees "Sent
+  for review" for their own report only, until they reload the page.
 - **A signed-in reporter's typed name and team are silently overwritten.** Typing
   "Dave from Alpha" and submitting stores whatever the profile says. If the profile
   has no name, the username is used; if there is no approved membership, no team is
@@ -265,10 +269,10 @@ the match is not marked in any way.
 
 ## Open questions and verification
 
-- **Nothing acknowledges a submitted report.** The match stays in the list, the
-  reporter has no record of what they sent, and the other team is never told. This
-  is the largest gap in the feature. **May be worth treating as a bug rather than
-  documenting.**
+- **Partly fixed (2026-12-23): a sent report is acknowledged beside its match.**
+  The row says "Sent for review" and its button reads "Correct", until the page is
+  reloaded. The reporter still has no record of what they sent, and the other team
+  is never told.
 - **Fixed: the allowed-origins list did not include the app's own dev server.**
   The function accepted `717rec.app`, the Lovable preview addresses,
   `localhost:3000`, and `localhost:5173`, but the dev server runs on

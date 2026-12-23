@@ -43,15 +43,31 @@ not started while every team in it is 0-0 with no games and no power score. As
 soon as one team in the division has played (a tie counts), the whole table
 shows, zeros included. Nothing about the ranking changes; only what is drawn.
 
-- **While no division has a game** (off-season or before the first league
-  night), the card shows one ruled block instead of a box per division: a mono
-  status line, then one row of division names with their team counts
-  (for example "· Int High 6"). The status line reads "Off-season · No
-  games yet" when there is no active season, "Season not started" when the
-  active season's start date is still ahead, and "No games yet" otherwise. In
-  the off-season a plain link "Last season's champions →" goes to `/history`.
+- **While no division has a game** the standings card is replaced by one block,
+  and which one depends on where the league is (changed 2026-12-23; the Home page
+  and the Schedule use the same rule):
+  - **Between seasons** (also when the active season's start date is still ahead):
+    the heading "Between seasons", "The next season starts Thursday, January 7."
+    when the day is known, then "Fall 2026 champions" with one row per champion
+    (logo, division, the team name as a link; three columns on a desktop), and the
+    link "Fall 2026 final standings →" to that season on `/history`. If the
+    champions cannot be read, or the season had none, a plain link "Last season's
+    champions →" goes to `/history` instead, with no error box.
+  - **Playoffs:** "Playoffs are on", one line, and the link "Go to Playoffs". It
+    used to say off-season.
+  - **In a season with no result yet**, or when the page cannot tell: "No games
+    yet", then one row of division names with their team counts (for example
+    "· Int High 6").
+
+  While the season loads, the page keeps its loading skeleton, so the block is
+  drawn once and in its final form. If that read fails, the "No games yet" block
+  shows. While the champions load, the block keeps the height of three champion
+  rows, so the career table under it does not jump when they arrive. With fewer
+  champions, or when they can't be read, the table moves up: an empty space there
+  would be worse.
   Nothing is ranked yet, so the "Ranked by" line, the switches, the "More stats"
   link and the phone's "League Leaderboard" are hidden too.
+
 - **In a partly started season** the divisions that have played show their
   tables, and the divisions that have not collapse into the same block, headed
   "No games yet", below the tables.
@@ -61,7 +77,8 @@ and the "League Leaderboard" top three (both were above the rows before
 2026-12-23). Below the standings are three more cards, all collapsed: "Performance Charts",
 an all-teams career power score chart, and "Career Statistics". While no
 division has a game, "Performance Charts" is not shown (it has nothing to draw)
-and "Career Statistics" starts open, because career totals are the only live
+and "Career Statistics" starts open and comes directly after the block, above
+"More stats" and the career chart, because career totals are the only live
 numbers. On a cold load the page keeps each card's size while it loads (the
 closed chart card, eight grey career rows), so nothing below moves. Off-season
 the career read starts as soon as the small seasons read finds no active

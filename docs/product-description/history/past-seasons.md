@@ -38,12 +38,17 @@ start and end dates, printed like "APR 24 – JUN 5, 2025" (both years when a
 season crosses New Year; "FROM OCT 1, 2026" when there is no end date yet).
 Under that sit two small panels side by side: **Champions**, listing each
 division's winning team with its record, and **Highlights**, giving Most Wins,
-Best Power Score, and Most Game Wins. On the Champions panel each team name is a
+Best Power Score, and Most Game Wins. When one team led all three in a finished
+season, Highlights says so in one sentence instead (2026-12-23): "Cuzzo's Clinic
+led Fall 2026 with 15 match wins, 32 game wins and a Power Score of 85.3." The
+team name in it is a link to the team's page (plain text for "Unknown Team"). A
+tie for first in any of the three keeps the three lines, and so does a season that is still running or whose
+playoffs are still open. On the Champions panel each team name is a
 link to that team's page, except "Unknown Team", which is plain text because it
 has no page. Under the champions, a **Playoff brackets** link opens that
 season's list on the Playoffs page (`/playoffs?season=<id>`), where an Old format
 bracket is listed with its note. A season with no champion gets no link. The
-Highlights panel has no links.
+three Highlights lines have no links.
 
 At the foot of every card is a strip reading **Full Season Recap**. Pressing it
 slides open the final standings, one panel per division, ordered Competitive

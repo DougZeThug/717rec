@@ -5,13 +5,12 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let mockIsMobile = false;
-let mockActiveSeason: {
-  data?: { start_date: string } | null;
-  isSuccess: boolean;
-} = { data: null, isSuccess: true };
 
-vi.mock('@/hooks/useSeasons', () => ({
-  useActiveSeason: () => mockActiveSeason,
+// What the block says in each part of the year is in DivisionsWithoutGames.test.tsx.
+vi.mock('../DivisionsWithoutGames', () => ({
+  OffSeasonStandings: ({ rankings }: { rankings: unknown[] }) => (
+    <p data-testid="off-season-standings">{rankings.length} teams</p>
+  ),
 }));
 
 vi.mock('@/hooks/useMobile', () => ({
@@ -168,62 +167,25 @@ describe('FullRankings', () => {
         divisionName: r.divisionName === 'Classic' ? 'Recreational' : 'Competitive',
       }));
 
-    beforeEach(() => {
-      mockActiveSeason = { data: null, isSuccess: true };
-    });
-
-    it('hides the Division/All toggle and the table, and shows one ruled block', () => {
+    it('shows only the off-season block: no card heading, toggle or table', () => {
       renderRankings(<FullRankings rankings={fresh()} />);
 
       expect(screen.queryByRole('radio', { name: 'View All Teams' })).not.toBeInTheDocument();
       expect(screen.queryByText(/^Ranked by/)).not.toBeInTheDocument();
       expect(screen.queryByTestId('rankings-table')).not.toBeInTheDocument();
-      expect(screen.getAllByTestId('divisions-without-games')).toHaveLength(1);
+      // The block prints its own heading.
+      expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+      expect(screen.getByTestId('off-season-standings')).toHaveTextContent('3 teams');
     });
 
     // The strip holds the only button that opens the card again.
-    it('opens a collapsed card when a new season empties the standings', async () => {
+    it('shows the block when a new season empties a collapsed card', async () => {
       const { rerender } = render(<FullRankings rankings={rankings} />, { wrapper: MemoryRouter });
       await userEvent.click(screen.getByRole('button', { name: 'Collapse current standings' }));
 
       rerender(<FullRankings rankings={fresh()} />);
 
-      expect(screen.getByTestId('divisions-without-games')).toBeInTheDocument();
-    });
-
-    it('says off-season with the team count per division, in division order', () => {
-      renderRankings(<FullRankings rankings={fresh()} />, '/stats?view=all');
-
-      expect(screen.getByText('Off-season · No games yet')).toBeInTheDocument();
-      const items = screen.getAllByRole('listitem').map((li) => li.textContent);
-      expect(items).toEqual(['·Competitive 2 teams', '·Recreational 1 teams']);
-      expect(screen.getByRole('link', { name: /Last season.s champions/ })).toHaveAttribute(
-        'href',
-        '/history'
-      );
-    });
-
-    it('says the season has not started when the active season starts later', () => {
-      mockActiveSeason = { data: { start_date: '2999-01-01' }, isSuccess: true };
-      renderRankings(<FullRankings rankings={fresh()} />);
-
-      expect(screen.getByText('Season not started')).toBeInTheDocument();
-      expect(screen.queryByRole('link')).not.toBeInTheDocument();
-    });
-
-    it('says only "No games yet" once the active season has started', () => {
-      mockActiveSeason = { data: { start_date: '2000-01-01' }, isSuccess: true };
-      renderRankings(<FullRankings rankings={fresh()} />);
-
-      expect(screen.getByText('No games yet')).toBeInTheDocument();
-    });
-
-    it('says only "No games yet" while the season loads or fails', () => {
-      mockActiveSeason = { data: undefined, isSuccess: false };
-      renderRankings(<FullRankings rankings={fresh()} />);
-
-      expect(screen.getByText('No games yet')).toBeInTheDocument();
-      expect(screen.queryByText(/Off-season/)).not.toBeInTheDocument();
+      expect(screen.getByTestId('off-season-standings')).toBeInTheDocument();
     });
   });
 

@@ -142,7 +142,7 @@ describe('SeasonAccordionSummary champions card', () => {
 });
 
 describe('SeasonAccordionSummary highlights card', () => {
-  const renderHighlights = (name: string) =>
+  const renderHighlights = (name: string, leader: SeasonData | null = null) =>
     render(
       <SeasonAccordionSummary
         seasonId="s1"
@@ -154,6 +154,7 @@ describe('SeasonAccordionSummary highlights card', () => {
           mostWins: row({ team_name: name, match_wins: 9 }),
           highestPS: row({ team_name: name, power_score: 0.882 }),
           mostGameWins: row({ team_name: name, game_wins: 19 }),
+          leader,
         }}
       />,
       { wrapper: MemoryRouter }
@@ -166,6 +167,22 @@ describe('SeasonAccordionSummary highlights card', () => {
     expect(screen.getByText('(9)')).toBeInTheDocument();
     expect(screen.getByText('(88.2)')).toBeInTheDocument();
     expect(screen.getByText('(19)')).toBeInTheDocument();
+  });
+
+  it('says it in one sentence when one team led all three, with its name as the link', () => {
+    const name = "Cuzzo's Clinic";
+    renderHighlights(
+      name,
+      row({ team_name: name, match_wins: 15, game_wins: 32, power_score: 0.882 })
+    );
+
+    const link = screen.getByRole('link', { name });
+    expect(link).toHaveAttribute('href', '/teams/cuzzos-clinic');
+    expect(link.parentElement).toHaveTextContent(
+      "Cuzzo's Clinic led Fall 2026 with 15 match wins, 32 game wins and a Power Score of 88.2."
+    );
+    expect(link.parentElement).toHaveClass('break-words');
+    expect(screen.queryByText('Most Wins')).not.toBeInTheDocument();
   });
 
   // jsdom does no layout, so this pins the classes. The name and the number were one clamped line

@@ -4,8 +4,9 @@
 
 The help page is the app's only written explanation of itself. It lives at
 `/help`, is reachable from the main navigation, and is open to everyone. It is a
-short list of shortcuts followed by a stack of sections, the first one open, each of which
-holds a few paragraphs about one part of the product.
+short **Start here** list followed by a stack of sections, the first one open, each of which
+holds a few paragraphs about one part of the product, and then the shortcuts to the
+other pages.
 
 It is a reading surface. Nothing on it can be submitted, and the only thing a
 user can do is open a section or follow a link. The page it most closely belongs
@@ -22,8 +23,11 @@ breakdown quotes the league's live weights, which an admin can change.
 The user opens `/help` and sees a heading, "Help & Getting Started", with no
 line under it.
 
-Below that is a **Quick Navigation** card with six buttons — Teams, Schedule,
-Standings, Playoffs, Compare, Insights — which go straight to those pages.
+Below that is **Start here** (2026-12-23): three links, each with one sentence under
+it. **Join the league** opens `/join`. **Find your match** opens `/schedule`.
+**Report a score** opens the home page, and its sentence says where the score goes:
+Score in Your matches for an approved member, and Pending Scores, by the next
+afternoon, for everyone else.
 
 Under that is a stack of nine bars, the first one open (since 2026-12-23), each with an icon and a title:
 Welcome to 717REC, Viewing Standings & Stats, Understanding the Schedule, Team
@@ -32,6 +36,10 @@ Navigation, and Frequently Asked Questions.
 
 Pressing a bar opens it and shows its content. Pressing another bar opens that one
 and **closes the first**. Pressing an open bar closes it and leaves nothing open.
+
+Under the stack is a **Quick Navigation** card with six buttons — Teams, Schedule,
+Standings, Playoffs, Compare, Insights — which go straight to those pages. It led the
+page until 2026-12-23.
 
 An admin sees more: a sub-heading reading **Admin Guide** with five further
 sections between Accessibility and the FAQ, and a card at the very bottom offering
@@ -96,8 +104,8 @@ question.
 
 There is no submit. The page sends nothing to the league at any point.
 
-The two things that end the interaction are following a Quick Navigation button
-and following one of the two links inside the content: the **Contact page** link at
+The things that end the interaction are following a Start here link or a Quick
+Navigation button, and following one of the two links inside the content: the **Contact page** link at
 the foot of the Accessibility section, and the **Admin Dashboard** button an admin
 sees at the bottom. The Contact link is a plain link rather than an in-app one, so
 it reloads the whole app on the way to `/contact` instead of moving there
@@ -111,7 +119,7 @@ instantly.
 | The record's state                                 | No effect. Nothing on this page is attached to a record.                                                                                                                              | No effect.                                                                                                                                               |
 | The season's state (active, archived, playoffs on) | No effect. The help page is the same in every season and when there is none.                                                                                                          | No effect.                                                                                                                                               |
 | Viewport                                           | The Quick Navigation buttons are three across on a wide screen and two across on a phone. Everything else is one column at every width.                                               | No effect beyond re-flowing.                                                                                                                             |
-| Keys the form honours                              | Tab reaches the six Quick Navigation links and every section bar. Enter and Space open a section. Arrow keys move between the bars.                                                   | Escape does nothing. There is no key that closes an open section other than pressing its bar again.                                                      |
+| Keys the form honours                              | Tab reaches the Start here links, the section bars, then Quick Navigation. Enter and Space open a section. Arrow keys move between the bars.                                          | Escape does nothing. There is no key that closes an open section other than pressing its bar again.                                                      |
 
 The power score weights are the one thing on this page that can change without the
 app changing. An admin who changes them elsewhere changes the sentence every user

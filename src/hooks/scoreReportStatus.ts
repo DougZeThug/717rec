@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from 'react';
+
 import { removeToast, toast } from '@/hooks/useToast';
 
 type ToastContent = Parameters<typeof toast>[0];
@@ -16,6 +18,28 @@ interface MatchReportStatus {
 // unmounted. Each match keeps one status toast at a time, whichever hook sent it.
 let lastSeq = 0;
 const statusByMatch = new Map<string, MatchReportStatus>();
+
+// The matches whose report was saved, in this page's memory only: a reload
+// forgets them. Replaced on each change, never mutated, so useSyncExternalStore
+// sees a new value.
+let sentMatchIds: ReadonlySet<string> = new Set();
+const sentListeners = new Set<() => void>();
+
+const subscribeToSent = (listener: () => void) => {
+  sentListeners.add(listener);
+  return () => {
+    sentListeners.delete(listener);
+  };
+};
+const getSentMatchIds = () => sentMatchIds;
+
+/**
+ * The matches this page has sent a report for. It says a report arrived, never
+ * that an admin approved it. A correction that fails later does not remove its
+ * match: the first report is still waiting.
+ */
+export const useSentReportIds = () =>
+  useSyncExternalStore(subscribeToSent, getSentMatchIds, getSentMatchIds);
 
 /** Records a new attempt to report this match. Returns its sequence number. */
 export function startScoreReport(matchId: string): number {
@@ -44,7 +68,7 @@ export function showScoreReportProblem(matchId: string, seq: number, content: To
 }
 
 /**
- * Shows that this attempt arrived. It removes the match's warning first, in the
+ * Shows that this attempt arrived, and marks the match as sent. It removes the match's warning first, in the
  * same render, unless that warning came from a newer attempt.
  */
 export function showScoreReportSent(matchId: string, seq: number, content: ToastContent) {
@@ -55,6 +79,8 @@ export function showScoreReportSent(matchId: string, seq: number, content: Toast
     status.warnSeq = 0;
   }
   toast(content);
+  sentMatchIds = new Set(sentMatchIds).add(matchId);
+  sentListeners.forEach((listener) => listener());
 }
 
 // The id sent with a match's report. It is held until a report with it is
@@ -73,9 +99,10 @@ export function settleReportRequestId(matchId: string, id: string): void {
   if (requestIdByMatch.get(matchId) === id) requestIdByMatch.delete(matchId);
 }
 
-/** Test only: forgets every match's attempts and held ids. */
+/** Test only: forgets every match's attempts, held ids and sent mark. */
 export function __resetScoreReportStatusForTests(): void {
   lastSeq = 0;
   statusByMatch.clear();
   requestIdByMatch.clear();
+  sentMatchIds = new Set();
 }

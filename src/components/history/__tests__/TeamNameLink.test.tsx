@@ -80,13 +80,13 @@ describe('TeamNameLink', () => {
       expect(screen.getByRole('link')).toHaveClass('hit-area-44');
     });
 
-    it('can use a small tap area where rows are close together, without the 44px area', () => {
-      renderLink(<TeamNameLink name="Bag Bandits" tapArea="small" />);
+    it('can sit inside a sentence, with a tap area that moves no line', () => {
+      renderLink(<TeamNameLink name="Bag Bandits" tapArea="inline" />);
 
       const link = screen.getByRole('link');
-      expect(link).not.toHaveClass('hit-area-44');
-      // 6px above and below, taken back with a negative margin so the layout does not move.
-      expect(link).toHaveClass('py-1.5', '-my-1.5', 'relative');
+      expect(link).not.toHaveClass('block');
+      // 15px above and below a 12px line of text: 44px. Inline padding takes no room.
+      expect(link).toHaveClass('py-[15px]', 'relative');
     });
 
     it('opens the team page and sends no state with it', () => {

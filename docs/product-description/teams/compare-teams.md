@@ -13,8 +13,9 @@ all-time. Only the heading over the first block says so.
 
 Its selections are kept in the address, so a comparison can be linked to and
 shared. It is also not in the navigation
-anywhere: the only way in from inside the app is a small icon on a standings row,
-which arrives with one team already chosen.
+anywhere: the ways in from inside the app are a small icon on a standings row and the
+"Compare with another team" line on a team's page (2026-12-23), which both arrive with
+one team already chosen, and Help's Quick Navigation, which arrives with none.
 
 ## The simple case
 

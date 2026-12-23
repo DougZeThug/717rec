@@ -9,6 +9,7 @@ interface Season {
   start_date: string;
   end_date: string | null;
   is_active: boolean;
+  playoffs_active?: boolean | null;
 }
 
 export interface SeasonData {
@@ -28,6 +29,16 @@ export interface SeasonData {
   team_logo_url: string | null;
   team_image_url: string | null;
 }
+
+/** The team alone at the top of match wins, game wins and Power Score, or null. */
+const findSoleLeader = (teams: SeasonData[]) =>
+  teams.find((team) =>
+    teams.every(
+      (other) =>
+        (team.power_score ?? 0) > (other === team ? 0 : (other.power_score ?? 0)) &&
+        (other === team || (team.match_wins > other.match_wins && team.game_wins > other.game_wins))
+    )
+  ) ?? null;
 
 export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonData[]) => {
   const visibleTeams = React.useMemo(
@@ -60,6 +71,9 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     seasonData?.reduce((sum, t) => sum + (t.match_wins || 0) + (t.match_losses || 0), 0) || 0;
   const matchCount = Math.floor(totalMatches / 2);
 
+  // A running season's numbers still move, so nobody has "led" it yet.
+  const isFinished = !season.is_active && !season.playoffs_active;
+
   const highlights = React.useMemo(() => {
     if (!seasonData || seasonData.length === 0) return null;
     const mostWins = seasonData.reduce(
@@ -74,8 +88,9 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
       (max, team) => (team.game_wins > max.game_wins ? team : max),
       seasonData[0]
     );
-    return { mostWins, highestPS, mostGameWins };
-  }, [seasonData]);
+    const leader = isFinished ? findSoleLeader(seasonData) : null;
+    return { mostWins, highestPS, mostGameWins, leader };
+  }, [seasonData, isFinished]);
 
   // The season's own start and end days ("APR 24 – JUN 5, 2025"), not months.
   const formatDateRange = () => formatSeasonDates(season.start_date, season.end_date);

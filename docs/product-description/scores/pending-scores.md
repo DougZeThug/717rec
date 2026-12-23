@@ -15,7 +15,9 @@ and links here.
 The card and the submissions are named alike and are not the same thing: the card
 lists matches nobody has entered, and a submission is one attempt to say what
 happened. Reporting a match **does not remove it from the card**, because the card
-is about the match's missing result and a report is not a result.
+is about the match's missing result and a report is not a result. The phone or
+computer that sent the report does mark the row **"Sent for review"** until the
+page is reloaded.
 
 Reporting is [`submit-a-score.md`](submit-a-score.md). Reviewing a report is
 [`confirm-or-dispute-a-score.md`](confirm-or-dispute-a-score.md). This document
@@ -26,7 +28,10 @@ act.
 
 A player opens the home page on a Friday morning. Part-way down is a card headed
 **"Pending Scores"** with the line "4 matches awaiting score reports". Last night's
-matches are there, each with a Report button. When every match has a result the
+matches are there, each with a Report button. After this page has sent a report
+for one of them, that row adds "Sent for review" under its time, its button reads
+**Correct**, and the line counts it apart: "3 matches awaiting score reports · 1
+sent for review" (2026-12-23). When every match has a result the
 card disappears entirely — it is only drawn when the list is not empty.
 
 An admin opens `/admin` and picks the section labelled **Score approvals**. It holds two
@@ -183,7 +188,8 @@ generic toast.
 
 **Optimistic updates and rollback.** Approving or rejecting removes the card at
 once and restores it to its old position if the write fails. The Pending Scores
-card is not optimistic and does not change when a report is sent.
+card is not optimistic: a row reads "Sent for review" only after the league has
+answered that the report was saved.
 
 **Realtime.** None on either queue.
 
@@ -218,6 +224,12 @@ so numbers elsewhere move some time afterwards.
 
 - **Reporting a match does not remove it from the Pending Scores card.** The card
   is about the missing result, and a report is not a result.
+- **"Sent for review" is this page's own memory (2026-12-23).** It shows only
+  where the report was sent from, it is gone after a reload, and nobody else sees
+  it. It does not say an admin approved anything. A report that was refused, or
+  that we could not confirm, is not marked. A later correction that fails leaves
+  the mark, because the first report is still waiting. When every match on the
+  card was sent, the line reads "N sent for review", never "0 matches".
 - **The card is capped at ten matches.** A league night with twelve unscored
   matches shows ten and says nothing about the rest.
 - **The card disappears when the list is empty**, so "everything is scored" and

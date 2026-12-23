@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import { SectionError } from '@/components/ui/SectionError';
+import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
@@ -40,6 +41,21 @@ const getStreakPending = (hasMatches: boolean, matchesError: Error | null): Stre
   return matchesError ? 'failed' : 'loading';
 };
 
+/**
+ * True until the season phase has its first answer. Before the first game the
+ * block at the top depends on the phase, and its versions differ in height, so
+ * the page holds its skeleton until then and the career table does not jump.
+ * Only the first answer counts (a failed read is one, and so is no signal): the
+ * block reads the phase again when it mounts, and a skeleton then would unmount
+ * it and start that over, forever.
+ */
+const useAwaitingFirstPhase = (): boolean => {
+  const { isLoading } = useSeasonPhase();
+  const [settled, setSettled] = useState(false);
+  if (!isLoading && !settled) setSettled(true);
+  return !settled;
+};
+
 const StatsContainer = ({
   matches,
   isLoadingMatches,
@@ -58,9 +74,8 @@ const StatsContainer = ({
   const { rankings, refetch } = useTeamRankings(teams, matches);
   const { membership } = useTeamMembership();
   const [sort] = useStandingsSortParam();
-  // Start the season fetch with the teams, not after them. The off-season line
-  // and its history link wait for it; started late, it arrived after the page
-  // had drawn and pushed the cards below it down.
+  // Start the season fetch with the teams, not after them. The off-season block
+  // waits for it; started late, it arrived after the page had drawn.
   const { data: activeSeason } = useActiveSeason();
 
   // Off-season (every team 0-0 with no Power Score), the career rankings are
@@ -79,6 +94,7 @@ const StatsContainer = ({
   const myTeamId = membership?.is_approved ? membership.team_id : null;
 
   const noGamesYet = rankings.length > 0 && hasNoGamesYet(rankings);
+  const awaitingPhase = useAwaitingFirstPhase() && noGamesYet;
 
   // The rows need only the teams read: rank, order, tie-breaks, divisions,
   // Power Score, W-L and badges all come from it (useTeamRankings, whose own
@@ -89,7 +105,8 @@ const StatsContainer = ({
   // `dataUpdatedAt`).
   const hasMatches = matchesUpdatedAt > 0;
   const streakPending = getStreakPending(hasMatches, matchesError);
-  const isLoading = isLoadingTeams || (sort.field === 'streak' && isLoadingMatches);
+  const isLoading =
+    isLoadingTeams || (sort.field === 'streak' && isLoadingMatches) || awaitingPhase;
   const hasError = teamsError || matchesError;
   // The teams have landed at least once. A failed matches read alone leaves
   // the table on screen, with the refresh-failed line in the header.

@@ -96,6 +96,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
 
 interface HighlightsSummaryCardProps {
   highlights: Highlights | null;
+  seasonName: string;
 }
 
 /**
@@ -116,11 +117,32 @@ const HighlightRow: React.FC<{
   </div>
 );
 
-/** The three highlight lines, or nothing when the season has no results yet. */
-const HighlightRows: React.FC<{ highlights: Highlights }> = ({ highlights }) => {
+/**
+ * One sentence when one team led all three figures of a finished season, else
+ * the three highlight lines.
+ */
+const HighlightRows: React.FC<{ highlights: Highlights; seasonName: string }> = ({
+  highlights,
+  seasonName,
+}) => {
   const bestPowerScore = highlights.highestPS.power_score
     ? (highlights.highestPS.power_score * 100).toFixed(1)
     : 'N/A';
+
+  const { leader } = highlights;
+  if (leader) {
+    return (
+      <p className="text-xs leading-snug break-words text-foreground">
+        <TeamNameLink
+          name={leader.team_name}
+          tapArea="inline"
+          className="font-semibold underline underline-offset-2"
+        />{' '}
+        led {seasonName} with {leader.match_wins} match wins, {leader.game_wins} game wins and a
+        Power Score of {bestPowerScore}.
+      </p>
+    );
+  }
 
   const rows = [
     {
@@ -145,14 +167,17 @@ const HighlightRows: React.FC<{ highlights: Highlights }> = ({ highlights }) => 
   );
 };
 
-const HighlightsSummaryCard: React.FC<HighlightsSummaryCardProps> = ({ highlights }) => (
+const HighlightsSummaryCard: React.FC<HighlightsSummaryCardProps> = ({
+  highlights,
+  seasonName,
+}) => (
   <div className="paper-panel rounded-lg p-2.5 md:p-3 bg-muted/50 border border-border">
     <p className="text-xs font-semibold uppercase tracking-wider mb-1.5 text-muted-foreground">
       <TrendingUp className="size-3 inline mr-1 -mt-0.5" />
       Highlights
     </p>
     {highlights ? (
-      <HighlightRows highlights={highlights} />
+      <HighlightRows highlights={highlights} seasonName={seasonName} />
     ) : (
       <p className="text-xs italic text-muted-foreground">No data yet</p>
     )}
@@ -191,7 +216,7 @@ const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
           seasonName={seasonName}
           championTeams={championTeams}
         />
-        <HighlightsSummaryCard highlights={highlights} />
+        <HighlightsSummaryCard highlights={highlights} seasonName={seasonName} />
       </div>
     </div>
   ) : null;

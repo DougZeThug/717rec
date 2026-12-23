@@ -232,6 +232,31 @@ describe('TeamDetails page', () => {
     expect(mockAdvancedStatsSection).toHaveBeenCalledWith('t-1');
   });
 
+  describe('the link to Compare', () => {
+    const compareLink = () => screen.queryByRole('link', { name: 'Compare with another team' });
+
+    it('opens Compare with this team already chosen', () => {
+      renderPage();
+
+      expect(compareLink()).toHaveAttribute('href', '/compare?team1=t-1');
+      expect(compareLink()).toHaveClass('min-h-11');
+      // In view under the figures, not inside a closed section.
+      expect(compareLink()?.closest('[data-open]')).toBeNull();
+    });
+
+    // Compare lists no Hidden team, so the link would open an empty side.
+    it.each(['Hidden', 'Hidden2'])('is left out for a team in %s', (divisionName) => {
+      mockUseTeamDetails.mockReturnValue({
+        team: { id: 't-1', name: 'Falcons', wins: 1, losses: 0, players: [], divisionName },
+        isLoading: false,
+      });
+      renderPage();
+
+      expect(screen.getByRole('heading', { name: 'Falcons' })).toBeInTheDocument();
+      expect(compareLink()).not.toBeInTheDocument();
+    });
+  });
+
   describe('a team with no result this season', () => {
     const noResults = {
       id: 't-1',
@@ -345,7 +370,8 @@ describe('TeamDetails page', () => {
     renderPage();
     expect(screen.getByText('Team Not Found')).toBeInTheDocument();
     expect(screen.getByText("The team you're looking for doesn't exist.")).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to Teams' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Teams' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/teams');
   });
 
   it('says the team could not be loaded, with a retry, when the fetch fails', () => {

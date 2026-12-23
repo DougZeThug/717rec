@@ -59,6 +59,9 @@ const StandingsBody = ({
           <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
         </StreakPendingContext.Provider>
 
+        {/* Off-season, career totals are the live content: open, and first. */}
+        {noGamesYet && <CareerRankingsSection defaultOpen />}
+
         {/* Phone: the rows come first, so the top three and Insights are here. */}
         {isMobile && (
           <MoreStatsHeading rankings={noGamesYet ? [] : rankings} headingRef={moreStatsRef} />
@@ -72,8 +75,7 @@ const StandingsBody = ({
           <AllTeamsCareerPowerScoreChart />
         </Suspense>
 
-        {/* Off-season, career totals are the live content: open them. */}
-        <CareerRankingsSection defaultOpen={noGamesYet} />
+        {!noGamesYet && <CareerRankingsSection defaultOpen={false} />}
       </>
     ) : (
       <>

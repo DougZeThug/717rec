@@ -568,9 +568,9 @@ test.describe('3. Blind Draw card through the week', () => {
     await expect(openLivePage(page)).toHaveCount(0);
     expect(draw.settingsReads()).toBe(0);
     const card = page.locator('.paper-ink').filter({ hasText: 'Thursday Blind Draw' });
-    await expect(card.getByText(/^This draw was on/)).toBeVisible();
+    await expect(card.getByText(/^Last draw was on/)).toBeVisible();
     await expect(card.getByText('THU 12.17.26')).toHaveCount(1);
-    await centerInView(card.getByText(/^This draw was on/));
+    await centerInView(card.getByText(/^Last draw was on/));
     await shot(page, 'j3-day-over');
   });
 

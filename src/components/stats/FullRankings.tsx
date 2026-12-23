@@ -31,22 +31,16 @@ const StandingsBody: React.FC<{
   myTeamId?: string | null;
   view: 'division' | 'all';
   onViewChange: (view: 'division' | 'all') => void;
-  noGamesYet: boolean;
-}> = ({ isMobile, rankings, myTeamId, view, onViewChange, noGamesYet }) => (
+}> = ({ isMobile, rankings, myTeamId, view, onViewChange }) => (
   <CollapsibleContent>
     <CardContent className={cn(isMobile ? 'p-1 pt-2' : 'p-2 sm:p-4', STANDINGS_CONTENT_CLASSES)}>
-      {/* No division has a game: one ruled block, not an empty box per division. */}
-      {noGamesYet ? (
-        <OffSeasonStandings rankings={rankings} />
-      ) : (
-        <RankingsTable
-          rankings={rankings}
-          showUnified={view === 'all'}
-          myTeamId={myTeamId}
-          view={view}
-          onViewChange={onViewChange}
-        />
-      )}
+      <RankingsTable
+        rankings={rankings}
+        showUnified={view === 'all'}
+        myTeamId={myTeamId}
+        view={view}
+        onViewChange={onViewChange}
+      />
     </CardContent>
   </CollapsibleContent>
 );
@@ -54,10 +48,6 @@ const StandingsBody: React.FC<{
 const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
   // In the address, so the whole-league table can be linked to. UX audit X-14.
   const [view, setView] = useStandingsViewParam();
-  // Off-season: no division has a game, so Division/All changes nothing and
-  // the toggle hides. The body shows one ruled "no games yet" block.
-  const noGamesYet = hasNoGamesYet(rankings);
-  const shownView = noGamesYet ? 'division' : view;
   const [isOpen, setIsOpen] = useState(true); // Start uncollapsed
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
@@ -69,22 +59,19 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
   // Sort rankings by power score for the unified view using the shared sorter so
   // tiebreakers (division tier, then win %, then name) are applied consistently.
   const sortedRankings = useMemo(
-    () => (shownView === 'all' ? sortRankings(rankings, 'powerScore', 'desc') : rankings),
-    [rankings, shownView]
+    () => (view === 'all' ? sortRankings(rankings, 'powerScore', 'desc') : rankings),
+    [rankings, view]
   );
 
   const findMyTeam = () =>
     focusTeamRow(cardRef.current?.querySelector('[data-my-team="true"]'), scrollBehavior);
 
+  // No division has a game: nothing is ranked, so no card, table or switches.
+  if (hasNoGamesYet(rankings)) return <OffSeasonStandings rankings={rankings} />;
+
   return (
-    // Always open where there is no strip, and so no button to open it with: on
-    // a phone, and before the first game.
-    <Collapsible
-      ref={cardRef}
-      open={isMobile || noGamesYet || isOpen}
-      onOpenChange={setIsOpen}
-      className="mb-4"
-    >
+    // Always open on a phone: there is no strip, and so no button to open it with.
+    <Collapsible ref={cardRef} open={isMobile || isOpen} onOpenChange={setIsOpen} className="mb-4">
       <Card
         className={cn(
           'border-t-2 shadow-lg hover:shadow-xl transition-shadow duration-300',
@@ -94,25 +81,21 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
         {/* The page title is right above, so this name is for screen readers:
             the division names below it are h3. */}
         <h2 className="sr-only">Current Standings</h2>
-        {/* Before the first game nothing is ranked, so there is no strip. */}
-        {!isMobile && !noGamesYet && (
+        {!isMobile && (
           <StandingsCardHeader
             isOpen={isOpen}
-            view={shownView}
+            view={view}
             onViewChange={setView}
             sortOptions={sortOptions}
-            onFindMyTeam={
-              teamRowShown(rankings, myTeamId, shownView === 'all') ? findMyTeam : undefined
-            }
+            onFindMyTeam={teamRowShown(rankings, myTeamId, view === 'all') ? findMyTeam : undefined}
           />
         )}
         <StandingsBody
           isMobile={isMobile}
           rankings={sortedRankings}
           myTeamId={myTeamId}
-          view={shownView}
+          view={view}
           onViewChange={setView}
-          noGamesYet={noGamesYet}
         />
       </Card>
     </Collapsible>

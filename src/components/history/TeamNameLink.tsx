@@ -16,10 +16,9 @@ interface TeamNameLinkProps {
   /**
    * How big the tap area is.
    * `large`: 44px high (the `hit-area-44` utility), for the phone cards and the table rows.
-   * `small`: about 27px high (more when the name wraps), for the Champions card, where rows are only 6px apart and
-   * two 44px areas would overlap.
+   * `inline`: 44px high too, for a name inside a sentence: the words after it follow on the same line.
    */
-  tapArea?: 'large' | 'small';
+  tapArea?: 'large' | 'inline';
 }
 
 // No underline until hover (like the Stats page). The text colour is set by the caller.
@@ -30,9 +29,9 @@ const TAP_AREA = {
   // Grows the tap area without changing the drawn size. The link must not clip its own
   // overflow, so the clamp or truncate lives on the span inside it.
   large: 'hit-area-44 block',
-  // 6px of padding above and below, taken back with a negative margin so nothing moves.
-  // `relative` keeps the padding on top of the line under it, so the area stays whole.
-  small: 'relative block -my-1.5 py-1.5',
+  // Padding above and below inline text grows the tap area and moves no line of the sentence.
+  // `relative` keeps it on top of the line under it, so the area stays whole.
+  inline: 'relative py-[15px]',
 } as const;
 
 /**
