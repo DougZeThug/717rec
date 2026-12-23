@@ -43,9 +43,15 @@ vi.mock('../DateMatchGroup', () => ({
 }));
 
 vi.mock('../TimeslotGrouping', () => ({
-  default: ({ openSlot }: { openSlot?: string | null }) => (
+  default: ({
+    openSlot,
+    matchupsToCome,
+  }: {
+    openSlot?: string | null;
+    matchupsToCome?: boolean;
+  }) => (
     <div data-testid="timeslot-grouping" data-open-slot={openSlot ?? 'none'}>
-      TimeslotGrouping
+      {matchupsToCome ? 'match-ups to come' : 'timeslots only'}
     </div>
   ),
 }));
@@ -74,6 +80,8 @@ const contentProps = (overrides: Partial<ContentProps> = {}): ContentProps => {
     filteredMatches,
     selectedDate,
     night: countNight(filteredMatches, format(selectedDate, 'yyyy-MM-dd')),
+    outlook: 'toCome',
+    knowsAllNights: true,
     groupedTimeslots: {},
     timeslotsLoading: false,
     hasAnyTimeslots: false,
@@ -230,6 +238,24 @@ describe('ScheduleContent', () => {
     });
   });
 
+  it('tells the Timeslots tab that match-ups are to come, until the night has one', () => {
+    const slots = {
+      activeTab: 'timeslots',
+      groupedTimeslots: { '7:00 PM': [] },
+      hasAnyTimeslots: true,
+    };
+    const props = contentProps(slots);
+    const { rerender } = render(<ScheduleContent {...props} />);
+    const tab = screen.getByTestId('timeslot-grouping');
+    expect(tab).toHaveTextContent('match-ups to come');
+
+    rerender(<ScheduleContent {...props} night={{ completed: 0, upcoming: 1, open: 1 }} />);
+    expect(tab).toHaveTextContent('timeslots only');
+
+    rerender(<ScheduleContent {...props} outlook="bracket" />);
+    expect(tab).toHaveTextContent('timeslots only');
+  });
+
   describe('a night with nothing on this tab', () => {
     it('says the night is played, and offers its results', async () => {
       const { setActiveTab } = renderContent({
@@ -266,10 +292,29 @@ describe('ScheduleContent', () => {
     );
 
     it('does not promise match-ups for a night that is over', () => {
-      renderContent({ selectedDate: leagueDayDate('2026-07-08'), hasAnyTimeslots: true });
+      renderContent({
+        selectedDate: leagueDayDate('2026-07-08'),
+        outlook: 'slotsOnly',
+        hasAnyTimeslots: true,
+      });
 
       expect(screen.getByText('No matches on WED 07.08')).toBeInTheDocument();
-      expect(screen.queryByText(/not posted yet/)).not.toBeInTheDocument();
+      expect(screen.getByText('This night has timeslots only.')).toBeInTheDocument();
+    });
+
+    // A playoff night, a night of an archived season: its matches exist, not here.
+    describe.each(['upcoming', 'completed'])('on %s, with slots only', (activeTab) => {
+      it.each([
+        ['bracket', 'No league matches on', 'Playoff match-ups are on the Playoffs page.'],
+        ['notHere', 'No results here for', 'Past seasons and playoffs are not on this page.'],
+        ['unknown', 'No results here for', 'Past seasons and playoffs are not on this page.'],
+      ] as const)('claims nothing false when the outlook is %s', (outlook, title, text) => {
+        renderContent({ activeTab, outlook, hasAnyTimeslots: true });
+
+        expect(screen.getByText(`${title} WED 07.15`)).toBeInTheDocument();
+        expect(screen.getByText(text)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'View Timeslots' })).toBeInTheDocument();
+      });
     });
 
     it.each(['timeslots', 'upcoming', 'completed'])(
@@ -471,6 +516,13 @@ describe('ScheduleContent', () => {
         screen.getByText('No more league nights are on the schedule yet.')
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /^go to /i })).not.toBeInTheDocument();
+    });
+
+    it('does not say the season is over when the page cannot know', () => {
+      renderContent({ activeTab: 'timeslots', knowsAllNights: false });
+
+      expect(screen.getByText('This night has no matches and no timeslots.')).toBeInTheDocument();
+      expect(screen.queryByText(/No more league nights/)).not.toBeInTheDocument();
     });
 
     it('stays out of the way when there are slots, a load, or a match that day', () => {

@@ -18,8 +18,9 @@ export const useActiveSeason = () => {
   });
 };
 
-export const usePlayoffActiveSeason = () => {
+export const usePlayoffActiveSeason = ({ enabled = true }: { enabled?: boolean } = {}) => {
   return useQuery({
+    enabled,
     queryKey: ['seasons', 'playoff-active'],
     queryFn: SeasonQueryService.fetchPlayoffActiveSeason,
     staleTime: 1000 * 60 * 10, // Cache for 10 minutes

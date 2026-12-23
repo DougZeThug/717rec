@@ -135,6 +135,14 @@ describe('useSeasons hooks', () => {
     });
   });
 
+  it('usePlayoffActiveSeason sends nothing while it is not enabled', () => {
+    const { result } = renderHook(() => usePlayoffActiveSeason({ enabled: false }), {
+      wrapper: createWrapper(),
+    });
+    expect(result.current.isLoading).toBe(false);
+    expect(SeasonQueryService.fetchPlayoffActiveSeason).not.toHaveBeenCalled();
+  });
+
   describe('useHistoricalSeasons', () => {
     it('shows loading state while fetching', () => {
       (SeasonQueryService.fetchHistoricalSeasons as ReturnType<typeof vi.fn>).mockReturnValue(

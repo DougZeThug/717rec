@@ -133,7 +133,13 @@ describe('useScheduleTabs', () => {
         expect(result.current.activeTab).toBe('timeslots');
       });
 
-      // Also when that read failed: there is no list then, so no timeslots.
+      it('stays when the list could not be read: the night may have timeslots', () => {
+        const { result, rerender } = goTooEarly();
+
+        rerender({ ...waiting, slotsLoading: false, slotsFailed: true });
+        expect(result.current.activeTab).toBe('timeslots');
+      });
+
       it('moves once the list is there and the night has no timeslots', () => {
         const { result, rerender } = goTooEarly();
         expect(result.current.activeTab).toBe('timeslots');

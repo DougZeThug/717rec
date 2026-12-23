@@ -18,11 +18,16 @@ export const useTimeslotDates = () => {
     retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 10_000),
   });
 
+  // Offline the read waits for the network. The nights are not known then: not
+  // an empty list, and not a loading view that may never end.
+  const isWaitingOffline = query.isPending && query.isPaused;
+  // Only a read with nothing to show. After a failed refresh the nights stay.
+  const readError = query.isLoadingError ? query.error.message : null;
+
   return {
     timeslotDates: query.data ?? [],
     isLoading: query.isLoading,
-    // Only a read with nothing to show. After a failed refresh the nights stay.
-    error: query.isLoadingError ? query.error.message : null,
+    error: isWaitingOffline ? 'No network connection' : readError,
     refetch: query.refetch,
   };
 };

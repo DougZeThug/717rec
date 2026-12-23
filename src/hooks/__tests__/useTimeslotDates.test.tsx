@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useTimeslotDates } from '../useTimeslotDates';
 
@@ -21,6 +21,7 @@ const setup = () => {
 
 describe("useTimeslotDates pins today's behaviour", () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(() => onlineManager.setOnline(true));
 
   it('returns the posted nights from TimeslotService as given, under the timeslot-dates key', async () => {
     const dates = ['2027-04-08', '2027-04-01'];
@@ -47,6 +48,20 @@ describe("useTimeslotDates pins today's behaviour", () => {
     expect(mockFetchTimeslotDates.mock.calls.length).toBeGreaterThan(1);
     expect(result.current).toMatchObject({ error: null, timeslotDates: ['2027-04-08'] });
   }, 15_000);
+
+  // Offline the read waits. That is not "no nights", and not a wait to show.
+  it('reports that it does not know offline, and reads the nights once online', async () => {
+    mockFetchTimeslotDates.mockResolvedValue(['2027-04-08']);
+    onlineManager.setOnline(false);
+    const { result } = setup();
+    expect(result.current).toMatchObject({ timeslotDates: [], isLoading: false });
+    expect(result.current.error).not.toBeNull();
+
+    act(() => onlineManager.setOnline(true));
+
+    await waitFor(() => expect(result.current.timeslotDates).toEqual(['2027-04-08']));
+    expect(result.current.error).toBeNull();
+  });
 
   it('shows an empty list while the first read is pending (no earlier dates to keep)', () => {
     mockFetchTimeslotDates.mockImplementation(() => new Promise<string[]>(() => undefined));

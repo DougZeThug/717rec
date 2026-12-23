@@ -1,0 +1,68 @@
+import { useMemo } from 'react';
+
+import type { Match } from '@/types';
+import { type NightOutlook, nightOutlook } from '@/utils/schedule/nightOutlook';
+import type { SlotNights } from '@/utils/schedule/openingNight';
+
+import { useSeasonPhase } from './useSeasonPhase';
+
+interface ScheduleSeasonInput {
+  /** The active season's matches; undefined until they have loaded. */
+  matches: Match[] | undefined;
+  matchesLoading: boolean;
+  /** Nights that have matches. */
+  matchDates: Set<string>;
+  slotNights: SlotNights;
+  /** Every night the page knows about: matches or posted timeslots. */
+  nights: string[];
+  /** Today in league time, 'yyyy-MM-dd'. */
+  today: string;
+}
+
+/** Where the league is, and what that means for the nights on the Schedule. */
+export const useScheduleSeason = ({
+  matches,
+  matchesLoading,
+  matchDates,
+  slotNights,
+  nights,
+  today,
+}: ScheduleSeasonInput) => {
+  // One small extra read (shared with Home, kept ten minutes), two when no
+  // season runs: where the league is, and where the season starts, so the
+  // band's arrows do not walk into the season before.
+  const { phase, activeStart, nextStart, isLoading: seasonLoading } = useSeasonPhase();
+
+  const firstMatchNight = useMemo(() => [...matchDates].sort()[0] ?? null, [matchDates]);
+  // Every match row is of the active season, so its first night says where that
+  // season is when the season read is slow or failed. With neither, the next
+  // season's first day: its opening night can have timeslots before an admin
+  // makes the season active.
+  const seasonStart = activeStart ?? firstMatchNight ?? nextStart;
+
+  const hasNoMatches = matches?.length === 0;
+  // An empty match list also waits for what explains it: the season, and
+  // between seasons the posted nights. In a season there are matches, so a
+  // league night never waits for those.
+  const waitsForSeason =
+    hasNoMatches && (seasonLoading || (phase === 'between' && slotNights === 'loading'));
+
+  const nightsUnsure = !matches || !Array.isArray(slotNights);
+
+  return {
+    phase,
+    activeStart,
+    nextStart,
+    /** The matches are loading, or there are none and what explains it is loading. */
+    isLoading: matchesLoading || waitsForSeason,
+    /** The matches or the posted nights are not known, so `nights` can miss some. */
+    nightsUnsure,
+    /** Every night of the league is in `nights`. In the playoffs the nights to come are in the bracket, not here. */
+    knowsAllNights: !nightsUnsure && (phase === 'season' || phase === 'between'),
+    /** No matches, and no known night after today. */
+    nothingAhead: hasNoMatches && !nights.some((night) => night > today),
+    /** What it means when a night has no match row. */
+    outlookFor: (nightKey: string): NightOutlook =>
+      nightOutlook(nightKey, phase, seasonStart, today),
+  };
+};
