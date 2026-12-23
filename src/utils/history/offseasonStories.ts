@@ -311,12 +311,19 @@ const shownScore = (row: RecordSeasonStat): number | null =>
     ? null
     : Number((row.powerScore * 100).toFixed(1));
 
+/**
+ * The division as stored, not its label: the label prints "Recreational High" as
+ * "Recreational", and a move up a division raises the score by itself.
+ */
+const storedDivision = (row: RecordSeasonStat) => row.divisionName?.trim().toLowerCase();
+
 const tellGains = ({ teams, last, previous }: Shelf): PowerScoreGain[] =>
   last.rows
     .flatMap((row) => {
       const old = previous?.rows.find((candidate) => candidate.teamId === row.teamId);
-      const division = divisionLabel(row.divisionName);
-      if (!old || !division || divisionLabel(old.divisionName) !== division) return [];
+      // No label: Hidden, or no division at all.
+      if (!old || !divisionLabel(row.divisionName)) return [];
+      if (storedDivision(old) !== storedDivision(row)) return [];
       const after = shownScore(row);
       const before = shownScore(old);
       if (after === null || before === null) return [];

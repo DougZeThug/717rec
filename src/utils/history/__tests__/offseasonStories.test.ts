@@ -459,6 +459,7 @@ describe('Power Score gains', () => {
     ['a drop', pair('a', 0.5, 0.4)],
     ['a gain that prints as zero', pair('a', 0.40001, 0.40002)],
     ['a team that moved division', pair('a', 0.4, 0.6, { to: 'Intermediate' })],
+    ['a move the short label hides', pair('a', 0.4, 0.6, { to: 'Recreational High' })],
     ['a Hidden team', pair('a', 0.4, 0.6, { from: 'Hidden', to: 'Hidden' })],
     ['too few matches before', pair('a', 0.4, 0.6, { oldWins: 7 })],
     ['too few matches now', pair('a', 0.4, 0.6, { newWins: 6 })],
@@ -469,6 +470,14 @@ describe('Power Score gains', () => {
     // A second team keeps both seasons in the league.
     const others = [row('e', 's2', 'Competitive'), row('e', 's3', 'Competitive')];
     expect(tell({ seasonStats: [...others, ...seasonStats] })?.gains).toEqual([]);
+  });
+
+  it('reads one stored division through its case and spaces', () => {
+    const seasonStats = pair('a', 0.4, 0.5, {
+      from: ' recreational high ',
+      to: 'Recreational High',
+    });
+    expect(tell({ seasonStats })?.gains).toMatchObject([{ team: { teamId: 'a' }, gain: 10 }]);
   });
 });
 
