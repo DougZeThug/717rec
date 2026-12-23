@@ -16,6 +16,7 @@ import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
 import ScheduleHeader from '@/components/schedule/ScheduleHeader';
 import ScheduleToolbar from '@/components/schedule/ScheduleToolbar';
+import SeasonNotice from '@/components/schedule/SeasonNotice';
 import YourNight from '@/components/schedule/YourNight';
 import SeoHead from '@/components/seo/SeoHead';
 import { DeferredForm } from '@/components/shared/DeferredForm';
@@ -23,6 +24,7 @@ import { createFormLoader } from '@/components/shared/formLoader';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { useLinkedMatch } from '@/hooks/scheduling/useLinkedMatch';
 import { useScheduleFiltering } from '@/hooks/scheduling/useScheduleFiltering';
+import { useScheduleSeason } from '@/hooks/scheduling/useScheduleSeason';
 import { useScheduleUrlState } from '@/hooks/scheduling/useScheduleUrlState';
 import { useScrollToLinkedMatch } from '@/hooks/scheduling/useScrollToLinkedMatch';
 import { useTeamsQuery } from '@/hooks/teams';
@@ -34,7 +36,6 @@ import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
-import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTimeslotDates } from '@/hooks/useTimeslotDates';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
@@ -129,10 +130,16 @@ const Schedule = () => {
     return dates;
   }, [matchDates, timeslotDates]);
   const sortedNights = useMemo(() => [...scheduleDates].sort(), [scheduleDates]);
+  const todayKey = leagueTodayKey();
 
-  // One small extra read (shared with Home, kept ten minutes): where the
-  // season starts, so the band's arrows do not walk into the season before.
-  const { data: activeSeason } = useActiveSeason();
+  const season = useScheduleSeason({
+    matches: matchesData,
+    matchesLoading,
+    matchDates,
+    slotNights,
+    nights: sortedNights,
+    today: todayKey,
+  });
 
   // The night a visit with no date opens on, from what has loaded so far. Null
   // while it cannot tell: the page then holds the upcoming Thursday as a guess.
@@ -160,7 +167,7 @@ const Schedule = () => {
   // Wait for the matches, and for the posted nights while the night is still a
   // guess: an empty Thursday must not show before the page moves off it. Teams
   // are lazy loaded for the form.
-  const isLoading = matchesLoading || (nightStatus === 'guess' && timeslotDatesLoading);
+  const isLoading = season.isLoading || (nightStatus === 'guess' && timeslotDatesLoading);
 
   // The time group the reader opened last, kept in the address so Back opens
   // it again. Closing it forgets it. Stable, so the memoised timeslot list
@@ -191,7 +198,6 @@ const Schedule = () => {
   // skipped for next week. Keyed on day strings so the Dates handed downstream
   // stay referentially stable between renders.
   const lastPlayedKey = useMemo(() => {
-    const todayKey = leagueTodayKey();
     // completedMatches is sorted most-recent-first by useScheduleData.
     return (
       completedMatches
@@ -202,7 +208,7 @@ const Schedule = () => {
         })
         .find((key) => key <= todayKey) ?? null
     );
-  }, [completedMatches]);
+  }, [completedMatches, todayKey]);
 
   const nextScheduledKey = useMemo(
     () => nextNightToPlay(matchesData, timeslotDates),
@@ -221,6 +227,7 @@ const Schedule = () => {
   // What the night on screen holds, from the stable query data (see above).
   const night = useMemo(() => countNight(matchesData, nightKey), [matchesData, nightKey]);
   const nightHasSlots = timeslotDates.includes(nightKey);
+  const outlook = season.outlookFor(nightKey);
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
@@ -272,6 +279,7 @@ const Schedule = () => {
     night,
     hasSlots: nightHasSlots,
     slotsLoading: slotNights === 'loading',
+    slotsFailed: slotNights === 'failed',
     pickedByHand: handPicked === `${visit} ${nightKey}`,
     linkedTab,
     isReturning,
@@ -433,8 +441,8 @@ const Schedule = () => {
           onDateSelect={handleDateSelect}
           dateRef={dateRef}
           nights={sortedNights}
-          nightsUnsure={!matchesData || !Array.isArray(slotNights)}
-          seasonStart={activeSeason?.start_date}
+          nightsUnsure={season.nightsUnsure}
+          seasonStart={season.activeStart}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
           onRefresh={() => {
@@ -445,6 +453,7 @@ const Schedule = () => {
 
         <YourNight
           nightKey={nightKey}
+          outlook={outlook}
           matches={matchesData}
           matchesLoading={isLoading}
           slots={nightSlots}
@@ -473,9 +482,18 @@ const Schedule = () => {
             activeTab={activeTab}
             setActiveTab={handleTabChange}
             toolbar={toolbar}
+            notice={
+              <SeasonNotice
+                phase={season.phase}
+                nextStart={season.nextStart}
+                nothingAhead={season.nothingAhead}
+              />
+            }
             filteredMatches={filteredMatches}
             selectedDate={selectedDate}
             night={night}
+            outlook={outlook}
+            knowsAllNights={season.knowsAllNights}
             showAllNights={isMyTeamOn || searchTerm.trim() !== ''}
             groupedTimeslots={visibleTimeslots}
             hasAnyTimeslots={nightHasSlots || Object.keys(groupedTimeslots).length > 0}

@@ -1,86 +1,31 @@
 import { Calendar } from 'lucide-react';
 import React from 'react';
-import { Link } from 'react-router';
 
 import {
   TimeslotGroupHeader,
-  TimeslotMatchRow,
   TimeslotMatchRowMobile,
+  TimeslotTeamCell,
 } from '@/components/schedule/timeslot-grouping/TimeslotGroupBits';
 import { useTimeslotGrouping } from '@/components/schedule/timeslot-grouping/useTimeslotGrouping';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { LoadingState } from '@/components/ui/loading-state';
-import { TeamLogo } from '@/components/ui/team';
 import { cn } from '@/lib/utils';
 import { TeamTimeslot } from '@/types';
-import { getDivisionBadgeColor } from '@/utils/colors/divisionColors';
-import { toTeamSlug } from '@/utils/teamSlug';
 
 interface TimeslotGroupingProps {
   groupedTimeslots: Record<string, TeamTimeslot[]>;
   isLoading: boolean;
+  /** The night's match-ups are still to be posted: one line above the cards says so. */
+  matchupsToCome?: boolean;
   /** The slot named in the address (the one the reader opened last). Opens on arrival. */
   openSlot?: string | null;
   /** Told when the reader opens or closes a slot, so the address can keep it. */
   onSlotToggle?: (timeslot: string, open: boolean) => void;
 }
 
-interface ByeWeekDesktopRowProps {
-  teamTimeslot: TeamTimeslot;
-  teamIndex: number;
-}
-
-/** Desktop row for a team on a bye: logo, team link, division badge, "not playing" note. */
-const ByeWeekDesktopRow = ({ teamTimeslot, teamIndex }: ByeWeekDesktopRowProps) => (
-  <div
-    className={cn(
-      'flex items-center justify-between p-3',
-      teamIndex % 2 === 1 && 'bg-orange-100/50 dark:bg-orange-800/10',
-      'hover:bg-orange-100 dark:hover:bg-orange-800/20',
-      'transition-colors duration-150',
-      'touch-manipulation'
-    )}
-  >
-    <div className="flex items-center min-w-0 flex-1 gap-6">
-      <div className="shrink-0">
-        <TeamLogo
-          imageUrl={teamTimeslot.teams?.image_url || teamTimeslot.teams?.logo_url}
-          teamName={teamTimeslot.teams?.name || 'Unknown Team'}
-          teamId={teamTimeslot.team_id}
-          size="sm"
-          clickable
-        />
-      </div>
-      <div className="flex flex-col min-w-0">
-        {teamTimeslot.teams?.name ? (
-          <Link
-            to={`/teams/${toTeamSlug(teamTimeslot.teams.name)}`}
-            className="font-medium text-base truncate hover:underline transition-colors duration-200 text-orange-800 dark:text-orange-200"
-          >
-            {teamTimeslot.teams.name}
-          </Link>
-        ) : (
-          <span className="text-muted-foreground truncate">Unknown Team</span>
-        )}
-        <span className="text-xs text-primary-text">Not playing this week</span>
-      </div>
-    </div>
-
-    {teamTimeslot.teams?.divisionName && (
-      <Badge
-        tone="outline"
-        className={cn(
-          'ml-2 text-xs font-medium px-2.5 py-0.5 shrink-0',
-          getDivisionBadgeColor(teamTimeslot.teams.divisionName)
-        )}
-      >
-        {teamTimeslot.teams.divisionName}
-      </Badge>
-    )}
-  </div>
-);
+/** Two columns on a tablet, three on a wide screen. A phone has the tiles. */
+const DESKTOP_GRID = 'grid grid-cols-2 gap-2 lg:grid-cols-3';
 
 interface TimeslotSectionCardProps {
   timeslot: string;
@@ -134,6 +79,7 @@ const TimeslotSectionCard = ({ cardClass, ...panelProps }: TimeslotSectionCardPr
 const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
   groupedTimeslots,
   isLoading,
+  matchupsToCome = false,
   openSlot = null,
   onSlotToggle,
 }) => {
@@ -162,6 +108,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
 
   return (
     <div className="space-y-4">
+      {matchupsToCome && <p className="px-1 text-sm">Match-ups are posted later.</p>}
       {regularTimeslots.map(({ timeslot, teams }) => (
         <TimeslotSectionCard
           key={timeslot}
@@ -183,12 +130,11 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
             </div>
           </div>
           <div className="hidden md:block p-4">
-            <div className="divide-y divide-border">
-              {teams.map((teamTimeslot, teamIndex) => (
-                <TimeslotMatchRow
+            <div className={DESKTOP_GRID}>
+              {teams.map((teamTimeslot) => (
+                <TimeslotTeamCell
                   key={teamTimeslot.id}
                   teamTimeslot={teamTimeslot}
-                  teamIndex={teamIndex}
                   doubleHeaderInfo={doubleHeaderInfo}
                 />
               ))}
@@ -222,12 +168,13 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
             </div>
           </div>
           <div className="hidden md:block p-4 bg-orange-50 dark:bg-orange-900/10">
-            <div className="divide-y divide-orange-200 dark:divide-orange-700/50">
-              {teams.map((teamTimeslot, teamIndex) => (
-                <ByeWeekDesktopRow
+            <div className={DESKTOP_GRID}>
+              {teams.map((teamTimeslot) => (
+                <TimeslotTeamCell
+                  isByeWeek
                   key={teamTimeslot.id}
                   teamTimeslot={teamTimeslot}
-                  teamIndex={teamIndex}
+                  doubleHeaderInfo={doubleHeaderInfo}
                 />
               ))}
             </div>

@@ -67,6 +67,7 @@ vi.mock('@/hooks/useTeamMembership', () => ({
 }));
 vi.mock('@/hooks/useSeasons', () => ({
   useActiveSeason: () => ({ data: { start_date: '2026-08-20' } }),
+  usePlayoffActiveSeason: () => ({ data: undefined }),
 }));
 
 vi.mock('@/components/layout/PageLayout', () => ({
@@ -546,6 +547,9 @@ describe('Schedule page', () => {
     });
     renderPage('/schedule?date=2026-12-17');
     expect(screen.getByText('Nights known: no')).toBeInTheDocument();
+    expect(mockUseScheduleTabs).toHaveBeenLastCalledWith(
+      expect.objectContaining({ slotsLoading: false, slotsFailed: true })
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Try timeslots again' }));
 
     expect(refetchNight).toHaveBeenCalledTimes(1);

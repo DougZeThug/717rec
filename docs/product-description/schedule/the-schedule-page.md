@@ -13,7 +13,9 @@ that this document hands off to [`admin/build-the-schedule.md`](../admin/build-t
 One match inside a list is owned by [`a-match-card.md`](a-match-card.md); the
 Timeslots tab is owned by [`timeslot-preferences.md`](timeslot-preferences.md).
 
-The page shows only the **active season**. There is no season picker.
+The page shows only the **active season**. There is no season picker. When there is
+no season to show, a notice under the tabs says why (see
+[When no season runs](#when-no-season-runs)).
 
 ## The simple case
 
@@ -86,10 +88,42 @@ An empty tab names the night:
 | Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                          |
 | No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                         |
 | The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                         |
+| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                         |
+| The same, on a night of an old season    | "No results here for THU 11.19"                  | View Timeslots                         |
 | No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one |
 | No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                              |
 
-A button shows only when that tab has something for the same night.
+A button shows only when that tab has something for the same night. On a playoff
+night, today or later, the line under the title says "Playoff match-ups are on the
+Playoffs page." On a night of an old season, and on a past playoff night, it says
+"Past seasons and playoffs are not on this page." The page says the same when it
+could not read which season runs.
+
+A night with nothing names the next league night. When there is none, it says "No
+more league nights are on the schedule yet." only when the page knows that: in the
+playoffs, or when a read failed, it says "This night has no matches and no
+timeslots."
+
+### When no season runs
+
+**Added 2026-12-22.** Starting the playoffs ends the active season, and its matches
+leave this page. So the first thing under the tabs is then one notice:
+
+| The league                  | Notice                                                                     | Link             |
+| --------------------------- | -------------------------------------------------------------------------- | ---------------- |
+| The playoffs are on         | "Playoffs are on". The match-ups and the results are on the Playoffs page. | Go to Playoffs   |
+| No season and no playoffs   | "Between seasons". "The next season starts Thursday, January 7."           | See past seasons |
+| A season runs, or not known | None                                                                       |                  |
+
+- The **Between seasons** notice goes away once a night after today is known (a
+  match or posted timeslots).
+- The date is the first day of the next season when an admin has made that season
+  active already. Else it is the same date that the Join page shows. When that day
+  is over, only the sentence with the date is left out. The notice stays.
+- On the first night of the next season, posted timeslots say that the match-ups are
+  still to come, also when no admin has made that season active yet.
+- When the next season is made active while the playoffs still run, the playoffs
+  notice stays until they are finalized, or until the first day of the new season.
 
 **Old matches with no score stay easy to find.** Under the Upcoming list one line
 reads "2 other matches still need a score" when matches on other nights are
@@ -130,8 +164,11 @@ joined. It reads them a thousand at a time until a short page comes back, so a
 season larger than one response can hold is not quietly cut off. Until they land,
 the page shows the band and the same tab row as the loaded page, with greyed card
 outlines under it. The page also waits for the posted nights when it needs them to
-choose the night, so an empty Thursday never shows first. The band keeps its
-height: on a narrow phone "Updated" and the time stand on two lines.
+choose the night, so an empty Thursday never shows first. With no matches at all it
+also waits until it knows why: it reads the season, then the playoffs, and between
+seasons the posted nights. In a season there are matches, so it never waits for
+those. The band keeps its height: on a narrow phone "Updated" and the time stand on
+two lines.
 
 In a browser with a saved sign-in the place of **Your night** (two rows) is held
 from the first paint. For a member with two matches nothing moves when the data
@@ -207,7 +244,8 @@ anywhere outside it, closes it too.
 
 **A night picked by hand keeps the tab** when that tab has something for the new
 night. When it has nothing, the page picks by the rule in
-[the simple case](#the-simple-case). A score that arrives while the reader stays
+[the simple case](#the-simple-case). A reader on Timeslots also stays there when
+the list of posted nights could not be read: the night may have timeslots. A score that arrives while the reader stays
 on a night never moves the tab.
 
 **The filter button.** On a phone it is an icon; on a wide screen it reads
@@ -273,6 +311,10 @@ sits between the band and the tabs, with the team's name on the right.
 - With no match row yet, on today or a later night, one line shows instead:
   "Your slots: 6:30 PM, 7:00 PM. Opponent not posted yet.", "Bye this week.", or
   "No match this night." when other teams play and theirs does not.
+- On a playoff night the line reads "Your slots: 6:30 PM. See the Playoffs page for
+  your opponent." On the evening the playoffs are finalized, or when the page could
+  not read which season runs, it names the times only. A team with no slot then
+  gets no line: it may still be in the bracket. "Bye this week." stays.
 - On a past night with no match for the team it says "No match this night.", or
   the section is not there when nobody has a match that night.
 - When the timeslots could not be read, it says nothing about a night with no
@@ -289,7 +331,7 @@ that own their own commits.
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role (visitor, player, admin)           | A visitor and a player see the same list. A member with an approved team also sees Your night above it, and the My team chip. A player who may score one of the listed matches also sees "Live score this match" on that card. On the day of a match, everyone who may not score it — a visitor, or a player of another team — sees "Watch live" on that card instead. An admin sees "Live score this match" on every open match and never "Watch live", and additionally sees an Edit and a Delete button on every card. | Admin granted or revoked elsewhere does not reach this page until something re-fetches the profile. The buttons stay as they were.                                                                                                                                                                    |
 | The record's state                                 | Each match's own state decides which card it gets and which tab it appears in. Completed matches are only in Completed, everything else only in Upcoming — including a match whose result was never recorded, which counts as Upcoming rather than falling out of both tabs.                                                                                                                                                                                                                                              | A match completed elsewhere moves to the other tab when the schedule is re-fetched: every minute on a league night (Thursday from 4 PM Eastern), and when the reader comes back to the browser tab. The tab on screen does not change for it.                                                         |
-| The season's state (active, archived, playoffs on) | Only the active season's matches are ever listed. With no active season the page is empty rather than broken. Archived seasons are read at [`history/past-seasons.md`](../history/past-seasons.md).                                                                                                                                                                                                                                                                                                                       | A season activated elsewhere reaches the match list at its next re-fetch. The left arrow's stop at the start of the season can be ten minutes behind.                                                                                                                                                 |
+| The season's state (active, archived, playoffs on) | Only the active season's matches are ever listed. With no active season the page has no matches, and a notice says that the playoffs are on or that it is between seasons. Archived seasons are read at [`history/past-seasons.md`](../history/past-seasons.md).                                                                                                                                                                                                                                                          | A season activated elsewhere reaches the match list at its next re-fetch. The notice, the messages of a night with no matches, and the left arrow's stop at the start of the season do not follow by themselves: see **Season scoping** below.                                                        |
 | Viewport                                           | The same page and the same one night on every screen. On a wide screen time groups lay their cards out in up to three columns, Your night has two columns, and the filter button has words.                                                                                                                                                                                                                                                                                                                               | Rotating a phone re-flows the cards. Nothing is lost.                                                                                                                                                                                                                                                 |
 | Keys the form honours                              | Nothing is focused on arrival. Tab reaches Change date, the two arrows, Refresh, the Score buttons in Your night, the tabs, the filter button, and every group heading.                                                                                                                                                                                                                                                                                                                                                   | Left and Right arrows move between the three tabs. Escape closes the calendar or the filter pop-up, as does picking a day in the calendar. Enter or Space opens and closes a group. The focus stays on a night arrow after a press, also at the last night. There are no shortcuts and no type-ahead. |
 
@@ -320,8 +362,11 @@ described in [`a-match-card.md`](a-match-card.md) and
 [`cross-cutting/permissions.md`](../cross-cutting/permissions.md).
 
 **Season scoping.** Total. The page asks for the active season and then for that
-season's matches. No active season means an empty schedule, which looks the same
-as a season with no matches yet.
+season's matches. No active season means an empty schedule, with a notice that says
+why. The page does not check again by itself which season runs. When an admin starts
+the playoffs or a new season, a page that stays open and in front shows the old state
+until the reader reloads it, or leaves it and comes back. An answer less than ten
+minutes old is used again when the reader comes back.
 
 **Validation and error display.** Nothing here is validated. Two reads can show an
 error: the matches, and the timeslots of the night (see
@@ -342,8 +387,9 @@ address.
 **Realtime.** None for the match list. Comments and reactions inside a completed
 match card do subscribe; see [`a-match-card.md`](a-match-card.md).
 
-**Offline.** Whatever is already loaded stays readable. Nothing new arrives, the
-polls stop, and an admin's write fails and is lost. See
+**Offline.** Whatever is already loaded stays readable. The list of posted nights,
+when it was not read before, counts as not known, not as empty (since 2026-12-22).
+Nothing new arrives, the polls stop, and an admin's write fails and is lost. See
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
 **Toasts and notifications.** The page raises none of its own. Toasts seen here
@@ -479,3 +525,6 @@ The night band, Your night, the filter button and one night at a time came on
 1440 pixels, light and dark, not on a real phone, and are pinned by tests. The
 position of the first match is pinned in a browser test
 (`e2e/reliable-interactions.spec.ts`).
+The playoffs and between-seasons notice, and the messages of nights outside the
+season, came later on 2026-12-22. They were written from the change and its tests,
+not from a pass over the running app.

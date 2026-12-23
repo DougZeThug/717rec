@@ -49,7 +49,10 @@ vi.mock('@/contexts/auth-context', () => ({
 vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => ({ activeMembership: null }),
 }));
-vi.mock('@/hooks/useSeasons', () => ({ useActiveSeason: () => ({ data: null }) }));
+vi.mock('@/hooks/useSeasons', () => ({
+  useActiveSeason: () => ({ data: null }),
+  usePlayoffActiveSeason: () => ({ data: null }),
+}));
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
 }));

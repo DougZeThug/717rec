@@ -13,6 +13,7 @@ import { leagueDayDate, leagueNightKey, leagueTodayKey } from '@/utils/leagueNig
 import { isMatchCompleted } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
 import { type NightCounts, shortNight } from '@/utils/schedule/leagueNights';
+import type { NightOutlook } from '@/utils/schedule/nightOutlook';
 
 import DateMatchGroup from './DateMatchGroup';
 import { FilteredOutEmptyState } from './FilteredOutEmptyState';
@@ -25,11 +26,17 @@ interface ScheduleContentProps {
   setActiveTab: (value: string) => void;
   /** The tab row (ScheduleToolbar), drawn inside this Tabs context. */
   toolbar: React.ReactNode;
+  /** The line about the playoffs or the time between seasons (SeasonNotice), under the tabs. */
+  notice?: React.ReactNode;
   /** The season's matches for this tab, after the search and the chips. */
   filteredMatches: Match[];
   selectedDate: Date;
   /** What the selected night holds, before the search and the chips. */
   night: NightCounts;
+  /** What it means when that night has no match row. */
+  outlook: NightOutlook;
+  /** The page knows every night of the league, so it may say that no more are planned. */
+  knowsAllNights: boolean;
   /** Search text or My team is on: list every matching night, not only this one. */
   showAllNights?: boolean;
   groupedTimeslots: Record<string, TeamTimeslot[]>;
@@ -83,6 +90,30 @@ const groupByNight = (matches: Match[]): [string, Match[]][] => {
   return [...nights].sort(([a], [b]) => a.localeCompare(b));
 };
 
+/** Upcoming and Completed of a night that has timeslots and no match row. */
+const slotsOnlyText = (outlook: NightOutlook, day: string) => {
+  if (outlook === 'toCome') {
+    return {
+      title: `Match-ups for ${day} are not posted yet`,
+      description: 'The start time of each team is on Timeslots.',
+    };
+  }
+  if (outlook === 'slotsOnly') {
+    return { title: `No matches on ${day}`, description: 'This night has timeslots only.' };
+  }
+  if (outlook === 'bracket') {
+    return {
+      title: `No league matches on ${day}`,
+      description: 'Playoff match-ups are on the Playoffs page.',
+    };
+  }
+  // `notHere` and `unknown`.
+  return {
+    title: `No results here for ${day}`,
+    description: 'Past seasons and playoffs are not on this page.',
+  };
+};
+
 interface OtherScoresProps {
   nights: [string, Match[]][];
   onOpenNight: (date: Date) => void;
@@ -113,9 +144,12 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   activeTab,
   setActiveTab,
   toolbar,
+  notice,
   filteredMatches,
   selectedDate,
   night,
+  outlook,
+  knowsAllNights,
   showAllNights = false,
   groupedTimeslots,
   timeslotsLoading,
@@ -180,6 +214,9 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
 
   // A date with neither timeslots nor matches: offer a way out. See UX audit
   // SC-01.
+  const noNextNight = knowsAllNights
+    ? 'No more league nights are on the schedule yet.'
+    : 'This night has no matches and no timeslots.';
   const nothingScheduled = () => (
     <EmptyState
       icon={CalendarDays}
@@ -187,7 +224,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       description={
         nextScheduledDate
           ? `The next league night is ${formatDatelineDate(nextScheduledDate)}.`
-          : 'No more league nights are on the schedule yet.'
+          : noNextNight
       }
       actions={[
         ...(lastPlayedDate
@@ -245,6 +282,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         key={nightKey}
         groupedTimeslots={groupedTimeslots}
         isLoading={timeslotsLoading}
+        matchupsToCome={outlook === 'toCome' && !nightHasMatches}
         openSlot={openSlot}
         onSlotToggle={onSlotToggle}
       />
@@ -275,14 +313,10 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     // Not known yet, or not readable: the Timeslots view says which.
     if (timeslotsFailed || (timeslotsLoading && !hasAnyTimeslots)) return timeslots();
     if (!hasAnyTimeslots) return nothingScheduled();
-    const isPast = nightKey < leagueTodayKey();
     return (
       <EmptyState
         icon={CalendarDays}
-        title={isPast ? `No matches on ${day}` : `Match-ups for ${day} are not posted yet`}
-        description={
-          isPast ? 'This night has timeslots only.' : 'The start time of each team is on Timeslots.'
-        }
+        {...slotsOnlyText(outlook, day)}
         actions={[viewTab('timeslots', 'View Timeslots')]}
       />
     );
@@ -343,6 +377,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   return (
     <Tabs value={activeTab} onValueChange={setActiveTab} className="mb-6">
       {toolbar}
+      {notice}
       {/* The tab panel takes keyboard focus, and the browser scrolls it to the very
           top, under the 60px sticky bar. scroll-mt-16 leaves room for the bar. */}
       <TabsContent key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">

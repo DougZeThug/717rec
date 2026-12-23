@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -181,9 +181,9 @@ describe('TimeslotGrouping', () => {
     expect(screen.getByText('Not playing this week')).toBeInTheDocument();
   });
 
-  // A second bye row is striped, a team with no name reads "Unknown Team", and
-  // the BYE WEEK header folds the section.
-  it('stripes the second bye row and folds the bye section', () => {
+  // A team with no name reads "Unknown Team", and the BYE WEEK header folds the
+  // section.
+  it('names a bye team it does not know, and folds the bye section', () => {
     const grouped = byeGroup();
     grouped.BYE.push(
       makeTeamTimeslot({
@@ -193,12 +193,10 @@ describe('TimeslotGrouping', () => {
         teams: { id: 'team-4', name: '', logo_url: null, image_url: null, divisionName: '' },
       })
     );
-    const { container } = renderWithRouter(
-      <TimeslotGrouping groupedTimeslots={grouped} isLoading={false} />
-    );
+    renderWithRouter(<TimeslotGrouping groupedTimeslots={grouped} isLoading={false} />);
 
-    expect(container.querySelector('[class~="bg-orange-100/50"]')).toBeInTheDocument();
     expect(screen.getAllByText('Unknown Team').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Not playing this week')).toHaveLength(2);
 
     fireEvent.click(screen.getByText('BYE WEEK').closest('button') as HTMLButtonElement);
     expect(screen.queryByText('Not playing this week')).not.toBeInTheDocument();
@@ -211,5 +209,65 @@ describe('TimeslotGrouping', () => {
 
     expect(screen.getByText('Not playing this week')).toHaveClass('text-primary-text');
     expect(screen.getByText('Not playing this week')).not.toHaveClass('text-orange-600');
+  });
+
+  // Doug, 2026-12-22: the slots go up before anyone knows who plays who. In the
+  // order they were posted, two neighbours looked like a match.
+  describe('the teams of one start time', () => {
+    const named = (name: string, timeslot = '7:00 PM', overrides: Partial<TeamTimeslot> = {}) =>
+      makeTeamTimeslot({
+        id: `${name} ${timeslot}`,
+        team_id: name,
+        timeslot,
+        teams: { id: name, name, logo_url: null, image_url: null, divisionName: null },
+        ...overrides,
+      });
+    const renderSlots = (grouped: Record<string, TeamTimeslot[]>, matchupsToCome?: boolean) =>
+      renderWithRouter(
+        <TimeslotGrouping
+          groupedTimeslots={grouped}
+          isLoading={false}
+          matchupsToCome={matchupsToCome}
+        />
+      ).container;
+
+    it.each(['7:00 PM', 'BYE'])('stand in a grid by name at %s, on every screen', (time) => {
+      const teams = [named('Wolves', time), named('air Mail', time), named('Bears', time)];
+      const container = renderSlots({ [time]: teams });
+
+      const [phone, desktop] = [...container.querySelectorAll('.grid')];
+      for (const grid of [phone, desktop]) {
+        const text = [...grid.children].map((cell) => cell.textContent);
+        expect(text[0]).toContain('air Mail');
+        expect(text[1]).toContain('Bears');
+        expect(text[2]).toContain('Wolves');
+      }
+      expect(desktop).toHaveClass('grid-cols-2', 'lg:grid-cols-3');
+    });
+
+    it('link to their team pages, with both start times of a double header in words', () => {
+      const twice = { is_double_header: true };
+      const container = renderSlots({
+        '7:00 PM': [named('Bears', '7:00 PM', twice)],
+        '8:30 PM': [named('Bears', '8:30 PM', twice), named('Wolves', '8:30 PM')],
+      });
+
+      const desktop = container.querySelectorAll('.grid')[1] as HTMLElement;
+      expect(within(desktop).getByText('Bears', { selector: 'a' })).toHaveAttribute(
+        'href',
+        '/teams/bears'
+      );
+      expect(within(desktop).getByText('Double Header (7:00 PM & 8:30 PM)')).toBeInTheDocument();
+    });
+
+    it('come with one line while the match-ups are still to be posted', () => {
+      const slots = { '7:00 PM': [named('Wolves')], '8:00 PM': [named('Bears', '8:00 PM')] };
+      renderSlots(slots, true);
+      expect(screen.getAllByText('Match-ups are posted later.')).toHaveLength(1);
+      cleanup();
+
+      renderSlots(slots);
+      expect(screen.queryByText('Match-ups are posted later.')).not.toBeInTheDocument();
+    });
   });
 });
