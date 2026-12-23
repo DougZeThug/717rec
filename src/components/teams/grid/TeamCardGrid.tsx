@@ -141,7 +141,7 @@ const TeamCardStats: React.FC<{ team: Team; record: LastSeasonRecord | null }> =
         // so an old score never reads as a current one.
         <div className="paper-stat p-1.5 col-span-full">
           <dt className="text-muted-foreground">{record.kicker}</dt>
-          <dd className="flex flex-wrap items-baseline gap-x-3">
+          <dd className="flex flex-wrap items-baseline justify-between gap-x-3">
             <LastSeasonValue record={record} className="text-sm" skeletonClassName="h-5 w-10" />
             {record.power && (
               <span>
@@ -205,7 +205,7 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
         to={`/teams/${toTeamSlug(team.name)}`}
         tabIndex={-1}
         aria-hidden="true"
-        className={cn('flex justify-center p-2', isMobile ? 'h-20' : 'h-24')}
+        className={cn('flex justify-center', isMobile ? 'h-20 p-1' : 'h-24 p-2')}
       >
         {/* The shared logo: a team with no picture, or one that fails to load,
             shows its initials, so a tile is never blank. */}
