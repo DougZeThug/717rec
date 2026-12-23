@@ -46,7 +46,7 @@ const ChampionPlace = ({ champion, incomplete, historyHref }: ChampionPlaceProps
   >
     {incomplete && (
       <>
-        <span className="paper-caps text-xs text-muted-foreground">Bracket record incomplete</span>{' '}
+        <span className="text-xs text-muted-foreground">Bracket record incomplete</span>{' '}
         <HistoryLink href={historyHref} />
       </>
     )}
@@ -59,7 +59,7 @@ const ChampionPlace = ({ champion, incomplete, historyHref }: ChampionPlaceProps
           decorative
           loading="lazy"
         />
-        <span className="paper-caps text-xs text-muted-foreground">Champion</span>{' '}
+        <span className="text-xs text-muted-foreground">Champion</span>{' '}
         <span className="min-w-0 break-words font-semibold text-foreground">{champion.name}</span>
       </>
     )}
@@ -174,7 +174,7 @@ const BracketRow: React.FC<BracketRowProps> = ({
       </span>{' '}
       <span
         className={cn(
-          'paper-caps justify-self-end text-xs md:justify-self-start',
+          'justify-self-end text-xs md:justify-self-start',
           hasChampionPlace && 'md:col-start-3',
           inPlay ? 'text-foreground' : 'text-muted-foreground'
         )}

@@ -32,11 +32,8 @@ export const StatBlock: React.FC<StatBlockProps> = ({
     'border-border'
   );
 
-  const labelClasses = cn(
-    // paper-caps: mono caps on the paper page (paper.css).
-    'paper-caps font-inter uppercase text-xs tracking-widest',
-    'text-muted-foreground'
-  );
+  // A quiet label: the number under it is what is read first.
+  const labelClasses = 'font-inter text-xs text-muted-foreground';
 
   // A statistic: same-width digits, so values line up across blocks.
   const valueClasses = cn(

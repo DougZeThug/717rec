@@ -83,7 +83,7 @@ describe('TeamTotals career tile colours', () => {
     render(<TeamTotals teamId="team-1" standalone />);
 
     const value = (label: string) =>
-      screen.getByText(label).closest('.paper-caps')?.nextElementSibling;
+      screen.getByText(label).closest('span.text-xs')?.nextElementSibling;
     for (const label of [
       'Career Record',
       'Career Games',
@@ -104,7 +104,7 @@ describe('TeamTotals career tile colours', () => {
     render(<TeamTotals teamId="team-1" standalone />);
 
     const value = (label: string) =>
-      screen.getByText(label).closest('.paper-caps')?.nextElementSibling;
+      screen.getByText(label).closest('span.text-xs')?.nextElementSibling;
     for (const label of ['Career Record', 'Championships', 'Career Power Score']) {
       expect(value(label)).toHaveClass('paper-num', 'sm:text-2xl');
     }
@@ -127,12 +127,14 @@ describe('TeamTotals career tile colours', () => {
     expect(screen.getByText('Championships')).toHaveClass('sr-only', 'sm:not-sr-only');
   });
 
-  // Small labels print as mono caps on the paper page (paper.css .paper-caps).
-  it('prints the tile and section labels as paper caps', () => {
+  // Caps are for section titles. A label above a number stays quiet.
+  it('prints the tile labels in sentence case and the section titles in caps', () => {
     mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 1, losses: 0 }));
     render(<TeamTotals teamId="team-1" standalone />);
 
-    expect(screen.getByText('Career Record')).toHaveClass('paper-caps');
+    expect(screen.getByText('Career Record')).toHaveClass('text-muted-foreground');
+    expect(screen.getByText('Career Record')).not.toHaveClass('paper-caps');
+    expect(screen.getByText('Career Record')).not.toHaveClass('uppercase');
     expect(screen.getByText('Records by Division')).toHaveClass('paper-caps');
   });
 });

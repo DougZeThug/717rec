@@ -27,7 +27,7 @@ const countDivisions = (rankings: readonly Pick<Ranking, 'divisionName'>[]) => {
 };
 
 interface DivisionsWithoutGamesProps {
-  /** The mono caps status line, e.g. "No games yet". */
+  /** The status line, e.g. "No games yet". */
   status: string;
   divisions: DivisionCount[];
   /** Off-season only: a plain link to last season's champions. */
@@ -57,7 +57,7 @@ export const DivisionsWithoutGames: React.FC<DivisionsWithoutGamesProps> = ({
     data-testid="divisions-without-games"
     className={cn('paper-rule border-border py-2.5 text-foreground', className)}
   >
-    <p className="paper-mono text-xs text-muted-foreground">{status}</p>
+    <p className="text-xs text-muted-foreground">{status}</p>
     {/* Each name carries its dot on the left. The list sits 1.25rem to the
         left inside a clipped box, so a line that wraps does not start with a
         dot. */}

@@ -12,6 +12,7 @@ const NOTE =
   'paper-panel rounded-xl border border-border bg-card p-3 text-center text-sm text-muted-foreground';
 const KICKER =
   'paper-kicker flex items-center gap-1.5 text-xs text-muted-foreground font-medium uppercase tracking-wider';
+const LABEL = 'flex items-center gap-1.5 font-inter text-xs text-muted-foreground';
 
 interface LastSeasonCardsProps {
   /**
@@ -32,7 +33,7 @@ interface LastSeasonCardsProps {
 const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
   <div className="grid grid-cols-2 gap-3">
     <div className={CARD}>
-      <div className={KICKER}>Record</div>
+      <div className={LABEL}>Record</div>
       <span className="paper-num text-3xl font-bebas tracking-wide text-foreground mt-1">
         {last.matchWins}-{last.matchLosses}
       </span>
@@ -41,7 +42,7 @@ const LastSeasonFigures: React.FC<{ last: TeamSeasonResult }> = ({ last }) => (
       )}
     </div>
     <div className={CARD}>
-      <div className={KICKER}>
+      <div className={LABEL}>
         <Gauge className="size-3.5" aria-hidden="true" />
         Power Score
       </div>

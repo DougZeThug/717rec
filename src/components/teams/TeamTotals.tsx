@@ -63,7 +63,7 @@ const CareerStatTile: React.FC<CareerStatTileProps> = ({
         numbers in the row line up when one label wraps. Under 360px "Career
         Power Score" takes three lines, so the room is three there. */}
     <span
-      className={`paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground ${primary ? 'min-h-12 min-[360px]:min-h-8 sm:min-h-0' : ''}`}
+      className={`font-inter text-xs text-muted-foreground ${primary ? 'min-h-12 min-[360px]:min-h-8 sm:min-h-0' : ''}`}
     >
       {label}
     </span>
