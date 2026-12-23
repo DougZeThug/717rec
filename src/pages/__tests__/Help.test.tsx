@@ -16,7 +16,10 @@ vi.mock('@/hooks/useAdminAccess', () => ({ useAdminAccess: () => mockUseAdminAcc
 vi.mock('@/hooks/usePowerScoreWeights', () => ({
   usePowerScoreWeights: () => ({ win: 40, sos: 45, game: 15 }),
 }));
-vi.mock('@/components/help/HelpQuickLinks', () => ({ HelpQuickLinks: () => <p>Quick Links</p> }));
+vi.mock('@/components/help/HelpQuickLinks', () => ({
+  HelpQuickLinks: () => <p>Quick Links</p>,
+  HelpStartHere: () => <p>Start Here</p>,
+}));
 vi.mock('@/components/help/HelpAdminCTA', () => ({ HelpAdminCTA: () => <p>Admin CTA</p> }));
 vi.mock('@/components/help/sections/WelcomeSection', () => ({
   WelcomeSection: () => <p>Welcome Section</p>,
@@ -85,6 +88,16 @@ describe('Help page', () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Help & Getting Started' })).toBeInTheDocument();
     expect(screen.getByText('Admin Help')).toBeInTheDocument();
+  });
+
+  it('puts Start here first, then the topics, then Quick Navigation above the admin card', () => {
+    const { container } = renderPage();
+    const text = container.textContent ?? '';
+    const order = ['Start Here', 'Welcome Section', 'FAQ Section', 'Quick Links', 'Admin CTA'].map(
+      (part) => text.indexOf(part)
+    );
+    expect(order).not.toContain(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
   it('shows non-admin empty/error branch without admin sections', () => {

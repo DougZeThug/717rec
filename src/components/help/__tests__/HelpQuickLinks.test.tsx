@@ -4,9 +4,32 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { HelpAdminCTA } from '@/components/help/HelpAdminCTA';
-import { HelpQuickLinks } from '@/components/help/HelpQuickLinks';
+import { HelpQuickLinks, HelpStartHere } from '@/components/help/HelpQuickLinks';
 
 describe('Help sections', () => {
+  it('leads with joining, finding a match and reporting a score', () => {
+    render(
+      <MemoryRouter>
+        <HelpStartHere />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Start here' })).toBeInTheDocument();
+    // The link says the job only; its sentence stands outside the link's name.
+    const jobs = screen
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(jobs).toEqual([
+      ['Join the league', '/join'],
+      ['Find your match', '/schedule'],
+      ['Report a score', '/'],
+    ]);
+    screen.getAllByRole('link').forEach((link) => expect(link).toHaveClass('min-h-11'));
+    expect(screen.getByText(/Use Score in Your matches on Home/)).toHaveTextContent(
+      'under Pending Scores the day after it is played'
+    );
+  });
+
   it('renders quick link CTAs with expected routes', () => {
     render(
       <MemoryRouter>

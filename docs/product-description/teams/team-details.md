@@ -29,6 +29,10 @@ Under that, two cards side by side: **Power Score**, with a gauge and the team's
 record; and **Ranking**, showing the team's place out of the whole field with an
 arrow for which way it has moved.
 
+Under the cards is one line, **Compare with another team →** (2026-12-23). It opens
+`/compare` with this team already chosen on the left. A Hidden team's page leaves it
+out, because Compare lists no Hidden team.
+
 Then **ROSTER**, listing every player as a chip. It is always in view and has no
 open or close button (since 2026-12-23). Then, in this order:
 Player Stats (closed, and only when the league has been scoring matches live),

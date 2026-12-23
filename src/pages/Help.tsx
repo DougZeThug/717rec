@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { HelpAdminCTA } from '@/components/help/HelpAdminCTA';
-import { HelpQuickLinks } from '@/components/help/HelpQuickLinks';
+import { HelpQuickLinks, HelpStartHere } from '@/components/help/HelpQuickLinks';
 import { AccessibilitySection } from '@/components/help/sections/AccessibilitySection';
 import { AdminSections } from '@/components/help/sections/admin/AdminSections';
 import { FAQSection } from '@/components/help/sections/FAQSection';
@@ -78,7 +78,7 @@ const Help: React.FC = () => {
       <div className={PAGE_FRAME_READING}>
         <PageHeader className="mb-8" title="Help & Getting Started" />
 
-        <HelpQuickLinks />
+        <HelpStartHere />
 
         <Accordion type="single" collapsible defaultValue="welcome" className="space-y-4">
           <WelcomeSection />
@@ -92,6 +92,8 @@ const Help: React.FC = () => {
           {isAdminAccessGranted && <AdminSections />}
           <FAQSection />
         </Accordion>
+
+        <HelpQuickLinks />
 
         {isAdminAccessGranted && <HelpAdminCTA />}
       </div>
