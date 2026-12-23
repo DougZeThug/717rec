@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page, test } from '@playwright/test';
 
+import { fulfillRows, uuid } from './helpers/leagueMocks';
+import { stubSupabase } from './helpers/supabaseMocks';
+
 // Blocking accessibility scan against key public and weekly admin routes.
 // Runs as a required gate: the "Run axe a11y scan" step in
 // .github/workflows/ci.yml.
@@ -124,6 +127,67 @@ for (const theme of THEMES) {
       await assertNoA11yViolations(page);
     });
   }
+}
+
+/** Two finished seasons and two teams: enough for all six stories of the offseason edition. */
+const mockOffseason = async (page: Page) => {
+  const seasons = ['2026-03-05', '2026-09-03'].map((start_date, i) => ({
+    id: uuid(i + 1),
+    name: `E2E Season ${i + 1}`,
+    start_date,
+  }));
+  const [hawks, owls] = [uuid(11), uuid(12)];
+  const row = (season: number, team_id: string, match_wins: number, power_score: number) => ({
+    team_id,
+    season_id: uuid(season),
+    champion: team_id === hawks,
+    division_name: 'Competitive',
+    power_score,
+    match_wins,
+    match_losses: 12 - match_wins,
+    game_wins: match_wins * 2,
+    game_losses: 25 - match_wins * 2,
+  });
+  const tables: Record<string, unknown[]> = {
+    seasons,
+    teams: [
+      { id: hawks, name: 'Harbor Hawks' },
+      { id: owls, name: 'Quarry Owls' },
+    ],
+    team_season_stats: [
+      ...[row(1, hawks, 10, 0.8), row(1, owls, 2, 0.4)],
+      ...[row(2, hawks, 9, 0.7), row(2, owls, 3, 0.5)],
+    ],
+    matches_archive: Array.from({ length: 10 }, (_, i) => ({
+      id: uuid(100 + i),
+      season_id: uuid(2),
+      date: `2026-09-${10 + i}T23:00:00Z`,
+      team1_id: hawks,
+      team2_id: owls,
+      winner_id: i < 5 ? hawks : owls,
+    })),
+  };
+  await stubSupabase(page);
+  await page.route(/\/rest\/v1\/(seasons|teams|team_season_stats|matches_archive)\?/, (route) => {
+    const { pathname, searchParams } = new URL(route.request().url());
+    // No season is live: the reads that ask for one get no row.
+    const asksForLive = searchParams.has('is_active') || searchParams.has('playoffs_active');
+    return fulfillRows(route, asksForLive ? [] : tables[pathname.split('/').pop() ?? '']);
+  });
+};
+
+for (const theme of THEMES) {
+  test(`a11y: /insights between seasons has no violations in the ${theme} theme`, async ({
+    page,
+  }) => {
+    await seedTheme(page, theme);
+    await mockOffseason(page);
+    await page.goto('/insights', { waitUntil: 'networkidle' });
+    await expect(page.locator('html')).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    // The last story, so the scan sees the whole edition.
+    await expect(page.getByRole('heading', { name: 'Close matches' })).toBeVisible();
+    await assertNoA11yViolations(page);
+  });
 }
 
 // Landmarks and headings are how a screen-reader user works out where they are.

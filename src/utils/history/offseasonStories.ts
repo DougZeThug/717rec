@@ -1,0 +1,409 @@
+/**
+ * The offseason edition of the Insights page: six short stories from the
+ * league's finished seasons. Pure functions over the same source as the League
+ * Record Book. Every rule here is written down in
+ * docs/product-description/stats/insights.md.
+ */
+import { formatOrdinal } from '@/utils/percentileUtils';
+
+import {
+  championsHeadline,
+  competitiveChampion,
+  divisionLabel,
+  isFinishedSeason,
+  pickChampions,
+  type SeasonChampion,
+  type SeasonTeamRow,
+} from './champions';
+import {
+  buildRecordBook,
+  isDecided,
+  makeTeamRef,
+  type RecordBookSource,
+  type RecordSeason,
+  type RecordSeasonStat,
+  sortSeasons,
+  type TeamLookup,
+  type TeamRef,
+} from './recordBook';
+
+/** One finished season with its team rows. */
+interface Season extends Pick<RecordSeason, 'id' | 'name'> {
+  rows: RecordSeasonStat[];
+}
+
+/** What every story reads. `seasons` is oldest first and never empty. */
+interface Shelf {
+  source: RecordBookSource;
+  teams: TeamLookup;
+  seasons: Season[];
+  last: Season;
+  previous: Season | undefined;
+}
+
+interface ChampionsStory {
+  headline: string;
+  champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string }> & { note: string })[];
+}
+
+interface TitleRaceStory {
+  headline: string;
+  summary: string;
+  /** Who won the titles the leader did not. */
+  breakers: string | null;
+  titles: { seasonId: string; seasonName: string; team: TeamRef; broke: boolean }[];
+}
+
+export interface Rivalry {
+  first: TeamRef;
+  second: TeamRef;
+  firstWins: number;
+  secondWins: number;
+}
+
+interface NumberToBeat {
+  value: string;
+  label: string;
+  scope: string;
+  /** Each joint holder once, with every season it did it in. */
+  holders: { team: TeamRef; seasonNames: string }[];
+}
+
+interface PowerScoreGain {
+  team: TeamRef;
+  before: string;
+  after: string;
+  gain: number;
+  record: string;
+}
+
+interface ThirdGamesStory {
+  headline: string;
+  text: string;
+  /** Newest first. */
+  seasons: { seasonId: string; seasonName: string; third: number; matches: number }[];
+}
+
+export interface OffseasonStories {
+  seasonName: string;
+  coverage: string;
+  champions: ChampionsStory | null;
+  titleRace: TitleRaceStory | null;
+  rivalries: { headline: string; pairs: Rivalry[] } | null;
+  numbers: NumberToBeat[];
+  gains: PowerScoreGain[];
+  thirdGames: ThirdGamesStory | null;
+}
+
+const SHOWN_TITLES = 10;
+const SHOWN = 3;
+const MIN_MEETINGS = 10;
+const MIN_MATCHES = 8;
+
+const recordOf = (row: RecordSeasonStat): string => `${row.matchWins}–${row.matchLosses}`;
+const matchesOf = (row: RecordSeasonStat): number => row.matchWins + row.matchLosses;
+const byName = (a: TeamRef, b: TeamRef): number => a.teamName.localeCompare(b.teamName);
+
+const readShelf = (source: RecordBookSource, todayKey: string): Shelf | null => {
+  const seasons = sortSeasons(source.seasons)
+    .filter((season) => isFinishedSeason(season, todayKey))
+    .map(({ id, name }) => ({
+      id,
+      name,
+      rows: source.seasonStats.filter((row) => row.seasonId === id),
+    }))
+    .filter((season) => season.rows.length > 0);
+  const last = seasons.at(-1);
+  if (!last) return null;
+  const teams = new Map(source.teams.map((team) => [team.id, team]));
+  return { source, teams, seasons, last, previous: seasons.at(-2) };
+};
+
+const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStory | null => {
+  const rows = last.rows.map((row) => ({
+    ...makeTeamRef(teams, row.teamId),
+    divisionName: row.divisionName,
+    champion: row.champion,
+    record: recordOf(row),
+  }));
+  const picked = pickChampions(rows, previous?.rows ?? []);
+  if (picked.length === 0) return null;
+  const champions = picked.map((champion) => {
+    const titles = seasons.filter((season) =>
+      season.rows.some((row) => row.champion && row.teamId === champion.teamId)
+    ).length;
+    const nth = titles === 1 ? 'First' : formatOrdinal(titles);
+    const note = champion.kept ? `Kept the title · ${nth} on record` : `${nth} title on record`;
+    return { ...champion, note };
+  });
+  return { headline: championsHeadline(last.name, picked), champions };
+};
+
+/** The one team with the most titles, or null when two share the lead. */
+const soleLeader = (counts: ReadonlyMap<string, number>): string | null => {
+  const best = Math.max(...counts.values());
+  const leaders = [...counts].filter(([, count]) => count === best);
+  return leaders.length === 1 ? leaders[0][0] : null;
+};
+
+const joinNames = (names: string[]): string =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
+
+/** "Offdogs (Fall 2025) and Sha-Bags (Spring 2026) broke the run." Null when nobody did. */
+const breakersLine = (titles: TitleRaceStory['titles']): string | null => {
+  const wonBy = new Map<string, string[]>();
+  for (const { team, seasonName, broke } of titles) {
+    if (broke) wonBy.set(team.teamName, [...(wonBy.get(team.teamName) ?? []), seasonName]);
+  }
+  if (wonBy.size === 0) return null;
+  const names = [...wonBy].map(([name, seasonNames]) => `${name} (${seasonNames.join(', ')})`);
+  return `${joinNames(names)} broke the run.`;
+};
+
+const tellTitleRace = ({ seasons, teams, last }: Shelf): TitleRaceStory | null => {
+  const all = seasons.flatMap((season) => {
+    const winner = competitiveChampion(season.rows);
+    return winner ? [{ season, team: makeTeamRef(teams, winner.teamId) }] : [];
+  });
+  // One title is not a race: the champions story already tells it.
+  if (all.length < 2) return null;
+  const shown = all.slice(-SHOWN_TITLES);
+  const counts = new Map<string, number>();
+  for (const { team } of shown) counts.set(team.teamId, (counts.get(team.teamId) ?? 0) + 1);
+
+  const newest = shown[shown.length - 1];
+  const wins = counts.get(newest.team.teamId) ?? 0;
+  const isRunaway =
+    newest.season.id === last.id &&
+    wins * 2 >= shown.length &&
+    soleLeader(counts) === newest.team.teamId;
+  const titles = shown.map(({ season, team }) => ({
+    seasonId: season.id,
+    seasonName: season.name,
+    team,
+    broke: isRunaway && team.teamId !== newest.team.teamId,
+  }));
+  if (!isRunaway) {
+    const summary = `The last ${shown.length} Competitive titles, season by season.`;
+    return { headline: 'The race for the top title', summary, breakers: null, titles };
+  }
+  const total = `${all.length > shown.length ? 'the last ' : ''}${shown.length}`;
+  return {
+    headline: `Who can stop ${newest.team.teamName}?`,
+    summary: `${wins} of ${total} Competitive titles.`,
+    breakers: breakersLine(titles),
+    titles,
+  };
+};
+
+/** Every decided match of the league, regular season and playoffs, with its season. */
+const allMeetings = ({ regularMatches, playoffMatches, brackets }: RecordBookSource) => {
+  const bracketSeason = new Map(brackets.map((bracket) => [bracket.id, bracket.seasonId]));
+  return [
+    ...regularMatches,
+    ...playoffMatches.map((match) => ({
+      ...match,
+      seasonId: bracketSeason.get(match.bracketId ?? '') ?? null,
+    })),
+  ].flatMap((match) => (isDecided(match) ? [match] : []));
+};
+
+interface Meetings {
+  ids: [string, string];
+  wins: [number, number];
+  /** The place of the newest season they met in; -1 when no season is known. */
+  newest: number;
+}
+
+const countMeetings = ({ source, last }: Shelf): Meetings[] => {
+  const playing = new Set(
+    last.rows.filter((row) => divisionLabel(row.divisionName)).map((row) => row.teamId)
+  );
+  const place = new Map(sortSeasons(source.seasons).map((season, index) => [season.id, index]));
+  const pairs = new Map<string, Meetings>();
+  for (const { team1Id, team2Id, winnerId, seasonId } of allMeetings(source)) {
+    if (!playing.has(team1Id) || !playing.has(team2Id)) continue;
+    const ids: [string, string] = team1Id < team2Id ? [team1Id, team2Id] : [team2Id, team1Id];
+    const key = ids.join('|');
+    const pair = pairs.get(key) ?? { ids, wins: [0, 0], newest: -1 };
+    pair.wins[winnerId === ids[0] ? 0 : 1] += 1;
+    pair.newest = Math.max(pair.newest, place.get(seasonId ?? '') ?? -1);
+    pairs.set(key, pair);
+  }
+  return [...pairs.values()];
+};
+
+const RIVALRY_HEADLINES = ['Dead even', 'Too close to call'];
+
+const tellRivalries = (shelf: Shelf): OffseasonStories['rivalries'] => {
+  const pairs = countMeetings(shelf)
+    .filter(({ wins }) => wins[0] + wins[1] >= MIN_MEETINGS)
+    .map(({ ids, wins, newest }) => {
+      // The team ahead first; level teams by name.
+      const [ahead, behind] = ids
+        .map((id, index) => ({ team: makeTeamRef(shelf.teams, id), wins: wins[index] }))
+        .sort((a, b) => b.wins - a.wins || byName(a.team, b.team));
+      return {
+        newest,
+        first: ahead.team,
+        second: behind.team,
+        firstWins: ahead.wins,
+        secondWins: behind.wins,
+      };
+    })
+    .sort(
+      (a, b) =>
+        a.firstWins - a.secondWins - (b.firstWins - b.secondWins) ||
+        b.firstWins + b.secondWins - (a.firstWins + a.secondWins) ||
+        b.newest - a.newest ||
+        byName(a.first, b.first) ||
+        byName(a.second, b.second)
+    )
+    .slice(0, SHOWN);
+  if (pairs.length === 0) return null;
+  const gap = pairs[0].firstWins - pairs[0].secondWins;
+  return { headline: RIVALRY_HEADLINES[gap] ?? 'The closest rivalries', pairs };
+};
+
+type SeasonHolder = TeamRef & { seasonName: string };
+
+/** One entry per team: "Winter 1 2026, Summer 1 2026". */
+const groupHolders = (holders: readonly SeasonHolder[]): NumberToBeat['holders'] => {
+  const byTeam = new Map<string, NumberToBeat['holders'][number]>();
+  for (const holder of holders) {
+    const { seasonNames } = byTeam.get(holder.teamId) ?? {};
+    byTeam.set(holder.teamId, {
+      team: holder,
+      seasonNames: seasonNames ? `${seasonNames}, ${holder.seasonName}` : holder.seasonName,
+    });
+  }
+  return [...byTeam.values()];
+};
+
+const tellNumbers = ({ source, teams, seasons }: Shelf): NumberToBeat[] => {
+  const { streak, powerScore } = buildRecordBook(source);
+  const rows = seasons.flatMap((season) => season.rows.map((row) => ({ season, row })));
+  const mostWins = Math.max(...rows.map(({ row }) => row.matchWins));
+
+  const numbers: NumberToBeat[] = [];
+  const add = (value: string, label: string, scope: string, holders: SeasonHolder[]) =>
+    numbers.push({ value, label, scope, holders: groupHolders(holders) });
+
+  if (streak) add(`${streak.value}`, 'Straight wins', 'In one season', streak.holders);
+  if (powerScore) {
+    const score = (powerScore.value * 100).toFixed(1);
+    add(score, 'Power Score', 'In one season, under current weights', powerScore.holders);
+  }
+  if (mostWins > 0) {
+    const holders = rows
+      .filter(({ row }) => row.matchWins === mostWins)
+      .map(({ season, row }) => ({
+        ...makeTeamRef(teams, row.teamId),
+        seasonName: season.name,
+      }));
+    add(`${mostWins}`, 'Match wins', 'In one season, playoffs included', holders);
+  }
+  return numbers;
+};
+
+const shownScore = (row: RecordSeasonStat): number | null =>
+  row.powerScore === null || matchesOf(row) < MIN_MATCHES
+    ? null
+    : Number((row.powerScore * 100).toFixed(1));
+
+/**
+ * The division as stored, not its label: the label prints "Recreational High" as
+ * "Recreational", and a move up a division raises the score by itself.
+ */
+const storedDivision = (row: RecordSeasonStat) => row.divisionName?.trim().toLowerCase();
+
+const tellGains = ({ teams, last, previous }: Shelf): PowerScoreGain[] =>
+  last.rows
+    .flatMap((row) => {
+      const old = previous?.rows.find((candidate) => candidate.teamId === row.teamId);
+      // No label: Hidden, or no division at all.
+      if (!old || !divisionLabel(row.divisionName)) return [];
+      if (storedDivision(old) !== storedDivision(row)) return [];
+      const after = shownScore(row);
+      const before = shownScore(old);
+      if (after === null || before === null) return [];
+      return [
+        {
+          team: makeTeamRef(teams, row.teamId),
+          before: before.toFixed(1),
+          after: after.toFixed(1),
+          // The difference of the two printed numbers, so the sum on the page is right.
+          gain: Number((after - before).toFixed(1)),
+          record: recordOf(row),
+        },
+      ];
+    })
+    .filter(({ gain }) => gain > 0)
+    .sort((a, b) => b.gain - a.gain || byName(a.team, b.team))
+    .slice(0, SHOWN);
+
+/** ", the highest share since Spring 2025". Empty when there is no such claim to make. */
+const shareClaim = (seasons: ThirdGamesStory['seasons'], isLast: boolean): string => {
+  const [newest, ...earlier] = seasons;
+  if (!isLast || earlier.length === 0) return '';
+  const share = newest.third / newest.matches;
+  const index = earlier.findIndex(({ third, matches }) => third / matches >= share);
+  if (index === 0) return '';
+  return `, the highest share ${index < 0 ? 'on record' : `since ${earlier[index].seasonName}`}`;
+};
+
+/**
+ * A match is best of three. The winner takes two games, so every game win over
+ * two per match is a loser's one: a match that went to a third game. A tie has
+ * no winner, so a season with one cannot be counted this way and is left out.
+ * So is a season with fewer than none or more than one third game per match:
+ * its stored games cannot be right.
+ */
+const tellThirdGames = ({ source, seasons, last }: Shelf): ThirdGamesStory | null => {
+  const tied = new Set(
+    source.regularMatches.filter((match) => !match.winnerId).map((match) => match.seasonId)
+  );
+  const shown = seasons
+    .map(({ id, name, rows }) => {
+      const matches = rows.reduce((sum, row) => sum + row.matchWins, 0);
+      const games = rows.reduce((sum, row) => sum + row.gameWins, 0);
+      return { seasonId: id, seasonName: name, matches, third: games - 2 * matches };
+    })
+    .filter(
+      ({ seasonId, matches, third }) =>
+        matches > 0 && third >= 0 && third <= matches && !tied.has(seasonId)
+    )
+    .reverse();
+  if (shown.length === 0) return null;
+  const [newest] = shown;
+  const claim = shareClaim(shown, newest.seasonId === last.id);
+  return {
+    headline: `${Math.round((newest.third / newest.matches) * 100)}% went the distance`,
+    text: `In ${newest.seasonName}, ${newest.third} of ${newest.matches} matches went to a third game${claim}.`,
+    seasons: shown,
+  };
+};
+
+const coverageLine = (seasons: readonly Season[]): string =>
+  seasons.length === 1
+    ? `From 1 completed season: ${seasons[0].name}.`
+    : `From ${seasons.length} completed seasons: ${seasons[0].name} to ${seasons[seasons.length - 1].name}.`;
+
+/** Every story the finished seasons can tell. Null when no season is finished. */
+export const buildOffseasonStories = (
+  source: RecordBookSource,
+  todayKey: string
+): OffseasonStories | null => {
+  const shelf = readShelf(source, todayKey);
+  if (!shelf) return null;
+  return {
+    seasonName: shelf.last.name,
+    coverage: coverageLine(shelf.seasons),
+    champions: tellChampions(shelf),
+    titleRace: tellTitleRace(shelf),
+    rivalries: tellRivalries(shelf),
+    numbers: tellNumbers(shelf),
+    gains: tellGains(shelf),
+    thirdGames: tellThirdGames(shelf),
+  };
+};

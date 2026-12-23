@@ -1,15 +1,16 @@
 import React, { lazy, Suspense } from 'react';
 
-import PageHeader from '@/components/layout/PageHeader';
 import { SectionHeader } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import {
   type DivisionStrength,
   type ParityMetrics,
   useLeagueInsights,
 } from '@/hooks/useLeagueInsights';
+import type { SeasonPhase } from '@/utils/schedule/nightOutlook';
 
 import DivisionMatchupsCard from './DivisionMatchupsCard';
 import LeagueOverviewCards from './LeagueOverviewCards';
@@ -17,12 +18,20 @@ import LeagueParityCard from './LeagueParityCard';
 import TopPerformersSection from './TopPerformersSection';
 
 const DivisionStrengthChart = lazy(() => import('./DivisionStrengthChart'));
+const OffseasonEdition = lazy(() => import('./offseason/OffseasonEdition'));
 
 /**
  * Every branch names the page. Until the numbers arrive the spinner was the
  * whole page, with no heading for a screen reader to land on.
  */
 const LOADING_HEADING = <h1 className="sr-only">League Insights</h1>;
+
+const LOADING = (
+  <div className="flex items-center justify-center min-h-[40vh] py-8">
+    {LOADING_HEADING}
+    <LoadingState message="Crunching the numbers..." size="lg" />
+  </div>
+);
 
 /** Division strength chart beside the parity card. */
 const ChartsRow: React.FC<{
@@ -38,19 +47,24 @@ const ChartsRow: React.FC<{
   </div>
 );
 
+interface PhaseProps {
+  phase: SeasonPhase;
+  nextStart: string | null;
+}
+
+/** The finished seasons' stories, in a chunk of their own. */
+const Edition: React.FC<PhaseProps> = (props) => (
+  <Suspense fallback={LOADING}>
+    <OffseasonEdition {...props} />
+  </Suspense>
+);
+
 /** Loads league insights and lays out overview cards, charts, matchups, and top performers. */
-const LeagueInsightsContainer: React.FC = () => {
+const LiveInsights: React.FC<PhaseProps> = (props) => {
   const { overview, divisionStrength, parity, topPerformers, isLoading, error, refetch } =
     useLeagueInsights();
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[40vh] py-8">
-        {LOADING_HEADING}
-        <LoadingState message="Crunching the numbers..." size="lg" />
-      </div>
-    );
-  }
+  if (isLoading) return LOADING;
 
   if (error) {
     return (
@@ -65,22 +79,8 @@ const LeagueInsightsContainer: React.FC = () => {
     );
   }
 
-  if (!overview) {
-    return (
-      // A visible page title and side margins, like the other pages' empty
-      // states. `paper-note`: the printed-note empty state on paper
-      // (src/styles/paper.css).
-      <div className="max-w-2xl mx-auto px-4 py-6">
-        <PageHeader title="League Insights" />
-        <div className="paper-note text-center py-16 px-4">
-          <h2 className="text-xl font-semibold text-foreground mb-2">No data yet</h2>
-          <p className="text-muted-foreground">
-            League insights will appear once teams have played some matches.
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // No result yet this season, or in these playoffs: the last seasons' stories.
+  if (!overview) return <Edition {...props} />;
 
   return (
     // On the paper the cards sit straight on the page, with no grey box behind them.
@@ -110,6 +110,17 @@ const LeagueInsightsContainer: React.FC = () => {
         <TopPerformersSection performers={topPerformers} />
       </div>
     </div>
+  );
+};
+
+/** Live numbers while a season runs; between seasons, the offseason edition and no live read. */
+const LeagueInsightsContainer: React.FC = () => {
+  const { phase, nextStart, isLoading } = useSeasonPhase();
+  if (phase === 'unknown' && isLoading) return LOADING;
+  return phase === 'between' ? (
+    <Edition phase={phase} nextStart={nextStart} />
+  ) : (
+    <LiveInsights phase={phase} nextStart={nextStart} />
   );
 };
 

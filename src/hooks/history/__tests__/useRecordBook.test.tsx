@@ -43,6 +43,9 @@ const source: RecordBookSource = {
       powerScore: 0.7,
       matchWins: 2,
       matchLosses: 0,
+      divisionName: 'Competitive',
+      gameWins: 0,
+      gameLosses: 0,
     },
     {
       teamId: 'b',
@@ -51,6 +54,9 @@ const source: RecordBookSource = {
       powerScore: 0.4,
       matchWins: 0,
       matchLosses: 2,
+      divisionName: 'Competitive',
+      gameWins: 0,
+      gameLosses: 0,
     },
   ],
   regularMatches: [

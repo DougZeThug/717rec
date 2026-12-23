@@ -68,7 +68,7 @@ describe('fetchRecordBookSource', () => {
     expect(selectOf('teams')).toBe('id, name, logo_url, image_url');
     expect(selectOf('brackets')).toBe('id, season_id');
     expect(selectOf('team_season_stats')).toBe(
-      'team_id, season_id, champion, power_score, match_wins, match_losses'
+      'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
     );
     expect(selectOf('matches')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
     expect(selectOf('matches_archive')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
@@ -128,6 +128,9 @@ describe('fetchRecordBookSource', () => {
             power_score: 0.5,
             match_wins: 3,
             match_losses: 1,
+            division_name: 'Competitive',
+            game_wins: 6,
+            game_losses: 3,
           },
         ]),
       ],
@@ -155,6 +158,9 @@ describe('fetchRecordBookSource', () => {
       powerScore: 0.5,
       matchWins: 3,
       matchLosses: 1,
+      divisionName: 'Competitive',
+      gameWins: 6,
+      gameLosses: 3,
     });
   });
 

@@ -31,8 +31,8 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
 });
 
 /**
- * Everything the League Record Book is worked out from, in one parallel
- * round of reads. The many-row tables are paged (PostgREST stops one
+ * Everything the League Record Book and the offseason edition of the Insights
+ * page are worked out from, in one parallel round of reads. The many-row tables are paged (PostgREST stops one
  * response at 1,000 rows; matches_archive alone holds more), each in a
  * unique order. Completed matches only; a tie (no winner) is kept so the
  * calculation can skip it on purpose. The career wins record is not read
@@ -52,7 +52,9 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
         (from, to) =>
           supabase
             .from('team_season_stats')
-            .select('team_id, season_id, champion, power_score, match_wins, match_losses')
+            .select(
+              'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
+            )
             .order('season_id', { ascending: true })
             .order('team_id', { ascending: true })
             .range(from, to),
@@ -126,6 +128,9 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       powerScore: row.power_score,
       matchWins: row.match_wins,
       matchLosses: row.match_losses,
+      divisionName: row.division_name,
+      gameWins: row.game_wins,
+      gameLosses: row.game_losses,
     })),
     regularMatches: [...current, ...archived].map(toRegularMatch),
     playoffMatches: playoffs.map((row): RecordPlayoffMatch => ({

@@ -13,6 +13,7 @@ import {
   WeeklyRecapSection,
 } from '@/components/home/IndexSections';
 import LeagueHistoryBar from '@/components/home/LeagueHistoryBar';
+import OffseasonSection from '@/components/home/OffseasonSection';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
 import { useInstallButtonClearance } from '@/hooks/useInstallButtonClearance';
@@ -47,6 +48,9 @@ const Index: React.FC = () => {
           <HomeLoadFailures>
             <MyNextMatchSection />
             <HeroCardsSection />
+
+            {/* Between seasons only: last season's champions and the way in to Insights. */}
+            <OffseasonSection />
 
             {/* League History shows on every width: the phone bottom nav has no
                 History tab. */}

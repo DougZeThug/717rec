@@ -81,6 +81,7 @@ The blocks, in the fixed order they appear:
 | Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons                                        |
 | Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                                                                |
 | League cards       | The league has published at least one                                                | The published cards, in the order the league set                                                            |
+| Between seasons    | No season runs and no playoffs are on, and last season has a champion                | The season list, and the team results of the last two finished seasons                                      |
 | League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                                                               |
 | Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                                                      |
 | Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                                                                   |
@@ -88,6 +89,15 @@ The blocks, in the fixed order they appear:
 | Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                                                                   |
 | Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                                                           |
 | Send us a message  | Always                                                                               | The signed-in profile, to prefill                                                                           |
+
+**The Between seasons block (2026-12-23)** sits right above the League History
+bar. It prints the same champions headline as
+[the offseason edition](../stats/insights.md#the-offseason-edition) of Insights
+(one shared rule), then up to three champions: logo, division and name, no
+win-loss record. Each name opens its team page; the name of a team whose row is
+gone is plain text. The label row names the season ("Fall 2026 champions"). One
+link, **Rivalries, records and the title race**, opens `/insights`. It holds its
+height while it loads. After a failed read, or with no champion, it draws nothing.
 
 The Weekly Recap block prefers a **published edition** when the league has made
 one. A published edition is frozen: it shows what was true at the end of that
@@ -182,7 +192,7 @@ shows a red toast and sends nothing.
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | The user's role      | Decides two blocks. A signed-in player with an approved membership gets the member masthead and the next-match card; nobody else does. An admin sees exactly what a player sees — there is no admin block on this page.                               | Signing in elsewhere shows the next-match card on the next refetch. Signing out removes it; the masthead becomes the poster.  |
 | The record's state   | Every block is driven by whether its data exists. A block with no data is absent, not empty.                                                                                                                                                          | A block can appear or disappear under the user when its data refetches, changing the page's height with no warning.           |
-| The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not.                                                                                | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
+| The season's state   | With no active season, the next-match card, the recap, and the team of the week all go quiet, because each reads season data. The top ten and the league cards do not. The Between seasons block appears.                                             | A season activated elsewhere reaches this page within ten minutes; see [`foundations/seasons.md`](../foundations/seasons.md). |
 | Viewport             | The poster becomes a compact card with one Join the League button, and the member masthead drops its three links. The bottom bar carries Standings, Schedule, Teams and Playoffs; the League History bar stays. The top ten becomes a swipe carousel. | Re-flows on rotation. The persistent choice below is unaffected.                                                              |
 | Keys the app honours | No shortcuts. Tab reaches the skip link, then the navigation, then each block in order.                                                                                                                                                               | Enter inside the message form's single-line fields submits it.                                                                |
 
