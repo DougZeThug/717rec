@@ -151,6 +151,17 @@ describe('TeamTotals records by division layout', () => {
     expect(grid).not.toHaveClass('grid-cols-3');
   });
 
+  it('says which games each card counts', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 7, losses: 3 }));
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    expect(
+      screen.getByText(
+        "Regular season by the opponent's division, playoffs by the bracket. Byes don't count."
+      )
+    ).toBeInTheDocument();
+  });
+
   // The division name already says which division; no coloured icon repeats it.
   it('names each division with no coloured icon', () => {
     mockUseTeamTotals.mockReturnValue(

@@ -96,7 +96,7 @@ const MATCHES = [
 
 const result = <T>(data: T) => Promise.resolve({ data, error: null });
 
-const mockTables = () => {
+const mockTables = (playoffMatches: unknown[] = []) => {
   mockFrom.mockImplementation((table: string) => {
     if (table === 'team_season_stats') {
       return {
@@ -113,7 +113,15 @@ const mockTables = () => {
       return { select: () => ({ or: () => ({ eq: () => result([]) }) }) };
     }
     if (table === 'playoff_matches') {
-      return { select: () => ({ or: () => ({ not: () => result([]) }) }) };
+      return { select: () => ({ or: () => ({ not: () => result(playoffMatches) }) }) };
+    }
+    if (table === 'brackets') {
+      const bracket = {
+        id: 'bracket-1',
+        season_id: TOMATO_SAUCERS.seasonId,
+        divisions: { division_weight: 1 },
+      };
+      return { select: () => ({ in: () => result([bracket]) }) };
     }
     throw new Error(`Unexpected table: ${table}`);
   });
@@ -215,5 +223,49 @@ describe('fetchSeasonBreakdown: games against a dropped-out (Hidden) team', () =
     const after = await breakdown(dougsOverrides());
     expect(after.data?.bestDivisionTier).toBe('intermediate');
     expect(after.data?.worstDivisionTier).toBe('recreational');
+  });
+});
+
+// A bye is stored as a playoff match with a winner and one empty team slot.
+describe('fetchSeasonBreakdown: playoff byes', () => {
+  const playoff = (
+    team1: string | null,
+    team2: string | null,
+    winner: string,
+    score: [number, number]
+  ) => ({
+    winner_id: winner,
+    loser_id: winner === team1 ? team2 : team1,
+    team1_score: score[0],
+    team2_score: score[1],
+    team1_id: team1,
+    team2_id: team2,
+    bracket_id: 'bracket-1',
+  });
+
+  it('leaves byes out of the playoff record, sweeps and division tiers', async () => {
+    mockTables([
+      playoff(TEAM_ID, COMPETITIVE_OPPONENT, TEAM_ID, [2, 0]),
+      playoff(COMPETITIVE_OPPONENT, TEAM_ID, COMPETITIVE_OPPONENT, [2, 1]),
+      // The team in slot 1, then in slot 2.
+      playoff(TEAM_ID, null, TEAM_ID, [2, 0]),
+      playoff(null, TEAM_ID, TEAM_ID, [0, 2]),
+    ]);
+    const { season } = await breakdown(dougsOverrides());
+    const winter = season(TOMATO_SAUCERS.seasonId);
+
+    expect(winter?.playoffWins).toBe(1);
+    expect(winter?.playoffLosses).toBe(1);
+    // The regular 2-0 win and the played 2-0 playoff win.
+    expect(winter?.sweeps).toBe(2);
+    expect(record(winter, 'competitive')).toBe('1-1');
+  });
+
+  it('reads no bracket when the only playoff row is a bye', async () => {
+    mockTables([playoff(TEAM_ID, null, TEAM_ID, [0, 0])]);
+    const { season } = await breakdown(dougsOverrides());
+
+    expect(season(TOMATO_SAUCERS.seasonId)?.playoffWins).toBe(0);
+    expect(mockFrom).not.toHaveBeenCalledWith('brackets');
   });
 });

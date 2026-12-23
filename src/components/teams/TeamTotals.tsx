@@ -272,9 +272,13 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
 
       {hasDivisionRecords && (
         <div className="mt-4 md:mt-6 pt-4 border-t border-border">
-          <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3 block">
+          <span className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-1 block">
             Records by Division
           </span>
+          <p className="text-xs text-muted-foreground mb-3">
+            Regular season by the opponent&apos;s division, playoffs by the bracket. Byes don&apos;t
+            count.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4">
             <DivisionRecordCard name="Competitive" record={totals.division_records.competitive} />
             <DivisionRecordCard name="Intermediate" record={totals.division_records.intermediate} />

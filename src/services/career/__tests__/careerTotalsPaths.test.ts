@@ -276,6 +276,26 @@ const FULL_PLAYOFF_MATCHES: PlayoffMatchData[] = [
     team1_score: 2,
     team2_score: 1,
   },
+  // Two byes (a winner, one empty slot, no score). No tally shows them; only
+  // the career Power Score still counts them, as the SQL function does.
+  {
+    bracket_id: 'bracket-comp',
+    team1_id: TEAM_ID,
+    team2_id: null,
+    winner_id: TEAM_ID,
+    loser_id: null,
+    team1_score: null,
+    team2_score: null,
+  },
+  {
+    bracket_id: 'bracket-rec',
+    team1_id: null,
+    team2_id: TEAM_ID,
+    winner_id: TEAM_ID,
+    loser_id: null,
+    team1_score: null,
+    team2_score: null,
+  },
 ];
 
 const FULL_HISTORY: PathFixture = {
@@ -304,9 +324,10 @@ const FULL_HISTORY: PathFixture = {
     teamId: TEAM_ID,
     championshipDivisions: ['Competitive'],
     runnerUpDivisions: ['Mystery League'],
-    careerPlayoffWins: 2,
+    // Two played wins and two byes; one of each is Competitive.
+    careerPlayoffWins: 4,
     careerPlayoffLosses: 1,
-    competitivePlayoffWins: 1,
+    competitivePlayoffWins: 2,
     teamDivisionWeight: 0,
     playoffDivisions: ['Competitive', 'Mystery League', 'Hidden'],
     currentSeasonId: 'season-3',
@@ -482,20 +503,62 @@ describe.each([FULL_HISTORY, NULL_ARRAYS])(
 // same on both paths": it is the number below. Base: past seasons (10 matches
 // at 68, 10 at 50, 6 at 30) plus the current 4 at 60 = 1600 / 30 = 53.3333.
 // Bonus: title 7 x 1 x 1 = 7; the unrated runner-up adds 0; the playoff win
-// rate 2/3 over the rated finishes (Competitive 1, Hidden 0.6, average 0.8):
-// (2/3 - 0.5) x 4 x 0.8 = 0.5333; one Competitive playoff win 0.5. The cap is
-// 15 x 1 x 1 = 15, so none is cut. 53.3333 + 8.0333 = 61.3667.
+// rate 4/5 (byes count here) over the rated finishes (Competitive 1, Hidden
+// 0.6, average 0.8): (4/5 - 0.5) x 4 x 0.8 = 0.96; two Competitive playoff wins
+// 1.0. The cap is 15 x 1 x 1 = 15, so none is cut. 53.3333 + 8.96 = 62.2933.
 describe('career totals: the full history, worked out by hand', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFetchDivisionWeightsByName.mockResolvedValue(WEIGHTS);
   });
 
-  it('scores 61.3667 on both paths', async () => {
+  it('scores 62.2933 on both paths', async () => {
     const bulk = await runBulkPath(FULL_HISTORY);
     const hook = await runHookPath(FULL_HISTORY);
 
-    expect(bulk.totals.career_power_score).toBeCloseTo(61.3667, 4);
+    expect(bulk.totals.career_power_score).toBeCloseTo(62.2933, 4);
     expect(hook.totals?.career_power_score).toBe(bulk.totals.career_power_score);
+  });
+
+  it('counts no sweep for a bye, even one stored 2-0', async () => {
+    const bye: PlayoffMatchData = {
+      bracket_id: 'bracket-comp',
+      team1_id: TEAM_ID,
+      team2_id: null,
+      winner_id: TEAM_ID,
+      loser_id: null,
+      team1_score: 2,
+      team2_score: 0,
+    };
+    const { totals } = await runBulkPath({
+      ...FULL_HISTORY,
+      careerData: {
+        ...FULL_HISTORY.careerData,
+        playoffMatches: [...FULL_PLAYOFF_MATCHES, bye],
+      },
+    });
+
+    expect(totals.career_sweeps).toBe(3);
+    expect(totals.career_playoff_wins).toBe(2);
+  });
+
+  // Career record = division records, for a team whose opponents all have a
+  // known division. This is the Team page mismatch (146-26 beside 150-26).
+  it('gives a career record that equals the sum of its division records', async () => {
+    const past = { ...FULL_SEASONS[0], match_wins: 2, match_losses: 1 };
+    const { totals } = await runBulkPath({
+      ...FULL_HISTORY,
+      careerData: {
+        ...FULL_HISTORY.careerData,
+        seasonStats: [past],
+        currentMatches: [FULL_CURRENT_MATCHES[0]],
+        archivedMatches: [FULL_ARCHIVED_MATCHES[0]],
+      },
+    });
+
+    const sum = (key: 'wins' | 'losses') =>
+      Object.values(totals.division_records).reduce((n, record) => n + record[key], 0);
+    expect(sum('wins')).toBe(totals.career_match_wins);
+    expect(sum('losses')).toBe(totals.career_match_losses);
   });
 });
