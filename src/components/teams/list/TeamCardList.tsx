@@ -109,6 +109,8 @@ interface TeamCardStatsProps {
 // One figure: a small quiet label, then its value on the same line, so a row
 // stays short. The values line up at the right edge of each column. Last
 // season's figures sit side by side and wrap whole, so "13–4" never breaks.
+// Four columns only when the box is 34rem wide: with two cards side by side on a
+// desktop it is narrower than on a tablet.
 // When the figures box is under 14.375rem (230 px: its width on a 360 px phone
 // at normal text) a half-width column is too narrow for a label and a value
 // such as "19 - 12" side by side, so the value goes under its label there. The
@@ -158,7 +160,7 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({
 
   const played = (team.wins || 0) + (team.losses || 0) > 0;
   return (
-    <dl className="@container grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
+    <dl className="grid grid-cols-2 @min-[34rem]:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
       <Stat label="Record">{`${team.wins}-${team.losses}`}</Stat>
       <Stat label="Games">{`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}</Stat>
       <Stat label="Power Score">
@@ -214,7 +216,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           </div>
         </Link>
 
-        <div className="flex flex-col grow basis-[min(10rem,100%)] min-w-0 gap-1.5 sm:gap-2 p-3 md:p-4">
+        <div className="flex flex-col grow basis-[min(10rem,100%)] min-w-0 @container gap-1.5 sm:gap-2 p-3 md:p-4">
           <TeamCardHeader
             team={team}
             canManage={isAdminAccessGranted}

@@ -56,7 +56,7 @@ export function FinalStandings({ bracketId, show = true, headingId }: FinalStand
   if (!standings || standings.length === 0) return null;
 
   return (
-    <Card className="paper-panel paper-standings">
+    <Card className="paper-panel paper-standings mx-auto max-w-3xl">
       <CardHeader className="paper-panel-head">
         <CardTitle
           id={headingId}

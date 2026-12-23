@@ -55,7 +55,7 @@ const FinalStandingsJump: React.FC<{ headingId: string }> = ({ headingId }) => {
     <button
       type="button"
       onClick={jump}
-      className="hit-area-44 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground underline underline-offset-4"
+      className="hit-area-44 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2"
     >
       Final standings
       <ArrowDown className="size-3" aria-hidden="true" />

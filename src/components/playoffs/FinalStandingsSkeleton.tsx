@@ -11,7 +11,7 @@ import { ShimmerSkeleton } from '@/components/ui/shimmer-skeleton';
  */
 const FinalStandingsSkeleton: React.FC = () => {
   return (
-    <Card>
+    <Card className="mx-auto max-w-3xl">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Trophy className="size-5 text-muted-foreground animate-pulse" />
