@@ -1,6 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router';
 
+import {
+  BarLink,
+  BLEED,
+  CreditsStrip,
+  CropMarks,
+  INNER_RULE,
+  RULE,
+  Stamp,
+} from '@/components/home/paperParts';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { cn } from '@/lib/utils';
 import { toTeamSlug } from '@/utils/teamSlug';
@@ -20,15 +29,9 @@ const LOGO_SRCSET = [96, 192, 300, 600]
   .join(', ');
 const LOGO_ALT = '717REC cornhole league logo';
 
+const STAMP_LINES: [string, string] = ['Thursday', 'nights'];
+
 const SR_TAGLINE = <span className="sr-only"> — Lancaster&apos;s Premier Cornhole League</span>;
-
-/** 1px print rules. Ink on the light page, cream in dark mode. */
-const RULE = 'border-paper-ink dark:border-paper-cream';
-/** Faint rules inside the navy block. */
-const INNER_RULE = 'border-paper-cream/35';
-
-/** The hero runs edge to edge: undo PageLayout's padding (py-3/md:py-5, px-1/sm:px-3/md:px-4/lg:px-5). */
-const BLEED = '-mt-3 md:-mt-5 -mx-1 sm:-mx-3 md:-mx-4 lg:-mx-5';
 
 /** What a screen reader hears for the visitor heroes' credits strip. */
 const VISITOR_CREDITS = 'Cornhole league at Marion Court, Lancaster, PA.';
@@ -41,84 +44,6 @@ const mastheadCredits = (seasonLabel: string): string => {
   const label = seasonLabel.trim().replaceAll(' · ', ', ');
   return label ? `${label}, at Marion Court.` : 'At Marion Court.';
 };
-
-/**
- * The mono cells are hidden from screen readers (read cell by cell they make
- * no sentence); `srText` says the same thing as one sentence instead.
- */
-const CreditsStrip: React.FC<{ items: string[]; srText: string; cellClassName?: string }> = ({
-  items,
-  srText,
-  cellClassName,
-}) => (
-  <>
-    <p className="sr-only">{srText}</p>
-    <div className={cn('flex border-b', INNER_RULE)} aria-hidden>
-      {items.map((item, i) => (
-        <div
-          key={item}
-          className={cn(
-            'paper-mono flex-1 px-2.5 py-2 text-[10px] leading-tight',
-            i > 0 && cn('border-l', INNER_RULE),
-            cellClassName
-          )}
-        >
-          {item}
-        </div>
-      ))}
-    </div>
-  </>
-);
-
-/** Printer's crop marks at the four corners of the parent (decoration only). */
-const CropMarks: React.FC = () => (
-  <span aria-hidden="true" className="paper-crop pointer-events-none absolute inset-0">
-    <span />
-    <span />
-    <span />
-    <span />
-  </span>
-);
-
-/** "Thursday nights" rubber stamp. Decoration only, hidden from screen readers. */
-const Stamp: React.FC<{ className?: string }> = ({ className }) => (
-  <div
-    aria-hidden
-    className={cn(
-      'paper-display -rotate-9 border-double border-paper-cream text-center text-paper-cream',
-      className
-    )}
-    style={{ lineHeight: 1 }}
-  >
-    Thursday
-    <br />
-    nights
-  </div>
-);
-
-/** One square link bar. `orange` is the main action (ink text on logo orange). */
-const BarLink: React.FC<{
-  to: string;
-  label: string;
-  orange?: boolean;
-  className?: string;
-  labelClassName?: string;
-}> = ({ to, label, orange = false, className, labelClassName }) => (
-  <Link
-    to={to}
-    className={cn(
-      'paper-mono flex items-center justify-between gap-3 text-xs no-underline',
-      'transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px]',
-      orange
-        ? 'paper-ink bg-paper-orange text-paper-ink hover:bg-[#f07a1f] focus-visible:outline-paper-ink'
-        : 'text-paper-cream hover:bg-paper-cream/10 focus-visible:outline-paper-cream',
-      className
-    )}
-  >
-    <span className={labelClassName}>{label}</span>
-    <span aria-hidden>→</span>
-  </Link>
-);
 
 /** Phone: full-width navy block. */
 export const PaperMobileHero: React.FC = () => (
@@ -150,7 +75,10 @@ export const PaperMobileHero: React.FC = () => (
         />
       </div>
     </div>
-    <Stamp className="absolute top-[52px] right-[18px] z-2 border-4 px-2.5 pt-1.5 pb-1 text-2xl" />
+    <Stamp
+      lines={STAMP_LINES}
+      className="absolute top-[52px] right-[18px] z-2 border-4 px-2.5 pt-1.5 pb-1 text-2xl"
+    />
     {/* Only one real <h1> per page: the desktop hero owns it. This copy keeps
         level-1 heading semantics for screen readers. */}
     <div
@@ -224,7 +152,7 @@ export const PaperDesktopHero: React.FC = () => (
           />
         </div>
         {/* Under the logo, not on it: over the white logo frame it would not read. */}
-        <Stamp className="border-[5px] px-3.5 pt-2 pb-1.5 text-4xl" />
+        <Stamp lines={STAMP_LINES} className="border-[5px] px-3.5 pt-2 pb-1.5 text-4xl" />
       </div>
     </div>
   </section>

@@ -32,7 +32,7 @@ export const MATCH_RELATED_QUERY_ROOTS = [
   // Schedule and opponent data
   'season-opponent-history',
   'season-data', // History page data
-  'record-book', // History page League Record Book
+  'record-book', // League Record Book (History) and the offseason edition (Insights)
   // Head-to-head data
   'head-to-head',
   'opponent-history',

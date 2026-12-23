@@ -1,12 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useCareerRankings } from '@/hooks/useCareerRankings';
-import { fetchRecordBookSource } from '@/services/history/RecordBookService';
 import { buildRecordBook, type RecordBook } from '@/utils/history/recordBook';
 
-/** Past results change only when an admin edits history; a long cache is safe. */
-const STALE_TIME = 30 * 60 * 1000;
+import { useRecordBookSource } from './useRecordBookSource';
 
 interface RecordBookState {
   book: RecordBook | null;
@@ -28,14 +25,7 @@ interface RecordBookState {
  * as the full read (careerTablePath.integration.test.tsx).
  */
 export const useRecordBook = (enabled: boolean): RecordBookState => {
-  const source = useQuery({
-    // One cache key. A literal root, so the query-root guard sees it; a score
-    // save marks it stale (MATCH_RELATED_QUERY_ROOTS), as it does the career rankings.
-    queryKey: ['record-book'],
-    queryFn: fetchRecordBookSource,
-    enabled,
-    staleTime: STALE_TIME,
-  });
+  const source = useRecordBookSource(enabled);
   const career = useCareerRankings({ includeHidden: true, enabled, tableOnly: true });
 
   const book = useMemo(() => {

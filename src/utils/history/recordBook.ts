@@ -30,7 +30,7 @@ interface RecordTeam {
 }
 
 /** Every team by id. */
-type TeamLookup = ReadonlyMap<string, Omit<RecordTeam, 'id'>>;
+export type TeamLookup = ReadonlyMap<string, Omit<RecordTeam, 'id'>>;
 
 /** One team_season_stats row (one team in one season). */
 export interface RecordSeasonStat {
@@ -41,6 +41,10 @@ export interface RecordSeasonStat {
   powerScore: number | null;
   matchWins: number;
   matchLosses: number;
+  /** The division stored for that season, as stored ("Intermediate High"). */
+  divisionName: string | null;
+  gameWins: number;
+  gameLosses: number;
 }
 
 /** A completed regular-season match (matches or matches_archive). */
@@ -89,7 +93,7 @@ export interface RecordCareerWins {
   losses: number;
 }
 
-interface TeamRef {
+export interface TeamRef {
   teamId: string;
   /** Current name; "Unknown team" when the team row is gone. */
   teamName: string;
@@ -170,7 +174,7 @@ const timeOf = (value: string | null | undefined): number => {
 };
 
 /** Seasons oldest first (by start date, then name), the order every record reads. */
-const sortSeasons = (seasons: readonly RecordSeason[]): RecordSeason[] =>
+export const sortSeasons = (seasons: readonly RecordSeason[]): RecordSeason[] =>
   [...seasons].sort(
     (a, b) => timeOf(a.startDate) - timeOf(b.startDate) || a.name.localeCompare(b.name)
   );
@@ -179,7 +183,7 @@ const sortSeasons = (seasons: readonly RecordSeason[]): RecordSeason[] =>
 const isCompletedSeason = (season: RecordSeason): boolean =>
   !season.isActive && !season.playoffsActive;
 
-const makeTeamRef = (teams: TeamLookup, teamId: string): TeamRef => {
+export const makeTeamRef = (teams: TeamLookup, teamId: string): TeamRef => {
   const team = teams.get(teamId);
   return {
     teamId,
@@ -296,7 +300,7 @@ interface StreakGame {
 }
 
 /** Decided between two real teams, and the winner is one of them. */
-const isDecided = (match: {
+export const isDecided = (match: {
   team1Id: string | null;
   team2Id: string | null;
   winnerId: string | null;

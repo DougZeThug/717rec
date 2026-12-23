@@ -77,7 +77,17 @@ const stat = (
   powerScore: number | null,
   matchWins = 5,
   matchLosses = 3
-): RecordSeasonStat => ({ teamId, seasonId, champion, powerScore, matchWins, matchLosses });
+): RecordSeasonStat => ({
+  teamId,
+  seasonId,
+  champion,
+  powerScore,
+  matchWins,
+  matchLosses,
+  divisionName: null,
+  gameWins: 0,
+  gameLosses: 0,
+});
 
 let regularId = 0;
 const reg = (

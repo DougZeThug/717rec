@@ -1,0 +1,98 @@
+import React from 'react';
+import { Link } from 'react-router';
+
+import { cn } from '@/lib/utils';
+
+/*
+ * The poster parts the homepage hero and the offseason edition (Insights) both
+ * print with. In a file of their own, so Insights does not load the hero.
+ */
+
+/** 1px print rules. Ink on the light page, cream in dark mode. */
+export const RULE = 'border-paper-ink dark:border-paper-cream';
+/** Faint rules inside the navy block. */
+export const INNER_RULE = 'border-paper-cream/35';
+
+/** The hero runs edge to edge: undo PageLayout's padding (py-3/md:py-5, px-1/sm:px-3/md:px-4/lg:px-5). */
+export const BLEED = '-mt-3 md:-mt-5 -mx-1 sm:-mx-3 md:-mx-4 lg:-mx-5';
+
+/**
+ * The mono cells are hidden from screen readers (read cell by cell they make
+ * no sentence); `srText` says the same thing as one sentence instead.
+ */
+export const CreditsStrip: React.FC<{
+  items: string[];
+  srText: string;
+  cellClassName?: string;
+}> = ({ items, srText, cellClassName }) => (
+  <>
+    <p className="sr-only">{srText}</p>
+    <div className={cn('flex border-b', INNER_RULE)} aria-hidden>
+      {items.map((item, i) => (
+        <div
+          key={item}
+          className={cn(
+            'paper-mono flex-1 px-2.5 py-2 text-[10px] leading-tight',
+            i > 0 && cn('border-l', INNER_RULE),
+            cellClassName
+          )}
+        >
+          {item}
+        </div>
+      ))}
+    </div>
+  </>
+);
+
+/** Printer's crop marks at the four corners of the parent (decoration only). */
+export const CropMarks: React.FC = () => (
+  <span aria-hidden="true" className="paper-crop pointer-events-none absolute inset-0">
+    <span />
+    <span />
+    <span />
+    <span />
+  </span>
+);
+
+/** A tilted two-line rubber stamp. Decoration only, hidden from screen readers. */
+export const Stamp: React.FC<{ lines: [string, string]; className?: string }> = ({
+  lines,
+  className,
+}) => (
+  <div
+    aria-hidden
+    className={cn(
+      'paper-display -rotate-9 border-double border-paper-cream text-center text-paper-cream',
+      className
+    )}
+    style={{ lineHeight: 1 }}
+  >
+    {lines[0]}
+    <br />
+    {lines[1]}
+  </div>
+);
+
+/** One square link bar. `orange` is the main action (ink text on logo orange). */
+export const BarLink: React.FC<{
+  to: string;
+  label: string;
+  orange?: boolean;
+  className?: string;
+  labelClassName?: string;
+}> = ({ to, label, orange = false, className, labelClassName }) => (
+  <Link
+    to={to}
+    className={cn(
+      'paper-mono flex items-center justify-between gap-3 text-xs no-underline',
+      'transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px]',
+      orange
+        ? 'paper-ink bg-paper-orange text-paper-ink hover:bg-[#f07a1f] focus-visible:outline-paper-ink'
+        : 'text-paper-cream hover:bg-paper-cream/10 focus-visible:outline-paper-cream',
+      className
+    )}
+  >
+    <span className={labelClassName}>{label}</span>
+    <span aria-hidden>→</span>
+  </Link>
+);
