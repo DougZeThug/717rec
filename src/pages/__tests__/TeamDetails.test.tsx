@@ -370,7 +370,8 @@ describe('TeamDetails page', () => {
     renderPage();
     expect(screen.getByText('Team Not Found')).toBeInTheDocument();
     expect(screen.getByText("The team you're looking for doesn't exist.")).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Back to Teams' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Teams' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/teams');
   });
 
   it('says the team could not be loaded, with a retry, when the fetch fails', () => {
