@@ -8,7 +8,7 @@ different places. This document owns all three.
 | Queue                   | Where                                                        | What arrives                                                                                       | Outcomes                                                                |
 | ----------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | **Membership requests** | `/admin` → **Teams** → **Member Approvals**                  | A signed-in person asked to join a team                                                            | Approve, or Reject — which **marks the request refused**                |
-| **Contact requests**    | `/admin` → **Contact Inbox** (filter: _League requests_)     | A message from `/contact` about a timeslot, a score, joining the league, or a general question     | Mark resolved, Reopen, or **Delete**                                    |
+| **Contact requests**    | `/admin` → **Contact Inbox** (filter: _League requests_)     | A sign-up from `/join`, or a message from `/contact` about a timeslot, a score or a question       | Mark resolved, Reopen, or **Delete**                                    |
 | **Support tickets**     | `/admin` → **Contact Inbox** (filter: _Support_), same place | A message from `/contact` about a bug, an account, or an idea, which is also emailed to the league | Mark resolved or Reopen. **No Delete** — the table has no delete policy |
 | **Team requests**       | `/admin` → **Requests**                                      | A team asked for a time change, a bye, or an emergency cancellation                                | Approve or Reject, each with optional notes                             |
 
@@ -279,8 +279,8 @@ changes.
 
 - **The Contact Inbox holds two kinds of message and says which is which.** The
   segmented filter reads _All_, _League requests_, and _Support_, each with a
-  count. **Both now come from the one form at `/contact`**: what the sender said
-  the message was about decides which list it lands in — timeslots, scores,
+  count. **Sign-ups come from `/join` and the rest from `/contact`**: what the
+  message is about decides which list it lands in — timeslots, scores,
   joining the league and general questions are league requests; bugs, accounts
   and ideas are support messages, which carry a **Support** badge and are also
   emailed. The two stores keep their own fields and their own subject lists, so a

@@ -36,9 +36,9 @@ export interface ContactTopicDefinition {
   requestType?: ContactRequestType;
   /** The support inbox's own code for this topic. */
   subject?: string;
-  /** Asks for a team name, and requires one. */
+  /** The Join page asks for a team name, and requires one. */
   needsTeam?: boolean;
-  /** Asks who else is playing. */
+  /** The Join page sends who is playing. */
   needsPlayers?: boolean;
 }
 
@@ -60,7 +60,7 @@ export const CONTACT_TOPIC_OPTIONS: readonly ContactTopicDefinition[] = [
   {
     value: 'join_league',
     label: 'Join the league',
-    helper: 'Register a new team for an upcoming season.',
+    helper: 'Sign up as a team or as a solo player.',
     channel: 'league',
     requestType: 'join_league',
     needsTeam: true,

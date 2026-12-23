@@ -26,7 +26,6 @@ describe('ContactCard', () => {
     renderCard();
 
     expect(screen.getByText(/timeslot change/i)).toBeInTheDocument();
-    expect(screen.getByText(/joining the league/i)).toBeInTheDocument();
   });
 
   // The old cross-referral links and any bookmark pointed here.

@@ -199,10 +199,10 @@ const ContactInboxSection: React.FC = () => {
             ]}
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            Everything here comes from the one form on the Contact page. What the sender said it was
-            about decides which list it lands in: timeslots, scores and joining the league are
-            league requests; bugs, accounts and ideas are support messages, which are also emailed
-            to the league.
+            Sign-ups come from the Join page. Everything else comes from the Contact page. What it
+            is about decides which list it lands in: timeslots, scores and joining the league are
+            league requests; bugs, accounts and ideas are support messages. Both kinds are also
+            emailed to the league.
           </p>
         </div>
 

@@ -7,6 +7,7 @@
  * pointing here now, and this page asks "What is this about?" first.
  */
 import { useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router';
 
 import { ContactFormCard } from '@/components/contact/ContactFormCard';
 import { MessageSentCard } from '@/components/contact/MessageSentCard';
@@ -34,7 +35,7 @@ const PageHeading = (
   </div>
 );
 
-export default function Contact() {
+function ContactPage() {
   const [isSuccess, setIsSuccess] = useState(false);
   const { toast } = useToast();
 
@@ -60,4 +61,15 @@ export default function Contact() {
       </div>
     </PageLayout>
   );
+}
+
+export default function Contact() {
+  const [searchParams] = useSearchParams();
+  // Sign-up moved to the Join page, and old sign-up links still work. A link that
+  // names its own source keeps it: the page reads the first one. `replace`, so
+  // Back does not land here and get sent on again.
+  if (searchParams.get('type') === 'join_league') {
+    return <Navigate to={`/join?${searchParams}&source=contact_page`} replace />;
+  }
+  return <ContactPage />;
 }

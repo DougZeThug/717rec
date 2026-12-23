@@ -3,14 +3,6 @@ import { useMemo, useState } from 'react';
 import { useAuth } from '@/contexts/auth-context';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 
-interface VerifiedIdentityOptions {
-  /**
-   * True when the topic is about registering a *new* team, in which case the
-   * member's current team must not be locked over their proposal.
-   */
-  allowNewTeamName: boolean;
-}
-
 interface VerifiedIdentity {
   isSignedIn: boolean;
   name: string;
@@ -36,28 +28,17 @@ interface VerifiedIdentity {
  * would overwrite a name the visitor had already started typing. A typed value
  * wins, and once it differs from the verified one the field unlocks and the
  * badge goes.
+ *
+ * The locks are advice to the form: the sign-up form leaves every field open,
+ * because a member can propose a new team there.
  */
-export const useVerifiedIdentity = ({
-  allowNewTeamName,
-}: VerifiedIdentityOptions): VerifiedIdentity => {
+export const useVerifiedIdentity = (): VerifiedIdentity => {
   const { user, profile } = useAuth();
   const { activeMembership: membership } = useTeamMembership();
 
   const [nameDraft, setName] = useState<string | null>(null);
   const [teamDraft, setTeam] = useState<string | null>(null);
   const [contactDraft, setContact] = useState<string | null>(null);
-
-  // Leaving "Join the league" throws the proposed name away. It only ever
-  // answered that one question, and keeping it would sit in the Team box on
-  // every topic after it -- editable, unbadged -- in place of the member's real
-  // team, and would make the box appear on a support topic for a member who has
-  // no team at all. Adjusting state during render is React's own pattern for
-  // reacting to a changed prop; an effect would paint the stale value first.
-  const [wasNewTeamAllowed, setWasNewTeamAllowed] = useState(allowNewTeamName);
-  if (wasNewTeamAllowed !== allowNewTeamName) {
-    setWasNewTeamAllowed(allowNewTeamName);
-    if (!allowNewTeamName) setTeam(null);
-  }
 
   // The name comes from the profiles row, which every member has, whichever
   // way they signed up. `user_metadata` is only filled in by Google sign-in,
@@ -85,6 +66,6 @@ export const useVerifiedIdentity = ({
     setTeam,
     setContact,
     nameLocked: isSignedIn && Boolean(verifiedName) && name === verifiedName,
-    teamLocked: isSignedIn && Boolean(verifiedTeam) && team === verifiedTeam && !allowNewTeamName,
+    teamLocked: isSignedIn && Boolean(verifiedTeam) && team === verifiedTeam,
   };
 };

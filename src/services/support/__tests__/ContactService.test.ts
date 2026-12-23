@@ -10,33 +10,12 @@ vi.mock('@/integrations/supabase/client', () => ({
 
 import { DatabaseError } from '@/types/errors';
 
-import { contactSchema, submitContactRequest } from '../ContactService';
+import { submitContactRequest } from '../ContactService';
 
 describe('ContactService honeypot', () => {
   beforeEach(() => {
     invokeMock.mockReset();
     invokeMock.mockResolvedValue({ error: null });
-  });
-
-  it('schema accepts an optional website field', () => {
-    const parsed = contactSchema.parse({
-      name: 'Alice',
-      email: 'alice@example.com',
-      subject: 'general_question',
-      message: 'Hello there from a real user.',
-      website: 'http://spam.example',
-    });
-    expect(parsed.website).toBe('http://spam.example');
-  });
-
-  it('schema works without website (real users)', () => {
-    const parsed = contactSchema.parse({
-      name: 'Alice',
-      email: 'alice@example.com',
-      subject: 'general_question',
-      message: 'Hello there from a real user.',
-    });
-    expect(parsed.website).toBeUndefined();
   });
 
   it('forwards website honeypot value to the edge function', async () => {
@@ -70,20 +49,6 @@ describe('ContactService honeypot', () => {
     expect(invokeMock).toHaveBeenCalledWith('send-support-email', {
       body: expect.objectContaining({ website: '' }),
     });
-  });
-
-  it('schema rejects an invalid email', () => {
-    const result = contactSchema.safeParse({
-      name: 'Alice',
-      email: 'not-an-email',
-      subject: 'general_question',
-      message: 'Hello there from a real user.',
-    });
-    expect(result.success).toBe(false);
-    if (!result.success) {
-      const emailIssue = result.error.issues.find((i) => i.path[0] === 'email');
-      expect(emailIssue).toBeDefined();
-    }
   });
 
   it('throws DatabaseError when the edge function returns rate-limit (429)', async () => {

@@ -41,7 +41,7 @@ stop them, and nothing warns before leaving a page with unsaved work.
 | `/matches/:matchId/live`   | A match being scored live                                  | **Readable.** Watching is public; scoring is not      |
 | `/help`                    | Help                                                       | Readable                                              |
 | `/contact`                 | The contact form                                           | Readable and writable                                 |
-| `/join`                    | Join the League: the league's details and a sign-up button | Readable                                              |
+| `/join`                    | Join the League: the season's details and the sign-up form | Readable                                              |
 | `/auth`                    | Sign in and register                                       | Readable                                              |
 | `/forgot-password`         | Ask for a password-reset email                             | Readable                                              |
 | `/reset-password`          | Choose a new password, from the link in that email         | Readable                                              |
@@ -194,9 +194,10 @@ address, so that a view can be linked to, bookmarked or reloaded:
   copied link or a bookmark loses it. The consent page carries its request number,
   as `?authorization_id=`.
 
-Two pages also read a value from the address on arrival. The contact form reads
-`?type=` (its topic) and `?solo=true` (its solo box) on arrival, and `?source=join_page`
-(where the visitor came from) when the message is sent. The admin timeslots section takes a night, a team and a slot,
+Three pages also read a value from the address on arrival. The contact form reads
+`?type=` (its topic). The Join page reads `?solo=true` (its team or solo choice) on
+arrival, and `?source=contact_page` (where the visitor came from) when the request is
+sent. The admin timeslots section takes a night, a team and a slot,
 or what the team asked for, that another admin section hands it, and removes them
 from the address once it has used them. Each page's own document
 says exactly what it writes.

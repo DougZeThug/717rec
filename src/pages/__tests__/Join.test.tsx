@@ -1,70 +1,100 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import Join from '../Join';
+const mocks = vi.hoisted(() => ({ submit: vi.fn(), start: '2027-01-07' as string | null }));
 
 vi.mock('react-helmet-async', () => ({
   Helmet: ({ children }: { children: React.ReactNode }) => children,
 }));
+vi.mock('@/utils/nextSeason', () => ({ upcomingSeasonStart: () => mocks.start }));
+vi.mock('@/services/contact/ContactSubmissionService', () => ({
+  submitContactMessage: mocks.submit,
+}));
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null, profile: null }) }));
+vi.mock('@/hooks/useTeamMembership', () => ({
+  useTeamMembership: () => ({ activeMembership: null }),
+}));
+
+import Join from '../Join';
+
+const renderJoin = () =>
+  render(
+    <MemoryRouter initialEntries={['/join']}>
+      <Join />
+    </MemoryRouter>
+  );
+
+const description = () =>
+  document.querySelector('meta[name="description"]')?.getAttribute('content');
+
+beforeEach(() => {
+  mocks.start = '2027-01-07';
+  mocks.submit.mockReset();
+  mocks.submit.mockResolvedValue(undefined);
+});
 
 describe('Join Page', () => {
-  it('renders league facts correctly', () => {
-    render(
-      <MemoryRouter>
-        <Join />
-      </MemoryRouter>
-    );
+  it('gives the season’s details before the form asks anything', () => {
+    renderJoin();
 
-    expect(screen.getByText('Jan 7, 2027')).toBeInTheDocument();
-    expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
-      'content',
-      'Register for the upcoming 717REC cornhole league season starting Jan 7, 2027 at Marion Court Room.'
-    );
-    expect(screen.getByText(/Thursdays/iu)).toBeInTheDocument();
-    expect(screen.getByText(/6:00 PM – 10:00 PM/iu)).toBeInTheDocument();
-    expect(screen.getByText(/Marion Court Room/iu)).toBeInTheDocument();
-    expect(screen.getByText(/7 E Marion St, Lancaster PA 17602/iu)).toBeInTheDocument();
-    expect(screen.getByText(/\$50 per team/iu)).toBeInTheDocument();
-    expect(screen.getByText(/2 players \(Solo allowed\)/iu)).toBeInTheDocument();
-  });
-
-  it('contains links to contact form with correct types', () => {
-    render(
-      <MemoryRouter>
-        <Join />
-      </MemoryRouter>
-    );
-
-    const teamLink = screen.getByRole('link', { name: /Join as a Team/i });
-    expect(teamLink).toHaveAttribute('href', '/contact?type=join_league&source=join_page');
-
-    const soloLink = screen.getByRole('link', { name: /Join as a Solo Player/i });
-    expect(soloLink).toHaveAttribute(
-      'href',
-      '/contact?type=join_league&solo=true&source=join_page'
+    expect(screen.getByRole('heading', { level: 1, name: 'Join the League' })).toBeInTheDocument();
+    expect(screen.getByText('Next season starts Thursday, January 7.')).toBeInTheDocument();
+    for (const fact of [
+      'Thursdays',
+      '6–10 PM, one-hour slots',
+      'Marion Court Room',
+      '7 E Marion St, Lancaster PA 17602',
+      '$50',
+      'Per team, not per player',
+      '2 players',
+    ]) {
+      expect(screen.getByText(fact)).toBeInTheDocument();
+    }
+    expect(description()).toBe(
+      'Register for the next 717REC cornhole league season starting Jan 7, 2027 at Marion Court Room.'
     );
   });
 
-  it('carries the sign-up flyer hooks for the paper page', () => {
-    const { container } = render(
-      <MemoryRouter>
-        <Join />
-      </MemoryRouter>
-    );
+  it('says what happens after the request is sent', () => {
+    renderJoin();
+    const steps = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(steps).toHaveLength(3);
+    expect(steps[1]).toHaveTextContent(/24–48 hours/);
+    expect(steps[2]).toHaveTextContent('The first night is Thursday, January 7.');
+  });
 
-    // The navy flyer block with the poster title (src/styles/paper.css).
-    expect(screen.getByRole('heading', { level: 1, name: 'Join the League' })).toHaveClass(
-      'paper-flyer-title'
-    );
-    expect(container.querySelector('.paper-flyer')).not.toBeNull();
-    // Two numbered fact sections, the big price and the orange calls to action.
-    expect(container.querySelectorAll('section.paper-section')).toHaveLength(2);
-    expect(screen.getByText('$50 per team')).toHaveClass('paper-price');
-    expect(screen.getByRole('link', { name: /Join as a Team/i })).toHaveClass('paper-cta');
-    expect(screen.getByRole('link', { name: /Join as a Solo Player/i })).toHaveClass(
-      'paper-button'
-    );
+  it('shows no old date once the first night has passed', () => {
+    mocks.start = null;
+    const { container } = renderJoin();
+
+    expect(screen.getByText(/next start date is not set yet/i)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/Jan/);
+    expect(description()).not.toMatch(/2027/);
+    expect(screen.getByRole('button', { name: 'Send registration request' })).toBeEnabled();
+  });
+
+  it('confirms the request in place of the form, then can start another', async () => {
+    renderJoin();
+    await userEvent.type(screen.getByLabelText('Team name'), 'Bag Boys');
+    await userEvent.type(screen.getByLabelText('Your name'), 'Jane Doe');
+    await userEvent.type(screen.getByLabelText('Partner’s name'), 'Sam Smith');
+    await userEvent.type(screen.getByLabelText('Email or phone'), 'jane@example.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send registration request' }));
+
+    const heading = await screen.findByRole('heading', { name: 'Request received' });
+    await waitFor(() => expect(heading).toHaveFocus());
+    expect(screen.getByText(/not a confirmed spot yet/i)).toBeInTheDocument();
+    for (const value of ['Bag Boys', 'Jane Doe and Sam Smith', 'jane@example.com']) {
+      expect(screen.getByText(value)).toBeInTheDocument();
+    }
+    expect(screen.queryByLabelText('Team name')).not.toBeInTheDocument();
+    // The next steps stay on the page.
+    expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send another request' }));
+    expect(screen.getByLabelText('Team name')).toHaveValue('');
   });
 });

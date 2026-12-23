@@ -168,8 +168,8 @@ above a half-written message and move it down the screen.
 message form, similar to the contact form but with different fields and a
 different job, and each of the two told the reader to use the other. That was UX
 audit **H-02**. In its place is a card — a heading, one line naming what the
-league's form is for, and a button to `/contact`, which is now the only message
-form in the app. Its `contact-panel` anchor is kept, so an old link still lands
+league's form is for, and a button to `/contact`. Sign-up has its own page,
+`/join`. Its `contact-panel` anchor is kept, so an old link still lands
 on it. See [`help/contact-the-league.md`](../help/contact-the-league.md).
 
 **Both now end up in the same place.** Since B-10 each form both stores its
@@ -181,10 +181,6 @@ On success the message and player fields clear, the request type returns to
 General message, and a toast says "Message sent". The name, team, and contact
 stay filled for a signed-in user and clear for a visitor. On failure a red toast
 carries the reason through, which is unusual for this app and better than most.
-
-Two rules are checked in the browser: a name and a message are required, and
-choosing "Join the league" also requires a proposed team name. Failing either
-shows a red toast and sends nothing.
 
 ## Modifiers
 
