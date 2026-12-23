@@ -58,6 +58,8 @@ describe('TopPerformersSection', () => {
     expect(screen.getByText('Bag Slingers')).toBeInTheDocument();
     expect(screen.getByText('83%')).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(2);
+    // No logo: the initials, not a gap.
+    expect(screen.getByText('TC')).toBeInTheDocument();
   });
 
   it("navigates to the performer's team page when the card is clicked", async () => {

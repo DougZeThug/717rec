@@ -2,6 +2,7 @@ import { Edit, ExternalLink, MoreHorizontal, Trash2 } from 'lucide-react';
 import React from 'react';
 import { Link } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,7 +20,6 @@ import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 import { LastSeasonValue } from '../shared/LastSeasonValue';
-import { TeamImage } from '../shared/TeamImage';
 import { type LastSeasonRecord, useLastSeasonRecord } from '../shared/useLastSeasonRecord';
 
 interface TeamCardGridProps {
@@ -136,12 +136,7 @@ const TeamCardStats: React.FC<{ team: Team; record: LastSeasonRecord | null }> =
     )}
 
     <div className="grid grid-cols-2 gap-1 text-xs">
-      <div
-        className={cn(
-          'paper-stat rounded p-1.5',
-          'bg-gradient-to-br from-white via-blue-50/20 to-blue-50/40 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
-        )}
-      >
+      <div className="paper-stat p-1.5">
         <div className="text-xs text-muted-foreground uppercase">{record?.kicker ?? 'Record'}</div>
         {record ? (
           <LastSeasonValue record={record} className="text-sm" skeletonClassName="h-5 w-10" />
@@ -151,12 +146,7 @@ const TeamCardStats: React.FC<{ team: Team; record: LastSeasonRecord | null }> =
           </span>
         )}
       </div>
-      <div
-        className={cn(
-          'paper-stat rounded p-1.5',
-          'bg-gradient-to-br from-white via-white to-orange-50/30 dark:from-gray-800/90 dark:to-gray-900/80 dark:via-none'
-        )}
-      >
+      <div className="paper-stat p-1.5">
         <div className="text-xs text-muted-foreground uppercase">Power</div>
         <span className="font-mono text-sm">{formatPowerScore(team.power_score)}</span>
       </div>
@@ -187,38 +177,33 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
   // Null when the team has a result this season; else its last season.
   const record = useLastSeasonRecord(team);
 
-  const headerGradient = 'bg-gradient-to-br from-blue-500/6 via-muted to-orange-500/5';
-  const contentGradient = 'bg-gradient-to-br from-muted to-card';
-
   return (
     <EntityCard
       division={team.divisionName ?? undefined}
       className="paper-panel paper-box flex flex-col"
     >
-      <Link to={`/teams/${toTeamSlug(team.name)}`} className="block">
-        <div
-          className={cn(
-            'paper-flat paper-clear relative flex items-center justify-center overflow-hidden',
-            isMobile ? 'h-20 p-4' : 'h-24 p-3',
-            headerGradient
-          )}
-        >
-          <TeamImage
+      {/* The name link below is the card's one tab stop; this is a larger tap
+          target for the same page. */}
+      <Link
+        to={`/teams/${toTeamSlug(team.name)}`}
+        tabIndex={-1}
+        aria-hidden="true"
+        className={cn('flex justify-center p-2', isMobile ? 'h-20' : 'h-24')}
+      >
+        {/* The shared logo: a team with no picture, or one that fails to load,
+            shows its initials, so a tile is never blank. */}
+        <div className="h-full aspect-square">
+          <TeamLogo
             imageUrl={team.imageUrl || team.logoUrl}
             teamName={team.name}
-            size="sm"
-            className={cn('object-contain w-auto', isMobile ? 'max-h-12' : 'max-h-20')}
+            size="fill"
+            decorative
+            loading="lazy"
           />
         </div>
       </Link>
 
-      <div
-        className={cn(
-          'paper-flat paper-clear flex flex-col grow',
-          isMobile ? 'p-1.5' : 'p-2 sm:p-3',
-          contentGradient
-        )}
-      >
+      <div className={cn('flex flex-col grow', isMobile ? 'p-1.5' : 'p-2 sm:p-3')}>
         <div className="flex justify-between items-start">
           <TeamCardTitle team={team} isMobile={isMobile} />
 

@@ -2,6 +2,7 @@ import { Trophy } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useFinalStandings } from '@/hooks/brackets/useFinalStandings';
 import { log } from '@/utils/logger';
@@ -77,15 +78,14 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
                 {/* size-5 (20px) is the icon's size, so places 4 and up, which have no
                     icon, keep the same empty column and their logos line up with 1-3. */}
                 <div className="size-5 shrink-0">{getPaperPlacementSeal(record.placement)}</div>
-                {(team.image_url || team.logo_url) && (
-                  <img
-                    src={team.image_url || team.logo_url || undefined}
-                    alt={team.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="size-9 shrink-0 rounded-md object-cover"
-                  />
-                )}
+                <TeamLogo
+                  imageUrl={team.image_url || team.logo_url}
+                  teamName={team.name}
+                  size="sm"
+                  decorative
+                  loading="lazy"
+                  className="shrink-0"
+                />
                 <span className="min-w-0 flex-1 font-medium leading-snug wrap-break-word">
                   {team.name}
                 </span>

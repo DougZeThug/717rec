@@ -2,6 +2,7 @@ import { ArrowRight } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { TopPerformer } from '@/hooks/useLeagueInsights';
 import { cn } from '@/lib/utils';
 
@@ -40,9 +41,13 @@ const TopPerformersSection: React.FC<TopPerformersSectionProps> = ({ performers 
               CATEGORY_COLORS[performer.category] || 'border-l-gray-500'
             )}
           >
-            {performer.logoUrl && (
-              <img src={performer.logoUrl} alt="" className="size-10 object-contain shrink-0" />
-            )}
+            <TeamLogo
+              imageUrl={performer.logoUrl}
+              teamName={performer.teamName}
+              decorative
+              loading="lazy"
+              className="shrink-0"
+            />
             <div className="flex-1 min-w-0">
               <p className="text-xs text-muted-foreground uppercase tracking-wide">
                 {performer.category}

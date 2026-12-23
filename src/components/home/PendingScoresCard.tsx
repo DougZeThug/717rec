@@ -3,10 +3,10 @@ import { useState } from 'react';
 
 import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
-import { teamInitials } from '@/utils/teamInitials';
 
 import { formatDate, formatTime } from './utils';
 
@@ -50,15 +50,7 @@ const PendingScoreSkeletonRow = () => (
 );
 
 const PendingTeamLogo = ({ logo, name }: { logo: string | null; name: string }) => (
-  <div className="size-8 shrink-0">
-    {logo ? (
-      <img src={logo} alt={`${name} logo`} className="size-8 object-cover" />
-    ) : (
-      <div className="size-8 flex items-center justify-center text-xs font-medium bg-muted text-muted-foreground">
-        {teamInitials(name)}
-      </div>
-    )}
-  </div>
+  <TeamLogo imageUrl={logo} teamName={name} size="sm" decorative className="shrink-0" />
 );
 
 const PendingTeamName = ({ name }: { name: string }) => (

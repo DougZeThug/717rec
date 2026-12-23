@@ -301,15 +301,23 @@ describe('TeamCardGrid', () => {
     });
   });
 
-  describe('the card surface', () => {
-    const header = (c: HTMLElement) => c.querySelector('.overflow-hidden') as HTMLElement;
+  describe('the team picture', () => {
+    it.each([false, true])('shows the initials when there is no picture (phone: %s)', (phone) => {
+      isMobile = phone;
+      renderCard({ team: makeTeam({ imageUrl: null, logoUrl: null }) });
 
-    it('washes the header and body in the theme tint on a normal page', () => {
+      expect(screen.getByText('BF')).toBeInTheDocument();
+    });
+
+    // The name link is the card's one tab stop, as on the list card.
+    it('links the picture too, outside the tab order and hidden from screen readers', () => {
       const { container } = renderCard();
 
-      expect(header(container).className).toContain('bg-gradient-to-br');
-      // The sheen behind the name and stats, written once as tokens.
-      expect(container.innerHTML).toContain('from-muted to-card');
+      const links = container.querySelectorAll('a[href="/teams/bag-fumblers"]');
+      expect(links).toHaveLength(2);
+      expect(links[0]).toHaveAttribute('tabindex', '-1');
+      expect(links[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getAllByRole('link')).toHaveLength(1);
     });
   });
 });

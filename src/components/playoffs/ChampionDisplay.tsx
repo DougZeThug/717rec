@@ -1,8 +1,7 @@
-import { useTheme } from 'next-themes';
 import React from 'react';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { PaperStamp } from '@/components/ui/PaperStamp';
-import { FALLBACK_TEAM_IMAGE } from '@/constants/images';
 import { cn } from '@/lib/utils';
 import { blueAmber } from '@/styles/design-system';
 import { Team } from '@/types';
@@ -12,31 +11,15 @@ interface ChampionDisplayProps {
   teams: Team[];
 }
 
-interface ChampionCardProps {
-  champion: Team;
-  isLight: boolean;
-}
-
-const ChampionCard: React.FC<ChampionCardProps> = ({ champion, isLight }) => (
-  <div
-    className={cn(
-      'paper-champion-card flex items-center justify-center gap-3 p-4 rounded-lg',
-      isLight
-        ? 'bg-white shadow-xs border border-amber-200'
-        : 'bg-gray-800/50 border border-amber-900/30'
-    )}
-  >
-    <div className="size-12 overflow-hidden bg-gray-200">
-      {(champion.imageUrl || champion.logoUrl) && (
-        <img
-          src={champion.imageUrl || champion.logoUrl || undefined}
-          alt={champion.name}
-          className="size-full object-contain"
-          onError={(e) => {
-            (e.target as HTMLImageElement).src = FALLBACK_TEAM_IMAGE;
-          }}
-        />
-      )}
+const ChampionCard: React.FC<{ champion: Team }> = ({ champion }) => (
+  <div className="paper-champion-card flex items-center justify-center gap-3 p-4">
+    <div className="size-12 shrink-0">
+      <TeamLogo
+        imageUrl={champion.imageUrl || champion.logoUrl}
+        teamName={champion.name}
+        size="fill"
+        decorative
+      />
     </div>
     <div className="text-left">
       <h4 className="font-bold text-lg">{champion.name}</h4>
@@ -46,9 +29,6 @@ const ChampionCard: React.FC<ChampionCardProps> = ({ champion, isLight }) => (
 );
 
 const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) => {
-  const { resolvedTheme } = useTheme();
-  const isLight = resolvedTheme === 'light';
-
   // No confetti here: it fires once, when an admin finalizes the playoffs
   // (SeasonFinalizePlayoffsDialog), not each time someone opens the bracket.
   const champion = championId ? teams.find((team) => team.id === championId) : undefined;
@@ -56,14 +36,7 @@ const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) 
   if (!champion) return null;
 
   return (
-    <div
-      className={cn(
-        'paper-champion py-6 px-4 text-center',
-        isLight
-          ? 'bg-gradient-to-r from-blue-50 via-amber-50/50 to-blue-50'
-          : 'bg-gradient-to-r from-gray-900 via-gray-800/50 to-gray-900'
-      )}
-    >
+    <div className="paper-champion py-6 px-4 text-center">
       <div className="max-w-md mx-auto">
         {/* The champion gets the big orange stamp (paper look). */}
         <PaperStamp
@@ -75,7 +48,7 @@ const ChampionDisplay: React.FC<ChampionDisplayProps> = ({ championId, teams }) 
         <h3 className={cn('paper-caps text-xl font-bold mb-2', blueAmber.text.heading)}>
           Tournament Champion
         </h3>
-        <ChampionCard champion={champion} isLight={isLight} />
+        <ChampionCard champion={champion} />
       </div>
     </div>
   );

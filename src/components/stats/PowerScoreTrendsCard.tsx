@@ -2,6 +2,7 @@ import { Calendar, CalendarDays, TrendingDown, TrendingUp } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { useMemo, useState } from 'react';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { LoadingState } from '@/components/ui/loading-state';
 import { ToggleButtonGroup, ToggleOption } from '@/components/ui/ToggleButtonGroup';
@@ -144,15 +145,14 @@ const PowerScoreTrendsCard: React.FC = () => {
                   </div>
 
                   {/* Team Logo */}
-                  {trend.logoUrl && (
-                    <img
-                      src={trend.logoUrl}
-                      alt={trend.teamName}
-                      loading="lazy"
-                      decoding="async"
-                      className="size-8 object-contain shrink-0"
-                    />
-                  )}
+                  <TeamLogo
+                    imageUrl={trend.logoUrl}
+                    teamName={trend.teamName}
+                    size="sm"
+                    decorative
+                    loading="lazy"
+                    className="shrink-0"
+                  />
 
                   {/* Team Info */}
                   <div className="flex-1 min-w-0">

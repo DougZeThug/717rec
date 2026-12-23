@@ -2,6 +2,7 @@ import { Calendar, Download, Search, Swords, Trophy, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
@@ -31,7 +32,6 @@ import type { HeadToHeadRecord } from '@/types/headToHead';
 import { formatDatelineDay } from '@/utils/dateline';
 import { exportHeadToHeadToCSV } from '@/utils/exportUtils';
 import { getRivalryType, rivalryBadgeConfig } from '@/utils/teamDetailsUtils/rivalryUtils';
-import { teamInitials } from '@/utils/teamInitials';
 
 import H2HMobileCard from './H2HMobileCard';
 import { OpponentHistoryModal } from './OpponentHistoryModal';
@@ -93,22 +93,6 @@ const H2HTableHeader: React.FC<{
   </TableHeader>
 );
 
-/** The opponent's logo, or their initials when they have none. */
-const OpponentAvatar: React.FC<{ record: HeadToHeadRecord }> = ({ record }) =>
-  record.opponent_image_url ? (
-    <img
-      src={record.opponent_image_url}
-      alt={`${record.opponent_name} logo`}
-      className="size-8 rounded-sm object-cover shrink-0"
-    />
-  ) : (
-    <div className="size-8 rounded-sm bg-muted flex items-center justify-center shrink-0">
-      <span className="text-xs font-medium text-muted-foreground">
-        {teamInitials(record.opponent_name)}
-      </span>
-    </div>
-  );
-
 /** Opens the opponent's team page. A real button, so Enter and Tab are free. */
 const OpponentButton: React.FC<{ record: HeadToHeadRecord; onClick: () => void }> = ({
   record,
@@ -124,7 +108,13 @@ const OpponentButton: React.FC<{ record: HeadToHeadRecord; onClick: () => void }
       className="flex h-auto min-h-6 w-full items-center justify-start space-x-3 rounded-md p-1 text-left font-normal hover:bg-muted/30"
       onClick={onClick}
     >
-      <OpponentAvatar record={record} />
+      <TeamLogo
+        imageUrl={record.opponent_image_url}
+        teamName={record.opponent_name}
+        size="sm"
+        decorative
+        className="shrink-0"
+      />
       <div className="flex items-center gap-2 min-w-0">
         <span className="font-medium hover:text-primary transition-colors truncate">
           {record.opponent_name}

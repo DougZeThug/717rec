@@ -197,13 +197,10 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           to={`/teams/${toTeamSlug(team.name)}`}
           tabIndex={-1}
           aria-hidden="true"
-          className={cn(
-            'paper-flat paper-clear team-list-card-image shrink-0 w-24 sm:w-32 md:w-40 flex items-center justify-center p-2 md:p-3',
-            'bg-gradient-to-br from-blue-50/30 via-white to-orange-50/20 dark:from-gray-800/60 dark:via-black/40 dark:to-gray-800/50'
-          )}
+          className="team-list-card-image shrink-0 w-24 sm:w-32 md:w-40 flex items-center justify-center p-2 md:p-3"
         >
           {/* The shared logo: a team with no logo shows its initials, sized
-              to this square, not "No Team Image" in small type. */}
+              to this square. */}
           <div className="w-full aspect-square">
             <TeamLogo
               imageUrl={team.imageUrl || team.logoUrl}

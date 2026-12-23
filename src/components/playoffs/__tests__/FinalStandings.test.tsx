@@ -93,6 +93,14 @@ describe('FinalStandings', () => {
       expect(container.querySelectorAll('[data-paper-badge="seal"]')).toHaveLength(3);
     });
 
+    it('shows initials for a team with no logo, after the place number', async () => {
+      const { container } = renderStandings('bracket-1', true);
+
+      expect(await screen.findByText('T1')).toBeInTheDocument();
+      // paper.css prints the row's first div as the big place number.
+      expect(container.querySelector('.paper-standing > div:first-child')).toHaveTextContent('1');
+    });
+
     it('keeps the trophy beside the heading', async () => {
       const { container } = renderStandings('bracket-1', true);
 
