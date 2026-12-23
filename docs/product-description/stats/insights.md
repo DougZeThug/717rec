@@ -92,8 +92,7 @@ Not applicable.
 
 ## The offseason edition
 
-Added 2026-12-23. Code: `src/components/insights/offseason/`. The rules are pure
-functions in `src/utils/history/offseasonStories.ts` and `champions.ts`.
+Added 2026-12-23.
 
 **When it shows.**
 
