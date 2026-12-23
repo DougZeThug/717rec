@@ -63,6 +63,8 @@ export function SortableColumnHeader<F extends string>({
           'h-auto p-1 font-medium hover:bg-muted/50',
           align === 'center' ? 'mx-auto justify-center' : 'justify-start',
           'text-inherit hover:text-inherit',
+          // The column that orders the rows stands out by weight and a rule.
+          isActive && 'font-bold underline decoration-2 underline-offset-4',
           buttonClassName
         )}
       >

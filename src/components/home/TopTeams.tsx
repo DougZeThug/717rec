@@ -52,7 +52,7 @@ const PaperTeamLogo: React.FC<{ team: Team; badges?: TeamBadgeEvent[] }> = ({ te
 
 /**
  * One team in the quiet paper Top Teams grid: the logo big in a square, then
- * the rank in poster type, the name, and record and Power Score in mono.
+ * the rank in poster type with the Power Score beside it, the name and the record.
  */
 const PaperTeamCell: React.FC<{
   team: Team;
@@ -72,14 +72,25 @@ const PaperTeamCell: React.FC<{
   >
     <PaperTeamLogo team={team} badges={compact ? undefined : badges} />
     <div className={cn('flex flex-col', compact ? 'gap-1 p-2' : 'gap-1.5 px-3 pt-2.5 pb-3')}>
-      <span
-        className={cn(
-          'paper-display',
-          compact ? 'text-[32px]' : 'text-[52px]',
-          rank === 1 && 'text-orange-700 dark:text-paper-orange'
+      {/* The score that sets the order sits beside the rank it gives. */}
+      <span className="flex items-baseline justify-between gap-2">
+        <span
+          className={cn(
+            'paper-display',
+            compact ? 'text-[32px]' : 'text-[52px]',
+            rank === 1 && 'text-orange-700 dark:text-paper-orange'
+          )}
+        >
+          {rank}
+        </span>
+        {team.power_score != null && (
+          <span
+            className={cn('paper-mono font-semibold tabular-nums', compact ? 'text-sm' : 'text-lg')}
+          >
+            <span className="text-xs font-normal text-muted-foreground">PWR </span>
+            {formatPowerScore(team.power_score)}
+          </span>
         )}
-      >
-        {rank}
       </span>
       <h3
         className={cn(
@@ -91,7 +102,6 @@ const PaperTeamCell: React.FC<{
       </h3>
       <span className="paper-mono text-xs tabular-nums text-muted-foreground">
         {team.wins ?? 0}–{team.losses ?? 0}
-        {!compact && team.power_score != null && <> · PWR {formatPowerScore(team.power_score)}</>}
       </span>
     </div>
   </Link>
@@ -153,8 +163,8 @@ const PaperTopTeams: React.FC<{
 }> = ({ teams, allTeams, badgesByTeam }) => (
   <PaperSection
     id="top-teams-section"
-    title="Top Teams"
-    action={{ to: '/teams', label: 'View all' }}
+    title="Top Teams by Power Score"
+    action={{ to: '/stats?view=all', label: 'Standings' }}
   >
     <PaperTeamCarousel teams={teams} allTeams={allTeams} />
     <PaperTeamGrid teams={teams} allTeams={allTeams} badgesByTeam={badgesByTeam} />

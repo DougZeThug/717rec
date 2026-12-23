@@ -13,7 +13,7 @@ beyond what `/stats` already fetches, plus one extra query for the
 division-against-division records. Everything else is arithmetic done in the
 browser over the standings.
 
-The page is reached from an "Insights" button at the top of
+The page is reached from an "Insights" button (on a phone under the rows, in "More stats", or under the message when there are no rows) on
 [`standings-and-rankings.md`](standings-and-rankings.md), and from nowhere else
 in the app's navigation.
 
@@ -187,8 +187,8 @@ offline reading.
 **URL state.** None beyond the path. There is nothing on the page to put in a
 URL.
 
-**On a phone.** The layout stacks and the Insights button that leads here moves
-into the standings' top bar. The Division Strength chart keeps a fixed height of
+**On a phone.** The layout stacks and the Insights button that leads here is
+under the standings rows, beside the "More stats" heading. The Division Strength chart keeps a fixed height of
 240 pixels and its division labels keep 110 pixels of width, so long division
 names are squeezed on a narrow screen. A Division Matchups row puts its record
 under the two division names when they do not fit side by side. See

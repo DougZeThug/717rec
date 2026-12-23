@@ -126,7 +126,7 @@ describe('leaderboard and highlight widgets', () => {
     );
     // Four cards show on a wide screen and ten in the phone carousel, so the
     // heading must not promise a number.
-    expect(screen.getByText('Top Teams')).toBeInTheDocument();
+    expect(screen.getByText('Top Teams by Power Score')).toBeInTheDocument();
   });
 
   it('verifies TeamOfTheWeekCard formatting with partial data', () => {

@@ -174,12 +174,14 @@ When the root text size grows (checked at 200% on 320 and 390 pixel phones):
   words do not run into each other. The same four pages are in the phone menu,
   where their names grow in full. The small status tags (FINAL, POSTPONED on
   the Schedule) also stay at 12 pixels.
-- **The Standings season line wraps**, so the Insights button moves under it
-  instead of off the screen.
+- **The Standings top lines wrap**: the help button, the "Updated" time, the
+  "More stats" link and each control move under the one before, not off the
+  screen.
 - **The giant TEAMS title grows** until it would not fit: about a third of
   the screen width (109 pixels on a 320 pixel phone, the full 128 on a 390
   pixel phone). Longer titles (PLAYOFFS, SEASON HISTORY) use the long-title
-  size, 72 pixels at double text size on a phone, and wrap at a space if they
+  size, up to 19% of the screen width at double text size (61 pixels on a 320
+  pixel phone, 72 on a 390 pixel one; 72 on both until 2026-12-23), and wrap at a space if they
   need to.
 - **A Teams list card** puts its text under the logo, at full width, and each
   figure's value goes under its label. A last-season record, shown alone on its

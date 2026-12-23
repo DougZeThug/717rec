@@ -51,6 +51,10 @@ export const PowerScoreInfoPopover: React.FC = () => {
       >
         {/* A pop-up title prints as a poster head on paper, like the other pop-ups. */}
         <h3 className={cn('text-base', paperOverlayTitle)}>How teams are rated</h3>
+        <p>
+          The standings are ranked by Power Score, not by wins. When two teams show the same score,
+          the higher division comes first, then the better win %, then the name.
+        </p>
         <PowerScoreExplainer />
         <div>
           <h4 className="font-semibold">What the Power colours mean</h4>

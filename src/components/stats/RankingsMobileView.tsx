@@ -1,8 +1,6 @@
 import { m } from 'framer-motion';
-import { ArrowDown, ArrowUp, Bolt, Scale } from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { Button } from '@/components/ui/button';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useLazyRef } from '@/hooks/useLazyRef';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
@@ -15,10 +13,11 @@ import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
 import { focusTeamRow } from '@/utils/standings/focusTeamRow';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
+import { teamRowShown } from '@/utils/standings/teamRowShown';
 
 import { DivisionsWithoutGames } from './DivisionsWithoutGames';
 import { FindMyTeamButton } from './FindMyTeamButton';
-import LeagueLeaderboardCarousel from './LeagueLeaderboardCarousel';
+import { RankedByControl } from './RankedByControl';
 import RankingCard from './RankingCard';
 import { SortOptions } from './types';
 import ViewToggle from './ViewToggle';
@@ -35,28 +34,29 @@ interface RankingsMobileViewProps {
   onViewChange?: (view: 'division' | 'all') => void;
 }
 
-const sortableFields: { id: RankingSortField; label: React.ReactNode }[] = [
-  {
-    id: 'powerScore',
-    label: (
-      <>
-        <Bolt size={16} className="inline-block mr-1" />
-        Power
-      </>
-    ),
-  },
-  { id: 'winPercentage', label: 'Win %' },
-  {
-    id: 'sos',
-    label: (
-      <>
-        <Scale size={15} className="inline-block mr-1" />
-        SOS
-      </>
-    ),
-  },
-  { id: 'wins', label: 'Wins' },
-];
+const TOGGLE_ITEM =
+  'text-xs min-h-11 min-w-11 px-2 min-[360px]:px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]';
+
+/** Compact or Detailed cards. Stays on the page, beside Division / All. */
+const CardViewToggle: React.FC<{ detailed: boolean; onChange: (value: string) => void }> = ({
+  detailed,
+  onChange,
+}) => (
+  <ToggleGroup
+    type="single"
+    value={detailed ? 'detailed' : 'compact'}
+    onValueChange={onChange}
+    aria-label="Card view"
+    className="paper-toggle border border-border rounded-lg p-0.5"
+  >
+    <ToggleGroupItem value="compact" className={TOGGLE_ITEM}>
+      Compact
+    </ToggleGroupItem>
+    <ToggleGroupItem value="detailed" className={TOGGLE_ITEM}>
+      Detailed
+    </ToggleGroupItem>
+  </ToggleGroup>
+);
 
 const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
   rankings,
@@ -139,93 +139,33 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
     [rankings, showUnified]
   );
 
-  // Before the first game of the season no division has games: there is no
-  // leader to show and nothing for the view, card or sort controls to change.
+  // Before the first game of the season no division has games: there is
+  // nothing for the view, card or sort controls to change.
   const noGamesAnywhere = hasNoGamesYet(rankings);
   // A division that has not played yet collapses into one ruled line below the
   // others, instead of a big empty box of its own.
   const divisions = sortHistoryDivisions(Object.entries(rankingsByDivision));
   const waiting = divisions.filter(([, rows]) => hasNoGamesYet(rows));
   const played = divisions.filter(([, rows]) => !hasNoGamesYet(rows));
-  // Only when the member's row is on screen: a division with no games yet is
-  // one ruled line with no rows.
-  const myRowShown =
-    Boolean(myTeamId) && played.some(([, rows]) => rows.some((r) => r.teamId === myTeamId));
+  const myRowShown = teamRowShown(rankings, myTeamId, showUnified);
 
   return (
     <div className="font-inter">
-      {!noGamesAnywhere && <LeagueLeaderboardCarousel rankings={rankings} />}
-
-      {/* Controls row: ViewToggle + Compact/Detailed toggle */}
-      {/* flex-wrap: at 320px the two toggles did not fit and "Detailed" was cut off. */}
+      {/* Two short lines, then the rows. flex-wrap: with large text, or at
+          320px, a control that does not fit drops under the other one. */}
       {!noGamesAnywhere && (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          {onViewChange && <ViewToggle view={view} onViewChange={onViewChange} />}
-          <ToggleGroup
-            type="single"
-            value={detailedView ? 'detailed' : 'compact'}
-            onValueChange={toggleViewMode}
-            className="paper-toggle border border-border rounded-lg p-0.5"
-          >
-            <ToggleGroupItem
-              value="compact"
-              className={cn(
-                'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
-                !detailedView
-                  ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-                  : 'text-muted-foreground hover:bg-accent'
-              )}
-            >
-              Compact
-            </ToggleGroupItem>
-            <ToggleGroupItem
-              value="detailed"
-              className={cn(
-                'text-xs min-h-11 min-w-11 px-2.5 py-1 rounded-md transition-[color,background-color,border-color,box-shadow]',
-                detailedView
-                  ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
-                  : 'text-muted-foreground hover:bg-accent'
-              )}
-            >
-              Detailed
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {myRowShown && myTeamId && (
-            <FindMyTeamButton
-              onFind={() => focusTeamRow(teamRefs.current.get(myTeamId), scrollBehavior)}
-            />
-          )}
-        </div>
-      )}
-
-      {/* Sort pills - only visible in detailed view */}
-      {detailedView && !noGamesAnywhere && (
-        <div className="mb-2">
-          <div className="overflow-x-auto pb-1.5 touch-pan-x -mx-1 px-1">
-            <div className="flex space-x-2">
-              {sortableFields.map((field) => (
-                <Button
-                  key={field.id}
-                  variant={sortOptions.field === field.id ? 'blueOrange' : 'outlinePainted'}
-                  size="sm"
-                  onClick={() => onSortChange(field.id)}
-                  data-active={sortOptions.field === field.id}
-                  className={cn(
-                    'paper-button rounded-lg py-2 px-3 text-xs font-medium transition-[color,background-color,border-color,box-shadow,transform] whitespace-nowrap min-h-[44px]',
-                    sortOptions.field !== field.id &&
-                      'bg-card hover:bg-accent/50 text-foreground border-border'
-                  )}
-                >
-                  {field.label}
-                  {sortOptions.field === field.id &&
-                    (sortOptions.direction === 'asc' ? (
-                      <ArrowUp className="ml-1 size-3" />
-                    ) : (
-                      <ArrowDown className="ml-1 size-3" />
-                    ))}
-                </Button>
-              ))}
-            </div>
+        <div className="mb-1">
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            {onViewChange && <ViewToggle view={view} onViewChange={onViewChange} />}
+            <CardViewToggle detailed={detailedView} onChange={toggleViewMode} />
+          </div>
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2">
+            <RankedByControl sortOptions={sortOptions} onSortChange={onSortChange} />
+            {myRowShown && myTeamId && (
+              <FindMyTeamButton
+                onFind={() => focusTeamRow(teamRefs.current.get(myTeamId), scrollBehavior)}
+              />
+            )}
           </div>
         </div>
       )}
@@ -267,6 +207,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
                         expandedTeam={expandedTeam}
                         onToggleExpand={toggleExpand}
                         compactView={!detailedView}
+                        sortField={sortOptions.field}
                         showDivision={showUnified}
                         prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
                         isMyTeam={Boolean(myTeamId) && ranking.teamId === myTeamId}

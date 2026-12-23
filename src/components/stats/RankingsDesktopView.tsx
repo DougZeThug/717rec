@@ -1,16 +1,13 @@
 import { useTheme } from 'next-themes';
-import React, { useRef } from 'react';
+import React from 'react';
 
-import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { Ranking } from '@/types';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
 import type { RankingSortField } from '@/utils/rankingUtils';
-import { focusTeamRow } from '@/utils/standings/focusTeamRow';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
 
 import DivisionRankingsSection from './desktop/DivisionRankingsSection';
 import { DivisionsWithoutGames } from './DivisionsWithoutGames';
-import { FindMyTeamButton } from './FindMyTeamButton';
 import { SortOptions } from './types';
 
 // Split table display by division or unified table
@@ -21,7 +18,7 @@ interface RankingsDesktopViewProps {
   sortOptions: SortOptions;
   onSortChange: (field: RankingSortField) => void;
   showUnified?: boolean;
-  /** The signed-in member's team: marked "Your team", with "Find my team". */
+  /** The signed-in member's team: marked "Your team". */
   myTeamId?: string | null;
 }
 
@@ -36,8 +33,6 @@ const RankingsDesktopView: React.FC<RankingsDesktopViewProps> = ({
 }) => {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
-  const scrollBehavior = useScrollBehavior();
-  const tablesRef = useRef<HTMLDivElement>(null);
 
   // Split into display divisions or display unified - using divisionName which now contains display_division
   const rankingsByDivision = showUnified
@@ -58,25 +53,8 @@ const RankingsDesktopView: React.FC<RankingsDesktopViewProps> = ({
   const divisions = sortHistoryDivisions(Object.entries(rankingsByDivision));
   const waiting = divisions.filter(([, rows]) => hasNoGamesYet(rows));
   const played = divisions.filter(([, rows]) => !hasNoGamesYet(rows));
-  // Only when the member's row is on screen: a division with no games yet
-  // is one ruled line with no rows.
-  const myRowShown =
-    Boolean(myTeamId) && played.some(([, rows]) => rows.some((r) => r.teamId === myTeamId));
-
   return (
-    <div className="font-inter" ref={tablesRef}>
-      {myRowShown && (
-        <div className="mb-3 flex justify-end">
-          <FindMyTeamButton
-            onFind={() =>
-              focusTeamRow(
-                tablesRef.current?.querySelector('[data-my-team="true"]'),
-                scrollBehavior
-              )
-            }
-          />
-        </div>
-      )}
+    <div className="font-inter">
       {played.map(([displayDivision, divisionRankings]) => (
         <DivisionRankingsSection
           key={displayDivision}

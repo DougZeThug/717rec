@@ -25,10 +25,6 @@ vi.mock('@/hooks/useTeamBadges', () => ({
 
 vi.mock('@/utils/logger', () => ({ debugLog: vi.fn() }));
 
-vi.mock('../LeagueLeaderboardCarousel', () => ({
-  default: () => <div data-testid="leaderboard-carousel" />,
-}));
-
 vi.mock('../ViewToggle', () => ({
   default: ({ view }: { view: string }) => <div data-testid="view-toggle" data-view={view} />,
 }));
@@ -38,12 +34,14 @@ vi.mock('../RankingCard', () => ({
     ranking,
     index,
     compactView,
+    sortField,
     showDivision,
     prefetchedBadges,
   }: {
     ranking: { teamId: string; teamName: string };
     index: number;
     compactView?: boolean;
+    sortField?: string;
     showDivision?: boolean;
     prefetchedBadges?: unknown[];
   }) => (
@@ -51,6 +49,7 @@ vi.mock('../RankingCard', () => ({
       data-testid={`card-${ranking.teamId}`}
       data-index={index}
       data-compact={String(compactView)}
+      data-sort={sortField}
       data-show-division={String(showDivision)}
       data-badge-count={prefetchedBadges?.length ?? 0}
     >
@@ -132,34 +131,27 @@ describe('RankingsMobileView', () => {
     expect(screen.getByTestId('card-c')).toHaveAttribute('data-index', '2');
   });
 
-  it('defaults to compact cards with no sort pills', () => {
+  it('defaults to compact cards', () => {
     render(<RankingsMobileView {...defaultProps} />);
     expect(screen.getByTestId('card-a')).toHaveAttribute('data-compact', 'true');
-    expect(screen.queryByRole('button', { name: /win %/i })).not.toBeInTheDocument();
   });
 
-  it('switches to detailed cards and shows sort pills when Detailed is selected', async () => {
+  it('switches to detailed cards when Detailed is selected, and remembers it', async () => {
     render(<RankingsMobileView {...defaultProps} />);
 
     await userEvent.click(screen.getByRole('radio', { name: 'Detailed' }));
 
     expect(screen.getByTestId('card-a')).toHaveAttribute('data-compact', 'false');
-    expect(screen.getByRole('button', { name: 'Win %' })).toBeInTheDocument();
     expect(localStorage.getItem('rankingsDetailedView')).toBe('true');
   });
 
-  // jsdom does no layout, so this pins the class. The sort buttons were 36px tall, under the 44px
-  // tap size every other button has.
-  it('makes every sort button 44px tall', async () => {
+  it('keeps the choice when the chosen one is tapped again', async () => {
     render(<RankingsMobileView {...defaultProps} />);
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Detailed' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Compact' }));
 
-    for (const name of ['Power', 'Win %', 'SOS', 'Wins']) {
-      const button = screen.getByRole('button', { name });
-      expect(button).toHaveClass('min-h-[44px]');
-      expect(button).not.toHaveClass('min-h-[36px]');
-    }
+    expect(screen.getByTestId('card-a')).toHaveAttribute('data-compact', 'true');
+    expect(localStorage.getItem('rankingsDetailedView')).toBeNull();
   });
 
   // jsdom does no layout, so this pins the class. At 320px the view toggle and the
@@ -169,7 +161,7 @@ describe('RankingsMobileView', () => {
 
     const row = screen.getByTestId('view-toggle').parentElement;
     expect(row).toContainElement(screen.getByRole('radio', { name: 'Detailed' }));
-    expect(row).toHaveClass('flex', 'flex-wrap', 'justify-between', 'gap-2');
+    expect(row).toHaveClass('flex', 'flex-wrap', 'justify-between');
   });
 
   it('restores the detailed view preference from localStorage', () => {
@@ -178,12 +170,38 @@ describe('RankingsMobileView', () => {
     expect(screen.getByTestId('card-a')).toHaveAttribute('data-compact', 'false');
   });
 
-  it('calls onSortChange when a sort pill is clicked', async () => {
-    localStorage.setItem('rankingsDetailedView', 'true');
+  // Both views: the line that says what orders the rows, right above them.
+  it.each(['false', 'true'])('says what the rows are ranked by (detailed: %s)', (detailed) => {
+    localStorage.setItem('rankingsDetailedView', detailed);
     render(<RankingsMobileView {...defaultProps} />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Win %' }));
-    expect(defaultProps.onSortChange).toHaveBeenCalledWith('winPercentage');
+    expect(screen.getByRole('combobox', { name: 'Ranked by' })).toHaveDisplayValue('Power Score');
+    expect(screen.getByRole('button', { name: /^Sorted highest first/ })).toBeInTheDocument();
+  });
+
+  it('changes the sort from the "Ranked by" picker and turns it round with the arrow', async () => {
+    render(<RankingsMobileView {...defaultProps} />);
+
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ranked by' }), 'Win %');
+    expect(defaultProps.onSortChange).toHaveBeenLastCalledWith('winPercentage');
+
+    await userEvent.click(screen.getByRole('button', { name: /^Sorted highest first/ }));
+    expect(defaultProps.onSortChange).toHaveBeenLastCalledWith('powerScore');
+  });
+
+  it('names a sort that only the desktop table offers', () => {
+    render(
+      <RankingsMobileView {...defaultProps} sortOptions={{ field: 'teamName', direction: 'asc' }} />
+    );
+    expect(screen.getByRole('combobox', { name: 'Ranked by' })).toHaveDisplayValue('Team name');
+    expect(screen.getByRole('button', { name: /^Sorted A to Z/ })).toBeInTheDocument();
+  });
+
+  it('tells each card which column the list is ranked by', () => {
+    render(
+      <RankingsMobileView {...defaultProps} sortOptions={{ field: 'sos', direction: 'desc' }} />
+    );
+    expect(screen.getByTestId('card-a')).toHaveAttribute('data-sort', 'sos');
   });
 
   it('renders the ViewToggle only when onViewChange is provided', () => {
@@ -220,7 +238,7 @@ describe('RankingsMobileView', () => {
       powerScore: null,
     });
 
-    it('lists the divisions on one "No games yet" line and hides the leaderboard', () => {
+    it('lists the divisions on one "No games yet" line', () => {
       const preseason = [
         fresh('a', 'Competitive'),
         fresh('b', 'Competitive'),
@@ -237,11 +255,10 @@ describe('RankingsMobileView', () => {
       );
       expect(screen.queryByRole('heading')).not.toBeInTheDocument();
       expect(screen.queryByTestId('card-a')).not.toBeInTheDocument();
-      expect(screen.queryByTestId('leaderboard-carousel')).not.toBeInTheDocument();
     });
 
     // Nothing to switch between: the view, card and sort controls are hidden.
-    it('hides the view toggle, Compact/Detailed and sort pills', () => {
+    it('hides the view toggle, Compact/Detailed and the sort', () => {
       localStorage.setItem('rankingsDetailedView', 'true');
       const preseason = [fresh('a', 'Competitive'), fresh('c', 'Recreational')];
       render(<RankingsMobileView {...defaultProps} rankings={preseason} onViewChange={vi.fn()} />);
@@ -249,7 +266,7 @@ describe('RankingsMobileView', () => {
       expect(screen.queryByTestId('view-toggle')).not.toBeInTheDocument();
       expect(screen.queryByText('Compact')).not.toBeInTheDocument();
       expect(screen.queryByText('Detailed')).not.toBeInTheDocument();
-      expect(screen.queryByText('Win %')).not.toBeInTheDocument();
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
       expect(screen.getAllByText('No games yet')).toHaveLength(1);
     });
 
@@ -268,8 +285,7 @@ describe('RankingsMobileView', () => {
       ];
       render(<RankingsMobileView {...defaultProps} rankings={mixed} />);
 
-      // The leaderboard and every Competitive card show, zeros included.
-      expect(screen.getByTestId('leaderboard-carousel')).toBeInTheDocument();
+      // Every Competitive card shows, zeros included.
       expect(screen.getByTestId('card-a')).toBeInTheDocument();
       expect(screen.getByTestId('card-b')).toBeInTheDocument();
       expect(screen.queryByTestId('card-c')).not.toBeInTheDocument();

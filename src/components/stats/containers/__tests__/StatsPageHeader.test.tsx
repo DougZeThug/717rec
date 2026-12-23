@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { render as renderPlain, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
@@ -10,32 +11,30 @@ vi.mock('@/hooks/useMobile', () => ({
   useIsMobile: () => mockIsMobile,
 }));
 
-const mockNavigate = vi.fn();
-vi.mock('react-router', () => ({
-  useNavigate: () => mockNavigate,
+vi.mock('@/hooks/usePowerScoreWeights', () => ({
+  usePowerScoreWeights: () => ({ win: 40, sos: 45, game: 15 }),
 }));
 
 vi.mock('@/components/ui/season-badge', () => ({
   default: () => <div data-testid="season-badge" />,
 }));
 
-vi.mock('@/components/layout/PageHeader', () => ({
-  default: ({ title, description }: { title: string; description?: string }) => (
-    <div data-testid="page-header">
-      <h1>{title}</h1>
-      {description && <p>{description}</p>}
-    </div>
-  ),
-}));
-
 import StatsPageHeader from '../StatsPageHeader';
+
+const render = (ui: React.ReactElement) => renderPlain(ui, { wrapper: MemoryRouter });
 
 // ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('StatsPageHeader', () => {
+  beforeAll(() => {
+    // jsdom has no pointer capture, which Radix's popover reaches for.
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    HTMLElement.prototype.releasePointerCapture = vi.fn();
+    HTMLElement.prototype.hasPointerCapture = vi.fn().mockReturnValue(false);
+  });
+
   beforeEach(() => {
     mockIsMobile = false;
-    mockNavigate.mockReset();
   });
 
   it('shows the Standings title and season badge on desktop', () => {
@@ -47,24 +46,45 @@ describe('StatsPageHeader', () => {
     expect(screen.getByTestId('season-badge')).toBeInTheDocument();
   });
 
-  it('hides the big page header on mobile', () => {
+  // The phone used to hide it and show "Current Standings" on the card instead.
+  it('shows the title on a phone too', () => {
     mockIsMobile = true;
     render(<StatsPageHeader />);
-    expect(screen.queryByTestId('page-header')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Standings' })).not.toHaveClass('sr-only');
     expect(screen.getByTestId('season-badge')).toBeInTheDocument();
   });
 
-  it('navigates to /insights when the Insights button is clicked (desktop)', async () => {
-    render(<StatsPageHeader />);
-    await userEvent.click(screen.getByRole('button', { name: /insights/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/insights');
-  });
+  it('links to Insights on a desktop only; a phone has the link under the rows', () => {
+    const desktop = render(<StatsPageHeader />);
+    expect(screen.getByRole('link', { name: 'Insights' })).toHaveAttribute('href', '/insights');
+    desktop.unmount();
 
-  it('navigates to /insights when the Insights button is clicked (mobile)', async () => {
     mockIsMobile = true;
     render(<StatsPageHeader />);
-    await userEvent.click(screen.getByRole('button', { name: /insights/i }));
-    expect(mockNavigate).toHaveBeenCalledWith('/insights');
+    expect(screen.queryByRole('link', { name: 'Insights' })).not.toBeInTheDocument();
+  });
+
+  it('offers "More stats" only when the page says there is somewhere to go', async () => {
+    const onShowMore = vi.fn();
+    const { rerender } = render(<StatsPageHeader />);
+    expect(screen.queryByRole('button', { name: 'More stats' })).not.toBeInTheDocument();
+
+    rerender(<StatsPageHeader onShowMore={onShowMore} />);
+    await userEvent.click(screen.getByRole('button', { name: 'More stats' }));
+    expect(onShowMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains the ranking and the Power Score, with the live weights and a colour legend', async () => {
+    render(<StatsPageHeader />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'What is Power Score?' }));
+
+    expect(screen.getByText(/ranked by Power Score, not by wins/)).toBeInTheDocument();
+    expect(screen.getByText(/40% match win rate/)).toBeInTheDocument();
+    expect(screen.getByText(/45% strength of schedule/)).toBeInTheDocument();
+    expect(screen.getByText('85 and above')).toBeInTheDocument();
+    expect(screen.getByText('Elite Performance')).toBeInTheDocument();
+    expect(screen.getByText('under 20')).toBeInTheDocument();
   });
 
   it('says a failed refresh left the last loaded standings on screen', () => {
@@ -81,13 +101,13 @@ describe('StatsPageHeader', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
-  // The rows below must not move down when the "Updated" line arrives with them.
-  it('holds the Updated line’s place while the first load is under way', () => {
-    const { container, rerender } = render(<StatsPageHeader onRefresh={vi.fn()} loading />);
-    expect(container.querySelector('.h-11[aria-hidden="true"]')).not.toBeNull();
+  // On a narrow phone the line takes a row of its own, so its space is held.
+  it('holds the place of the Updated line while the first load is under way', () => {
+    const { rerender } = render(<StatsPageHeader onRefresh={vi.fn()} loading />);
+    expect(screen.getByTestId('updated-space')).toBeInTheDocument();
 
     rerender(<StatsPageHeader onRefresh={vi.fn()} updatedAt={Date.now()} />);
-    expect(container.querySelector('.h-11[aria-hidden="true"]')).toBeNull();
+    expect(screen.queryByTestId('updated-space')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(/^Updated/);
   });
 
@@ -97,10 +117,5 @@ describe('StatsPageHeader', () => {
     render(<StatsPageHeader headingRef={headingRef} />);
     expect(headingRef.current).toBe(screen.getByRole('heading', { level: 1, name: 'Standings' }));
     expect(headingRef.current).toHaveAttribute('tabindex', '-1');
-  });
-
-  it('shows exactly one Insights button per layout', () => {
-    render(<StatsPageHeader />);
-    expect(screen.getAllByRole('button', { name: /insights/i })).toHaveLength(1);
   });
 });

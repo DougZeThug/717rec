@@ -76,16 +76,33 @@ describe('TopTeams quiet paper look', () => {
     { id: 't2', name: 'Bag Daddies', wins: 6, losses: 2, power_score: 84.1 },
   ];
 
-  it('draws a ruled section with a View all link and a link per team', () => {
+  it('draws a ruled section with a Standings link and a link per team', () => {
     renderTopTeams({ teams });
-    expect(screen.getByRole('heading', { name: 'Top Teams' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /view all/i })).toHaveAttribute('href', '/teams');
+    expect(screen.getByRole('heading', { name: 'Top Teams by Power Score' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /standings/i })).toHaveAttribute(
+      'href',
+      '/stats?view=all'
+    );
     // Each team is in the phone row and the desktop grid.
     const aceLinks = screen.getAllByRole('link', { name: /aces high/i });
     expect(aceLinks).toHaveLength(2);
     aceLinks.forEach((link) => expect(link).toHaveAttribute('href', '/teams/aces-high'));
     expect(document.querySelector('.paper-section')).not.toBeNull();
     expect(document.querySelector('[class*="bg-gradient"]')).toBeNull();
+  });
+
+  // The order is by Power Score, so the phone row must show it too, not only the record.
+  it('shows the Power Score and the record in both layouts, and no score for an unrated team', () => {
+    renderTopTeams({
+      teams: [...teams, { id: 't3', name: 'New Team', wins: 0, losses: 0, power_score: null }],
+    });
+    for (const link of screen.getAllByRole('link', { name: /aces high/i })) {
+      expect(link).toHaveTextContent('PWR 88.4');
+      expect(link).toHaveTextContent('7–1');
+    }
+    for (const link of screen.getAllByRole('link', { name: /new team/i })) {
+      expect(link).not.toHaveTextContent('PWR');
+    }
   });
 
   it('gives each team its own badges on its square, two when it has two', () => {

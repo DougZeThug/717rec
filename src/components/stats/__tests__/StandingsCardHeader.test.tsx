@@ -1,53 +1,63 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Collapsible } from '@/components/ui/collapsible';
 
 import { StandingsCardHeader } from '../StandingsCardHeader';
+import type { SortOptions } from '../types';
 
-// The toggle has its own tests; this test is about the title.
+// The toggle has its own tests.
 vi.mock('../ViewToggle', () => ({ default: () => <div>view toggle</div> }));
 
-const renderHeader = (isMobile: boolean) =>
+const renderHeader = ({
+  sortOptions = { field: 'powerScore', direction: 'desc' },
+  isOpen = true,
+  onFindMyTeam,
+}: { sortOptions?: SortOptions; isOpen?: boolean; onFindMyTeam?: () => void } = {}) =>
   render(
-    <Collapsible open>
-      <StandingsCardHeader isMobile={isMobile} isOpen view="division" onViewChange={vi.fn()} />
+    <Collapsible open={isOpen}>
+      <StandingsCardHeader
+        isOpen={isOpen}
+        view="division"
+        onViewChange={vi.fn()}
+        sortOptions={sortOptions}
+        onFindMyTeam={onFindMyTeam}
+      />
     </Collapsible>
   );
 
+const rankedBy = () => screen.getByText(/^Ranked by/).textContent;
+
 describe('StandingsCardHeader', () => {
-  // On a desktop the page's "Standings" heading sits right above the card, so
-  // the title is hidden; screen readers still get it as the h2 above the
-  // division names (h3).
-  it('hides the "Current Standings" title on a desktop, keeping the explainer and the line', () => {
-    renderHeader(false);
+  it('says what the rows are ranked by, and follows the sort', () => {
+    const { unmount } = renderHeader();
+    expect(rankedBy()).toBe('Ranked by Power Score, highest first');
+    unmount();
 
-    const heading = screen.getByRole('heading', { level: 2, name: 'Current Standings' });
-    expect(heading).toHaveClass('sr-only');
-    expect(screen.getByRole('button', { name: 'What is Power Score?' })).toBeInTheDocument();
-    expect(screen.getByText(/Based on opponent-weighted win percentage/)).toBeInTheDocument();
+    const sos = renderHeader({ sortOptions: { field: 'sos', direction: 'asc' } });
+    expect(rankedBy()).toBe('Ranked by SOS, lowest first');
+    sos.unmount();
+
+    renderHeader({ sortOptions: { field: 'teamName', direction: 'desc' } });
+    expect(rankedBy()).toBe('Ranked by Team name, Z to A');
   });
 
-  // Without the title, the "i" button must not sit alone on a line above the description.
-  it('puts the explainer button on the same row as the description, after it, on a desktop', () => {
-    renderHeader(false);
+  it('offers Find my team only when the row is on screen', async () => {
+    const { unmount } = renderHeader();
+    expect(screen.queryByRole('button', { name: 'Find my team' })).not.toBeInTheDocument();
+    unmount();
 
-    const description = screen.getByText(/Based on opponent-weighted win percentage/);
-    const infoButton = screen.getByRole('button', { name: 'What is Power Score?' });
-
-    expect(infoButton.parentElement).toBe(description.parentElement);
-    expect(infoButton.parentElement).toHaveClass('flex', 'items-center');
-    expect(
-      description.compareDocumentPosition(infoButton) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    const onFindMyTeam = vi.fn();
+    renderHeader({ onFindMyTeam });
+    await userEvent.click(screen.getByRole('button', { name: 'Find my team' }));
+    expect(onFindMyTeam).toHaveBeenCalledTimes(1);
   });
 
-  // On a phone the page heading is visually hidden, so the card names itself.
-  it('keeps the "Current Standings" title on a phone', () => {
-    renderHeader(true);
-
-    const heading = screen.getByRole('heading', { level: 2, name: 'Current Standings' });
-    expect(heading).not.toHaveClass('sr-only');
-    expect(screen.getByRole('button', { name: 'What is Power Score?' })).toBeInTheDocument();
+  it('keeps only the line and the chevron while the card is collapsed', () => {
+    renderHeader({ isOpen: false, onFindMyTeam: vi.fn() });
+    expect(screen.queryByText('view toggle')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Find my team' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Expand current standings' })).toBeInTheDocument();
   });
 });

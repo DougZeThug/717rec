@@ -18,10 +18,14 @@ export const FindMyTeamButton: React.FC<{ onFind: () => void; className?: string
     variant="outline"
     size="sm"
     onClick={onFind}
-    className={cn('min-h-11 gap-1.5 text-xs', className)}
+    aria-label="Find my team"
+    className={cn('min-h-11 gap-1 px-2 text-xs md:gap-1.5 md:px-3', className)}
   >
     <Crosshair className="size-3.5" aria-hidden="true" />
-    Find my team
+    {/* A phone says "My team", so the button fits beside "Ranked by". */}
+    <span>
+      <span className="hidden md:inline">Find </span>my team
+    </span>
   </Button>
 );
 

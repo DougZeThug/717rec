@@ -177,6 +177,35 @@ test.describe('Schedule on a phone: the first screen', () => {
   });
 });
 
+test.describe('Standings on a phone: the rows come first', () => {
+  // A narrow common phone: the title line and the "Ranked by" line must each fit in one row.
+  test.use({ viewport: { width: 360, height: 740 } });
+
+  test('the first team is near the top, and the page says what ranks it', async ({ page }) => {
+    const team = teamNamed('Drop Shots');
+    await mockLeague(page);
+    await seedMemberAuth(page, team);
+    await page.goto('/stats');
+
+    const firstTeam = page.getByRole('link', { name: /^Rail Riders/ }).first();
+    await expect(firstTeam).toBeVisible();
+    await expect(page.getByRole('combobox', { name: 'Ranked by' })).toHaveValue('powerScore');
+    await expect(page.getByRole('radio', { name: 'Compact' })).toBeVisible();
+    await expect(page.getByRole('radio', { name: 'Detailed' })).toBeVisible();
+    // It was 553px down, under the leaderboard and three rows of controls.
+    await expect.poll(() => topOf(firstTeam)).toBeLessThanOrEqual(320);
+
+    // Another sort: the number on each card is the one that orders them.
+    await page.getByRole('combobox', { name: 'Ranked by' }).selectOption('sos');
+    await expect(page).toHaveURL(/\/stats\?sort=sos$/);
+    await expect(page.getByRole('button', { name: /^SOS 0\.610 Slide Rules/ })).toBeVisible();
+
+    await page.getByRole('button', { name: 'More stats' }).click();
+    await expect(page.getByRole('heading', { name: 'More stats' })).toBeFocused();
+    await expect(page.getByRole('link', { name: 'Insights' })).toBeVisible();
+  });
+});
+
 test.describe('Standings: Back from a team page', () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 

@@ -16,6 +16,7 @@ import {
   getSosColor,
 } from '@/utils/colors';
 import { getStandingsPercentageColor } from '@/utils/colors/standingsColors';
+import type { RankingSortField } from '@/utils/rankingUtils';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 import { YourTeamTag } from './FindMyTeamButton';
@@ -24,6 +25,8 @@ import RankTrendIndicator from './RankTrendIndicator';
 interface RankingCardCompactProps {
   ranking: Ranking;
   globalRank: number;
+  /** The column the list is ranked by: its number is the one on the right. */
+  sortField?: RankingSortField;
   showRankChange: boolean;
   showDivision: boolean;
   isExpanded: boolean;
@@ -35,37 +38,91 @@ interface RankingCardCompactProps {
 
 const stopCardToggle = (event: React.MouseEvent) => event.stopPropagation();
 
-/** The panel that opens under a compact card when it is tapped. */
-const ExpandedPanel: React.FC<{ ranking: Ranking; id: string }> = ({ ranking, id }) => {
+interface Figure {
+  label: string;
+  value: string;
+  className: string;
+  /** The band the colour stands for, in words. Only Power Score has one. */
+  band?: string;
+}
+
+/** The three numbers a compact card is about: the one on its right is left out of its panel. */
+const getFigures = (ranking: Ranking) => {
   const hasGames = ranking.wins + ranking.losses > 0;
   const winPercentage = ranking.winPercentage * 100;
   const sos = ranking.sos ?? 0;
 
+  return {
+    powerScore: {
+      label: 'Power',
+      value: formatPowerScore(ranking.powerScore),
+      className: getPowerScoreColor(ranking.powerScore),
+      band: getPowerScoreDescription(ranking.powerScore),
+    },
+    winPercentage: {
+      label: 'Win %',
+      value: hasGames ? `${winPercentage.toFixed(1)}%` : '—',
+      className: hasGames ? getStandingsPercentageColor(winPercentage) : 'text-muted-foreground',
+    },
+    sos: {
+      label: 'SOS',
+      value: sos.toFixed(3),
+      className: hasGames ? getSosColor(sos) : 'text-muted-foreground',
+    },
+  } satisfies Partial<Record<RankingSortField, Figure>>;
+};
+
+/**
+ * The number that orders the rows is the number on show. A shared address can
+ * carry a sort only the desktop table offers (streak, games). Wins and the team
+ * name are under the logo already, so those two, like the default, show Power.
+ */
+const getShownFigure = (
+  ranking: Ranking,
+  sortField: RankingSortField,
+  figures: ReturnType<typeof getFigures>
+): Figure => {
+  const className = 'text-foreground';
+  switch (sortField) {
+    case 'winPercentage':
+    case 'sos':
+      return figures[sortField];
+    case 'streak':
+      return { label: 'Streak', value: ranking.streak || 'N/A', className };
+    case 'gamesWon':
+      return { label: 'Games', value: `${ranking.gamesWon}-${ranking.gamesLost}`, className };
+    case 'gameWinPercentage':
+      return {
+        label: 'Game %',
+        value: `${((ranking.gameWinPercentage ?? 0) * 100).toFixed(1)}%`,
+        className,
+      };
+    case 'powerScore':
+    case 'wins':
+    case 'teamName':
+    default:
+      return figures.powerScore;
+  }
+};
+
+/** The panel that opens under a compact card: the numbers its right side does not show. */
+const ExpandedPanel: React.FC<{ ranking: Ranking; figures: Figure[]; id: string }> = ({
+  ranking,
+  figures,
+  id,
+}) => {
   return (
     <div id={id} className="mt-2.5 pt-2.5 border-t border-border">
       <div className="grid grid-cols-2 gap-2 text-xs mb-3">
-        <div>
-          <p className="text-muted-foreground">Win %</p>
-          <p
-            className={cn(
-              'font-bold tabular-nums',
-              hasGames ? getStandingsPercentageColor(winPercentage) : 'text-muted-foreground'
-            )}
-          >
-            {hasGames ? `${winPercentage.toFixed(1)}%` : '—'}
-          </p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">SOS</p>
-          <p
-            className={cn(
-              'font-bold tabular-nums',
-              hasGames ? getSosColor(sos) : 'text-muted-foreground'
-            )}
-          >
-            {sos.toFixed(3)}
-          </p>
-        </div>
+        {figures.map((figure) => (
+          <div key={figure.label}>
+            <p className="text-muted-foreground">{figure.label}</p>
+            <p className={cn('font-bold tabular-nums', figure.className)} title={figure.band}>
+              {figure.value}
+              {figure.band && <span className="sr-only"> {figure.band}</span>}
+            </p>
+          </div>
+        ))}
       </div>
       {/* One link styled as a button: a button inside a link is two tab stops
           and an invalid nesting. */}
@@ -133,6 +190,7 @@ const TeamColumn: React.FC<{ ranking: Ranking; showDivision: boolean; isMyTeam: 
 export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
   ranking,
   globalRank,
+  sortField = 'powerScore',
   showRankChange,
   showDivision,
   isExpanded,
@@ -140,7 +198,9 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
   prefetchedBadges,
   isMyTeam = false,
 }) => {
-  const powerScoreBand = getPowerScoreDescription(ranking.powerScore);
+  const figures = getFigures(ranking);
+  const shown = getShownFigure(ranking, sortField, figures);
+  const hidden = Object.values(figures).filter((figure: Figure) => figure !== shown);
   const panelId = useId();
 
   return (
@@ -173,7 +233,7 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
           />
         </div>
 
-        {/* Power score - always right-aligned. Also the card's keyboard
+        {/* The ranked number, Power Score unless another sort is on. Also the card's keyboard
             control: a tap anywhere on the card opens the details, but only a
             real button can be reached with Tab and tells a screen reader
             whether the details are open. */}
@@ -189,25 +249,23 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
         >
           {/* The spaces keep the spoken name apart ("Power 71.3"); a flex
               column does not draw them. */}
-          <span className="text-xs text-muted-foreground leading-tight">Power</span>{' '}
+          <span className="text-xs text-muted-foreground leading-tight">{shown.label}</span>{' '}
           {/* The colour is the only cue for how good the number is, so the
               band it falls in is spelled out for screen readers. */}
           <span
-            className={cn(
-              'text-base font-bold tabular-nums leading-tight',
-              getPowerScoreColor(ranking.powerScore)
-            )}
-            title={powerScoreBand}
+            className={cn('text-lg font-bold tabular-nums leading-tight', shown.className)}
+            title={shown.band}
           >
-            {formatPowerScore(ranking.powerScore)}
+            {shown.value}
           </span>{' '}
           <span className="sr-only">
-            {powerScoreBand}, {ranking.teamName} details
+            {shown.band && `${shown.band}, `}
+            {ranking.teamName} details
           </span>
         </button>
       </div>
 
-      {isExpanded && <ExpandedPanel ranking={ranking} id={panelId} />}
+      {isExpanded && <ExpandedPanel ranking={ranking} figures={hidden} id={panelId} />}
     </EntityCard>
   );
 };

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import { getSosColor } from '@/utils/colors';
 import { getStandingsPercentageColor } from '@/utils/colors/standingsColors';
+import type { RankingSortField } from '@/utils/rankingUtils';
 import { formatRankDisplay } from '@/utils/standings/rankLabels';
 import { toTeamSlug } from '@/utils/teamSlug';
 
@@ -22,6 +23,8 @@ interface RankingCardProps {
   expandedTeam?: string | null;
   onToggleExpand?: (teamId: string) => void;
   compactView?: boolean;
+  /** The column the list is ranked by: the compact card shows that number. */
+  sortField?: RankingSortField;
   showDivision?: boolean;
   prefetchedBadges?: import('@/types/badges').TeamBadgeEvent[];
   /** The signed-in member's own team: a "Your team" tag and an orange edge. */
@@ -73,6 +76,7 @@ const RankingCard: React.FC<RankingCardProps> = ({
   expandedTeam,
   onToggleExpand,
   compactView = false,
+  sortField,
   showDivision = false,
   prefetchedBadges,
   isMyTeam = false,
@@ -104,6 +108,7 @@ const RankingCard: React.FC<RankingCardProps> = ({
       <RankingCardCompact
         ranking={ranking}
         globalRank={globalRank}
+        sortField={sortField}
         showRankChange
         showDivision={showDivision}
         isExpanded={isExpanded}

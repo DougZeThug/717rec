@@ -275,4 +275,47 @@ describe('RankingCard', () => {
       expect(screen.queryByText('Win %')).not.toBeInTheDocument();
     });
   });
+
+  // The number that orders the rows is the number on show.
+  describe('the compact card under another sort', () => {
+    const renderSorted = (sortField: React.ComponentProps<typeof RankingCard>['sortField']) =>
+      render(
+        <MemoryRouter>
+          <RankingCard
+            ranking={makeRanking({
+              streak: 'W3',
+              gamesWon: 13,
+              gamesLost: 5,
+              gameWinPercentage: 0.72,
+            })}
+            index={0}
+            compactView
+            sortField={sortField}
+            expandedTeam="team-1"
+          />
+        </MemoryRouter>
+      );
+
+    it.each([
+      ['powerScore', /^Power 71\.3 .*Team One details$/, ['Win %', 'SOS']],
+      ['winPercentage', /^Win % 75\.0% Team One details$/, ['Power', 'SOS']],
+      ['sos', /^SOS 0\.620 Team One details$/, ['Power', 'Win %']],
+      // Sorts only the desktop table offers, from a shared address.
+      ['streak', /^Streak W3 Team One details$/, ['Power', 'Win %', 'SOS']],
+      ['gamesWon', /^Games 13-5 Team One details$/, ['Power', 'Win %', 'SOS']],
+      ['gameWinPercentage', /^Game % 72\.0% Team One details$/, ['Power', 'Win %', 'SOS']],
+      // Wins are in the record under the name.
+      ['wins', /^Power 71\.3 .*Team One details$/, ['Win %', 'SOS']],
+    ] as const)('sorted by %s', (sortField, name, inPanel) => {
+      renderSorted(sortField);
+      const button = screen.getByRole('button', { name });
+      const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+      for (const label of inPanel) expect(panel).toHaveTextContent(label);
+    });
+
+    it('still says the Power Score band when Power moves into the panel', () => {
+      renderSorted('sos');
+      expect(screen.getByTitle('Excellent')).toHaveTextContent('71.3 Excellent');
+    });
+  });
 });

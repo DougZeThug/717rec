@@ -19,9 +19,8 @@ vi.mock('@/hooks/useTeamBadges', () => ({
   useTeamBadges: () => ({ data: [], isLoading: false, error: null }),
   useAllTeamBadges: () => ({ data: [] }),
 }));
-vi.mock('../LeagueLeaderboardCarousel', () => ({ default: () => null }));
 
-import RankingsTable from '../RankingsTable';
+import FullRankings from '../FullRankings';
 
 const ranking = (
   teamId: string,
@@ -54,16 +53,11 @@ const RANKINGS: Ranking[] = [
 ];
 const MY_TEAM = 't-sack';
 
+// The whole card: the desktop button is in its header, the phone's over its cards.
 const renderTable = (myTeamId: string | null, view: 'division' | 'all' = 'division') =>
   render(
-    <MemoryRouter initialEntries={['/stats']}>
-      <RankingsTable
-        rankings={RANKINGS}
-        showUnified={view === 'all'}
-        myTeamId={myTeamId}
-        view={view}
-        onViewChange={vi.fn()}
-      />
+    <MemoryRouter initialEntries={[view === 'all' ? '/stats?view=all' : '/stats']}>
+      <FullRankings rankings={RANKINGS} myTeamId={myTeamId} />
     </MemoryRouter>
   );
 

@@ -82,8 +82,10 @@ vi.mock('../containers/StatsPageHeader', () => ({
   default: ({
     refreshFailed,
     headingRef,
+    onShowMore,
   }: {
     refreshFailed?: boolean;
+    onShowMore?: () => void;
     headingRef?: React.Ref<HTMLHeadingElement>;
   }) => (
     <>
@@ -91,9 +93,22 @@ vi.mock('../containers/StatsPageHeader', () => ({
         Standings
       </h1>
       <p>Refresh failed: {refreshFailed ? 'yes' : 'no'}</p>
+      {onShowMore && <button onClick={onShowMore}>More stats</button>}
     </>
   ),
 }));
+
+// The phone's top three, with the number of teams it was given.
+vi.mock('../LeagueLeaderboardCarousel', () => ({
+  default: ({ rankings }: { rankings: unknown[] }) => (
+    <div data-testid="leaderboard" data-count={rankings.length} />
+  ),
+}));
+
+vi.mock('../InsightsLink', () => ({ InsightsLink: () => <a href="/insights">Insights</a> }));
+
+let mockIsMobile = false;
+vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile }));
 
 vi.mock('../StatsCharts', () => ({
   default: ({ rankings, chartLimit }: { rankings: unknown[]; chartLimit: number }) => (
@@ -124,6 +139,18 @@ import StatsContainer from '../containers/StatsContainer';
 const populatedRankings = [
   { teamId: 'alpha', teamName: 'Alpha Aces' },
   { teamId: 'beta', teamName: 'Beta Bears' },
+];
+
+const PLAYED_ROWS = [
+  {
+    teamId: 'alpha',
+    teamName: 'Alpha Aces',
+    wins: 1,
+    losses: 0,
+    gamesWon: 2,
+    gamesLost: 0,
+    powerScore: 70,
+  },
 ];
 
 describe('StatsContainer', () => {
@@ -481,6 +508,62 @@ describe('StatsContainer', () => {
     gamesWon: 0,
     gamesLost: 0,
     powerScore: null,
+  });
+
+  describe('on a phone', () => {
+    beforeEach(() => {
+      mockIsMobile = true;
+      mockTeamsQuery = { data: [{ id: 'alpha', name: 'Alpha' }], isLoading: false, error: null };
+      return () => {
+        mockIsMobile = false;
+      };
+    });
+
+    it('puts the rows first, then the top three and Insights under "More stats"', () => {
+      mockRankingsResult = { ...mockRankingsResult, rankings: PLAYED_ROWS, isLoading: false };
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      const rows = screen.getByTestId('full-rankings');
+      const heading = screen.getByRole('heading', { level: 2, name: 'More stats' });
+      for (const later of [heading, screen.getByTestId('leaderboard')]) {
+        expect(rows.compareDocumentPosition(later)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      }
+      expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
+
+      const scrollIntoView = vi.fn();
+      heading.scrollIntoView = scrollIntoView;
+      fireEvent.click(screen.getByRole('button', { name: 'More stats' }));
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(heading).toHaveFocus();
+    });
+
+    it('keeps the way to Insights when the standings did not load', () => {
+      mockTeamsQuery = { data: undefined, isLoading: false, error: new Error('Teams unavailable') };
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      expect(screen.getByText('Standings couldn’t load.')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
+    });
+
+    it('keeps the way to Insights when there are no teams', () => {
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      expect(screen.getByText('No teams available')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
+    });
+
+    it('keeps Insights but no top three and no jump link before the first game', () => {
+      mockRankingsResult = {
+        ...mockRankingsResult,
+        rankings: PLAYED_ROWS.map((row) => ({ ...row, wins: 0, gamesWon: 0, powerScore: null })),
+        isLoading: false,
+      };
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
+      expect(screen.getByTestId('leaderboard')).toHaveAttribute('data-count', '0');
+      expect(screen.queryByRole('button', { name: 'More stats' })).not.toBeInTheDocument();
+    });
   });
 
   it('hides the empty charts and opens Career Statistics when no team has played', async () => {
