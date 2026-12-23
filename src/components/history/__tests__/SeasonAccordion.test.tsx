@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SeasonAccordion from '../SeasonAccordion';
@@ -49,11 +50,13 @@ const makeRow = (divisionName: string | null): SeasonData => ({
 const EMPTY_SEASON_MESSAGE = 'No standings recorded for this season';
 const wrap = (ui: React.ReactNode) =>
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      {ui}
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        {ui}
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 
 describe('useSeasonAccordionViewModel', () => {
@@ -120,6 +123,81 @@ describe('useSeasonAccordionViewModel', () => {
     expect(highlights.mostWins.team_name).toBe('B');
     expect(highlights.highestPS.team_name).toBe('B');
     expect(highlights.mostGameWins.team_name).toBe('C');
+  });
+});
+
+describe('the team that led a season', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+  afterEach(() => {
+    fetchSeasonStatsForAccordion.mockReset();
+  });
+
+  const team = (id: string, wins: number, games: number, power: number | null): SeasonData => ({
+    ...makeRow('Competitive'),
+    team_id: id,
+    team_name: id,
+    match_wins: wins,
+    game_wins: games,
+    power_score: power,
+  });
+  const best = team('Best', 15, 32, 0.853);
+  const other = team('Other', 14, 30, 0.8);
+  const leaderOf = (
+    rows: SeasonData[],
+    change: { is_active?: boolean; playoffs_active?: boolean } = {}
+  ) =>
+    renderHook(() => useSeasonAccordionViewModel({ ...season, ...change }, rows)).result.current
+      .highlights?.leader ?? null;
+
+  it('is the one team ahead of all others in all three figures', () => {
+    expect(leaderOf([other, best])).toBe(best);
+    // An unrated team does not stop it.
+    expect(leaderOf([best, team('Unrated', 0, 0, null)])).toBe(best);
+  });
+
+  it.each([
+    ['match wins', team('Tied', 15, 30, 0.8)],
+    ['game wins', team('Tied', 14, 32, 0.8)],
+    ['Power Score', team('Tied', 14, 30, 0.853)],
+  ])('is nobody when two teams tie on %s', (_figure, tied) => {
+    expect(leaderOf([best, tied])).toBeNull();
+    expect(leaderOf([tied, best])).toBeNull();
+  });
+
+  it('is nobody when the figures have different leaders, or no Power Score', () => {
+    expect(leaderOf([best, team('Strong', 14, 30, 0.9)])).toBeNull();
+    expect(leaderOf([team('Unrated', 15, 32, null), team('Other', 1, 2, null)])).toBeNull();
+    expect(leaderOf([team('Zero', 15, 32, 0)])).toBeNull();
+  });
+
+  it('is nobody while the season or its playoffs still run', () => {
+    expect(leaderOf([best, other], { is_active: true })).toBeNull();
+    expect(leaderOf([best, other], { playoffs_active: true })).toBeNull();
+  });
+
+  // Spring 2026 and Fall 2025 really ended this way.
+  it('keeps the three lines on the page for tied leaders and for a running season', async () => {
+    fetchSeasonStatsForAccordion.mockResolvedValue([best, team('Tied', 15, 30, 0.8)]);
+    const tiedPage = wrap(<SeasonAccordion season={season} />);
+    expect(await screen.findByText('Most Wins')).toBeInTheDocument();
+    expect(screen.queryByText(/led Spring/)).not.toBeInTheDocument();
+    tiedPage.unmount();
+
+    fetchSeasonStatsForAccordion.mockResolvedValue([best, other]);
+    wrap(<SeasonAccordion season={{ ...season, is_active: true }} />);
+    expect(await screen.findByText('Most Wins')).toBeInTheDocument();
+    expect(screen.queryByText(/led Spring/)).not.toBeInTheDocument();
+  });
+
+  it('prints the sentence for a finished season one team led', async () => {
+    fetchSeasonStatsForAccordion.mockResolvedValue([best, other]);
+    wrap(<SeasonAccordion season={season} />);
+    expect((await screen.findByRole('link', { name: 'Best' })).parentElement).toHaveTextContent(
+      'Best led Spring with 15 match wins, 32 game wins and a Power Score of 85.3.'
+    );
+    expect(screen.queryByText('Most Wins')).not.toBeInTheDocument();
   });
 });
 

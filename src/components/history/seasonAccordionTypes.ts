@@ -13,4 +13,6 @@ export interface Highlights {
   mostWins: SeasonData;
   highestPS: SeasonData;
   mostGameWins: SeasonData;
+  /** The one team ahead of all others in all three, once the season is finished. A tie has none. */
+  leader: SeasonData | null;
 }

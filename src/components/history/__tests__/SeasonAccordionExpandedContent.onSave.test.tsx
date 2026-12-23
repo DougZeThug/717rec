@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SeasonAccordion from '../SeasonAccordion';
@@ -69,7 +70,8 @@ const wrap = (ui: React.ReactNode) =>
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       {ui}
-    </QueryClientProvider>
+    </QueryClientProvider>,
+    { wrapper: MemoryRouter }
   );
 
 describe('SeasonAccordionExpandedContent onSave integration', () => {
