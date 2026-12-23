@@ -8,14 +8,19 @@ against each other, and which teams lead in six categories. It is the only page
 in the app that describes the league rather than a team, a match, or a season's
 table.
 
+**Between seasons there are no live numbers, so the page is a different one:
+[the offseason edition](#the-offseason-edition), six short stories from the
+league's finished seasons** (2026-12-23; it used to say "No data yet"). The rest
+of this document is the page while a season runs.
+
 It is entirely read-only and entirely derived. It fetches nothing of its own
 beyond what `/stats` already fetches, plus one extra query for the
 division-against-division records. Everything else is arithmetic done in the
 browser over the standings.
 
 The page is reached from an "Insights" button (on a phone under the rows, in "More stats", or under the message when there are no rows) on
-[`standings-and-rankings.md`](standings-and-rankings.md), and from nowhere else
-in the app's navigation.
+[`standings-and-rankings.md`](standings-and-rankings.md), and, between seasons, from
+the **Between seasons** block on [Home](../home/the-home-page.md#arrive).
 
 ## The simple case
 
@@ -46,7 +51,7 @@ stateDiagram-v2
     [*] --> loading : open /insights
     loading --> full : standings and weekly trends arrived
     loading --> failed : any of the three sources failed
-    loading --> noData : nothing failed, but no team has played
+    loading --> edition : between seasons, or no team has played yet
     failed --> loading : press Try again
     full --> full : the Division Matchups card fills in separately
 ```
@@ -84,6 +89,77 @@ Not applicable. Nothing on this page responds to anything except new data.
 ### Submit
 
 Not applicable.
+
+## The offseason edition
+
+Added 2026-12-23. Code: `src/components/insights/offseason/`. The rules are pure
+functions in `src/utils/history/offseasonStories.ts` and `champions.ts`.
+
+**When it shows.**
+
+| Where the league is                     | Page title      | Line in the navy block                                                                   | Orange bar                     |
+| --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
+| Between seasons                         | The Offseason   | "Next season starts Thursday, January 7. Live numbers come back with the first results." | Join the League (`/join`)      |
+| Playoffs are on                         | League Insights | "Playoffs are on. Live numbers come back next season."                                   | See the brackets (`/playoffs`) |
+| A season runs, but no team has a result | League Insights | "Live numbers appear after the first results."                                           | Join the League (`/join`)      |
+
+The date and the tilted "Back Jan 7" stamp show only between seasons, and only
+while the next start is known. A second bar, **All past seasons**, opens
+`/history`. Between seasons the live reads do not start. When the season itself
+could not be read, the page tries the live numbers first.
+
+**What it reads.** The same cached read as the
+[League Record Book](../history/past-seasons.md#the-league-record-book), so
+opening one after the other costs nothing. Nothing is stored.
+
+**A finished season** is not active, its playoffs are closed, it has started,
+and it has team rows. "Last season" is the newest one. One line at the foot says
+what the page covers: "From 10 completed seasons: Spring 2025 to Fall 2026."
+
+**The six stories, in order.** A story with nothing to tell is not drawn.
+
+1. **Champions.** Last season's champions, the top division first: logo, name,
+   division, season record, and "First title on record" or "8th title on
+   record". "Kept the title" shows only when the same team won the same
+   division the season before, and only for plain Competitive, Intermediate or
+   Recreational. A Hidden or missing division gets no tag. The headline is
+   "<team> did it again.", "<team> took the top title.", or "<season>
+   champions" when there is no single Competitive champion.
+2. **The top title.** The Competitive champion of each season, up to the last
+   ten that have exactly one. An orange line marks a title the leader did not
+   win. The headline asks "Who can stop <team>?" only when one team leads alone,
+   has at least half of the titles shown, and won the last one. Otherwise it is
+   "The race for the top title". Fewer than two titles: no story.
+3. **Rivalries.** The three closest all-time records between two teams that both
+   had a division (not Hidden) last season. Every decided match counts, playoffs
+   too; a tie or a bye does not. At least 10 matches. Order: smallest difference,
+   then most matches, then the newest season they met in, then name. The headline
+   is "Dead even" at no difference, "Too close to call" at one, else "The closest
+   rivalries". Each ticket opens the two teams on
+   [Compare](../teams/compare-teams.md).
+4. **Records: numbers to beat.** The longest run of wins in one season and the
+   highest season Power Score (both by the Record Book's own rules), and the most
+   match wins in one season, playoffs included. Every joint holder shows; a team
+   that did it twice shows once with both seasons.
+5. **On the way up: biggest Power Score gains.** The three biggest gains between
+   the last two seasons, for teams in the same division (not Hidden) in both, with
+   8 or more matches in both. The gain is the difference of the two printed
+   scores. Only last season's record is printed.
+6. **Close matches.** The share of matches that went to a third game, one bar per
+   season, newest first. A match is best of three, so the count is all game wins
+   minus two for each match. A season with a tie, or with numbers that cannot be
+   right, is left out. The headline compares **shares**, not counts: "Most third
+   games since <season>", "Most third games on record", or "Down to the last game"
+   when the season before had at least as many.
+
+**Loading and failing.** A spinner reads "Opening the league history...". A failed
+first read, or no signal, shows "The league history did not load." with **Try
+again**. A failed refresh keeps the page. A league with no finished season still
+sees "No data yet".
+
+**Accessibility.** One level-1 heading. Every logo has its team's name as text,
+every bar has its share and count as text, and a rivalry ticket is one link that
+reads the two teams, the score and "Compare the two teams".
 
 ## What is counted, and what is not
 
@@ -138,13 +214,13 @@ The six top performers, in order:
 
 ## Modifiers
 
-| Modifier              | Set at arrival                                                                                                                                                                                                                                                                                    | Changed while editing                                                                                                                            |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The user's role       | No effect. A visitor, a player, and an admin see an identical page. Nothing here is gated and nothing is highlighted for the signed-in user's team.                                                                                                                                               | No effect.                                                                                                                                       |
-| The record's state    | With no team having played, the whole page is replaced by "No data yet — League insights will appear once teams have played some matches." A card whose input is missing is absent rather than empty: no divisions means no Division Strength chart, no performers means no Top Performers block. | A first result being completed elsewhere turns the empty page into a full one on the next refetch.                                               |
-| The season's state    | Everything except Division Matchups is the active season, and nothing says so — there is no season badge on this page. Division Matchups is every season ever.                                                                                                                                    | A season activated elsewhere empties the page back to "No data yet" until matches are played, while Division Matchups keeps its all-time totals. |
-| Viewport              | The stat cards are two across on a phone and four on a wide screen. The two charts sit side by side above a large screen and stack below it. Top Performers is one, two, or three columns.                                                                                                        | No effect beyond re-flowing.                                                                                                                     |
-| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches each Top Performer card in turn; nothing else on the page is focusable.                                                                                                                                                     | No shortcuts.                                                                                                                                    |
+| Modifier              | Set at arrival                                                                                                                                                                                                                                                                                     | Changed while editing                                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| The user's role       | No effect. A visitor, a player, and an admin see an identical page. Nothing here is gated and nothing is highlighted for the signed-in user's team.                                                                                                                                                | No effect.                                                                                                                    |
+| The record's state    | With no team having played, [the offseason edition](#the-offseason-edition) takes the page ("No data yet" only when no season is finished). A card whose input is missing is absent rather than empty: no divisions means no Division Strength chart, no performers means no Top Performers block. | A first result being completed elsewhere turns the empty page into a full one on the next refetch.                            |
+| The season's state    | Everything except Division Matchups is the active season, and nothing says so — there is no season badge on this page. Division Matchups is every season ever.                                                                                                                                     | A season activated elsewhere turns the page back to [the offseason edition](#the-offseason-edition) until matches are played. |
+| Viewport              | The stat cards are two across on a phone and four on a wide screen. The two charts sit side by side above a large screen and stack below it. Top Performers is one, two, or three columns.                                                                                                         | No effect beyond re-flowing.                                                                                                  |
+| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches each Top Performer card in turn; nothing else on the page is focusable.                                                                                                                                                      | No shortcuts.                                                                                                                 |
 
 ## Cancel and interrupt
 
@@ -253,10 +329,11 @@ here directly is not.
   row.
 - Not confirmed by hand: what the parity index actually reads for this league,
   and therefore whether the 0–100 scale is usefully spread.
-- Assumption: the page is meant to be found from the standings. Nothing else in
-  the app links to `/insights`.
+- Assumption: during a season the page is meant to be found from the standings.
+  The Help page's quick buttons link to it too.
 
 Verified against `717rec` commit `ea5c8f4`.
+The offseason edition was added on 2026-12-23. It was checked against the league's real public data in headless Chromium at 320, 390, 768 and 1280 pixels, light and dark, not by hand on a phone.
 The Division Matchups wrap and the 12-pixel chart scale and parity labels came in
 the Wave 4 phone polish (2026-11-10), measured in headless Chromium with fake
 data at 320, 390 and 1280 pixels.
