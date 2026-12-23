@@ -86,12 +86,6 @@ vi.mock('../viewer', () => ({
   },
 }));
 
-vi.mock('../FinalStandings', () => ({
-  FinalStandings: ({ bracketId, show }: { bracketId: string; show: boolean }) => (
-    <div data-testid="final-standings" data-bracket-id={bracketId} data-show={String(show)} />
-  ),
-}));
-
 import { errorLog } from '@/utils/logger';
 
 import BracketView from '../BracketView';
@@ -436,23 +430,6 @@ describe('BracketView', () => {
 
       expect(screen.getByText('Invalid bracket data')).toBeInTheDocument();
       expect(screen.queryByTestId('viewer')).not.toBeInTheDocument();
-      expect(screen.getByTestId('final-standings')).toBeInTheDocument();
-    });
-  });
-
-  describe('final standings', () => {
-    it('is shown only for a completed bracket, and gets the bracket id', () => {
-      const { unmount } = render(
-        <BracketView bracketId="bracket-1" bracket={legacyBracket({ state: 'completed' })} />
-      );
-      expect(screen.getByTestId('final-standings')).toHaveAttribute('data-show', 'true');
-      expect(screen.getByTestId('final-standings')).toHaveAttribute('data-bracket-id', 'bracket-1');
-      unmount();
-
-      render(
-        <BracketView bracketId="bracket-1" bracket={legacyBracket({ state: 'in_progress' })} />
-      );
-      expect(screen.getByTestId('final-standings')).toHaveAttribute('data-show', 'false');
     });
   });
 

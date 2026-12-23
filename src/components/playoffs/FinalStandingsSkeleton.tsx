@@ -7,7 +7,7 @@ import { ShimmerSkeleton } from '@/components/ui/shimmer-skeleton';
 /**
  * Skeleton loader for FinalStandings component.
  * Mirrors the refactored FinalStandings layout: flat row with gap-3,
- * fixed placement width, rounded-md team avatar, and two-line stats block.
+ * fixed placement width, square team logo, and two-line stats block.
  */
 const FinalStandingsSkeleton: React.FC = () => {
   return (
@@ -26,8 +26,8 @@ const FinalStandingsSkeleton: React.FC = () => {
               <ShimmerSkeleton className="w-6 h-6 shrink-0" />
               {/* Placement icon */}
               <ShimmerSkeleton circle className="size-5 shrink-0" />
-              {/* Team avatar */}
-              <ShimmerSkeleton className="size-9 shrink-0 rounded-md" />
+              {/* Team logo */}
+              <ShimmerSkeleton className="size-8 shrink-0" />
               {/* Team name */}
               <ShimmerSkeleton className="h-4 flex-1" />
               {/* Two-line stats block */}

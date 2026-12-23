@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { PlayoffBracket } from '@/types';
 import { getDivisionSoftClasses } from '@/utils/colors/divisionColors';
 import { bracketLog } from '@/utils/logger';
+import { formatBracketName } from '@/utils/playoffs/formatBracketName';
 
 import BracketRow from './BracketRow';
 import { NO_BRACKETS_COPY } from './emptyBracketCopy';
@@ -75,7 +76,7 @@ const DivisionBracketRow: React.FC<DivisionBracketRowProps> = ({
   return (
     <div className="paper-bill flex items-center gap-2 py-1 border-b border-border/30 last:border-0 last:pb-0">
       <BracketRow
-        label={bracket.name ?? 'Bracket'}
+        label={formatBracketName(bracket.name ?? 'Bracket')}
         detail={showFormat ? bracket.format : undefined}
         status={status}
         onOpen={handleViewBracket}

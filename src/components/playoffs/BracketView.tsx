@@ -18,7 +18,6 @@ import {
   BracketLoadingState,
   InvalidBracketIdState,
 } from './BracketViewStates';
-import { FinalStandings } from './FinalStandings';
 import { BracketsViewerComponent } from './viewer';
 
 interface BracketViewProps {
@@ -81,12 +80,8 @@ const BracketReadyView: React.FC<BracketReadyViewProps> = ({
   lastUpdate,
   realtimeEnabled,
 }) => {
-  const showStandings = displayBracket.state === 'completed';
-
   return (
-    <div className="size-full min-h-[400px] md:min-h-[600px] space-y-4">
-      <FinalStandings bracketId={bracketId} show={showStandings} />
-
+    <div className="size-full min-h-[400px] md:min-h-[600px]">
       <BracketErrorBoundary bracketId={bracketId}>
         {displayBracket?.id ? (
           <BracketsViewerComponent

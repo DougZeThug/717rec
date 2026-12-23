@@ -14,6 +14,8 @@ const env = vi.hoisted(() => ({
   theme: 'light',
   isAdmin: false,
   participants: [] as Participant[] | undefined,
+  standings: undefined as unknown[] | undefined,
+  useFinalStandings: vi.fn(),
 }));
 
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: env.theme }) }));
@@ -22,6 +24,12 @@ vi.mock('@/hooks/useAdminAccess', () => ({
 }));
 vi.mock('@/hooks/brackets/useBracketParticipants', () => ({
   useBracketParticipants: () => ({ data: env.participants }),
+}));
+vi.mock('@/hooks/brackets/useFinalStandings', () => ({
+  useFinalStandings: (...args: unknown[]) => {
+    env.useFinalStandings(...args);
+    return { data: env.standings, isLoading: false };
+  },
 }));
 vi.mock('@/components/playoffs/BracketView', () => ({
   default: ({ teams }: { teams: unknown[] }) => (
@@ -88,6 +96,7 @@ beforeEach(() => {
   env.theme = 'light';
   env.isAdmin = false;
   env.participants = [];
+  env.standings = undefined;
 });
 
 const bracket = (state: BracketState): PlayoffBracket =>
@@ -205,6 +214,59 @@ describe('BracketDetail status line, above the bracket', () => {
   });
 });
 
+describe('BracketDetail final standings', () => {
+  const row = {
+    placement: 1,
+    wins: 3,
+    losses: 0,
+    game_wins: 6,
+    game_losses: 1,
+    teams: { id: 'team-1', name: 'Alpha Cornholers', logo_url: null, image_url: null },
+  };
+  const jump = () => screen.queryByRole('button', { name: 'Final standings' });
+
+  it('come after the bracket and the champion', () => {
+    env.standings = [row];
+    renderDetail('completed');
+
+    const heading = screen.getByRole('heading', { name: 'Final Standings' });
+    for (const before of ['bracket-view', 'champion-display']) {
+      const position = screen.getByTestId(before).compareDocumentPosition(heading);
+      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('are one press away: the button scrolls to them and moves the focus there', async () => {
+    env.standings = [row];
+    renderDetail('completed');
+    const heading = screen.getByRole('heading', { name: 'Final Standings' });
+    const scrollIntoView = vi.fn();
+    heading.scrollIntoView = scrollIntoView;
+
+    await userEvent.click(jump() as HTMLElement);
+
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+    expect(heading).toHaveFocus();
+  });
+
+  it('get no button when a finished bracket has no rows', () => {
+    env.standings = [];
+    renderDetail('completed');
+
+    expect(jump()).not.toBeInTheDocument();
+    expect(screen.queryByText('Final Standings')).not.toBeInTheDocument();
+  });
+
+  it('are neither asked for nor shown before the bracket is finished', () => {
+    env.standings = [row];
+    renderDetail('in_progress');
+
+    expect(env.useFinalStandings).toHaveBeenCalledWith('b1', false);
+    expect(jump()).not.toBeInTheDocument();
+    expect(screen.queryByText('Final Standings')).not.toBeInTheDocument();
+  });
+});
+
 describe('BracketDetail before the bracket loads', () => {
   // The spinner was raw blue on the paper page; it is the label grey now.
   it('shows a grey spinner', () => {
@@ -238,6 +300,13 @@ describe('BracketDetail card', () => {
     );
 
     expect(card(container)).toHaveClass('border-t-muted-foreground/50');
+  });
+
+  it('prints a space before the year when the stored name has none', () => {
+    const stored = { ...bracket('pending'), name: 'Competitive Fall2026' };
+    render(<BracketDetail bracketId="b1" bracket={stored} teams={[]} bracketLoading={false} />);
+
+    expect(screen.getByRole('heading', { name: 'Competitive Fall 2026' })).toBeInTheDocument();
   });
 
   it('shows a spinner in place of the bracket while it loads', () => {

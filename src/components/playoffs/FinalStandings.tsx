@@ -11,6 +11,8 @@ import FinalStandingsSkeleton from './FinalStandingsSkeleton';
 interface FinalStandingsProps {
   bracketId: string;
   show?: boolean;
+  /** For the button at the top of the bracket that jumps to this heading. */
+  headingId?: string;
 }
 
 const PAPER_SEALS: Record<number, { seal: Placement; label: string }> = {
@@ -31,7 +33,7 @@ const getPaperPlacementSeal = (placement: number) => {
   );
 };
 
-export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) {
+export function FinalStandings({ bracketId, show = true, headingId }: FinalStandingsProps) {
   const renderCount = useRef(0);
 
   useEffect(() => {
@@ -56,7 +58,11 @@ export function FinalStandings({ bracketId, show = true }: FinalStandingsProps) 
   return (
     <Card className="paper-panel paper-standings">
       <CardHeader className="paper-panel-head">
-        <CardTitle className="paper-title flex items-center gap-2">
+        <CardTitle
+          id={headingId}
+          tabIndex={-1}
+          className="paper-title flex items-center gap-2 scroll-mt-4"
+        >
           <Trophy size={20} strokeWidth={2} />
           Final Standings
         </CardTitle>

@@ -235,18 +235,6 @@ describe('bracket display and admin interaction views', () => {
     expect(lastCall?.[0]).toMatchObject({ realtimeEnabled: false });
   });
 
-  it('shows final standings for completed brackets', () => {
-    render(
-      <BracketView
-        bracketId="bracket-1"
-        bracket={{ ...bracket, state: 'completed' }}
-        teams={teams}
-      />
-    );
-
-    expect(screen.getByTestId('final-standings')).toHaveTextContent('Final standings visible');
-  });
-
   it('shows AdminView loading and empty/no bracket list states', () => {
     const { rerender } = render(
       <AdminView

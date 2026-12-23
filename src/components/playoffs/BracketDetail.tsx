@@ -1,17 +1,21 @@
-import { Loader2 } from 'lucide-react';
+import { ArrowDown, Loader2 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import React, { useState } from 'react';
 
 import BracketStatusLine from '@/components/playoffs/BracketStatusLine';
 import BracketView from '@/components/playoffs/BracketView';
 import ChampionDisplay from '@/components/playoffs/ChampionDisplay';
+import { FinalStandings } from '@/components/playoffs/FinalStandings';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useBracketParticipants } from '@/hooks/brackets/useBracketParticipants';
+import { useFinalStandings } from '@/hooks/brackets/useFinalStandings';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
+import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/lib/utils';
 import { blueAmber } from '@/styles/design-system';
 import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { getDivisionSoftClasses } from '@/utils/colors/divisionColors';
+import { formatBracketName } from '@/utils/playoffs/formatBracketName';
 
 import BracketAdminToolbar from './admin/BracketAdminToolbar';
 import EditBracketDialog from './admin/EditBracketDialog';
@@ -33,6 +37,32 @@ interface BracketDetailProps {
 // Softer, league-standard tier accent for the bracket card top border
 const getDivisionColorClass = (division: string) => getDivisionSoftClasses(division).borderTop;
 
+/**
+ * Jumps past the bracket to the standings below it. The heading takes the focus,
+ * so a keyboard or screen reader carries on from there.
+ */
+const FinalStandingsJump: React.FC<{ headingId: string }> = ({ headingId }) => {
+  const scrollBehavior = useScrollBehavior();
+
+  const jump = () => {
+    const heading = document.getElementById(headingId);
+    heading?.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+    heading?.focus({ preventScroll: true });
+  };
+
+  return (
+    // hit-area-44: a 44px tap area that adds no height to the status line.
+    <button
+      type="button"
+      onClick={jump}
+      className="hit-area-44 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground underline underline-offset-4"
+    >
+      Final standings
+      <ArrowDown className="size-3" aria-hidden="true" />
+    </button>
+  );
+};
+
 // min-w-0 lets the title block shrink; without it the description row
 // pushes the admin menu past the card's clipped right edge on a phone.
 // The description wraps between its parts, and each part stays on one line.
@@ -43,17 +73,22 @@ const BracketTitleBlock: React.FC<{
   bracket: PlayoffBracket;
   seasonInPlay: boolean;
   liveUpdates: boolean;
-}> = ({ bracket, seasonInPlay, liveUpdates }) => (
+  /** The button that jumps to the final standings, when there are any. */
+  standingsJump: React.ReactNode;
+}> = ({ bracket, seasonInPlay, liveUpdates, standingsJump }) => (
   <div className="min-w-0">
-    <BracketStatusLine
-      state={bracket.state}
-      seasonInPlay={seasonInPlay}
-      liveUpdates={liveUpdates}
-    />
+    <div className="flex items-center gap-x-4">
+      <BracketStatusLine
+        state={bracket.state}
+        seasonInPlay={seasonInPlay}
+        liveUpdates={liveUpdates}
+      />
+      {standingsJump}
+    </div>
     <CardTitle
       className={cn('paper-title', blueAmber.text.heading, 'text-2xl font-bold tracking-tight')}
     >
-      {bracket.name}
+      {formatBracketName(bracket.name ?? '')}
     </CardTitle>
     <CardDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="whitespace-nowrap font-medium">{bracket.division} Division</span>
@@ -84,6 +119,11 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   // Fetch current participants for seeding updates
   const { data: participants } = useBracketParticipants(bracketId);
 
+  const isCompleted = bracket?.state === 'completed';
+  const { data: standings } = useFinalStandings(bracketId, isCompleted);
+  const standingsHeadingId = `final-standings-${bracketId}`;
+  const hasStandings = isCompleted && (standings?.length ?? 0) > 0;
+
   // Early return if bracket is not loaded
   if (!bracket) {
     return (
@@ -113,6 +153,11 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             bracket={bracket}
             seasonInPlay={seasonInPlay}
             liveUpdates={liveUpdates}
+            standingsJump={
+              hasStandings && !bracketLoading ? (
+                <FinalStandingsJump headingId={standingsHeadingId} />
+              ) : null
+            }
           />
           {isAdminAccessGranted && (
             <BracketAdminToolbar
@@ -138,6 +183,13 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
 
             <ChampionDisplay championId={bracket.champion} teams={teams} />
+
+            {/* Last, so the bracket is on the first screen. */}
+            <FinalStandings
+              bracketId={bracketId}
+              show={isCompleted}
+              headingId={standingsHeadingId}
+            />
           </>
         )}
       </CardContent>
