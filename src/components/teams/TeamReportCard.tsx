@@ -120,7 +120,8 @@ const ReportCardRadar: React.FC<{
   return (
     <div aria-hidden="true">
       <ResponsiveContainer width="100%" height={260}>
-        <RadarChart data={data} cx="50%" cy="50%" outerRadius="75%">
+        {/* accessibilityLayer off: it makes the hidden chart a Tab stop. */}
+        <RadarChart data={data} cx="50%" cy="50%" outerRadius="75%" accessibilityLayer={false}>
           <PolarGrid stroke={colors.gridColor} />
           <PolarAngleAxis
             dataKey="category"

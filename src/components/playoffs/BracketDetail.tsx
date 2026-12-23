@@ -77,7 +77,7 @@ const BracketTitleBlock: React.FC<{
   standingsJump: React.ReactNode;
 }> = ({ bracket, seasonInPlay, liveUpdates, standingsJump }) => (
   <div className="min-w-0">
-    <div className="flex items-center gap-x-4">
+    <div className="flex flex-wrap items-center gap-x-4">
       <BracketStatusLine
         state={bracket.state}
         seasonInPlay={seasonInPlay}
