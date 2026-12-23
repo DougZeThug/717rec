@@ -87,8 +87,7 @@ winning pair in poster type (larger once the night is over), then its second and
 third. "Other weeks" lists the rest, newest first, and is left out when there are
 none. A week with no names yet says "TBD" and never leads. While no week has a
 first place, the card shows one plain "Past winners" list, newest first. Two
-entries with the same week number keep the later one as the newer, and a week
-with no readable number counts as the oldest.
+entries with the same week number keep the later one as the newer.
 
 The player types their first name and a single letter, and presses "Sign Up". The
 button shows a spinner. A second later the whole panel is replaced by a tick and

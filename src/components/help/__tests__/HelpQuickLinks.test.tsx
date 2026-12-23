@@ -26,7 +26,7 @@ describe('Help sections', () => {
     ]);
     screen.getAllByRole('link').forEach((link) => expect(link).toHaveClass('min-h-11'));
     expect(screen.getByText(/Use Score in Your matches on Home/)).toHaveTextContent(
-      'under Pending Scores the day after it is played'
+      'under Pending Scores by the next afternoon'
     );
   });
 

@@ -41,6 +41,7 @@ vi.mock('@/hooks/stats/useStandingsSortParam', () => ({
 
 vi.mock('@/hooks/useSeasons', () => ({
   useActiveSeason: () => ({ data: mockActiveSeason }),
+  usePlayoffActiveSeason: () => ({ data: undefined }),
 }));
 vi.mock('@/hooks/useTeamRankings', () => ({
   useTeamRankings: vi.fn(() => mockRankingsResult),

@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import { SectionError } from '@/components/ui/SectionError';
+import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
@@ -78,6 +79,14 @@ const StatsContainer = ({
   const myTeamId = membership?.is_approved ? membership.team_id : null;
 
   const noGamesYet = rankings.length > 0 && hasNoGamesYet(rankings);
+  // Before the first game the block at the top depends on the season phase, and
+  // its versions differ in height. Hold the skeleton until the phase is known,
+  // so the career table does not jump. Only the first answer counts (a failed
+  // read is one, and so is no signal): the block reads the phase again when it
+  // mounts, and a skeleton then would unmount it and start that over, forever.
+  const { isLoading: isLoadingPhase } = useSeasonPhase();
+  const [phaseSettled, setPhaseSettled] = useState(false);
+  if (!isLoadingPhase && !phaseSettled) setPhaseSettled(true);
 
   // The rows need only the teams read: rank, order, tie-breaks, divisions,
   // Power Score, W-L and badges all come from it (useTeamRankings, whose own
@@ -88,7 +97,10 @@ const StatsContainer = ({
   // `dataUpdatedAt`).
   const hasMatches = matchesUpdatedAt > 0;
   const streakPending = getStreakPending(hasMatches, matchesError);
-  const isLoading = isLoadingTeams || (sort.field === 'streak' && isLoadingMatches);
+  const isLoading =
+    isLoadingTeams ||
+    (sort.field === 'streak' && isLoadingMatches) ||
+    (noGamesYet && !phaseSettled);
   const hasError = teamsError || matchesError;
   // The teams have landed at least once. A failed matches read alone leaves
   // the table on screen, with the refresh-failed line in the header.

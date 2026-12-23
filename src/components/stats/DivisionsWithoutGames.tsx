@@ -128,27 +128,24 @@ const LastChampions: React.FC = () => {
   );
 };
 
-/** Current Standings before the first game of the season, in every division. */
+/**
+ * Current Standings before the first game of the season, in every division.
+ * StatsContainer draws it only once the season phase has loaded or failed.
+ */
 export const OffSeasonStandings: React.FC<{ rankings: Ranking[] }> = ({ rankings }) => {
-  const { phase, nextStart, isLoading } = useSeasonPhase();
+  const { phase, nextStart } = useSeasonPhase();
 
   if (phase === 'playoffs') {
     return <SeasonNotice as="h2" phase={phase} nextStart={null} nothingAhead />;
   }
-  if (phase === 'between' || isLoading) {
-    const isBetween = phase === 'between';
+  if (phase === 'between') {
     return (
       <section className="paper-rule mb-4 border-border pt-3 text-foreground">
-        {/* While the season loads the lines stay empty, at their own height. */}
-        <h2 className="paper-display min-h-7 text-[28px] leading-none">
-          {isBetween ? 'Between seasons' : <span className="sr-only">Current Standings</span>}
-        </h2>
+        <h2 className="paper-display text-[28px] leading-none">Between seasons</h2>
         {nextStart && (
-          <p className="mt-2 min-h-5 text-sm">
-            {isBetween && `The next season starts ${formatSpokenDay(nextStart)}.`}
-          </p>
+          <p className="mt-2 text-sm">The next season starts {formatSpokenDay(nextStart)}.</p>
         )}
-        {isBetween ? <LastChampions /> : <ChampionsSpace />}
+        <LastChampions />
       </section>
     );
   }

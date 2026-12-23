@@ -59,8 +59,10 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
     yet", then one row of division names with their team counts (for example
     "· Int High 6").
 
-  While the season or the champions load, the block keeps the height of three
-  champion rows, so the career table under it does not jump.
+  While the season loads, the page keeps its loading skeleton, so the block is
+  drawn once and in its final form. If that read fails, the "No games yet" block
+  shows. While the champions load, the block keeps the height of three champion
+  rows, so the career table under it does not jump.
   Nothing is ranked yet, so the "Ranked by" line, the switches, the "More stats"
   link and the phone's "League Leaderboard" are hidden too.
 

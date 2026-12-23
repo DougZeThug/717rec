@@ -122,16 +122,6 @@ describe('OffSeasonStandings', () => {
     });
   });
 
-  it('holds the same frame while the season itself loads, and does not guess', () => {
-    mocks.phase.mockReturnValue({ phase: 'unknown', nextStart: '2027-01-07', isLoading: true });
-    renderBlock();
-
-    expect(screen.getByTestId('champions-space')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Current Standings');
-    expect(screen.queryByText(/Between seasons|next season/)).not.toBeInTheDocument();
-    expect(mocks.data).not.toHaveBeenCalled();
-  });
-
   it('says the playoffs are on, never the off-season', () => {
     mocks.phase.mockReturnValue({ phase: 'playoffs', nextStart: '2027-01-07', isLoading: false });
     const { container } = renderBlock();

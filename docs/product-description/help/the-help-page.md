@@ -26,8 +26,8 @@ line under it.
 Below that is **Start here** (2026-12-23): three links, each with one sentence under
 it. **Join the league** opens `/join`. **Find your match** opens `/schedule`.
 **Report a score** opens the home page, and its sentence says where the score goes:
-Score in Your matches for an approved member, and Pending Scores, the day after the
-match, for everyone else.
+Score in Your matches for an approved member, and Pending Scores, by the next
+afternoon, for everyone else.
 
 Under that is a stack of nine bars, the first one open (since 2026-12-23), each with an icon and a title:
 Welcome to 717REC, Viewing Standings & Stats, Understanding the Schedule, Team
