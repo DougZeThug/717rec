@@ -6,6 +6,7 @@ import { createFormLoader } from '@/components/shared/formLoader';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useSentReportIds } from '@/hooks/scoreReportStatus';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 
 import { formatDate, formatTime } from './utils';
@@ -59,7 +60,14 @@ const PendingTeamName = ({ name }: { name: string }) => (
   </div>
 );
 
-const PendingMatchRow = ({ match, onReport }: { match: PendingMatch; onReport: () => void }) => (
+interface PendingMatchRowProps {
+  match: PendingMatch;
+  /** This page has sent a report for the match. An admin has yet to review it. */
+  sent: boolean;
+  onReport: () => void;
+}
+
+const PendingMatchRow = ({ match, sent, onReport }: PendingMatchRowProps) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border gap-3 transition-colors bg-card hover:bg-accent/50">
     <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
       {/* Team 1. Both team boxes share the row, so a long name on one side cannot
@@ -87,17 +95,21 @@ const PendingMatchRow = ({ match, onReport }: { match: PendingMatch; onReport: (
       <div className="text-xs text-right tabular-nums text-muted-foreground">
         <div>{formatDate(match.date)}</div>
         <div>{formatTime(match.date)}</div>
+        {sent && (
+          <div className="font-semibold whitespace-nowrap text-foreground">Sent for review</div>
+        )}
       </div>
       <Button
         size="sm"
         variant="outline"
         onClick={onReport}
-        // Every row's button says "Report"; the name says which match.
-        aria-label={`Report score, ${match.team1_name} vs ${match.team2_name}`}
+        // Every row's button says "Report"; the name says which match. A sent
+        // match keeps this same button, renamed.
+        aria-label={`${sent ? 'Correct' : 'Report'} score, ${match.team1_name} vs ${match.team2_name}`}
         onPointerDown={scoreForm.preload}
         onFocus={scoreForm.preload}
       >
-        Report
+        {sent ? 'Correct' : 'Report'}
       </Button>
     </div>
   </div>
@@ -108,11 +120,21 @@ interface PendingScoresCardProps {
   hiddenMatchIds?: ReadonlySet<string>;
 }
 
+/** "2 matches awaiting score reports · 1 sent for review", without an empty half. */
+const countLine = (awaiting: number, sent: number) =>
+  [
+    awaiting > 0 && `${awaiting} match${awaiting === 1 ? '' : 'es'} awaiting score reports`,
+    sent > 0 && `${sent} sent for review`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
 const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
   const { matches: pendingMatches, isLoading } = usePendingScoresMatches();
   const matches = hiddenMatchIds
     ? pendingMatches.filter((match) => !hiddenMatchIds.has(match.id))
     : pendingMatches;
+  const sentIds = useSentReportIds();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
 
   const cardClasses = 'w-full paper-panel';
@@ -151,15 +173,14 @@ const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
   }
 
   const selectedMatch = matches.find((m) => m.id === selectedMatchId);
+  const sentCount = matches.filter((match) => sentIds.has(match.id)).length;
 
   return (
     <>
       <Card className={cardClasses}>
         <CardHeader>
           <PendingScoresTitle />
-          <CardDescription>
-            {matches.length} match{matches.length !== 1 ? 'es' : ''} awaiting score reports
-          </CardDescription>
+          <CardDescription>{countLine(matches.length - sentCount, sentCount)}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -167,6 +188,7 @@ const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
               <PendingMatchRow
                 key={match.id}
                 match={match}
+                sent={sentIds.has(match.id)}
                 onReport={() => setSelectedMatchId(match.id)}
               />
             ))}

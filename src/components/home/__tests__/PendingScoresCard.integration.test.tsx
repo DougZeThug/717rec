@@ -29,6 +29,9 @@ vi.mock('@/hooks/useToast', () => ({
   removeToast: vi.fn(),
 }));
 
+import { __resetScoreReportStatusForTests } from '@/hooks/scoreReportStatus';
+import { DatabaseError, ValidationError } from '@/types/errors';
+
 import PendingScoresCard from '../PendingScoresCard';
 
 const pendingMatch = {
@@ -60,6 +63,7 @@ describe('PendingScoresCard score submission integration', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetScoreReportStatusForTests();
     mockCreateScoreSubmission.mockResolvedValue(true);
     mockFetchPendingScoresMatches.mockResolvedValue([pendingMatch]);
   });
@@ -175,5 +179,88 @@ describe('PendingScoresCard score submission integration', () => {
     expect(screen.queryByText('Team Alpha')).not.toBeInTheDocument();
     expect(screen.getByText('1 match awaiting score reports')).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: /^Report score, / })).toHaveLength(1);
+  });
+
+  describe('a match this page has sent a report for', () => {
+    const secondMatch = {
+      ...pendingMatch,
+      id: 'match-2',
+      team1_name: 'Team Gamma',
+      team2_name: 'Team Delta',
+    };
+
+    const renderCard = () =>
+      renderWithQueryClient(
+        new QueryClient({
+          defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+        })
+      );
+
+    const sendReport = async (user: ReturnType<typeof userEvent.setup>, button: string) => {
+      await user.click(await screen.findByRole('button', { name: button }));
+      await user.type(await screen.findByPlaceholderText('Enter your name'), 'John Doe');
+      await user.type(
+        screen.getByPlaceholderText(/e\.g\., Team Alpha beat/i),
+        'Team Alpha beat Team Beta 2-1'
+      );
+      await user.click(screen.getByRole('button', { name: /submit report/i }));
+    };
+
+    it('says Sent for review, counts apart, and keeps a way to correct it', async () => {
+      const user = userEvent.setup();
+      mockFetchPendingScoresMatches.mockResolvedValue([pendingMatch, secondMatch]);
+      renderCard();
+      expect(await screen.findByText('2 matches awaiting score reports')).toBeInTheDocument();
+      const button = screen.getByRole('button', { name: 'Report score, Team Alpha vs Team Beta' });
+
+      await sendReport(user, 'Report score, Team Alpha vs Team Beta');
+
+      expect(await screen.findByText('Sent for review')).toBeInTheDocument();
+      expect(
+        screen.getByText('1 match awaiting score reports · 1 sent for review')
+      ).toBeInTheDocument();
+      // The same element, renamed: the row did not swap its button.
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(button).toHaveTextContent('Correct');
+      expect(button).toHaveAccessibleName('Correct score, Team Alpha vs Team Beta');
+      expect(
+        screen.getByRole('button', { name: 'Report score, Team Gamma vs Team Delta' })
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/approved|confirmed/i)).not.toBeInTheDocument();
+
+      // Corrections stay open, and one that fails leaves the first report waiting.
+      mockCreateScoreSubmission.mockRejectedValue(new ValidationError('Too many reports'));
+      await sendReport(user, 'Correct score, Team Alpha vs Team Beta');
+      await waitFor(() => expect(mockCreateScoreSubmission).toHaveBeenCalledTimes(2));
+      expect(screen.getByText('Sent for review')).toBeInTheDocument();
+    });
+
+    it('never counts "0 matches" when every match was sent', async () => {
+      const user = userEvent.setup();
+      renderCard();
+
+      await sendReport(user, 'Report score, Team Alpha vs Team Beta');
+
+      expect(await screen.findByText('1 sent for review')).toBeInTheDocument();
+      expect(screen.queryByText(/awaiting score reports/)).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['unconfirmed', new DatabaseError('Failed to create score submission: Failed to fetch')],
+      ['refused', new ValidationError('Match not found')],
+    ])('does not mark a report that was %s', async (_kind, error) => {
+      const user = userEvent.setup();
+      mockCreateScoreSubmission.mockRejectedValue(error);
+      renderCard();
+
+      await sendReport(user, 'Report score, Team Alpha vs Team Beta');
+
+      await waitFor(() => expect(mockCreateScoreSubmission).toHaveBeenCalledTimes(1));
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: /submit report/i })).toBeEnabled()
+      );
+      expect(screen.queryByText('Sent for review')).not.toBeInTheDocument();
+      expect(screen.getByText('1 match awaiting score reports')).toBeInTheDocument();
+    });
   });
 });
