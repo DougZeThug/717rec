@@ -552,6 +552,25 @@ describe('StatsContainer', () => {
       expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
     });
 
+    it('puts the career table right after the block before the first game', async () => {
+      mockRankingsResult = {
+        ...mockRankingsResult,
+        rankings: [unplayed('alpha', 'Alpha Aces')],
+        isLoading: false,
+      };
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      const order = [
+        screen.getByTestId('full-rankings'),
+        screen.getByTestId('career-rankings-section'),
+        screen.getByRole('heading', { level: 2, name: 'More stats' }),
+        await screen.findByTestId('career-power-chart'),
+      ];
+      order.slice(1).forEach((block, i) => {
+        expect(order[i].compareDocumentPosition(block)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+    });
+
     it('keeps Insights but no top three and no jump link before the first game', () => {
       mockRankingsResult = {
         ...mockRankingsResult,

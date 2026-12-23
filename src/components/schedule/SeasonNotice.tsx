@@ -10,6 +10,8 @@ interface SeasonNoticeProps {
   nextStart: string | null;
   /** No matches, and no known night after today. */
   nothingAhead: boolean;
+  /** Its level in the page's headings. Default h3. */
+  as?: 'h2' | 'h3';
 }
 
 interface Notice {
@@ -35,15 +37,15 @@ const noticeFor = ({ phase, nextStart, nothingAhead }: SeasonNoticeProps): Notic
 };
 
 /**
- * Says why the Schedule holds no matches: they are in the playoffs, or no
+ * Says why the Schedule (or the Standings) holds no matches: they are in the playoffs, or no
  * season runs. Draws nothing in a season, or when the page does not know.
  */
-const SeasonNotice: React.FC<SeasonNoticeProps> = (props) => {
+const SeasonNotice: React.FC<SeasonNoticeProps> = ({ as: Heading = 'h3', ...props }) => {
   const notice = noticeFor(props);
   if (!notice) return null;
   return (
     <div className="paper-note mb-4 border-b border-border pt-3">
-      <h3 className="text-base text-foreground">{notice.title}</h3>
+      <Heading className="text-base text-foreground">{notice.title}</Heading>
       {notice.text && <p className="mt-1 text-sm text-foreground">{notice.text}</p>}
       <Link
         to={notice.link.to}

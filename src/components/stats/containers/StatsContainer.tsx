@@ -58,9 +58,8 @@ const StatsContainer = ({
   const { rankings, refetch } = useTeamRankings(teams, matches);
   const { membership } = useTeamMembership();
   const [sort] = useStandingsSortParam();
-  // Start the season fetch with the teams, not after them. The off-season line
-  // and its history link wait for it; started late, it arrived after the page
-  // had drawn and pushed the cards below it down.
+  // Start the season fetch with the teams, not after them. The off-season block
+  // waits for it; started late, it arrived after the page had drawn.
   const { data: activeSeason } = useActiveSeason();
 
   // Off-season (every team 0-0 with no Power Score), the career rankings are
