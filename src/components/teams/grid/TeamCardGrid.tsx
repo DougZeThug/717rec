@@ -135,22 +135,39 @@ const TeamCardStats: React.FC<{ team: Team; record: LastSeasonRecord | null }> =
       </Badge>
     )}
 
-    <div className="grid grid-cols-2 gap-1 text-xs">
-      <div className="paper-stat p-1.5">
-        <div className="text-xs text-muted-foreground uppercase">{record?.kicker ?? 'Record'}</div>
-        {record ? (
-          <LastSeasonValue record={record} className="text-sm" skeletonClassName="h-5 w-10" />
-        ) : (
-          <span className="font-mono text-sm">
-            {team.wins}-{team.losses}
-          </span>
-        )}
-      </div>
-      <div className="paper-stat p-1.5">
-        <div className="text-xs text-muted-foreground uppercase">Power</div>
-        <span className="font-mono text-sm">{formatPowerScore(team.power_score)}</span>
-      </div>
-    </div>
+    <dl className="grid grid-cols-2 gap-1 font-inter text-xs">
+      {record ? (
+        // Last season: its name over the record and the Power Score together,
+        // so an old score never reads as a current one.
+        <div className="paper-stat p-1.5 col-span-full">
+          <dt className="text-muted-foreground">{record.kicker}</dt>
+          <dd className="flex flex-wrap items-baseline gap-x-3">
+            <LastSeasonValue record={record} className="text-sm" skeletonClassName="h-5 w-10" />
+            {record.power && (
+              <span>
+                <span className="text-muted-foreground">Power</span>{' '}
+                <span className="font-mono text-sm">{record.power}</span>
+              </span>
+            )}
+          </dd>
+        </div>
+      ) : (
+        <>
+          <div className="paper-stat p-1.5">
+            <dt className="text-muted-foreground">Record</dt>
+            <dd className="font-mono text-sm">
+              {team.wins}-{team.losses}
+            </dd>
+          </div>
+          {team.power_score !== null && team.power_score !== undefined && (
+            <div className="paper-stat p-1.5">
+              <dt className="text-muted-foreground">Power</dt>
+              <dd className="font-mono text-sm">{formatPowerScore(team.power_score)}</dd>
+            </div>
+          )}
+        </>
+      )}
+    </dl>
   </div>
 );
 
@@ -162,7 +179,7 @@ const TeamCardPhoneRecord: React.FC<{ team: Team; record: LastSeasonRecord | nul
 }) =>
   record ? (
     <div className="mt-auto flex flex-col text-xs text-muted-foreground">
-      <span className="uppercase">{record.kicker}</span>
+      <span>{record.kicker}</span>
       <LastSeasonValue record={record} skeletonClassName="h-4 w-10" />
     </div>
   ) : (

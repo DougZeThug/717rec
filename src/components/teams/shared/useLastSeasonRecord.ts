@@ -21,6 +21,8 @@ export interface LastSeasonRecord {
   value: string | null;
   /** True for a won-lost record (set in figures), false for words. */
   numeric: boolean;
+  /** Last season's Power Score as shown, or null when there is none to show. */
+  power: string | null;
 }
 
 /**
@@ -37,10 +39,19 @@ export const useLastSeasonRecord = (
 
   if (lookup.byTeam) {
     const last = lookup.byTeam.get(team.id);
-    if (!last) return { kicker: 'New team', value: 'No games yet', numeric: false };
-    if (isTiesOnly(last)) return { kicker: last.seasonName, value: 'Ties only', numeric: false };
-    const record = `${last.matchWins}–${last.matchLosses}`;
-    return { kicker: last.seasonName, value: record, numeric: true };
+    if (!last) {
+      return { kicker: 'New team', value: 'No games yet', numeric: false, power: null };
+    }
+    if (isTiesOnly(last)) {
+      return { kicker: last.seasonName, value: 'Ties only', numeric: false, power: null };
+    }
+    return {
+      kicker: last.seasonName,
+      value: `${last.matchWins}–${last.matchLosses}`,
+      numeric: true,
+      power: last.powerScore?.toFixed(1) ?? null,
+    };
   }
-  return { kicker: 'Record', value: lookup.failed ? 'Unavailable' : null, numeric: false };
+  const value = lookup.failed ? 'Unavailable' : null;
+  return { kicker: 'Record', value, numeric: false, power: null };
 };

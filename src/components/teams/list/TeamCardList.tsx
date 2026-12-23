@@ -106,9 +106,9 @@ interface TeamCardStatsProps {
   record: LastSeasonRecord | null;
 }
 
-// One figure: a small caps label, then its value on the same line, so a row
-// stays short. The values line up at the right edge of each column. A figure
-// shown alone (last season) takes the whole line, so "13–4" never breaks.
+// One figure: a small quiet label, then its value on the same line, so a row
+// stays short. The values line up at the right edge of each column. Last
+// season's figures sit side by side and wrap whole, so "13–4" never breaks.
 // When the figures box is under 14.375rem (230 px: its width on a 360 px phone
 // at normal text) a half-width column is too narrow for a label and a value
 // such as "19 - 12" side by side, so the value goes under its label there. The
@@ -122,13 +122,11 @@ const Stat: React.FC<{ label: string; alone?: boolean; children: React.ReactNode
     className={cn(
       'min-w-0',
       alone
-        ? 'flex items-baseline gap-2 col-span-full'
+        ? 'flex items-baseline gap-2'
         : 'flex flex-col @min-[14.375rem]:flex-row @min-[14.375rem]:items-baseline @min-[14.375rem]:justify-between @min-[14.375rem]:gap-2'
     )}
   >
-    <dt className="paper-caps font-inter uppercase text-2xs tracking-widest text-muted-foreground">
-      {label}
-    </dt>
+    <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className="font-mono tabular-nums whitespace-nowrap text-sm sm:text-base text-foreground">
       {children}
     </dd>
@@ -141,32 +139,36 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({
   sosColor,
   record,
 }) => {
-  const played = (team.wins || 0) + (team.losses || 0) > 0;
-  return (
-    <dl className="@container grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
-      {record ? (
+  // No result this season: last season alone. This season's games, Power Score
+  // and SOS would only be a row of dashes.
+  if (record) {
+    return (
+      <dl className="flex flex-wrap gap-x-4 gap-y-0.5">
         <Stat label={record.kicker} alone>
           <LastSeasonValue record={record} skeletonClassName="h-5 w-12" />
         </Stat>
-      ) : (
-        <Stat label="Record">{`${team.wins}-${team.losses}`}</Stat>
-      )}
+        {record.power && (
+          <Stat label="Power" alone>
+            {record.power}
+          </Stat>
+        )}
+      </dl>
+    );
+  }
 
-      {/* No result this season: last season alone. This season's games, Power
-          Score and SOS would only be a row of dashes. */}
-      {!record && (
-        <>
-          <Stat label="Games">{`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}</Stat>
-          <Stat label="Power Score">
-            <span className={powerScoreColor}>{formatPowerScore(team.power_score)}</span>
-          </Stat>
-          <Stat label="SOS">
-            <span className={played ? sosColor : 'text-muted-foreground'}>
-              {played ? team.sos?.toFixed(3) || '—' : '—'}
-            </span>
-          </Stat>
-        </>
-      )}
+  const played = (team.wins || 0) + (team.losses || 0) > 0;
+  return (
+    <dl className="@container grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
+      <Stat label="Record">{`${team.wins}-${team.losses}`}</Stat>
+      <Stat label="Games">{`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}</Stat>
+      <Stat label="Power Score">
+        <span className={powerScoreColor}>{formatPowerScore(team.power_score)}</span>
+      </Stat>
+      <Stat label="SOS">
+        <span className={played ? sosColor : 'text-muted-foreground'}>
+          {played ? team.sos?.toFixed(3) || '—' : '—'}
+        </span>
+      </Stat>
     </dl>
   );
 };
