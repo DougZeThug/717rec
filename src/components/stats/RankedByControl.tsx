@@ -47,6 +47,7 @@ export const RankedByControl: React.FC<{
         type="button"
         variant="ghost"
         size="icon-sm"
+        className="-mx-2"
         onClick={() => onSortChange(field)}
         aria-label={`Sorted ${sortDirectionWords(field, direction)}. Turn the order round.`}
       >

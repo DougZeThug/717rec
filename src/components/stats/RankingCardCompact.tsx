@@ -38,8 +38,6 @@ interface RankingCardCompactProps {
 
 const stopCardToggle = (event: React.MouseEvent) => event.stopPropagation();
 
-type FigureField = 'powerScore' | 'winPercentage' | 'sos';
-
 interface Figure {
   label: string;
   value: string;
@@ -48,7 +46,8 @@ interface Figure {
   band?: string;
 }
 
-const getFigures = (ranking: Ranking): Record<FigureField, Figure> => {
+/** The three numbers a compact card is about: one on its right, two in its panel. */
+const getFigures = (ranking: Ranking) => {
   const hasGames = ranking.wins + ranking.losses > 0;
   const winPercentage = ranking.winPercentage * 100;
   const sos = ranking.sos ?? 0;
@@ -70,7 +69,39 @@ const getFigures = (ranking: Ranking): Record<FigureField, Figure> => {
       value: sos.toFixed(3),
       className: hasGames ? getSosColor(sos) : 'text-muted-foreground',
     },
-  };
+  } satisfies Partial<Record<RankingSortField, Figure>>;
+};
+
+/**
+ * The number that orders the rows is the number on show. A shared address can
+ * carry a sort only the desktop table offers (streak, games). Wins and the team
+ * name are under the logo already, so those two, like the default, show Power.
+ */
+const getShownFigure = (
+  ranking: Ranking,
+  sortField: RankingSortField,
+  figures: ReturnType<typeof getFigures>
+): Figure => {
+  const className = 'text-foreground';
+  switch (sortField) {
+    case 'winPercentage':
+    case 'sos':
+      return figures[sortField];
+    case 'streak':
+      return { label: 'Streak', value: ranking.streak || 'N/A', className };
+    case 'gamesWon':
+      return { label: 'Games', value: `${ranking.gamesWon}-${ranking.gamesLost}`, className };
+    case 'gameWinPercentage':
+      return {
+        label: 'Game %',
+        value: `${((ranking.gameWinPercentage ?? 0) * 100).toFixed(1)}%`,
+        className,
+      };
+    case 'powerScore':
+    case 'wins':
+    case 'teamName':
+      return figures.powerScore;
+  }
 };
 
 /** The panel that opens under a compact card: the numbers its right side does not show. */
@@ -164,11 +195,8 @@ export const RankingCardCompact: React.FC<RankingCardCompactProps> = ({
   isMyTeam = false,
 }) => {
   const figures = getFigures(ranking);
-  // The number that orders the rows is the number on show. Wins are in the
-  // record under the name, so that sort, like the default, shows Power.
-  const shownField = sortField in figures ? (sortField as FigureField) : 'powerScore';
-  const shown = figures[shownField];
-  const hidden = Object.values(figures).filter((figure) => figure !== shown);
+  const shown = getShownFigure(ranking, sortField, figures);
+  const hidden = Object.values(figures).filter((figure: Figure) => figure !== shown);
   const panelId = useId();
 
   return (

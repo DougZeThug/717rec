@@ -306,15 +306,17 @@ stays plain and `/stats?view=all` is the shareable form. The choice replaces the
 current history entry rather than adding one, so Back leaves the page rather than
 stepping through view changes.
 
-The sort, the expanded row and the collapsed cards are still lost on navigation,
-so a particular arrangement of the table cannot be shared.
+The sort is in the address too (`?sort=`, see
+[Leave without changing anything](#leave-without-changing-anything)). Only the
+expanded row and the collapsed cards are lost on navigation.
 
-**On a phone.** The table becomes cards, and the first card is about 290 pixels
+**On a phone.** The table becomes cards, and the first card is about 296 pixels
 down a 390-pixel phone (it was 553 until 2026-12-23, measured with fake data in
 headless Chromium). Compact shows rank, team, record and one large number on the
 right: Power, or Win % or SOS when that is the sort, so the number on show is the
 one that orders the rows. Sorted by Wins it stays Power, because the wins are in
-the record. Detailed shows a power gauge and a four-box grid of Games, Win %, SOS
+the record. A shared address can carry a sort that only the desktop table offers
+(Streak, Games, Game %): then that number is the one on the right. Detailed shows a power gauge and a four-box grid of Games, Win %, SOS
 and Game %. The Compact / Detailed choice is remembered between visits. A control
 that does not fit (at 320 pixels, or with large text) drops to the next line. The
 "League Leaderboard" top three is under the cards, always by power score,

@@ -101,6 +101,16 @@ describe('StatsPageHeader', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 
+  // On a narrow phone the line takes a row of its own, so its space is held.
+  it('holds the place of the Updated line while the first load is under way', () => {
+    const { rerender } = render(<StatsPageHeader onRefresh={vi.fn()} loading />);
+    expect(screen.getByTestId('updated-space')).toBeInTheDocument();
+
+    rerender(<StatsPageHeader onRefresh={vi.fn()} updatedAt={Date.now()} />);
+    expect(screen.queryByTestId('updated-space')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/^Updated/);
+  });
+
   it('gives the phone h1 to the page, focusable but out of the Tab order', () => {
     mockIsMobile = true;
     const headingRef = React.createRef<HTMLHeadingElement>();

@@ -223,6 +223,7 @@ const StatsContainer = ({
         isRefreshing={teamsFetching || matchesFetching}
         onRefresh={refetch}
         refreshFailed={Boolean(hasError)}
+        loading={isLoading && !showFailure}
         onShowMore={isMobile && rowsShown ? showMoreStats : undefined}
       />
       {content}

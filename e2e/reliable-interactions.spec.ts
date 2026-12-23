@@ -178,7 +178,8 @@ test.describe('Schedule on a phone: the first screen', () => {
 });
 
 test.describe('Standings on a phone: the rows come first', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  // A narrow common phone: the title line and the "Ranked by" line must each fit in one row.
+  test.use({ viewport: { width: 360, height: 740 } });
 
   test('the first team is near the top, and the page says what ranks it', async ({ page }) => {
     const team = teamNamed('Drop Shots');

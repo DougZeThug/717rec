@@ -16,6 +16,8 @@ interface StatsPageHeaderProps {
   onRefresh?: () => void;
   /** The last refresh failed; the standings on screen are the last that loaded. */
   refreshFailed?: boolean;
+  /** The first load is under way: holds the "Updated" line's place. */
+  loading?: boolean;
   /** Phone: goes to the extra stats under the rows. Left out while there are no rows. */
   onShowMore?: () => void;
   /** The page h1, focusable, for the page to move focus to after a retry. */
@@ -27,6 +29,7 @@ const StatsPageHeader = ({
   isRefreshing = false,
   onRefresh,
   refreshFailed = false,
+  loading = false,
   onShowMore,
   headingRef,
 }: StatsPageHeaderProps) => {
@@ -34,15 +37,19 @@ const StatsPageHeader = ({
 
   return (
     <div className="mt-1 mb-2 md:mb-4">
-      <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between md:gap-x-3">
+        <div className="flex flex-wrap items-center md:gap-1">
           <PageHeader
             title="Standings"
             withGradient
             className="paper-page-title mb-0"
             headingRef={headingRef}
           />
-          <PowerScoreInfoPopover />
+          {/* On a phone the button's own padding is the space around it, so the
+              "Updated" line fits beside the title on a 360px screen. */}
+          <span className="-ml-1 -mr-2 md:mx-0">
+            <PowerScoreInfoPopover />
+          </span>
         </div>
         <div className="ml-auto flex items-center gap-3">
           {onRefresh && (
@@ -51,7 +58,19 @@ const StatsPageHeader = ({
               isRefreshing={isRefreshing}
               onRefresh={onRefresh}
               refreshFailed={refreshFailed}
+              className="-mr-2 md:mr-0"
             />
+          )}
+          {/* The line's own size while it loads: on a narrow phone it takes a
+              row of its own, and the rows below must not move when it arrives. */}
+          {onRefresh && loading && !updatedAt && (
+            <div
+              aria-hidden="true"
+              data-testid="updated-space"
+              className="invisible flex h-11 items-center pr-10 text-xs"
+            >
+              Updated 10:00 PM
+            </div>
           )}
           {/* A phone has this link under the rows, with the other extra stats. */}
           {!isMobile && <InsightsLink />}

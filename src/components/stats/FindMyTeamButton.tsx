@@ -19,7 +19,7 @@ export const FindMyTeamButton: React.FC<{ onFind: () => void; className?: string
     size="sm"
     onClick={onFind}
     aria-label="Find my team"
-    className={cn('min-h-11 gap-1.5 text-xs', className)}
+    className={cn('min-h-11 gap-1 px-2 text-xs md:gap-1.5 md:px-3', className)}
   >
     <Crosshair className="size-3.5" aria-hidden="true" />
     {/* A phone says "My team", so the button fits beside "Ranked by". */}
