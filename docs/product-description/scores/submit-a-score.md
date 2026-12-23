@@ -230,8 +230,8 @@ rows tall. The card's rows stack, putting the Report button under the team names
 a red asterisk as well as the word "required" in their error message. Errors are
 tied to their fields. The dialog is properly modal and traps focus. However it
 closes (sent, Cancel, Esc, a swipe), focus goes back to that row's Report or
-Correct button. The move does not announce that the report was sent; the toast
-carries that.
+Correct button, unless the reader has already moved to another control. The move
+does not announce that the report was sent; the toast carries that.
 
 **Side effects the user can notice.** A stored report waiting in the league's
 review list, and nothing else. No email is sent, no notification is raised, and

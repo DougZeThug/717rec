@@ -229,7 +229,7 @@ so numbers elsewhere move some time afterwards.
   it. It does not say an admin approved anything. A report that was refused, or
   that we could not confirm, is not marked. A later correction that fails leaves
   the mark, because the first report is still waiting. When every match on the
-  card was sent, the line reads "1 sent for review", never "0 matches".
+  card was sent, the line reads "N sent for review", never "0 matches".
 - **The card is capped at ten matches.** A league night with twelve unscored
   matches shows ten and says nothing about the rest.
 - **The card disappears when the list is empty**, so "everything is scored" and

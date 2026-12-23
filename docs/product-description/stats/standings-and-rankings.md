@@ -45,7 +45,7 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
 
 - **While no division has a game** the standings card is replaced by one block,
   and which one depends on where the league is (changed 2026-12-23; the Home page
-  and the Schedule use the same rule, `useSeasonPhase`):
+  and the Schedule use the same rule):
   - **Between seasons** (also when the active season's start date is still ahead):
     the heading "Between seasons", "The next season starts Thursday, January 7."
     when the day is known, then "Fall 2026 champions" with one row per champion
@@ -62,7 +62,9 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
   While the season loads, the page keeps its loading skeleton, so the block is
   drawn once and in its final form. If that read fails, the "No games yet" block
   shows. While the champions load, the block keeps the height of three champion
-  rows, so the career table under it does not jump.
+  rows, so the career table under it does not jump when they arrive. With fewer
+  champions, or when they can't be read, the table moves up: an empty space there
+  would be worse.
   Nothing is ranked yet, so the "Ranked by" line, the switches, the "More stats"
   link and the phone's "League Leaderboard" are hidden too.
 
