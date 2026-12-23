@@ -65,7 +65,8 @@ interface NumberToBeat {
   value: string;
   label: string;
   scope: string;
-  holders: { team: TeamRef; seasonId: string; seasonName: string }[];
+  /** Each joint holder once, with every season it did it in. */
+  holders: { team: TeamRef; seasonNames: string }[];
 }
 
 interface PowerScoreGain {
@@ -264,24 +265,29 @@ const tellRivalries = (shelf: Shelf): OffseasonStories['rivalries'] => {
   return { headline: RIVALRY_HEADLINES[gap] ?? 'The closest rivalries', pairs };
 };
 
+type SeasonHolder = TeamRef & { seasonName: string };
+
+/** One entry per team: "Winter 1 2026, Summer 1 2026". */
+const groupHolders = (holders: readonly SeasonHolder[]): NumberToBeat['holders'] => {
+  const byTeam = new Map<string, NumberToBeat['holders'][number]>();
+  for (const holder of holders) {
+    const { seasonNames } = byTeam.get(holder.teamId) ?? {};
+    byTeam.set(holder.teamId, {
+      team: holder,
+      seasonNames: seasonNames ? `${seasonNames}, ${holder.seasonName}` : holder.seasonName,
+    });
+  }
+  return [...byTeam.values()];
+};
+
 const tellNumbers = ({ source, teams, seasons }: Shelf): NumberToBeat[] => {
   const { streak, powerScore } = buildRecordBook(source);
   const rows = seasons.flatMap((season) => season.rows.map((row) => ({ season, row })));
   const mostWins = Math.max(...rows.map(({ row }) => row.matchWins));
 
   const numbers: NumberToBeat[] = [];
-  const add = (
-    value: string,
-    label: string,
-    scope: string,
-    holders: (TeamRef & { seasonId: string; seasonName: string })[]
-  ) =>
-    numbers.push({
-      value,
-      label,
-      scope,
-      holders: holders.map(({ seasonId, seasonName, ...team }) => ({ team, seasonId, seasonName })),
-    });
+  const add = (value: string, label: string, scope: string, holders: SeasonHolder[]) =>
+    numbers.push({ value, label, scope, holders: groupHolders(holders) });
 
   if (streak) add(`${streak.value}`, 'Straight wins', 'In one season', streak.holders);
   if (powerScore) {
@@ -293,7 +299,6 @@ const tellNumbers = ({ source, teams, seasons }: Shelf): NumberToBeat[] => {
       .filter(({ row }) => row.matchWins === mostWins)
       .map(({ season, row }) => ({
         ...makeTeamRef(teams, row.teamId),
-        seasonId: season.id,
         seasonName: season.name,
       }));
     add(`${mostWins}`, 'Match wins', 'In one season, playoffs included', holders);

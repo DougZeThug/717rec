@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router';
 
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { cn } from '@/lib/utils';
 
 /*
- * The poster parts the homepage hero and the offseason edition (Insights) both
- * print with. In a file of their own, so Insights does not load the hero.
+ * The poster parts the homepage and the offseason edition (Insights) both print
+ * with. In a file of their own, so Insights does not load the homepage hero.
  */
 
 /** 1px print rules. Ink on the light page, cream in dark mode. */
@@ -95,4 +96,23 @@ export const BarLink: React.FC<{
     <span className={labelClassName}>{label}</span>
     <span aria-hidden>→</span>
   </Link>
+);
+
+/** A team's mark in a ruled cream square. The name is always printed beside it. */
+export const LogoSquare: React.FC<{
+  team: { teamName: string; logoUrl: string | null };
+  className?: string;
+}> = ({ team, className }) => (
+  // min-h-0: a logo file that is not square must not stretch the box.
+  <div className={cn('aspect-square min-h-0 shrink-0 border bg-paper-cream', RULE, className)}>
+    <TeamLogo
+      imageUrl={team.logoUrl}
+      teamName={team.teamName}
+      size="fill"
+      loading="lazy"
+      decorative
+      // The square is cream in both themes: ink initials read on it.
+      className="bg-transparent text-paper-ink"
+    />
+  </div>
 );

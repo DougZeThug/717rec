@@ -5,10 +5,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LeagueInsightsData } from '@/hooks/useLeagueInsights';
 
 const mockUseLeagueInsights = vi.hoisted(() => vi.fn());
+const mockUseSeasonPhase = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useLeagueInsights', () => ({
   useLeagueInsights: () => mockUseLeagueInsights(),
 }));
+vi.mock('@/hooks/scheduling/useSeasonPhase', () => ({
+  useSeasonPhase: () => mockUseSeasonPhase(),
+}));
+// The edition has its own tests; here only when it shows, and with what.
+vi.mock('../offseason/OffseasonEdition', () => ({
+  default: ({ phase, nextStart }: { phase: string; nextStart: string | null }) => (
+    <p>
+      offseason edition: {phase}, {nextStart ?? 'no date'}
+    </p>
+  ),
+}));
+
 import LeagueInsightsContainer from '../LeagueInsightsContainer';
 
 const base: LeagueInsightsData = {
@@ -25,6 +38,7 @@ describe('LeagueInsightsContainer error state', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseLeagueInsights.mockReturnValue({ ...base });
+    mockUseSeasonPhase.mockReturnValue({ phase: 'season', nextStart: null, isLoading: false });
   });
 
   it('renders a retryable error state when the fetch fails', async () => {
@@ -33,22 +47,10 @@ describe('LeagueInsightsContainer error state', () => {
     render(<LeagueInsightsContainer />);
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByText(/could not load league insights/i)).toBeInTheDocument();
-    // Must not fall through to the "No data yet" empty state.
-    expect(screen.queryByText('No data yet')).not.toBeInTheDocument();
+    // Must not fall through to the offseason edition.
+    expect(screen.queryByText(/offseason edition/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
     expect(refetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows the empty state (not an error) when there is no error and no data', () => {
-    render(<LeagueInsightsContainer />);
-    expect(screen.getByText('No data yet')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('gives the empty state a visible page title', () => {
-    render(<LeagueInsightsContainer />);
-    const title = screen.getByRole('heading', { level: 1, name: 'League Insights' });
-    expect(title).not.toHaveClass('sr-only');
   });
 
   it('prefers the loading state over the error state', () => {
@@ -56,5 +58,38 @@ describe('LeagueInsightsContainer error state', () => {
     render(<LeagueInsightsContainer />);
     expect(screen.getByText('Crunching the numbers...')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('LeagueInsightsContainer season phases', () => {
+  const phaseIs = (phase: string, nextStart: string | null = null, isLoading = false) =>
+    mockUseSeasonPhase.mockReturnValue({ phase, nextStart, isLoading });
+
+  beforeEach(() => {
+    mockUseLeagueInsights.mockReturnValue({ ...base });
+  });
+
+  it('shows the edition between seasons and never starts the live reads', async () => {
+    phaseIs('between', '2027-01-07');
+    render(<LeagueInsightsContainer />);
+    expect(await screen.findByText('offseason edition: between, 2027-01-07')).toBeInTheDocument();
+    expect(mockUseLeagueInsights).not.toHaveBeenCalled();
+  });
+
+  it.each(['season', 'playoffs', 'unknown'])(
+    'shows the edition when the live read has no result yet (%s)',
+    async (phase) => {
+      phaseIs(phase);
+      render(<LeagueInsightsContainer />);
+      expect(await screen.findByText(`offseason edition: ${phase}, no date`)).toBeInTheDocument();
+    }
+  );
+
+  it('waits under a named page while the phase loads', () => {
+    phaseIs('unknown', null, true);
+    render(<LeagueInsightsContainer />);
+    expect(screen.getByRole('heading', { level: 1, name: 'League Insights' })).toBeInTheDocument();
+    expect(screen.getByText('Crunching the numbers...')).toBeInTheDocument();
+    expect(mockUseLeagueInsights).not.toHaveBeenCalled();
   });
 });

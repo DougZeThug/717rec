@@ -8,6 +8,9 @@ const mockUseLeagueInsights = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useLeagueInsights', () => ({
   useLeagueInsights: () => mockUseLeagueInsights(),
 }));
+vi.mock('@/hooks/scheduling/useSeasonPhase', () => ({
+  useSeasonPhase: () => ({ phase: 'season', nextStart: null, isLoading: false }),
+}));
 // The cards have their own tests; here only the page layout matters.
 vi.mock('../LeagueOverviewCards', () => ({ default: () => <div>overview cards</div> }));
 vi.mock('../DivisionStrengthChart', () => ({

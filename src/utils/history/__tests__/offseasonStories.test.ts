@@ -395,7 +395,7 @@ describe('numbers to beat', () => {
       numbers?.map(({ value, label, holders }) => [
         value,
         label,
-        holders.map(({ team, seasonName }) => `${team.teamName}, ${seasonName}`),
+        holders.map(({ team, seasonNames }) => `${team.teamName}, ${seasonNames}`),
       ])
     ).toEqual([
       ['3', 'Straight wins', ['Aces, Summer 2026', 'Bags, Fall 2026']],
@@ -404,6 +404,19 @@ describe('numbers to beat', () => {
     ]);
     expect(numbers?.[1].scope).toContain('under current weights');
     expect(numbers?.[2].scope).toContain('playoffs included');
+  });
+});
+
+describe('a number one team holds twice', () => {
+  it('names the team once with both seasons', () => {
+    const numbers = tell({
+      seasonStats: [
+        row('a', 's1', 'Competitive', { matchWins: 16 }),
+        row('a', 's3', 'Competitive', { matchWins: 16 }),
+      ],
+    })?.numbers;
+    expect(numbers).toHaveLength(1);
+    expect(numbers?.[0].holders).toMatchObject([{ seasonNames: 'Spring 2026, Fall 2026' }]);
   });
 });
 
