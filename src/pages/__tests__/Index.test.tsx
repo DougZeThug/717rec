@@ -54,6 +54,7 @@ vi.mock('@/components/home/WeeklyRecapSkeleton', () => ({
   default: () => <p>Loading recap...</p>,
 }));
 vi.mock('@/components/home/LeagueHistoryBar', () => ({ default: () => <p>League History</p> }));
+vi.mock('@/components/home/OffseasonSection', () => ({ default: () => <p>Offseason</p> }));
 vi.mock('@/components/home/MyMatchesSection', () => ({
   default: () => <p>My Matches</p>,
   OffSeasonCareerLine: ({ team }: { team: { name: string } }) => (
@@ -208,6 +209,7 @@ describe('Index page', () => {
       myMatches.compareDocumentPosition(heroLoading) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
     const history = screen.getByText('League History');
+    expect(screen.getByText('Offseason').nextElementSibling).toBe(history);
     expect(history.closest('.hidden')).toBeNull();
   });
 
