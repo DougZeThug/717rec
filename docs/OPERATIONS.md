@@ -207,6 +207,11 @@ python3 -c "import json,glob;print('\n'.join(sorted(json.load(open(sorted(glob.g
 — which is how a navbar import was caught dragging the admin section table, and
 its fourteen icons, into every visitor's download.
 
+**On the "All JS chunks" budget.** This cap covers every page's code added
+together, not what one visitor downloads. It went from 1320 kB to 1330 kB in
+December 2026 for the offseason edition, which loads only on `/insights` when
+there are no live numbers.
+
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 
 **Caveat on `DeepSource coverage`:** the thresholds themselves are checked locally on the runner, but the last step uploads to deepsource.com. If DeepSource has an outage, this job goes red and blocks merging even though nothing is wrong with the code. If that ever blocks something urgent: Settings → Branches → edit the rule → temporarily untick just that check, merge, then re-tick it.

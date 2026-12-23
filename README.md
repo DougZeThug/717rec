@@ -92,14 +92,15 @@ GitHub Actions workflows live in `.github/workflows/` (the opt-in `factory-issue
   package's own entry file, which is why `vite.config.ts` gives `html-to-image`
   its own `vendor-html-to-image` code-splitting group. `canvas-confetti`
   (`vendor-canvas-confetti`) is named the same way.
-- **All JS chunks** — 1320 KB gzipped. This counts _every_ chunk except the
+- **All JS chunks** — 1330 KB gzipped. This counts _every_ chunk except the
   lazy Excel export, including admin-only lazy ones no visitor ever downloads,
   so it grows whenever the admin console does. Raised from 1200 KB to 1250 KB
   when the Weekly Content Pack landed (an admin section, a public recap page and
   `html-to-image`, ~23 KB gzipped, none of it on the first-paint path), then to
   1300 KB, then to 1310 KB (2026-12-02: `main` sat exactly on 1300 KB, so any
   refactor that added a few bytes failed), then to 1320 KB (2026-12-09: the
-  paper badge stamps and seals added ~2.4 KB; Doug chose to raise it).
+  paper badge stamps and seals added ~2.4 KB; Doug chose to raise it), then to
+  1330 KB (2026-12-23: the offseason edition of Insights, a lazy chunk).
 - **Excel export chunk** — 290 KB gzipped. The lazy `vendor-exceljs-*` chunk
   that loads on demand when an admin clicks Export in the matchup exporter;
   budgeted on its own so the admin-only exceljs dependency does not count
