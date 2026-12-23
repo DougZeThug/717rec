@@ -63,9 +63,9 @@ const useLastChampions = () => {
 const ChampionCell: React.FC<{
   champion: SeasonChampion<SeasonTeamRow & { hasPage: boolean }>;
 }> = ({ champion }) => (
-  <li className="min-w-0 flex-1 md:flex md:items-center md:gap-4">
-    <LogoSquare team={champion} className="md:w-32" />
-    <div className="pt-2 text-paper-ink dark:text-paper-cream">
+  <li className="min-w-0 flex-1 lg:flex lg:items-center lg:gap-4">
+    <LogoSquare team={champion} className="lg:w-32" />
+    <div className="min-w-0 pt-2 text-paper-ink dark:text-paper-cream">
       <p className="paper-mono text-[10px] md:text-xs">{champion.division}</p>
       <p className="paper-display mt-1 text-[16px] [overflow-wrap:anywhere] md:text-[28px]">
         <TeamPageLink team={champion} />
@@ -78,8 +78,16 @@ const ChampionCell: React.FC<{
 const OffseasonChampions: React.FC = () => {
   const { seasonName, champions, isLoading } = useLastChampions();
 
-  // The height the section will have, so the page below does not jump.
-  if (isLoading) return <div aria-hidden="true" className="min-h-[380px] md:min-h-[324px]" />;
+  // The height the section will have, so the page below does not jump. The logos
+  // are a third of the page wide until lg, so the height follows the screen width.
+  if (isLoading) {
+    return (
+      <div
+        aria-hidden="true"
+        className="min-h-[380px] sm:min-h-[calc(33vw+195px)] md:min-h-[calc(33vw+267px)] min-[49rem]:max-lg:min-h-[calc(33vw+205px)] lg:min-h-[312px]"
+      />
+    );
+  }
   if (champions.length === 0) return null;
 
   return (
