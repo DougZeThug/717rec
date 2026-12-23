@@ -95,7 +95,7 @@ describe('OffseasonEdition', () => {
         'Next season starts Thursday, January 7. Live numbers come back with the first results.'
       )
     ).toBeInTheDocument();
-    expect(screen.getByText(/Jan 7/)).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByText(/Jan 7/u)).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('link', { name: 'Join the League' })).toHaveAttribute('href', '/join');
     expect(screen.getByRole('link', { name: 'All past seasons' })).toHaveAttribute(
       'href',
@@ -105,7 +105,7 @@ describe('OffseasonEdition', () => {
 
     renderEdition('between', null);
     expect(screen.getByText('Live numbers come back with the first results.')).toBeInTheDocument();
-    expect(screen.queryByText(/^Back/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^Back/u)).not.toBeInTheDocument();
   });
 
   it.each([
@@ -115,7 +115,7 @@ describe('OffseasonEdition', () => {
     renderEdition(phase);
     expect(screen.getByRole('heading', { level: 1, name: 'League Insights' })).toBeInTheDocument();
     expect(screen.getByText(line)).toBeInTheDocument();
-    expect(screen.queryByText(/Jan 7/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Jan 7/u)).not.toBeInTheDocument();
     expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull();
   });
 
@@ -193,7 +193,7 @@ describe('OffseasonEdition', () => {
     const gains = sectionOf('On the way up');
     expect(gains.getByText('+10.0')).toBeInTheDocument();
     expect(gains.getByText('3–9 in Fall 2026')).toBeInTheDocument();
-    expect(gains.queryByText(/2–10/)).not.toBeInTheDocument();
+    expect(gains.queryByText(/2–10/u)).not.toBeInTheDocument();
   });
 
   it('prints every bar as text too, the newest season first', () => {
@@ -205,7 +205,7 @@ describe('OffseasonEdition', () => {
 
   it('links to the Record Book', () => {
     renderEdition();
-    expect(screen.getByRole('link', { name: /Open the Record Book/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Open the Record Book/u })).toHaveAttribute(
       'href',
       '/history'
     );

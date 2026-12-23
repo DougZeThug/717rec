@@ -41,10 +41,10 @@ const FALL = [
   row('Ridge Crew', 'Competitive', false),
 ];
 
-const loaded = (data: unknown) => ({ data, isLoading: false });
+const loaded = (data?: unknown) => ({ data, isLoading: false });
 /** What each season's read answers; a season not named here is still disabled. */
 const seasonRows = (answers: Record<string, unknown>) =>
-  mocks.data.mockImplementation((id: string) => answers[id] ?? loaded(undefined));
+  mocks.data.mockImplementation((id: string) => answers[id] ?? loaded());
 
 const renderSection = () =>
   render(
@@ -107,7 +107,7 @@ describe('OffseasonSection', () => {
     expect(editionLinks).toHaveLength(1);
     expect(editionLinks[0]).toHaveTextContent('Rivalries, records and the title race');
     // The spoken name starts with the visible words, so a voice command finds it.
-    expect(editionLinks[0]).toHaveAccessibleName(/^Rivalries, records and the title race/);
+    expect(editionLinks[0]).toHaveAccessibleName(/^Rivalries, records and the title race/u);
   });
 
   it('does not say "again" for a new champion, and works with one finished season', () => {
@@ -141,7 +141,7 @@ describe('OffseasonSection', () => {
   });
 
   it('draws nothing when the seasons did not load', () => {
-    mocks.seasons.mockReturnValue(loaded(undefined));
+    mocks.seasons.mockReturnValue(loaded());
     expect(renderSection().container).toBeEmptyDOMElement();
   });
 });

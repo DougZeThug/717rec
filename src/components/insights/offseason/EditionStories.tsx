@@ -142,6 +142,16 @@ const RivalrySide: React.FC<{ team: TeamRef; big: boolean }> = ({ team, big }) =
   </span>
 );
 
+/** The ticket's lower line, under the tear. */
+const TicketStub: React.FC<{ matches: number }> = ({ matches }) => (
+  <span className={cn('paper-mono flex flex-wrap justify-between px-3 pb-3 text-xs', INK)}>
+    <span>{matches} matches</span>{' '}
+    <span>
+      Compare <span aria-hidden="true">→</span>
+    </span>
+  </span>
+);
+
 /**
  * One rivalry as a ticket. The whole ticket opens the two teams on Compare. Its
  * printed words are its spoken name, so there is no aria-label to keep in step.
@@ -172,12 +182,7 @@ const Ticket: React.FC<{ rivalry: Rivalry; big: boolean }> = ({ rivalry, big }) 
           <RivalrySide team={second} big={big} />
         </span>{' '}
         <span className="paper-tear" />
-        <span className={cn('paper-mono flex flex-wrap justify-between px-3 pb-3 text-xs', INK)}>
-          <span>{firstWins + secondWins} matches</span>{' '}
-          <span>
-            Compare <span aria-hidden="true">→</span>
-          </span>
-        </span>
+        <TicketStub matches={firstWins + secondWins} />
       </Link>
     </li>
   );
