@@ -67,7 +67,7 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
         {/* The colour is the only cue for how good the number is, so the band
             it falls in is spelled out for screen readers and on hover. */}
         <span
-          className={cn(NUMERIC, getPowerScoreColor(ranking.powerScore))}
+          className={cn('text-base font-bold tabular-nums', getPowerScoreColor(ranking.powerScore))}
           title={powerScoreBand}
         >
           {formatPowerScore(ranking.powerScore)}

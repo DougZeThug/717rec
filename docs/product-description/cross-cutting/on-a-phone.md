@@ -184,7 +184,7 @@ step. Its six documents start at
   The menu (…) beside a player's own match comment is 44 by 44 pixels and always
   shown; it used to appear only on hover, so a phone never showed it. On a
   phone the Teams page's division header bars are 44 pixels tall (they were 40)
-  and the standings sort buttons (Power, Win %, SOS, Wins) are 44 (they were 36); so are the career rankings sort buttons, which are a copy of the same code.
+  and the career rankings sort buttons are 44 (they were 36). The standings' own sort is one 44-pixel "Ranked by" picker since 2026-12-23.
   The public pages were scanned control by control at 390 and 320 pixels, with
   fake data, after the admin console. Left as they are: the standings badge
   buttons (32 pixels, side by side), the team links in the standings (36), and the "Sign in" and "Sign up" links inside the sentence under
@@ -239,7 +239,7 @@ step. Its six documents start at
 - **Home, standings, Insights and compare fit a 320-pixel phone** (2026-11-10).
   The standings' Compact/Detailed switch drops under the Division/All switch
   when the two do not fit; before, "Detailed" was cut off. The Power Score help
-  (the "i" beside Current Standings) is never taller than the room under its
+  (the "i" beside the Standings title) is never taller than the room under its
   button and scrolls inside. The League Leaderboard title is one line above the
   three cards below 640 pixels, so the cards get the full width and their rank
   circles are whole. A next-match team name took up to 112 pixels (it was cut
@@ -379,8 +379,8 @@ step. Its six documents start at
   A team, a weekly recap, a live match, Join and the password pages are in
   neither: a link or button inside another page opens them. Insights and compare
   are in neither menu, and the command palette does not exist below 768 pixels. On
-  a phone they open from buttons inside pages: Insights from the standings
-  header, Compare from the "Compare Team" button on each standings card, and both
+  a phone they open from buttons inside pages: Insights from "More stats"
+  under the standings rows, Compare from the "Compare Team" button on each standings card, and both
   from Help's Quick Navigation.
 - The message board puts its list in a fixed-height scrolling box sized from the
   viewport, so the page has a scroller inside a scroller. On a phone the outer

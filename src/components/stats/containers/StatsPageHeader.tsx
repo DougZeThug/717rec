@@ -1,13 +1,13 @@
-import { Lightbulb } from 'lucide-react';
+import { ArrowDown } from 'lucide-react';
 import type { Ref } from 'react';
-import { useNavigate } from 'react-router';
 
 import PageHeader from '@/components/layout/PageHeader';
-import { Button } from '@/components/ui/button';
 import { LastUpdated } from '@/components/ui/LastUpdated';
 import SeasonBadge from '@/components/ui/season-badge';
 import { useIsMobile } from '@/hooks/useMobile';
-import { ICON_SIZES, ICON_STROKE } from '@/styles/icon-system';
+
+import { InsightsLink } from '../InsightsLink';
+import { PowerScoreInfoPopover } from '../PowerScoreInfoPopover';
 
 interface StatsPageHeaderProps {
   /** When the standings data last arrived (ms), whether it is refreshing, and how to ask again. */
@@ -16,11 +16,8 @@ interface StatsPageHeaderProps {
   onRefresh?: () => void;
   /** The last refresh failed; the standings on screen are the last that loaded. */
   refreshFailed?: boolean;
-  /**
-   * The first load is under way. Holds the "Updated" line's place, so the rows
-   * below do not move down when it arrives with them.
-   */
-  loading?: boolean;
+  /** Phone: goes to the extra stats under the rows. Left out while there are no rows. */
+  onShowMore?: () => void;
   /** The page h1, focusable, for the page to move focus to after a retry. */
   headingRef?: Ref<HTMLHeadingElement>;
 }
@@ -30,75 +27,50 @@ const StatsPageHeader = ({
   isRefreshing = false,
   onRefresh,
   refreshFailed = false,
-  loading = false,
+  onShowMore,
   headingRef,
 }: StatsPageHeaderProps) => {
-  const navigate = useNavigate();
   const isMobile = useIsMobile();
 
   return (
-    <div className="mt-1 @container">
-      {/* The visible title below is desktop-only, so a phone had no h1 at all
-          and a screen reader landed on the page with nothing naming it. */}
-      {isMobile && (
-        <h1 ref={headingRef} tabIndex={-1} className="sr-only">
-          Standings
-        </h1>
-      )}
-      <div className="flex @max-[18rem]:flex-wrap gap-y-2 items-center justify-between mb-3">
-        <SeasonBadge />
-        {isMobile && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/insights')}
-            className="paper-button shrink-0"
-          >
-            <Lightbulb
-              size={ICON_SIZES.md}
-              strokeWidth={ICON_STROKE.normal}
-              className="paper-bulb mr-1.5 text-yellow-500"
-            />
-            Insights
-          </Button>
-        )}
-      </div>
-      {onRefresh && (
-        <LastUpdated
-          updatedAt={updatedAt}
-          isRefreshing={isRefreshing}
-          onRefresh={onRefresh}
-          refreshFailed={refreshFailed}
-          className="mb-2"
-        />
-      )}
-      {onRefresh && loading && !updatedAt && (
-        // The line's own height (its 44px button) and margin.
-        <div className="mb-2 h-11" aria-hidden="true" />
-      )}
-      {!isMobile && (
-        <div className="flex justify-between items-start">
+    <div className="mt-1 mb-2 md:mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <div className="flex flex-wrap items-center gap-1">
           <PageHeader
             title="Standings"
             withGradient
-            className="paper-page-title"
+            className="paper-page-title mb-0"
             headingRef={headingRef}
           />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigate('/insights')}
-            className="paper-button shrink-0 mt-1"
-          >
-            <Lightbulb
-              size={ICON_SIZES.md}
-              strokeWidth={ICON_STROKE.normal}
-              className="paper-bulb mr-1.5 text-yellow-500"
-            />
-            Insights
-          </Button>
+          <PowerScoreInfoPopover />
         </div>
-      )}
+        <div className="ml-auto flex items-center gap-3">
+          {onRefresh && (
+            <LastUpdated
+              updatedAt={updatedAt}
+              isRefreshing={isRefreshing}
+              onRefresh={onRefresh}
+              refreshFailed={refreshFailed}
+            />
+          )}
+          {/* A phone has this link under the rows, with the other extra stats. */}
+          {!isMobile && <InsightsLink />}
+        </div>
+      </div>
+      <div className="flex min-h-6 flex-wrap items-center justify-between gap-x-2">
+        <SeasonBadge className="border-0 bg-transparent px-0 hover:bg-transparent" />
+        {onShowMore && (
+          <button
+            type="button"
+            onClick={onShowMore}
+            // 44px to tap, 24px in the layout.
+            className="paper-mono -my-2.5 ml-auto inline-flex min-h-11 shrink-0 items-center text-xs text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-current"
+          >
+            More stats
+            <ArrowDown className="ml-1 size-3" aria-hidden="true" />
+          </button>
+        )}
+      </div>
     </div>
   );
 };

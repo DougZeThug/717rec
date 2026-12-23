@@ -10,8 +10,7 @@ team sits.
 The page is read-only and public. Nothing on it can be changed by anybody,
 including an admin. What a user _can_ change is how it is arranged: by division
 or as one list, sorted by any column that has values of its own — eight on a
-wide screen, four on a phone — and, on a phone, compact or detailed. None of those choices is in the address, so none of them survives
-leaving the page.
+wide screen, four on a phone — and, on a phone, compact or detailed.
 
 The standings are ordered by **power score**, which is a rating rather than a
 count of wins. What power score is and how it moves is owned by
@@ -19,13 +18,19 @@ count of wins. What power score is and how it moves is owned by
 
 ## The simple case
 
-A player opens `/stats`. A small badge names the season and the week — "Winter
-2026 • Week 4" — and a button offers "Insights". Under that is the standings
-card. On a phone it is headed "Current Standings". On a wide screen the page
-heading "Standings" sits just above it, so the card has no title of its own and
-starts with the line "Based on opponent-weighted win percentage, strength of
-schedule (SOS), and game-level performance", with the Power Score "i" right
-after it on the same line.
+A player opens `/stats`. The page is built so the rows come first (changed
+2026-12-23). At the top is the title "Standings" with the Power Score "i" beside
+it, the "Updated" time with its refresh button, and one small line with the
+season and the week, "Winter 2026 • Week 4".
+
+- **On a wide screen** the "Insights" button is on the title line. One strip
+  follows: "Ranked by **Power Score**, highest first" on the left (it follows the
+  sort), then **Find my team** for a member, Division / All and the collapse
+  chevron on the right. The tables are right under it.
+- **On a phone** two short lines of controls follow: Division / All beside
+  Compact / Detailed, then "Ranked by Power Score ↓" with **My team** for a
+  member. The cards are right under them. "More stats ↓" beside the season jumps
+  past the cards to the rest of the page.
 
 Inside the card the teams are split by division, strongest division first, each
 division its own table. Rows are ordered by power score, best first. Each row
@@ -45,12 +50,15 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
   games yet" when there is no active season, "Season not started" when the
   active season's start date is still ahead, and "No games yet" otherwise. In
   the off-season a plain link "Last season's champions →" goes to `/history`.
-  On a phone the "League Leaderboard" strip is hidden too.
+  Nothing is ranked yet, so the "Ranked by" line, the switches, the "More stats"
+  link and the phone's "League Leaderboard" are hidden too.
 - **In a partly started season** the divisions that have played show their
   tables, and the divisions that have not collapse into the same block, headed
   "No games yet", below the tables.
 
-Below the standings are three more cards, all collapsed: "Performance Charts",
+On a phone a "More stats" heading follows the rows, with the "Insights" button
+and the "League Leaderboard" top three (both were above the rows before
+2026-12-23). Below the standings are three more cards, all collapsed: "Performance Charts",
 an all-teams career power score chart, and "Career Statistics". While no
 division has a game, "Performance Charts" is not shown (it has nothing to draw)
 and "Career Statistics" starts open, because career totals are the only live
@@ -95,10 +103,10 @@ stateDiagram-v2
 
 Three things load together: every team with its season numbers, every match, and
 the previous ranking snapshot used for the trend arrows. Until the teams are
-back, the page header (the season badge and the "Standings" title) shows above a
+back, the page header (the "Standings" title and the season line) shows above a
 skeleton in the shape of the content — a table of five grey rows, four summary
-cards, two chart panels and a list. An empty space holds the place of the "Updated"
-line, so the rows do not move down when the data arrives. The header is there in
+cards, two chart panels and a list. The header keeps its
+height while the "Updated" time is missing, so nothing under it moves when that arrives. The header is there in
 every state, so the page always names itself.
 
 The rows need only the teams: rank, order, tie-breaks, divisions, Power, W-L,
@@ -158,7 +166,11 @@ anything:
   one is a button, so Tab reaches it and Enter or Space sorts.
 - **A row.** Pressing a row highlights it. On a phone in compact view it also
   opens two extra numbers and a "Compare Team" button.
-- **The chevron.** Collapses the whole standings card.
+- **"Ranked by" (phone).** The phone's own picker with Power Score, Win %, SOS and
+  Wins, in both Compact and Detailed; a sort that came from a shared address is
+  added to the list. The arrow beside it turns the order round.
+- **The chevron (wide screen).** Collapses the whole standings card. A phone has
+  none.
 
 ### While editing
 
@@ -171,7 +183,8 @@ chosen, then applies whatever sort is set on top of it. The division column
 appears and the bracketed overall rank disappears, because in that view the two
 are the same number.
 
-Nothing about any of this changes the address. `/stats` is `/stats` throughout.
+The sort and the Division / All choice are written to the address (see
+[Leave without changing anything](#leave-without-changing-anything)).
 
 ### Submit
 
@@ -229,13 +242,13 @@ first playoff match shows `L1` even after a winning regular season.
 
 ## Modifiers
 
-| Modifier              | Set at arrival                                                                                                                                                                                                                                                            | Changed while editing                                                                                         |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| The user's role       | No effect. A visitor, a player, and an admin see an identical table. Nothing is highlighted for the signed-in user's own team.                                                                                                                                            | No effect.                                                                                                    |
-| The record's state    | A team with no completed match shows "—" for Power, "N/A" for Streak, and sorts to the bottom. A hidden team is absent.                                                                                                                                                   | A result approved elsewhere changes a team's numbers on the next refetch, with no announcement.               |
-| The season's state    | The table always shows the active season and never says which one, except through the season badge above it. There is no season picker here — past seasons are at [`history/past-seasons.md`](../history/past-seasons.md).                                                | A season activated elsewhere changes the whole table under the user once the ten-minute season cache expires. |
-| Viewport              | On a wide screen the table is a real table, with Games appearing at medium width and Game % at large. On a phone it is a list of cards with a top-three leaderboard above it, a compact/detailed toggle, and four sort pills (44 pixels tall) instead of column headings. | Rotating a phone into landscape does not switch to the desktop table; the breakpoint is width alone.          |
-| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches the Insights button, the toggles, each sortable column heading, then each team link and compare link in turn.                                                                                       | A focused heading sorts on Enter or Space. Each heading also carries its sort state for screen readers.       |
+| Modifier              | Set at arrival                                                                                                                                                                                                                                                             | Changed while editing                                                                                         |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| The user's role       | No effect. A visitor, a player, and an admin see an identical table. Nothing is highlighted for the signed-in user's own team.                                                                                                                                             | No effect.                                                                                                    |
+| The record's state    | A team with no completed match shows "—" for Power, "N/A" for Streak, and sorts to the bottom. A hidden team is absent.                                                                                                                                                    | A result approved elsewhere changes a team's numbers on the next refetch, with no announcement.               |
+| The season's state    | The table always shows the active season and never says which one, except through the season badge above it. There is no season picker here — past seasons are at [`history/past-seasons.md`](../history/past-seasons.md).                                                 | A season activated elsewhere changes the whole table under the user once the ten-minute season cache expires. |
+| Viewport              | On a wide screen the table is a real table, with Games appearing at medium width and Game % at large. On a phone it is a list of cards with a compact/detailed toggle and one "Ranked by" picker instead of column headings; the top-three leaderboard is under the cards. | Rotating a phone into landscape does not switch to the desktop table; the breakpoint is width alone.          |
+| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches the Power Score help, Refresh and Insights, then the toggles, each sortable column heading, then each team link and compare link in turn.                                                            | A focused heading sorts on Enter or Space. Each heading also carries its sort state for screen readers.       |
 
 ## Cancel and interrupt
 
@@ -296,22 +309,26 @@ stepping through view changes.
 The sort, the expanded row and the collapsed cards are still lost on navigation,
 so a particular arrangement of the table cannot be shared.
 
-**On a phone.** The table becomes cards. A "League Leaderboard" strip at the top
-shows the top three by power score with gold, silver and bronze borders — always
-by power score, whatever the sort is set to. Below 640 pixels its title is one
-line above the three cards. The Compact/Detailed switch drops under the
-Division/All switch when the two do not fit. The Power Score help scrolls inside
-when it is taller than the room under its button. Compact shows rank, team, record and
-power; detailed adds a power gauge and a four-box grid of Games, Win %, SOS and
-Game %. The choice is remembered between visits. See
+**On a phone.** The table becomes cards, and the first card is about 290 pixels
+down a 390-pixel phone (it was 553 until 2026-12-23, measured with fake data in
+headless Chromium). Compact shows rank, team, record and one large number on the
+right: Power, or Win % or SOS when that is the sort, so the number on show is the
+one that orders the rows. Sorted by Wins it stays Power, because the wins are in
+the record. Detailed shows a power gauge and a four-box grid of Games, Win %, SOS
+and Game %. The Compact / Detailed choice is remembered between visits. A control
+that does not fit (at 320 pixels, or with large text) drops to the next line. The
+"League Leaderboard" top three is under the cards, always by power score,
+whatever the sort is set to. Below 640 pixels its title is one line above the
+three cards. The Power Score help scrolls inside when it is taller than the room
+under its button. See
 [`cross-cutting/on-a-phone.md`](../cross-cutting/on-a-phone.md).
 
 **Your team (2026-12-19).** For a signed-in member with an approved team that
 has a row in the current standings, that row carries a small "YOUR TEAM" tag in
 words (inside its team link, so a screen reader hears it with the name) and an
 orange left edge, in the desktop table and in the phone's Compact and Detailed
-cards. One small **Find my team** button (beside the phone's view switches;
-above the desktop tables) scrolls that row to the middle of the screen
+cards. One small **Find my team** button (in the desktop strip; on a phone it
+reads "My team" and sits beside "Ranked by") scrolls that row to the middle of the screen
 (instantly when the reader asks for reduced motion) and moves keyboard focus to
 its team link. It never reorders the list: the official order is the same
 signed in and signed out (`RankingsTable.findMyTeam.test.tsx`). Visitors, members
@@ -332,8 +349,8 @@ the name a voice-control user reads on screen. The logo inside the link is
 hidden from screen readers, so the name is read once. The same holds for the
 career rankings cards.
 
-On a phone in Compact view, a tap anywhere on a card opens its details (Win %,
-SOS and Compare Team). The Power figure on the right is also a real button, so
+On a phone in Compact view, a tap anywhere on a card opens its details (Compare
+Team and the two of Power, Win % and SOS that the card does not show). The figure on the right is also a real button, so
 Tab reaches it after the team link and Enter or Space opens the details. It is
 spoken as "Power 71.3 Excellent, _Team_ details" and says whether the details are
 open. Compare Team is one link drawn as a button (it was a button inside a link,
@@ -382,7 +399,7 @@ nothing, records nothing, and writes no snapshot.
 - **"No games yet" goes per division.** On the first league night one division
   can show its table while another is still listed in the "No games yet" block,
   until its first game is entered. While no division has games at all, the Division/All toggle and
-  the phone's Compact/Detailed toggle and sort buttons are hidden: they would
+  the phone's Compact/Detailed toggle and "Ranked by" picker are hidden: they would
   change nothing.
 - **The Trend column is blank for a team that has never been ranked and for a
   team that has not moved.** On purpose: a "0" on every unmoved row was noise.
@@ -401,9 +418,6 @@ nothing, records nothing, and writes no snapshot.
   depends on the weekly snapshot job having run.
 - Not confirmed by hand: whether the page feels like it re-orders under the
   reader in practice after returning to the tab.
-- Assumption: "Based on opponent-weighted win percentage, strength of schedule
-  (SOS), and game-level performance" is meant as an explanation of power score
-  rather than of the sort order.
 - Known, kept for now: the career rankings phone cards
   (`CareerRankingsMobileView.tsx`) colour Game Win % with their own copy of the
   colours. Since 2026-12-19 the copy uses the shared shades, so it reads at
@@ -414,7 +428,6 @@ behaviour above, which was changed after that commit — see
 [B-34](../bug-triage.md#b-34-four-standings-columns-silently-sort-by-power-score-instead).
 The scroll behaviour changed after that commit: a link now opens the new page at the top ([B-14](../bug-triage.md#b-14-scroll-position-carries-across-every-in-app-navigation)). It was measured in a real browser against fake data on 2026-11-05; see [navigation](../foundations/navigation.md#open-questions-and-verification).
 The restore of the scroll position on Back changed again on this branch (not yet live), as part of the same follow-up ([B-14](../bug-triage.md#b-14-scroll-position-carries-across-every-in-app-navigation)). It was measured by script only, on 2026-11-06 (fake data, headless Chromium, dev server), and no person has run it by hand. `/stats` came back at the saved offset in 1 of 1 run after a team link and in 3 of 3 runs after the Schedule tab of the phone's bottom tab bar. The code before the change also gave 3 of 3 for the Schedule tab, so the 2026-11-05 top-bar result (back at the top after a top-bar link, though at 300 of 300px after a team page) did not repeat with the tab bar, and this test does not show the change on `/stats`; what differed is not known, because the real top bar was not tried. Safari, iOS and real phones were not tested.
-The sort pills are 44 pixels tall (they were 36) after the public tap-size fix (commit `6e15b27`); measured in a real browser against fake data at 320, 390, 768 and 1280 pixels, not on a real phone.
 The leaderboard title, the wrapping switch row, the scrolling Power Score help
 and the 12-pixel win-loss chart labels came in the Wave 4 phone polish
 (2026-11-10). They were measured in headless Chromium with fake data at 320 and

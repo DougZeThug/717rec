@@ -20,26 +20,26 @@ const ViewToggle = ({ view, onViewChange }: ViewToggleProps) => {
         value="division"
         aria-label="View by Division"
         className={cn(
-          'transition-all duration-200 min-h-11 min-w-11 px-3 py-1.5 text-sm font-medium rounded-md',
+          'transition-all duration-200 min-h-11 min-w-11 px-2 min-[360px]:px-2.5 md:px-3 py-1.5 text-xs md:text-sm font-medium rounded-md',
           view === 'division'
             ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
             : 'text-muted-foreground hover:bg-accent'
         )}
       >
-        <Grid2x2 className="size-4 mr-1.5" />
+        <Grid2x2 className="size-4 mr-1.5 hidden md:block" />
         Division
       </ToggleGroupItem>
       <ToggleGroupItem
         value="all"
         aria-label="View All Teams"
         className={cn(
-          'transition-all duration-200 min-h-11 min-w-11 px-3 py-1.5 text-sm font-medium rounded-md',
+          'transition-all duration-200 min-h-11 min-w-11 px-2 min-[360px]:px-2.5 md:px-3 py-1.5 text-xs md:text-sm font-medium rounded-md',
           view === 'all'
             ? 'data-[state=on]:bg-primary data-[state=on]:text-primary-foreground shadow-xs'
             : 'text-muted-foreground hover:bg-accent'
         )}
       >
-        <List className="size-4 mr-1.5" />
+        <List className="size-4 mr-1.5 hidden md:block" />
         All
       </ToggleGroupItem>
     </ToggleGroup>

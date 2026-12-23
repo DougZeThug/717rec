@@ -1,14 +1,18 @@
 import { useTheme } from 'next-themes';
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 import { Card, CardContent } from '@/components/ui/card';
 import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
+import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useStandingsViewParam } from '@/hooks/stats/useStandingsViewParam';
 import { useIsMobile } from '@/hooks/useMobile';
+import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { cn } from '@/lib/utils';
 import { Ranking } from '@/types';
 import { sortRankings } from '@/utils/rankingUtils';
+import { focusTeamRow } from '@/utils/standings/focusTeamRow';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
+import { teamRowShown } from '@/utils/standings/teamRowShown';
 
 import { OffSeasonStandings } from './DivisionsWithoutGames';
 import { STANDINGS_CONTENT_CLASSES, standingsCardClasses } from './fullRankingsStyles';
@@ -30,7 +34,7 @@ const StandingsBody: React.FC<{
   noGamesYet: boolean;
 }> = ({ isMobile, rankings, myTeamId, view, onViewChange, noGamesYet }) => (
   <CollapsibleContent>
-    <CardContent className={cn(isMobile ? 'p-1 pt-0.5' : 'p-2 sm:p-4', STANDINGS_CONTENT_CLASSES)}>
+    <CardContent className={cn(isMobile ? 'p-1 pt-2' : 'p-2 sm:p-4', STANDINGS_CONTENT_CLASSES)}>
       {/* No division has a game: one ruled block, not an empty box per division. */}
       {noGamesYet ? (
         <OffSeasonStandings rankings={rankings} />
@@ -58,6 +62,9 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
   const isMobile = useIsMobile();
+  const [sortOptions] = useStandingsSortParam();
+  const scrollBehavior = useScrollBehavior();
+  const cardRef = useRef<HTMLDivElement>(null);
 
   // Sort rankings by power score for the unified view using the shared sorter so
   // tiebreakers (division tier, then win %, then name) are applied consistently.
@@ -66,21 +73,33 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
     [rankings, shownView]
   );
 
+  const findMyTeam = () =>
+    focusTeamRow(cardRef.current?.querySelector('[data-my-team="true"]'), scrollBehavior);
+
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="mb-4">
+    // A phone has no collapse button: the rows are what the page is for.
+    <Collapsible ref={cardRef} open={isMobile || isOpen} onOpenChange={setIsOpen} className="mb-4">
       <Card
         className={cn(
           'border-t-2 shadow-lg hover:shadow-xl transition-shadow duration-300',
           ...standingsCardClasses({ isLight })
         )}
       >
-        <StandingsCardHeader
-          isMobile={isMobile}
-          isOpen={isOpen}
-          view={shownView}
-          onViewChange={setView}
-          showViewToggle={!noGamesYet}
-        />
+        {/* The page title is right above, so this name is for screen readers:
+            the division names below it are h3. */}
+        <h2 className="sr-only">Current Standings</h2>
+        {/* Before the first game nothing is ranked, so there is no strip. */}
+        {!isMobile && !noGamesYet && (
+          <StandingsCardHeader
+            isOpen={isOpen}
+            view={shownView}
+            onViewChange={setView}
+            sortOptions={sortOptions}
+            onFindMyTeam={
+              teamRowShown(rankings, myTeamId, shownView === 'all') ? findMyTeam : undefined
+            }
+          />
+        )}
         <StandingsBody
           isMobile={isMobile}
           rankings={sortedRankings}

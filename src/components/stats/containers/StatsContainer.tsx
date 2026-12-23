@@ -5,7 +5,9 @@ import { SectionError } from '@/components/ui/SectionError';
 import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
+import { useIsMobile } from '@/hooks/useMobile';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
+import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
@@ -17,6 +19,7 @@ import CareerRankingsSection from '../career/CareerRankingsSection';
 import { type StreakPending, StreakPendingContext } from '../streakPending';
 import FullRankingsSection from './FullRankingsSection';
 import LoadingStateContainer from './LoadingStateContainer';
+import MoreStatsHeading from './MoreStatsHeading';
 import StatsChartsSection from './StatsChartsSection';
 import StatsPageHeader from './StatsPageHeader';
 
@@ -120,6 +123,9 @@ const StatsContainer = ({
   const isOnline = useOnlineStatus();
   const [retrying, setRetrying] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const isMobile = useIsMobile();
+  const scrollBehavior = useScrollBehavior();
+  const moreStatsRef = useRef<HTMLHeadingElement>(null);
   const focusHeadingOnData = useRef(false);
 
   // The failure box only when there is nothing to show: no teams. A refetch
@@ -150,6 +156,12 @@ const StatsContainer = ({
     if (!active || active === document.body) headingRef.current?.focus();
   }, [hasData]);
 
+  const showMoreStats = () => {
+    moreStatsRef.current?.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
+    moreStatsRef.current?.focus({ preventScroll: true });
+  };
+  const rowsShown = !showFailure && !isLoading && rankings.length > 0 && !noGamesYet;
+
   let content: ReactNode;
   if (showFailure) {
     content = (
@@ -173,6 +185,11 @@ const StatsContainer = ({
             <StreakPendingContext.Provider value={streakPending}>
               <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
             </StreakPendingContext.Provider>
+
+            {/* Phone: the rows come first, so the top three and Insights are here. */}
+            {isMobile && (
+              <MoreStatsHeading rankings={noGamesYet ? [] : rankings} headingRef={moreStatsRef} />
+            )}
 
             {/* Before the first game the charts have nothing to draw. */}
             {!noGamesYet && <StatsChartsSection rankings={rankings} />}
@@ -206,7 +223,7 @@ const StatsContainer = ({
         isRefreshing={teamsFetching || matchesFetching}
         onRefresh={refetch}
         refreshFailed={Boolean(hasError)}
-        loading={isLoading && !showFailure}
+        onShowMore={isMobile && rowsShown ? showMoreStats : undefined}
       />
       {content}
     </div>

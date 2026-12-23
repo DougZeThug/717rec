@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let mockIsMobile = false;
 let mockActiveSeason: {
@@ -12,10 +12,6 @@ let mockActiveSeason: {
 
 vi.mock('@/hooks/useSeasons', () => ({
   useActiveSeason: () => mockActiveSeason,
-}));
-
-vi.mock('@/hooks/usePowerScoreWeights', () => ({
-  usePowerScoreWeights: () => ({ win: 40, sos: 45, game: 15 }),
 }));
 
 vi.mock('@/hooks/useMobile', () => ({
@@ -106,13 +102,6 @@ const rankings = [
 ];
 
 describe('FullRankings', () => {
-  beforeAll(() => {
-    // jsdom has no pointer capture, which Radix's popover reaches for.
-    HTMLElement.prototype.setPointerCapture = vi.fn();
-    HTMLElement.prototype.releasePointerCapture = vi.fn();
-    HTMLElement.prototype.hasPointerCapture = vi.fn().mockReturnValue(false);
-  });
-
   beforeEach(() => {
     vi.clearAllMocks();
     mockIsMobile = false;
@@ -187,6 +176,7 @@ describe('FullRankings', () => {
       renderRankings(<FullRankings rankings={fresh()} />);
 
       expect(screen.queryByRole('radio', { name: 'View All Teams' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Ranked by/)).not.toBeInTheDocument();
       expect(screen.queryByTestId('rankings-table')).not.toBeInTheDocument();
       expect(screen.getAllByTestId('divisions-without-games')).toHaveLength(1);
     });
@@ -245,24 +235,30 @@ describe('FullRankings', () => {
     expect(screen.getByTestId('rankings-table')).toHaveAttribute('data-view', 'division');
   });
 
-  it('explains the power score on the page, with the live weights and a colour legend', async () => {
-    renderRankings(<FullRankings rankings={rankings} />);
-
-    await userEvent.click(screen.getByRole('button', { name: 'What is Power Score?' }));
-
-    expect(screen.getByText(/40% match win rate/)).toBeInTheDocument();
-    expect(screen.getByText(/45% strength of schedule/)).toBeInTheDocument();
-    expect(screen.getByText('85 and above')).toBeInTheDocument();
-    expect(screen.getByText('Elite Performance')).toBeInTheDocument();
-    expect(screen.getByText('under 20')).toBeInTheDocument();
+  // On a desktop the strip says the order; a phone says it over its cards.
+  it('names the sort in the strip on a desktop, from the address', () => {
+    renderRankings(<FullRankings rankings={rankings} />, '/stats?sort=wins');
+    expect(screen.getByText(/^Ranked by/)).toHaveTextContent('Ranked by Wins, highest first');
   });
 
-  it('offers the explanation on a phone too, where the one-line description is hidden', () => {
+  it('has no strip and no collapse button on a phone', () => {
     mockIsMobile = true;
-
     renderRankings(<FullRankings rankings={rankings} />);
 
-    expect(screen.queryByText(/Based on opponent-weighted win percentage/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'What is Power Score?' })).toBeInTheDocument();
+    expect(screen.queryByText(/^Ranked by/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /current standings/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: 'Current Standings' })).toHaveClass(
+      'sr-only'
+    );
+  });
+
+  it('collapses and opens again on a desktop', async () => {
+    renderRankings(<FullRankings rankings={rankings} />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'Collapse current standings' }));
+    expect(screen.queryByTestId('rankings-table')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Expand current standings' }));
+    expect(screen.getByTestId('rankings-table')).toBeInTheDocument();
   });
 });
