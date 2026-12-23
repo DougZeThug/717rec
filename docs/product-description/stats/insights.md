@@ -97,11 +97,11 @@ functions in `src/utils/history/offseasonStories.ts` and `champions.ts`.
 
 **When it shows.**
 
-| Where the league is                     | Page title      | Line in the navy block                                                                   | Orange bar                     |
-| --------------------------------------- | --------------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
-| Between seasons                         | The Offseason   | "Next season starts Thursday, January 7. Live numbers come back with the first results." | Join the League (`/join`)      |
-| Playoffs are on                         | League Insights | "Playoffs are on. Live numbers come back next season."                                   | See the brackets (`/playoffs`) |
-| A season runs, but no team has a result | League Insights | "Live numbers appear after the first results."                                           | Join the League (`/join`)      |
+| Where the league is                        | Page title      | Line in the navy block                                                                   | Orange bar                     |
+| ------------------------------------------ | --------------- | ---------------------------------------------------------------------------------------- | ------------------------------ |
+| Between seasons                            | The Offseason   | "Next season starts Thursday, January 7. Live numbers come back with the first results." | Join the League (`/join`)      |
+| Playoffs are on, but no playoff result yet | League Insights | "Playoffs are on. Live numbers appear after the first results."                          | See the brackets (`/playoffs`) |
+| A season runs, but no team has a result    | League Insights | "Live numbers appear after the first results."                                           | Join the League (`/join`)      |
 
 The date and the tilted "Back Jan 7" stamp show only between seasons, and only
 while the next start is known. A second bar, **All past seasons**, opens

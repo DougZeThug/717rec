@@ -38,7 +38,7 @@ const mastheadCopy = (phase: SeasonPhase, nextStart: string | null): MastheadCop
   if (phase === 'playoffs') {
     return {
       ...INSIGHTS,
-      line: 'Playoffs are on. Live numbers come back next season.',
+      line: 'Playoffs are on. Live numbers appear after the first results.',
       action: { to: '/playoffs', label: 'See the brackets' },
     };
   }

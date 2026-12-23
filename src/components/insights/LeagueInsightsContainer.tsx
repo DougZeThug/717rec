@@ -79,7 +79,7 @@ const LiveInsights: React.FC<PhaseProps> = (props) => {
     );
   }
 
-  // No result yet this season, or the playoffs are on: the last seasons' stories.
+  // No result yet this season, or in these playoffs: the last seasons' stories.
   if (!overview) return <Edition {...props} />;
 
   return (

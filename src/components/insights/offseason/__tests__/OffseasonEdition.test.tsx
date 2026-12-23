@@ -109,7 +109,7 @@ describe('OffseasonEdition', () => {
   });
 
   it.each([
-    ['playoffs', 'Playoffs are on. Live numbers come back next season.', '/playoffs'],
+    ['playoffs', 'Playoffs are on. Live numbers appear after the first results.', '/playoffs'],
     ['season', 'Live numbers appear after the first results.', '/join'],
   ] as const)('is League Insights in phase %s, with no date', (phase, line, href) => {
     renderEdition(phase);
