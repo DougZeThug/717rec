@@ -83,11 +83,16 @@ describe('OffseasonSection', () => {
     ]);
   });
 
-  it('leads to the offseason edition with links that say so', () => {
+  it('names the season, and leads to the offseason edition with one link', () => {
     renderSection();
-    for (const name of [/Offseason edition/, /Rivalries, records and the title race/]) {
-      expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/insights');
-    }
+    expect(screen.getByText('Fall 2026 champions')).toBeInTheDocument();
+    const editionLinks = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('href') === '/insights');
+    expect(editionLinks).toHaveLength(1);
+    expect(editionLinks[0]).toHaveTextContent('Rivalries, records and the title race');
+    // The spoken name starts with the visible words, so a voice command finds it.
+    expect(editionLinks[0]).toHaveAccessibleName(/^Rivalries, records and the title race/);
   });
 
   it('does not say "again" for a new champion, and works with one finished season', () => {

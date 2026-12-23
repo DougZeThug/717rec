@@ -78,7 +78,7 @@ const OffseasonChampions: React.FC = () => {
   if (champions.length === 0) return null;
 
   return (
-    <PaperSection title="Between seasons" action={{ to: '/insights', label: 'Offseason edition' }}>
+    <PaperSection title="Between seasons" meta={`${seasonName} champions`}>
       <div className="px-3 pt-2 pb-4">
         <h3 className="paper-display text-balance text-[44px] text-paper-ink md:text-[64px] dark:text-paper-cream">
           {championsHeadline(seasonName, champions)}
@@ -91,6 +91,7 @@ const OffseasonChampions: React.FC = () => {
       </div>
       <Link
         to="/insights"
+        aria-label="Rivalries, records and the title race, in the offseason edition"
         className={cn(
           'paper-mono flex min-h-13 items-center justify-between gap-3 border-y px-3 text-sm no-underline',
           'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
