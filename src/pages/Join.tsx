@@ -30,7 +30,7 @@ const JoinMasthead: React.FC<{ start: string | null }> = ({ start }) => (
         <div>
           <h1
             className="paper-display paper-misregister text-paper-cream"
-            style={{ fontSize: 'clamp(3rem, 15vw, 6.5rem)' }}
+            style={{ fontSize: 'min(15vw, 104px)' }}
           >
             Join the League
           </h1>
@@ -48,7 +48,12 @@ const JoinMasthead: React.FC<{ start: string | null }> = ({ start }) => (
         )}
       </div>
       {/* Each cell draws its top and left line. -mx-px hides the outer lines on a phone. */}
-      <dl className={cn('-mx-px grid grid-cols-2 border-r md:grid-cols-4', INNER_RULE)}>
+      <dl
+        className={cn(
+          '-mx-px grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] border-r',
+          INNER_RULE
+        )}
+      >
         {FACTS.map(({ label, value, detail }) => (
           <div key={label} className={cn('border-t border-l px-4 py-3', INNER_RULE)}>
             <dt className="paper-mono text-xs">{label}</dt>
@@ -67,14 +72,13 @@ const NextSteps: React.FC<{ start: string | null }> = ({ start }) => (
     <ol className="flex list-decimal flex-col gap-4 pt-1 pl-5 marker:font-semibold">
       <li>
         <p className="font-semibold">Your request goes to the league.</p>
-        <p className="text-sm">It is in the league’s inbox as soon as you send it.</p>
       </li>
       <li>
         <p className="font-semibold">The league replies.</p>
         <p className="text-sm">Within 24–48 hours, by the email or phone number you give.</p>
       </li>
       <li>
-        <p className="font-semibold">You play.</p>
+        <p className="font-semibold">Once your spot is confirmed, you play.</p>
         <p className="text-sm">
           {start ? `The first night is ${formatSpokenDay(start)}. ` : ''}Timeslots are posted on the{' '}
           <Link to="/schedule" className="underline underline-offset-4">
@@ -105,7 +109,7 @@ const Join: React.FC = () => {
       />
       <PageLayout className="paper-plain pb-12">
         <JoinMasthead start={start} />
-        <div className="mx-auto grid max-w-5xl gap-10 px-4 pt-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:pt-10">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-4 pt-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:pt-10">
           {sent ? (
             <RegistrationSent sent={sent} onSendAnother={() => setSent(null)} />
           ) : (

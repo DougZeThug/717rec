@@ -17,6 +17,7 @@ interface LockableFieldProps {
   error?: string;
   /** A short line under the field. An error takes its place. */
   hint?: string;
+  autoComplete?: string;
   className?: string;
 }
 
@@ -38,6 +39,7 @@ export const LockableField: React.FC<LockableFieldProps> = ({
   placeholder,
   error,
   hint,
+  autoComplete,
   className,
 }) => (
   <div className={className}>
@@ -57,6 +59,7 @@ export const LockableField: React.FC<LockableFieldProps> = ({
       readOnly={locked}
       maxLength={maxLength}
       placeholder={placeholder}
+      autoComplete={autoComplete}
       aria-invalid={error ? true : undefined}
       aria-describedby={(error && `${id}-error`) || (hint && `${id}-hint`) || undefined}
       className={cn('mt-1', locked && 'bg-muted/50')}

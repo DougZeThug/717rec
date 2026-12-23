@@ -24,12 +24,12 @@ const KindPicker: React.FC<{ value: SignupKind; onChange: (kind: SignupKind) => 
   value,
   onChange,
 }) => (
-  <fieldset className="grid grid-cols-2 gap-3 pt-1">
+  <fieldset className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-3 pt-1">
     <legend className="sr-only">How are you joining?</legend>
     {KINDS.map((kind) => (
       <label
         key={kind.value}
-        className="flex cursor-pointer flex-col gap-2 border border-paper-ink p-3 has-checked:bg-paper-navy has-checked:text-paper-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-current sm:p-4 dark:border-paper-cream"
+        className="flex cursor-pointer flex-col gap-2 border border-paper-ink p-3 has-checked:bg-paper-navy has-checked:text-paper-cream has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring sm:p-4 dark:border-paper-cream"
       >
         <input
           type="radio"
@@ -71,7 +71,7 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
       </PaperSection>
 
       <PaperSection title="Your details" bleed={false} className="[&_h2]:pl-0">
-        <div className="grid gap-4 pt-1 md:grid-cols-2">
+        <div className="grid gap-4 pt-1 lg:grid-cols-2">
           {values.kind === 'team' && (
             <LockableField
               id="signup-team"
@@ -82,7 +82,7 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
               placeholder="Bag Boys"
               hint="Playing again? Use the same name."
               error={errors.team}
-              className="md:col-span-2"
+              className="lg:col-span-2"
             />
           )}
           {/* Never locked: a member's profile can hold only a username, and the
@@ -94,18 +94,18 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
             onChange={set.name}
             maxLength={NAME_LIMIT}
             placeholder="Jane Doe"
+            autoComplete="name"
             error={errors.name}
-            className={values.kind === 'solo' ? 'md:col-span-2' : undefined}
+            className={values.kind === 'solo' ? 'lg:col-span-2' : undefined}
           />
           {values.kind === 'team' && (
             <LockableField
               id="signup-partner"
-              label="Partner’s name"
+              label="Partner’s name (optional)"
               value={values.partner}
               onChange={set.partner}
               maxLength={NAME_LIMIT}
               placeholder="Sam Smith"
-              hint="Not sure yet? Leave it blank."
             />
           )}
           <LockableField
@@ -114,12 +114,13 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
             value={values.contact}
             onChange={set.contact}
             maxLength={255}
-            placeholder="you@example.com or 717-555-1234"
+            placeholder="you@example.com"
+            autoComplete="email"
             hint="The league replies here."
             error={errors.contact}
-            className="md:col-span-2"
+            className="lg:col-span-2"
           />
-          <div className="md:col-span-2">
+          <div className="lg:col-span-2">
             <Label htmlFor="signup-note" className="paper-caps">
               Note (optional)
             </Label>

@@ -30,6 +30,8 @@ vi.mock('@/hooks/useTeamMembership', () => ({
   useTeamMembership: () => ({ activeMembership: mocks.membership }),
 }));
 
+import { BusinessLogicError } from '@/types/errors';
+
 import RegistrationForm from '../RegistrationForm';
 import { NOTE_LIMIT } from '../useRegistration';
 
@@ -70,13 +72,13 @@ describe('RegistrationForm', () => {
     renderForm();
     expect(team()).toBeChecked();
     expect(screen.getByLabelText('Team name')).toBeInTheDocument();
-    expect(screen.getByLabelText('Partner’s name')).toBeInTheDocument();
+    expect(screen.getByLabelText('Partner’s name (optional)')).toBeInTheDocument();
 
     await userEvent.click(solo());
 
     expect(solo()).toBeChecked();
     expect(screen.queryByLabelText('Team name')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Partner’s name')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Partner’s name (optional)')).not.toBeInTheDocument();
   });
 
   it('starts solo when the address says so', () => {
@@ -95,7 +97,7 @@ describe('RegistrationForm', () => {
   it('sends a team with both players, and no note needed', async () => {
     renderForm();
     await fillTeam();
-    await type('Partner’s name', 'Sam Smith');
+    await type('Partner’s name (optional)', 'Sam Smith');
     await send();
 
     await waitFor(() => expect(onSent).toHaveBeenCalled());
@@ -180,14 +182,30 @@ describe('RegistrationForm', () => {
     expect(mocks.submit).not.toHaveBeenCalled();
   });
 
+  it.each(['jane@gmail', '717-555', 'none'])('refuses %s: nobody could reply', async (contact) => {
+    renderForm('/join?solo=true');
+    await type('Your name', 'Sam Solo');
+    await type('Email or phone', contact);
+    await send();
+
+    expect(await screen.findByText(/email address or a phone number/i)).toBeInTheDocument();
+    expect(mocks.submit).not.toHaveBeenCalled();
+  });
+
   it('keeps the fields and says so when the send fails', async () => {
-    mocks.submit.mockRejectedValue(new Error('Too many requests. Please try again later.'));
+    mocks.submit.mockRejectedValue(
+      new BusinessLogicError('Too many requests. Please try again later.')
+    );
     renderForm();
     await fillTeam();
     await send();
 
     await waitFor(() =>
-      expect(mocks.toast).toHaveBeenCalledWith(expect.objectContaining({ variant: 'destructive' }))
+      expect(mocks.toast).toHaveBeenCalledWith({
+        title: 'Could not send',
+        description: 'Not sent: Too many requests. Please try again later.',
+        variant: 'destructive',
+      })
     );
     expect(onSent).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Team name')).toHaveValue('Bag Boys');

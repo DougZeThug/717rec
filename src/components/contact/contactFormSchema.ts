@@ -8,6 +8,8 @@ import {
   topicNeedsEmail,
 } from '@/services/contact/contactTopics';
 
+const NO_CONTACT = 'Please give an email address or a phone number';
+
 /**
  * The one message form's rules (UX audit H-02).
  *
@@ -21,7 +23,7 @@ export const contactFormSchema = z
   .object({
     topic: z.enum(CONTACT_TOPICS),
     name: z.string().trim().min(2, 'Please give a name of at least 2 characters'),
-    contact: z.string().trim().min(1, 'Please give an email address or a phone number'),
+    contact: z.string().trim().min(1, NO_CONTACT),
     team: z.string().trim().max(120).optional(),
     players: z.string().trim().max(1000).optional(),
     message: z.string().trim().min(10, 'Please write at least 10 characters'),
@@ -40,11 +42,18 @@ export const contactFormSchema = z
       });
     }
 
-    if (topicNeedsEmail(topic) && !z.email().safeParse(values.contact).success) {
+    // Without a way to reply, the league can never answer. For league business an
+    // address or a number with 7 digits or more will do.
+    const canReply = topicNeedsEmail(topic)
+      ? z.email().safeParse(values.contact).success
+      : /\S@\S+\.\S|(\d\D*){7}/.test(values.contact);
+    if (!canReply) {
       ctx.addIssue({
         code: 'custom',
         path: ['contact'],
-        message: 'Please give an email address — this one is answered by email',
+        message: topicNeedsEmail(topic)
+          ? 'Please give an email address — this one is answered by email'
+          : NO_CONTACT,
       });
     }
 

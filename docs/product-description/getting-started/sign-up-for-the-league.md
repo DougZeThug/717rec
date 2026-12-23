@@ -49,7 +49,8 @@ before and after: beside the form on a wide screen, under it on a phone.
   they typed is still in the players line.
 - **Rules run when the button is pressed.** The first field to fix gets the
   focus, and each message is under its field. A team name is needed for a team;
-  a name (2 characters or more) and a way to reply are always needed.
+  a name (2 characters or more) and a way to reply are always needed. The way to
+  reply must look like an email address or have 7 digits or more.
 - **When the send fails**, the fields stay as they were and a red toast says why.
 - **After a send**, focus moves to "Request received", so a screen reader says it.
 - The hidden bot field, the limit of five requests in ten minutes, and the inbox

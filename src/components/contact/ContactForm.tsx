@@ -41,28 +41,13 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSent }) => {
   const { errors, isSending, submit } = useContactSubmit(onSent);
 
   const isAnsweredByEmail = topic.channel === 'support';
+  const isJoining = topic.value === 'join_league';
   const showTeam = Boolean(team) || !isAnsweredByEmail;
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     await submit({ topic, name, contact, team, players: '', message, website });
   };
-
-  // Sign-up has a page of its own, with the season's details. The topic stays in
-  // the list, because people look for it here.
-  if (topic.value === 'join_league') {
-    return (
-      <div className="flex flex-col items-start gap-4">
-        <div className="w-full">
-          <ContactTopicField topic={topic} onChange={setTopicValue} />
-        </div>
-        <p>Sign-up has its own page: season details, team or solo, and what happens next.</p>
-        <Button asChild>
-          <Link to="/join?source=contact_page">Go to sign-up</Link>
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
@@ -71,74 +56,91 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSent }) => {
       <div className="grid gap-4 md:grid-cols-2">
         <ContactTopicField topic={topic} onChange={setTopicValue} />
 
-        <LockableField
-          id="contact-name"
-          label="Name"
-          value={name}
-          onChange={setName}
-          locked={nameLocked}
-          maxLength={nameLimitFor(topic)}
-          placeholder="Jane Doe"
-          error={errors.name}
-        />
+        {/* Sign-up has a page of its own, with the season's details. The topic stays
+            in the list, because people look for it here. */}
+        {isJoining ? (
+          <div className="flex flex-col items-start gap-4 md:col-span-2">
+            <p>Sign-up has its own page: season details, team or solo, and what happens next.</p>
+            <Button asChild>
+              <Link to="/join?source=contact_page">Go to sign-up</Link>
+            </Button>
+          </div>
+        ) : (
+          <>
+            <LockableField
+              id="contact-name"
+              label="Name"
+              value={name}
+              onChange={setName}
+              locked={nameLocked}
+              maxLength={nameLimitFor(topic)}
+              placeholder="Jane Doe"
+              error={errors.name}
+            />
 
-        <LockableField
-          id="contact-contact"
-          label={isAnsweredByEmail ? 'Email' : 'Contact (email or phone)'}
-          value={contact}
-          onChange={setContact}
-          maxLength={255}
-          placeholder={isAnsweredByEmail ? 'you@example.com' : 'you@example.com or 717-555-1234'}
-          error={errors.contact}
-        />
+            <LockableField
+              id="contact-contact"
+              label={isAnsweredByEmail ? 'Email' : 'Contact (email or phone)'}
+              value={contact}
+              onChange={setContact}
+              maxLength={255}
+              placeholder={
+                isAnsweredByEmail ? 'you@example.com' : 'you@example.com or 717-555-1234'
+              }
+              error={errors.contact}
+            />
 
-        {showTeam && (
-          <LockableField
-            id="contact-team"
-            label="Team name"
-            value={team}
-            onChange={setTeam}
-            locked={teamLocked}
-            maxLength={120}
-            placeholder="Your team (optional)"
-            error={errors.team}
-          />
+            {showTeam && (
+              <LockableField
+                id="contact-team"
+                label="Team name"
+                value={team}
+                onChange={setTeam}
+                locked={teamLocked}
+                maxLength={120}
+                placeholder="Your team (optional)"
+                error={errors.team}
+              />
+            )}
+
+            <div className="md:col-span-2">
+              <Label htmlFor="contact-message" className="paper-caps">
+                Message
+              </Label>
+              <Textarea
+                id="contact-message"
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                rows={5}
+                maxLength={messageLimitFor(topic)}
+                placeholder="What can we help with?"
+                aria-invalid={errors.message ? true : undefined}
+                aria-describedby={errors.message ? 'contact-message-error' : undefined}
+                className="mt-1"
+              />
+              {errors.message && (
+                <p id="contact-message-error" className="mt-1 text-sm text-destructive-text">
+                  {errors.message}
+                </p>
+              )}
+            </div>
+          </>
         )}
+      </div>
 
-        <div className="md:col-span-2">
-          <Label htmlFor="contact-message" className="paper-caps">
-            Message
-          </Label>
-          <Textarea
-            id="contact-message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={5}
-            maxLength={messageLimitFor(topic)}
-            placeholder="What can we help with?"
-            aria-invalid={errors.message ? true : undefined}
-            aria-describedby={errors.message ? 'contact-message-error' : undefined}
-            className="mt-1"
-          />
-          {errors.message && (
-            <p id="contact-message-error" className="mt-1 text-sm text-destructive-text">
-              {errors.message}
-            </p>
+      {!isJoining && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {isSignedIn && (
+            <span className="text-xs text-muted-foreground">
+              Signed in — your message is marked verified.
+            </span>
           )}
+          <Button type="submit" disabled={isSending} className="gap-2">
+            <Send className="size-4" />
+            {isSending ? 'Sending…' : 'Send message'}
+          </Button>
         </div>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-end gap-3">
-        {isSignedIn && (
-          <span className="text-xs text-muted-foreground">
-            Signed in — your message is marked verified.
-          </span>
-        )}
-        <Button type="submit" disabled={isSending} className="gap-2">
-          <Send className="size-4" />
-          {isSending ? 'Sending…' : 'Send message'}
-        </Button>
-      </div>
+      )}
     </form>
   );
 };

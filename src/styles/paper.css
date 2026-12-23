@@ -1613,6 +1613,11 @@ body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']
   ) {
   border-color: rgb(244 241 234 / 0.6);
 }
+/* The card rule above takes away the ring (a shadow) that a focused field draws. */
+.paper-ground.paper-plain :is(input, textarea):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
 /* An invalid field keeps its red error border (the field rules above would
    paint it ink). */
 .paper-ground.paper-plain

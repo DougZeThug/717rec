@@ -80,7 +80,7 @@ describe('Join Page', () => {
     renderJoin();
     await userEvent.type(screen.getByLabelText('Team name'), 'Bag Boys');
     await userEvent.type(screen.getByLabelText('Your name'), 'Jane Doe');
-    await userEvent.type(screen.getByLabelText('Partner’s name'), 'Sam Smith');
+    await userEvent.type(screen.getByLabelText('Partner’s name (optional)'), 'Sam Smith');
     await userEvent.type(screen.getByLabelText('Email or phone'), 'jane@example.com');
     await userEvent.click(screen.getByRole('button', { name: 'Send registration request' }));
 
@@ -94,7 +94,7 @@ describe('Join Page', () => {
     // The next steps stay on the page.
     expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Send another request' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Send another' }));
     expect(screen.getByLabelText('Team name')).toHaveValue('');
   });
 });

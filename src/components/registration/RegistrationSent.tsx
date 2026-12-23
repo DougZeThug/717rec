@@ -47,7 +47,7 @@ const RegistrationSent: React.FC<RegistrationSentProps> = ({ sent, onSendAnother
         ))}
       </dl>
       <Button variant="outline" onClick={onSendAnother} className="mt-6">
-        Send another request
+        Send another
       </Button>
     </section>
   );

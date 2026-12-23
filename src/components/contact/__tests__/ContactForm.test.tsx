@@ -120,6 +120,8 @@ describe('ContactForm', () => {
       '/join?source=contact_page'
     );
     expect(screen.queryByRole('button', { name: /send message/i })).not.toBeInTheDocument();
+    // The topic box is the same one, so a keyboard user keeps their place.
+    expect(screen.getByRole('combobox', { name: /what is this about/i })).toHaveFocus();
   });
 
   it('keeps what was typed when the topic goes to joining and back', async () => {
