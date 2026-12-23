@@ -35,9 +35,10 @@ button the admin saves (rules, a form) shows as saved in every phase.
 once the start's day is over in Eastern time (from midnight Eastern), an event
 that is still active drops every live button, saved words or not, and does not
 read the live settings: the live page is one for the whole site, so a link to it
-may open a different week. The date line under the title then reads **"This
+may open a different week. The date line under the title then reads **"Last
 draw was on THU 12.17.26"** (a screen reader hears "Thursday, December 17"), so
-the date shows once. The past winners come next, then the night's check-in,
+the date shows once. It said "This draw was on" until 2026-12-23, which read as
+the date of every week listed below it. The past winners come next, then the night's check-in,
 start, buy-in and payouts as one small line, then the card's text and any
 button the admin saved that is not a live one. From 2026-12-20 to 2026-12-21 a
 neutral "Open live page" link took the live button's place and a second line
@@ -75,10 +76,19 @@ The card orders its blocks by the event's phase:
 - **During the event** (started, still active): details, then the card's button
   (for example "View Live Blind Draw"), then past winners. No countdown and no
   sign-up.
-- **Day over, still active:** the date line says "This draw was on …", then
+- **Day over, still active:** the date line says "Last draw was on …", then
   past winners, then the old details as one small line. No live button.
 - **After the event** (the league closed it): past winners come first, right
   after the title. No live button.
+
+**The past winners lead with the latest result (2026-12-23).** The newest week
+whose first place is filled in comes first, under "Latest winners · Week 3": the
+winning pair in poster type (larger once the night is over), then its second and
+third. "Other weeks" lists the rest, newest first, and is left out when there are
+none. A week with no names yet says "TBD" and never leads. While no week has a
+first place, the card shows one plain "Past winners" list, newest first. Two
+entries with the same week number keep the later one as the newer, and a week
+with no readable number counts as the oldest.
 
 The player types their first name and a single letter, and presses "Sign Up". The
 button shows a spinner. A second later the whole panel is replaced by a tick and

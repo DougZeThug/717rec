@@ -82,8 +82,13 @@ vi.mock('../EventDetails', () => ({
 }));
 
 vi.mock('../PastWinnersDisplay', () => ({
-  default: ({ pastWinners, className }: { pastWinners: unknown[]; className?: string }) => (
-    <div data-testid="past-winners" data-count={pastWinners.length} className={className} />
+  default: (props: { pastWinners: unknown[]; large?: boolean; className?: string }) => (
+    <div
+      data-testid="past-winners"
+      data-count={props.pastWinners.length}
+      data-large={String(Boolean(props.large))}
+      className={props.className}
+    />
   ),
 }));
 
@@ -618,6 +623,7 @@ describe('EventHeroCard', () => {
       const { dom, phone } = blocks(container);
       expect(phone).toEqual(['title', 'winners']);
       expect(dom).toEqual(phone);
+      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-large', 'true');
     });
   });
 
@@ -817,7 +823,7 @@ describe('EventHeroCard', () => {
         </MemoryRouter>
       );
     };
-    const pastDayNote = () => screen.queryByText(/^This draw was on/);
+    const pastDayNote = () => screen.queryByText(/^Last draw was on/);
 
     // Sat Dec 19, Thu Dec 17's card still read like a night to come. Then it
     // printed the date twice: on the dateline and again in a note.
@@ -867,6 +873,7 @@ describe('EventHeroCard', () => {
       const winners = screen.getByTestId('past-winners');
       const details = screen.getByTestId('event-details');
       expect(winners).toHaveAttribute('data-count', '1');
+      expect(winners).toHaveAttribute('data-large', 'true');
       expect(details).toHaveAttribute('data-compact', 'true');
       expect(
         winners.compareDocumentPosition(details) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -878,6 +885,7 @@ describe('EventHeroCard', () => {
       renderAt(new Date('2026-12-18T02:00:00Z')); // Thu 9 PM ET
 
       expect(screen.getByTestId('event-details')).toHaveAttribute('data-compact', 'false');
+      expect(screen.getByTestId('past-winners')).toHaveAttribute('data-large', 'false');
       expect(pastDayNote()).not.toBeInTheDocument();
     });
 

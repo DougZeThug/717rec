@@ -100,7 +100,7 @@ const EventSubtitleBadge: React.FC<EventSubtitleBadgeProps> = (props) => {
         {printedDay ? (
           // Screen readers hear the full date, not the printed short form.
           <>
-            {past && 'This draw was on '}
+            {past && 'Last draw was on '}
             {/* The date never breaks in two. */}
             <span aria-hidden="true" className="whitespace-nowrap">
               {printedDay}
@@ -317,7 +317,14 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   const cta = shownCta && (
     <EventCtaButton key="cta" label={shownCta.label} url={shownCta.url} className={tail} />
   );
-  const winners = <PastWinnersDisplay key="winners" pastWinners={pastWinners} className={tail} />;
+  const winners = (
+    <PastWinnersDisplay
+      key="winners"
+      pastWinners={pastWinners}
+      large={phase === 'past' || phase === 'after'}
+      className={tail}
+    />
+  );
 
   const blocks = {
     before: [details, body, cta, winners],
