@@ -36,7 +36,7 @@ const StatsPageHeader = ({
   const isMobile = useIsMobile();
 
   return (
-    <div className="mt-1 mb-2 md:mb-4">
+    <div className="mb-2 md:mb-4">
       <div className="flex flex-wrap items-center justify-between md:gap-x-3">
         <div className="flex flex-wrap items-center md:gap-1">
           <PageHeader

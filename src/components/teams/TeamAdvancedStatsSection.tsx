@@ -1,9 +1,9 @@
 import { BarChart3 } from 'lucide-react';
 import React, { useState } from 'react';
 
+import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import { TeamAdvancedStatsInsightsTab } from '@/components/teams/TeamAdvancedStatsInsightsTab';
 import { TeamAdvancedStatsSeasonsTab } from '@/components/teams/TeamAdvancedStatsSeasonsTab';
-import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -29,70 +29,39 @@ const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ tea
     });
   };
 
+  let content: React.ReactNode;
   if (isLoading) {
-    return (
-      <CollapsibleSection
-        title="Advanced Stats"
-        icon={BarChart3}
-        iconColor="text-indigo-500"
-        defaultOpen={false}
-      >
-        <div className="space-y-4">
-          <Skeleton className="h-8 w-full" />
-          {['adv-stats-row-1', 'adv-stats-row-2', 'adv-stats-row-3'].map((k) => (
-            <Skeleton key={k} className="h-12 w-full" />
-          ))}
-        </div>
-      </CollapsibleSection>
+    content = (
+      <div className="space-y-4">
+        <Skeleton className="h-8 w-full" />
+        {['adv-stats-row-1', 'adv-stats-row-2', 'adv-stats-row-3'].map((k) => (
+          <Skeleton key={k} className="h-12 w-full" />
+        ))}
+      </div>
     );
-  }
-
-  if (error) {
-    return (
-      <CollapsibleSection
-        title="Advanced Stats"
-        icon={BarChart3}
-        iconColor="text-indigo-500"
-        defaultOpen={false}
-      >
-        <ErrorDisplay
-          variant="inline"
-          error="We couldn't load advanced stats. Please try again."
-          onRetry={() => {
-            // skipcq: JS-0098 -- `void` marks the promise from refetch() as deliberately not awaited.
-            void refetch();
-          }}
-        />
-      </CollapsibleSection>
+  } else if (error) {
+    content = (
+      <ErrorDisplay
+        variant="inline"
+        error="We couldn't load advanced stats. Please try again."
+        onRetry={() => {
+          // skipcq: JS-0098 -- `void` marks the promise from refetch() as deliberately not awaited.
+          void refetch();
+        }}
+      />
     );
-  }
-
-  if (!advancedStats || advancedStats.seasons.length === 0) {
-    return (
-      <CollapsibleSection
-        title="Advanced Stats"
-        icon={BarChart3}
-        iconColor="text-indigo-500"
-        defaultOpen={false}
-      >
-        <div className="text-center py-8">
-          <BarChart3 className="size-10 mx-auto text-muted-foreground/40 mb-3" />
-          <p className="text-sm font-medium text-muted-foreground">No advanced stats available</p>
-          <p className="text-xs text-muted-foreground/70 mt-1">
-            Stats will appear after completing seasons
-          </p>
-        </div>
-      </CollapsibleSection>
+  } else if (!advancedStats || advancedStats.seasons.length === 0) {
+    content = (
+      <div className="text-center py-8">
+        <BarChart3 className="size-10 mx-auto text-muted-foreground/40 mb-3" />
+        <p className="text-sm font-medium text-muted-foreground">No advanced stats available</p>
+        <p className="text-xs text-muted-foreground/70 mt-1">
+          Stats will appear after completing seasons
+        </p>
+      </div>
     );
-  }
-
-  return (
-    <CollapsibleSection
-      title="Advanced Stats"
-      icon={BarChart3}
-      iconColor="text-indigo-500"
-      defaultOpen={false}
-    >
+  } else {
+    content = (
       <Tabs defaultValue="seasons" className="paper-tabs w-full">
         <TabsList className="grid w-full grid-cols-2 mb-4">
           <TabsTrigger value="seasons" className="text-xs md:text-sm">
@@ -115,7 +84,14 @@ const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ tea
           <TeamAdvancedStatsInsightsTab advancedStats={advancedStats} />
         </TabsContent>
       </Tabs>
-    </CollapsibleSection>
+    );
+  }
+
+  return (
+    <div>
+      <SubsectionHeading icon={BarChart3}>Advanced Stats</SubsectionHeading>
+      {content}
+    </div>
   );
 };
 

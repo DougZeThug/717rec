@@ -129,16 +129,18 @@ export const ContactForm: React.FC<ContactFormProps> = ({ onSent }) => {
       </div>
 
       {!isJoining && (
-        <div className="flex flex-wrap items-center justify-end gap-3">
+        // On the left: a failed send opens its message at the bottom right of a
+        // desktop screen, where it covered this button and blocked the next try.
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={isSending} className="gap-2">
+            <Send className="size-4" />
+            {isSending ? 'Sending…' : 'Send message'}
+          </Button>
           {isSignedIn && (
             <span className="text-xs text-muted-foreground">
               Signed in — your message is marked verified.
             </span>
           )}
-          <Button type="submit" disabled={isSending} className="gap-2">
-            <Send className="size-4" />
-            {isSending ? 'Sending…' : 'Send message'}
-          </Button>
         </div>
       )}
     </form>

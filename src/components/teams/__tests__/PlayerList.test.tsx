@@ -14,10 +14,11 @@ const renderList = (players: string[]) =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('PlayerList', () => {
-  it('shows a Roster section that is open, with one chip per player', () => {
+  it('shows a Roster section with no toggle and one chip per player', () => {
     renderList(['Ann Ray', 'Bo Chen']);
 
-    expect(screen.getByRole('button', { name: 'Roster' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'Roster' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Roster' })).not.toBeInTheDocument();
     expect(screen.getByText('Ann Ray')).toBeInTheDocument();
     expect(screen.getByText('Bo Chen')).toBeInTheDocument();
     expect(screen.queryByText('No players registered')).not.toBeInTheDocument();

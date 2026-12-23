@@ -447,11 +447,6 @@
       "count": 2
     }
   },
-  "src/components/teams/shared/TeamImage.tsx": {
-    "no-nested-ternary": {
-      "count": 2
-    }
-  },
   "src/components/timeslots/TimeslotBlockPicker.tsx": {
     "no-nested-ternary": {
       "count": 1

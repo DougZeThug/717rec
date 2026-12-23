@@ -423,7 +423,7 @@ note under its division's rows reads "Old format brackets were made with an olde
 tool and cannot be drawn. Their results are saved." A typed link to one still shows the list again
 with no message.
 
-**Final standings.** The placement table shown above a completed bracket: every
+**Final standings.** The placement table shown below a completed bracket: every
 team in finishing order with match and game records, and a trophy, medal and
 award for the first three. Written on the server when the bracket completes. A
 bracket can be completed with no final standings, which only an admin can see.

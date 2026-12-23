@@ -130,7 +130,11 @@ vi.mock('@/components/teams/TeamAdvancedStatsSection', () => ({
     return <p>Advanced Stats</p>;
   },
 }));
-vi.mock('@/components/teams/TeamReportCard', () => ({ default: () => <p>Report Card</p> }));
+vi.mock('@/components/teams/TeamReportCard', () => ({
+  default: ({ initialMode }: { initialMode?: string }) => (
+    <p data-testid="report-card">{initialMode}</p>
+  ),
+}));
 vi.mock('@/components/teams/RivalryHighlights', () => ({ default: () => <p>Rivalries</p> }));
 vi.mock('@/components/stats/HeadToHeadRecords', () => ({ default: () => <p>Head to Head</p> }));
 vi.mock('@/components/teams/MatchList', () => ({
@@ -244,7 +248,7 @@ describe('TeamDetails page', () => {
       game_win_percentage: 0,
     };
 
-    it('shows last season in place of the empty cards, and no 0-0 in the stats header', () => {
+    it('shows last season in place of the empty cards, and no 0-0 in the stats header', async () => {
       mockUseTeamDetails.mockReturnValue({ team: noResults, isLoading: false });
       mockUseTeamMatches.mockReturnValue({
         pastMatches: [],
@@ -260,6 +264,9 @@ describe('TeamDetails page', () => {
       expect(screen.getByTestId('last-season-fallback')).toHaveTextContent('Performance Cards');
       const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
       expect(stats).toHaveAttribute('data-summary', '');
+      // No block of zeros, and the report card starts on the team's career.
+      expect(screen.queryByText('Stat Breakdown')).not.toBeInTheDocument();
+      expect(await screen.findByTestId('report-card')).toHaveTextContent('career');
       // Career still opens by default.
       const career = screen
         .getByRole('heading', { name: 'Career & Achievements' })
@@ -311,7 +318,7 @@ describe('TeamDetails page', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the current cards and the record in the stats header once the team has played', () => {
+  it('keeps the current cards and the record in the stats header once the team has played', async () => {
     renderPage();
 
     expect(screen.queryByText(/Last Season Cards/)).not.toBeInTheDocument();
@@ -319,6 +326,8 @@ describe('TeamDetails page', () => {
     expect(mockUseTeamSeasonResults).toHaveBeenLastCalledWith('t-1', false);
     const stats = screen.getByRole('heading', { name: 'Stats & Report Card' }).closest('section');
     expect(stats).toHaveAttribute('data-summary', '4-2');
+    expect(screen.getByText('Stat Breakdown')).toBeInTheDocument();
+    expect(await screen.findByTestId('report-card')).toHaveTextContent('season');
   });
 
   it('shows loading UI and hides success modules while data is loading', () => {

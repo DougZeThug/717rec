@@ -105,11 +105,21 @@ describe('TeamCardGrid', () => {
       expect(screen.getByText('72.5')).toBeInTheDocument();
     });
 
-    it('shows a dash, not N/A, for a team with no power score yet', () => {
+    it('leaves Power out for a team with no power score yet', () => {
       renderCard({ team: makeTeam({ power_score: null }) });
 
-      expect(screen.getByText('Power').nextElementSibling).toHaveTextContent('—');
-      expect(screen.queryByText('N/A')).not.toBeInTheDocument();
+      expect(screen.getByText('5-2')).toBeInTheDocument();
+      expect(screen.queryByText('Power')).not.toBeInTheDocument();
+      expect(screen.queryByText('—')).not.toBeInTheDocument();
+    });
+
+    it('prints the number labels in plain sentence case', () => {
+      renderCard();
+
+      for (const label of ['Record', 'Power']) {
+        expect(screen.getByText(label)).toHaveClass('text-muted-foreground');
+        expect(screen.getByText(label)).not.toHaveClass('uppercase');
+      }
     });
 
     it('shows the division on its badge', () => {
@@ -191,15 +201,30 @@ describe('TeamCardGrid', () => {
         expect(screen.getByText('Fall 2026')).toBeInTheDocument();
         expect(screen.getByText('12–4')).toBeInTheDocument();
         expect(screen.queryByText('0-0')).not.toBeInTheDocument();
-        // Last season's Power Score is never shown as a current one.
-        expect(screen.queryByText('71.3')).not.toBeInTheDocument();
       }
     );
 
-    it('shows the current Power Score slot as a dash', () => {
+    // The season name heads the record and the score, so the score reads as
+    // last season's.
+    it("shows last season's Power Score under the season name", () => {
       renderWith(answered(fall()));
 
-      expect(screen.getByText('Power').nextElementSibling).toHaveTextContent('—');
+      const season = screen.getByText('Fall 2026').parentElement;
+      expect(season).toHaveTextContent('Fall 202612–4Power 71.3');
+      expect(screen.queryByText('Record')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      ['the score is unknown', answered(fall({ powerScore: null }))],
+      ['the season was only ties', answered(fall({ matchWins: 0, matchLosses: 0 }))],
+      ['the team is new', answered()],
+      ['the read is loading', { byTeam: undefined, failed: false }],
+      ['the read failed', { byTeam: undefined, failed: true }],
+    ])('leaves Power out when %s', (_why, lookup) => {
+      renderWith(lookup);
+
+      expect(screen.queryByText('Power')).not.toBeInTheDocument();
+      expect(screen.queryByText('—')).not.toBeInTheDocument();
     });
 
     it.each([false, true])('shows a season of only ties as ties only (phone: %s)', (phone) => {
@@ -301,15 +326,23 @@ describe('TeamCardGrid', () => {
     });
   });
 
-  describe('the card surface', () => {
-    const header = (c: HTMLElement) => c.querySelector('.overflow-hidden') as HTMLElement;
+  describe('the team picture', () => {
+    it.each([false, true])('shows the initials when there is no picture (phone: %s)', (phone) => {
+      isMobile = phone;
+      renderCard({ team: makeTeam({ imageUrl: null, logoUrl: null }) });
 
-    it('washes the header and body in the theme tint on a normal page', () => {
+      expect(screen.getByText('BF')).toBeInTheDocument();
+    });
+
+    // The name link is the card's one tab stop, as on the list card.
+    it('links the picture too, outside the tab order and hidden from screen readers', () => {
       const { container } = renderCard();
 
-      expect(header(container).className).toContain('bg-gradient-to-br');
-      // The sheen behind the name and stats, written once as tokens.
-      expect(container.innerHTML).toContain('from-muted to-card');
+      const links = container.querySelectorAll('a[href="/teams/bag-fumblers"]');
+      expect(links).toHaveLength(2);
+      expect(links[0]).toHaveAttribute('tabindex', '-1');
+      expect(links[0]).toHaveAttribute('aria-hidden', 'true');
+      expect(screen.getAllByRole('link')).toHaveLength(1);
     });
   });
 });

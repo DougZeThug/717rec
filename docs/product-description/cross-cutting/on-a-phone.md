@@ -259,7 +259,7 @@ step. Its six documents start at
     three side by side from 640 up. Before, three cards in one row were cut at
     320 pixels. The Core tab's tile says "Win %" and the Game tab's says
     "Game Win %"; "Win Percentage" was cut off in its half-width tile.
-  - Message board: the page has a 16-pixel side margin (it was 1 pixel). A long
+  - Message board: the page has a side margin (it was 1 pixel; 12 since 2026-12-23). A long
     link or a long word in a post wraps inside the post box. Before, the posts
     grew wider than the box. A long username or team name ends in "…", and the
     post time always shows whole. The same holds in match comments, which used
@@ -295,6 +295,12 @@ step. Its six documents start at
     and 1280 pixels each table fits and does not scroll. The "Home" link at the
     top is 24 pixels tall.
     Measured in headless Chromium with fake data at 320, 390 and 1280 pixels.
+- **Every main page has the same side margin** (since 2026-12-23): 12 pixels on a
+  phone. Teams, Standings, Schedule, Playoffs, History, Insights and the team page
+  share one wide frame; Contact, Compare, Message Board, My Team, the weekly recap
+  and Help share one narrower reading frame. The older numbers below for Contact,
+  My Team, Help and History are from before this. Measured in headless Chromium
+  with fake data from 320 to 1920 pixels: no page scrolled sideways.
 - **Account, help and info pages line up on a phone** (changed 2026-11-10).
   - Sign in, forgot password, reset password, set up profile and Contact start
     20 pixels from the screen edge, like My Team and Join. Before, the first four

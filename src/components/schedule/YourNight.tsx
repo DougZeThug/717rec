@@ -19,7 +19,7 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
     title="Your night"
     meta={<div className="text-right">{teamName}</div>}
     bleed={false}
-    className="-mx-1 border-t-0! border-b-2 sm:-mx-3 md:mx-0"
+    className="-mx-3 border-t-0! border-b-2 sm:-mx-7 md:mx-0"
   >
     {children}
   </PaperSection>

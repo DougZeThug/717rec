@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
 import type MatchFormDialog from '@/components/schedule/MatchFormDialog';
@@ -37,6 +38,7 @@ import { useScheduleData } from '@/hooks/useScheduleData';
 import { useScheduleTabs } from '@/hooks/useScheduleTabs';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { useTimeslotDates } from '@/hooks/useTimeslotDates';
+import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
@@ -435,7 +437,7 @@ const Schedule = () => {
         path="/schedule"
         jsonLd={[scheduleJsonLd, breadcrumbJsonLd]}
       />
-      <div className="max-w-7xl mx-auto font-inter">
+      <div className={cn(PAGE_FRAME, 'font-inter')}>
         <ScheduleHeader
           nightKey={nightKey}
           onDateSelect={handleDateSelect}

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
 import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
 import MessageFeed from '@/components/message-board/MessageFeed';
@@ -97,7 +98,7 @@ const MessageBoard: React.FC = () => {
         description="Talk with other 717REC teams: league night chatter, match talk, and announcements from Lancaster's cornhole community."
         path="/message-board"
       />
-      <div className="container max-w-4xl mx-auto pb-20 md:pb-24 px-4">
+      <div className={cn(PAGE_FRAME_READING, 'pb-20 md:pb-24')}>
         <MessageBoardHeader
           filterOptions={filterOptions}
           onFilterChange={setFilter}

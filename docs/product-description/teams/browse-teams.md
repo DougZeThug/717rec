@@ -19,20 +19,24 @@ numbers.
 ## The simple case
 
 The user opens `/teams`. A heading reads **TEAMS**, with no line beside it.
-Under it are two pairs of
-buttons: **Grid / List**, and **All Teams / By Division**.
+Two pairs of buttons go with it: **Grid / List**, and **All Teams / By Division**.
+On a wide screen they sit to the right of the heading, on a phone under it.
 
 Below that, a grid of small cards, one per team, sorted by power score. Each
 card has the team's logo, its name, a division badge, its record, and its power
-score. Clicking any of them opens that team's page.
+score. A team with no logo, or with a logo that does not load, shows its
+initials (since 2026-12-23; before, the picture was blank). Clicking any of them
+opens that team's page.
 
 **Off-season (2026-12-20).** When no listed team has a match won or lost and
 no Power Score this season, every card used to read 0-0 and the "Rank" sort
 quietly fell back to name order. Now a line under the controls reads "No
 results this season yet · each card shows the team's last season · A-Z", the
-cards are listed A-Z, and each card's record slot shows that team's **last
-season**: the season's name over its record ("FALL 2026" over "12–4"). The
-Power Score slot stays "—": a past score is never shown as a current one. A
+cards are listed A-Z, and each card's record slot shows that team's **last season**: the season's name over its record ("Fall 2026" over "12–4"), with
+that season's stored score beside or under it ("Power 71.3"). The season's name
+is there so a past score is not read as a current one. When no score is stored,
+the Power part is left out; there is no "—" box (since 2026-12-23; before, the
+slot stayed "—"). On a phone a grid card shows the season and the record only. A
 last season of only ties reads "Ties only"; a team with no past season reads
 "New team" over "No games yet". The last season is picked as on the team page
 (see [`team-details.md`](team-details.md)). All last seasons come from one read
@@ -42,9 +46,8 @@ season. While it loads the slot shows a placeholder; if it fails the slot reads
 load" card with **Try again** sits above the list. The saved sort is not
 changed: once the season has its first result, the saved choice applies again.
 A team with a result this season always shows its current record, so in a new
-season only that team's card changes. A list card then shows only the record
-slot: its Games, Power Score and SOS blocks, which could only read "—", are
-left out.
+season only that team's card changes. A list card then shows the last season's record and Power; its Games and SOS
+blocks, which could only read "—", are left out.
 
 The user opens a team, reads it, and presses Back. `/teams` returns with the
 same layout and the same grouping, and at the same scroll position: in the
@@ -120,8 +123,9 @@ sort at all and is left with whatever a phone last chose, or Power Score. See
 
 **List style (2026-12-21)** is a compact row: the team's square logo on the
 left (96 pixels wide on a phone, 128 from 640, 160 from 768), and beside it the
-name, then the stats as label and value pairs, two columns on a phone and four
-from 768 pixels wide. A record that would wrap takes a full line. About four
+name, then the stats as label and value pairs, in two columns, or in four when the card
+has room for them (544 pixels beside the logo). From a 1280-pixel window the rows
+sit two side by side (since 2026-12-23). A record that would wrap takes a full line. About four
 complete rows fit on a 390 × 844 phone screen (it was one). The "…" menu button
 is named "More for _team_". Grid style is unchanged: it stays art-first.
 

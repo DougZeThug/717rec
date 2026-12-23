@@ -13,11 +13,13 @@ describe('StatBlock', () => {
     expect(screen.getByTestId('icon')).toBeInTheDocument();
   });
 
-  // The label prints as mono caps on the paper page (paper.css .paper-caps).
-  it('prints the label as paper caps in the muted grey', () => {
+  // Caps are for section titles: a label above a number stays quiet.
+  it('prints the label in sentence case in the muted grey', () => {
     render(<StatBlock label="Win %" value="62.5%" />);
 
-    expect(screen.getByText('Win %')).toHaveClass('paper-caps', 'text-muted-foreground');
+    expect(screen.getByText('Win %')).toHaveClass('text-xs', 'text-muted-foreground');
+    expect(screen.getByText('Win %')).not.toHaveClass('paper-caps');
+    expect(screen.getByText('Win %')).not.toHaveClass('uppercase');
   });
 
   // A statistic uses same-width digits, so values line up across blocks.
@@ -56,7 +58,7 @@ describe('StatBlock', () => {
     );
 
     expect(container.firstElementChild).toHaveClass('flex', 'justify-between');
-    expect(screen.getByText('Total Games')).toHaveClass('paper-caps');
+    expect(screen.getByText('Total Games')).toHaveClass('text-muted-foreground');
     expect(screen.getByText('31')).toBeInTheDocument();
   });
 

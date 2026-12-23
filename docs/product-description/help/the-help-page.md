@@ -4,8 +4,8 @@
 
 The help page is the app's only written explanation of itself. It lives at
 `/help`, is reachable from the main navigation, and is open to everyone. It is a
-short list of shortcuts followed by a stack of closed sections, each of which
-opens to a few paragraphs about one part of the product.
+short list of shortcuts followed by a stack of sections, the first one open, each of which
+holds a few paragraphs about one part of the product.
 
 It is a reading surface. Nothing on it can be submitted, and the only thing a
 user can do is open a section or follow a link. The page it most closely belongs
@@ -25,7 +25,7 @@ line under it.
 Below that is a **Quick Navigation** card with six buttons — Teams, Schedule,
 Standings, Playoffs, Compare, Insights — which go straight to those pages.
 
-Under that is a stack of nine closed bars, each with an icon and a title:
+Under that is a stack of nine bars, the first one open (since 2026-12-23), each with an icon and a title:
 Welcome to 717REC, Viewing Standings & Stats, Understanding the Schedule, Team
 Pages, Playoff Brackets, Message Board, League History, Accessibility & Keyboard
 Navigation, and Frequently Asked Questions.
@@ -41,7 +41,7 @@ the admin dashboard.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> closed
+    [*] --> open
     closed --> open : press a section bar
     open --> closed : press the same bar again
     open --> open : press a different bar (the first one closes)
@@ -63,15 +63,16 @@ search engines. While that request is in flight, or if it fails, the standard
 40 / 45 / 15 split is used instead, so the copy is never blank and never
 half-written.
 
-Everything else on the page is fixed text. **Every section starts closed** and
-their contents do not exist on the page until they are opened.
+Everything else on the page is fixed text. **The first section, Welcome to
+717REC, starts open.** The others start closed, and their contents do not exist on
+the page until they are opened.
 
 Nothing is focused on arrival and nothing is recorded beyond an ordinary pageview.
 
 ### Leave without changing anything
 
 Nothing happens. Which section was open is not remembered, in the browser or
-anywhere else, and coming back gives a fully closed page.
+anywhere else, and coming back gives the page with only the first section open.
 
 ### Begin editing
 
@@ -123,7 +124,7 @@ reads here, up to five minutes later.
 | Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                                                                              | No effect. Escape does not close an open section.                                                                                       |
 | In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                         | Nothing is lost. Which section was open is forgotten, so coming back means finding it again.                                            |
 | Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                       | Same. Opening a section adds nothing to history, so Back from an open section leaves the page entirely rather than closing the section. |
-| Reload, or the tab closed                                   | Gives the same fully closed page.                                                                                                                        | The open section closes. Nothing else is lost.                                                                                          |
+| Reload, or the tab closed                                   | Gives the arrival page again, first section open.                                                                                                        | The first section is open again. Nothing else is lost.                                                                                  |
 | Network lost mid-request                                    | The page still renders in full, because all of its text is part of the app. Only the weights request fails, and the standard split is used in its place. | No effect. Nothing else is ever requested.                                                                                              |
 | The request fails or times out                              | The weights fall back to 40 / 45 / 15 silently. **Nothing tells the reader the numbers may not be the league's current ones.**                           | No effect.                                                                                                                              |
 | The session expires                                         | No effect. The page needs no session and is identical signed out — except that the admin sections vanish when the app notices.                           | No effect.                                                                                                                              |

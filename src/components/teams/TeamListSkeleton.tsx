@@ -18,7 +18,7 @@ const ListCardDetailsSkeleton: React.FC<{ skKey: string }> = ({ skKey }) => (
       <ShimmerSkeleton variant="input" className="h-6 w-8" />
     </div>
     <ShimmerSkeleton variant="input" className="h-5 w-1/4" />
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-1">
+    <div className="grid grid-cols-2 gap-x-4 md:gap-x-6 gap-y-1">
       {innerSkeletons.map((innerKey) => (
         <ShimmerSkeleton key={`${skKey}-${innerKey}`} variant="input" className="h-4 w-full" />
       ))}
@@ -30,7 +30,7 @@ const ListCardDetailsSkeleton: React.FC<{ skKey: string }> = ({ skKey }) => (
 export const TeamListSkeleton: React.FC<TeamListSkeletonProps> = ({ viewMode }) => {
   if (viewMode === 'list') {
     return (
-      <div className="space-y-3 sm:space-y-4">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 sm:gap-4">
         {skeletons.map((skKey) => (
           <Card key={skKey} className="overflow-hidden">
             <div className="flex">

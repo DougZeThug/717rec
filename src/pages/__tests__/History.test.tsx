@@ -4,6 +4,7 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 
 import History from '../History';
@@ -24,9 +25,6 @@ vi.mock('@/components/history/useScrollToLinkedSeason', () => ({
 
 vi.mock('@/components/layout/PageLayout', () => ({
   default: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-}));
-vi.mock('@/components/navigation/PageBreadcrumbs', () => ({
-  default: () => <p>Breadcrumbs</p>,
 }));
 vi.mock('@/components/layout/PageHeader', () => ({
   default: ({ title, description }: { title: string; description?: string }) => (
@@ -103,12 +101,14 @@ describe('History page', () => {
 
   // Phone polish wave 6: the title used to sit outside the padded container,
   // so on a phone it started at a different edge from the cards below.
-  it('puts the page title in the same padded container as the breadcrumbs', () => {
+  it('puts the page title in the same frame as the content, with no breadcrumb above it', () => {
     mockUseIsMobile.mockReturnValue(true);
+    mockHistoryState.mockReturnValue({ isLoading: false, isEmpty: true });
     renderPage();
 
-    const container = screen.getByRole('heading', { name: 'Season History' }).closest('.container');
-    expect(container).toHaveClass('mx-auto', 'px-4');
-    expect(container).toContainElement(screen.getByText('Breadcrumbs'));
+    const frame = screen.getByRole('heading', { name: 'Season History' }).closest('.max-w-7xl');
+    expect(frame).toHaveClass(...PAGE_FRAME.split(' '));
+    expect(frame).toContainElement(screen.getByText('No historical data available'));
+    expect(screen.queryByRole('navigation', { name: 'Breadcrumb' })).not.toBeInTheDocument();
   });
 });

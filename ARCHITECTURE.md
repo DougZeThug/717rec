@@ -197,6 +197,7 @@ Code outside a service folder (components, hooks, tests) imports that folder thr
 
 - Navigation: `src/components/layout/Navbar.tsx` (header shell), `src/components/layout/navbar/NavLinks.tsx` (the link list, shared by the header row and the phone menu), `src/components/navigation/BottomNav.tsx` (phone tabs), `src/components/navigation/CommandPalette.tsx` (⌘K)
 - Page wrapper: `src/components/layout/PageLayout.tsx`
+- Page width and side margins: `src/components/layout/pageFrame.ts` (`PAGE_FRAME` for wide pages, `PAGE_FRAME_READING` for text pages)
 - Footer: `src/components/layout/Footer.tsx`
 
 **Styling**:

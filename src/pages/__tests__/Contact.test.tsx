@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
+
 const mockToast = vi.hoisted(() => vi.fn());
 
 vi.mock('react-helmet-async', () => ({
@@ -44,16 +46,15 @@ describe('Contact page', () => {
     expect(screen.getByRole('button', { name: /pretend to send/i })).toBeInTheDocument();
   });
 
-  // jsdom does no layout, so this pins the classes. `container` alone gave 32px plus the page's
-  // 4px on a phone; px-4 makes it 20px like the other pages, and sm:px-8 keeps the desktop card
-  // 608px wide.
-  it('keeps the page margin at 16px on a phone and 32px from sm up', () => {
+  // jsdom does no layout, so this pins the frame. With the page's own 4px it puts the content
+  // 12px from a phone's edge, like every other page.
+  it('sits in the shared reading frame', () => {
     renderPage();
 
     const wrapper = screen
       .getByRole('heading', { name: /contact the league/i })
-      .closest('.container');
-    expect(wrapper).toHaveClass('px-4', 'sm:px-8', 'max-w-2xl');
+      .closest('.max-w-3xl');
+    expect(wrapper).toHaveClass(...PAGE_FRAME_READING.split(' '));
   });
 
   // Both forms used to tell the reader to use the other one (UX audit H-02).

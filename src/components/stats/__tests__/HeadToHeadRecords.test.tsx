@@ -271,14 +271,12 @@ describe('HeadToHeadRecords', () => {
     });
     renderRecords();
 
-    expect(screen.getByRole('img', { name: 'Lions logo' })).toHaveAttribute(
-      'src',
-      'https://example.test/lions.png'
-    );
+    const lions = screen.getByRole('button', { name: 'View team details for Lions' });
+    expect(lions.querySelector('img')).toHaveAttribute('src', 'https://example.test/lions.png');
     const tigers = screen.getByRole('button', { name: 'View team details for tiger kings' });
     // The same initials as every other team picture, not one letter.
     expect(within(tigers).getByText('TK')).toBeInTheDocument();
-    expect(within(tigers).queryByRole('img')).not.toBeInTheDocument();
+    expect(tigers.querySelector('img')).toBeNull();
   });
 
   it('gives no rivalry tag until a pair has played three times', () => {

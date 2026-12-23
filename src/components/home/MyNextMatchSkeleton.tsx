@@ -23,7 +23,7 @@ export const FixtureRowSkeleton: React.FC = () => (
 // rule, a label row, then two fixture rows, so the swap does not jump.
 const MyNextMatchSkeleton: React.FC = () => {
   return (
-    <section className="paper-section -mx-5 border-t-2 border-paper-ink sm:-mx-7 md:mx-0 dark:border-paper-cream">
+    <section className="paper-section -mx-3 border-t-2 border-paper-ink sm:-mx-7 md:mx-0 dark:border-paper-cream">
       <div className="flex min-h-11 items-center justify-between gap-3 px-3">
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-3 w-20" />

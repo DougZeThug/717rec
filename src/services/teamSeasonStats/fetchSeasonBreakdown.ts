@@ -2,6 +2,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
 import { SeasonBreakdown, TeamAdvancedStats } from '@/types/teamAdvancedStats';
+import { isPlayedPlayoffMatch } from '@/utils/career/isPlayedPlayoffMatch';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { DEFAULT_DIVISION_WEIGHT } from '@/utils/rankingUtils/defaultDivisionWeight';
@@ -66,7 +67,8 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
   const seasonStats = seasonStatsResult.data;
   const currentMatches = currentMatchesResult.data;
   const archivedMatches = archivedMatchesResult.data;
-  const playoffMatchesRaw = playoffMatchesResult.data;
+  // A bye is not a playoff win: only matches with two teams count.
+  const playoffMatchesRaw = (playoffMatchesResult.data ?? []).filter(isPlayedPlayoffMatch);
 
   const allMatches = [
     ...(Array.isArray(currentMatches) ? currentMatches : []),
@@ -84,7 +86,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
   );
 
   const bracketIds = [
-    ...new Set((playoffMatchesRaw || []).map((match) => match.bracket_id).filter(Boolean)),
+    ...new Set(playoffMatchesRaw.map((match) => match.bracket_id).filter(Boolean)),
   ] as string[];
 
   const { data: brackets, error: bracketsError } =
@@ -103,7 +105,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
     }))
   );
 
-  const playoffMatches = (playoffMatchesRaw || []).map((match) => ({
+  const playoffMatches = playoffMatchesRaw.map((match) => ({
     ...match,
     bracketInfo: match.bracket_id ? bracketInfoMap[match.bracket_id] : null,
   }));

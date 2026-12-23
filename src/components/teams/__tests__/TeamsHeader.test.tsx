@@ -9,7 +9,8 @@ describe('TeamsHeader', () => {
 
     const heading = screen.getByRole('heading', { level: 1, name: 'Teams' });
     expect(heading).toHaveClass('font-bebas', 'uppercase', 'text-foreground');
-    expect(heading).not.toHaveClass('heading-winter');
+    // paper-fit: 36px on a phone, the size of every other page title.
+    expect(heading.closest('.paper-page-title')).toHaveClass('paper-fit');
   });
 
   it('shows the description and the controls passed in beside the title', () => {

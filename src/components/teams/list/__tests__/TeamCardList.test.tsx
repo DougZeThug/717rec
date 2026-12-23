@@ -133,7 +133,7 @@ describe('TeamCardList', () => {
     };
 
     // This season's Games, Power Score and SOS could only be a row of dashes.
-    it('shows last season by name with its record, and no empty stats for this season', () => {
+    it('shows last season by name with its record and Power, and no empty stats for this season', () => {
       renderWith({ byTeam: new Map([['team-1', fall]]), failed: false });
 
       expect(statValue('Fall 2026')).toBe('12–4');
@@ -142,7 +142,15 @@ describe('TeamCardList', () => {
       }
       expect(screen.queryByText('—')).not.toBeInTheDocument();
       expect(screen.queryByText(/0 - 0/)).not.toBeInTheDocument();
-      expect(screen.queryByText('71.3')).not.toBeInTheDocument();
+      expect(statValue('Power')).toBe('71.3');
+    });
+
+    it('leaves Power out when last season has no score', () => {
+      const noScore = { ...fall, powerScore: null };
+      renderWith({ byTeam: new Map([['team-1', noScore]]), failed: false });
+
+      expect(statValue('Fall 2026')).toBe('12–4');
+      expect(screen.queryByText('Power')).not.toBeInTheDocument();
     });
 
     it('says the record is unavailable when the read failed', () => {

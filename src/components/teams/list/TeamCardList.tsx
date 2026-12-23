@@ -106,9 +106,11 @@ interface TeamCardStatsProps {
   record: LastSeasonRecord | null;
 }
 
-// One figure: a small caps label, then its value on the same line, so a row
-// stays short. The values line up at the right edge of each column. A figure
-// shown alone (last season) takes the whole line, so "13–4" never breaks.
+// One figure: a small quiet label, then its value on the same line, so a row
+// stays short. The values line up at the right edge of each column. Last
+// season's figures sit side by side and wrap whole, so "13–4" never breaks.
+// Four columns only when the box is 34rem wide: with two cards side by side on a
+// desktop it is narrower than on a tablet.
 // When the figures box is under 14.375rem (230 px: its width on a 360 px phone
 // at normal text) a half-width column is too narrow for a label and a value
 // such as "19 - 12" side by side, so the value goes under its label there. The
@@ -122,13 +124,11 @@ const Stat: React.FC<{ label: string; alone?: boolean; children: React.ReactNode
     className={cn(
       'min-w-0',
       alone
-        ? 'flex items-baseline gap-2 col-span-full'
+        ? 'flex items-baseline gap-2'
         : 'flex flex-col @min-[14.375rem]:flex-row @min-[14.375rem]:items-baseline @min-[14.375rem]:justify-between @min-[14.375rem]:gap-2'
     )}
   >
-    <dt className="paper-caps font-inter uppercase text-2xs tracking-widest text-muted-foreground">
-      {label}
-    </dt>
+    <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className="font-mono tabular-nums whitespace-nowrap text-sm sm:text-base text-foreground">
       {children}
     </dd>
@@ -141,32 +141,36 @@ const TeamCardStats: React.FC<TeamCardStatsProps> = ({
   sosColor,
   record,
 }) => {
-  const played = (team.wins || 0) + (team.losses || 0) > 0;
-  return (
-    <dl className="@container grid grid-cols-2 md:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
-      {record ? (
+  // No result this season: last season alone. This season's games, Power Score
+  // and SOS would only be a row of dashes.
+  if (record) {
+    return (
+      <dl className="flex flex-wrap gap-x-4 gap-y-0.5">
         <Stat label={record.kicker} alone>
           <LastSeasonValue record={record} skeletonClassName="h-5 w-12" />
         </Stat>
-      ) : (
-        <Stat label="Record">{`${team.wins}-${team.losses}`}</Stat>
-      )}
+        {record.power && (
+          <Stat label="Power" alone>
+            {record.power}
+          </Stat>
+        )}
+      </dl>
+    );
+  }
 
-      {/* No result this season: last season alone. This season's games, Power
-          Score and SOS would only be a row of dashes. */}
-      {!record && (
-        <>
-          <Stat label="Games">{`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}</Stat>
-          <Stat label="Power Score">
-            <span className={powerScoreColor}>{formatPowerScore(team.power_score)}</span>
-          </Stat>
-          <Stat label="SOS">
-            <span className={played ? sosColor : 'text-muted-foreground'}>
-              {played ? team.sos?.toFixed(3) || '—' : '—'}
-            </span>
-          </Stat>
-        </>
-      )}
+  const played = (team.wins || 0) + (team.losses || 0) > 0;
+  return (
+    <dl className="grid grid-cols-2 @min-[34rem]:grid-cols-4 gap-x-4 md:gap-x-6 gap-y-0.5">
+      <Stat label="Record">{`${team.wins}-${team.losses}`}</Stat>
+      <Stat label="Games">{`${team.game_wins ?? 0} - ${team.game_losses ?? 0}`}</Stat>
+      <Stat label="Power Score">
+        <span className={powerScoreColor}>{formatPowerScore(team.power_score)}</span>
+      </Stat>
+      <Stat label="SOS">
+        <span className={played ? sosColor : 'text-muted-foreground'}>
+          {played ? team.sos?.toFixed(3) || '—' : '—'}
+        </span>
+      </Stat>
     </dl>
   );
 };
@@ -197,13 +201,10 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           to={`/teams/${toTeamSlug(team.name)}`}
           tabIndex={-1}
           aria-hidden="true"
-          className={cn(
-            'paper-flat paper-clear team-list-card-image shrink-0 w-24 sm:w-32 md:w-40 flex items-center justify-center p-2 md:p-3',
-            'bg-gradient-to-br from-blue-50/30 via-white to-orange-50/20 dark:from-gray-800/60 dark:via-black/40 dark:to-gray-800/50'
-          )}
+          className="team-list-card-image shrink-0 w-24 sm:w-32 md:w-40 flex items-center justify-center p-2 md:p-3"
         >
           {/* The shared logo: a team with no logo shows its initials, sized
-              to this square, not "No Team Image" in small type. */}
+              to this square. */}
           <div className="w-full aspect-square">
             <TeamLogo
               imageUrl={team.imageUrl || team.logoUrl}
@@ -215,7 +216,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
           </div>
         </Link>
 
-        <div className="flex flex-col grow basis-[min(10rem,100%)] min-w-0 gap-1.5 sm:gap-2 p-3 md:p-4">
+        <div className="flex flex-col grow basis-[min(10rem,100%)] min-w-0 @container gap-1.5 sm:gap-2 p-3 md:p-4">
           <TeamCardHeader
             team={team}
             canManage={isAdminAccessGranted}

@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { FALLBACK_TEAM_IMAGE } from '@/constants/images';
 import type { Team } from '@/types';
 
 // Confetti fires only when an admin finalizes the playoffs, never on view.
@@ -12,8 +11,6 @@ vi.mock('@/utils/confetti', () => ({
 }));
 vi.mock('canvas-confetti', () => ({ default: confettiMock }));
 
-vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
-
 import ChampionDisplay from '../ChampionDisplay';
 
 const teams = [
@@ -22,17 +19,18 @@ const teams = [
 ] as unknown as Team[];
 
 describe('ChampionDisplay', () => {
-  it('shows the team logo and swaps in the fallback image when it fails to load', () => {
+  it('shows the team logo, and the initials when it fails to load', () => {
     const withLogo = [
       { id: 't-3', name: 'Sack Attack', logoUrl: 'https://example.com/logo.png' },
     ] as unknown as Team[];
-    render(<ChampionDisplay championId="t-3" teams={withLogo} />);
+    const { container } = render(<ChampionDisplay championId="t-3" teams={withLogo} />);
 
-    const logo = screen.getByAltText('Sack Attack');
+    const logo = container.querySelector('img') as HTMLImageElement;
     expect(logo).toHaveAttribute('src', 'https://example.com/logo.png');
     fireEvent.error(logo);
 
-    expect(logo).toHaveAttribute('src', FALLBACK_TEAM_IMAGE);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByText('SA')).toBeInTheDocument();
     expect(screen.getByText('Division Winner')).toBeInTheDocument();
   });
 

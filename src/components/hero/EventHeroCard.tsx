@@ -383,7 +383,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   return (
     // The quiet paper card is a flat print block: it does not lift on hover.
     // Phone: edge to edge (undo the container's px-4 and PageLayout's px-1/sm:px-3).
-    <div className="-mx-5 sm:-mx-7 md:mx-0">
+    <div className="-mx-3 sm:-mx-7 md:mx-0">
       <Card
         className={cn(
           'relative',

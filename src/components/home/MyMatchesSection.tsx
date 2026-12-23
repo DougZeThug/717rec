@@ -169,7 +169,7 @@ export const OffSeasonCareerLine: React.FC<{ team: TeamInfo }> = ({ team }) => (
   <Link
     to={`/teams/${toTeamSlug(team.name)}#career`}
     className={cn(
-      'paper-mono -mx-5 flex min-h-11 items-center justify-between gap-3 border-t-2 border-paper-ink px-3 py-2 text-xs text-paper-ink no-underline sm:-mx-7 md:mx-0 dark:border-paper-cream dark:text-paper-cream',
+      'paper-mono -mx-3 flex min-h-11 items-center justify-between gap-3 border-t-2 border-paper-ink px-3 py-2 text-xs text-paper-ink no-underline sm:-mx-7 md:mx-0 dark:border-paper-cream dark:text-paper-cream',
       'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
       'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
     )}

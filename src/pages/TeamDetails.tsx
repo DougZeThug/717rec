@@ -3,6 +3,7 @@ import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } 
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
@@ -11,6 +12,7 @@ import MatchList from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
 import PlayerList from '@/components/teams/PlayerList';
 import RivalryHighlights from '@/components/teams/RivalryHighlights';
+import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import StatBreakdown from '@/components/teams/StatBreakdown';
 import TeamAdvancedStatsSection from '@/components/teams/TeamAdvancedStatsSection';
 import TeamDetailsStickyNav from '@/components/teams/TeamDetailsStickyNav';
@@ -30,6 +32,7 @@ import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
+import { cn } from '@/lib/utils';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
@@ -125,38 +128,42 @@ const TeamStatsSection = ({
       // No game this season: no "0-0" in the closed header.
       summaryValue={hasCurrentResults(team) ? `${team.wins}-${team.losses}` : undefined}
     >
-      <StatBreakdown
-        wins={team.wins ?? 0}
-        losses={team.losses ?? 0}
-        winPercentage={winPct.toFixed(1)}
-        gamesWon={team.game_wins || 0}
-        gamesLost={team.game_losses || 0}
-        gameWinPercentage={gamePct.toFixed(1)}
-        strengthOfSchedule={team.sos?.toFixed(3) || '0.000'}
-        closeMatchLosses={team.close_match_losses || 0}
-        powerScore={team.power_score || 0}
-        rank={teamRank}
-        totalTeams={totalTeams}
-        rankChange={teamRanking?.rankChange}
-        sweeps={sweepStats.sweeps}
-        sweepRate={sweepStats.sweepRate}
-        clutchWins={clutchRecord.clutchWins}
-        clutchWinPct={clutchRecord.clutchWinPct}
-        clutchGame3s={clutchRecord.game3Matches}
-      />
+      {/* No result this season: the blocks would be zeros and a false rank. */}
+      {hasCurrentResults(team) && (
+        <StatBreakdown
+          wins={team.wins ?? 0}
+          losses={team.losses ?? 0}
+          winPercentage={winPct.toFixed(1)}
+          gamesWon={team.game_wins || 0}
+          gamesLost={team.game_losses || 0}
+          gameWinPercentage={gamePct.toFixed(1)}
+          strengthOfSchedule={team.sos?.toFixed(3) || '0.000'}
+          closeMatchLosses={team.close_match_losses || 0}
+          powerScore={team.power_score || 0}
+          rank={teamRank}
+          totalTeams={totalTeams}
+          rankChange={teamRanking?.rankChange}
+          sweeps={sweepStats.sweeps}
+          sweepRate={sweepStats.sweepRate}
+          clutchWins={clutchRecord.clutchWins}
+          clutchWinPct={clutchRecord.clutchWinPct}
+          clutchGame3s={clutchRecord.game3Matches}
+        />
+      )}
       {teamId && (
-        <div className="mt-4">
+        <div className={hasCurrentResults(team) ? 'mt-4 pt-4 border-t border-border' : undefined}>
           <TeamAdvancedStatsSection teamId={teamId} />
         </div>
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <GraduationCap size={16} className="paper-icon text-violet-500" />
-            Report Card
-          </h3>
+          <SubsectionHeading icon={GraduationCap}>Report Card</SubsectionHeading>
           <Suspense fallback={<ChartFallback />}>
-            <TeamReportCard teamId={teamId} standalone />
+            <TeamReportCard
+              teamId={teamId}
+              standalone
+              initialMode={hasCurrentResults(team) ? 'season' : 'career'}
+            />
           </Suspense>
         </div>
       )}
@@ -396,7 +403,7 @@ const TeamDetailsPage = () => {
 
   if (isLoading || isLoadingMatches || isResolving) {
     return (
-      <div className="container mx-auto px-4 py-8">
+      <div className={PAGE_FRAME}>
         <Skeleton className="h-10 w-40 mb-4" />
         <Skeleton className="h-64 w-full rounded-lg mb-8" />
         <Skeleton className="h-8 w-60 mb-2" />
@@ -418,9 +425,10 @@ const TeamDetailsPage = () => {
   const loadError = slugListError ?? teamFetchError;
   if (loadError) {
     return (
-      <div className="container mx-auto px-4 py-8 max-w-md">
+      <div className={PAGE_FRAME}>
         <ErrorDisplay
           variant="card"
+          className="mx-auto w-full max-w-md"
           context="Loading this team"
           error={getUIErrorMessage(loadError, 'We could not load this team')}
           onRetry={() => {
@@ -442,7 +450,7 @@ const TeamDetailsPage = () => {
 
   if (!team) {
     return (
-      <div className="container mx-auto px-4 py-8 text-center">
+      <div className={cn(PAGE_FRAME, 'text-center')}>
         <h1 className="text-2xl font-bold mb-4">Team Not Found</h1>
         <p className="mb-4">The team you&apos;re looking for doesn&apos;t exist.</p>
         <Button onClick={() => navigate('/teams')}>Back to Teams</Button>
@@ -492,7 +500,7 @@ const TeamDetailsPage = () => {
         jsonLd={seo.jsonLd}
       />
       <TeamDetailsStickyNav />
-      <div className="container mx-auto px-4 py-2 md:py-8 space-y-2 md:space-y-4">
+      <div className={cn(PAGE_FRAME, 'space-y-2 md:space-y-4')}>
         {/* Breadcrumbs - full version on desktop */}
         <div className="hidden md:block">
           <PageBreadcrumbs items={breadcrumbs} className="mb-4" />
@@ -522,7 +530,7 @@ const TeamDetailsPage = () => {
           </div>
         </div>
 
-        {/* 2. Roster - default open */}
+        {/* 2. Roster - always open, no toggle */}
         <PlayerList players={team.players || []} />
 
         {/* 2b. Live-scoring player stats (renders only once data exists) */}

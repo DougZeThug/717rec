@@ -1,7 +1,5 @@
 import React, { ReactNode } from 'react';
 
-import { cn } from '@/lib/utils';
-
 interface TeamsHeaderProps {
   title: string;
   description?: string;
@@ -10,18 +8,12 @@ interface TeamsHeaderProps {
 
 const TeamsHeader: React.FC<TeamsHeaderProps> = ({ title, description, children }) => {
   return (
-    <div className="paper-page-title paper-rule flex flex-col sm:flex-row justify-between items-start sm:items-center gap-1 sm:gap-3 pb-2 sm:pb-4 border-b border-border">
-      <div className="flex flex-wrap items-center gap-x-3 w-full sm:w-auto">
-        <h1
-          className={cn(
-            'font-bebas text-2xl sm:text-3xl md:text-4xl tracking-wide uppercase',
-            'text-foreground'
-          )}
-        >
-          {title}
-        </h1>
-        {children}
-      </div>
+    // The controls sit at the right end of the title's line from 640px.
+    <div className="paper-page-title paper-fit paper-rule flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-x-6 gap-y-2 pb-2 sm:pb-4 border-b border-border">
+      <h1 className="font-bebas text-2xl sm:text-3xl md:text-4xl tracking-wide uppercase text-foreground">
+        {title}
+      </h1>
+      {children}
       {description && (
         <p className="hidden sm:block text-sm md:text-base text-muted-foreground">{description}</p>
       )}

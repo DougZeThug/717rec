@@ -38,7 +38,7 @@ const PaperSection: React.FC<PaperSectionProps> = ({
     id={id}
     className={cn(
       'paper-section border-t-2 text-foreground',
-      bleed && '-mx-5 sm:-mx-7 md:mx-0',
+      bleed && '-mx-3 sm:-mx-7 md:mx-0',
       RULE,
       className
     )}

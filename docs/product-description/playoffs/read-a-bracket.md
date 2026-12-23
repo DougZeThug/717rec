@@ -27,7 +27,8 @@ holds a four-step progress bar for this wait ("Loading bracket info...",
 details..."). The Playoffs page never shows it, because it draws the card only after
 the data is in; see [Open questions](#open-questions-and-verification).
 
-The card's header names the bracket, its division, its format, and its state as a
+The card's header names the bracket (a name stored as "Rec Fall2026" reads "Rec
+Fall 2026"; the admin dialogs show the stored name), its division, its format, and its state as a
 tag: "Pending", "Live" or "Completed". It is a square ink tag (the paper look).
 
 Under the header is the bracket itself. Columns run left to right, one per round,
@@ -39,10 +40,12 @@ its score in games. The winning row is marked.
 A slot with nobody in it yet is not blank. It reads what will fill it: "Winner of
 WB 1.1", "Loser of WB Semi 1". A slot that will never be filled reads "BYE".
 
-When the bracket is finished, a "Final Standings" card appears above it listing
-every team in placement order with a trophy, a medal and an award badge for the
-first three, and each team's match and game record. Below the bracket, a
-"Tournament Champion" panel names the winner. Opening it throws no confetti:
+When the bracket is finished, a "Tournament Champion" panel below it names the
+winner. Under that, a "Final Standings" card lists every team in placement order
+with a trophy, a medal and an award badge for the first three, and each team's
+match and game record. The bracket comes first, so it is on the first screen; a
+**Final standings** button beside the bracket's status jumps down to the card
+(since 2026-12-23; before, the card sat above the bracket). Opening it throws no confetti:
 confetti fires once, on the admin's screen, when the admin finalizes the
 season's playoffs.
 
@@ -57,7 +60,7 @@ stateDiagram-v2
     failed --> loading : press Try Again
     drawn --> drawn : a score arrives over realtime (redraw)
     drawn --> finished : the last match completes
-    finished --> finished : Final Standings and Champion appear above and below
+    finished --> finished : Champion and Final Standings appear below
 ```
 
 ### Arrive

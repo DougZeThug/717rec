@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import { SectionHeader } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -84,7 +85,7 @@ const LiveInsights: React.FC<PhaseProps> = (props) => {
 
   return (
     // On the paper the cards sit straight on the page, with no grey box behind them.
-    <div className="max-w-7xl mx-auto px-2 sm:px-4">
+    <div className={PAGE_FRAME}>
       {/* paper-page-title: the poster page title on paper (paper.css). */}
       <SectionHeader
         title="League Insights"

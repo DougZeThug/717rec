@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PlayoffDialogs from '@/components/playoffs/dialogs/PlayoffDialogs';
 import { ChallongeFallback } from '@/components/playoffs/embeds/ChallongeFallback';
 import PlayoffHeader from '@/components/playoffs/PlayoffHeader';
@@ -38,9 +39,10 @@ const PlayoffPageLayout: React.FC<PlayoffPageLayoutProps> = ({ data }) => {
     !data.isLoading && !data.selectedBracketId && challongeConfig?.enabled === true;
 
   return (
-    // The page is printed on quiet paper (src/styles/paper.css).
-    <div className="min-h-screen supports-[height:100dvh]:min-h-dvh py-4 px-3 md:py-8 md:px-8 pb-8 paper-ground">
-      <div className="max-w-7xl mx-auto">
+    // The page is printed on quiet paper (src/styles/paper.css), with the same
+    // padding as PageLayout.
+    <div className="min-h-screen supports-[height:100dvh]:min-h-dvh pt-3 md:pt-5 pb-6 px-1 sm:px-3 md:px-4 lg:px-5 paper-ground">
+      <div className={PAGE_FRAME}>
         <PlayoffHeader selectedSeasonId={data.selectedSeasonId} />
 
         {/* Season selector, at the top on every screen size. On a phone it used

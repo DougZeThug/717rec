@@ -196,7 +196,7 @@ const weightOf = (division: string) =>
   DIVISIONS.find((d) => d.name === division)?.division_weight ?? null;
 
 /** The other team, or nobody for a tie or an unplayed match. */
-const loserOf = (winner: string | null, t1: string, t2: string) => {
+const loserOf = (winner: string | null, t1: string, t2: string | null) => {
   if (winner === null) return null;
   return winner === t1 ? t2 : t1;
 };
@@ -230,7 +230,7 @@ let playoffSeq = 0;
 const playoff = (
   bracket: string,
   t1: string,
-  t2: string,
+  t2: string | null,
   winner: string | null,
   s1 = 2,
   s2 = 1
@@ -366,6 +366,8 @@ const buildLeague = ({ activeSeason }: { activeSeason: SeasonId | null }) => {
     playoff('B3', 'B', 'U', 'U', 1, 2),
     playoff('B3', 'U', 'B', 'B', 1, 2),
     playoff('B8', 'B', 'A', 'B', 2, 1),
+    // A bye: a winner, one empty slot. It is in no record.
+    playoff('B1', 'A', null, 'A', 0, 0),
     // Not played yet: no winner
     playoff('B8', 'C', 'B', null, 0, 0),
     ...(inSeason ? [playoff('B9', 'A', 'B', 'A', 2, 0), playoff('B9', 'C', 'A', 'A', 1, 2)] : []),
@@ -515,7 +517,8 @@ describe.each([
       expect(byId.get('T1')?.careerPowerScore).toBe(byId.get('T2')?.careerPowerScore);
       expect(byId.has('Z')).toBe(false);
       expect(byId.has('H')).toBe(includeHidden);
-      expect(byId.get('A')?.careerPlayoffWins).toBeGreaterThan(0);
+      // Two played wins, plus two more in the live playoffs. The bye is not one.
+      expect(byId.get('A')?.careerPlayoffWins).toBe(activeSeason ? 4 : 2);
       expect(byId.get('U')?.runnerUps).toBe(1);
 
       // The full read asks for what the table does not show; the table path does not.

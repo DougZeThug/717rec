@@ -171,7 +171,11 @@ const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'on
   );
 };
 
-/** The night band: which league night is on screen, and the ways to another one. */
+/**
+ * The night band: which league night is on screen, and the ways to another one.
+ * Below 768px it reaches both screen edges: -mx-3 and sm:-mx-7 undo the page
+ * padding (PageLayout) and the frame's (pageFrame.ts) together.
+ */
 const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   nightKey,
   onDateSelect,
@@ -188,7 +192,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   const spokenDay = formatSpokenDay(nightKey);
 
   return (
-    <header className="paper-band bg-cornhole-navy -mx-1 flex flex-col gap-0.5 px-3 py-2.5 font-inter sm:-mx-3 md:mx-0 md:px-5 md:py-4">
+    <header className="paper-band bg-cornhole-navy -mx-3 flex flex-col gap-0.5 px-3 py-2.5 font-inter sm:-mx-7 md:mx-0 md:px-5 md:py-4">
       <h1 className="sr-only">Schedule</h1>
       {/* In the page from the start, so another night is read out. */}
       <span role="status" className="sr-only">
