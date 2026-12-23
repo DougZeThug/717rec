@@ -115,8 +115,8 @@ clutch win rate, career strength of schedule, and career power score.
 Three things are worth knowing:
 
 - **Playoff byes are not matches.** A bye is not in the career record, the playoff
-  record, the sweep rate or the division records (since 2026-12-23). The Career Power Score still counts
-  a bye as a playoff win; that is an open league question.
+  record, the sweep rate, the division records or the career power score (since
+  2026-12-23).
 - **Hidden teams are included in career tables**, deliberately, even though they
   are excluded from the standings. A team that stopped playing keeps its career
   record.

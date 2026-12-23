@@ -25,6 +25,12 @@
 -- HIGHEST rated weight, 16 that a playoff season can set the cap, and 17 that
 -- the playoff weight is the AVERAGE of the rated playoff seasons.
 --
+-- Fixture 18 pins the bye rule (20261223193000_career_score_ignores_byes.sql): a
+-- playoff bye is not a playoff win. Its TypeScript twin is in
+-- src/services/career/__tests__/careerTotalsPaths.test.ts ("SQL fixture 18"), not
+-- in calculateCareerPowerScore.test.ts: that function receives win counts, so it
+-- cannot see a bye.
+--
 -- Everything runs inside one rolled-back transaction.
 
 BEGIN;
@@ -55,6 +61,7 @@ DECLARE
   v_team_o uuid     := '00000000-0000-0000-0000-0000000cb410';
   v_team_p uuid     := '00000000-0000-0000-0000-0000000cb411';
   v_team_q uuid     := '00000000-0000-0000-0000-0000000cb412';
+  v_team_r uuid     := '00000000-0000-0000-0000-0000000cb413';
   -- Probe divisions, with names no real division has.
   v_div_zero uuid   := '00000000-0000-0000-0000-0000000cb501';
   v_div_null uuid   := '00000000-0000-0000-0000-0000000cb502';
@@ -75,10 +82,12 @@ BEGIN
   DELETE FROM public.brackets WHERE id IN (v_bracket_comp, v_bracket_none);
   DELETE FROM public.team_season_stats WHERE team_id IN
     (v_team_a, v_team_b, v_team_c, v_team_d, v_team_e, v_team_f, v_team_g, v_team_h,
-     v_team_i, v_team_j, v_team_k, v_team_l, v_team_m, v_team_opp, v_team_n, v_team_o, v_team_p, v_team_q);
+     v_team_i, v_team_j, v_team_k, v_team_l, v_team_m, v_team_opp, v_team_n, v_team_o, v_team_p, v_team_q,
+     v_team_r);
   DELETE FROM public.teams WHERE id IN
     (v_team_a, v_team_b, v_team_c, v_team_d, v_team_e, v_team_f, v_team_g, v_team_h,
-     v_team_i, v_team_j, v_team_k, v_team_l, v_team_m, v_team_opp, v_team_n, v_team_o, v_team_p, v_team_q);
+     v_team_i, v_team_j, v_team_k, v_team_l, v_team_m, v_team_opp, v_team_n, v_team_o, v_team_p, v_team_q,
+     v_team_r);
   DELETE FROM public.divisions WHERE id IN
     (v_div_zero, v_div_null, v_div_half, v_div_word, v_div_word_null, v_div_root_null);
   DELETE FROM public.seasons WHERE id IN (v_season_1, v_season_2, v_season_3);
@@ -235,6 +244,7 @@ BEGIN
     (v_team_o,   'Parity O', v_div_comp),
     (v_team_p,   'Parity P', v_div_comp),
     (v_team_q,   'Parity Q', v_div_half),
+    (v_team_r,   'Parity R', v_div_comp),
     (v_team_opp, 'Parity Opponent', v_div_comp);
 
   INSERT INTO public.brackets (id, title, format, state, division_id, season_id, uses_brackets_manager) VALUES
@@ -604,6 +614,43 @@ BEGIN
   v_score := public.calculate_career_power_score(v_team_q);
   IF round(v_score, 4) <> 51.3600 THEN
     RAISE EXCEPTION 'Fixture 17: expected 51.36 (playoff weight is the average, 0.85), got %', v_score;
+  END IF;
+
+  -- ────────────────────────────────────────────────────────────────────────
+  -- Fixture 18 — a playoff bye is not a playoff win.
+  --
+  -- Parity R has one Competitive (1.00) playoff season. In the Competitive bracket
+  -- it won 2 played matches and lost 1. It also has 2 byes: a row with a winner
+  -- and one empty team slot, one empty in slot 2 and one empty in slot 1. The byes
+  -- count for nothing, in the win rate and in the competitive wins:
+  --
+  --   base             = 50
+  --   win rate         = 2 / 3
+  --   playoff          = (2/3 - 0.5) x 4 x 1.00 =  0.6667
+  --   competitive wins = 2 x 0.5                =  1
+  --   total            = 51.6667                   (cap 15, not reached)
+  --
+  -- With the byes counted it was 4 wins of 5 and 4 competitive wins:
+  -- (0.8 - 0.5) x 4 + 4 x 0.5 = 3.2, total 53.2.
+  -- ────────────────────────────────────────────────────────────────────────
+  INSERT INTO public.team_season_stats
+    (season_id, team_id, match_wins, match_losses, game_wins, game_losses,
+     division_name, power_score, career_power_score, champion, runner_up, playoff_rank)
+  VALUES
+    (v_season_1, v_team_r, 5, 5, 10, 10, 'Competitive', 0.50, 0.50, false, false, 3);
+
+  INSERT INTO public.playoff_matches
+    (bracket_id, match_type, round, position, status, team1_id, team2_id, winner_id, loser_id)
+  VALUES
+    (v_bracket_comp, 'winners', 6, 1, 'completed', v_team_r,   v_team_opp, v_team_r,   v_team_opp),
+    (v_bracket_comp, 'winners', 6, 2, 'completed', v_team_opp, v_team_r,   v_team_r,   v_team_opp),
+    (v_bracket_comp, 'winners', 6, 3, 'completed', v_team_r,   v_team_opp, v_team_opp, v_team_r),
+    (v_bracket_comp, 'winners', 6, 4, 'completed', v_team_r,   NULL,       v_team_r,   NULL),
+    (v_bracket_comp, 'winners', 6, 5, 'completed', NULL,       v_team_r,   v_team_r,   NULL);
+
+  v_score := public.calculate_career_power_score(v_team_r);
+  IF round(v_score, 4) <> 51.6667 THEN
+    RAISE EXCEPTION 'Fixture 18: expected 51.6667 (53.2 means byes are counted), got %', v_score;
   END IF;
 
   -- ────────────────────────────────────────────────────────────────────────

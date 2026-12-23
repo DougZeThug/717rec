@@ -165,8 +165,9 @@ season formula.
 > `docs/product-description/bug-triage.md`. They are now held together the same
 > way the season weights are: `supabase/tests/career_power_score_parity.sql` and
 > `src/services/career/__tests__/calculateCareerPowerScore.test.ts` assert the same
-> three fixtures with the same expected totals, and each names the other. Change
-> one side without the other and CI fails.
+> fixtures with the same expected totals, and each names the other. Change
+> one side without the other and CI fails. The bye fixture (18) has its twin in
+> `src/services/career/__tests__/careerTotalsPaths.test.ts`.
 
 ```
 Career = weighted average of season Power Scores   (weighted by matches played)
@@ -181,6 +182,10 @@ Bonuses:
 | Runner-up                | `4 × weight²`                  |
 | Playoff record over .500 | `(winRate − 0.5) × 4 × weight` |
 | Competitive playoff win  | `+0.5` each                    |
+
+A playoff **bye** (a winner and one empty team slot) is not a win in either
+playoff row above. The app filters byes out with
+`src/utils/career/isPlayedPlayoffMatch.ts`, and the SQL twin has the same condition.
 
 `weight` is the **live** `divisions.division_weight` of the division the result
 happened in — resolved in `src/utils/career/divisionBonusWeight.ts`, never
@@ -211,7 +216,7 @@ If no title, runner-up, or playoff division is provided, the cap falls back to
 ### The SQL twin
 
 `calculate_career_power_score(team_id)` mirrors all of the above
-(`supabase/migrations/20260901120000_career_power_score_match_app.sql`). Two
+(`supabase/migrations/20261223193000_career_score_ignores_byes.sql`). Two
 details are worth knowing:
 
 - It reads `COALESCE(career_power_score, power_score)` per season, exactly as the
