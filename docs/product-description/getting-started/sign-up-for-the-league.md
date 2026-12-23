@@ -26,14 +26,16 @@ optional.
 
 They press **Send registration request**. The form is replaced by **Request
 received**, the line "This is a request, not a confirmed spot yet: the league
-will reply to you.", and what was sent. **What happens next** stays on the page
-before and after: beside the form on a wide screen, under it on a phone.
+will reply to you.", and three things that were sent: the team, the players and
+the email address or phone number. The note is not repeated. **What happens
+next** stays on the page before and after: beside the form on a wide screen,
+under it on a phone.
 
 ## The details
 
-- **The start date comes from one place** (`src/utils/nextSeason.ts`). After that
-  day the page says that the next start date is not set yet, and the date
-  leaves the stamp, the steps and the request. The form still works.
+- **The start date is set by hand, in the code.** After that day the page says
+  that the next start date is not set yet, and the date leaves the stamp, the
+  steps and the request. The form still works.
 - **Team or solo can be chosen by the address**: `/join?solo=true`. Changing the
   choice keeps what was typed.
 - **The partner's name can be blank.** The request then says "Partner not named
@@ -51,7 +53,11 @@ before and after: beside the form on a wide screen, under it on a phone.
   focus, and each message is under its field. A team name is needed for a team;
   a name (2 characters or more) and a way to reply are always needed. The way to
   reply must look like an email address or have 7 digits or more.
-- **When the send fails**, the fields stay as they were and a red toast says why.
+- **When the send fails**, the fields stay as they were and a red toast says why,
+  for example "Not sent: Too many requests. Please try again later." When the
+  server gives no reason, it says "Not sent. Please try again."
+- **Nothing typed is saved before the send.** A reload, Back, or a link to another
+  page empties the form, with no warning.
 - **After a send**, focus moves to "Request received", so a screen reader says it.
 - The hidden bot field, the limit of five requests in ten minutes, and the inbox
   are the same as for [the contact form](../help/contact-the-league.md).
@@ -61,7 +67,11 @@ before and after: beside the form on a wide screen, under it on a phone.
 
 - "Within 24–48 hours" is the promise the contact form already made. The app does
   not enforce it.
-- How the price is paid, and how a solo player gets a partner, are not on the
-  page. The app does not know.
+- How the price is paid is not on the page on purpose: the league says it in its
+  reply. How a solo player gets a partner is not on the page, because the app
+  does not know.
 - Checked in a real browser with a faked server answer, at 320, 390 and 1280
   pixels, light and dark. Not checked on a real phone or with a screen reader.
+
+Written with the change that made this page, and checked against `717rec` commit
+`e909f35`.

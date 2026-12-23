@@ -83,7 +83,8 @@ In the published app, a successful league sign-up request sends a
 `source` (`join_page` or `contact_page`), `signup_kind` (`solo` or `team`), and the
 page's title and address without anything after `?` or `#`.
 `contact_page` means the person came through the contact page: its **Go to sign-up**
-button, or an old sign-up link. Everybody else counts as `join_page`.
+button, or an old sign-up link that names no source of its own. Everybody else
+counts as `join_page`.
 No names, contacts, players' names or message text are sent with this event.
 Failed requests, incomplete forms, clicks and bot-trap submissions do not count.
 An analytics failure does not change the saved request or ask the player to resend.
