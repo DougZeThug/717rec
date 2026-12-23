@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  ChevronDown,
   GitBranch,
   Medal,
   Scale,
@@ -17,7 +16,7 @@ import React, { useState } from 'react';
 
 import RankTrendIndicator from '@/components/stats/RankTrendIndicator';
 import { StatBlock } from '@/components/teams/shared/StatBlock';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import { PowerScoreDisplay } from '@/components/ui/PowerScoreDisplay';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { cn } from '@/lib/utils';
@@ -75,7 +74,7 @@ const DetailedStatsGrid: React.FC<DetailedStatsGridProps> = ({
   gamesWon,
   gamesLost,
 }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
+  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
     <StatBlock
       label="Win-Loss Ratio"
       value={(wins / (losses || 1)).toFixed(2)}
@@ -270,41 +269,7 @@ interface AdvancedStatsTabProps {
   isLight: boolean;
   sos: number;
   sosColorClass: string;
-  isAdvancedOpen: boolean;
-  onAdvancedOpenChange: (open: boolean) => void;
 }
-
-interface DetailedStatsCollapsibleProps {
-  wins: number;
-  losses: number;
-  gamesWon: number;
-  gamesLost: number;
-  isAdvancedOpen: boolean;
-  onAdvancedOpenChange: (open: boolean) => void;
-}
-
-// Show / hide toggle around the detailed stats grid
-const DetailedStatsCollapsible: React.FC<DetailedStatsCollapsibleProps> = ({
-  wins,
-  losses,
-  gamesWon,
-  gamesLost,
-  isAdvancedOpen,
-  onAdvancedOpenChange,
-}) => (
-  <Collapsible
-    open={isAdvancedOpen}
-    onOpenChange={onAdvancedOpenChange}
-    className="col-span-1 md:col-span-2"
-  >
-    <CollapsibleTrigger className="flex items-center justify-center w-full py-2 text-sm font-medium text-muted-foreground hover:bg-accent rounded-md transition-colors">
-      {isAdvancedOpen ? 'Hide Detailed Stats' : 'Show Detailed Stats'}
-    </CollapsibleTrigger>
-    <CollapsibleContent className="pt-2">
-      <DetailedStatsGrid wins={wins} losses={losses} gamesWon={gamesWon} gamesLost={gamesLost} />
-    </CollapsibleContent>
-  </Collapsible>
-);
 
 // Advanced Stats Tab
 const AdvancedStatsTab: React.FC<AdvancedStatsTabProps> = ({
@@ -312,8 +277,6 @@ const AdvancedStatsTab: React.FC<AdvancedStatsTabProps> = ({
   isLight,
   sos,
   sosColorClass,
-  isAdvancedOpen,
-  onAdvancedOpenChange,
 }) => {
   const { wins, losses, gamesWon, gamesLost, strengthOfSchedule } = stats;
 
@@ -344,17 +307,9 @@ const AdvancedStatsTab: React.FC<AdvancedStatsTabProps> = ({
           gradient="bg-gradient-to-br from-white to-blue-50/30 dark:from-gray-800/90 dark:to-gray-900/70"
           icon={<Scale size={18} />}
         />
-
-        {/* Detailed Stats Collapsible Section */}
-        <DetailedStatsCollapsible
-          wins={wins}
-          losses={losses}
-          gamesWon={gamesWon}
-          gamesLost={gamesLost}
-          isAdvancedOpen={isAdvancedOpen}
-          onAdvancedOpenChange={onAdvancedOpenChange}
-        />
       </div>
+
+      <DetailedStatsGrid wins={wins} losses={losses} gamesWon={gamesWon} gamesLost={gamesLost} />
     </TabsContent>
   );
 };
@@ -366,11 +321,9 @@ interface StatTabsPanelProps {
   sosColorClass: string;
   getTabGradient: (tabName: string) => string;
   onTabChange: (tab: string) => void;
-  isAdvancedOpen: boolean;
-  onAdvancedOpenChange: (open: boolean) => void;
 }
 
-// Core / Game / Advanced tabs inside the collapsible card
+// Core / Game / Advanced tabs
 const StatTabsPanel: React.FC<StatTabsPanelProps> = ({
   stats,
   isLight,
@@ -378,78 +331,46 @@ const StatTabsPanel: React.FC<StatTabsPanelProps> = ({
   sosColorClass,
   getTabGradient,
   onTabChange,
-  isAdvancedOpen,
-  onAdvancedOpenChange,
 }) => (
-  <div className="p-3 md:p-5 pt-0">
-    <Tabs
-      defaultValue="core"
-      className="paper-tabs w-full"
-      onValueChange={(value) => onTabChange(value)}
-    >
-      <TabsList className="grid grid-cols-3 mb-4">
-        <TabsTrigger
-          value="core"
-          className={cn(
-            'text-sm whitespace-nowrap transition-all duration-300',
-            getTabGradient('core')
-          )}
-        >
-          Core
-        </TabsTrigger>
-        <TabsTrigger
-          value="games"
-          className={cn(
-            'text-sm whitespace-nowrap transition-all duration-300',
-            getTabGradient('games')
-          )}
-        >
-          Game
-        </TabsTrigger>
-        <TabsTrigger
-          value="advanced"
-          className={cn(
-            'text-sm whitespace-nowrap transition-all duration-300',
-            getTabGradient('advanced')
-          )}
-        >
-          Advanced
-        </TabsTrigger>
-      </TabsList>
-
-      <CoreStatsTab stats={stats} />
-      <GameStatsTab stats={stats} />
-      <AdvancedStatsTab
-        stats={stats}
-        isLight={isLight}
-        sos={sos}
-        sosColorClass={sosColorClass}
-        isAdvancedOpen={isAdvancedOpen}
-        onAdvancedOpenChange={onAdvancedOpenChange}
-      />
-    </Tabs>
-  </div>
-);
-
-// Clickable card header: icon, "Team Stats" title and open / close arrow
-const StatsHeaderTrigger: React.FC<{ isOpen: boolean }> = ({ isOpen }) => (
-  <CollapsibleTrigger className="paper-section-head flex items-center justify-between w-full p-3 md:p-4 hover:bg-accent/50 transition-colors">
-    <div className="flex items-center gap-2">
-      <BarChart3 className="paper-icon size-4 md:size-5 text-blue-500" aria-hidden="true" />
-      <h2
-        id="stats-heading"
-        className="paper-title font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground"
+  <Tabs
+    defaultValue="core"
+    className="paper-tabs w-full"
+    onValueChange={(value) => onTabChange(value)}
+  >
+    <TabsList className="grid grid-cols-3 mb-4">
+      <TabsTrigger
+        value="core"
+        className={cn(
+          'text-sm whitespace-nowrap transition-all duration-300',
+          getTabGradient('core')
+        )}
       >
-        Team Stats
-      </h2>
-    </div>
-    <ChevronDown
-      className={cn(
-        'size-5 text-muted-foreground transition-transform duration-200',
-        isOpen && 'rotate-180'
-      )}
-    />
-  </CollapsibleTrigger>
+        Core
+      </TabsTrigger>
+      <TabsTrigger
+        value="games"
+        className={cn(
+          'text-sm whitespace-nowrap transition-all duration-300',
+          getTabGradient('games')
+        )}
+      >
+        Game
+      </TabsTrigger>
+      <TabsTrigger
+        value="advanced"
+        className={cn(
+          'text-sm whitespace-nowrap transition-all duration-300',
+          getTabGradient('advanced')
+        )}
+      >
+        Advanced
+      </TabsTrigger>
+    </TabsList>
+
+    <CoreStatsTab stats={stats} />
+    <GameStatsTab stats={stats} />
+    <AdvancedStatsTab stats={stats} isLight={isLight} sos={sos} sosColorClass={sosColorClass} />
+  </Tabs>
 );
 
 const StatBreakdown: React.FC<StatBreakdownProps> = ({
@@ -474,9 +395,7 @@ const StatBreakdown: React.FC<StatBreakdownProps> = ({
   const { resolvedTheme } = useTheme();
   const isLight = resolvedTheme === 'light';
   const sos = parseFloat(strengthOfSchedule);
-  const [isAdvancedOpen, setIsAdvancedOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('core');
-  const [isOpen, setIsOpen] = useState(true);
 
   // Get appropriate color classes
   const sosColorClass = getSosColor(sos);
@@ -493,49 +412,35 @@ const StatBreakdown: React.FC<StatBreakdownProps> = ({
   };
 
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen}>
-      <div
-        className={cn(
-          'paper-panel border rounded-lg overflow-hidden',
-          isLight
-            ? 'border-t-2 border-blue-300 shadow-md bg-gradient-to-br from-white via-blue-50/20 to-orange-50/30'
-            : 'border-t-2 border-blue-700/80 shadow-lg bg-gradient-to-br from-slate-800/90 via-slate-800/70 to-slate-900/80'
-        )}
-      >
-        <StatsHeaderTrigger isOpen={isOpen} />
-
-        <CollapsibleContent>
-          <StatTabsPanel
-            stats={{
-              wins,
-              losses,
-              gamesWon,
-              gamesLost,
-              winPercentage,
-              gameWinPercentage,
-              strengthOfSchedule,
-              closeMatchLosses,
-              powerScore,
-              rank,
-              totalTeams,
-              rankChange,
-              sweeps,
-              sweepRate,
-              clutchWins,
-              clutchWinPct,
-              clutchGame3s,
-            }}
-            isLight={isLight}
-            sos={sos}
-            sosColorClass={sosColorClass}
-            getTabGradient={getTabGradient}
-            onTabChange={setActiveTab}
-            isAdvancedOpen={isAdvancedOpen}
-            onAdvancedOpenChange={setIsAdvancedOpen}
-          />
-        </CollapsibleContent>
-      </div>
-    </Collapsible>
+    <div>
+      <SubsectionHeading icon={BarChart3}>Team Stats</SubsectionHeading>
+      <StatTabsPanel
+        stats={{
+          wins,
+          losses,
+          gamesWon,
+          gamesLost,
+          winPercentage,
+          gameWinPercentage,
+          strengthOfSchedule,
+          closeMatchLosses,
+          powerScore,
+          rank,
+          totalTeams,
+          rankChange,
+          sweeps,
+          sweepRate,
+          clutchWins,
+          clutchWinPct,
+          clutchGame3s,
+        }}
+        isLight={isLight}
+        sos={sos}
+        sosColorClass={sosColorClass}
+        getTabGradient={getTabGradient}
+        onTabChange={setActiveTab}
+      />
+    </div>
   );
 };
 

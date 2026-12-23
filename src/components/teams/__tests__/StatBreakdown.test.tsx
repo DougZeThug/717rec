@@ -159,18 +159,15 @@ describe('StatBreakdown', () => {
     expect(screen.getByText('21.00')).toBeInTheDocument();
   });
 
-  it('hides and shows the detailed stats with the toggle', async () => {
+  it('has no toggle of its own, and no second stats-heading id', async () => {
     const user = userEvent.setup();
-    render(<StatBreakdown {...baseProps} />);
+    const { container } = render(<StatBreakdown {...baseProps} />);
 
     await user.click(screen.getByRole('tab', { name: 'Advanced' }));
-    await user.click(screen.getByRole('button', { name: 'Hide Detailed Stats' }));
 
-    expect(screen.queryByText('Win-Loss Ratio')).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Show Detailed Stats' }));
-
-    expect(screen.getByText('Win-Loss Ratio')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(container.querySelector('#stats-heading')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Team Stats', level: 3 })).toBeInTheDocument();
   });
 
   it.each([
@@ -197,14 +194,5 @@ describe('StatBreakdown', () => {
     const value = screen.getByText('0.900');
     expect(value.style.color).toBe('');
     expect(value.className).not.toBe('');
-  });
-
-  it('collapses the whole card from the header', async () => {
-    const user = userEvent.setup();
-    render(<StatBreakdown {...baseProps} />);
-
-    await user.click(screen.getByRole('button', { name: /team stats/i }));
-
-    expect(screen.queryByRole('tab', { name: 'Core' })).not.toBeInTheDocument();
   });
 });

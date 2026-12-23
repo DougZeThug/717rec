@@ -11,6 +11,7 @@ import MatchList from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
 import PlayerList from '@/components/teams/PlayerList';
 import RivalryHighlights from '@/components/teams/RivalryHighlights';
+import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import StatBreakdown from '@/components/teams/StatBreakdown';
 import TeamAdvancedStatsSection from '@/components/teams/TeamAdvancedStatsSection';
 import TeamDetailsStickyNav from '@/components/teams/TeamDetailsStickyNav';
@@ -125,38 +126,42 @@ const TeamStatsSection = ({
       // No game this season: no "0-0" in the closed header.
       summaryValue={hasCurrentResults(team) ? `${team.wins}-${team.losses}` : undefined}
     >
-      <StatBreakdown
-        wins={team.wins ?? 0}
-        losses={team.losses ?? 0}
-        winPercentage={winPct.toFixed(1)}
-        gamesWon={team.game_wins || 0}
-        gamesLost={team.game_losses || 0}
-        gameWinPercentage={gamePct.toFixed(1)}
-        strengthOfSchedule={team.sos?.toFixed(3) || '0.000'}
-        closeMatchLosses={team.close_match_losses || 0}
-        powerScore={team.power_score || 0}
-        rank={teamRank}
-        totalTeams={totalTeams}
-        rankChange={teamRanking?.rankChange}
-        sweeps={sweepStats.sweeps}
-        sweepRate={sweepStats.sweepRate}
-        clutchWins={clutchRecord.clutchWins}
-        clutchWinPct={clutchRecord.clutchWinPct}
-        clutchGame3s={clutchRecord.game3Matches}
-      />
+      {/* No result this season: the blocks would be zeros and a false rank. */}
+      {hasCurrentResults(team) && (
+        <StatBreakdown
+          wins={team.wins ?? 0}
+          losses={team.losses ?? 0}
+          winPercentage={winPct.toFixed(1)}
+          gamesWon={team.game_wins || 0}
+          gamesLost={team.game_losses || 0}
+          gameWinPercentage={gamePct.toFixed(1)}
+          strengthOfSchedule={team.sos?.toFixed(3) || '0.000'}
+          closeMatchLosses={team.close_match_losses || 0}
+          powerScore={team.power_score || 0}
+          rank={teamRank}
+          totalTeams={totalTeams}
+          rankChange={teamRanking?.rankChange}
+          sweeps={sweepStats.sweeps}
+          sweepRate={sweepStats.sweepRate}
+          clutchWins={clutchRecord.clutchWins}
+          clutchWinPct={clutchRecord.clutchWinPct}
+          clutchGame3s={clutchRecord.game3Matches}
+        />
+      )}
       {teamId && (
-        <div className="mt-4">
+        <div className={hasCurrentResults(team) ? 'mt-4 pt-4 border-t border-border' : undefined}>
           <TeamAdvancedStatsSection teamId={teamId} />
         </div>
       )}
       {teamId && (
         <div className="mt-4 pt-4 border-t border-border">
-          <h3 className="paper-kicker flex items-center gap-2 text-sm font-semibold text-muted-foreground mb-3">
-            <GraduationCap size={16} className="paper-icon text-violet-500" />
-            Report Card
-          </h3>
+          <SubsectionHeading icon={GraduationCap}>Report Card</SubsectionHeading>
           <Suspense fallback={<ChartFallback />}>
-            <TeamReportCard teamId={teamId} standalone />
+            <TeamReportCard
+              teamId={teamId}
+              standalone
+              initialMode={hasCurrentResults(team) ? 'season' : 'career'}
+            />
           </Suspense>
         </div>
       )}
@@ -522,7 +527,7 @@ const TeamDetailsPage = () => {
           </div>
         </div>
 
-        {/* 2. Roster - default open */}
+        {/* 2. Roster - always open, no toggle */}
         <PlayerList players={team.players || []} />
 
         {/* 2b. Live-scoring player stats (renders only once data exists) */}

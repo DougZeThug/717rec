@@ -79,7 +79,7 @@ const Help: React.FC = () => {
 
         <HelpQuickLinks />
 
-        <Accordion type="single" collapsible className="space-y-4">
+        <Accordion type="single" collapsible defaultValue="welcome" className="space-y-4">
           <WelcomeSection />
           <StandingsSection />
           <ScheduleSection />

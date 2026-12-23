@@ -1,7 +1,5 @@
 import { Users } from 'lucide-react';
 
-import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
-
 import { PlayerChip } from './shared/PlayerChip';
 
 interface PlayerListProps {
@@ -10,7 +8,15 @@ interface PlayerListProps {
 
 const PlayerList = ({ players }: PlayerListProps) => {
   return (
-    <CollapsibleSection title="Roster" icon={Users} iconColor="text-blue-500" defaultOpen>
+    <section aria-labelledby="roster-heading" className="paper-panel p-3 md:p-4">
+      {/* Always in view: a roster is short, so it has no open and close toggle. */}
+      <h2
+        id="roster-heading"
+        className="paper-title flex items-center gap-2 mb-3 font-bebas text-lg md:text-xl tracking-wide uppercase text-foreground"
+      >
+        <Users className="paper-icon size-4 md:size-5" aria-hidden="true" />
+        Roster
+      </h2>
       {!players?.length ? (
         <div className="text-center py-6">
           <Users className="size-8 mx-auto text-muted-foreground/50 mb-2" />
@@ -32,7 +38,7 @@ const PlayerList = ({ players }: PlayerListProps) => {
           })}
         </div>
       )}
-    </CollapsibleSection>
+    </section>
   );
 };
 

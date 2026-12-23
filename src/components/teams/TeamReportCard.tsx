@@ -28,6 +28,8 @@ import ReportCardLeaderboard from './ReportCardLeaderboard';
 interface TeamReportCardProps {
   teamId: string;
   standalone?: boolean;
+  /** Career for a team with no result this season: it has no season grades. */
+  initialMode?: ReportCardMode;
 }
 
 const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
@@ -162,8 +164,10 @@ const ModeToggle: React.FC<{
   );
 };
 
-const TeamReportCardContent: React.FC<{ teamId: string }> = ({ teamId }) => {
-  const [mode, setMode] = useState<ReportCardMode>('season');
+const TeamReportCardGrades: React.FC<{ teamId: string; mode: ReportCardMode }> = ({
+  teamId,
+  mode,
+}) => {
   const { grades, isLoading, error, retry } = useTeamReportCard(teamId, mode);
 
   if (isLoading) {
@@ -203,7 +207,6 @@ const TeamReportCardContent: React.FC<{ teamId: string }> = ({ teamId }) => {
 
   return (
     <div className="space-y-4">
-      <ModeToggle mode={mode} onModeChange={setMode} />
       <div className="flex items-center gap-2">
         <div className="flex-1">
           <GPADisplay gpa={grades.gpa} />
@@ -223,12 +226,30 @@ const TeamReportCardContent: React.FC<{ teamId: string }> = ({ teamId }) => {
   );
 };
 
-const TeamReportCard: React.FC<TeamReportCardProps> = ({ teamId, standalone = false }) => {
-  const [mode] = useState<ReportCardMode>('season');
-  const { grades } = useTeamReportCard(teamId, mode);
+const TeamReportCardContent: React.FC<{ teamId: string; initialMode: ReportCardMode }> = ({
+  teamId,
+  initialMode,
+}) => {
+  const [mode, setMode] = useState<ReportCardMode>(initialMode);
+
+  // The toggle stays when a mode has no grades, so the other one is in reach.
+  return (
+    <div className="space-y-4">
+      <ModeToggle mode={mode} onModeChange={setMode} />
+      <TeamReportCardGrades teamId={teamId} mode={mode} />
+    </div>
+  );
+};
+
+const TeamReportCard: React.FC<TeamReportCardProps> = ({
+  teamId,
+  standalone = false,
+  initialMode = 'season',
+}) => {
+  const { grades } = useTeamReportCard(teamId, initialMode);
 
   if (standalone) {
-    return <TeamReportCardContent teamId={teamId} />;
+    return <TeamReportCardContent teamId={teamId} initialMode={initialMode} />;
   }
 
   return (
@@ -240,7 +261,7 @@ const TeamReportCard: React.FC<TeamReportCardProps> = ({ teamId, standalone = fa
       headingId="report-card-heading"
       summaryValue={grades?.overall.grade}
     >
-      <TeamReportCardContent teamId={teamId} />
+      <TeamReportCardContent teamId={teamId} initialMode={initialMode} />
     </CollapsibleSection>
   );
 };

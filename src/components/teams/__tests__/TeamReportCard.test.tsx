@@ -129,6 +129,26 @@ describe('TeamReportCard', () => {
     expect(mockUseTeamReportCard).toHaveBeenCalledWith('t1', 'career');
   });
 
+  it('starts on Career when it is told to', () => {
+    render(<TeamReportCard teamId="t1" standalone initialMode="career" />);
+
+    expect(screen.getByRole('radio', { name: 'Career' })).toBeChecked();
+    expect(mockUseTeamReportCard).toHaveBeenLastCalledWith('t1', 'career');
+  });
+
+  // Season has no grades between seasons. Career is still one press away.
+  it('keeps the Season and Career control when a mode has no grades', () => {
+    mockUseTeamReportCard.mockImplementation((_teamId: string, mode: string) =>
+      state(mode === 'season' ? { grades: null } : {})
+    );
+    render(<TeamReportCard teamId="t1" standalone />);
+    expect(screen.getByText(/not enough data to generate a report card/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Career' }));
+
+    expect(screen.getByText('3.60')).toBeInTheDocument();
+  });
+
   it('puts the card in a collapsible section headed with the overall grade when not standalone', () => {
     render(
       <MemoryRouter>
