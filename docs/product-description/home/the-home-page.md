@@ -278,8 +278,10 @@ message form is submitted, which creates a request an admin will see.
   are no teams). A load that failed before the list ever loaded still shows "Top teams couldn’t load." with Try again; a failed refresh keeps the teams it has, with no message, even when the list it loaded was empty (changed 2026-12-22: an empty list then a failed refresh used to show the line, while the outage notice did not count it). Once any team has played (a tie counts), every team is listed again,
   the ones still at 0-0 included.
 - **The "Top Teams" block shows four teams on a wide screen and ten on a phone.**
-  The desktop grid is cut to the first four with a "View All" button beside the
-  heading; the mobile carousel holds ten. The heading used to say "Top 10 Teams"
+  The heading reads "Top Teams by Power Score", and each team shows its score
+  beside its rank and its record under its name, on both widths (a phone showed
+  only the record until 2026-12-23). The desktop grid is cut to the first four;
+  a "Standings" link beside the heading opens the all-teams standings; the mobile carousel holds ten. The heading used to say "Top 10 Teams"
   over the grid of four — see
   [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips).
 - **The top ten includes every division together.** It is a straight sort by
@@ -330,7 +332,7 @@ message form is submitted, which creates a request an admin will see.
   "Teams" now.
 - Resolved: **the desktop "Top 10 Teams" heading did not match what was drawn.**
   Fixed — see [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips). The
-  heading is "Top Teams" and promises no number.
+  heading is "Top Teams by Power Score" and promises no number.
 - Resolved: **the "Confirm your team" card had no sign-in check in the browser**,
   so anyone opening the home page while confirmation was open could pick any
   team, hidden ones included, and record a participation answer for it. It could
