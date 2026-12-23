@@ -41,6 +41,21 @@ const getStreakPending = (hasMatches: boolean, matchesError: Error | null): Stre
   return matchesError ? 'failed' : 'loading';
 };
 
+/**
+ * True until the season phase has its first answer. Before the first game the
+ * block at the top depends on the phase, and its versions differ in height, so
+ * the page holds its skeleton until then and the career table does not jump.
+ * Only the first answer counts (a failed read is one, and so is no signal): the
+ * block reads the phase again when it mounts, and a skeleton then would unmount
+ * it and start that over, forever.
+ */
+const useAwaitingFirstPhase = (): boolean => {
+  const { isLoading } = useSeasonPhase();
+  const [settled, setSettled] = useState(false);
+  if (!isLoading && !settled) setSettled(true);
+  return !settled;
+};
+
 const StatsContainer = ({
   matches,
   isLoadingMatches,
@@ -79,14 +94,7 @@ const StatsContainer = ({
   const myTeamId = membership?.is_approved ? membership.team_id : null;
 
   const noGamesYet = rankings.length > 0 && hasNoGamesYet(rankings);
-  // Before the first game the block at the top depends on the season phase, and
-  // its versions differ in height. Hold the skeleton until the phase is known,
-  // so the career table does not jump. Only the first answer counts (a failed
-  // read is one, and so is no signal): the block reads the phase again when it
-  // mounts, and a skeleton then would unmount it and start that over, forever.
-  const { isLoading: isLoadingPhase } = useSeasonPhase();
-  const [phaseSettled, setPhaseSettled] = useState(false);
-  if (!isLoadingPhase && !phaseSettled) setPhaseSettled(true);
+  const awaitingPhase = useAwaitingFirstPhase() && noGamesYet;
 
   // The rows need only the teams read: rank, order, tie-breaks, divisions,
   // Power Score, W-L and badges all come from it (useTeamRankings, whose own
@@ -98,9 +106,7 @@ const StatsContainer = ({
   const hasMatches = matchesUpdatedAt > 0;
   const streakPending = getStreakPending(hasMatches, matchesError);
   const isLoading =
-    isLoadingTeams ||
-    (sort.field === 'streak' && isLoadingMatches) ||
-    (noGamesYet && !phaseSettled);
+    isLoadingTeams || (sort.field === 'streak' && isLoadingMatches) || awaitingPhase;
   const hasError = teamsError || matchesError;
   // The teams have landed at least once. A failed matches read alone leaves
   // the table on screen, with the refresh-failed line in the header.
