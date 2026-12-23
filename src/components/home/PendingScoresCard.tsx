@@ -1,5 +1,5 @@
 import { Clock } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
@@ -64,7 +64,7 @@ interface PendingMatchRowProps {
   match: PendingMatch;
   /** This page has sent a report for the match. An admin has yet to review it. */
   sent: boolean;
-  onReport: () => void;
+  onReport: (button: HTMLButtonElement) => void;
 }
 
 const PendingMatchRow = ({ match, sent, onReport }: PendingMatchRowProps) => (
@@ -102,7 +102,7 @@ const PendingMatchRow = ({ match, sent, onReport }: PendingMatchRowProps) => (
       <Button
         size="sm"
         variant="outline"
-        onClick={onReport}
+        onClick={(event) => onReport(event.currentTarget)}
         // Every row's button says "Report"; the name says which match. A sent
         // match keeps this same button, renamed.
         aria-label={`${sent ? 'Correct' : 'Report'} score, ${match.team1_name} vs ${match.team2_name}`}
@@ -136,6 +136,15 @@ const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
     : pendingMatches;
   const sentIds = useSentReportIds();
   const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+  const openerRef = useRef<HTMLButtonElement | null>(null);
+
+  // The form has no trigger of its own, so closing it left focus on <body>. Put
+  // it back on the row's button, unless the reader has moved to another control.
+  useEffect(() => {
+    if (selectedMatchId || document.activeElement !== document.body) return;
+    openerRef.current?.focus({ preventScroll: true });
+    openerRef.current = null;
+  }, [selectedMatchId]);
 
   const cardClasses = 'w-full paper-panel';
 
@@ -189,7 +198,10 @@ const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
                 key={match.id}
                 match={match}
                 sent={sentIds.has(match.id)}
-                onReport={() => setSelectedMatchId(match.id)}
+                onReport={(button) => {
+                  openerRef.current = button;
+                  setSelectedMatchId(match.id);
+                }}
               />
             ))}
           </div>

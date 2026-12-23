@@ -235,6 +235,25 @@ describe('PendingScoresCard score submission integration', () => {
       expect(screen.getByText('Sent for review')).toBeInTheDocument();
     });
 
+    it('gives focus back to the row button when the form is sent, and when it is cancelled', async () => {
+      const user = userEvent.setup();
+      mockFetchPendingScoresMatches.mockResolvedValue([pendingMatch, secondMatch]);
+      renderCard();
+      const button = await screen.findByRole('button', {
+        name: 'Report score, Team Alpha vs Team Beta',
+      });
+
+      await sendReport(user, 'Report score, Team Alpha vs Team Beta');
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      await waitFor(() => expect(button).toHaveFocus());
+      expect(button).toHaveTextContent('Correct');
+
+      const second = screen.getByRole('button', { name: 'Report score, Team Gamma vs Team Delta' });
+      await user.click(second);
+      await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+      await waitFor(() => expect(second).toHaveFocus());
+    });
+
     it('never counts "0 matches" when every match was sent', async () => {
       const user = userEvent.setup();
       renderCard();
