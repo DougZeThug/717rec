@@ -90,7 +90,8 @@ export async function computeTotalsFromCareerData(
     currentSeasonId,
   } = data;
 
-  // Every number shown counts played matches only. A bye is not a win.
+  // Every number here counts played matches only, the Career Power Score too
+  // (as the SQL function calculate_career_power_score does). A bye is not a win.
   const playoffMatches = allPlayoffMatches?.filter(isPlayedPlayoffMatch) ?? null;
 
   // Calculate career match stats
@@ -106,15 +107,6 @@ export async function computeTotalsFromCareerData(
   // Calculate playoff stats
   const playoffStats = calculatePlayoffStats({
     playoffMatches,
-    bracketDivisionWeights,
-    teamId,
-  });
-
-  // The Career Power Score still counts byes as playoff wins, the same as the
-  // SQL function calculate_career_power_score. On purpose: leaving them out
-  // here would change the score, which is a scoring decision.
-  const scorePlayoffStats = calculatePlayoffStats({
-    playoffMatches: allPlayoffMatches,
     bracketDivisionWeights,
     teamId,
   });
@@ -190,9 +182,9 @@ export async function computeTotalsFromCareerData(
     teamId,
     championshipDivisions,
     runnerUpDivisions,
-    careerPlayoffWins: scorePlayoffStats.career_playoff_wins,
-    careerPlayoffLosses: scorePlayoffStats.career_playoff_losses,
-    competitivePlayoffWins: scorePlayoffStats.competitive_playoff_wins,
+    careerPlayoffWins: playoffStats.career_playoff_wins,
+    careerPlayoffLosses: playoffStats.career_playoff_losses,
+    competitivePlayoffWins: playoffStats.competitive_playoff_wins,
     teamDivisionWeight,
     playoffDivisions: playoff_finishes.map((finish) => finish.division_name),
     currentSeasonId,

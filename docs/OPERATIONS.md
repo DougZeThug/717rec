@@ -428,6 +428,10 @@ find the 'opponent1_position' column of 'match'".
 > runbook: **§6f** below. **Database first, then merge.** It changes no number
 > today, and it ships a check and a way back.
 
+> **Applying the career score bye rule** (`20261223193000`) has its own runbook:
+> **§6l** below. **Database first, then merge.** 22 teams lose up to 1.72 points
+> of Career Power Score.
+
 > **Seasons are created inactive** (`20260826120000_seasons_created_inactive.sql`).
 > One statement, no runbook: it sets `public.seasons.is_active` to default
 > `false`. Existing rows are untouched, so whichever season is active stays
@@ -691,7 +695,12 @@ and refuse the badge on numbers nobody could see. Migration
 the database compute the same number the app does.
 
 **Apply it the same way as §6b:** Supabase dashboard → SQL Editor → paste the
-**full** contents of that file → Run. It is safe to re-run.
+**full** contents of that file → Run.
+
+> **Do not re-run this file now (since 2026-12-23).** It is older than §6f and
+> §6l. If you run it, playoff byes count again and an unknown division counts as
+> 0.85 again. If it was run by mistake, run `20261117120000` (§6f) and then
+> `20261223193000` (§6l).
 
 What it does, in order:
 
@@ -715,10 +724,14 @@ gap should be 25 or more. Before this migration it did not have to be.
 `supabase/migrations/20260310140000_fix_career_power_score_double_count.sql`,
 which restores the previous function body, then re-run the badge recheck block
 at the foot of the newer migration. Note that this puts the badge back on a
-number that disagrees with the screen.
+number that disagrees with the screen. It also makes playoff byes count again
+(§6l). To go forward again, run `20261117120000` (§6f) and then `20261223193000`
+(§6l).
 
 **Since 2026-11-16** a division with no known weight is left out of the bonus
 instead of counting as 0.85. See **§6f**.
+
+**Since 2026-12-23** a playoff bye does not count in this score. See **§6l**.
 
 ## 6d. Publishing a weekly content pack
 
@@ -927,8 +940,9 @@ screen and the King Slayer badge can disagree for a team with an unknown divisio
 
 2. **Apply.** Paste the **full** contents of
    `supabase/migrations/20261117120000_unrated_division_career_bonus.sql` and Run.
-   It is `CREATE OR REPLACE`, so re-running it is safe. It writes no table and
-   re-checks no badge.
+   It writes no table and re-checks no badge. **If you re-run it after §6l, run
+   `20261223193000` again straight after it.** This file is older, so on its own
+   it makes playoff byes count again.
 3. **After.** Run the fingerprint again. **The count and the md5 must be
    identical to step 1.** Then run:
 
@@ -969,6 +983,11 @@ old function bodies back, in one transaction. An unknown division counts as 0.85
 again. It changes no table and does not re-check the badges (that would re-stamp
 their dates). Then revert the pull request, or the next person who applies
 migrations by hand rolls forward again, and the app and the database disagree.
+
+**Warning (since 2026-12-23).** This undo also makes playoff byes count again
+(§6l). After it, do **not** run `20261223193000` alone. That file expects "unknown =
+no weight", and this undo brings back "unknown = 0.85", so the two would mix. To go
+forward again, run `20261117120000` first and then `20261223193000`.
 
 `supabase/tests/career_power_score_parity.sql` covers the rule in the
 `db-apply-and-smoke` CI job. It shares its numbers with
@@ -2242,3 +2261,102 @@ Bully body: it counts game wins and needs a division-weight gap above 20, but we
 0-1 scale, so it never awards. If that body runs after the `20260728170334` one, the broken
 Bully check comes back. Then update the md5 values in steps 2 and 4 and in
 `supabase/tests/match_delete_badges.sql`.
+
+## 6l. A playoff bye does not help the Career Power Score
+
+Doug's rule (2026-12-23): **stop counting byes.** A bye is a playoff match with a
+winner and one empty team slot. Nobody played it. Before this change, a bye counted
+as a playoff win in the Career Power Score.
+
+Migration `supabase/migrations/20261223193000_career_score_ignores_byes.sql` does
+this in the database. The app code does the same. **Not run on the live database
+yet.** Doug approved it on 2026-12-23 and runs the steps below by hand.
+
+**What players will notice.** Some teams have a lower Career Power Score on the team
+page and in the career table. A check of the live data on 2026-12-23 found:
+
+- **22 teams move down.** The biggest drop is 1.72 points.
+- **No team moves up in score.**
+- A few teams swap places in the career table.
+
+**What does not change.** Standings, records, the season Power Score and past
+seasons stay the same. The file writes no table. No badge moves, because no season
+is active.
+
+### Applying it (Supabase SQL Editor, not Lovable)
+
+**The order matters: database first, then merge the pull request.** Between the two,
+the app and the database differ by less than 2 points. That has no effect while no
+season is active.
+
+Do not enter a score, edit a past season or change a division weight between step 2
+and step 4. That moves a score too, and it makes the check useless.
+
+1. **Check that no season is active.** Run this. It only reads.
+
+   ```sql
+   SELECT id, name FROM public.seasons WHERE is_active;
+   ```
+
+   **Expect 0 rows** ("Success. No rows returned"). If you see a row, **stop** and
+   ask Claude. King Slayer badges could then need a re-check.
+
+2. **Save the scores from before.** Run this. It only reads. Save the result (use
+   the export button, CSV), and name the file "before".
+
+   ```sql
+   SELECT t.name,
+          round(public.calculate_career_power_score(t.id), 2) AS career_score,
+          (SELECT count(*)
+           FROM public.playoff_matches pm
+           WHERE pm.winner_id = t.id
+             AND (pm.team1_id IS NULL OR pm.team2_id IS NULL)) AS byes
+   FROM public.teams t
+   ORDER BY t.name, t.id;
+   ```
+
+3. **Apply.** Paste the **full** contents of
+   `supabase/migrations/20261223193000_career_score_ignores_byes.sql` and Run.
+   Expect "Success. No rows returned". If you see an error, **stop** and send it to
+   Claude. Running this file twice is safe.
+
+4. **Compare.** Run the query from step 2 again. Save the result as "after". Compare
+   the two files, or send both to Claude. **All of these must be true:**
+   - Only teams with a number above 0 in `byes` have a new score. Some teams with
+     byes keep the same score. That is correct.
+   - Every score that changed went **down**.
+   - No score drops by more than 2 points.
+   - The `byes` column is the same in both files.
+
+   If one is not true, **stop**. Do not merge. Use "If it needs undoing" below, and
+   send both files to Claude.
+
+5. **Then merge the pull request.** The team page and the career table show the new
+   scores after the deploy.
+
+### Do not run the older files alone
+
+These files hold an older copy of the same function. **Each one makes byes count
+again:**
+
+- `20260310140000`, `20260901120000` and `20260901173600` (§6c), and anything older
+- `20261117120000` and `supabase/scripts/revert_unrated_division_bonus.sql` (§6f)
+
+To go forward again after any of them, run `20261117120000` first and then
+`20261223193000`.
+
+### If it needs undoing
+
+1. Paste the **full** contents of `supabase/scripts/revert_career_score_byes.sql`
+   and Run. It puts the old function back, in one step. It changes no table and does
+   not re-check the badges.
+2. Run the query from step 2 again. The scores must match the "before" file.
+3. If the pull request is merged, revert it. If you do not, the app and the database
+   disagree.
+
+If a season is active when you undo, tell Claude. King Slayer badges could need a
+re-check.
+
+`supabase/tests/career_power_score_parity.sql` (fixture 18) covers the rule in the
+`db-apply-and-smoke` CI job. Its twin for the app is in
+`src/services/career/__tests__/careerTotalsPaths.test.ts`.

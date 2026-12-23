@@ -276,8 +276,8 @@ const FULL_PLAYOFF_MATCHES: PlayoffMatchData[] = [
     team1_score: 2,
     team2_score: 1,
   },
-  // Two byes (a winner, one empty slot, no score). No tally shows them; only
-  // the career Power Score still counts them, as the SQL function does.
+  // Two byes (a winner, one empty slot, no score). No tally counts them, and
+  // neither does the career Power Score (the SQL function leaves them out too).
   {
     bracket_id: 'bracket-comp',
     team1_id: TEAM_ID,
@@ -324,10 +324,10 @@ const FULL_HISTORY: PathFixture = {
     teamId: TEAM_ID,
     championshipDivisions: ['Competitive'],
     runnerUpDivisions: ['Mystery League'],
-    // Two played wins and two byes; one of each is Competitive.
-    careerPlayoffWins: 4,
+    // Two played wins, one of them Competitive. The two byes are left out.
+    careerPlayoffWins: 2,
     careerPlayoffLosses: 1,
-    competitivePlayoffWins: 2,
+    competitivePlayoffWins: 1,
     teamDivisionWeight: 0,
     playoffDivisions: ['Competitive', 'Mystery League', 'Hidden'],
     currentSeasonId: 'season-3',
@@ -503,20 +503,21 @@ describe.each([FULL_HISTORY, NULL_ARRAYS])(
 // same on both paths": it is the number below. Base: past seasons (10 matches
 // at 68, 10 at 50, 6 at 30) plus the current 4 at 60 = 1600 / 30 = 53.3333.
 // Bonus: title 7 x 1 x 1 = 7; the unrated runner-up adds 0; the playoff win
-// rate 4/5 (byes count here) over the rated finishes (Competitive 1, Hidden
-// 0.6, average 0.8): (4/5 - 0.5) x 4 x 0.8 = 0.96; two Competitive playoff wins
-// 1.0. The cap is 15 x 1 x 1 = 15, so none is cut. 53.3333 + 8.96 = 62.2933.
+// rate 2/3 (the two byes are left out) over the rated finishes (Competitive 1,
+// Hidden 0.6, average 0.8): (2/3 - 0.5) x 4 x 0.8 = 0.5333; one Competitive
+// playoff win 0.5. The cap is 15 x 1 x 1 = 15, so none is cut.
+// 53.3333 + 8.0333 = 61.3667. It was 62.2933 when byes counted.
 describe('career totals: the full history, worked out by hand', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFetchDivisionWeightsByName.mockResolvedValue(WEIGHTS);
   });
 
-  it('scores 62.2933 on both paths', async () => {
+  it('scores 61.3667 on both paths', async () => {
     const bulk = await runBulkPath(FULL_HISTORY);
     const hook = await runHookPath(FULL_HISTORY);
 
-    expect(bulk.totals.career_power_score).toBeCloseTo(62.2933, 4);
+    expect(bulk.totals.career_power_score).toBeCloseTo(61.3667, 4);
     expect(hook.totals?.career_power_score).toBe(bulk.totals.career_power_score);
   });
 
@@ -560,5 +561,74 @@ describe('career totals: the full history, worked out by hand', () => {
       Object.values(totals.division_records).reduce((n, record) => n + record[key], 0);
     expect(sum('wins')).toBe(totals.career_match_wins);
     expect(sum('losses')).toBe(totals.career_match_losses);
+  });
+});
+
+// SQL fixture 18: the twin of "Fixture 18" in
+// supabase/tests/career_power_score_parity.sql, with the same inputs and the
+// same total. Change one side and the other fails. It lives here, not in
+// calculateCareerPowerScore.test.ts: that function receives win counts, so it
+// cannot see a bye. Base 50; two played wins and one loss in a Competitive
+// bracket: (2/3 - 0.5) x 4 x 1 = 0.6667, plus 2 x 0.5 = 1. With the two byes
+// counted the total would be 53.2.
+describe('career totals: parity with SQL fixture 18 (a playoff bye is not a win)', () => {
+  const season: SeasonRow = {
+    season_id: 'season-1',
+    seasons: { name: 'Parity Season 1' },
+    division_name: 'Competitive',
+    match_wins: 5,
+    match_losses: 5,
+    game_wins: 10,
+    game_losses: 10,
+    champion: false,
+    runner_up: false,
+    playoff_rank: 3,
+    sos: null,
+    power_score: 0.5,
+    career_power_score: 0.5,
+  };
+  const playoffMatch = (
+    team1_id: string | null,
+    team2_id: string | null,
+    winner_id: string,
+    loser_id: string | null
+  ): PlayoffMatchData => ({
+    bracket_id: 'bracket-comp',
+    team1_id,
+    team2_id,
+    winner_id,
+    loser_id,
+    team1_score: null,
+    team2_score: null,
+  });
+  const fixture: PathFixture = {
+    ...NULL_ARRAYS,
+    careerData: {
+      ...NULL_ARRAYS.careerData,
+      seasonStats: [season],
+      playoffMatches: [
+        playoffMatch(TEAM_ID, 'opp-a', TEAM_ID, 'opp-a'),
+        playoffMatch('opp-a', TEAM_ID, TEAM_ID, 'opp-a'),
+        playoffMatch(TEAM_ID, 'opp-a', 'opp-a', TEAM_ID),
+        playoffMatch(TEAM_ID, null, TEAM_ID, null),
+        playoffMatch(null, TEAM_ID, TEAM_ID, null),
+      ],
+      bracketDivisionWeights: { 'bracket-comp': 1 },
+      bracketSeasonMap: { 'bracket-comp': 'season-1' },
+      teamDivisionWeight: 1,
+    },
+    seasonPowerScores: powerScoresOf([season]),
+  };
+
+  beforeEach(() => {
+    mockFetchDivisionWeightsByName.mockResolvedValue(WEIGHTS);
+  });
+
+  it('scores 51.6667 on both paths', async () => {
+    const bulk = await runBulkPath(fixture);
+    const hook = await runHookPath(fixture);
+
+    expect(bulk.totals.career_power_score).toBeCloseTo(51.6667, 4);
+    expect(hook.totals?.career_power_score).toBe(bulk.totals.career_power_score);
   });
 });

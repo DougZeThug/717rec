@@ -166,7 +166,7 @@ const sumSquaredWeightBonus = (
 
 /**
  * Win-rate bonus above 50%, scaled by the weight of the divisions the playoff runs happened in.
- * With no weight to scale by (null) the bonus is 0. The win rate still counts every playoff match.
+ * With no weight to scale by (null) the bonus is 0. The win rate still counts every played playoff match.
  */
 const calculateOtherPlayoffBonus = (
   playoffWins: number,

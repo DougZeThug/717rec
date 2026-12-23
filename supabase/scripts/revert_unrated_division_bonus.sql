@@ -18,6 +18,13 @@
 -- division was unknown while the new rule was live, a badge may differ until the
 -- team next plays.
 --
+-- SINCE 2026-12-23 it also brings playoff BYES back into the Career Power Score:
+-- the body below is older than 20261223193000_career_score_ignores_byes.sql. Do
+-- NOT run 20261223193000 alone after this script. It expects "unknown = no
+-- weight", and this script brings back "unknown = 0.85", so the two would mix.
+-- To go forward again, run 20261117120000 first and then 20261223193000.
+-- See docs/OPERATIONS.md sections 6f and 6l.
+--
 -- Runs in a single transaction. If any step raises, nothing is applied.
 --
 -- AFTER RUNNING: the migration file is still in the repo, so anyone applying
