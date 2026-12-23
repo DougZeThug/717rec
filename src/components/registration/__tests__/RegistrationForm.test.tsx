@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -211,11 +211,20 @@ describe('RegistrationForm', () => {
     expect(screen.getByLabelText('Team name')).toHaveValue('Bag Boys');
   });
 
-  it('keeps the bot trap out of sight and passes it on', () => {
+  it('keeps the bot trap out of sight, passes it on and does not count the bot', async () => {
     const { container } = renderForm();
-    const trap = container.querySelector('input[name="website"]');
+    const trap = container.querySelector<HTMLInputElement>('input[name="website"]');
+    if (!trap) throw new Error('The bot trap is missing');
     expect(trap).toHaveAttribute('aria-hidden', 'true');
     expect(trap).toHaveAttribute('tabindex', '-1');
+
+    await fillTeam();
+    fireEvent.change(trap, { target: { value: 'https://spam.example' } });
+    await send();
+
+    await waitFor(() => expect(mocks.submit).toHaveBeenCalled());
+    expect(mocks.submit.mock.calls[0][0]).toMatchObject({ website: 'https://spam.example' });
+    expect(mocks.signup).not.toHaveBeenCalled();
   });
 
   it('fills in a member’s details and leaves them open to change', async () => {
