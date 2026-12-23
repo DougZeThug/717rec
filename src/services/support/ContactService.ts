@@ -1,20 +1,17 @@
-import { z } from 'zod';
-
 import { supabase } from '@/integrations/supabase/client';
 import { throwEdgeFunctionError } from '@/utils/edgeFunctionError';
 
-export const contactSchema = z.object({
-  name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Please enter a valid email address'),
-  subject: z.string().min(1, 'Please select a subject'),
-  message: z.string().min(10, 'Message must be at least 10 characters'),
-  // Honeypot field - hidden from real users; bots auto-fill it
-  website: z.string().optional(),
-});
+/** One support message. The form checks it first (contactFormSchema.ts). */
+interface SupportMessage {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  /** Honeypot: hidden from people, filled in by bots. */
+  website?: string;
+}
 
-export type ContactFormData = z.infer<typeof contactSchema>;
-
-export const submitContactRequest = async (data: ContactFormData): Promise<void> => {
+export const submitContactRequest = async (data: SupportMessage): Promise<void> => {
   const { error } = await supabase.functions.invoke('send-support-email', {
     body: {
       name: data.name,

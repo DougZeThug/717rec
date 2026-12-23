@@ -77,7 +77,7 @@ export const useContactSubmit = (onSent: () => void): ContactSubmit => {
     } catch (error) {
       toast({
         title: 'Could not send',
-        description: getUIErrorMessage(error, 'Failed to send message'),
+        description: getUIErrorMessage(error, 'Not sent'),
         variant: 'destructive',
       });
     } finally {

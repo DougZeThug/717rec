@@ -207,6 +207,7 @@ foundations/
 getting-started/
   sign-in-and-sign-up.md         the auth page: sign in, register, reset a password
   set-up-your-profile.md         the profile setup page and what it gates
+  sign-up-for-the-league.md      the Join page: season details, team or solo, the request
   join-a-team.md                 requesting to join a team and waiting for approval
   authorize-an-app.md            the OAuth consent screen
 
@@ -301,6 +302,7 @@ Status is one of `not started`, `drafted`, or `verified`.
 | foundations/messages-to-the-user.md       | drafted |
 | getting-started/sign-in-and-sign-up.md    | drafted |
 | getting-started/set-up-your-profile.md    | drafted |
+| getting-started/sign-up-for-the-league.md | drafted |
 | getting-started/join-a-team.md            | drafted |
 | getting-started/authorize-an-app.md       | drafted |
 | home/the-home-page.md                     | drafted |

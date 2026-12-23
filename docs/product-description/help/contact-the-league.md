@@ -4,9 +4,11 @@
 
 The contact form is **the** way to send a message to whoever runs the league from
 inside the app. Its first field is **"What is this about?"**, and the answer
-covers everything: a timeslot change, a score to fix, joining the league, a bug,
-an account problem, an idea, or a plain question. It is the only write in the
-whole app that a _visitor_ can perform without an account.
+covers everything: a timeslot change, a score to fix, a bug, an account problem,
+an idea, or a plain question. Signing up has its own page, `/join`, which sends
+to the same inbox: see [Sign up for the league](../getting-started/sign-up-for-the-league.md).
+These two forms are the only writes in the whole app that a _visitor_ can perform
+without an account.
 
 There used to be two forms — this one for support, and a second at the foot of
 the home page for league business — with different fields, and each telling the
@@ -34,8 +36,8 @@ The user arrives at `/contact` and sees a heading, a topic picker already readin
 and one button that says "Send message". Nothing else is filled in and nothing is
 focused.
 
-Changing the topic changes the form under it. **Join the league** asks for a
-proposed team name and who else is playing. **Report a bug**, **Account problem**
+Changing the topic changes the form under it. **Join the league** takes the form
+away and shows one button, **Go to sign-up**, which opens `/join`. **Report a bug**, **Account problem**
 and **Suggest an improvement** ask for an email rather than "email or phone",
 because those are answered by email, and they drop the team field. A line under
 the picker says in one sentence what the chosen topic is for.
@@ -76,15 +78,15 @@ only page in the app that cannot show stale numbers.
 Every field starts empty except the topic, which starts on **General question**.
 **No field is focused**, so a user who arrives and starts typing types nothing.
 
-**An address can choose the topic**: `/contact?type=join_league` opens on Join
-the league with its extra fields already showing. It is read once, on arrival —
+**An address can choose the topic**: `/contact?type=timeslot` opens on Timeslot
+request. `/contact?type=join_league`, the old sign-up link, goes straight on to
+`/join` and keeps its solo choice. The topic is read once, on arrival —
 after that the picker belongs to the reader, and the address is never rewritten
 to follow it. An unknown value is ignored and the form opens on General question.
 
 For a **signed-in member** the name, the team and the contact field arrive filled
 in from their profile, and the name and team are read-only with a small
-"Verified" badge — unless the topic is Join the league, which always lets them
-propose a new team name. Those values are derived as the page renders rather than
+"Verified" badge. Those values are derived as the page renders rather than
 copied into the form, so a name typed before the profile arrives is not
 overwritten by it.
 
@@ -115,8 +117,7 @@ exist but they are only checked when the button is pressed. A user can type a
 one-letter name and an address with no `@` in it and see no complaint at all
 until they try to send.
 
-Four of the rules depend on the topic: a team name is required only for Join the
-league, a real email address is required only for the topics answered by email,
+Three of the rules depend on the topic: a real email address is required only for the topics answered by email,
 the message length allowed differs between the two mailboxes (2,000 characters
 for a league request, 5,000 for a support message), and the name length allowed
 differs as well (100 characters on a support topic, 120 on the rest).
@@ -176,8 +177,7 @@ no copy of the message anywhere the user can reach.
 > message; see [`admin/handle-requests.md`](../admin/handle-requests.md).
 
 On failure, nothing is cleared. Every field keeps its text, the button comes
-back, and one red toast appears reading "Failed to send message. Please try
-again." **The toast is the same regardless of why it failed.** The league's
+back, and one red toast appears reading "Not sent. Please try again." **The toast is the same regardless of why it failed.** The league's
 server distinguishes several cases — too many messages from one address in ten
 minutes, too many links in the message, a message too long, the league
 unreachable — and the app collapses all of them into one sentence advising a
@@ -228,10 +228,8 @@ is why the league's server carries its own rate limit and spam checks instead.
 even when the topic is a score correction. Whoever reads it has to work out from
 the text which match is meant. A league request does carry a team name, and for a
 signed-in member the league's server replaces it with the team they are actually
-approved for — except on **Join the league**. There the box is a proposal for a
-new team, so what the member types is what is stored and emailed. The row still
-records which team they belong to, out of sight; only the name they typed is
-shown to the league.
+approved for. A sign-up from `/join` is the exception: there the name is a
+proposal for a new team, so what the member types is what is stored and emailed.
 
 **Validation and error display.** Field rules run only on submit, then per-field
 as the user corrects them. Errors appear under each field in the standard form
@@ -254,11 +252,8 @@ one on success, a red one on failure. The success toast is redundant with the
 success panel that replaces the form, so a successful submit produces two
 confirmations of the same thing.
 
-**URL state.** The address can choose the topic and the solo box (`?type=`,
-`?solo=true`), and is read once on arrival. It can also say the visitor came from
-the Join page (`?source=join_page`). The form reads that one when the message is
-sent, and only Join the league uses it: it sets the source on the
-sign-up event sent to Google Analytics ([what the league sees](../cross-cutting/what-the-league-sees.md#league-sign-up-totals)).
+**URL state.** The address can choose the topic (`?type=`), and is read once on
+arrival.
 What the reader types is never written to the address, so a part-filled form
 cannot be shared, bookmarked, or linked to.
 

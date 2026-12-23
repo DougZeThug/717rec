@@ -21,8 +21,7 @@ const ContactCard: React.FC = () => (
         Need something from the league?
       </h3>
       <p className="max-w-xl text-sm text-muted-foreground md:text-base">
-        A timeslot change, a score to fix, joining the league, a bug, or just a question — it all
-        goes through one form.
+        A timeslot change, a score to fix, a bug, or just a question — it all goes through one form.
       </p>
     </div>
     <Link

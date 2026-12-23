@@ -29,7 +29,11 @@ const shot = async (page: Page, name: string) => {
     Promise.race([
       Promise.all(document.getAnimations().map((animation) => animation.finished)),
       new Promise((resolve) => setTimeout(resolve, 2000)),
-    ]).catch(() => undefined)
+    ]).then(
+      // Return nothing: Playwright can't copy the finished animations back.
+      () => undefined,
+      () => undefined
+    )
   );
   await page.screenshot({ path: join(SHOTS_DIR, `${name}.png`) });
 };

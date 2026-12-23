@@ -11,11 +11,14 @@ interface LockableFieldProps {
   value: string;
   onChange: (value: string) => void;
   /** Verified from the signed-in profile: shown with a badge and read-only. */
-  locked: boolean;
+  locked?: boolean;
   maxLength: number;
   placeholder: string;
   error?: string;
-  type?: string;
+  /** A short line under the field. An error takes its place. */
+  hint?: string;
+  autoComplete?: string;
+  className?: string;
 }
 
 /**
@@ -31,13 +34,15 @@ export const LockableField: React.FC<LockableFieldProps> = ({
   label,
   value,
   onChange,
-  locked,
+  locked = false,
   maxLength,
   placeholder,
   error,
-  type,
+  hint,
+  autoComplete,
+  className,
 }) => (
-  <div>
+  <div className={className}>
     <Label htmlFor={id} className="paper-caps flex items-center gap-1.5">
       {label}
       {locked && (
@@ -49,19 +54,24 @@ export const LockableField: React.FC<LockableFieldProps> = ({
     </Label>
     <Input
       id={id}
-      type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       readOnly={locked}
       maxLength={maxLength}
       placeholder={placeholder}
+      autoComplete={autoComplete}
       aria-invalid={error ? true : undefined}
-      aria-describedby={error ? `${id}-error` : undefined}
+      aria-describedby={(error && `${id}-error`) || (hint && `${id}-hint`) || undefined}
       className={cn('mt-1', locked && 'bg-muted/50')}
     />
     {error && (
       <p id={`${id}-error`} className="mt-1 text-sm text-destructive-text">
         {error}
+      </p>
+    )}
+    {hint && !error && (
+      <p id={`${id}-hint`} className="mt-1 text-sm text-muted-foreground">
+        {hint}
       </p>
     )}
   </div>

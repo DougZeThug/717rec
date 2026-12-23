@@ -82,7 +82,9 @@ In the published app, a successful league sign-up request sends a
 `join_league_signup` event to the existing Google Analytics property. It carries
 `source` (`join_page` or `contact_page`), `signup_kind` (`solo` or `team`), and the
 page's title and address without anything after `?` or `#`.
-The Join page's three sign-up links carry the source into the shared form.
+`contact_page` means the person came through the contact page: its **Go to sign-up**
+button, or an old sign-up link that names no source of its own. Everybody else
+counts as `join_page`.
 No names, contacts, players' names or message text are sent with this event.
 Failed requests, incomplete forms, clicks and bot-trap submissions do not count.
 An analytics failure does not change the saved request or ask the player to resend.

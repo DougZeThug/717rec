@@ -1,159 +1,131 @@
-import { format } from 'date-fns';
-import type { LucideIcon } from 'lucide-react';
-import { Calendar, Info, MapPin, Users } from 'lucide-react';
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router';
 
+import { BLEED, INNER_RULE, RULE, Stamp } from '@/components/home/paperParts';
+import PaperSection from '@/components/home/PaperSection';
 import PageLayout from '@/components/layout/PageLayout';
+import RegistrationForm from '@/components/registration/RegistrationForm';
+import RegistrationSent from '@/components/registration/RegistrationSent';
+import type { SentRegistration } from '@/components/registration/useRegistration';
 import SeoHead from '@/components/seo/SeoHead';
-import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { leagueDayDate } from '@/utils/leagueNight';
-import { NEXT_SEASON_START } from '@/utils/nextSeason';
+import { formatSpokenDay } from '@/utils/dateline';
+import { formatWithPattern } from '@/utils/formatDateSafe';
+import { upcomingSeasonStart } from '@/utils/nextSeason';
 
-const SIGNUP_LINK = '/contact?type=join_league&source=join_page';
+const FACTS = [
+  { label: 'When', value: 'Thursdays', detail: '6–10 PM, one-hour slots' },
+  { label: 'Where', value: 'Marion Court Room', detail: '7 E Marion St, Lancaster PA 17602' },
+  { label: 'Price', value: '$50', detail: 'Per team, not per player' },
+  { label: 'Team size', value: '2 players', detail: 'No partner? Sign up solo' },
+];
 
-/** "Jan 7, 2027". The constant itself, so the page never loses its date. */
-const START_DATE = format(leagueDayDate(NEXT_SEASON_START), 'MMM d, yyyy');
+/** Each cell draws its top and left line. */
+const factCells = FACTS.map(({ label, value, detail }) => (
+  <div key={label} className={cn('border-t border-l px-4 py-3', INNER_RULE)}>
+    <dt className="paper-mono text-xs">{label}</dt>
+    <dd className="paper-display mt-2 text-2xl leading-none">{value}</dd>
+    <dd className="mt-1.5 text-sm">{detail}</dd>
+  </div>
+));
 
-const JoinHeader: React.FC = () => (
-  // paper-flyer: on the paper page the header is a navy flyer block with a
-  // poster title (src/styles/paper.css).
-  <div className="paper-flyer flex flex-col items-center text-center mb-8 md:mb-12">
-    <img
-      src="/images/logo/logo-717rec-300.webp"
-      srcSet="/images/logo/logo-717rec-96.webp 96w, /images/logo/logo-717rec-192.webp 192w, /images/logo/logo-717rec-300.webp 300w, /images/logo/logo-717rec-600.webp 600w"
-      sizes="(min-width: 768px) 128px, 96px"
-      alt="717REC Logo"
-      className="w-24 h-24 mb-6 md:w-32 md:h-32 drop-shadow-md"
-    />
-    <h1 className="paper-flyer-title text-4xl md:text-5xl font-bebas mb-4 text-foreground">
+const Headline: React.FC<{ start: string | null }> = ({ start }) => (
+  <div>
+    <h1
+      className="paper-display paper-misregister text-paper-cream"
+      style={{ fontSize: 'min(15vw, 104px)' }}
+    >
       Join the League
     </h1>
-    <p className="text-lg md:text-xl text-muted-foreground max-w-2xl font-light italic">
-      Thursday night cornhole in Lancaster, PA.
+    <p className="mt-4 text-base italic md:text-xl">
+      {start
+        ? `Next season starts ${formatSpokenDay(start)}.`
+        : 'The next start date is not set yet. Send your request now and the league will reply.'}
     </p>
-    <Button asChild size="lg" className="paper-cta mt-6">
-      <Link to={SIGNUP_LINK}>Sign up for the league</Link>
-    </Button>
   </div>
 );
 
-interface InfoSectionProps {
-  icon: LucideIcon;
-  title: string;
-  subtitle: string;
-  children: React.ReactNode;
-}
-
-const InfoSection: React.FC<InfoSectionProps> = ({ icon: Icon, title, subtitle, children }) => (
-  // paper-section: a section on a heavy ink rule.
-  <section className="paper-section border-t border-border pt-6">
-    <div className="mb-4">
-      <h2 className="paper-caps flex items-center gap-2 text-xl font-semibold">
-        <Icon className="paper-icon w-5 h-5 text-primary" />
-        {title}
-      </h2>
-      <p className="text-sm text-muted-foreground">{subtitle}</p>
-    </div>
-    <div className="space-y-4">{children}</div>
-  </section>
-);
-
-interface DetailRowProps {
-  label: string;
-  value: string;
-  /** The last row in a section has no bottom rule. */
-  last?: boolean;
-  valueClassName?: string;
-}
-
-const DetailRow: React.FC<DetailRowProps> = ({ label, value, last = false, valueClassName }) => (
-  <div
-    className={cn('flex justify-between items-center', !last && 'border-b border-border/50 pb-2')}
+/** The navy print block: what the season is, before the form asks anything. */
+const JoinMasthead: React.FC<{ start: string | null }> = ({ start }) => (
+  <header
+    className={cn('paper-ink overflow-hidden border-b bg-paper-navy text-paper-cream', RULE, BLEED)}
   >
-    <span className="paper-caps text-muted-foreground text-sm">{label}</span>
-    <span className={cn('font-semibold', valueClassName)}>{value}</span>
-  </div>
-);
-
-const SeasonDetails: React.FC = () => (
-  <InfoSection icon={Calendar} title="Season Details" subtitle="When we play">
-    <DetailRow label="Start Date" value={START_DATE} />
-    <DetailRow label="Schedule" value="Thursdays" />
-    <DetailRow label="Timeslots" value="6:00 PM – 10:00 PM" />
-    <DetailRow label="Duration" value="One-hour slots" last />
-  </InfoSection>
-);
-
-const LocationAndCost: React.FC = () => (
-  <InfoSection icon={MapPin} title="Location & Cost" subtitle="Where and how much">
-    <div className="flex flex-col border-b border-border/50 pb-2">
-      <span className="paper-caps text-muted-foreground text-sm mb-1">Location</span>
-      <span className="font-semibold">Marion Court Room</span>
-      <span className="text-sm text-muted-foreground">7 E Marion St, Lancaster PA 17602</span>
+    <div className="mx-auto max-w-5xl">
+      <div className="flex items-center justify-between gap-4 px-4 pt-6 pb-5 md:pt-9 md:pb-8">
+        <Headline start={start} />
+        {start && (
+          <Stamp
+            lines={['Starts', formatWithPattern(start, 'MMM d')]}
+            className="mr-1 shrink-0 border-4 px-3 pt-2 pb-1 text-[28px] md:text-[48px]"
+          />
+        )}
+      </div>
+      {/* -mx-px hides the outer cell lines on a phone. */}
+      <dl
+        className={cn(
+          '-mx-px grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] border-r',
+          INNER_RULE
+        )}
+      >
+        {factCells}
+      </dl>
     </div>
-    <DetailRow
-      label="Price"
-      value="$50 per team"
-      valueClassName="paper-price text-lg text-foreground"
-    />
-    <DetailRow label="Team Size" value="2 players (Solo allowed)" last />
-  </InfoSection>
+  </header>
 );
 
-const JoinDetails: React.FC = () => (
-  <div className="grid gap-6 md:grid-cols-2">
-    <SeasonDetails />
-    <LocationAndCost />
-  </div>
+const scheduleLink = (
+  <Link to="/schedule" className="underline underline-offset-4">
+    Schedule
+  </Link>
 );
 
-const JoinButtons: React.FC = () => (
-  <div className="flex flex-col sm:flex-row gap-4 w-full justify-center">
-    <Button asChild size="lg" className="paper-cta h-14 px-8 text-lg font-semibold">
-      <Link to={SIGNUP_LINK}>
-        <Users className="mr-2 h-5 w-5" />
-        Join as a Team
-      </Link>
-    </Button>
-    <Button
-      asChild
-      size="lg"
-      variant="outline"
-      className="paper-button h-14 px-8 text-lg font-semibold"
-    >
-      <Link to="/contact?type=join_league&solo=true&source=join_page">Join as a Solo Player</Link>
-    </Button>
-  </div>
+/** Stays on the page before and after the send, so the answer is always there. */
+const NextSteps: React.FC<{ start: string | null }> = ({ start }) => (
+  <PaperSection title="What happens next" bleed={false} className="[&_h2]:pl-0">
+    <ol className="flex list-decimal flex-col gap-4 pt-1 pl-5 marker:font-semibold">
+      <li>
+        <p className="font-semibold">Your request goes to the league.</p>
+      </li>
+      <li>
+        <p className="font-semibold">The league replies.</p>
+        <p className="text-sm">Within 24–48 hours, by the email or phone number you give.</p>
+      </li>
+      <li>
+        <p className="font-semibold">Once your spot is confirmed, you play.</p>
+        <p className="text-sm">
+          {start ? `The first night is ${formatSpokenDay(start)}. ` : ''}Timeslots are posted on the{' '}
+          {scheduleLink}.
+        </p>
+      </li>
+    </ol>
+  </PaperSection>
 );
 
-const JoinFooter: React.FC = () => (
-  <div className="mt-10 flex flex-col items-center gap-6">
-    <div className="paper-note border-t border-border py-4 flex gap-3 max-w-lg">
-      <Info className="paper-icon w-5 h-5 text-primary shrink-0 mt-0.5" />
-      <p className="text-sm text-muted-foreground">
-        Registering a team? You&apos;ll need a team name and both players’ names. Joining solo? Let
-        the league know you need a partner.
-      </p>
-    </div>
-    <JoinButtons />
-  </div>
-);
-
+/**
+ * League sign-up, start to finish: the season, team or solo, the form and what
+ * happens after it. It used to end on the general contact form.
+ */
 const Join: React.FC = () => {
+  const [sent, setSent] = useState<SentRegistration | null>(null);
+  const start = upcomingSeasonStart();
+  const startText = start ? ` starting ${formatWithPattern(start, 'MMM d, yyyy')}` : '';
+
   return (
     <>
       <SeoHead
         title="Join the League — 717REC"
-        description={`Register for the upcoming 717REC cornhole league season starting ${START_DATE} at Marion Court Room.`}
+        description={`Register for the next 717REC cornhole league season${startText} at Marion Court Room.`}
         path="/join"
       />
-      <PageLayout className="flex flex-col gap-6 md:gap-10 pb-12">
-        <div className="container mx-auto px-4 max-w-4xl pt-4 md:pt-8">
-          <JoinHeader />
-          <JoinDetails />
-          <JoinFooter />
+      <PageLayout className="paper-plain pb-12">
+        <JoinMasthead start={start} />
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-10 px-4 pt-6 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:pt-10">
+          {sent ? (
+            <RegistrationSent sent={sent} onSendAnother={() => setSent(null)} />
+          ) : (
+            <RegistrationForm onSent={setSent} />
+          )}
+          <NextSteps start={start} />
         </div>
       </PageLayout>
     </>

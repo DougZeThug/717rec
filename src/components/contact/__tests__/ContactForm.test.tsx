@@ -104,13 +104,36 @@ describe('ContactForm', () => {
   });
 
   it('opens on the topic the address names', () => {
-    renderForm('/contact?type=join_league');
+    renderForm('/contact?type=timeslot');
 
     expect(screen.getByRole('combobox', { name: /what is this about/i })).toHaveTextContent(
-      'Join the league'
+      'Timeslot request'
     );
-    expect(screen.getByLabelText(/proposed team name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/players/i)).toBeInTheDocument();
+  });
+
+  it('sends a person who wants to join to the sign-up page', async () => {
+    renderForm();
+    await pickTopic('Join the league');
+
+    expect(screen.getByRole('link', { name: 'Go to sign-up' })).toHaveAttribute(
+      'href',
+      '/join?source=contact_page'
+    );
+    expect(screen.queryByRole('button', { name: /send message/i })).not.toBeInTheDocument();
+    // The topic box is the same one, so a keyboard user keeps their place.
+    expect(screen.getByRole('combobox', { name: /what is this about/i })).toHaveFocus();
+  });
+
+  it('keeps what was typed when the topic goes to joining and back', async () => {
+    renderForm();
+    await userEvent.type(screen.getByLabelText(/^name/i), 'Casey Captain');
+    await fillMessage('Is there room for one more?');
+
+    await pickTopic('Join the league');
+    await pickTopic('General question');
+
+    expect(screen.getByLabelText(/^name/i)).toHaveValue('Casey Captain');
+    expect(screen.getByLabelText(/^message$/i)).toHaveValue('Is there room for one more?');
   });
 
   it('ignores an address naming a topic that does not exist', () => {
@@ -119,57 +142,6 @@ describe('ContactForm', () => {
     expect(screen.getByRole('combobox', { name: /what is this about/i })).toHaveTextContent(
       'General question'
     );
-  });
-
-  it('asks who else is playing only when joining the league', async () => {
-    renderForm();
-
-    expect(screen.queryByLabelText(/players/i)).not.toBeInTheDocument();
-
-    await pickTopic('Join the league');
-
-    expect(screen.getByLabelText(/players/i)).toBeInTheDocument();
-  });
-
-  it('will not send a league sign-up with no team name', async () => {
-    renderForm('/contact?type=join_league');
-
-    await userEvent.type(screen.getByLabelText(/^name/i), 'Casey Captain');
-    await userEvent.type(screen.getByLabelText(/contact/i), 'captain@example.com');
-    await fillMessage('We would like to enter a team next season.');
-    await userEvent.click(screen.getByRole('button', { name: /send message/i }));
-
-    expect(await screen.findByText(/give the team name/i)).toBeInTheDocument();
-    expect(mockSubmit).not.toHaveBeenCalled();
-  });
-
-  it('sends a solo sign-up without requiring a team name', async () => {
-    renderForm('/contact?type=join_league&solo=true');
-    expect(screen.getByRole('checkbox', { name: /joining solo/i })).toBeChecked();
-    expect(screen.queryByLabelText(/proposed team name/i)).not.toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText(/^name/i), 'Sam Solo');
-    await userEvent.type(screen.getByLabelText(/contact/i), 'solo@example.com');
-    await fillMessage('I would like to join and need a partner.');
-    await userEvent.click(screen.getByRole('button', { name: /send message/i }));
-    await waitFor(() =>
-      expect(mockSubmit).toHaveBeenCalledWith(
-        expect.objectContaining({
-          team: 'Solo player',
-          players: 'Sam Solo',
-          topic: expect.objectContaining({ value: 'join_league' }),
-        })
-      )
-    );
-    expect(onSent).toHaveBeenCalled();
-  });
-
-  it('keeps the team draft when switching solo off again', async () => {
-    renderForm('/contact?type=join_league');
-    await userEvent.type(screen.getByLabelText(/proposed team name/i), 'Bag Boys');
-    await userEvent.click(screen.getByRole('checkbox', { name: /joining solo/i }));
-    expect(screen.queryByLabelText(/proposed team name/i)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('checkbox', { name: /joining solo/i }));
-    expect(screen.getByLabelText(/proposed team name/i)).toHaveValue('Bag Boys');
   });
 
   it('asks for an email, not a phone number, on a topic answered by email', async () => {
@@ -355,123 +327,5 @@ describe('ContactForm', () => {
       const nameLabel = screen.getByText('Name').closest('label');
       expect(within(nameLabel as HTMLElement).queryByText('Verified')).not.toBeInTheDocument();
     });
-
-    it('still lets them propose a new team name when joining the league', () => {
-      mockUser = { email: 'captain@example.com' };
-      mockProfile = { full_name: 'Casey Captain' };
-      mockMembership = { team: { name: 'Rail Riders' } };
-      renderForm('/contact?type=join_league');
-
-      const teamInput = screen.getByLabelText(/proposed team name/i) as HTMLInputElement;
-      expect(teamInput.readOnly).toBe(false);
-    });
-
-    // The proposed name answers one question only. Carried into the next topic
-    // it stood in for the member's real team, unlocked and with the Verified
-    // badge gone, because teamLocked needs team === verifiedTeam.
-    it('gives their verified team back when they leave the join-the-league topic', async () => {
-      mockUser = { email: 'captain@example.com' };
-      mockProfile = { full_name: 'Casey Captain' };
-      mockMembership = { team: { name: 'Rail Riders' } };
-      renderForm('/contact?type=join_league');
-
-      await userEvent.clear(screen.getByLabelText(/proposed team name/i));
-      await userEvent.type(screen.getByLabelText(/proposed team name/i), 'Bag Boys');
-      expect((screen.getByLabelText(/proposed team name/i) as HTMLInputElement).value).toBe(
-        'Bag Boys'
-      );
-
-      await pickTopic('General question');
-
-      const teamInput = screen.getByLabelText(/^team name/i) as HTMLInputElement;
-      expect(teamInput.value).toBe('Rail Riders');
-      expect(teamInput.readOnly).toBe(true);
-
-      const teamLabel = screen.getByText('Team name').closest('label');
-      expect(within(teamLabel as HTMLElement).getByText('Verified')).toBeInTheDocument();
-    });
-
-    // A support topic drops the team box. It only stayed up because the leaked
-    // draft made Boolean(team) true for a member who has no team at all.
-    it('drops the team box on a support topic when they have no team', async () => {
-      mockUser = { email: 'newcomer@example.com' };
-      mockProfile = { full_name: 'Nina Newcomer' };
-      mockMembership = null;
-      renderForm('/contact?type=join_league');
-
-      await userEvent.type(screen.getByLabelText(/proposed team name/i), 'Bag Boys');
-
-      await pickTopic('Report a bug');
-
-      expect(screen.queryByLabelText(/team name/i)).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe('solo player join', () => {
-  it('seeds the solo checkbox from the address', () => {
-    renderForm('/contact?type=join_league&solo=true');
-
-    const checkbox = screen.getByRole('checkbox', { name: /joining solo/i });
-    expect(checkbox).toBeChecked();
-    expect(screen.queryByLabelText(/proposed team name/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/teammates/i)).not.toBeInTheDocument();
-  });
-
-  it('hides team and players fields when solo is checked', async () => {
-    renderForm('/contact?type=join_league');
-
-    const checkbox = screen.getByRole('checkbox', { name: /joining solo/i });
-    expect(checkbox).not.toBeChecked();
-    expect(screen.getByLabelText(/proposed team name/i)).toBeInTheDocument();
-
-    await userEvent.click(checkbox);
-
-    expect(checkbox).toBeChecked();
-    expect(screen.queryByLabelText(/proposed team name/i)).not.toBeInTheDocument();
-  });
-
-  it('preserves the team name draft when toggling solo back and forth', async () => {
-    renderForm('/contact?type=join_league');
-
-    const teamInput = screen.getByLabelText(/proposed team name/i);
-    await userEvent.type(teamInput, 'Bag Boys');
-
-    const checkbox = screen.getByRole('checkbox', { name: /joining solo/i });
-    await userEvent.click(checkbox);
-    expect(screen.queryByLabelText(/proposed team name/i)).not.toBeInTheDocument();
-
-    await userEvent.click(checkbox);
-    expect(screen.getByLabelText(/proposed team name/i)).toHaveValue('Bag Boys');
-  });
-
-  it('submits "Solo player" as team and user name as players when solo', async () => {
-    renderForm('/contact?type=join_league&solo=true');
-
-    await userEvent.type(screen.getByLabelText(/^name/i), 'Solo Sam');
-    await userEvent.type(screen.getByLabelText(/contact/i), 'sam@example.com');
-    await fillMessage('I want to join as a solo player.');
-    await userEvent.click(screen.getByRole('button', { name: /send message/i }));
-
-    await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
-    expect(mockSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({
-        name: 'Solo Sam',
-        team: 'Solo player',
-        players: 'Solo Sam',
-      })
-    );
-  });
-
-  it('still requires a team name when NOT solo', async () => {
-    renderForm('/contact?type=join_league');
-
-    await userEvent.type(screen.getByLabelText(/^name/i), 'Casey Captain');
-    await userEvent.type(screen.getByLabelText(/contact/i), 'captain@example.com');
-    await fillMessage('We want to join.');
-    await userEvent.click(screen.getByRole('button', { name: /send message/i }));
-
-    expect(await screen.findByText(/give the team name/i)).toBeInTheDocument();
-    expect(mockSubmit).not.toHaveBeenCalled();
   });
 });
