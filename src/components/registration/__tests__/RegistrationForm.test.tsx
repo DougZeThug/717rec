@@ -63,7 +63,7 @@ beforeEach(() => {
   mocks.profile = null;
   mocks.membership = null;
   mocks.submit.mockReset();
-  mocks.submit.mockResolvedValue(undefined);
+  mocks.submit.mockResolvedValue(undefined); // skipcq: JS-W1042
   onSent.mockReset();
 });
 

@@ -46,6 +46,26 @@ const KindPicker: React.FC<{ value: SignupKind; onChange: (kind: SignupKind) => 
   </fieldset>
 );
 
+const NoteField: React.FC<{ value: string; onChange: (note: string) => void }> = ({
+  value,
+  onChange,
+}) => (
+  <div className="lg:col-span-2">
+    <Label htmlFor="signup-note" className="paper-caps">
+      Note (optional)
+    </Label>
+    <Textarea
+      id="signup-note"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      rows={3}
+      maxLength={NOTE_LIMIT}
+      placeholder="A question, or a time you can’t play"
+      className="mt-1"
+    />
+  </div>
+);
+
 /** The sign-up form: team or solo, then only what that choice needs. */
 const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> = ({ onSent }) => {
   const { values, set, errors, isSending, isSignedIn, send } = useRegistration(onSent);
@@ -59,6 +79,7 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
+    // skipcq: JS-0098 -- `void` marks the promise as deliberately not awaited.
     void send();
   };
 
@@ -120,20 +141,7 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
             error={errors.contact}
             className="lg:col-span-2"
           />
-          <div className="lg:col-span-2">
-            <Label htmlFor="signup-note" className="paper-caps">
-              Note (optional)
-            </Label>
-            <Textarea
-              id="signup-note"
-              value={values.note}
-              onChange={(e) => set.note(e.target.value)}
-              rows={3}
-              maxLength={NOTE_LIMIT}
-              placeholder="A question, or a time you can’t play"
-              className="mt-1"
-            />
-          </div>
+          <NoteField value={values.note} onChange={set.note} />
         </div>
       </PaperSection>
 

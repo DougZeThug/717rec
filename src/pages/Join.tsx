@@ -20,6 +20,31 @@ const FACTS = [
   { label: 'Team size', value: '2 players', detail: 'No partner? Sign up solo' },
 ];
 
+/** Each cell draws its top and left line. */
+const factCells = FACTS.map(({ label, value, detail }) => (
+  <div key={label} className={cn('border-t border-l px-4 py-3', INNER_RULE)}>
+    <dt className="paper-mono text-xs">{label}</dt>
+    <dd className="paper-display mt-2 text-2xl leading-none">{value}</dd>
+    <dd className="mt-1.5 text-sm">{detail}</dd>
+  </div>
+));
+
+const Headline: React.FC<{ start: string | null }> = ({ start }) => (
+  <div>
+    <h1
+      className="paper-display paper-misregister text-paper-cream"
+      style={{ fontSize: 'min(15vw, 104px)' }}
+    >
+      Join the League
+    </h1>
+    <p className="mt-4 text-base italic md:text-xl">
+      {start
+        ? `Next season starts ${formatSpokenDay(start)}.`
+        : 'The next start date is not set yet. Send your request now and the league will reply.'}
+    </p>
+  </div>
+);
+
 /** The navy print block: what the season is, before the form asks anything. */
 const JoinMasthead: React.FC<{ start: string | null }> = ({ start }) => (
   <header
@@ -27,19 +52,7 @@ const JoinMasthead: React.FC<{ start: string | null }> = ({ start }) => (
   >
     <div className="mx-auto max-w-5xl">
       <div className="flex items-center justify-between gap-4 px-4 pt-6 pb-5 md:pt-9 md:pb-8">
-        <div>
-          <h1
-            className="paper-display paper-misregister text-paper-cream"
-            style={{ fontSize: 'min(15vw, 104px)' }}
-          >
-            Join the League
-          </h1>
-          <p className="mt-4 text-base italic md:text-xl">
-            {start
-              ? `Next season starts ${formatSpokenDay(start)}.`
-              : 'The next start date is not set yet. Send your request now and the league will reply.'}
-          </p>
-        </div>
+        <Headline start={start} />
         {start && (
           <Stamp
             lines={['Starts', formatWithPattern(start, 'MMM d')]}
@@ -47,23 +60,23 @@ const JoinMasthead: React.FC<{ start: string | null }> = ({ start }) => (
           />
         )}
       </div>
-      {/* Each cell draws its top and left line. -mx-px hides the outer lines on a phone. */}
+      {/* -mx-px hides the outer cell lines on a phone. */}
       <dl
         className={cn(
           '-mx-px grid grid-cols-[repeat(auto-fit,minmax(10rem,1fr))] border-r',
           INNER_RULE
         )}
       >
-        {FACTS.map(({ label, value, detail }) => (
-          <div key={label} className={cn('border-t border-l px-4 py-3', INNER_RULE)}>
-            <dt className="paper-mono text-xs">{label}</dt>
-            <dd className="paper-display mt-2 text-2xl leading-none">{value}</dd>
-            <dd className="mt-1.5 text-sm">{detail}</dd>
-          </div>
-        ))}
+        {factCells}
       </dl>
     </div>
   </header>
+);
+
+const scheduleLink = (
+  <Link to="/schedule" className="underline underline-offset-4">
+    Schedule
+  </Link>
 );
 
 /** Stays on the page before and after the send, so the answer is always there. */
@@ -81,10 +94,7 @@ const NextSteps: React.FC<{ start: string | null }> = ({ start }) => (
         <p className="font-semibold">Once your spot is confirmed, you play.</p>
         <p className="text-sm">
           {start ? `The first night is ${formatSpokenDay(start)}. ` : ''}Timeslots are posted on the{' '}
-          <Link to="/schedule" className="underline underline-offset-4">
-            Schedule
-          </Link>
-          .
+          {scheduleLink}.
         </p>
       </li>
     </ol>

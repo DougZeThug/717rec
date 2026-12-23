@@ -33,7 +33,7 @@ const description = () =>
 beforeEach(() => {
   mocks.start = '2027-01-07';
   mocks.submit.mockReset();
-  mocks.submit.mockResolvedValue(undefined);
+  mocks.submit.mockResolvedValue(undefined); // skipcq: JS-W1042
 });
 
 describe('Join Page', () => {
@@ -62,7 +62,7 @@ describe('Join Page', () => {
     renderJoin();
     const steps = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(steps).toHaveLength(3);
-    expect(steps[1]).toHaveTextContent(/24–48 hours/);
+    expect(steps[1]).toHaveTextContent(/24–48 hours/u);
     expect(steps[2]).toHaveTextContent('The first night is Thursday, January 7.');
   });
 
