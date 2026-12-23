@@ -356,6 +356,8 @@ const shareClaim = (seasons: ThirdGamesStory['seasons'], isLast: boolean): strin
  * A match is best of three. The winner takes two games, so every game win over
  * two per match is a loser's one: a match that went to a third game. A tie has
  * no winner, so a season with one cannot be counted this way and is left out.
+ * So is a season with fewer than none or more than one third game per match:
+ * its stored games cannot be right.
  */
 const tellThirdGames = ({ source, seasons, last }: Shelf): ThirdGamesStory | null => {
   const tied = new Set(
@@ -367,7 +369,10 @@ const tellThirdGames = ({ source, seasons, last }: Shelf): ThirdGamesStory | nul
       const games = rows.reduce((sum, row) => sum + row.gameWins, 0);
       return { seasonId: id, seasonName: name, matches, third: games - 2 * matches };
     })
-    .filter(({ seasonId, matches, third }) => matches > 0 && third >= 0 && !tied.has(seasonId))
+    .filter(
+      ({ seasonId, matches, third }) =>
+        matches > 0 && third >= 0 && third <= matches && !tied.has(seasonId)
+    )
     .reverse();
   if (shown.length === 0) return null;
   const [newest] = shown;

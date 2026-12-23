@@ -541,4 +541,11 @@ describe('third games', () => {
     // The last season is not in the list, so nothing is claimed about it.
     expect(story?.text).toBe('In Spring 2026, 2 of 10 matches went to a third game.');
   });
+
+  it('leaves out a season with more third games than matches', () => {
+    const story = tell({ seasonStats: [...ten('s2', 10), ...ten('s3', 11)] })?.thirdGames;
+    // One for every match is still possible, so that season stays.
+    expect(story?.seasons.map(({ seasonName }) => seasonName)).toEqual(['Summer 2026']);
+    expect(story?.headline).toBe('100% went the distance');
+  });
 });
