@@ -145,6 +145,15 @@ describe('RankingsMobileView', () => {
     expect(localStorage.getItem('rankingsDetailedView')).toBe('true');
   });
 
+  it('keeps the choice when the chosen one is tapped again', async () => {
+    render(<RankingsMobileView {...defaultProps} />);
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Compact' }));
+
+    expect(screen.getByTestId('card-a')).toHaveAttribute('data-compact', 'true');
+    expect(localStorage.getItem('rankingsDetailedView')).toBeNull();
+  });
+
   // jsdom does no layout, so this pins the class. At 320px the view toggle and the
   // Compact/Detailed toggle did not fit on one row and "Detailed" was cut off.
   it('lets the Compact/Detailed toggle wrap under the view toggle on a narrow phone', () => {

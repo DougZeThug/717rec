@@ -1,6 +1,5 @@
-import { lazy, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { SectionError } from '@/components/ui/SectionError';
 import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
@@ -14,35 +13,10 @@ import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { Match } from '@/types';
 import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 
-import { CareerChartPlaceholder } from '../career/CareerChartHeader';
-import CareerRankingsSection from '../career/CareerRankingsSection';
-import { type StreakPending, StreakPendingContext } from '../streakPending';
-import FullRankingsSection from './FullRankingsSection';
+import type { StreakPending } from '../streakPending';
 import LoadingStateContainer from './LoadingStateContainer';
-import MoreStatsHeading from './MoreStatsHeading';
-import StatsChartsSection from './StatsChartsSection';
+import StandingsBody from './StandingsBody';
 import StatsPageHeader from './StatsPageHeader';
-
-// Lazy load the chart component to defer loading recharts bundle
-const AllTeamsCareerPowerScoreChart = lazy(() =>
-  import('../career/AllTeamsCareerPowerScoreChart').then((module) => ({
-    default: module.AllTeamsCareerPowerScoreChart,
-  }))
-);
-
-const NoTeamsAvailable = () => (
-  <Card className="paper-panel bg-card text-card-foreground border border-border rounded-xl shadow-xs font-inter">
-    <CardHeader>
-      <CardTitle as="h2" className="paper-title font-bold">
-        No teams available
-      </CardTitle>
-      <CardDescription>There are no teams to show right now.</CardDescription>
-    </CardHeader>
-    <CardContent>
-      <p className="text-muted-foreground font-inter">No teams have been added yet.</p>
-    </CardContent>
-  </Card>
-);
 
 interface StatsContainerProps {
   matches: Match[];
@@ -52,6 +26,16 @@ interface StatsContainerProps {
   matchesUpdatedAt?: number;
   matchesFetching?: boolean;
 }
+
+/**
+ * The Streak placeholder pulses while the matches load and stands still once
+ * their read failed with nothing loaded. A retry clears the error (TanStack
+ * does while there is no data), so it pulses again.
+ */
+const getStreakPending = (hasMatches: boolean, matchesError: Error | null): StreakPending => {
+  if (hasMatches) return false;
+  return matchesError ? 'failed' : 'loading';
+};
 
 const StatsContainer = ({
   matches,
@@ -101,11 +85,7 @@ const StatsContainer = ({
   // arrive. `matchesUpdatedAt` is 0 until the matches first arrive (TanStack's
   // `dataUpdatedAt`).
   const hasMatches = matchesUpdatedAt > 0;
-  // The placeholder pulses while the matches load and stands still once their
-  // read failed with nothing loaded. A retry clears the error (TanStack does
-  // while there is no data), so it pulses again.
-  const whyNoMatches: StreakPending = matchesError ? 'failed' : 'loading';
-  const streakPending: StreakPending = hasMatches ? false : whyNoMatches;
+  const streakPending = getStreakPending(hasMatches, matchesError);
   const isLoading = isLoadingTeams || (sort.field === 'streak' && isLoadingMatches);
   const hasError = teamsError || matchesError;
   // The teams have landed at least once. A failed matches read alone leaves
@@ -179,33 +159,14 @@ const StatsContainer = ({
     content = <LoadingStateContainer />;
   } else {
     content = (
-      <div className="font-inter">
-        {rankings.length > 0 ? (
-          <>
-            <StreakPendingContext.Provider value={streakPending}>
-              <FullRankingsSection rankings={rankings} myTeamId={myTeamId} />
-            </StreakPendingContext.Provider>
-
-            {/* Phone: the rows come first, so the top three and Insights are here. */}
-            {isMobile && (
-              <MoreStatsHeading rankings={noGamesYet ? [] : rankings} headingRef={moreStatsRef} />
-            )}
-
-            {/* Before the first game the charts have nothing to draw. */}
-            {!noGamesYet && <StatsChartsSection rankings={rankings} />}
-
-            {/* The closed card's own size, so nothing below moves when it arrives. */}
-            <Suspense fallback={<CareerChartPlaceholder />}>
-              <AllTeamsCareerPowerScoreChart />
-            </Suspense>
-
-            {/* Off-season, career totals are the live content: open them. */}
-            <CareerRankingsSection defaultOpen={noGamesYet} />
-          </>
-        ) : (
-          <NoTeamsAvailable />
-        )}
-      </div>
+      <StandingsBody
+        rankings={rankings}
+        myTeamId={myTeamId}
+        streakPending={streakPending}
+        noGamesYet={noGamesYet}
+        isMobile={isMobile}
+        moreStatsRef={moreStatsRef}
+      />
     );
   }
 

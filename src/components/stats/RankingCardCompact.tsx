@@ -100,6 +100,7 @@ const getShownFigure = (
     case 'powerScore':
     case 'wins':
     case 'teamName':
+    default:
       return figures.powerScore;
   }
 };
