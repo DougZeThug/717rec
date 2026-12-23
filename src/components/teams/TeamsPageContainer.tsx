@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import React, { useMemo } from 'react';
 
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +15,7 @@ import { useLastSeasonByTeam } from '@/hooks/teams/useTeamSeasonResults';
 import { useIsMobile } from '@/hooks/useMobile';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { DisplayMode, useTeamsPreferences, ViewMode } from '@/hooks/useTeamsPreferences';
+import { cn } from '@/lib/utils';
 import { hasCurrentResults } from '@/utils/teamDetailsUtils/lastSeason';
 
 import { LastSeasonContext, type LastSeasonLookup } from './shared/useLastSeasonRecord';
@@ -94,7 +96,7 @@ const TeamsPageContainer: React.FC = () => {
   );
 
   return (
-    <div className="space-y-3 sm:space-y-6">
+    <div className={cn(PAGE_FRAME, 'space-y-3 sm:space-y-6')}>
       <TeamsHeader title="Teams">
         {/* Mobile: Compact inline controls */}
         <div className="flex sm:hidden flex-wrap items-center gap-x-1 text-sm w-full">
@@ -129,7 +131,7 @@ const TeamsPageContainer: React.FC = () => {
         </div>
 
         {/* Desktop: Toggle buttons */}
-        <div className="hidden sm:flex flex-wrap gap-3 mt-2 sm:mt-0">
+        <div className="hidden sm:flex flex-wrap gap-3">
           <ToggleButtonGroup
             options={viewModeOptions}
             value={viewMode}

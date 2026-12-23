@@ -12,6 +12,7 @@ import { ScheduleSection } from '@/components/help/sections/ScheduleSection';
 import { StandingsSection } from '@/components/help/sections/StandingsSection';
 import { TeamsSection } from '@/components/help/sections/TeamsSection';
 import { WelcomeSection } from '@/components/help/sections/WelcomeSection';
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
 import PageHeader from '@/components/layout/PageHeader';
 import PaperPlainPage from '@/components/layout/PaperPlainPage';
 import SeoHead from '@/components/seo/SeoHead';
@@ -74,7 +75,7 @@ const Help: React.FC = () => {
         jsonLd={buildFaqJsonLd(weights)}
       />
 
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className={PAGE_FRAME_READING}>
         <PageHeader className="mb-8" title="Help & Getting Started" />
 
         <HelpQuickLinks />

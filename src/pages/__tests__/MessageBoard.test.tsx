@@ -4,6 +4,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
+
 import MessageBoard from '../MessageBoard';
 
 const mockUseMessageBoard = vi.fn();
@@ -208,10 +210,9 @@ describe('MessageBoard page', () => {
     expect(screen.getByRole('button', { name: 'Refresh Messages' })).toBeInTheDocument();
   });
 
-  it('keeps a 16 px side margin on the page', () => {
+  it('sits in the shared reading frame', () => {
     const { container } = renderPage();
-    const page = container.querySelector('.container');
-    expect(page).toHaveClass('px-4');
-    expect(page).not.toHaveClass('px-px');
+    const page = container.querySelector('.max-w-3xl');
+    expect(page).toHaveClass(...PAGE_FRAME_READING.split(' '));
   });
 });

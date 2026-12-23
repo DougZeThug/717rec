@@ -14,9 +14,11 @@ import {
 } from '@/components/home/IndexSections';
 import LeagueHistoryBar from '@/components/home/LeagueHistoryBar';
 import OffseasonSection from '@/components/home/OffseasonSection';
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
 import { useInstallButtonClearance } from '@/hooks/useInstallButtonClearance';
+import { cn } from '@/lib/utils';
 
 /**
  * The home page. It only decides the order of the sections: each one in
@@ -42,7 +44,7 @@ const Index: React.FC = () => {
           <HeroSection />
         </div>
 
-        <div className="container mx-auto px-4 flex flex-col gap-4 md:gap-8">
+        <div className={cn(PAGE_FRAME, 'flex flex-col gap-4 md:gap-8')}>
           {/* Draws no box of its own: in an outage it puts one notice above the
               first section and hides the sections' own "couldn't load" lines. */}
           <HomeLoadFailures>

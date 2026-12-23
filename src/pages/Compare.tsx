@@ -3,6 +3,8 @@ import { Helmet } from 'react-helmet-async';
 
 import { CompareOutcome } from '@/components/compare/CompareOutcome';
 import { TeamCompareSelector } from '@/components/compare/TeamCompareSelector';
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
+import PageHeader from '@/components/layout/PageHeader';
 import PaperPlainPage from '@/components/layout/PaperPlainPage';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -15,11 +17,7 @@ import { useTeamComparison } from '@/hooks/useTeamComparison';
  * loading the page had no h1 at all, so a screen reader arriving on a slow
  * connection was told nothing about where it had landed.
  */
-const PAGE_HEADING = (
-  <div className="paper-page-title paper-fit flex items-center gap-3 mb-6">
-    <h1 className="text-2xl sm:text-3xl font-bold">Team Comparison</h1>
-  </div>
-);
+const PAGE_HEADING = <PageHeader title="Team Comparison" />;
 
 /** Team comparison page: pick two teams (synced to the URL) and view their stats head-to-head. */
 const CompareContent: React.FC = () => {
@@ -33,7 +31,7 @@ const CompareContent: React.FC = () => {
 
   if (teamsLoading) {
     return (
-      <div className="container mx-auto px-4 py-6 max-w-3xl">
+      <div className={PAGE_FRAME_READING}>
         {PAGE_HEADING}
         <LoadingState message="Loading teams..." />
       </div>
@@ -42,7 +40,7 @@ const CompareContent: React.FC = () => {
 
   if (teamsError) {
     return (
-      <div className="container mx-auto px-4 py-6 max-w-3xl">
+      <div className={PAGE_FRAME_READING}>
         {PAGE_HEADING}
         <ErrorDisplay
           variant="card"
@@ -72,7 +70,7 @@ const CompareContent: React.FC = () => {
         <meta property="og:type" content="website" />
       </Helmet>
 
-      <div className="container mx-auto px-4 py-6 max-w-3xl">
+      <div className={PAGE_FRAME_READING}>
         {PAGE_HEADING}
 
         {/* Team Selectors */}

@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import React from 'react';
 import { Link, useParams } from 'react-router';
 
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import DivisionStandingsTable from '@/components/recap/DivisionStandingsTable';
 import PowerRankingsTable from '@/components/recap/PowerRankingsTable';
@@ -58,7 +59,7 @@ const RecapEdition: React.FC = () => {
   if (isLoading) {
     return (
       <PageLayout>
-        <div className="container mx-auto px-4 py-8 max-w-3xl flex flex-col gap-4">
+        <div className={cn(PAGE_FRAME_READING, 'flex flex-col gap-4')}>
           <Skeleton className="h-10 w-2/3" />
           <Skeleton className="h-64 w-full" />
         </div>
@@ -76,7 +77,7 @@ const RecapEdition: React.FC = () => {
 
   return (
     <PageLayout>
-      <div className="container mx-auto px-4 py-8 max-w-3xl">
+      <div className={PAGE_FRAME_READING}>
         <SeoHead
           title={`717REC — ${facts.seasonName} Week ${facts.weekNumber} Recap`}
           description={(version.caption ?? '').slice(0, 155) || `Week ${facts.weekNumber} results.`}

@@ -102,7 +102,7 @@ const ScheduleToolbar: React.FC<ScheduleToolbarProps> = ({ onClear, ...props }) 
 
   return (
     <>
-      <div className="paper-tabbar sticky top-0 z-10 -mx-1 flex flex-wrap items-center gap-2 bg-background px-1 py-2">
+      <div className="paper-tabbar sticky top-0 z-10 -mx-3 flex flex-wrap items-center gap-2 bg-background px-3 py-2">
         <TabsList className="min-w-0 max-w-full flex-auto flex-wrap font-inter md:flex-none">
           {TABS.map(([value, label]) => (
             <TabsTrigger

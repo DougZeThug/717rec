@@ -3,9 +3,9 @@ import { useLocation, useNavigationType } from 'react-router';
 
 import HistoryPageContent from '@/components/history/HistoryPageContent';
 import { isReturnToHistory } from '@/components/history/useScrollToLinkedSeason';
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
-import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { seasonIdFromHash } from '@/utils/historyLinks';
@@ -24,20 +24,16 @@ const History: React.FC = () => {
   );
 
   return (
-    <PageLayout className="flex flex-col gap-4 md:gap-8">
+    <PageLayout>
       <SeoHead
         title="Season History | 717REC"
         description="Past 717REC seasons, division champions, final standings, and historical playoff results."
         path="/history"
       />
-      {/* The title sits in the same padded container as the content, so it
-          lines up with the cards below (16px from the edge on a phone). */}
-      <div className="container mx-auto px-4">
-        <PageBreadcrumbs className="mb-2" />
+      {/* The title sits in the same frame as the content, so it lines up with
+          the cards below. */}
+      <div className={PAGE_FRAME}>
         <PageHeader className="paper-page-title" title="Season History" />
-      </div>
-
-      <div className="container mx-auto px-4">
         <HistoryPageContent />
       </div>
     </PageLayout>

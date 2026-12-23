@@ -11,6 +11,7 @@ import { Navigate, useSearchParams } from 'react-router';
 
 import { ContactFormCard } from '@/components/contact/ContactFormCard';
 import { MessageSentCard } from '@/components/contact/MessageSentCard';
+import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
 import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
@@ -47,9 +48,7 @@ function ContactPage() {
   return (
     <PageLayout className="paper-plain">
       {SEO}
-      {/* 20px from a phone's edge like the other pages (container gave 36px); sm:px-8 keeps
-          the desktop card 608px wide. */}
-      <div className="container max-w-2xl py-12 px-4 sm:px-8">
+      <div className={PAGE_FRAME_READING}>
         {isSuccess ? (
           <MessageSentCard onSendAnother={() => setIsSuccess(false)} />
         ) : (

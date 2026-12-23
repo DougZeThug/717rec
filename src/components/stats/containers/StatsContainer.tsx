@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
+import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import { SectionError } from '@/components/ui/SectionError';
 import { useStandingsSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useTeamsQuery } from '@/hooks/teams';
@@ -10,6 +11,7 @@ import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useActiveSeason } from '@/hooks/useSeasons';
 import { useTeamMembership } from '@/hooks/useTeamMembership';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
+import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 
@@ -182,7 +184,7 @@ const StatsContainer = ({
     //
     // The header (and its h1) is drawn in every state, so the page names itself
     // while it loads and when it fails, and there is one header, not two.
-    <div className="paper-clear max-w-7xl mx-auto px-2 sm:px-4 bg-muted dark:bg-transparent">
+    <div className={cn(PAGE_FRAME, 'paper-clear bg-muted dark:bg-transparent')}>
       <StatsPageHeader
         headingRef={headingRef}
         updatedAt={updatedAt}
