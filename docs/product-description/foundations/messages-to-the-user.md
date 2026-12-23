@@ -31,8 +31,8 @@ Toasts are the app's main way of reporting both success and failure.
 
 There are two kinds. A plain toast reports success. A **destructive** toast is
 styled as an error and reports failure. Each has a bold title and a sentence
-under it: "Success — Message sent successfully!", "Error — Failed to send
-message. Please try again."
+under it: "Success — Message sent successfully!", "Could not send —
+Not sent. Please try again."
 
 **Up to three toasts are on screen at once**, newest first, with a gap between
 them. A fourth pushes the oldest out. Two rapid actions — a bulk operation

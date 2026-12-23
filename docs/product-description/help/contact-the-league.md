@@ -177,8 +177,7 @@ no copy of the message anywhere the user can reach.
 > message; see [`admin/handle-requests.md`](../admin/handle-requests.md).
 
 On failure, nothing is cleared. Every field keeps its text, the button comes
-back, and one red toast appears reading "Failed to send message. Please try
-again." **The toast is the same regardless of why it failed.** The league's
+back, and one red toast appears reading "Not sent. Please try again." **The toast is the same regardless of why it failed.** The league's
 server distinguishes several cases — too many messages from one address in ten
 minutes, too many links in the message, a message too long, the league
 unreachable — and the app collapses all of them into one sentence advising a
