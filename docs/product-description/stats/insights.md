@@ -148,9 +148,12 @@ what the page covers: "From 10 completed seasons: Spring 2025 to Fall 2026."
 6. **Close matches.** The share of matches that went to a third game, one bar per
    season, newest first. A match is best of three, so the count is all game wins
    minus two for each match. A season with a tie, or with numbers that cannot be
-   right, is left out. The headline compares **shares**, not counts: "Most third
-   games since <season>", "Most third games on record", or "Down to the last game"
-   when the season before had at least as many.
+   right, is left out. The headline is the newest bar's share: "30% went the
+   distance". The sentence under it gives the count, then compares **shares**,
+   not counts: "the highest share since <season>" (the newest earlier season with
+   an equal or higher share) or "the highest share on record". It makes no such
+   claim when the season before had an equal or higher share, when there is only
+   one season, or when last season itself is left out.
 
 **Loading and failing.** A spinner reads "Opening the league history...". A failed
 first read, or no signal, shows "The league history did not load." with **Try

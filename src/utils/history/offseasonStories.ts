@@ -335,16 +335,14 @@ const tellGains = ({ teams, last, previous }: Shelf): PowerScoreGain[] =>
     .sort((a, b) => b.gain - a.gain || byName(a.team, b.team))
     .slice(0, SHOWN);
 
-const thirdGamesHeadline = (seasons: ThirdGamesStory['seasons'], isLast: boolean): string => {
-  const neutral = 'Down to the last game';
+/** ", the highest share since Spring 2025". Empty when there is no such claim to make. */
+const shareClaim = (seasons: ThirdGamesStory['seasons'], isLast: boolean): string => {
   const [newest, ...earlier] = seasons;
-  if (!isLast || earlier.length === 0) return neutral;
+  if (!isLast || earlier.length === 0) return '';
   const share = newest.third / newest.matches;
   const index = earlier.findIndex(({ third, matches }) => third / matches >= share);
-  if (index === 0) return neutral;
-  return index < 0
-    ? 'Most third games on record'
-    : `Most third games since ${earlier[index].seasonName}`;
+  if (index === 0) return '';
+  return `, the highest share ${index < 0 ? 'on record' : `since ${earlier[index].seasonName}`}`;
 };
 
 /**
@@ -366,9 +364,10 @@ const tellThirdGames = ({ source, seasons, last }: Shelf): ThirdGamesStory | nul
     .reverse();
   if (shown.length === 0) return null;
   const [newest] = shown;
+  const claim = shareClaim(shown, newest.seasonId === last.id);
   return {
-    headline: thirdGamesHeadline(shown, newest.seasonId === last.id),
-    text: `In ${newest.seasonName}, ${newest.third} of ${newest.matches} matches went to a third game.`,
+    headline: `${Math.round((newest.third / newest.matches) * 100)}% went the distance`,
+    text: `In ${newest.seasonName}, ${newest.third} of ${newest.matches} matches went to a third game${claim}.`,
     seasons: shown,
   };
 };

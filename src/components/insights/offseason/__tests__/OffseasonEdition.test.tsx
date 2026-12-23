@@ -139,7 +139,7 @@ describe('OffseasonEdition', () => {
       'Dead even',
       'Numbers to beat',
       'Biggest Power Score gains',
-      'Most third games on record',
+      '17% went the distance',
     ]);
     expect(screen.getAllByText('From 2 completed seasons: Spring 2026 to Fall 2026.')).toHaveLength(
       1

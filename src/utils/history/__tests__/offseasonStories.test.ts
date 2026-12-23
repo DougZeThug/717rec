@@ -484,8 +484,8 @@ describe('third games', () => {
       seasonStats: [...ten('s1', 5), ...ten('s2', 1), ...ten('s3', 3, 'Hidden')],
     });
     expect(story?.thirdGames).toMatchObject({
-      headline: 'Most third games since Spring 2026',
-      text: 'In Fall 2026, 3 of 10 matches went to a third game.',
+      headline: '30% went the distance',
+      text: 'In Fall 2026, 3 of 10 matches went to a third game, the highest share since Spring 2026.',
       seasons: [
         { seasonName: 'Fall 2026', third: 3, matches: 10 },
         { seasonName: 'Summer 2026', third: 1, matches: 10 },
@@ -495,16 +495,31 @@ describe('third games', () => {
   });
 
   it.each([
-    ['a record', [1, 2, 3], 'Most third games on record'],
-    ['the season before was level', [1, 3, 3], 'Down to the last game'],
-    ['the season before had more', [1, 4, 3], 'Down to the last game'],
-  ])('reads the headline when %s', (_name, counts, headline) => {
+    ['a record', [1, 2, 3], ', the highest share on record.'],
+    ['the season before was level', [1, 3, 3], '.'],
+    ['the season before had more', [1, 4, 3], '.'],
+  ])('ends the sentence right when %s', (_name, counts, ending) => {
     const seasonStats = counts.flatMap((third, index) => ten(`s${index + 1}`, third));
-    expect(tell({ seasonStats })?.thirdGames?.headline).toBe(headline);
+    expect(tell({ seasonStats })?.thirdGames?.text).toBe(
+      `In Fall 2026, 3 of 10 matches went to a third game${ending}`
+    );
+  });
+
+  it('compares shares, not counts', () => {
+    // Summer had more third games (6), but of more matches: 20% against 30%.
+    const summer = [
+      row('a', 's2', 'Competitive', { matchWins: 30, gameWins: 60 }),
+      row('b', 's2', 'Competitive', { matchLosses: 30, gameWins: 6 }),
+    ];
+    const story = tell({ seasonStats: [...ten('s1', 5), ...summer, ...ten('s3', 3)] })?.thirdGames;
+    expect(story?.text).toContain('the highest share since Spring 2026.');
   });
 
   it('claims no record from one season', () => {
-    expect(tell({ seasonStats: ten('s3', 3) })?.thirdGames?.headline).toBe('Down to the last game');
+    expect(tell({ seasonStats: ten('s3', 3) })?.thirdGames).toMatchObject({
+      headline: '30% went the distance',
+      text: 'In Fall 2026, 3 of 10 matches went to a third game.',
+    });
   });
 
   it('leaves out a season with a tie or with impossible game counts', () => {
@@ -515,6 +530,6 @@ describe('third games', () => {
     })?.thirdGames;
     expect(story?.seasons.map(({ seasonName }) => seasonName)).toEqual(['Spring 2026']);
     // The last season is not in the list, so nothing is claimed about it.
-    expect(story?.headline).toBe('Down to the last game');
+    expect(story?.text).toBe('In Spring 2026, 2 of 10 matches went to a third game.');
   });
 });
