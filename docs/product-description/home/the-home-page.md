@@ -94,9 +94,10 @@ The blocks, in the fixed order they appear:
 bar. It prints the same champions headline as
 [the offseason edition](../stats/insights.md#the-offseason-edition) of Insights
 (one shared rule), then up to three champions: logo, division and name, no
-win-loss record. The label row names the season ("Fall 2026 champions"). One
-link, **Rivalries, records and the title race**, opens `/insights`. It holds its height while it loads. After a failed
-read, or with no champion, it draws nothing.
+win-loss record. Each name opens its team page. The label row names the season
+("Fall 2026 champions"). One link, **Rivalries, records and the title race**,
+opens `/insights`. It holds its height while it loads. After a failed read, or
+with no champion, it draws nothing.
 
 The Weekly Recap block prefers a **published edition** when the league has made
 one. A published edition is frozen: it shows what was true at the end of that

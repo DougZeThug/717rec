@@ -164,6 +164,30 @@ describe('OffseasonEdition', () => {
     ).toHaveAttribute('href', '/compare?team1=hawks&team2=owls');
   });
 
+  it('links the team names to their pages, but never inside a rivalry ticket', () => {
+    renderEdition();
+    const linksIn = (label: string) =>
+      sectionOf(label)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+    expect(linksIn('Champions')).toEqual(['/teams/hawks']);
+    expect(linksIn('Records')).toContain('/teams/hawks');
+    expect(linksIn('On the way up')).toEqual(['/teams/owls']);
+    expect(linksIn('Rivalries')).toEqual(['/compare?team1=hawks&team2=owls']);
+  });
+
+  it('prints a team whose row is gone as plain text', () => {
+    mockUseSource.mockReturnValue({
+      data: { ...SOURCE, teams: SOURCE.teams.slice(1) },
+      isLoading: false,
+      refetch,
+    });
+    renderEdition();
+    const champions = sectionOf('Champions');
+    expect(champions.getByText('Unknown team')).toBeInTheDocument();
+    expect(champions.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('prints a gain with both scores and this season only', () => {
     renderEdition();
     const gains = sectionOf('On the way up');

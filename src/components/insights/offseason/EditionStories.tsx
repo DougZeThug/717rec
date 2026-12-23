@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 
-import { LogoSquare, RULE } from '@/components/home/paperParts';
+import { LogoSquare, RULE, TeamPageLink } from '@/components/home/paperParts';
 import PaperSection from '@/components/home/PaperSection';
 import { cn } from '@/lib/utils';
 import type { OffseasonStories, Rivalry } from '@/utils/history/offseasonStories';
@@ -55,7 +55,7 @@ const LeadChampion: React.FC<{ champion: Champion }> = ({ champion }) => (
     </div>
     <div className="col-span-2 self-end md:col-span-1">
       <h4 className="paper-display text-balance text-[52px] [overflow-wrap:anywhere] lg:text-[80px]">
-        {champion.teamName}
+        <TeamPageLink team={champion} />
       </h4>
       <p className="mt-2 text-sm font-semibold">{champion.note}</p>
     </div>
@@ -77,7 +77,9 @@ const ChampionsStory: React.FC<{
               <LogoSquare team={champion} />
               <div className="min-w-0">
                 <p className={cn('paper-mono text-xs', INK)}>{champion.division}</p>
-                <h4 className={cn(NAME, 'mt-2 text-[24px] lg:text-[32px]')}>{champion.teamName}</h4>
+                <h4 className={cn(NAME, 'mt-2 text-[24px] lg:text-[32px]')}>
+                  <TeamPageLink team={champion} />
+                </h4>
                 <p className={cn('paper-display mt-2 text-[20px] tabular-nums', INK)}>
                   {champion.record}
                 </p>
@@ -213,7 +215,9 @@ const NumbersStory: React.FC<{ numbers: OffseasonStories['numbers'] }> = ({ numb
               <div key={team.teamId} className="mt-2.5 flex items-center gap-2.5">
                 <LogoSquare team={team} className="w-10 md:w-14" />
                 <p className="min-w-0 text-sm leading-tight">
-                  <strong className="block">{team.teamName}</strong>
+                  <strong className="block">
+                    <TeamPageLink team={team} />
+                  </strong>
                   {seasonNames}
                 </p>
               </div>
@@ -238,7 +242,9 @@ const GainsStory: React.FC<{ gains: OffseasonStories['gains']; seasonName: strin
         >
           <LogoSquare team={team} className="w-16" />
           <div className="min-w-0">
-            <h4 className={cn(NAME, 'text-[20px] md:text-[24px]')}>{team.teamName}</h4>
+            <h4 className={cn(NAME, 'text-[20px] md:text-[24px]')}>
+              <TeamPageLink team={team} />
+            </h4>
             <p className={cn(SMALL, 'mt-1.5 tabular-nums')}>
               {before} <span aria-hidden="true">→</span>
               <span className="sr-only">to</span> {after}

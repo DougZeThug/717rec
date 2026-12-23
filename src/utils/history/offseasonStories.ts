@@ -43,7 +43,7 @@ interface Shelf {
 
 interface ChampionsStory {
   headline: string;
-  champions: (SeasonChampion<SeasonTeamRow & { record: string }> & { note: string })[];
+  champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string }> & { note: string })[];
 }
 
 interface TitleRaceStory {

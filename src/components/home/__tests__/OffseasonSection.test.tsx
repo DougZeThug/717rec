@@ -83,6 +83,21 @@ describe('OffseasonSection', () => {
     ]);
   });
 
+  it('links each champion to its team page, but not a team whose row is gone', () => {
+    seasonRows({
+      fall: loaded([...FALL.slice(0, 2), row('Unknown Team', 'Intermediate')]),
+      summer: loaded([]),
+    });
+    renderSection();
+    expect(screen.getByRole('link', { name: 'Harbor Hawks' })).toHaveAttribute(
+      'href',
+      '/teams/Harbor Hawks'
+    );
+    expect(screen.getByRole('link', { name: 'Mill Foxes' })).toBeInTheDocument();
+    expect(screen.getByText('Unknown Team')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Unknown Team' })).not.toBeInTheDocument();
+  });
+
   it('names the season, and leads to the offseason edition with one link', () => {
     renderSection();
     expect(screen.getByText('Fall 2026 champions')).toBeInTheDocument();

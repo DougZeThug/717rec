@@ -116,3 +116,22 @@ export const LogoSquare: React.FC<{
     />
   </div>
 );
+
+/** A team's name, linked to its page by id. Plain text when the team row is gone. */
+export const TeamPageLink: React.FC<{
+  team: { teamId: string; teamName: string; hasPage: boolean };
+}> = ({ team }) =>
+  team.hasPage ? (
+    <Link
+      to={`/teams/${team.teamId}`}
+      // inline-block: a name on two lines keeps one box for the tap area and the outline.
+      className={cn(
+        'hit-area-44 inline-block max-w-full underline-offset-2 hover:underline',
+        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current'
+      )}
+    >
+      {team.teamName}
+    </Link>
+  ) : (
+    team.teamName
+  );

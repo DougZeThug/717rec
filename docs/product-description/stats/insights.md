@@ -116,6 +116,9 @@ opening one after the other costs nothing. Nothing is stored.
 and it has team rows. "Last season" is the newest one. One line at the foot says
 what the page covers: "From 10 completed seasons: Spring 2025 to Fall 2026."
 
+**Team names are links.** In Champions, Records and On the way up, a name opens
+its team page. A team whose row is gone is plain text.
+
 **The six stories, in order.** A story with nothing to tell is not drawn.
 
 1. **Champions.** Last season's champions, the top division first: logo, name,

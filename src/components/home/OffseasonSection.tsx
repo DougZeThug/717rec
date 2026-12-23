@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { useSeasonData } from '@/components/history/useSeasonData';
-import { LogoSquare, RULE } from '@/components/home/paperParts';
+import { LogoSquare, RULE, TeamPageLink } from '@/components/home/paperParts';
 import PaperSection from '@/components/home/PaperSection';
 import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import { useHistoricalSeasons } from '@/hooks/useSeasons';
@@ -12,6 +12,7 @@ import {
   isFinishedSeason,
   pickChampions,
   type SeasonChampion,
+  type SeasonTeamRow,
 } from '@/utils/history/champions';
 import { leagueTodayKey } from '@/utils/leagueNight';
 
@@ -21,6 +22,8 @@ const useSeasonRows = (seasonId: string | undefined) => {
   const rows = data?.map((row) => ({
     teamId: row.team_id,
     teamName: row.team_name,
+    // The name the season read gives a team whose row is gone: no page to link to.
+    hasPage: row.team_name !== 'Unknown Team',
     logoUrl: row.team_logo_url || row.team_image_url || null,
     divisionName: row.division_name,
     champion: row.champion,
@@ -57,13 +60,15 @@ const useLastChampions = () => {
   };
 };
 
-const ChampionCell: React.FC<{ champion: SeasonChampion }> = ({ champion }) => (
+const ChampionCell: React.FC<{
+  champion: SeasonChampion<SeasonTeamRow & { hasPage: boolean }>;
+}> = ({ champion }) => (
   <li className="min-w-0 flex-1 md:flex md:items-center md:gap-4">
     <LogoSquare team={champion} className="md:w-32" />
     <div className="pt-2 text-paper-ink dark:text-paper-cream">
       <p className="paper-mono text-[10px] md:text-xs">{champion.division}</p>
       <p className="paper-display mt-1 text-[16px] [overflow-wrap:anywhere] md:text-[28px]">
-        {champion.teamName}
+        <TeamPageLink team={champion} />
       </p>
     </div>
   </li>
