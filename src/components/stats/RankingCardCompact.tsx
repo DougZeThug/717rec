@@ -46,7 +46,7 @@ interface Figure {
   band?: string;
 }
 
-/** The three numbers a compact card is about: one on its right, two in its panel. */
+/** The three numbers a compact card is about: the one on its right is left out of its panel. */
 const getFigures = (ranking: Ranking) => {
   const hasGames = ranking.wins + ranking.losses > 0;
   const winPercentage = ranking.winPercentage * 100;
@@ -117,7 +117,10 @@ const ExpandedPanel: React.FC<{ ranking: Ranking; figures: Figure[]; id: string 
         {figures.map((figure) => (
           <div key={figure.label}>
             <p className="text-muted-foreground">{figure.label}</p>
-            <p className={cn('font-bold tabular-nums', figure.className)}>{figure.value}</p>
+            <p className={cn('font-bold tabular-nums', figure.className)} title={figure.band}>
+              {figure.value}
+              {figure.band && <span className="sr-only"> {figure.band}</span>}
+            </p>
           </div>
         ))}
       </div>

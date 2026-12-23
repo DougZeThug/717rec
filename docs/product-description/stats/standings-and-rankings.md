@@ -352,7 +352,8 @@ hidden from screen readers, so the name is read once. The same holds for the
 career rankings cards.
 
 On a phone in Compact view, a tap anywhere on a card opens its details (Compare
-Team and the two of Power, Win % and SOS that the card does not show). The figure on the right is also a real button, so
+Team, and those of Power, Win % and SOS that the card does not show: two of them,
+or all three when a shared address sorts by Streak, Games or Game %). The figure on the right is also a real button, so
 Tab reaches it after the team link and Enter or Space opens the details. It is
 spoken as "Power 71.3 Excellent, _Team_ details" and says whether the details are
 open. Compare Team is one link drawn as a button (it was a button inside a link,

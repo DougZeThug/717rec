@@ -13,7 +13,7 @@ beyond what `/stats` already fetches, plus one extra query for the
 division-against-division records. Everything else is arithmetic done in the
 browser over the standings.
 
-The page is reached from an "Insights" button (on a phone under the rows, in "More stats") on
+The page is reached from an "Insights" button (on a phone under the rows, in "More stats", or under the message when there are no rows) on
 [`standings-and-rankings.md`](standings-and-rankings.md), and from nowhere else
 in the app's navigation.
 

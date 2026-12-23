@@ -181,6 +181,16 @@ describe('FullRankings', () => {
       expect(screen.getAllByTestId('divisions-without-games')).toHaveLength(1);
     });
 
+    // The strip holds the only button that opens the card again.
+    it('opens a collapsed card when a new season empties the standings', async () => {
+      const { rerender } = render(<FullRankings rankings={rankings} />, { wrapper: MemoryRouter });
+      await userEvent.click(screen.getByRole('button', { name: 'Collapse current standings' }));
+
+      rerender(<FullRankings rankings={fresh()} />);
+
+      expect(screen.getByTestId('divisions-without-games')).toBeInTheDocument();
+    });
+
     it('says off-season with the team count per division, in division order', () => {
       renderRankings(<FullRankings rankings={fresh()} />, '/stats?view=all');
 

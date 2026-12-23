@@ -312,5 +312,10 @@ describe('RankingCard', () => {
       const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
       for (const label of inPanel) expect(panel).toHaveTextContent(label);
     });
+
+    it('still says the Power Score band when Power moves into the panel', () => {
+      renderSorted('sos');
+      expect(screen.getByTitle('Excellent')).toHaveTextContent('71.3 Excellent');
+    });
   });
 });

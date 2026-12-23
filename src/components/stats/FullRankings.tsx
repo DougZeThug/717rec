@@ -77,8 +77,14 @@ const FullRankings: React.FC<FullRankingsProps> = ({ rankings, myTeamId }) => {
     focusTeamRow(cardRef.current?.querySelector('[data-my-team="true"]'), scrollBehavior);
 
   return (
-    // A phone has no collapse button: the rows are what the page is for.
-    <Collapsible ref={cardRef} open={isMobile || isOpen} onOpenChange={setIsOpen} className="mb-4">
+    // Always open where there is no strip, and so no button to open it with: on
+    // a phone, and before the first game.
+    <Collapsible
+      ref={cardRef}
+      open={isMobile || noGamesYet || isOpen}
+      onOpenChange={setIsOpen}
+      className="mb-4"
+    >
       <Card
         className={cn(
           'border-t-2 shadow-lg hover:shadow-xl transition-shadow duration-300',

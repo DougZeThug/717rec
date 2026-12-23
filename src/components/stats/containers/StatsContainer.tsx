@@ -13,6 +13,7 @@ import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { Match } from '@/types';
 import { hasNoGamesYet, teamsHaveNoGames } from '@/utils/standings/noGamesYet';
 
+import { InsightsLink } from '../InsightsLink';
 import type { StreakPending } from '../streakPending';
 import LoadingStateContainer from './LoadingStateContainer';
 import StandingsBody from './StandingsBody';
@@ -145,15 +146,19 @@ const StatsContainer = ({
   let content: ReactNode;
   if (showFailure) {
     content = (
-      <SectionError
-        title="Standings"
-        headline="Standings couldn’t load."
-        // One reason at most. Offline is the one the page can be sure of.
-        message={isOnline ? null : 'You’re offline. Standings load when the signal returns.'}
-        onRetry={handleRetry}
-        retrying={retrying}
-        className="mb-4"
-      />
+      <>
+        <SectionError
+          title="Standings"
+          headline="Standings couldn’t load."
+          // One reason at most. Offline is the one the page can be sure of.
+          message={isOnline ? null : 'You’re offline. Standings load when the signal returns.'}
+          onRetry={handleRetry}
+          retrying={retrying}
+          className="mb-4"
+        />
+        {/* A phone's header does not have this link, and there is no "More stats". */}
+        {isMobile && <InsightsLink className="mb-4" />}
+      </>
     );
   } else if (isLoading) {
     content = <LoadingStateContainer />;

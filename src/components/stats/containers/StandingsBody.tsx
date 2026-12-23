@@ -5,6 +5,7 @@ import type { Ranking } from '@/types';
 
 import { CareerChartPlaceholder } from '../career/CareerChartHeader';
 import CareerRankingsSection from '../career/CareerRankingsSection';
+import { InsightsLink } from '../InsightsLink';
 import { type StreakPending, StreakPendingContext } from '../streakPending';
 import FullRankingsSection from './FullRankingsSection';
 import MoreStatsHeading from './MoreStatsHeading';
@@ -75,7 +76,11 @@ const StandingsBody = ({
         <CareerRankingsSection defaultOpen={noGamesYet} />
       </>
     ) : (
-      <NoTeamsAvailable />
+      <>
+        <NoTeamsAvailable />
+        {/* A phone's header does not have this link, and there is no "More stats". */}
+        {isMobile && <InsightsLink className="mt-4" />}
+      </>
     )}
   </div>
 );

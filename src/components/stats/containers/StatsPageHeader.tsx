@@ -72,7 +72,8 @@ const StatsPageHeader = ({
               Updated 10:00 PM
             </div>
           )}
-          {/* A phone has this link under the rows, with the other extra stats. */}
+          {/* A phone has this link in the page body: under the rows, with the other
+              extra stats, or under the message when there are no rows. */}
           {!isMobile && <InsightsLink />}
         </div>
       </div>

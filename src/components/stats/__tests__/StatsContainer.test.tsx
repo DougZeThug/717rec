@@ -537,6 +537,21 @@ describe('StatsContainer', () => {
       expect(heading).toHaveFocus();
     });
 
+    it('keeps the way to Insights when the standings did not load', () => {
+      mockTeamsQuery = { data: undefined, isLoading: false, error: new Error('Teams unavailable') };
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      expect(screen.getByText('Standings couldn’t load.')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
+    });
+
+    it('keeps the way to Insights when there are no teams', () => {
+      render(<StatsContainer matches={[]} isLoadingMatches={false} matchesError={null} />);
+
+      expect(screen.getByText('No teams available')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument();
+    });
+
     it('keeps Insights but no top three and no jump link before the first game', () => {
       mockRankingsResult = {
         ...mockRankingsResult,
