@@ -11,6 +11,8 @@ const INK = 'text-paper-ink dark:text-paper-cream';
 const SMALL = 'paper-mono text-xs text-muted-foreground';
 /** Poster type for a team name: long names wrap, and break when they must. */
 const NAME = cn('paper-display text-balance [overflow-wrap:anywhere]', INK);
+/** The page's side padding, capped so large text does not take it from a row of values. */
+const ROWS = 'px-[min(0.75rem,4vw)]';
 
 const Story: React.FC<{
   label: string;
@@ -41,7 +43,7 @@ type Champion = NonNullable<OffseasonStories['champions']>['champions'][number];
 const LeadChampion: React.FC<{ champion: Champion }> = ({ champion }) => (
   <div
     className={cn(
-      'paper-ink grid grid-cols-[3fr_2fr] gap-x-4 gap-y-3 border bg-paper-orange p-4 text-paper-ink',
+      'paper-ink grid grid-cols-[3fr_2fr] gap-x-[min(1rem,5vw)] gap-y-3 border bg-paper-orange p-[min(1rem,5vw)] text-paper-ink',
       'md:grid-cols-2 md:gap-x-8 md:p-6',
       RULE
     )}
@@ -69,7 +71,12 @@ const ChampionsStory: React.FC<{
   const [lead, ...others] = story.champions;
   return (
     <Story label="Champions" meta={seasonName} headline={story.headline}>
-      <div className="grid gap-4 px-3 lg:grid-cols-[2fr_1fr] lg:gap-6">
+      <div
+        className={cn(
+          'grid grid-cols-1 gap-4 [overflow-wrap:anywhere] lg:grid-cols-[2fr_1fr] lg:gap-6',
+          ROWS
+        )}
+      >
         <LeadChampion champion={lead} />
         <ul className="grid grid-cols-2 gap-4 lg:grid-cols-1 lg:gap-6">
           {others.map((champion) => (
@@ -120,7 +127,10 @@ const TitleRaceStory: React.FC<{ story: NonNullable<OffseasonStories['titleRace'
 
 const RivalrySide: React.FC<{ team: TeamRef; big: boolean }> = ({ team, big }) => (
   <span className="flex min-w-0 flex-col items-center gap-2 text-center">
-    <LogoSquare team={team} className={big ? 'w-20 md:w-36' : 'w-14 md:w-20'} />
+    <LogoSquare
+      team={team}
+      className={big ? 'w-[min(5rem,25vw)] md:w-36' : 'w-[min(3.5rem,17.5vw)] md:w-20'}
+    />
     <span
       className={cn(
         NAME,
@@ -132,21 +142,24 @@ const RivalrySide: React.FC<{ team: TeamRef; big: boolean }> = ({ team, big }) =
   </span>
 );
 
-/** One rivalry as a ticket. The whole ticket opens the two teams on Compare. */
+/**
+ * One rivalry as a ticket. The whole ticket opens the two teams on Compare. Its
+ * printed words are its spoken name, so there is no aria-label to keep in step.
+ */
 const Ticket: React.FC<{ rivalry: Rivalry; big: boolean }> = ({ rivalry, big }) => {
   const { first, second, firstWins, secondWins } = rivalry;
   return (
     <li className={cn('paper-match relative p-[1.5px]', big && 'md:col-span-2')}>
       <Link
         to={`/compare?team1=${first.teamId}&team2=${second.teamId}`}
-        aria-label={`${first.teamName} ${firstWins}, ${second.teamName} ${secondWins}. Compare the two teams`}
         className={cn(
-          'block h-full bg-card px-3 pt-4 no-underline',
+          'block h-full bg-card pt-4 no-underline',
+          ROWS,
           'focus-visible:outline-2 focus-visible:outline-offset-[-5px] focus-visible:outline-paper-orange'
         )}
       >
-        <span className="grid grid-cols-[1fr_auto_1fr] gap-2 md:gap-6">
-          <RivalrySide team={first} big={big} />
+        <span className="grid grid-cols-[1fr_auto_1fr] gap-[min(0.5rem,2.5vw)] md:gap-6">
+          <RivalrySide team={first} big={big} />{' '}
           <span
             className={cn(
               'paper-display self-center tabular-nums',
@@ -155,13 +168,15 @@ const Ticket: React.FC<{ rivalry: Rivalry; big: boolean }> = ({ rivalry, big }) 
             )}
           >
             {firstWins}–{secondWins}
-          </span>
+          </span>{' '}
           <RivalrySide team={second} big={big} />
-        </span>
+        </span>{' '}
         <span className="paper-tear" />
-        <span className={cn('paper-mono flex justify-between px-3 pb-3 text-xs', INK)}>
-          <span>{firstWins + secondWins} matches</span>
-          <span>Compare →</span>
+        <span className={cn('paper-mono flex flex-wrap justify-between px-3 pb-3 text-xs', INK)}>
+          <span>{firstWins + secondWins} matches</span>{' '}
+          <span>
+            Compare <span aria-hidden="true">→</span>
+          </span>
         </span>
       </Link>
     </li>
@@ -172,7 +187,7 @@ const RivalriesStory: React.FC<{ story: NonNullable<OffseasonStories['rivalries'
   story,
 }) => (
   <Story label="Rivalries" headline={story.headline}>
-    <ul className="grid gap-4 px-3 md:grid-cols-2">
+    <ul className={cn('grid gap-4 md:grid-cols-2', ROWS)}>
       {story.pairs.map((rivalry, index) => (
         <Ticket
           key={rivalry.first.teamId + rivalry.second.teamId}
@@ -213,8 +228,8 @@ const NumbersStory: React.FC<{ numbers: OffseasonStories['numbers'] }> = ({ numb
             <p className="text-xs text-muted-foreground">{scope}</p>
             {holders.map(({ team, seasonNames }) => (
               <div key={team.teamId} className="mt-2.5 flex items-center gap-2.5">
-                <LogoSquare team={team} className="w-10 md:w-14" />
-                <p className="min-w-0 text-sm leading-tight">
+                <LogoSquare team={team} className="w-[min(2.5rem,12.5vw)] md:w-14" />
+                <p className="min-w-0 text-sm leading-tight [overflow-wrap:anywhere]">
                   <strong className="block">
                     <TeamPageLink team={team} />
                   </strong>
@@ -234,14 +249,18 @@ const GainsStory: React.FC<{ gains: OffseasonStories['gains']; seasonName: strin
   seasonName,
 }) => (
   <Story label="On the way up" headline="Biggest Power Score gains" half>
-    <ul className="px-3">
+    <ul className={ROWS}>
       {gains.map(({ team, before, after, gain, record }) => (
         <li
           key={team.teamId}
-          className={cn('grid grid-cols-[auto_1fr_auto] items-center gap-3 border-t py-3', RULE)}
+          className={cn(
+            // Large text on a phone: the gain drops to a line of its own.
+            'flex flex-wrap items-center gap-x-[min(0.75rem,4vw)] border-t py-3',
+            RULE
+          )}
         >
-          <LogoSquare team={team} className="w-16" />
-          <div className="min-w-0">
+          <LogoSquare team={team} className="w-[min(4rem,20vw)]" />
+          <div className="min-w-0 flex-1 basis-20">
             <h4 className={cn(NAME, 'text-[20px] md:text-[24px]')}>
               <TeamPageLink team={team} />
             </h4>
@@ -253,7 +272,7 @@ const GainsStory: React.FC<{ gains: OffseasonStories['gains']; seasonName: strin
               {record} in {seasonName}
             </p>
           </div>
-          <p className={cn('paper-display text-[40px] tabular-nums md:text-[56px]', INK)}>
+          <p className={cn('paper-display ml-auto text-[40px] tabular-nums md:text-[56px]', INK)}>
             +{gain.toFixed(1)}
           </p>
         </li>
@@ -273,11 +292,11 @@ const ThirdGamesStory: React.FC<{ story: NonNullable<OffseasonStories['thirdGame
   return (
     <Story label="Close matches" headline={story.headline} half>
       <p className="px-3 pb-5 md:text-lg">{story.text}</p>
-      <ol className="grid gap-2 px-3">
+      <ol className={cn('grid gap-2', ROWS)}>
         {story.seasons.map(({ seasonId, seasonName, third, matches }, index) => (
           <li
             key={seasonId}
-            className="grid grid-cols-[6rem_1fr_2.5rem_4.5rem] items-center gap-2 tabular-nums"
+            className="grid grid-cols-[min(6rem,30vw)_1fr_min(2.5rem,12.5vw)_min(4.5rem,22.5vw)] items-center gap-[min(0.5rem,2.5vw)] tabular-nums"
           >
             <span className="paper-mono text-[11px] leading-tight">{seasonName}</span>
             <span

@@ -165,7 +165,8 @@ sees "No data yet".
 
 **Accessibility.** One level-1 heading. Every logo has its team's name as text,
 every bar has its share and count as text, and a rivalry ticket is one link that
-reads the two teams, the score and "Compare the two teams".
+reads its printed words in order: "Harbor Hawks 5–5 Quarry Owls 10 matches
+Compare". With large text on a phone the rows wrap; no value leaves the screen.
 
 ## What is counted, and what is not
 

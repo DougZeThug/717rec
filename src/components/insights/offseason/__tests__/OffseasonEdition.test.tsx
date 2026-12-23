@@ -155,11 +155,11 @@ describe('OffseasonEdition', () => {
     ]);
   });
 
-  it('makes the whole rivalry ticket one named link to Compare', () => {
+  it('makes the whole rivalry ticket one link to Compare, named by its printed words', () => {
     renderEdition();
     expect(
       sectionOf('Rivalries').getByRole('link', {
-        name: 'Harbor Hawks 5, Quarry Owls 5. Compare the two teams',
+        name: 'Harbor Hawks 5–5 Quarry Owls 10 matches Compare',
       })
     ).toHaveAttribute('href', '/compare?team1=hawks&team2=owls');
   });
