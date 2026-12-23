@@ -29,7 +29,7 @@ matches, is a "Player Stats" section — one card per player with PPR, DPR, a
 three-colour bar showing where their bags landed, four-baggers, and games won and
 lost.
 
-Under that is a stat breakdown in two tabs, Core and Advanced, then a report
+Under that is a stat breakdown in tabs, then the detailed stats, then a report
 card of letter grades, then rivalries, head-to-head records, career totals, and a
 career power score chart.
 
@@ -68,9 +68,9 @@ forgotten.
 
 ### Begin editing
 
-Nothing here is editable. The controls are all view switches: a Core/Advanced tab
-strip, a Season/Career toggle on the report card, collapse chevrons on most
-sections, and links out to a team, a match, or the compare page.
+Nothing here is editable. The controls are all view switches: a tab strip on the stat breakdown, a Season/Career toggle on the report card,
+collapse chevrons on the main sections (not on the roster, nor on the parts inside
+Stats & Report Card), and links out to a team, a match, or the compare page.
 
 ### While editing
 
@@ -112,8 +112,11 @@ They include career matches and games won and lost, career win rates, career
 playoff record, championships and runner-up finishes, career sweep rate, career
 clutch win rate, career strength of schedule, and career power score.
 
-Two things are worth knowing:
+Three things are worth knowing:
 
+- **Playoff byes are not matches.** A bye is not in the career record, the playoff
+  record, the sweep rate or the division records (since 2026-12-23). The Career Power Score still counts
+  a bye as a playoff win; that is an open league question.
 - **Hidden teams are included in career tables**, deliberately, even though they
   are excluded from the standings. A team that stopped playing keeps its career
   record.

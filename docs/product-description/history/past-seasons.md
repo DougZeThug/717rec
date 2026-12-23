@@ -372,8 +372,9 @@ link from within the app to `/history` opens on a fully collapsed page. The open
 cards and panels are kept in this tab's memory instead, and come back
 only on Back, Forward or a reload.
 
-**On a phone.** The "Season History" title lines up with the season cards, 20
-pixels from the screen edge (since 2026-11-10; it sat 16 pixels nearer the edge).
+**On a phone.** The "Season History" title lines up with the season cards, 12
+pixels from the screen edge, the same as every other page (since 2026-12-23; 20
+before). The page has no breadcrumb: the menu already marks History.
 On a wide screen it lines up with them too. With nothing remembered, division
 panels start closed; one this tab left open stays open. Standings become stacked cards with
 a power score dial and a four-cell grid of Win%, SOS, Games, and Game%. A team's

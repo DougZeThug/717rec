@@ -29,7 +29,8 @@ Under that, two cards side by side: **Power Score**, with a gauge and the team's
 record; and **Ranking**, showing the team's place out of the whole field with an
 arrow for which way it has moved.
 
-Then **ROSTER**, already open, listing every player as a chip. Then, in this order:
+Then **ROSTER**, listing every player as a chip. It is always in view and has no
+open or close button (since 2026-12-23). Then, in this order:
 Player Stats (closed, and only when the league has been scoring matches live),
 Stats & Report Card (closed), Matchups & Rivalries (closed), **Match History**
 (already open — it is what most people came for) and Career & Achievements (closed).
@@ -58,7 +59,9 @@ of the two cards (a tie stored with no game counts is still skipped). The Teams
 page picks the same season for its cards: both sort by start date, newest
 first, unknown dates last, and the season id breaks a tie between two seasons
 that start the same day (2026-12-21).
-The Stats & Report Card header drops its "0-0" in this state. Career &
+The Stats & Report Card header drops its "0-0" in this state. Inside it, the
+season breakdown (which could only show zeros) is left out, and the report card
+starts on **Career**, because there are no season grades yet (2026-12-23). Career &
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
 
@@ -101,7 +104,7 @@ What is shown once it resolves, in order:
 | --------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Header                | always drawn                                                     | logo, name (wraps; a long word with no space breaks), division badge, last match line, badges |
 | Overview              | always drawn                                                     | Power Score with the season record; Ranking out of the field, with the change since last week |
-| Roster                | **open**                                                         | one chip per player, or "No players registered"                                               |
+| Roster                | always drawn (no toggle)                                         | one chip per player, or "No players registered"                                               |
 | Player Stats          | **absent** unless live scoring has recorded rounds for this team | per-player points and bags per round                                                          |
 | Stats & Report Card   | closed                                                           | the season's full breakdown, advanced stats by season, and a report card                      |
 | Matchups & Rivalries  | closed                                                           | closest rival, best matchup, worst matchup, and the record against every opponent             |
@@ -153,11 +156,21 @@ and the division names in Records by Division have no coloured icons (changed
 2026-12-18). Colours that carry meaning stay: the Power Score tier, sweep rate,
 SOS, percentile pills and division win %.
 
-Inside Stats & Report Card, the Core tab's tile reads **Win %** and the Game
+Stats & Report Card holds the season breakdown, the detailed stats and the report
+card one under the other, each with a plain heading. They have no toggles of
+their own (since 2026-12-23; before, each was a toggle inside the toggle). The
+Season / Career choice on the report card is always in view.
+
+The Core tab's tile there reads **Win %** and the Game
 tab's tile reads **Game Win %** (changed 2026-11-10; they read "Win Percentage"
 and "Game Win Percentage", which were cut off in a half-width tile on a
 320-pixel phone). Inside Career & Achievements, **Records by Division** shows
-the team's record against each division tier. A game against a team that later
+the team's record against each division tier. A regular-season match counts under the opponent's
+division, a playoff match under the bracket it was played in. **A playoff bye does
+not count**: it is not in the career record, the playoff record, the sweep rate
+or the division records (since 2026-12-23; before, a bye counted as a win in the playoff and division records
+but not in the career record, so the division records could add up to more wins).
+The card says so in one line. A game against a team that later
 dropped out (moved to Hidden) is filed under the division that team played in.
 The same holds for the division cards in the advanced stats. Below 640 pixels the three cards
 are one per row; from 640 pixels up they sit side by side (changed 2026-11-10;
@@ -214,7 +227,7 @@ Nothing is submitted. Every write that touches this team happens elsewhere.
 | Escape, or a Cancel button                                  | No effect. There is no Cancel on this page.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Closes an open badge dialog. Nothing else.                                                                                                                                 |
 | In-app navigation away, or switching tab within the page    | Which sections were open is lost. Nothing else is held.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | No effect; nothing is ever in flight from this page but reads.                                                                                                             |
 | Browser back or forward                                     | Leaves the page. Coming back by a link gives a fresh page in the default arrangement, with no memory of what was opened. Coming back with Back to an address that holds a section hash (`#career`) opens that section as well. Back from here goes one step back in the history, so `/teams` comes back where it was left, except when the list's data arrives late: the restore stops watching after one quiet second, three at most, so content that arrives later can move the page. The breadcrumb link to Teams opens the list at the top, because it is a new navigation rather than a history move. | Same.                                                                                                                                                                      |
-| Reload, or the tab closed                                   | The page rebuilds from the database in the arrival arrangement: Roster open, Match History open once the team has played a match this season (before that, Career & Achievements opens instead, unless the address names a section), plus the section named in the address, if there is one.                                                                                                                                                                                                                                                                                                               | Same.                                                                                                                                                                      |
+| Reload, or the tab closed                                   | The page rebuilds from the database in the arrival arrangement: Match History open once the team has played a match this season (before that, Career & Achievements opens instead, unless the address names a section), plus the section named in the address, if there is one.                                                                                                                                                                                                                                                                                                                            | Same.                                                                                                                                                                      |
 | Network lost mid-request                                    | The page stays a skeleton indefinitely, or shows a retry card if the read fails outright. There is no message that the network is the problem.                                                                                                                                                                                                                                                                                                                                                                                                                                                             | An open section that has not loaded shows its own retry card; the Advanced Stats block offers "We couldn't load advanced stats. Please try again."                         |
 | The request fails or times out                              | Reads are retried once. A failed team read gives the retry card; only a team that genuinely does not exist gives **Team Not Found**.                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | As above, per section.                                                                                                                                                     |
 | The session expires                                         | No effect. Every part of this page is public.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | No effect.                                                                                                                                                                 |
