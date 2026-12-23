@@ -146,6 +146,25 @@ describe('OffseasonEdition', () => {
     );
   });
 
+  it('lists the other champions under the top one, each with its division and record', () => {
+    const owls = stat('owls', 's2', 'Intermediate', [0.5, 3, 9, 8], true);
+    mockUseSource.mockReturnValue({
+      data: { ...SOURCE, seasonStats: [...SOURCE.seasonStats.slice(0, 3), owls] },
+      isLoading: false,
+      refetch,
+    });
+    renderEdition();
+    const champions = sectionOf('Champions');
+    expect(
+      champions.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)
+    ).toEqual(['Harbor Hawks', 'Quarry Owls']);
+    const [other, ...rest] = champions.getAllByRole('listitem');
+    expect(rest).toEqual([]);
+    expect(other).toHaveTextContent('Intermediate');
+    expect(other).toHaveTextContent('3–9');
+    expect(within(other).getByRole('link')).toHaveAttribute('href', '/teams/owls');
+  });
+
   it('names the champion of every season in the title strip for a screen reader', () => {
     renderEdition();
     const seasons = sectionOf('The top title').getAllByRole('listitem');
