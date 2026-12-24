@@ -149,6 +149,37 @@ describe('TeamComparisonView record rows', () => {
   });
 });
 
+describe('TeamComparisonView match record', () => {
+  // The career record used to sit under each team's name, over the cards.
+  it('is the first row of the career card, marked by win rate and not by wins', () => {
+    render(
+      <TeamComparisonView
+        team1={side('Alpha', { career: { wins: 9, losses: 1 } })}
+        team2={side('Beta', { career: { wins: 82, losses: 72 } })}
+        headToHead={null}
+      />
+    );
+
+    const card = screen.getByRole('heading', { name: 'Career Statistics' }).parentElement;
+    expect(card?.children[1]).toHaveTextContent('9-1Match Record82-72');
+    expect(isMarkedAhead('9-1')).toBe(true);
+    expect(isMarkedAhead('82-72')).toBe(false);
+  });
+
+  it('reads 0-0 for a team with no totals', () => {
+    render(
+      <TeamComparisonView
+        team1={{ ...side('Alpha'), totals: null }}
+        team2={side('Beta', { career: { wins: 1, losses: 3 } })}
+        headToHead={null}
+      />
+    );
+
+    expect(isMarkedAhead('1-3')).toBe(true);
+    expect(screen.getAllByText('0-0').length).toBeGreaterThan(0);
+  });
+});
+
 describe('TeamComparisonView percentile badges', () => {
   // Sweep rate, the playoff record and the championship count each had a
   // percentile worked out on every page load and shown on no screen at all.
@@ -193,7 +224,7 @@ describe('TeamComparisonView percentile badges', () => {
   });
 });
 
-describe('TeamComparisonView head-to-head', () => {
+describe('TeamComparisonView series', () => {
   const played = {
     team1Wins: 7,
     team2Wins: 5,
@@ -203,21 +234,23 @@ describe('TeamComparisonView head-to-head', () => {
     isFirstMeeting: false,
   };
 
-  it('says First Meeting only when the teams really have not played', () => {
-    render(
-      <TeamComparisonView
-        team1={side('Alpha')}
-        team2={side('Beta')}
-        headToHead={{ ...played, team1Wins: 0, team2Wins: 0, isFirstMeeting: true }}
-      />
-    );
+  it('comes before the career card', () => {
+    render(<TeamComparisonView team1={side('Alpha')} team2={side('Beta')} headToHead={played} />);
 
-    expect(screen.getByText('First Meeting')).toBeInTheDocument();
+    const headings = screen.getAllByRole('heading').map((heading) => heading.textContent);
+    expect(headings).toEqual([
+      'Alpha leads the series',
+      'Alpha',
+      'Beta',
+      'Career Statistics',
+      'Playoff Performance',
+      'vs Division Tiers',
+    ]);
   });
 
   // "We could not read it" and "they have never played" are different claims.
   // The page used to make the second when only the first was true.
-  it('says the record is unavailable rather than First Meeting when the read failed', () => {
+  it('says the record is not loaded, not a first meeting, when the read failed', () => {
     render(
       <TeamComparisonView
         team1={side('Alpha')}
@@ -227,43 +260,8 @@ describe('TeamComparisonView head-to-head', () => {
       />
     );
 
-    expect(screen.getByText('Head-to-Head Unavailable')).toBeInTheDocument();
-    expect(screen.queryByText('First Meeting')).not.toBeInTheDocument();
-  });
-
-  it('shows the record when there is one', () => {
-    render(<TeamComparisonView team1={side('Alpha')} team2={side('Beta')} headToHead={played} />);
-
-    expect(screen.getByText('Head-to-Head')).toBeInTheDocument();
-    expect(screen.queryByText('Head-to-Head Unavailable')).not.toBeInTheDocument();
-  });
-});
-
-describe('TeamComparisonView team names', () => {
-  // jsdom does no layout, so this pins the classes. At 320px a long name was cut
-  // to "Fake..." on one line. Two lines need min-w-0 on the block and max-w-full on
-  // the name, or one long word runs over the other team's name.
-  it('lets a long name shrink to its half of the row and wrap to two lines', () => {
-    const long = 'Fake Team Golf Supercalifragilistic Edition';
-    render(<TeamComparisonView team1={side(long)} team2={side('Beta')} headToHead={null} />);
-
-    for (const name of [long, 'Beta']) {
-      const heading = screen.getByRole('heading', { name });
-      expect(heading).toHaveClass('line-clamp-2', 'max-w-full', 'break-words');
-      expect(heading).not.toHaveClass('line-clamp-1');
-      expect(heading.parentElement).toHaveClass('min-w-0');
-    }
-  });
-
-  // It was the first two letters, so Rail Riders read "RA".
-  it('shows each team’s initials, named by the team, when it has no logo', () => {
-    render(
-      <TeamComparisonView team1={side('Rail Riders')} team2={side('Offdogs')} headToHead={null} />
-    );
-
-    expect(screen.getByRole('img', { name: 'Rail Riders' })).toHaveTextContent('RR');
-    expect(screen.getByRole('img', { name: 'Offdogs' })).toHaveTextContent('OF');
-    expect(screen.getByText('RR')).toHaveAttribute('aria-hidden', 'true');
+    expect(screen.getByRole('heading', { name: 'Series not loaded' })).toBeInTheDocument();
+    expect(screen.queryByText(/No decided matches/)).not.toBeInTheDocument();
   });
 });
 
@@ -298,7 +296,7 @@ describe('TeamComparisonView when career totals could not be read', () => {
     expect(onRetryTotals).toHaveBeenCalledTimes(1);
   });
 
-  it('still shows the head-to-head record', () => {
+  it('still shows the series', () => {
     render(
       <TeamComparisonView
         team1={side('Alpha')}
@@ -310,7 +308,7 @@ describe('TeamComparisonView when career totals could not be read', () => {
     );
 
     expect(screen.getByText('Alpha')).toBeInTheDocument();
-    expect(screen.queryByText('Head-to-Head Unavailable')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Alpha leads the series' })).toBeInTheDocument();
   });
 
   it('draws the three stat cards and no error when the reads worked', () => {

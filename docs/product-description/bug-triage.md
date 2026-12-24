@@ -3260,7 +3260,8 @@ windowSeconds, maxHits })` and branches on `.allowed`. This one was the only
   questions" as "**may be worth treating as a bug rather than documenting**".
 - **Status:** **fixed.** The hook reads `error`, leaves `headToHead` null rather
   than inventing a 0-0 record, and reports `headToHeadError`. Compare draws a
-  separate `HeadToHeadUnavailable` card that says the record could not be loaded
+  separate `HeadToHeadUnavailable` card (since 2026-12-24 the `SeriesTicket`, headed
+  "Series not loaded") that says the record could not be loaded
   and that this does not mean the teams have never played. A genuine first
   meeting is unchanged. Four tests in
   `src/hooks/__tests__/useTeamComparison.headToHead.test.ts` cover the hook and

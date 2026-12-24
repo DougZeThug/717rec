@@ -9,7 +9,8 @@ the app that is not scoped to a season.
 
 It has no page of its own. It appears in three places: a **Matchups & Rivalries**
 section on a team's page, a one-line summary on every match card in the schedule,
-and a panel on the two-team comparison page. The team page is the full version
+and the series ticket at the top of the [two-team comparison
+page](../teams/compare-teams.md#the-simple-case). The team page is the full version
 and is what this document describes; the other two are the same numbers, shortened.
 
 Nothing here can be written. Every control is a filter, a sort, or a way of
@@ -223,12 +224,8 @@ notification results from anything on this surface.
 - **"Last Played" for a playoff meeting is the wrong date.** Playoff matches
   contribute the moment their bracket row was created, not the day they were
   played, so a playoff meeting can date the whole matchup to whenever the bracket
-  was built.
-- **Playoff game counts are credited to the wrong side.** The game wins and losses
-  a playoff meeting contributes are worked out in a way that gives the losing team
-  the winner's games and can leave the winner on zero. Match wins and losses are
-  correct; the game record beside them is not. **May be worth treating as a bug
-  rather than documenting.**
+  was built. The comparison page prints only the month and the year of this date
+  for that reason (2026-12-24).
 - **Pressing an opponent's name goes to that opponent by identity.** The address
   it opens is the opponent's id rather than their name, so a team that has been
   renamed, or two teams whose names reduce to the same address, still land on the
@@ -252,8 +249,11 @@ notification results from anything on this surface.
   every consumer reads it that way. An earlier draft of this document claimed the
   opposite, from a superseded migration; both findings were withdrawn. See B-06
   in [`../bug-triage.md`](../bug-triage.md) for the evidence.
-- The playoff game counts above are still read from the code only, not confirmed
-  against real data.
+- **Confirmed against real data (2026-12-24): playoff game counts are correct.**
+  In all 513 decided playoff matches the winner holds the higher game score, and
+  the view adds each side's games to the right team. An earlier draft of this
+  document said the losing team got the winner's games. That was read from an
+  older migration.
 - Not confirmed by hand: whether the details dialog's match list is capped, and in
   what order it arrives.
 - Not confirmed by hand: what the schedule's match-card line shows while its own

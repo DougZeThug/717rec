@@ -1,0 +1,123 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { SeriesTicket } from '@/components/compare/SeriesTicket';
+import type { TeamComparisonSide } from '@/hooks/useTeamComparison';
+
+type Series = NonNullable<React.ComponentProps<typeof SeriesTicket>['series']>;
+
+const side = (name: string): TeamComparisonSide => ({
+  id: name,
+  name,
+  logoUrl: null,
+  totals: null,
+  percentiles: null,
+  winPct: 0,
+  gameWinPct: 0,
+});
+
+const series = (overrides: Partial<Series> = {}): Series => ({
+  team1Wins: 7,
+  team2Wins: 7,
+  gameWins1: 18,
+  gameWins2: 16,
+  lastPlayed: '2026-10-22T23:30:00+00:00',
+  isFirstMeeting: false,
+  ...overrides,
+});
+
+const renderTicket = (value: Series | null, names: [string, string] = ['Alpha', 'Beta']) =>
+  render(<SeriesTicket team1={side(names[0])} team2={side(names[1])} series={value} />);
+
+const title = () => screen.getByRole('heading', { level: 2 }).textContent;
+
+describe('SeriesTicket', () => {
+  it.each([
+    [7, 7, 'Series tied'],
+    [7, 5, 'Alpha leads the series'],
+    [2, 9, 'Beta leads the series'],
+  ])('names the state of a %i-%i series', (team1Wins, team2Wins, heading) => {
+    renderTicket(series({ team1Wins, team2Wins }));
+
+    expect(title()).toBe(heading);
+    expect(screen.getByText(`${team1Wins}–${team2Wins}`)).toBeInTheDocument();
+  });
+
+  it('prints the matches, the games, the month they last met, and what is counted', () => {
+    renderTicket(series());
+
+    expect(screen.getByText('14 decided matches')).toBeInTheDocument();
+    expect(screen.getByText('Games 18–16')).toBeInTheDocument();
+    // No day: for a playoff match the stored day is the day its row was made.
+    expect(screen.getByText('Last met October 2026')).toBeInTheDocument();
+    expect(screen.getByText('Playoffs included.')).toBeInTheDocument();
+  });
+
+  // 8:30 PM on October 31 in the league is already November in UTC.
+  it('reads the month in league time', () => {
+    renderTicket(series({ lastPlayed: '2026-11-01T00:30:00+00:00' }));
+
+    expect(screen.getByText('Last met October 2026')).toBeInTheDocument();
+  });
+
+  it('leaves the month out when no date is stored, and says one match as one', () => {
+    renderTicket(series({ team1Wins: 1, team2Wins: 0, lastPlayed: null }));
+
+    expect(screen.getByText('1 decided match')).toBeInTheDocument();
+    expect(screen.queryByText(/Last met/)).not.toBeInTheDocument();
+  });
+
+  // The printed "7–5" read aloud is two numbers with no owner, so it is hidden
+  // and each team is followed by its own wins.
+  it('is spoken as team, wins, team, wins', () => {
+    const { container } = renderTicket(series({ team1Wins: 7, team2Wins: 1 }));
+
+    const spoken = [...container.querySelectorAll('h2, h3, h3 ~ p, p[aria-hidden]')]
+      .filter((part) => !part.closest('[aria-hidden]'))
+      .map((part) => part.textContent);
+    expect(spoken).toEqual(['Alpha leads the series', 'Alpha', '7 wins', 'Beta', '1 win']);
+    expect(screen.getByText('7–1')).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('prints "vs" for two teams with no decided match', () => {
+    renderTicket(series({ team1Wins: 0, team2Wins: 0, isFirstMeeting: true, lastPlayed: null }));
+
+    expect(title()).toBe('No series yet');
+    expect(screen.getByText('vs')).toBeInTheDocument();
+    expect(screen.getByText('No decided matches between these teams yet.')).toBeInTheDocument();
+    expect(screen.queryByText(/wins|Games|Playoffs included/)).not.toBeInTheDocument();
+  });
+
+  // "We could not read it" and "they have never played" are different claims.
+  it('says it does not know when the record could not be read', () => {
+    renderTicket(null);
+
+    expect(title()).toBe('Series not loaded');
+    expect(screen.getByText('vs')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'This record could not be loaded. It does not mean the teams have never played.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/No decided matches/)).not.toBeInTheDocument();
+  });
+
+  // jsdom does no layout, so this pins the classes. A long name was cut to
+  // "Fake..." at 320px, and one long word ran over the other team's name.
+  it('lets a long name wrap inside its own side', () => {
+    const long = 'Fake Team Golf Supercalifragilistic Edition';
+    renderTicket(series(), [long, 'Beta']);
+
+    const name = screen.getByRole('heading', { level: 3, name: long });
+    expect(name).toHaveClass('[overflow-wrap:anywhere]', 'max-w-full');
+    expect(name.parentElement).toHaveClass('min-w-0');
+  });
+
+  // The name is printed under the logo, so the initials stay silent.
+  it('draws a team with no logo as its initials, unread', () => {
+    renderTicket(series(), ['Rail Riders', 'Offdogs']);
+
+    expect(screen.getByText('RR').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByText('OF').closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+});
