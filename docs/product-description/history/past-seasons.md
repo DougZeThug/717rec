@@ -221,11 +221,14 @@ open, for this browser tab only.
 > **Technical note:** the browser keeps this memory in the tab's session storage,
 > so it goes when the tab closes.
 
-**A link to one season** (`/history#season-<id>`, from the Playoffs archive's
-"Bracket record incomplete" note or a Record Book link) scrolls to that season's
+**A link to one season** (`/history#season-<id>`, from Standings, a night of an old
+season on the Schedule, the Playoffs archive's "Bracket record incomplete" note or a
+Record Book link) scrolls to that season's
 heading and focuses it, holds it there for a few seconds while the cards above
 it load, and stops at the reader's first scroll, tap or key (2026-12-21). Back
-returns to the spot, and the link, the reader pressed.
+returns to the spot, and the link, the reader pressed. That season's **Full Season
+Recap is already open** (2026-12-24); the other seasons stay closed. A recap the
+reader closed stays closed on Back and a reload; pressing the link again opens it.
 
 **Back, Forward and a reload keep them open.** Arriving by an in-app link to
 `/history`, or by the top-bar menu, clears the memory first, so the page opens
@@ -290,8 +293,10 @@ Move all teams out of this division first."
 A **Reset** button appears next to Cancel as soon as there is a change. It
 discards every local change at once and asks nothing.
 
-The URL never changes. `/history` is `/history` throughout, so an opened season,
-an opened division, and edit mode cannot be linked to or bookmarked. What the tab
+Nothing the reader opens or closes changes the URL. A link can name one season, and
+its recap then opens (see
+[Leave without changing anything](#leave-without-changing-anything)); an opened
+division and edit mode cannot be linked to or bookmarked. What the tab
 left open is kept in this tab's memory, not in the address, so it cannot be shared.
 Edit mode is not remembered at all.
 
@@ -372,7 +377,8 @@ never rolled back.
 Division", and "Update Failed". Up to three at a time, as everywhere. See
 [`../foundations/messages-to-the-user.md`](../foundations/messages-to-the-user.md#toasts).
 
-**URL state.** Nothing. Not the season, not the opened card, not edit mode. A
+**URL state.** One season, when a link named it (`#season-<id>`): its recap opens.
+Not a card opened by hand, not a division, not edit mode. A plain
 link from within the app to `/history` opens on a fully collapsed page. The open
 cards and panels are kept in this tab's memory instead, and come back
 only on Back, Forward or a reload.
@@ -545,3 +551,4 @@ The History page then changed again: an opened season is one column at every wid
 The History edit toolbar then changed: below 1024 pixels wide the drag hint is hidden, so Save Changes no longer runs past the toolbar at 640 to 669 pixels (commit `ce136a4`) and the hint no longer wraps to several lines from 700 to 900 (the fix for the PR 1730 review). It was measured in a desktop browser window against fake data, not on a real phone or tablet.
 The League Record Book was added on 2026-12-19 (Summary and [The League Record Book](#the-league-record-book)). Its live values were checked against the league's real public data, not by hand on a phone.
 The season cards then changed on 2026-12-19: they sit under Now playing and Completed seasons, print the season's exact stored dates instead of months, and link to the season's playoff brackets under the champions (the simple case and Arrive).
+A link to one season then changed on 2026-12-24: that season's recap opens at once (leaving the page, while editing and URL state).

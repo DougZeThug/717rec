@@ -50,7 +50,8 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
     the heading "Between seasons", "The next season starts Thursday, January 7."
     when the day is known, then "Fall 2026 champions" with one row per champion
     (logo, division, the team name as a link; three columns on a desktop), and the
-    link "Fall 2026 final standings →" to that season on `/history`. If the
+    link "Fall 2026 final standings →" to that season on `/history`, where its
+    recap is already open. If the
     champions cannot be read, or the season had none, a plain link "Last season's
     champions →" goes to `/history` instead, with no error box.
   - **Playoffs:** "Playoffs are on", one line, and the link "Go to Playoffs". It
