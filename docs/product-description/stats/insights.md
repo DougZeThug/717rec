@@ -120,18 +120,20 @@ its team page. A team whose row is gone is plain text.
 
 **The six stories, in order.** A story with nothing to tell is not drawn.
 
-1. **Champions.** Last season's champions, the top division first: logo, name,
+1. **The top title.** The Competitive champion of each season, up to the last
+   ten that have exactly one. An orange line marks a title the leader did not
+   win. The headline asks "Who can stop <team>?" only when one team leads alone,
+   has at least half of the titles shown, and won the last one. Otherwise it is
+   "The race for the top title". Fewer than two titles: no story, and the
+   champions lead. It comes first since 2026-12-24, because Home already leads
+   with the champions' headline.
+2. **Champions.** Last season's champions, the top division first: logo, name,
    division, season record, and "First title on record" or "8th title on
    record". "Kept the title" shows only when the same team won the same
    division the season before, and only for plain Competitive, Intermediate or
    Recreational. A Hidden or missing division gets no tag. The headline is
    "<team> did it again.", "<team> took the top title.", or "<season>
    champions" when there is no single Competitive champion.
-2. **The top title.** The Competitive champion of each season, up to the last
-   ten that have exactly one. An orange line marks a title the leader did not
-   win. The headline asks "Who can stop <team>?" only when one team leads alone,
-   has at least half of the titles shown, and won the last one. Otherwise it is
-   "The race for the top title". Fewer than two titles: no story.
 3. **Rivalries.** The three closest all-time records between two teams that both
    had a division (not Hidden) last season. Every decided match counts, playoffs
    too; a tie or a bye does not. At least 10 matches. Order: smallest difference,

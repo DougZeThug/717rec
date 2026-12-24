@@ -124,8 +124,8 @@ describe('OffseasonEdition', () => {
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
     ).toEqual([
-      'Champions',
       'The top title',
+      'Champions',
       'Rivalries',
       'Records',
       'On the way up',
@@ -134,8 +134,8 @@ describe('OffseasonEdition', () => {
     expect(
       screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)
     ).toEqual([
-      'Harbor Hawks did it again.',
       'Who can stop Harbor Hawks?',
+      'Harbor Hawks did it again.',
       'Dead even',
       'Numbers to beat',
       'Biggest Power Score gains',
