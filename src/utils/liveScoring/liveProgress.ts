@@ -13,18 +13,26 @@ interface LiveGame {
   match_id: string | null;
   status: string | null;
   winner_team_id: string | null;
+  /** The match's teams now. An admin can change one after games were played. */
+  matches: { team1_id: string | null; team2_id: string | null } | null;
 }
 
 /**
  * Live progress by match id. A match with no game has no entry: nobody started
- * it. The rule for "decided" is the one finalize_live_match checks.
+ * it. The rule for "decided" is the one finalize_live_match checks: only games
+ * won by a team that is still in the match count.
  */
 export const readLiveProgress = (games: readonly LiveGame[]): Map<string, LiveProgress> => {
   const winsByMatch = new Map<string, Record<string, number>>();
   for (const game of games) {
     if (!game.match_id) continue;
     const wins = winsByMatch.get(game.match_id) ?? {};
-    if (game.status === 'completed' && game.winner_team_id) {
+    const teamIds = [game.matches?.team1_id, game.matches?.team2_id];
+    if (
+      game.status === 'completed' &&
+      game.winner_team_id &&
+      teamIds.includes(game.winner_team_id)
+    ) {
       wins[game.winner_team_id] = (wins[game.winner_team_id] ?? 0) + 1;
     }
     winsByMatch.set(game.match_id, wins);

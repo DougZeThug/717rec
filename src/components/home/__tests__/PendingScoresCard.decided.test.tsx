@@ -4,7 +4,15 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../ScoreSubmissionModal', () => ({
-  ScoreSubmissionModal: () => <div role="dialog">Score form</div>,
+  // Drops focus on <body> when it closes, as the real form does.
+  ScoreSubmissionModal: ({ onClose }: { onClose: () => void }) => (
+    <div role="dialog">
+      Score form
+      <button type="button" onClick={onClose}>
+        Close form
+      </button>
+    </div>
+  ),
 }));
 
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
@@ -73,5 +81,10 @@ describe('PendingScoresCard and a match that live scoring decided', () => {
     rerender(card());
 
     expect(screen.getByRole('dialog')).toHaveTextContent('Score form');
+
+    // The Report button left with the form, so focus goes to its place in the row.
+    await userEvent.click(screen.getByRole('button', { name: 'Close form' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Team Alpha vs Team Beta: nothing to report')).toHaveFocus();
   });
 });

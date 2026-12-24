@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -150,6 +150,17 @@ describe('useScheduleData polling', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockFetchScheduleMatches.mockResolvedValue([]);
+  });
+
+  it('reads the live progress again too when the reader asks for a refresh', async () => {
+    const { result } = renderScheduleData();
+    await waitFor(() => expect(result.current.matchesLoading).toBe(false));
+    activeClient.setQueryData(['live-progress', ['m1']], new Map());
+
+    await act(() => result.current.refetchMatches());
+
+    expect(mockFetchScheduleMatches).toHaveBeenCalledTimes(2);
+    expect(activeClient.getQueryState(['live-progress', ['m1']])?.isInvalidated).toBe(true);
   });
 
   it('configures a refetchInterval that works when TanStack calls it with the query', async () => {

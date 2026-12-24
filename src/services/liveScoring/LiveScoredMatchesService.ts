@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllPages } from '@/services/shared/pagination';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { type LiveProgress, readLiveProgress } from '@/utils/liveScoring/liveProgress';
 
@@ -27,18 +28,21 @@ export const LiveScoredMatchesService = {
 
   /**
    * How far live scoring is with each of these matches. A match nobody started
-   * has no entry. A match has at most three games, so a season's open matches
-   * stay under PostgREST's 1,000-row cap.
+   * has no entry.
    */
   fetchLiveProgress: async (matchIds: string[]): Promise<Map<string, LiveProgress>> => {
     if (matchIds.length === 0) return new Map();
 
-    const { data, error } = await supabase
-      .from('games')
-      .select('match_id, status, winner_team_id')
-      .in('match_id', matchIds);
-
-    if (error) handleDatabaseError(error, 'Failed to fetch live match progress');
-    return readLiveProgress(data ?? []);
+    const games = await fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('games')
+          .select('match_id, status, winner_team_id, matches(team1_id, team2_id)')
+          .in('match_id', matchIds)
+          .order('id', { ascending: true })
+          .range(from, to),
+      'Failed to fetch live match progress'
+    );
+    return readLiveProgress(games);
   },
 };
