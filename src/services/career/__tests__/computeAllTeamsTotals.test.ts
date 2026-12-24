@@ -149,6 +149,55 @@ describe('computeAllTeamsTotals', () => {
     expect(t1?.playoff_finishes[0].season_name).toBe('Spring 2025');
   });
 
+  // An empty stored place is a gap in the record, not proof of absence. It must
+  // show on the page, and it must not move the Career Power Score.
+  it('lists a closed season with a playoff match but no place, and leaves the score alone', async () => {
+    const extra = (season_id: string, is_archived: boolean) => ({
+      ...seasonStatsFor('t1')[0],
+      season_id,
+      champion: false,
+      runner_up: false,
+      playoff_rank: null,
+      division_name: 'Unweighted',
+      seasons: { name: season_id, is_archived },
+    });
+    const match = (winner_id: string, loser_id: string, bracket_id: string) => ({
+      winner_id,
+      loser_id,
+      team1_id: winner_id,
+      team2_id: loser_id,
+      team1_score: 2,
+      team2_score: 0,
+      bracket_id,
+    });
+    const bulk = (withGaps: boolean) =>
+      ({
+        ...bulkFor('t1'),
+        seasonStats: [
+          ...seasonStatsFor('t1'),
+          ...(withGaps
+            ? [extra('closed', true), extra('running', false), extra('not-there', true)]
+            : []),
+        ],
+        playoffMatches: [match('t1', 't2', 'b-closed'), match('t3', 't1', 'b-running')],
+        bracketSeasonMap: { 'b-closed': 'closed', 'b-running': 'running' },
+      }) as unknown as BulkTeamCareerData;
+
+    mockFetchAllTeamsCareerData.mockResolvedValue(new Map([['t1', bulk(true)]]));
+    const withGaps = (await computeAllTeamsTotals([team('t1')])).get('t1');
+    mockFetchAllTeamsCareerData.mockResolvedValue(new Map([['t1', bulk(false)]]));
+    const without = (await computeAllTeamsTotals([team('t1')])).get('t1');
+
+    expect(withGaps?.playoff_finishes.map((f) => [f.season_name, f.rank])).toEqual([
+      ['Spring 2025', 1],
+      ['Autumn 2025', 2],
+      ['closed', null],
+    ]);
+    expect(withGaps?.playoff_finishes[2]).toMatchObject({ wins: 1, losses: 0 });
+    expect(withGaps?.playoff_consistency.seasonsInPlayoffs).toBe(4);
+    expect(withGaps?.career_power_score).toBe(without?.career_power_score);
+  });
+
   // Career power score through the batch path, worked out by hand. The old
   // seasons come from the bulk fetch, the current season from the Teams list.
   // Division "Premier" weighs 0.7 here (a plain 1.0 would hide a missing square).

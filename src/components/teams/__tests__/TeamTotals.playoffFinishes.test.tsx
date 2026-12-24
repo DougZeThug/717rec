@@ -109,6 +109,18 @@ describe('TeamTotals Playoff History', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
+  it('shows the playoff record, and "Place under review" when no place is stored', () => {
+    finishes.current = [
+      finish(3, 'Summer 2 2026', '2026-07-13', { wins: 4, losses: 2 }),
+      finish(3, 'Fall 2026', '2026-09-08', { rank: null, wins: 3, losses: 2 }),
+    ];
+    renderTotals();
+    expect(rows()).toEqual([
+      'Fall 2026 | Place under review | Competitive · 3-2',
+      'Summer 2 2026 | 3rd place | Competitive · 4-2',
+    ]);
+  });
+
   it('lists every finish newest season first, not best rank first, with no cap', () => {
     // Rank order, the way computeAllTeamsTotals returns it (the Power Score reads this order).
     finishes.current = [

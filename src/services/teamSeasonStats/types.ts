@@ -6,6 +6,7 @@ interface SeasonRelation {
   id: string;
   name: string;
   start_date: string;
+  is_archived?: boolean | null;
 }
 
 export interface TeamUpdate {

@@ -3,14 +3,17 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import { fetchRealDivisionOverrides } from '@/services/divisions/RealDivisionService';
 import { SeasonBreakdown, TeamAdvancedStats } from '@/types/teamAdvancedStats';
 import { isPlayedPlayoffMatch } from '@/utils/career/isPlayedPlayoffMatch';
+import { findTiedPlaces } from '@/utils/career/playoffPlace';
 import { applyRealDivisions } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
+import { findTeamSeasonBracketHref } from '@/utils/history/bracketLinks';
 import { DEFAULT_DIVISION_WEIGHT } from '@/utils/rankingUtils/defaultDivisionWeight';
 
 import { buildSeasonBreakdown } from './assemblers';
 import { calculateBestWorstDivisionTiers, calculatePowerScoreTrend } from './calculations';
 import { buildBracketInfoMap, buildTeamDivisionMap, groupMatchesBySeason } from './mappers';
 import { fetchBracketsByIds, fetchSeasonBreakdownQueries } from './queries';
+import type { SeasonStatRow } from './types';
 
 /**
  * Fetch season-by-season breakdown stats for a team.
@@ -115,8 +118,33 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
     playoffMatches
   );
 
+  // The brackets this team played in, for the link beside its place.
+  const teamBrackets = (brackets ?? []).flatMap((bracket) =>
+    bracket.season_id
+      ? [
+          {
+            bracketId: bracket.id,
+            seasonId: bracket.season_id,
+            // Strictly false, as on the Playoffs page: a row with no flag is drawn.
+            drawable: bracket.uses_brackets_manager !== false,
+          },
+        ]
+      : []
+  );
+  /** True when another team of the same division and season has the same place. */
+  const isTied = (stat: SeasonStatRow): boolean =>
+    stat.playoff_rank !== null &&
+    findTiedPlaces(
+      (allTeamSeasonStatsResult.data ?? []).filter(
+        (row) => row.season_id === stat.season_id && row.division_name === stat.division_name
+      )
+    ).has(stat.playoff_rank);
+
   const seasons: SeasonBreakdown[] = seasonStats.map((stat) =>
-    buildSeasonBreakdown(stat, teamId, matchesBySeason, playoffMatchesBySeason, teamDivisionMap)
+    buildSeasonBreakdown(stat, teamId, matchesBySeason, playoffMatchesBySeason, teamDivisionMap, {
+      isTiedPlace: isTied(stat),
+      bracketHref: findTeamSeasonBracketHref(teamBrackets, stat.season_id),
+    })
   );
 
   const seasonsWithPowerScore = seasons.filter((season) => season.powerScore !== null);

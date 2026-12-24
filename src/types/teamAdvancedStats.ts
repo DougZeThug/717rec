@@ -24,6 +24,12 @@ export interface SeasonBreakdown {
   playoffWins: number;
   playoffLosses: number;
   playoffRank: number | null;
+  /** Another team of the same division and season has the same place. */
+  isTiedPlace: boolean;
+  /** The season is closed and the team played in its playoffs, but no place is stored. */
+  isPlaceUnderReview: boolean;
+  /** The Playoffs page with the team's bracket open, or null when there is not exactly one. */
+  bracketHref: string | null;
   isChampion: boolean;
   isRunnerUp: boolean;
   isTop3: boolean;

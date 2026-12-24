@@ -23,8 +23,8 @@ const finishSeal = (finish: PlayoffFinish): 'champion' | 'runner_up' | null => {
 /**
  * Every playoff finish the team has, newest season first (the established
  * order), one ruled row each. Every row has the same two lines at every
- * width: season and finish, then division and a link to the bracket when it
- * can be drawn. A free wrap broke some rows and not others on a phone. Names
+ * width: season and finish, then division with the playoff record and a link to
+ * the bracket when it can be drawn. A free wrap broke some rows and not others on a phone. Names
  * wrap, never truncate. A team with none gets one plain line. The
  * Championships number above counts the same title flags this list reads.
  */
@@ -55,6 +55,7 @@ const PlayoffHistoryList: React.FC<PlayoffHistoryListProps> = ({ teamId, finishe
             </span>
             <span className="wrap-break-word text-xs text-muted-foreground">
               {finish.division_name}
+              {finish.wins !== undefined && ` · ${finish.wins}-${finish.losses}`}
             </span>
             {href && (
               <Link

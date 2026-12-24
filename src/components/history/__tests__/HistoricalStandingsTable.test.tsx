@@ -326,7 +326,7 @@ describe('HistoricalStandingsTable', () => {
       expect(onDesktop).toEqual(onPhone);
     });
 
-    it('shows an equal finish as it is', () => {
+    it('marks a shared place with a T, as the bracket page does', () => {
       render(
         <HistoricalStandingsTable
           teams={[
@@ -336,7 +336,25 @@ describe('HistoricalStandingsTable', () => {
         />
       );
 
-      expect(screen.getAllByText('#3')).toHaveLength(2);
+      expect(screen.getAllByText('T3')).toHaveLength(2);
+    });
+
+    it('says a played team without a place is under review, and leaves an absent team alone', () => {
+      render(
+        <HistoricalStandingsTable
+          teams={[
+            team({
+              team_id: 'a',
+              team_name: 'Charlies',
+              playoff_rank: null,
+              unplaced_playoff_record: { wins: 3, losses: 2 },
+            }),
+            team({ team_id: 'b', team_name: 'Deltas', playoff_rank: null }),
+          ]}
+        />
+      );
+
+      expect(screen.getAllByText('3-2 in the playoffs · Place under review')).toHaveLength(1);
     });
 
     it('leaves the number out when the crown or the medal already says it', () => {

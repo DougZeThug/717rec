@@ -127,8 +127,8 @@ Card carries the team's record beside its chevron.
 team has, **newest season first** (by the season's start date, so Summer 2 2026
 comes before Summer 1 2026), one ruled row each. Every row has the same two
 lines at every width: the season and the finish ("Champion", "Runner-up" (each
-with its small seal) or a place such as "3rd place"), then the division and the
-bracket link. Long names wrap; nothing is cut off. Two finishes in seasons that start on the same day show the better
+with its small seal) or a place such as "3rd place"), then the division with the
+playoff record ("Competitive · 3-2", byes left out) and the bracket link. Long names wrap; nothing is cut off. Two finishes in seasons that start on the same day show the better
 rank first. The finish word reads the stored title and runner-up flags first,
 so the list says "Champion" exactly as often as the Championships number above
 it (one live row, Summer 2 2025 Intermediate 1, has the title flag on a stored
@@ -140,6 +140,14 @@ The bracket lookup is one read of the team's playoff matches, made only when
 the section is open. Before 2026-12-19 this was "Recent Playoff Finishes": the 8
 newest as tags such as `#1 · Fall 2026 (Competitive)`, with no links. Only the
 display changed: the Career Power Score reads the same finishes as before.
+
+**A missing place is not a missing team.** When a closed season has no stored
+place for a team that played in its playoffs, Playoff History says "Place under
+review" beside the record. The season table (Stats, wide screens) shows "3-2" and
+"Place under review", which links to the bracket. A dash means that the team was
+not in the playoffs. While the playoffs still run, only the record shows. A place
+that two teams of a division share reads **T5** in the season table and in Playoff
+Journeys. "Place under review" never counts in the Career Power Score.
 
 Pressing a **placing seal** (champion, runner-up, third place) opens its dialog
 as before; the dialog now ends with a button that names the season, for

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import type { PlayoffRecord } from '@/utils/career/playoffPlace';
 import { formatSeasonDates } from '@/utils/history/seasonDates';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
@@ -25,6 +26,8 @@ export interface SeasonData {
   runner_up: boolean;
   division_name: string | null;
   playoff_rank: number | null;
+  /** Playoff wins and losses of a team with no stored place in a closed season; else null. */
+  unplaced_playoff_record?: PlayoffRecord | null;
   team_name: string;
   team_logo_url: string | null;
   team_image_url: string | null;

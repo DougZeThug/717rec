@@ -14,6 +14,7 @@ import {
 import type { CareerClutchResult } from '@/utils/career/calculateClutchRate';
 import { calculatePlayoffConsistency } from '@/utils/career/calculatePlayoffNarratives';
 import { isPlayedPlayoffMatch } from '@/utils/career/isPlayedPlayoffMatch';
+import { playoffRecordBySeason } from '@/utils/career/playoffPlace';
 import { DivisionRecords, PlayoffFinish, SweepRateResult, TeamTotals } from '@/utils/career/types';
 import { errorLog } from '@/utils/logger';
 
@@ -45,6 +46,8 @@ const NO_CLUTCH: CareerClutchResult = {
   career_clutch_game3s: 0,
   career_clutch_win_pct: 0,
 };
+/** Sorts a finish with no stored place after every real one. */
+const NO_PLACE = Number.MAX_SAFE_INTEGER;
 const noDivisionRecords = (): DivisionRecords => ({
   competitive: { wins: 0, losses: 0 },
   intermediate: { wins: 0, losses: 0 },
@@ -163,9 +166,18 @@ export async function computeTotalsFromCareerData(
     seasonStats?.filter((stat) => stat.runner_up).map((stat) => stat.division_name || 'Unknown') ||
     [];
 
+  const playoffRecords = playoffRecordBySeason(teamId, playoffMatches, bracketSeasonMap);
+
+  // Every season with a stored place, and every CLOSED season with a playoff
+  // match but no place (the list says "Place under review"). While the playoffs
+  // still run, an empty place is not a gap, so that season waits.
   const playoff_finishes: PlayoffFinish[] =
     seasonStats
-      ?.filter((stat): stat is typeof stat & { playoff_rank: number } => stat.playoff_rank != null)
+      ?.filter(
+        (stat) =>
+          stat.playoff_rank != null ||
+          (stat.seasons?.is_archived && stat.season_id && playoffRecords.has(stat.season_id))
+      )
       .map((stat) => ({
         rank: stat.playoff_rank,
         season_name: stat.seasons?.name || 'Unknown Season',
@@ -174,8 +186,9 @@ export async function computeTotalsFromCareerData(
         season_id: stat.season_id,
         champion: stat.champion,
         runner_up: stat.runner_up,
+        ...(stat.season_id && playoffRecords.get(stat.season_id)),
       }))
-      .sort((a, b) => a.rank - b.rank) || [];
+      .sort((a, b) => (a.rank ?? NO_PLACE) - (b.rank ?? NO_PLACE)) || [];
 
   // With pre-fetched data calculateCareerPowerScore skips its 2 DB queries
   const career_power_score = await calculateCareerPowerScore({
@@ -186,12 +199,15 @@ export async function computeTotalsFromCareerData(
     careerPlayoffLosses: playoffStats.career_playoff_losses,
     competitivePlayoffWins: playoffStats.competitive_playoff_wins,
     teamDivisionWeight,
-    playoffDivisions: playoff_finishes.map((finish) => finish.division_name),
+    // Stored places only, as calculate_career_power_score reads them in the database.
+    playoffDivisions: playoff_finishes
+      .filter((finish) => finish.rank !== null)
+      .map((finish) => finish.division_name),
     currentSeasonId,
     ...prefetched,
   });
 
-  const playoff_consistency = calculatePlayoffConsistency(seasonStats);
+  const playoff_consistency = calculatePlayoffConsistency(seasonStats, playoffRecords);
 
   return {
     ...matchStats,

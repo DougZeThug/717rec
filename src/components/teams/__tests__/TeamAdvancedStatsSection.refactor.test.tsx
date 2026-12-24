@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { TeamAdvancedStats } from '@/hooks/teams/seasonBreakdown';
@@ -24,6 +25,9 @@ const baseSeason: SeasonBreakdown = {
   playoffWins: 2,
   playoffLosses: 1,
   playoffRank: 2,
+  isTiedPlace: false,
+  isPlaceUnderReview: false,
+  bracketHref: null,
   isChampion: false,
   isRunnerUp: true,
   isTop3: true,
@@ -85,6 +89,74 @@ describe('Team advanced stats refactor behavior', () => {
     );
     fireEvent.click(screen.getByText('Spring 2025'));
     expect(nonExpandableToggle).not.toHaveBeenCalled();
+  });
+
+  const renderRow = (extra: Partial<SeasonBreakdown>) =>
+    render(
+      <MemoryRouter>
+        <table>
+          <tbody>
+            <SeasonRow
+              season={{ ...baseSeason, isRunnerUp: false, isTop3: false, ...extra }}
+              isExpanded={false}
+              onToggle={onToggle}
+            />
+          </tbody>
+        </table>
+      </MemoryRouter>
+    );
+
+  it('writes a shared place as T5 and a place of its own as #4', () => {
+    const { unmount } = renderRow({ playoffRank: 5, isTiedPlace: true });
+    expect(screen.getByText('T5')).toBeInTheDocument();
+    unmount();
+    renderRow({ playoffRank: 4 });
+    expect(screen.getByText('#4')).toBeInTheDocument();
+  });
+
+  it('shows the record and the bracket link when the place is under review', () => {
+    renderRow({
+      playoffRank: null,
+      playoffWins: 3,
+      playoffLosses: 2,
+      isPlaceUnderReview: true,
+      bracketHref: '/playoffs?season=s1&bracket=b1',
+    });
+    expect(screen.getByText('3-2')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: 'Place under review, Spring 2025 bracket' });
+    expect(link).toHaveAttribute('href', '/playoffs?season=s1&bracket=b1');
+    onToggle.mockClear();
+    fireEvent.click(link);
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('shows only the record while the playoffs still run, and a dash for a team not there', () => {
+    const { unmount } = renderRow({ playoffRank: null, playoffWins: 1, playoffLosses: 0 });
+    expect(screen.getByText('1-0')).toBeInTheDocument();
+    expect(screen.queryByText('Place under review')).not.toBeInTheDocument();
+    unmount();
+    renderRow({ playoffRank: null, playoffWins: 0, playoffLosses: 0 });
+    expect(screen.getByText('-')).toBeInTheDocument();
+  });
+
+  it('keeps a season with no place in Playoff Journeys when the team played', () => {
+    render(
+      <TeamAdvancedStatsInsightsTab
+        advancedStats={{
+          seasons: [
+            { ...baseSeason, playoffRank: null, isRunnerUp: false, isPlaceUnderReview: true },
+          ],
+          bestSeason: null,
+          worstSeason: null,
+          averagePowerScore: 1550,
+          powerScoreTrend: 'stable',
+          bestDivisionTier: null,
+          worstDivisionTier: null,
+        }}
+      />
+    );
+    expect(screen.getByText('Playoff Journeys')).toBeInTheDocument();
+    expect(screen.getByText('2-1 · Place under review')).toBeInTheDocument();
   });
 
   it('conditionally renders insights blocks', () => {

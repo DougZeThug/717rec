@@ -19,7 +19,7 @@ export function sortRecentPlayoffFinishes(finishes: readonly PlayoffFinish[]): P
       if (!bDate) return -1;
       return aDate < bDate ? 1 : -1;
     }
-    if (a.rank !== b.rank) return a.rank - b.rank;
+    if (a.rank !== b.rank) return (a.rank ?? Infinity) - (b.rank ?? Infinity);
     return a.season_name.localeCompare(b.season_name);
   });
 }
