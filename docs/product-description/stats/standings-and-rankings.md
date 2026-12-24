@@ -49,7 +49,9 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
   - **Between seasons** (also when the active season's start date is still ahead):
     the heading "Between seasons", "The next season starts Thursday, January 7."
     when the day is known, then "Fall 2026 champions" with one row per champion
-    (logo, division, the team name as a link; three columns on a desktop), and the
+    (logo, division, the team name as a link; three columns on a desktop; 48 pixels
+    tall below 1024 pixels wide since 2026-12-24, so two full career rows show on the
+    first screen of a phone), and the
     link "Fall 2026 final standings →" to that season on `/history`, where its
     recap is already open. If the
     champions cannot be read, or the season had none, a plain link "Last season's

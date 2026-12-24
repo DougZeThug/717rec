@@ -71,18 +71,20 @@ export const DivisionsWithoutGames: React.FC<DivisionsWithoutGamesProps> = ({
   </div>
 );
 
-/** A quiet link under the block, 44px tall. */
+/** A quiet link under the block, 44px tall, clear of the last champion's tap area. */
 const BlockLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
   <Link
     to={to}
-    className="paper-mono mt-1 inline-flex min-h-11 items-center gap-1 text-xs underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    className="paper-mono mt-2 inline-flex min-h-11 items-center gap-1 text-xs underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:mt-1"
   >
     {children}
     <span aria-hidden="true">→</span>
   </Link>
 );
 
-const CHAMPION_ROW = 'flex min-h-16 items-center gap-3 border-t border-border py-1.5';
+/** Shorter on a phone, so the career table's first two teams fit on the first screen. */
+const CHAMPION_ROW =
+  'flex min-h-12 items-center gap-3 border-t border-border py-1 lg:min-h-16 lg:py-1.5';
 
 /** The champions' own height, empty, so nothing below moves when they arrive. */
 const ChampionsSpace: React.FC = () => (
@@ -91,11 +93,11 @@ const ChampionsSpace: React.FC = () => (
     <div className="lg:grid lg:grid-cols-3 lg:gap-x-6">
       {[0, 1, 2].map((row) => (
         <div key={row} className={CHAMPION_ROW}>
-          <div className="size-12 bg-muted" />
+          <div className="size-9 bg-muted lg:size-12" />
         </div>
       ))}
     </div>
-    <div className="mt-1 min-h-11" />
+    <div className="mt-2 min-h-11 lg:mt-1" />
   </div>
 );
 
@@ -113,7 +115,7 @@ const LastChampions: React.FC = () => {
       <ul className="lg:grid lg:grid-cols-3 lg:gap-x-6">
         {champions.map((champion) => (
           <li key={champion.teamId} className={CHAMPION_ROW}>
-            <LogoSquare team={champion} className="w-12" />
+            <LogoSquare team={champion} className="w-9 lg:w-12" />
             <div className="min-w-0">
               <p className="paper-mono text-xs">{champion.division}</p>
               <p className="paper-display text-[20px] leading-none [overflow-wrap:anywhere]">
