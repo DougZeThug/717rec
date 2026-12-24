@@ -151,6 +151,12 @@ Test: `supabase/tests/access_rules.sql`.
   the score its rounds add up to (21, win by 2: the same numbers as
   `src/utils/liveScoring/rules.ts`; change both). A line-up locks at the first round, the
   rounds lock when the game ends. Admins can correct all of it.
+- **Team requests:** approved members only (`20261224180121`). The server also
+  sets the times on reactions, profiles, players, line-ups, games and rounds; a game's end
+  time follows its status (`pin_game_completed_at`).
+- **Profiles:** the update rule must not read `profiles` itself. It did from 2026-04-10, and
+  Postgres refused every profile save ("infinite recursion"). Ask through a
+  `SECURITY DEFINER` function, as it does now.
 - **Live results:** only an admin can run `finalize_live_match` (Doug, 2026-12-24: an
   admin confirms each live result before it counts). The player stats views read
   completed matches only, so rounds and line-ups a team typed count for nothing before
@@ -168,6 +174,10 @@ the old one in the same migration.
   number, never a name.
 - **`hero-cards` bucket.** Flyers are made to be shared. File names are random and only
   admins can list them.
+
+- **`recap-image` edge function.** A crawler cannot send a key, and `recap-graphics` is a
+  private bucket (this workspace blocks public ones). The function reads with the
+  publishable key, so the storage rule still decides: published recap graphics only.
 
 ### Backup tables
 

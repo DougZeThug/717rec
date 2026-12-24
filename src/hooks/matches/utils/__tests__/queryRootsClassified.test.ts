@@ -29,6 +29,7 @@ const NOT_MATCH_DERIVED: Record<string, string> = {
   'divisions-for-selector': 'hero card division picker',
   divisionWeights: 'division weight settings',
   'power-score-weights': 'Power Score weight settings',
+  'challonge-fallback': 'Challonge fallback settings and links',
   'season-participation': 'team confirmation for a season',
   'season-participations': 'all team confirmations for a season',
   // Schedule slots (when and where), not results

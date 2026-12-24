@@ -38,6 +38,10 @@ verify_jwt = false
 [functions.generate-recap-caption]
 verify_jwt = false
 
+# Open to social crawlers, which send no key. The storage rule limits what it can read.
+[functions.recap-image]
+verify_jwt = false
+
 [functions.mcp]
 verify_jwt = false
 

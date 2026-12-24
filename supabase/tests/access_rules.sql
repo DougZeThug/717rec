@@ -65,8 +65,8 @@ BEGIN
   INSERT INTO public.recap_editions (id, season_id, week_number, status, season_slug, season_name)
   VALUES (i.edition_id, i.season_open, 1, 'draft', 'access-open', 'Access Open');
   INSERT INTO public.recap_edition_versions (id, edition_id, facts, headline, caption, caption_source, graphic_url) VALUES
-    (i.version_live, i.edition_id, '{}', 'Live', 'c', 'manual', 'https://x.test/storage/v1/object/public/recap-graphics/access-open/week-1-a.png'),
-    (i.version_draft, i.edition_id, '{}', 'Draft', 'c', 'manual', 'https://x.test/storage/v1/object/public/recap-graphics/access-open/week-1-b.png');
+    (i.version_live, i.edition_id, '{}', 'Live', 'c', 'manual', 'https://x.test/functions/v1/recap-image/access-open/week-1-a.png'),
+    (i.version_draft, i.edition_id, '{}', 'Draft', 'c', 'manual', 'https://x.test/functions/v1/recap-image/access-open/week-1-b.png');
   UPDATE public.recap_editions SET status = 'published', published_version_id = i.version_live, published_at = now(), first_published_at = now() WHERE id = i.edition_id;
   -- The hosted database grants these by default, and its storage has row
   -- security on. The CI stand-in has neither.
@@ -127,6 +127,7 @@ DECLARE
   i record;
   c_old constant timestamptz := '2020-01-01 00:00:00+00';
   v_id uuid;
+  v_time timestamptz;
   v_row record;
 BEGIN
   SELECT * INTO i FROM ids;
@@ -147,9 +148,9 @@ BEGIN
   SELECT * INTO v_row FROM public.match_comments WHERE id = v_id;
   IF v_row.created_at <> now() THEN RAISE EXCEPTION 'a comment time was chosen by its author'; END IF;
 
-  INSERT INTO public.team_requests (team_id, request_type, submitted_by, created_at)
-  VALUES (i.team1_id, 'TIME_CHANGE', i.member_id, c_old);
-  IF EXISTS (SELECT 1 FROM public.team_requests WHERE submitted_by = i.member_id AND created_at <> now()) THEN
+  INSERT INTO public.team_requests (team_id, request_type, submitted_by, created_at, updated_at)
+  VALUES (i.team1_id, 'TIME_CHANGE', i.member_id, c_old, c_old);
+  IF NOT EXISTS (SELECT 1 FROM public.team_requests WHERE submitted_by = i.member_id AND created_at = now() AND updated_at = now()) THEN
     RAISE EXCEPTION 'a team request was backdated';
   END IF;
 
@@ -165,7 +166,119 @@ BEGIN
   IF NOT v_row.is_edited OR v_row.created_at <> now() OR v_row.updated_at <> now() OR v_row.content <> 'second' THEN
     RAISE EXCEPTION 'the edited mark or a time of a message was changed by its author';
   END IF;
+
+  INSERT INTO public.message_reactions (message_id, user_id, emoji, created_at) VALUES (v_id, i.member_id, 'x', c_old);
+  INSERT INTO public.match_reactions (match_id, user_id, emoji, created_at) VALUES (i.match_id, i.member_id, 'x', c_old);
+  UPDATE public.match_reactions SET created_at = c_old WHERE user_id = i.member_id;
+  IF EXISTS (SELECT 1 FROM public.message_reactions WHERE user_id = i.member_id AND created_at <> now())
+     OR EXISTS (SELECT 1 FROM public.match_reactions WHERE user_id = i.member_id AND created_at <> now()) THEN
+    RAISE EXCEPTION 'a reaction was backdated';
+  END IF;
+
+  INSERT INTO public.team_players (team_id, display_name, created_at) VALUES (i.team1_id, 'Dated', c_old) RETURNING id INTO v_id;
+  UPDATE public.team_players SET created_at = c_old, display_name = 'Dated 2' WHERE id = v_id;
+  IF NOT EXISTS (SELECT 1 FROM public.team_players WHERE id = v_id AND created_at = now() AND display_name = 'Dated 2') THEN
+    RAISE EXCEPTION 'a player entry was backdated, or a rename was lost';
+  END IF;
+
+  SELECT created_at INTO v_time FROM public.profiles WHERE id = i.member_id;
+  UPDATE public.profiles SET created_at = c_old, full_name = 'Access Member' WHERE id = i.member_id;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = i.member_id AND created_at IS NOT DISTINCT FROM v_time AND full_name = 'Access Member') THEN
+    RAISE EXCEPTION 'a profile was backdated, or a name change was lost';
+  END IF;
   RESET ROLE;
+  DELETE FROM public.team_players WHERE display_name = 'Dated 2';
+END $$;
+
+-- Saving a profile works, the way the app writes it (an upsert). The rule once
+-- read its own table, and every save failed.
+DO $$
+DECLARE i record; v_n integer; v_err text;
+BEGIN
+  SELECT * INTO i FROM ids;
+  PERFORM auth.set_test_claims(i.pending_id);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO public.profiles (id, username, full_name) VALUES (i.pending_id, 'acc_new_name', 'New Name')
+  ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id, username = EXCLUDED.username, full_name = EXCLUDED.full_name;
+  IF NOT EXISTS (SELECT 1 FROM public.profiles WHERE id = i.pending_id AND username = 'acc_new_name') THEN
+    RAISE EXCEPTION 'a player could not save a username';
+  END IF;
+
+  v_err := NULL;
+  BEGIN
+    UPDATE public.profiles SET is_admin = true WHERE id = i.pending_id;
+  EXCEPTION WHEN OTHERS THEN v_err := SQLERRM;
+  END;
+  IF v_err IS NULL OR v_err LIKE '%recursion%' THEN
+    RAISE EXCEPTION 'a player making themself admin was not refused: %', COALESCE(v_err, 'it ran');
+  END IF;
+
+  UPDATE public.profiles SET username = 'taken_over' WHERE id = i.member_id;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  IF v_n <> 0 THEN RAISE EXCEPTION 'a player changed the profile of someone else'; END IF;
+  RESET ROLE;
+
+  -- An admin saves a name and stays admin.
+  PERFORM auth.set_test_claims(i.admin_id);
+  SET LOCAL ROLE authenticated;
+  UPDATE public.profiles SET full_name = 'Access Admin' WHERE id = i.admin_id;
+  GET DIAGNOSTICS v_n = ROW_COUNT;
+  IF v_n <> 1 OR public.current_user_is_admin() IS NOT TRUE THEN RAISE EXCEPTION 'an admin could not save a profile'; END IF;
+  RESET ROLE;
+END $$;
+
+-- A whole game, scored by a member who sends false times with every write.
+DO $$
+DECLARE i record; v_game uuid; v_row record; c_old constant timestamptz := '2001-01-01';
+BEGIN
+  SELECT * INTO i FROM ids;
+  INSERT INTO public.matches (id, team1_id, team2_id, season_id, round_number, iscompleted)
+  VALUES ('00000000-0000-0000-0000-0000acce0032', i.team1_id, i.team2_id, i.season_open, 2, false);
+  PERFORM auth.set_test_claims(i.member_id);
+  SET LOCAL ROLE authenticated;
+  INSERT INTO public.games (match_id, game_number, created_at, started_at, updated_at, completed_at)
+  VALUES ('00000000-0000-0000-0000-0000acce0032', 1, c_old, c_old, c_old, c_old) RETURNING id INTO v_game;
+  SELECT * INTO v_row FROM public.games WHERE id = v_game;
+  IF v_row.created_at <> now() OR v_row.started_at <> now() OR v_row.updated_at <> now() OR v_row.completed_at IS NOT NULL THEN
+    RAISE EXCEPTION 'a new game carried its own times: %', v_row;
+  END IF;
+
+  INSERT INTO public.game_players (game_id, team_id, player_id, slot, created_at) VALUES (v_game, i.team1_id, i.p_active, 1, c_old);
+  INSERT INTO public.match_rounds (match_id, game_id, round_number, team1_score, team2_score, entered_by_user_id, created_at) VALUES
+    ('00000000-0000-0000-0000-0000acce0032', v_game, 1, 12, 0, i.member_id, c_old),
+    ('00000000-0000-0000-0000-0000acce0032', v_game, 2, 9, 0, i.member_id, c_old);
+  IF EXISTS (SELECT 1 FROM public.match_rounds WHERE game_id = v_game AND (created_at <> now() OR winner_team IS DISTINCT FROM 1 OR net_points = 0))
+     OR EXISTS (SELECT 1 FROM public.game_players WHERE game_id = v_game AND created_at <> now()) THEN
+    RAISE EXCEPTION 'a round or a line-up was backdated, or lost its worked-out result';
+  END IF;
+
+  UPDATE public.games SET status = 'completed', winner_team_id = i.team1_id, team1_score = 21, team2_score = 0,
+    started_at = c_old, updated_at = c_old, completed_at = c_old WHERE id = v_game;
+  SELECT * INTO v_row FROM public.games WHERE id = v_game;
+  IF v_row.status <> 'completed' OR v_row.started_at <> now() OR v_row.updated_at <> now() OR v_row.completed_at IS DISTINCT FROM now() THEN
+    RAISE EXCEPTION 'a finished game carried its own times: %', v_row;
+  END IF;
+  UPDATE public.games SET status = 'in_progress', winner_team_id = NULL WHERE id = v_game;
+  SELECT * INTO v_row FROM public.games WHERE id = v_game;
+  IF v_row.status <> 'in_progress' OR v_row.completed_at IS NOT NULL THEN RAISE EXCEPTION 'a reopened game kept its end time'; END IF;
+  RESET ROLE;
+END $$;
+
+-- A person who only asked to join cannot send a request for the team.
+DO $$
+DECLARE i record;
+BEGIN
+  SELECT * INTO i FROM ids;
+  INSERT INTO public.team_memberships (user_id, team_id, is_approved) VALUES (i.pending_id, i.team1_id, false) ON CONFLICT DO NOTHING;
+  PERFORM auth.set_test_claims(i.pending_id);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    INSERT INTO public.team_requests (team_id, request_type, submitted_by) VALUES (i.team1_id, 'TIME_CHANGE', i.pending_id);
+    RAISE EXCEPTION 'a pending member sent a team request';
+  EXCEPTION WHEN insufficient_privilege THEN NULL;
+  END;
+  RESET ROLE;
+  DELETE FROM public.team_memberships WHERE user_id = i.pending_id;
 END $$;
 
 -- ── 3. Announcements come from admins ────────────────────────────────────────

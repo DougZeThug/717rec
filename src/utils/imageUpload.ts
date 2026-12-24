@@ -254,7 +254,11 @@ const dataUrlToBlob = async (dataUrl: string): Promise<Blob> => {
 };
 
 /**
- * Upload and return the public URL.
+ * Upload and return the URL a shared link can use.
+ *
+ * The bucket is private, so that URL is the recap-image edge function, which
+ * hands out the graphic of a published recap only. It must end in the file's own
+ * path: the storage rule matches `graphic_url` against it.
  *
  * The name carries a fresh uuid rather than the version id, because the upload
  * has to happen BEFORE the version row is inserted: recap_edition_versions is
@@ -280,5 +284,6 @@ export const uploadRecapGraphic = async (
     throw new Error(`Could not upload the recap graphic: ${error.message}`);
   }
 
-  return supabase.storage.from(RECAP_BUCKET).getPublicUrl(path).data.publicUrl;
+  const { origin } = new URL(supabase.storage.from(RECAP_BUCKET).getPublicUrl(path).data.publicUrl);
+  return `${origin}/functions/v1/recap-image/${path}`;
 };
