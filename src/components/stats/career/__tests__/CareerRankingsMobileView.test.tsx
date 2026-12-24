@@ -85,6 +85,18 @@ const renderView = (props: Partial<React.ComponentProps<typeof CareerRankingsMob
   return { ...view, onSortChange };
 };
 
+const picker = () => screen.getByRole('combobox', { name: 'Ranked by' });
+const options = () =>
+  within(picker())
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+
+/** The label and the number on the right of a team's compact card. */
+const cardFigure = (teamName: string) => {
+  const row = screen.getByRole('link', { name: new RegExp(`^${teamName}`) }).parentElement;
+  return [...(row?.lastElementChild?.children ?? [])].map((part) => part.textContent);
+};
+
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
@@ -99,10 +111,7 @@ describe('CareerRankingsMobileView', () => {
     // Compact cards show the rank, the record and a Power figure.
     expect(screen.getByText('20-10')).toBeInTheDocument();
     expect(screen.getByText('(66.7%)')).toBeInTheDocument();
-    expect(screen.getAllByText('Power')).toHaveLength(2);
-
-    // Sort pills belong to the detailed view only.
-    expect(screen.queryByRole('button', { name: /Win %/ })).not.toBeInTheDocument();
+    expect(cardFigure('Bag Bandits')).toEqual(['Power', '1180.0']);
   });
 
   it('shows a trophy count for a multiple-time champion', () => {
@@ -130,19 +139,6 @@ describe('CareerRankingsMobileView', () => {
     expect(localStorage.getItem('careerRankingsDetailedView')).toBe('true');
   });
 
-  // jsdom does no layout, so this pins the class. The career sort buttons were 36px tall, under the
-  // 44px tap size every other button has (the same fix as the standings sort buttons).
-  it('makes every sort button 44px tall', () => {
-    localStorage.setItem('careerRankingsDetailedView', 'true');
-    renderView();
-
-    for (const name of [/Power/, 'Win %', /SOS/, /Titles/]) {
-      const button = screen.getByRole('button', { name });
-      expect(button).toHaveClass('min-h-[44px]');
-      expect(button).not.toHaveClass('min-h-[36px]');
-    }
-  });
-
   it('switches back to compact and remembers that too', async () => {
     const user = userEvent.setup();
     localStorage.setItem('careerRankingsDetailedView', 'true');
@@ -150,31 +146,87 @@ describe('CareerRankingsMobileView', () => {
 
     await user.click(screen.getByRole('radio', { name: /compact/i }));
 
-    expect(screen.queryByText('Game %')).not.toBeInTheDocument();
+    expect(screen.queryByText('0.512')).not.toBeInTheDocument();
     expect(localStorage.getItem('careerRankingsDetailedView')).toBe('false');
   });
 
-  it('reports the field when a sort pill is pressed', async () => {
-    const user = userEvent.setup();
-    localStorage.setItem('careerRankingsDetailedView', 'true');
-    const { onSortChange } = renderView();
+  describe('Ranked by', () => {
+    it.each(['false', 'true'])('says what the rows are ranked by (detailed: %s)', (detailed) => {
+      localStorage.setItem('careerRankingsDetailedView', detailed);
+      renderView();
 
-    await user.click(screen.getByRole('button', { name: /Win %/ }));
+      expect(picker()).toHaveDisplayValue('Power');
+      expect(options()).toEqual(['Power', 'Win %', 'SOS', 'Titles']);
+      expect(
+        screen.getByRole('button', { name: 'Sorted highest first. Turn the order round.' })
+      ).toBeInTheDocument();
+    });
 
-    expect(onSortChange).toHaveBeenCalledWith('careerWinPercentage');
+    // jsdom does no layout, so this pins the classes: 44px to tap, and 16px
+    // text, because iOS zooms the page into a smaller field.
+    it('is 44px tall with 16px text', () => {
+      renderView();
+
+      expect(picker()).toHaveClass('min-h-11', 'text-base');
+      for (const name of ['Compact', 'Detailed']) {
+        expect(screen.getByRole('radio', { name })).toHaveClass('min-h-11');
+      }
+    });
+
+    it('reports the column picked, and the same column again from the arrow', async () => {
+      const user = userEvent.setup();
+      const { onSortChange } = renderView();
+
+      await user.selectOptions(picker(), 'Win %');
+      expect(onSortChange).toHaveBeenLastCalledWith('careerWinPercentage');
+
+      await user.click(screen.getByRole('button', { name: /^Sorted highest first/ }));
+      expect(onSortChange).toHaveBeenLastCalledWith('careerPowerScore');
+    });
+
+    it('says lowest first in words and with an up arrow', () => {
+      renderView({ sortOptions: { field: 'championships', direction: 'asc' } });
+
+      expect(picker()).toHaveDisplayValue('Titles');
+      const arrow = screen.getByRole('button', { name: /^Sorted lowest first/ });
+      expect(arrow.querySelector('svg.lucide-arrow-up')).not.toBeNull();
+    });
   });
 
-  it('marks the active sort pill with a direction arrow', () => {
-    localStorage.setItem('careerRankingsDetailedView', 'true');
-    const { unmount } = renderView();
+  // The number on the right is the one that orders the rows. The last four
+  // sorts are not in the phone's picker: a shared `?csort=` can bring them.
+  describe('the number on the compact card', () => {
+    it.each([
+      ['careerPowerScore', 'Power', '1520.0', 4],
+      ['careerWinPercentage', 'Win %', '66.7%', 4],
+      ['careerSos', 'SOS', '0.512', 4],
+      ['championships', 'Titles', '2', 4],
+      ['careerMatchWins', 'Wins', '20', 5],
+      ['careerGameWins', 'Games', '45-25', 5],
+      ['careerGameWinPercentage', 'Game %', '64.3%', 5],
+      ['careerPlayoffWins', 'Playoff', '3-1', 5],
+    ])('sorted by %s it reads %s %s', (field, label, value, offered) => {
+      renderView({ sortOptions: { field, direction: 'desc' } });
 
-    const descPill = screen.getByRole('button', { name: /Power/ });
-    expect(descPill.querySelector('svg.lucide-arrow-down')).not.toBeNull();
-    unmount();
+      expect(cardFigure('Rail Riders')).toEqual([label, value]);
+      expect(picker()).toHaveDisplayValue(label);
+      expect(options()).toHaveLength(offered);
+    });
 
-    renderView({ sortOptions: { field: 'careerPowerScore', direction: 'asc' } });
-    const ascPill = screen.getByRole('button', { name: /Power/ });
-    expect(ascPill.querySelector('svg.lucide-arrow-up')).not.toBeNull();
+    it('shows a dash for a team with no playoff match', () => {
+      renderView({
+        rankings: [ranking({ careerPlayoffWins: 0, careerPlayoffLosses: 0 })],
+        sortOptions: { field: 'careerPlayoffWins', direction: 'desc' },
+      });
+
+      expect(cardFigure('Rail Riders')).toEqual(['Playoff', '-']);
+    });
+
+    it('leaves the title seal out when the number is the titles', () => {
+      renderView({ sortOptions: { field: 'championships', direction: 'desc' } });
+
+      expect(screen.queryByText('2 titles')).not.toBeInTheDocument();
+    });
   });
 
   it('prints a navy runner-up seal for a team that never won', () => {
@@ -200,7 +252,6 @@ describe('CareerRankingsMobileView', () => {
     expect(screen.getByText('2 titles')).toBeInTheDocument();
     expect(screen.getByText('1 runner-up finish')).toBeInTheDocument();
     expect(screen.queryByText('🏆')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Titles' })).toBeInTheDocument();
   });
 
   it('prints one title seal with a count on the compact card', () => {
@@ -274,7 +325,7 @@ describe('CareerRankingsMobileView', () => {
   // On a tablet the cards stand in for the table (too narrow for it), so they
   // must not lose anything the table had: every column, and a sort for each.
   describe('wide (cards in place of the table)', () => {
-    const TABLE_SORTS = ['Power', 'Record', 'Win %', 'Games', 'GW %', 'Playoff', 'Titles', 'SOS'];
+    const TABLE_SORTS = ['Power', 'Wins', 'Win %', 'Games', 'Game %', 'Playoff', 'Titles', 'SOS'];
 
     it.each([
       ['compact', 'false'],
@@ -283,17 +334,13 @@ describe('CareerRankingsMobileView', () => {
       localStorage.setItem('careerRankingsDetailedView', saved);
       renderView({ wide: true });
 
-      for (const name of TABLE_SORTS) {
-        expect(screen.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveClass(
-          'min-h-[44px]'
-        );
-      }
+      expect(options()).toEqual(TABLE_SORTS);
     });
 
     it('sorts by a column the phone cards do not offer', async () => {
       const { onSortChange } = renderView({ wide: true });
 
-      await userEvent.click(screen.getByRole('button', { name: /^Playoff/ }));
+      await userEvent.selectOptions(picker(), 'Playoff');
 
       expect(onSortChange).toHaveBeenCalledWith('careerPlayoffWins');
     });
@@ -302,7 +349,14 @@ describe('CareerRankingsMobileView', () => {
       localStorage.setItem('careerRankingsDetailedView', 'true');
       renderView({ wide: true });
 
-      expect(screen.getAllByText('Playoff')).not.toHaveLength(0);
+      expect(screen.getAllByText('3-1')).toHaveLength(2);
+      expect(screen.getAllByText('3-1')[0].previousElementSibling).toHaveTextContent('Playoff');
+    });
+
+    it('adds the playoff record to the phone card when it orders the rows', () => {
+      localStorage.setItem('careerRankingsDetailedView', 'true');
+      renderView({ sortOptions: { field: 'careerPlayoffWins', direction: 'desc' } });
+
       expect(screen.getAllByText('3-1')).toHaveLength(2);
     });
 
@@ -311,7 +365,7 @@ describe('CareerRankingsMobileView', () => {
       renderView();
 
       expect(screen.queryByText('3-1')).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Record/ })).not.toBeInTheDocument();
+      expect(options()).not.toContain('Wins');
     });
 
     it('loads the first eight logos at once and the rest near the screen', () => {

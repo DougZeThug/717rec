@@ -178,19 +178,23 @@ number of pinned team-seasons are in [`OPERATIONS.md`](../../OPERATIONS.md) sect
 There are **three** power scores in the product and they are computed three
 different ways.
 
-| Number                  | Where it appears                                         | How it is built                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Season power score**  | The standings, the team page gauge, insights, trends     | The formula above, for the active season.                                                                                                                                                                                                                                                                                                               |
-| **Season career score** | Stored per season, feeding the career number             | The same formula with an earned-schedule floor: a team performing below a threshold keeps only part of its schedule credit. A single rough season should not crush a live standing, so the floor applies to the long run only.                                                                                                                          |
-| **Career power score**  | The "Career Statistics" card, the all-teams career chart | A weighted average of each season's score, weighted by matches played, plus playoff bonuses for titles, runner-up finishes, a playoff record over .500 and each Competitive playoff win. Titles and runner-up finishes scale by the square of the division weight, the playoff record by the weight itself. The strongest such division caps the total. |
+| Number                  | Where it appears                                         | How it is built                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Season power score**  | The standings, the team page gauge, insights, trends     | The formula above, for the active season.                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Season career score** | Stored per season, feeding the career number             | The same formula with an earned-schedule floor: a team performing below a threshold keeps only part of its schedule credit. A single rough season should not crush a live standing, so the floor applies to the long run only.                                                                                                                                                                                                      |
+| **Career power score**  | The "Career Statistics" card, the all-teams career chart | A weighted average of each season's score, weighted by matches played, plus playoff bonuses for titles, runner-up finishes, a playoff record over .500 and each playoff win in a top division (weight 0.89 or more: today Competitive, Competitive Low and Cuspers). Titles and runner-up finishes scale by the square of the division weight, the playoff record by the weight itself. The strongest such division caps the total. |
 
 A playoff bye does not help the career power score (since 2026-12-23; before, it
 counted as a playoff win). Nobody played it, so it is not in the playoff record on
 the team page and not in the playoff bonus.
 
 Because they are built differently, **a team can be higher in the standings than
-in the career table, or the other way round, with nothing wrong**. Nothing in the
-app warns about this.
+in the career table, or the other way round, with nothing wrong**. The info
+button beside "Career Statistics", **"What is Career Power Score?"**, says so
+(2026-12-24). It says that the score covers every season, that seasons with more
+matches count more, what adds a bonus, that the bonus has a limit which is lower
+in lower divisions, that the score stops at 100, and that a season of few wins
+keeps only part of its schedule credit. The same colour legend follows.
 
 A team with no matches at all has a career score of 0, so it sits at the foot
 of the career table. Unlike the standings, where an unplayed team shows "—"

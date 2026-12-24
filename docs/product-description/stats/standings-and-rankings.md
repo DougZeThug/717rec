@@ -93,9 +93,23 @@ read on the pages that show them.
 
 "Career Statistics" picks its layout from the room in its own card, not the
 window: the table needs 858 pixels, so below that (a 768 to about 1000 pixel
-tablet) it shows the phone's cards instead. On a tablet those cards offer a
-sort for every table column, and the Detailed view also shows the playoff
-record. At the table's narrowest the Team column is 150 pixels, so a long name
+tablet) it shows the phone's cards instead.
+
+The cards have one control line in both views (changed 2026-12-24; before, sort
+buttons showed only in Detailed): "Ranked by Power ↓" on the left and Compact /
+Detailed on the right. "Ranked by" is the same picker as the season standings
+have. On a phone it offers Power, Win %, SOS and Titles, and adds the column a
+shared address names. On a tablet it offers all eight table columns. The arrow
+turns the order round. The line fits one row from 360 pixels; at 320 pixels, with
+large text, or with a wider column name on a small phone, Compact / Detailed
+drops under it. The number on the right of a Compact card is always the one that
+orders the rows, with its name: Power, Wins, Win %, Games, Game %, Playoff,
+Titles or SOS. Ranked by Titles, the card leaves out the title seal, which says
+the same count. The Detailed view shows the playoff record on a tablet, and on a
+phone when the rows are ranked by it.
+
+An **info button, "What is Career Power Score?"**, sits beside the heading. See
+[power score](power-score.md#season-career-and-why-they-disagree). At the table's narrowest the Team column is 150 pixels, so a long name
 wraps to two lines there instead of being cut (measured 2026-12-19 in headless
 Chromium on live public data: 857 pixels of room shows the cards, 858 the table
 with no cut cell). The cards keep the Compact or Detailed choice saved on the device. Logos in the list

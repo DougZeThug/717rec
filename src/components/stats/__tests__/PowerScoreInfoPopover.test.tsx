@@ -27,6 +27,17 @@ describe('PowerScoreInfoPopover', () => {
     );
   });
 
+  it.each([
+    [false, 'What is Power Score?', 'How teams are rated'],
+    [true, 'What is Career Power Score?', 'How career scores work'],
+  ])('names the pop-up by its title (career: %s)', async (career, button, title) => {
+    render(<PowerScoreInfoPopover career={career} />);
+
+    await userEvent.click(screen.getByRole('button', { name: button }));
+
+    expect(await screen.findByRole('dialog', { name: title })).toBeInTheDocument();
+  });
+
   // axe scrollable-region-focusable: the box scrolls but holds nothing focusable,
   // so it must be in the Tab order itself for a keyboard to scroll it.
   it('can take keyboard focus, and has it when it opens', async () => {
@@ -66,5 +77,30 @@ describe('PowerScoreInfoPopover', () => {
     const title = await screen.findByRole('heading', { name: 'How teams are rated' });
     expect(title).toHaveClass('font-archivo', 'font-black', 'uppercase');
     expect(title).not.toHaveClass('font-bebas');
+  });
+
+  it('explains the season standings and the live weights by default', async () => {
+    render(<PowerScoreInfoPopover />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'What is Power Score?' }));
+
+    expect(await screen.findByTestId('explainer-stub')).toBeInTheDocument();
+    expect(screen.getByText(/ranked by Power Score, not by wins/)).toBeInTheDocument();
+  });
+
+  // The career number is another formula, so the season text beside it was wrong.
+  it('explains the career number instead when asked, and keeps the colours', async () => {
+    render(<PowerScoreInfoPopover career />);
+
+    await userEvent.click(screen.getByRole('button', { name: 'What is Career Power Score?' }));
+
+    expect(await screen.findByRole('heading', { name: 'How career scores work' })).toBeVisible();
+    expect(screen.getByText(/covers every season/)).toBeInTheDocument();
+    expect(screen.getByText(/the limit is lower in lower divisions/)).toBeInTheDocument();
+    expect(screen.getByText(/each playoff win in a top division/)).toBeInTheDocument();
+    expect(screen.getByText('The score stops at 100.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'What the Power colours mean' })).toBeVisible();
+    expect(screen.queryByTestId('explainer-stub')).not.toBeInTheDocument();
+    expect(screen.queryByText(/not by wins/)).not.toBeInTheDocument();
   });
 });

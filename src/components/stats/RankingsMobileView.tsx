@@ -19,6 +19,7 @@ import { DivisionsWithoutGames } from './DivisionsWithoutGames';
 import { FindMyTeamButton } from './FindMyTeamButton';
 import { RankedByControl } from './RankedByControl';
 import RankingCard from './RankingCard';
+import { PHONE_SORTS, SORT_LABELS } from './sortLabels';
 import { SortOptions } from './types';
 import ViewToggle from './ViewToggle';
 
@@ -160,7 +161,12 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
             <CardViewToggle detailed={detailedView} onChange={toggleViewMode} />
           </div>
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2">
-            <RankedByControl sortOptions={sortOptions} onSortChange={onSortChange} />
+            <RankedByControl
+              fields={PHONE_SORTS}
+              labels={SORT_LABELS}
+              sortOptions={sortOptions}
+              onSortChange={onSortChange}
+            />
             {myRowShown && myTeamId && (
               <FindMyTeamButton
                 onFind={() => focusTeamRow(teamRefs.current.get(myTeamId), scrollBehavior)}

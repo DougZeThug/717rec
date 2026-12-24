@@ -312,4 +312,18 @@ describe('CareerRankingsSection', () => {
     expect(screen.getByText('Career Statistics')).toBeInTheDocument();
     expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument();
   });
+
+  // The career number is another formula than the standings', so its help is its own.
+  it('explains the career score beside the heading, without opening the card', async () => {
+    teamsListed([]);
+
+    renderSection();
+    await userEvent.click(screen.getByRole('button', { name: 'What is Career Power Score?' }));
+
+    expect(await screen.findByText(/covers every season/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Expand career statistics')).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+  });
 });
