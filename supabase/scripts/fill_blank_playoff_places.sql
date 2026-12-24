@@ -8,7 +8,7 @@
 -- writes only a place that is EMPTY. It never changes a stored place, a title, a
 -- runner-up, a record or a score.
 --
--- THE GUARD. It stops and changes nothing unless it finds exactly 28 rows, all
+-- THE GUARD. It looks at those two seasons only. It stops and changes nothing unless it finds exactly 28 rows, all
 -- from finished brackets of archived seasons, one bracket for each team and
 -- season, and no place above 4th. A second run finds 0 rows, so it stops too.
 --
@@ -32,6 +32,8 @@ BEGIN
   JOIN public.brackets b ON b.season_id = tss.season_id
   JOIN public.playoff_team_records r ON r.bracket_id = b.id AND r.team_id = tss.team_id
   WHERE tss.playoff_rank IS NULL AND r.placement IS NOT NULL
+    AND tss.season_id IN ('02572002-9c31-467c-99db-bd3bbf2cdf7c',  -- Fall 2026
+                          '9cd55eb8-672c-4a43-a9df-3552a7759cca')  -- Winter 2 2026
   GROUP BY tss.season_id, tss.team_id;
 
   SELECT count(*),
