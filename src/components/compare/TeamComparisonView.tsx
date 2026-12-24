@@ -71,6 +71,22 @@ interface CardProps {
   team2: TeamComparisonSide;
 }
 
+/**
+ * A card's title and both names, each over its own column. The ticket at the
+ * top of the page has scrolled away by the second card.
+ */
+const CardHeader: React.FC<CardProps & { title: string }> = ({ title, team1, team2 }) => (
+  <div className="border-b border-border pb-2">
+    <h2 className="text-sm font-semibold text-muted-foreground mb-2 text-center uppercase tracking-wide">
+      {title}
+    </h2>
+    <div className="flex items-end justify-between gap-6 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
+      <span className="min-w-0 flex-1">{team1.name}</span>
+      <span className="min-w-0 flex-1 text-right">{team2.name}</span>
+    </div>
+  </div>
+);
+
 const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
   const t1 = team1.totals;
   const t2 = team2.totals;
@@ -79,9 +95,7 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
 
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <h2 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
-        Career Statistics
-      </h2>
+      <CardHeader title="Career Statistics" team1={team1} team2={team2} />
 
       <RecordRow
         label="Match Record"
@@ -150,9 +164,7 @@ const PlayoffStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
 
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <h2 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
-        Playoff Performance
-      </h2>
+      <CardHeader title="Playoff Performance" team1={team1} team2={team2} />
 
       <RecordRow
         label="Playoff Record"
@@ -200,9 +212,7 @@ const DIVISION_TIERS = [
 
 const DivisionRecordsCard: React.FC<CardProps> = ({ team1, team2 }) => (
   <div className="rounded-lg border border-border bg-card p-4">
-    <h2 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
-      vs Division Tiers
-    </h2>
+    <CardHeader title="vs Division Tiers" team1={team1} team2={team2} />
 
     {DIVISION_TIERS.map(({ key, label }) => (
       <RecordRow
