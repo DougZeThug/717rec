@@ -260,6 +260,34 @@ describe('TimeslotGrouping', () => {
       expect(within(desktop).getByText('Double Header (7:00 PM & 8:30 PM)')).toBeInTheDocument();
     });
 
+    // The rows arrive narrowed to the search (filterGroupedTimeslots).
+    it('all open for a search, and only a tap of the reader reaches the address', () => {
+      const twice = { is_double_header: true };
+      const onSlotToggle = vi.fn();
+      renderWithRouter(
+        <TimeslotGrouping
+          groupedTimeslots={{
+            '7:00 PM': [named('Bears', '7:00 PM', twice)],
+            '8:30 PM': [named('Bears', '8:30 PM', twice), named('Bear Cubs', '8:30 PM')],
+            BYE: [named('Bearly', 'BYE')],
+          }}
+          isLoading={false}
+          search="bear"
+          onSlotToggle={onSlotToggle}
+        />
+      );
+
+      const times = screen.getAllByRole('button');
+      expect(times).toHaveLength(3);
+      for (const time of times) expect(time).toHaveAttribute('aria-expanded', 'true');
+      // The other start time is still on the badge of a double header.
+      expect(screen.getByText('Double Header (7:00 PM & 8:30 PM)')).toBeInTheDocument();
+      expect(onSlotToggle).not.toHaveBeenCalled();
+
+      fireEvent.click(times[1]);
+      expect(onSlotToggle.mock.calls).toEqual([['8:30 PM', false]]);
+    });
+
     it('come with one line while the match-ups are still to be posted', () => {
       const slots = { '7:00 PM': [named('Wolves')], '8:00 PM': [named('Bears', '8:00 PM')] };
       renderSlots(slots, true);

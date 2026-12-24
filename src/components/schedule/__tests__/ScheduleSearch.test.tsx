@@ -12,16 +12,16 @@ describe('ScheduleSearch', () => {
   it('renders the controlled input with the provided value and placeholder', () => {
     render(<ScheduleSearch value="cornhole night" onChange={vi.fn()} />);
 
-    const input = screen.getByRole('textbox', { name: 'Search matches' });
+    const input = screen.getByRole('textbox', { name: 'Search teams' });
     expect(input).toBeInTheDocument();
     expect(input).toHaveValue('cornhole night');
-    expect(input).toHaveAttribute('placeholder', 'Search matches');
+    expect(input).toHaveAttribute('placeholder', 'Search teams');
   });
 
   it('keeps the placeholder upright, not italic', () => {
     render(<ScheduleSearch value="" onChange={vi.fn()} />);
 
-    expect(screen.getByRole('textbox', { name: 'Search matches' })).not.toHaveClass(
+    expect(screen.getByRole('textbox', { name: 'Search teams' })).not.toHaveClass(
       'placeholder:italic'
     );
   });
@@ -30,7 +30,7 @@ describe('ScheduleSearch', () => {
     const onChange = vi.fn();
     render(<ScheduleSearch value="" onChange={onChange} />);
 
-    const input = screen.getByLabelText('Search matches');
+    const input = screen.getByLabelText('Search teams');
     await userEvent.type(input, 'a');
 
     expect(onChange).toHaveBeenCalledTimes(1);

@@ -190,6 +190,71 @@ describe('useTimeslotGrouping', () => {
       });
     });
 
+    describe('with a search', () => {
+      type Props = { grouped: Record<string, TeamTimeslot[]>; search: string; slot?: string };
+      const renderSearch = (initialProps: Props) =>
+        renderHook(
+          ({ grouped, search, slot }: Props) => useTimeslotGrouping(grouped, slot ?? null, search),
+          { initialProps }
+        );
+      const allOpen = { '7:00 PM': true, '8:00 PM': true, '9:00 PM': true };
+
+      it('opens every time with a match on arrival, also when the night loads later', () => {
+        expect(
+          renderSearch({ grouped: night, search: 'a' }).result.current.expandedTimeslots
+        ).toEqual(allOpen);
+
+        const { result, rerender } = renderSearch({ grouped: {}, search: 'a' });
+        rerender({ grouped: night, search: 'a' });
+        expect(result.current.expandedTimeslots).toEqual(allOpen);
+      });
+
+      it('opens them all again when the text changes, also over the same times', () => {
+        const { result, rerender } = renderSearch({ grouped: night, search: '' });
+        expect(result.current.expandedTimeslots).toEqual({
+          ...allOpen,
+          '8:00 PM': false,
+          '9:00 PM': false,
+        });
+
+        rerender({ grouped: { ...night }, search: 'a' });
+        expect(result.current.expandedTimeslots).toEqual(allOpen);
+
+        act(() => result.current.toggleTimeslot('8:00 PM'));
+        rerender({ grouped: night, search: 'ab' });
+        expect(result.current.expandedTimeslots).toEqual(allOpen);
+      });
+
+      it('keeps a time the reader closed when the night is fetched again', () => {
+        const { result, rerender } = renderSearch({ grouped: night, search: 'a' });
+        act(() => result.current.toggleTimeslot('8:00 PM'));
+
+        rerender({ grouped: { ...night, BYE: [makeSlot('5', 'BYE', 'E')] }, search: 'a' });
+        // A time that is new in the refetch has a match too, so it opens.
+        expect(result.current.expandedTimeslots).toEqual({
+          ...allOpen,
+          '8:00 PM': false,
+          BYE: true,
+        });
+      });
+
+      it('keeps the only time closed when the reader closed it', () => {
+        const one = { '8:00 PM': night['8:00 PM'] };
+        const { result, rerender } = renderSearch({ grouped: one, search: 'b' });
+        act(() => result.current.toggleTimeslot('8:00 PM'));
+
+        rerender({ grouped: { ...one }, search: 'b' });
+        expect(result.current.expandedTimeslots).toEqual({ '8:00 PM': false });
+      });
+
+      it('goes back to the first time and the named one when it is cleared', () => {
+        const { result, rerender } = renderSearch({ grouped: night, search: 'a', slot: '9:00 PM' });
+
+        rerender({ grouped: { ...night }, search: '', slot: '9:00 PM' });
+        expect(result.current.expandedTimeslots).toEqual({ ...allOpen, '8:00 PM': false });
+      });
+    });
+
     it('ignores a named slot the night does not have', () => {
       const { result } = renderHook(() => useTimeslotGrouping(night, '6:00 PM'));
 

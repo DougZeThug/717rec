@@ -13,10 +13,12 @@ import { leagueDayDate, leagueNightKey, leagueTodayKey } from '@/utils/leagueNig
 import { isMatchCompleted } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
 import { type NightCounts, shortNight } from '@/utils/schedule/leagueNights';
+import { searchKey } from '@/utils/schedule/matchFilters';
 import type { NightOutlook } from '@/utils/schedule/nightOutlook';
 
 import DateMatchGroup from './DateMatchGroup';
-import { FilteredOutEmptyState } from './FilteredOutEmptyState';
+import { FilteredOutEmptyState, NoTeamFound } from './FilteredOutEmptyState';
+import { PastSeasonNight } from './PastSeasonNight';
 import { echoSearch } from './searchEcho';
 import TimeslotGrouping from './TimeslotGrouping';
 import TimeSlotList from './TimeSlotList';
@@ -62,7 +64,7 @@ interface ScheduleContentProps {
   onDeleteMatch?: (matchId: string) => void;
   /** True when a division or "my team" chip is narrowing the list. */
   hasFilters?: boolean;
-  /** What is typed in the search box. Only the Upcoming and Completed lists use it. */
+  /** What is typed in the search box. The lists arrive already narrowed to it. */
   searchTerm?: string;
   /** Clears the search and the chips. */
   onClear: () => void;
@@ -270,13 +272,23 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     }
     if (!timeslotsLoading && !hasAnyTimeslots && !nightHasMatches) return nothingScheduled();
     // Scheduled, but not in the division or team asked for. Saying "nothing
-    // scheduled" here would blame the league for the reader's own chip.
-    if (!timeslotsLoading && hasFilters && Object.keys(groupedTimeslots).length === 0) {
-      return <FilteredOutEmptyState onClearFilters={onClear} />;
+    // scheduled" here would blame the league for the reader's own choice.
+    const search = searchKey(searchTerm);
+    const isEmptied = !timeslotsLoading && Object.keys(groupedTimeslots).length === 0;
+    if (isEmptied && search && hasAnyTimeslots) {
+      return (
+        <NoTeamFound
+          search={echoSearch(searchTerm)}
+          day={shortNight(selectedDate)}
+          hasFilters={hasFilters}
+          onClear={onClear}
+        />
+      );
     }
+    if (isEmptied && hasFilters) return <FilteredOutEmptyState onClearFilters={onClear} />;
     // Keyed on the night: another night starts from its own first slot, as
     // before. Within one night a refetch or a chip keeps the reader's open
-    // slots (useTimeslotGrouping).
+    // slots, and another search text opens every slot (useTimeslotGrouping).
     return (
       <TimeslotGrouping
         key={nightKey}
@@ -284,6 +296,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         isLoading={timeslotsLoading}
         matchupsToCome={outlook === 'toCome' && !nightHasMatches}
         openSlot={openSlot}
+        search={search}
         onSlotToggle={onSlotToggle}
       />
     );
@@ -313,6 +326,15 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     // Not known yet, or not readable: the Timeslots view says which.
     if (timeslotsFailed || (timeslotsLoading && !hasAnyTimeslots)) return timeslots();
     if (!hasAnyTimeslots) return nothingScheduled();
+    if (outlook === 'notHere') {
+      return (
+        <PastSeasonNight
+          nightKey={nightKey}
+          {...slotsOnlyText(outlook, day)}
+          onViewTimeslots={() => setActiveTab('timeslots')}
+        />
+      );
+    }
     return (
       <EmptyState
         icon={CalendarDays}

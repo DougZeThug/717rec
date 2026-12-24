@@ -10,6 +10,7 @@ import {
   filterGroupedTimeslots,
   matchInvolvesTeam,
   matchIsInDivision,
+  searchKey,
 } from '@/utils/schedule/matchFilters';
 
 import type { DivisionFilter, TeamFilter } from './useScheduleUrlState';
@@ -69,10 +70,8 @@ export const useScheduleFiltering = ({
   const myTeamId = activeMembership?.is_approved ? (activeMembership.team_id ?? null) : null;
   const myTeamFilterId = team === 'mine' ? myTeamId : null;
 
+  const searchLower = searchKey(searchTerm);
   const filteredMatches = useMemo(() => {
-    // Spaces at the start or end are not part of the search: a phone keyboard
-    // often adds one after a word. Spaces alone are no search at all.
-    const searchLower = searchTerm.trim().toLowerCase();
     if (!searchLower && !selectedDivision && !myTeamFilterId) return matches;
 
     // One pass, not a chain of filters: these lists are rebuilt on every render
@@ -90,18 +89,18 @@ export const useScheduleFiltering = ({
         match.location?.toLowerCase().includes(searchLower)
       );
     });
-  }, [matches, searchTerm, selectedDivision, myTeamFilterId]);
+  }, [matches, searchLower, selectedDivision, myTeamFilterId]);
 
-  // The Timeslots tab is fed by a different query, so it answers the chips here
-  // rather than through filteredMatches. Showing the chips on two tabs and
-  // ignoring them on the third would be worse than not having them.
+  // The Timeslots tab is fed by a different query, so it answers the chips and
+  // the search here rather than through filteredMatches.
   const visibleTimeslots = useMemo(
     () =>
       filterGroupedTimeslots(groupedTimeslots, {
         division: selectedDivision,
         teamId: myTeamFilterId,
+        search: searchLower,
       }),
-    [groupedTimeslots, selectedDivision, myTeamFilterId]
+    [groupedTimeslots, selectedDivision, myTeamFilterId, searchLower]
   );
 
   return {

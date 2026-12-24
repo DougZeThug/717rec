@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { TeamTimeslot } from '@/types';
 
@@ -17,11 +17,18 @@ const nameOf = ({ teams }: TeamTimeslot) => teams?.name || 'Unknown Team';
 const byTeamName = (a: TeamTimeslot, b: TeamTimeslot): number =>
   nameOf(a).localeCompare(nameOf(b), undefined, { numeric: true, sensitivity: 'base' });
 
-/** The first shown slot open, and the slot the address names (Back) when it is shown. */
-const buildInitialExpandedState = (shownTimeslots: string[], preferredSlot: string | null) => {
+/**
+ * The first shown slot open, and the slot the address names (Back) when it is
+ * shown. A search opens every slot it leaves: each has a team that matches.
+ */
+const buildInitialExpandedState = (
+  shownTimeslots: string[],
+  preferredSlot: string | null,
+  isSearch: boolean
+) => {
   const initialState: Record<string, boolean> = {};
   shownTimeslots.forEach((timeslot, index) => {
-    initialState[timeslot] = index === 0 || timeslot === preferredSlot;
+    initialState[timeslot] = isSearch || index === 0 || timeslot === preferredSlot;
   });
   return initialState;
 };
@@ -33,18 +40,22 @@ const buildInitialExpandedState = (shownTimeslots: string[], preferredSlot: stri
  * when none of their open slots is left does the default come back. This used
  * to rebuild the default on every change, so the slot the reader had opened
  * snapped shut whenever a booking moved.
+ *
+ * During a search a slot that is new starts open, and one the reader closed
+ * stays closed, also when it was the last one open.
  */
 const reconcileExpandedState = (
   previous: Record<string, boolean>,
   keys: string[],
-  preferredSlot: string | null
+  preferredSlot: string | null,
+  isSearch: boolean
 ): Record<string, boolean> => {
-  if (!keys.some((key) => previous[key])) {
-    return buildInitialExpandedState(keys, preferredSlot);
+  if (!isSearch && !keys.some((key) => previous[key])) {
+    return buildInitialExpandedState(keys, preferredSlot, false);
   }
   const next: Record<string, boolean> = {};
   keys.forEach((key) => {
-    next[key] = previous[key] === true;
+    next[key] = previous[key] ?? isSearch;
   });
   const unchanged =
     keys.length === Object.keys(previous).length &&
@@ -55,8 +66,11 @@ const reconcileExpandedState = (
 export const useTimeslotGrouping = (
   groupedTimeslots: Record<string, TeamTimeslot[]>,
   /** The slot named in the address. Opens with the first one on arrival. */
-  preferredSlot: string | null = null
+  preferredSlot: string | null = null,
+  /** The search the slots are already narrowed to (searchKey), or ''. */
+  search = ''
 ) => {
+  const isSearch = search !== '';
   const { regularTimeslots, byeWeekTimeslots, doubleHeaderInfo, shownTimeslots } = useMemo(() => {
     const orderedEntries = Object.entries(groupedTimeslots).sort(([a], [b]) =>
       sortTimeslotKeys(a, b)
@@ -105,18 +119,23 @@ export const useTimeslotGrouping = (
   }, [groupedTimeslots]);
 
   const [expandedTimeslots, setExpandedTimeslots] = useState<Record<string, boolean>>(() =>
-    buildInitialExpandedState(shownTimeslots, preferredSlot)
+    buildInitialExpandedState(shownTimeslots, preferredSlot, isSearch)
   );
+  const lastSearch = useRef(search);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
+    // Another search text is another question, so it starts from its own opens.
+    const isNewSearch = lastSearch.current !== search;
+    lastSearch.current = search;
     setExpandedTimeslots((previous) =>
-      reconcileExpandedState(previous, shownTimeslots, preferredSlot)
+      isNewSearch
+        ? buildInitialExpandedState(shownTimeslots, preferredSlot, isSearch)
+        : reconcileExpandedState(previous, shownTimeslots, preferredSlot, isSearch)
     );
     // `preferredSlot` is read, not followed: it changes as the reader opens
     // slots, and the reader's own toggles already set the state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownTimeslots]);
+  }, [shownTimeslots, search]);
 
   const toggleTimeslot = useCallback((timeslot: string) => {
     setExpandedTimeslots((prev) => ({ ...prev, [timeslot]: !prev[timeslot] }));

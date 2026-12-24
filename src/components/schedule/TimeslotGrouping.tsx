@@ -20,6 +20,8 @@ interface TimeslotGroupingProps {
   matchupsToCome?: boolean;
   /** The slot named in the address (the one the reader opened last). Opens on arrival. */
   openSlot?: string | null;
+  /** The search the slots are already narrowed to (searchKey). It opens every slot. */
+  search?: string;
   /** Told when the reader opens or closes a slot, so the address can keep it. */
   onSlotToggle?: (timeslot: string, open: boolean) => void;
 }
@@ -81,6 +83,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
   isLoading,
   matchupsToCome = false,
   openSlot = null,
+  search = '',
   onSlotToggle,
 }) => {
   const {
@@ -89,7 +92,7 @@ const TimeslotGrouping: React.FC<TimeslotGroupingProps> = ({
     doubleHeaderInfo,
     expandedTimeslots,
     toggleTimeslot,
-  } = useTimeslotGrouping(groupedTimeslots, openSlot);
+  } = useTimeslotGrouping(groupedTimeslots, openSlot, search);
 
   const handleToggle = (timeslot: string) => {
     onSlotToggle?.(timeslot, !expandedTimeslots[timeslot]);

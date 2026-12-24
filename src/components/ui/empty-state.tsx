@@ -7,7 +7,9 @@ import { cn } from '@/lib/utils';
 
 interface EmptyStateAction {
   label: string;
-  onClick: () => void;
+  onClick?: () => void;
+  /** An in-app address: the action is then a link that looks like the button. */
+  href?: string;
   variant?: 'default' | 'outline' | 'secondary' | 'ghost';
   icon?: LucideIcon;
 }
@@ -94,15 +96,21 @@ const EmptyState: React.FC<EmptyStateProps> = ({
         <div className="flex flex-wrap gap-3 justify-center">
           {actions.map((action) => {
             const ActionIcon = action.icon;
+            const content = (
+              <>
+                {ActionIcon && <ActionIcon className="size-4 mr-2" />}
+                {action.label}
+              </>
+            );
             return (
               <Button
                 key={action.label}
                 variant={action.variant || 'default'}
                 onClick={action.onClick}
                 className="min-w-[120px]"
+                asChild={Boolean(action.href)}
               >
-                {ActionIcon && <ActionIcon className="size-4 mr-2" />}
-                {action.label}
+                {action.href ? <Link to={action.href}>{content}</Link> : content}
               </Button>
             );
           })}
