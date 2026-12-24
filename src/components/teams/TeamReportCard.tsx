@@ -235,8 +235,8 @@ const TeamReportCardGrades: React.FC<{
       </div>
       {/* Who is in the comparison: reportCardPopulations.ts. */}
       <p className="text-xs text-muted-foreground">
-        A percentile is the share of the other teams that this team is ahead of. The best team is at
-        the 100th percentile. It compares every team with a{' '}
+        A percentile is the share of the other teams that this team is ahead of. A team ahead of all
+        the others is at the 100th percentile. It compares every team with a{' '}
         {mode === 'career' ? 'match in any season' : 'Power Score this season'}. Clutch compares
         only teams that played a third game.
       </p>

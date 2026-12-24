@@ -141,7 +141,7 @@ Grades run A+ down to F, banded by percentile: A+ at 95, A at 90, down to D at
 25 and F below it. A weighted GPA combines them, with Overall counting three
 times and Consistency twice. Each card also gives the percentile in full, such as
 "100th percentile" or "91st percentile". It is the share of the other teams that
-this team is ahead of, so the best team is at the 100th percentile. A line under
+this team is ahead of, so a team ahead of all the others is at the 100th percentile. A line under
 the cards says this, and says which teams are compared. It is not the same number
 as a rank in the standings, where the best team is 1st.
 

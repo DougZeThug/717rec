@@ -56,6 +56,7 @@ vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
 import CareerRankingsSection from '../CareerRankingsSection';
+import { linkedSortArrival } from '../linkedSortArrival';
 
 // The rankings table links to team pages, so the subtree needs a router as
 // well as a query client — the same two it has in the app.
@@ -335,6 +336,7 @@ describe('CareerRankingsSection from a link with a career sort', () => {
   const scrollIntoView = vi.fn();
   beforeEach(() => {
     HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    linkedSortArrival.isUsed = false;
     teamsListed([{ id: 'a', name: '3 Amigos', image_url: null, logo_url: null }]);
     mockComputeTotals.mockResolvedValue(new Map([['a', totals()]]));
   });
@@ -356,6 +358,18 @@ describe('CareerRankingsSection from a link with a career sort', () => {
 
     expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  // The page a visit starts on keeps the key 'default' when Back returns to it.
+  it('goes down to the card once, not again on Back to the first page', async () => {
+    const first = renderSection({}, '/stats?csort=careerSos');
+    expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    renderSection({}, '/stats?csort=careerSos');
+    expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
 
   it('stays closed on a plain address', () => {

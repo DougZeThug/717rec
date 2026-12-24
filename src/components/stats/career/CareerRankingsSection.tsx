@@ -15,6 +15,7 @@ import type { CareerRanking } from '@/types/career';
 import { CAREER_CONTENT_CLASSES, careerCardClasses } from './careerCardStyles';
 import { CareerRankingsHeader } from './CareerRankingsHeader';
 import CareerRankingsTable from './CareerRankingsTable';
+import { linkedSortArrival } from './linkedSortArrival';
 
 /** The card shown in place of the whole section when the fetch failed. */
 const CareerRankingsError: React.FC<{ onRetry: () => void }> = ({ onRetry }) => (
@@ -111,14 +112,16 @@ const CareerRankingsSection: React.FC<CareerRankingsSectionProps> = ({ defaultOp
   } = useCareerRankings({ includeHidden: true, enabled: isOpen, tableOnly: true });
 
   // A shared link also goes down to the card, which sits below the season
-  // standings. Only the first page of a visit has the key 'default': Back puts
-  // the reader where they were by itself.
+  // standings. Only the first page of a visit has the key 'default', and only
+  // its first showing counts: Back puts the reader where they were by itself.
   const cardRef = React.useRef<HTMLDivElement>(null);
   const goToCard = React.useRef(hasLinkedSort && location.key === 'default');
   const hasRows = Boolean(careerRankings);
   React.useEffect(() => {
     if (!hasRows || !goToCard.current) return;
     goToCard.current = false;
+    if (linkedSortArrival.isUsed) return;
+    linkedSortArrival.isUsed = true;
     // Not for a reader who already scrolled while the rows loaded.
     if (window.scrollY < 50) cardRef.current?.scrollIntoView({ block: 'start' });
   }, [hasRows]);
