@@ -89,6 +89,8 @@ interface SlotSpec {
   name?: string;
   nameClass?: string;
   slotClass?: string;
+  /** The library's score cell. Left out: no cell. */
+  result?: string;
 }
 
 let container: HTMLElement;
@@ -108,6 +110,12 @@ const appendMatchDom = (matchId: number | string, slots: SlotSpec[]): HTMLElemen
     name.className = `name${slot.nameClass ? ` ${slot.nameClass}` : ''}`;
     if (slot.name) name.textContent = slot.name;
     participant.appendChild(name);
+    if (slot.result !== undefined) {
+      const result = document.createElement('div');
+      result.className = 'result';
+      result.textContent = slot.result;
+      participant.appendChild(result);
+    }
     match.appendChild(participant);
   }
 
@@ -256,6 +264,118 @@ describe('decorateBracketDom', () => {
     expect(hinted.textContent).toBe('Seed 3');
     expect(bye.textContent).toBe('');
     expect(bye.classList.contains('hint')).toBe(false);
+  });
+
+  describe('byes', () => {
+    const TEAM: SlotSpec = { participantId: 101, name: 'Team A', slotClass: 'win', result: 'W' };
+    const EMPTY: SlotSpec = { result: '-' };
+    const resultsOf = (matchEl: HTMLElement) =>
+      Array.from(matchEl.querySelectorAll('.result')).map((el) => el.textContent);
+
+    /** Draws match 1 with these stored sides and these library rows, then decorates twice. */
+    const draw = (
+      opponents: [ViewerMatch['opponent1'], ViewerMatch['opponent2']],
+      status: ViewerMatch['status'],
+      slots: [SlotSpec, SlotSpec]
+    ) => {
+      const matchEl = appendMatchDom(1, slots);
+      const [, ...others] = makeData().matches;
+      const data = makeData({ matches: [makeMatch(1, 1, 1, ...opponents, { status }), ...others] });
+      decorateBracketDom(container, data);
+      decorateBracketDom(container, data);
+      return matchEl;
+    };
+
+    it.each(['locked', 'ready', 'completed', 'archived'] as const)(
+      'says Bye for the stored marker in a %s match, with no W and no dash',
+      (status) => {
+        const matchEl = draw(
+          [makeOpponent(101, { result: 'win' }), makeOpponent(null, { result: 'bye' })],
+          status,
+          [TEAM, EMPTY]
+        );
+
+        const [team, bye] = namesOf(matchEl);
+        expect(team.textContent).toBe('#1 Team A');
+        expect(bye.textContent).toBe('Bye');
+        expect(bye).toHaveClass('hint');
+        expect(resultsOf(matchEl)).toEqual(['', '']);
+        expect(matchEl.querySelector('.win')).toBeNull();
+      }
+    );
+
+    it.each([
+      [undefined, undefined, 'W', '-'],
+      ['loss', undefined, 'W', 'L'],
+      [undefined, 2, '2', '-'],
+      ['loss', 0, '0', 'L'],
+    ] as const)(
+      'says Bye in an old finished row with no marker (empty side %s, winner score %s)',
+      (emptyResult, score, winnerCell, emptyCell) => {
+        const matchEl = draw(
+          [
+            makeOpponent(null, { result: emptyResult }),
+            makeOpponent(101, { result: 'win', score }),
+          ],
+          'archived',
+          [
+            { slotClass: emptyResult, result: emptyCell },
+            { ...TEAM, result: winnerCell },
+          ]
+        );
+
+        expect(namesOf(matchEl).map((el) => el.textContent)).toEqual(['Bye', '#1 Team A']);
+        expect(resultsOf(matchEl)).toEqual(['', '']);
+        expect(matchEl.querySelector('.win, .loss')).toBeNull();
+      }
+    );
+
+    it('says Bye on both sides when both are byes', () => {
+      const bye = makeOpponent(null, { result: 'bye' });
+      const matchEl = draw([bye, bye], 'archived', [EMPTY, EMPTY]);
+
+      expect(namesOf(matchEl).map((el) => el.textContent)).toEqual(['Bye', 'Bye']);
+      expect(resultsOf(matchEl)).toEqual(['', '']);
+    });
+
+    it('keeps the hint of a waiting slot that faces a bye, without its early W', () => {
+      const matchEl = draw(
+        [
+          makeOpponent(null, { result: 'win', source_node_id: '2', source_type: 'loser' }),
+          makeOpponent(null, { result: 'bye' }),
+        ],
+        'locked',
+        [{ slotClass: 'win', result: 'W' }, EMPTY]
+      );
+
+      expect(namesOf(matchEl).map((el) => el.textContent)).toEqual(['Loser of Semi 2', 'Bye']);
+      expect(resultsOf(matchEl)).toEqual(['', '']);
+      expect(matchEl.querySelector('.win')).toBeNull();
+    });
+
+    it('leaves a slot that still waits for a team alone, and a played match too', () => {
+      const waiting = draw([makeOpponent(101), makeOpponent(null)], 'waiting', [
+        { participantId: 101, name: 'Team A', result: '-' },
+        EMPTY,
+      ]);
+      expect(namesOf(waiting)[1].textContent).toBe('');
+      expect(resultsOf(waiting)).toEqual(['-', '-']);
+
+      container.replaceChildren();
+      const played = draw(
+        [
+          makeOpponent(101, { result: 'win', score: 2 }),
+          makeOpponent(102, { result: 'loss', score: 0 }),
+        ],
+        'archived',
+        [
+          { ...TEAM, result: '2' },
+          { participantId: 102, name: 'Team B', slotClass: 'loss', result: '0' },
+        ]
+      );
+      expect(resultsOf(played)).toEqual(['2', '0']);
+      expect(played.querySelectorAll('.win, .loss')).toHaveLength(2);
+    });
   });
 
   it('skips filled slots whose participant has no stored seed', () => {
