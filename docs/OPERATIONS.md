@@ -2382,9 +2382,12 @@ teams below them stayed empty: 18 in Fall 2026 and 10 in Winter 2 2026. The func
 looked for playoff matches with status `completed`, but a finished bracket is locked
 and its matches then say `archived`.
 
-There are **two separate steps**. They do not depend on each other or on the deploy.
+There are **three separate steps**, all done. They do not depend on each other or on the deploy.
 
-### Step 1. Stop it from happening again
+### Step 1. Stop it from happening again (done 2026-12-24)
+
+Doug said yes and it ran on the live database on 2026-12-24. No stored place changed.
+Nothing is left to do here. The steps stay as the record of what ran.
 
 Paste the **full** contents of
 `supabase/migrations/20261224193000_playoff_places_below_third.sql` into the Supabase
@@ -2426,6 +2429,20 @@ same. The Career Power Score of 6 teams goes up by less than 0.1 (check of
 
 **If it needs undoing:** paste the full contents of
 `supabase/scripts/undo_blank_playoff_places.sql` and Run.
+
+### Step 3. Correct 12 places that differed from the bracket (done 2026-12-24)
+
+Doug decided on 2026-12-24: **the brackets are the source of truth** for playoff places.
+12 season places now match their bracket: 9 were wrong and 3 were empty (Winter 2 2026
+Recreational). `supabase/scripts/correct_playoff_places.sql` lists each old and new
+place. No title, record or other column changed. The Career Power Score of the 3 teams
+that had no place is the same before and after.
+
+**Work out a place from the bracket's matches, not from `playoff_team_records`.** For
+some old brackets (Summer 2 2025, Spring 2026) that table disagrees with the matches.
+
+**If it needs undoing:** paste the full contents of
+`supabase/scripts/undo_correct_playoff_places.sql` and Run.
 
 `supabase/tests/playoff_places_below_third.sql` covers step 1 in the
 `db-apply-and-smoke` CI job.
