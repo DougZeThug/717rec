@@ -2398,9 +2398,11 @@ now share a place, as on the bracket page.
 example `20260909122531` or `20260828153552`). That puts the fault back. To go back
 on purpose, those two files hold the previous versions.
 
-### Step 2. Fill the 28 empty places
+### Step 2. Fill the 28 empty places (done 2026-12-24)
 
-This changes stored history, so it needs Doug's yes.
+Doug said yes and it ran on the live database on 2026-12-24: 28 places filled, every
+other value the same before and after. Nothing is left to do here. A second run stops
+by itself. The steps stay as the record of what ran.
 
 1. Paste the **full** contents of `supabase/scripts/fill_blank_playoff_places.sql`
    and Run. It copies the place from the finished bracket into the empty rows only.
