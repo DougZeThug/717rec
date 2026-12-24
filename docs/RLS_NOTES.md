@@ -121,6 +121,12 @@ scoring, season lifecycle, seeding, admin power tools):
 Admins are authenticated users, so these must keep the authenticated grant; each
 function checks admin/scorer rights internally.
 
+Write that check as `IF public.current_user_is_admin() IS NOT TRUE THEN`, never
+`IF NOT ...`. Production's `current_user_is_admin()` answers NULL for an account with
+no `profiles` row (seen 2026-12-24; the version in `20250819150839` answers false), and
+`IF NOT NULL` does not raise. `admin_revert_power_score_weights` uses the strict form
+since `20261224171029`. Do not rerun `20260820120000` on production: it holds the old check.
+
 Everything else was revoked in the 2026-10-03 lockdown migration: badge
 awarding, stat recalculation and trigger helpers are no longer callable by anon or
 authenticated. (The 2026-11-23 advisor list above is the current truth. It still shows
