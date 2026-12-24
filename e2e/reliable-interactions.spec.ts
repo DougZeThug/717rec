@@ -343,16 +343,16 @@ test.describe('Live scoring: the save lands but the reply is lost', () => {
     await page.goto(`/matches/${matchId}/live`);
     await expect(page.getByRole('heading', { name: /Rail Riders wins the match/ })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Save official result' }).click();
-    await page.getByRole('button', { name: 'Save result' }).click();
+    await page.getByRole('button', { name: 'Confirm official result' }).click();
+    await page.getByRole('button', { name: 'Confirm result' }).click();
 
     const notifications = page.getByRole('region', { name: /Notifications/ });
     await expect(
       notifications.getByRole('listitem').filter({ hasText: 'Match result saved' })
     ).toContainText('The connection dropped, but the result was saved.');
     await expect(page.getByText('Could not finalize match')).toHaveCount(0);
-    // The read-only review of a saved match, in place of the Save button.
-    await expect(page.getByRole('button', { name: 'Save official result' })).toHaveCount(0);
+    // The read-only review of a saved match, in place of the Confirm button.
+    await expect(page.getByRole('button', { name: 'Confirm official result' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Reopen match/i })).toBeVisible();
     expect(saves).toBe(1);
   });

@@ -149,7 +149,7 @@ describe('LeagueNightStatusTab', () => {
   it('renders the unrecorded-live-matches detector', async () => {
     renderTab();
     expect(
-      await screen.findByRole('heading', { name: /unrecorded live matches/i })
+      await screen.findByRole('heading', { name: /live results to confirm/i })
     ).toBeInTheDocument();
   });
 

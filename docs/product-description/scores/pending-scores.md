@@ -133,7 +133,7 @@ the submission pending, so the queue never clears on a stale match.
 
 A match can also be resulted without going through the submissions queue, by:
 
-- **Live scoring**, finalised by a player or an admin —
+- **Live scoring**, confirmed by an admin —
   [`live-scoring/finish-the-match.md`](../live-scoring/finish-the-match.md).
 - **Bulk entry** by an admin —
   [`admin/enter-scores-in-bulk.md`](../admin/enter-scores-in-bulk.md).

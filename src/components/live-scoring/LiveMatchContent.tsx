@@ -39,7 +39,7 @@ interface LiveMatchContentProps {
 
 /**
  * Picks the panel for whichever state the match is in: official and reviewed,
- * decided but not yet saved, a game in progress, or waiting for the next game
+ * decided but not yet confirmed, a game in progress, or waiting for the next game
  * to be set up. Held apart from LiveMatchView so the shell stays a shell.
  */
 export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
@@ -101,6 +101,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
         rounds={bundle.rounds}
         playerNames={playerNames}
         canScore={canScore}
+        isAdmin={isAdmin}
         lastCompletedGame={lastCompletedGame}
         isFinalizing={finalize.isPending}
         finalizeError={finalize.isError ? finalize.error : null}

@@ -16,14 +16,14 @@ const UNKNOWN_TEAM = 'Unknown team';
 
 export const UnsavedLiveMatchesService = {
   /**
-   * Matches that live scoring already decided but whose official result was
-   * never saved: a side has won GAMES_TO_WIN_MATCH games, yet the match still
+   * Matches that live scoring already decided but whose official result no
+   * admin confirmed yet: a side has won GAMES_TO_WIN_MATCH games, yet the match still
    * has no winner and is not completed.
    *
    * This is the same condition `finalize_live_match` checks before it writes
    * the result — counted here from the stored `games` rows instead, so the
    * state is visible without anything being persisted for it. Empty array
-   * means every decided match in the season has been recorded.
+   * means every decided match in the season has been confirmed.
    *
    * `seasonId` is required, and must be the active season. `archive_season`
    * only archives and deletes completed matches and then zeroes every team's

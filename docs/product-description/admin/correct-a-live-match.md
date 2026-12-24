@@ -317,8 +317,8 @@ numbers, now covering the rows those numbers come from.
 
 In practice an archived season holds few matches here at all: archiving moves a
 season's finished matches to the archive table and deletes them, so what is left
-is its unfinished ones. Those are exactly the matches the **Unrecorded live
-matches** card refuses to offer, because saving one would add an old result to
+is its unfinished ones. Those are exactly the matches the **Live results to
+confirm** card refuses to offer, because confirming one would add an old result to
 the current season's standings.
 
 **Validation and error display.** Round rules are checked live in the dialog and

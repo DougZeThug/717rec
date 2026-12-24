@@ -932,8 +932,8 @@ describe('match decided (not yet official)', () => {
       ],
     });
 
-  it('offers the finalize flow to scorers', async () => {
-    renderView(decidedBundle());
+  it('offers the finalize flow to an admin', async () => {
+    renderView(decidedBundle(), { isAdmin: true });
 
     // The score sits in its own no-break span, so read the whole heading, not just its own text.
     const decided = screen.getByRole('heading', { name: /tossers wins the match/iu });
@@ -941,16 +941,16 @@ describe('match decided (not yet official)', () => {
     // jsdom does no layout, so this pins the class that keeps "0–2" from splitting ("0–" then "2").
     expect(within(decided).getByText('0–2')).toHaveClass('whitespace-nowrap');
 
-    await userEvent.click(screen.getByRole('button', { name: /save official result/i }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Save result' }));
+    await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm result' }));
 
     expect(mockFinalize.mutate).toHaveBeenCalled();
   });
 
-  it('does not finalize when the scorer cancels the match-complete dialog', async () => {
-    renderView(decidedBundle());
+  it('does not finalize when the admin cancels the match-complete dialog', async () => {
+    renderView(decidedBundle(), { isAdmin: true });
 
-    await userEvent.click(screen.getByRole('button', { name: /save official result/i }));
+    await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Not yet' }));
 
     expect(mockFinalize.mutate).not.toHaveBeenCalled();
@@ -960,20 +960,34 @@ describe('match decided (not yet official)', () => {
     mockFinalize.isError = true;
     mockFinalize.error = new BusinessLogicError('This match already has an official result.');
 
-    renderView(decidedBundle());
+    renderView(decidedBundle(), { isAdmin: true });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save result');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not confirm result');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This match already has an official result.'
     );
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  // Doug, 2026-12-24: an admin confirms each live result before it counts.
+  it('tells a team scorer that an admin must confirm, and gives no confirm button', () => {
+    renderView(decidedBundle(), { canScore: true, isAdmin: false });
+
+    expect(screen.getByText(/an admin must confirm this result/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /confirm official result/i })
+    ).not.toBeInTheDocument();
+    // The scorer keeps the way to correct the last game.
+    expect(screen.getByRole('button', { name: /reopen game 2/i })).toBeInTheDocument();
+  });
+
   it('spectators see the result but no finalize button', () => {
     renderView(decidedBundle(), { canScore: false });
 
     expect(screen.getByText(/tossers wins the match/i)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /save official result/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /confirm official result/i })
+    ).not.toBeInTheDocument();
   });
 
   // B-17: reopen is rendered from two separate paths — between games, and here

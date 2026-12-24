@@ -61,7 +61,7 @@ describe('UnsavedLiveMatchesCard', () => {
     fetchUnsavedLiveMatches.mockResolvedValueOnce([match()]);
     renderCard();
 
-    expect(await screen.findByText(/1 match was played on live scoring/i)).toBeInTheDocument();
+    expect(await screen.findByText(/1 live result needs your confirmation/i)).toBeInTheDocument();
     expect(screen.getByText(/Sweat Bandits v Corn Stars/)).toBeInTheDocument();
     expect(screen.getByText('2–0')).toBeInTheDocument();
   });
@@ -73,7 +73,7 @@ describe('UnsavedLiveMatchesCard', () => {
     renderCard();
 
     expect(await screen.findByText('2–0')).toHaveClass('whitespace-nowrap');
-    expect(screen.getByRole('link', { name: /save the result for/i })).toHaveClass(
+    expect(screen.getByRole('link', { name: /confirm the result for/i })).toHaveClass(
       'flex-wrap',
       'content-center',
       'gap-x-1'
@@ -87,7 +87,7 @@ describe('UnsavedLiveMatchesCard', () => {
     ]);
     renderCard();
 
-    expect(await screen.findByText(/2 matches were played on live scoring/i)).toBeInTheDocument();
+    expect(await screen.findByText(/2 live results need your confirmation/i)).toBeInTheDocument();
   });
 
   it('links each match to its live scoring screen', async () => {
@@ -95,18 +95,20 @@ describe('UnsavedLiveMatchesCard', () => {
     renderCard();
 
     const link = await screen.findByRole('link', {
-      name: /save the result for Sweat Bandits versus Corn Stars/i,
+      name: /confirm the result for Sweat Bandits versus Corn Stars/i,
     });
     expect(link).toHaveAttribute('href', '/matches/m-1/live');
   });
 
-  it('caps the list at ten and says how many are hidden', async () => {
+  it('lists every waiting result, so none is out of reach', async () => {
     fetchUnsavedLiveMatches.mockResolvedValueOnce(
       Array.from({ length: 12 }, (_, i) => match({ id: `m-${i}` }))
     );
     renderCard();
 
-    expect(await screen.findByText(/and 2 more/i)).toBeInTheDocument();
+    expect(await screen.findAllByRole('link', { name: /confirm the result for/i })).toHaveLength(
+      12
+    );
   });
 
   it('handles a match with no date', async () => {
@@ -137,7 +139,7 @@ describe('UnsavedLiveMatchesCard', () => {
     fetchUnsavedLiveMatches.mockRejectedValueOnce(new Error('boom'));
     renderCard();
 
-    expect(await screen.findByText(/couldn.t check for unrecorded matches/i)).toBeInTheDocument();
+    expect(await screen.findByText(/couldn.t check for live results/i)).toBeInTheDocument();
 
     fetchUnsavedLiveMatches.mockResolvedValueOnce([]);
     await userEvent.setup().click(screen.getByRole('button', { name: /retry/i }));

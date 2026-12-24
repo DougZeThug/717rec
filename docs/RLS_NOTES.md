@@ -151,6 +151,10 @@ Test: `supabase/tests/access_rules.sql`.
   the score its rounds add up to (21, win by 2: the same numbers as
   `src/utils/liveScoring/rules.ts`; change both). A line-up locks at the first round, the
   rounds lock when the game ends. Admins can correct all of it.
+- **Live results:** only an admin can run `finalize_live_match` (Doug, 2026-12-24: an
+  admin confirms each live result before it counts). The player stats views read
+  completed matches only, so rounds and line-ups a team typed count for nothing before
+  that. Test: `score_stats_business_logic.sql`.
 
 Rules for one action are OR-ed. Never add a strict rule next to an old loose one: drop
 the old one in the same migration.

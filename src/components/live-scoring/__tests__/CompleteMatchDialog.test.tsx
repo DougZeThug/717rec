@@ -41,7 +41,7 @@ describe('CompleteMatchDialog accessibility', () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByRole('button', { name: /save official result/i }));
+    await user.click(screen.getByRole('button', { name: /confirm official result/i }));
 
     await expectNoAxeViolations(document.body);
   });
@@ -51,7 +51,7 @@ describe('CompleteMatchDialog', () => {
   it('opens with the decided best-of-3 summary and confirms finalization', async () => {
     const onConfirm = renderDialog();
 
-    await userEvent.click(screen.getByRole('button', { name: /save official result/i }));
+    await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
 
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
     expect(screen.getByText('Baggers wins 2–1')).toBeInTheDocument();
@@ -71,23 +71,23 @@ describe('CompleteMatchDialog', () => {
       expect(screen.getByText(score)).toHaveClass('whitespace-nowrap');
     }
 
-    await userEvent.click(screen.getByRole('button', { name: 'Save result' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm result' }));
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('cancels without calling finalize', async () => {
     const onConfirm = renderDialog();
 
-    await userEvent.click(screen.getByRole('button', { name: /save official result/i }));
+    await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Not yet' }));
 
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
-  it('disables the trigger and shows the saving label while finalization is pending', () => {
+  it('disables the trigger and shows the confirming label while finalization is pending', () => {
     renderDialog(vi.fn(), { isFinalizing: true });
 
-    expect(screen.getByRole('button', { name: /saving result/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /confirming result/i })).toBeDisabled();
   });
 
   it('renders finalize errors outside the dialog after the confirm action closes it', async () => {
@@ -108,8 +108,8 @@ describe('CompleteMatchDialog', () => {
       />
     );
 
-    await userEvent.click(screen.getByRole('button', { name: /save official result/i }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Save result' }));
+    await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm result' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -131,7 +131,7 @@ describe('CompleteMatchDialog', () => {
       />
     );
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save result');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not confirm result');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'This match already has an official result.'
     );
@@ -156,7 +156,7 @@ describe('CompleteMatchDialog', () => {
       />
     );
 
-    await userEvent.click(screen.getByRole('button', { name: /save official result/i }));
+    await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
 
     const gameTwo = (await screen.findByText(/Game 2:/)).closest('li');
     expect(gameTwo).not.toBeNull();
