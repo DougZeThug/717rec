@@ -324,6 +324,13 @@ message form is submitted, which creates a request an admin will see.
   every pending row has its own **Score owed** line, the card is not drawn
   (`ownScoreActionIds` in
   `src/components/home/ownScoreActions.ts`).
+- **A decided match is not "Score owed" (2026-12-24).** When live scoring has two
+  games for a side and no admin has confirmed yet, the member's **Score owed** line
+  reads "2–0 · Awaiting confirmation · Thu 12.10 vs Corn Stars" with **View games**
+  and no report button. A started match has **Resume live** beside **Report
+  final**. In the rows of Your matches the button reads **Score**, **Resume**, or
+  the games with "Awaiting confirmation". The member's games come first. Until
+  this read answers, and when it fails, the page shows the plain labels and no error.
 - **One read on Home fails in silence, on purpose (2026-12-24).** For a signed-in
   reader the page asks which of their score reports still wait for review. When
   that read fails, only the "Sent for review" marks of earlier visits are missing.

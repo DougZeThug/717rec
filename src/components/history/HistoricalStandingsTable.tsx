@@ -1,4 +1,4 @@
-import React, { CSSProperties, useCallback } from 'react';
+import React, { CSSProperties, useCallback, useMemo } from 'react';
 
 import { PaperPlacementSeal } from '@/components/badges/PaperBadge';
 import { TeamLogo } from '@/components/shared/TeamLogo';
@@ -9,6 +9,12 @@ import { VirtualizedList } from '@/components/ui/VirtualizedList';
 import { useIsMobile } from '@/hooks/useMobile';
 import { useVirtualization } from '@/hooks/useVirtualization';
 import { cn } from '@/lib/utils';
+import {
+  findTiedPlaces,
+  formatPlayoffPlace,
+  PLACE_UNDER_REVIEW,
+  type PlayoffRecord,
+} from '@/utils/career/playoffPlace';
 import { getPowerScoreColor, getSosColor } from '@/utils/colors';
 
 import TeamNameLink from './TeamNameLink';
@@ -29,6 +35,8 @@ interface SeasonData {
   team_logo_url: string | null;
   team_image_url: string | null;
   playoff_rank: number | null;
+  /** Playoff wins and losses of a team with no stored place in a closed season; else null. */
+  unplaced_playoff_record?: PlayoffRecord | null;
 }
 
 interface HistoricalStandingsTableProps {
@@ -122,7 +130,7 @@ const PlacementMark: React.FC<{ team: SeasonData }> = ({ team }) => {
 };
 
 /**
- * The playoff finish to write as "#N" on a phone card, or null when the crown or the medal
+ * The playoff finish to write as "#N" ("T5" for a shared place) on a phone card, or null when the crown or the medal
  * already says it (or when the team has no finish). It is the same number as the Rank column
  * on a wide screen. An admin edit can leave a champion with another rank, or rank 1 with no
  * champion flag, so the rule follows the number: only a crown with rank 1, or a medal with
@@ -137,11 +145,24 @@ const getPhoneRankLabel = (team: SeasonData): number | null => {
   return rank;
 };
 
+/**
+ * "3-2 in the playoffs · Place under review" for a team that played but has no
+ * stored place. A team that was not in the playoffs has no line, only the dash.
+ */
+const UnplacedLine: React.FC<{ record: PlayoffRecord | null | undefined }> = ({ record }) =>
+  record ? (
+    <p className="text-xs text-muted-foreground">
+      {record.wins}-{record.losses} in the playoffs · {PLACE_UNDER_REVIEW}
+    </p>
+  ) : null;
+
 // Mobile row component — EntityCard + PowerScoreGauge layout (matching RankingCard)
 const MobileTeamRow: React.FC<{
   team: SeasonData;
+  /** Another team of this division has the same place: "T5". */
+  isTied: boolean;
   style: CSSProperties;
-}> = ({ team, style }) => {
+}> = ({ team, isTied, style }) => {
   const winPercentage =
     team.match_wins + team.match_losses > 0
       ? (team.match_wins / (team.match_wins + team.match_losses)) * 100
@@ -166,7 +187,8 @@ const MobileTeamRow: React.FC<{
           <PlacementMark team={team} />
           {phoneRank !== null && (
             <span className="text-xs font-semibold tabular-nums shrink-0 text-muted-foreground">
-              <span className="sr-only">Playoff rank </span>#{phoneRank}
+              <span className="sr-only">Playoff rank </span>
+              {formatPlayoffPlace(phoneRank, isTied)}
             </span>
           )}
           <TeamLogo
@@ -185,6 +207,8 @@ const MobileTeamRow: React.FC<{
           </span>
         </div>
 
+        <UnplacedLine record={team.unplaced_playoff_record} />
+
         {/* Stats area: PowerScoreGauge + 2x2 grid */}
         <MobileStatsArea team={team} winPercentage={winPercentage} />
       </EntityCard>
@@ -195,8 +219,10 @@ const MobileTeamRow: React.FC<{
 // Desktop table row component
 const DesktopTeamRow: React.FC<{
   team: SeasonData;
+  /** Another team of this division has the same place: "T5". */
+  isTied: boolean;
   style: CSSProperties;
-}> = ({ team, style }) => {
+}> = ({ team, isTied, style }) => {
   const winPercentage =
     team.match_wins + team.match_losses > 0
       ? (team.match_wins / (team.match_wins + team.match_losses)) * 100
@@ -221,7 +247,7 @@ const DesktopTeamRow: React.FC<{
       )}
     >
       <div className="py-2 px-2 w-14 text-center shrink-0 tabular-nums text-muted-foreground">
-        {team.playoff_rank || '-'}
+        {team.playoff_rank ? `${isTied ? 'T' : ''}${team.playoff_rank}` : '-'}
       </div>
       <div className="py-2 px-2 flex-1 min-w-[120px]">
         <div className="flex items-center gap-2">
@@ -238,6 +264,7 @@ const DesktopTeamRow: React.FC<{
             className="block font-medium truncate text-foreground"
           />
         </div>
+        <UnplacedLine record={team.unplaced_playoff_record} />
       </div>
       <div className="py-2 px-2 text-center font-semibold tabular-nums w-16 shrink-0 text-foreground">
         {team.match_wins}-{team.match_losses}
@@ -283,20 +310,43 @@ const DesktopTeamRow: React.FC<{
 
 const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ teams }) => {
   const isMobile = useIsMobile();
-  const { shouldVirtualize } = useVirtualization({ itemCount: teams.length, threshold: 30 });
+  const { shouldVirtualize: isLongList } = useVirtualization({
+    itemCount: teams.length,
+    threshold: 30,
+  });
+  // The virtual list has one fixed row height, and an UnplacedLine needs more.
+  const shouldVirtualize = isLongList && !teams.some((team) => team.unplaced_playoff_record);
+
+  // One panel can hold two divisions (Intermediate 1 and 2), each with its own bracket.
+  const tiedPlaces = useMemo(
+    () =>
+      new Map(
+        [...new Set(teams.map((team) => team.division_name))].map((division) => [
+          division,
+          findTiedPlaces(teams.filter((team) => team.division_name === division)),
+        ])
+      ),
+    [teams]
+  );
+  const isTied = useCallback(
+    (team: SeasonData) =>
+      team.playoff_rank !== null &&
+      Boolean(tiedPlaces.get(team.division_name)?.has(team.playoff_rank)),
+    [tiedPlaces]
+  );
 
   const renderMobileRow = useCallback(
     (team: SeasonData, _index: number, style: CSSProperties) => (
-      <MobileTeamRow key={team.team_id} team={team} style={style} />
+      <MobileTeamRow key={team.team_id} team={team} isTied={isTied(team)} style={style} />
     ),
-    []
+    [isTied]
   );
 
   const renderDesktopRow = useCallback(
     (team: SeasonData, _index: number, style: CSSProperties) => (
-      <DesktopTeamRow key={team.team_id} team={team} style={style} />
+      <DesktopTeamRow key={team.team_id} team={team} isTied={isTied(team)} style={style} />
     ),
-    []
+    [isTied]
   );
 
   // Empty-state early return moved AFTER all hook calls (Rules of Hooks).
@@ -325,7 +375,7 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
     return (
       <div className="space-y-2">
         {teams.map((team) => (
-          <MobileTeamRow key={team.team_id} team={team} style={{}} />
+          <MobileTeamRow key={team.team_id} team={team} isTied={isTied(team)} style={{}} />
         ))}
       </div>
     );
@@ -365,7 +415,7 @@ const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ tea
       {tableHeader}
       <div>
         {teams.map((team) => (
-          <DesktopTeamRow key={team.team_id} team={team} style={{}} />
+          <DesktopTeamRow key={team.team_id} team={team} isTied={isTied(team)} style={{}} />
         ))}
       </div>
     </div>

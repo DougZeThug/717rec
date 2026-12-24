@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useIsMobile } from '@/hooks/useMobile';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
+import type { PlayoffRecord } from '@/utils/career/playoffPlace';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import HistoricalStandingsTable from './HistoricalStandingsTable';
@@ -25,6 +26,8 @@ interface SeasonData {
   team_logo_url: string | null;
   team_image_url: string | null;
   playoff_rank: number | null;
+  /** Playoff wins and losses of a team with no stored place in a closed season; else null. */
+  unplaced_playoff_record?: PlayoffRecord | null;
 }
 
 interface DivisionPanelProps {

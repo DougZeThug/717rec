@@ -298,7 +298,7 @@ const SEASON_STATS_COLUMNS = `
         season_id,
         power_score,
         career_power_score,
-        seasons!inner(name, start_date)
+        seasons!inner(name, start_date, is_archived)
       `;
 
 /**

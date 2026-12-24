@@ -58,7 +58,7 @@ const PercentileBadge: React.FC<PercentileBadgeProps> = ({
   const tooltipText =
     rank && total
       ? `Ranked ${formatOrdinal(rank)} ${outOfText}`
-      : `${percentile}th percentile${statName ? ` in ${statName}` : ''}`;
+      : `${formatOrdinal(percentile)} percentile${statName ? ` in ${statName}` : ''}`;
 
   /** Pill showing the rank as an ordinal (or percentile), colored by performance tier. */
   const badge = (

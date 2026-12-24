@@ -25,12 +25,13 @@ interface SeasonRow {
   power_score: number;
   champion: boolean;
   runner_up: boolean;
-  playoff_rank: number;
+  playoff_rank: number | null;
   division_name: string;
   seasons: {
     id: string;
     name: string;
     start_date: string;
+    is_archived?: boolean;
   };
 }
 
@@ -86,10 +87,10 @@ const createSeasonStatsQuery = <TData>(result: QueryResult<TData>, selects: stri
   },
 });
 
-const createSimpleSelectQuery = <TData>(result: QueryResult<TData>, selects: string[]) => ({
+const createPagedSelectQuery = <TData>(result: QueryResult<TData>, selects: string[]) => ({
   select: (columns: string) => {
     selects.push(columns);
-    return Promise.resolve(result);
+    return { order: () => ({ order: () => ({ range: () => Promise.resolve(result) }) }) };
   },
 });
 
@@ -223,7 +224,7 @@ describe('fetchSeasonBreakdown', () => {
         if (selectCalls.team_season_stats.length === 0) {
           return createSeasonStatsQuery(merged.team_season_stats, selectCalls.team_season_stats);
         }
-        return createSimpleSelectQuery(merged.all_team_season_stats, selectCalls.team_season_stats);
+        return createPagedSelectQuery(merged.all_team_season_stats, selectCalls.team_season_stats);
       }
       if (table === 'matches') return createOrEqQuery(merged.matches, selectCalls.matches);
       if (table === 'matches_archive') {
@@ -236,6 +237,71 @@ describe('fetchSeasonBreakdown', () => {
       throw new Error(`Unexpected table: ${table}`);
     });
   };
+
+  it('marks a shared place and links the one bracket of that season', async () => {
+    const row = (team_id: string, season_id: string, division_name: string, rank: number) => ({
+      team_id,
+      season_id,
+      division_name,
+      playoff_rank: rank,
+    });
+    setupQueries({
+      team_season_stats: {
+        data: [seasonRow({ playoff_rank: 5 }), seasonRow({ season_id: 's2', playoff_rank: 5 })],
+        error: null,
+      },
+      all_team_season_stats: {
+        data: [
+          row(TEAM_ID, 's1', 'Alpha', 5),
+          row('team-2', 's1', 'Alpha', 5),
+          row(TEAM_ID, 's2', 'Alpha', 5),
+          // Same place, but another division: not a tie.
+          row('team-3', 's2', 'Beta', 5),
+        ],
+        error: null,
+      },
+    });
+
+    const result = await fetchSeasonBreakdown(TEAM_ID);
+
+    expect(result?.seasons.map((s) => s.isTiedPlace)).toEqual([true, false]);
+    expect(result?.seasons.map((s) => s.bracketHref)).toEqual([
+      '/playoffs?season=s1&bracket=b1',
+      null,
+    ]);
+  });
+
+  it('puts an empty place under review only in a closed season the team played in', async () => {
+    const played = {
+      sweeps: 0,
+      closeWins: 0,
+      closeLosses: 0,
+      divisionRecords: {} as never,
+      playoffWins: 3,
+      playoffLosses: 2,
+    };
+    const absent = { ...played, playoffWins: 0, playoffLosses: 0 };
+    vi.mocked(processSeasonMatches)
+      .mockReturnValueOnce(played)
+      .mockReturnValueOnce(played)
+      .mockReturnValueOnce(absent);
+    const open = (id: string, is_archived: boolean) =>
+      seasonRow({
+        season_id: id,
+        playoff_rank: null,
+        seasons: { id, name: id, start_date: '2025-01-01', is_archived },
+      });
+    setupQueries({
+      team_season_stats: {
+        data: [open('s1', true), open('s2', false), open('s3', true)],
+        error: null,
+      },
+    });
+
+    const result = await fetchSeasonBreakdown(TEAM_ID);
+
+    expect(result?.seasons.map((s) => s.isPlaceUnderReview)).toEqual([true, false, false]);
+  });
 
   it('filters and groups records by season, then computes aggregated values', async () => {
     setupQueries();

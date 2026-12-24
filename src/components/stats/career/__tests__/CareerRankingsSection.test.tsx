@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -56,12 +56,16 @@ vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
 vi.mock('next-themes', () => ({ useTheme: () => ({ resolvedTheme: 'light' }) }));
 
 import CareerRankingsSection from '../CareerRankingsSection';
+import { linkedSortArrival } from '../linkedSortArrival';
 
 // The rankings table links to team pages, so the subtree needs a router as
 // well as a query client — the same two it has in the app.
-const renderSection = (props: { defaultOpen?: boolean } = {}) =>
+const renderSection = (
+  props: { defaultOpen?: boolean } = {},
+  entry: string | { pathname: string; search?: string; key?: string } = '/stats'
+) =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
@@ -69,6 +73,15 @@ const renderSection = (props: { defaultOpen?: boolean } = {}) =>
       </QueryClientProvider>
     </MemoryRouter>
   );
+
+const BackButton = () => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Go back
+    </button>
+  );
+};
 
 /** The team list failed, so the rankings query never gets to run. */
 const teamsFailed = (refetch = vi.fn().mockResolvedValue({ error: new Error('still down') })) =>
@@ -325,5 +338,74 @@ describe('CareerRankingsSection', () => {
       'aria-expanded',
       'false'
     );
+  });
+});
+
+describe('CareerRankingsSection from a link with a career sort', () => {
+  const scrollIntoView = vi.fn();
+  beforeEach(() => {
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    linkedSortArrival.isUsed = false;
+    teamsListed([{ id: 'a', name: '3 Amigos', image_url: null, logo_url: null }]);
+    mockComputeTotals.mockResolvedValue(new Map([['a', totals()]]));
+  });
+
+  it('opens the card, goes down to it once the rows are in, and sorts by the column', async () => {
+    renderSection({}, '/stats?csort=careerSos');
+
+    expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('columnheader', { name: /SOS/ })).toHaveAttribute(
+      'aria-sort',
+      'descending'
+    );
+  });
+
+  // Back puts the reader where they were, so the card must not move the page.
+  it('opens the card and leaves the scroll alone on the way back from a team page', async () => {
+    renderSection({}, { pathname: '/stats', search: '?csort=careerSos', key: 'abc' });
+
+    expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  // The page a visit starts on keeps the key 'default' when Back returns to it.
+  it('goes down to the card once, not again on Back to the first page', async () => {
+    render(
+      <MemoryRouter initialEntries={['/stats?csort=careerSos']}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <Routes>
+            <Route
+              path="/stats"
+              element={
+                <>
+                  <Link to="/other">Leave</Link>
+                  <CareerRankingsSection />
+                </>
+              }
+            />
+            <Route path="/other" element={<BackButton />} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+    expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole('link', { name: 'Leave' }));
+    expect(screen.queryByText('3 Amigos')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
+
+    expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays closed on a plain address', () => {
+    renderSection();
+
+    expect(screen.getByRole('button', { name: 'Expand career statistics' })).toBeInTheDocument();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

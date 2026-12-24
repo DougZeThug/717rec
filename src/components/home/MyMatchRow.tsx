@@ -7,6 +7,11 @@ import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { cn } from '@/lib/utils';
 import { MATCH_STATUS_LABELS } from '@/types/matchStatus';
 import {
+  AWAITING_CONFIRMATION,
+  formatGameWins,
+  type LiveProgress,
+} from '@/utils/liveScoring/liveProgress';
+import {
   formatTeamMatchResult,
   readTeamMatchResult,
   type TeamMatchResult,
@@ -26,6 +31,8 @@ interface MatchRowProps {
    * never waits for it. Null: no line.
    */
   seriesLine?: SeriesLine | null;
+  /** How far live scoring is with the match. Missing: nobody started it. */
+  liveProgress?: LiveProgress;
   /** The time and the opponent link to the match on the Schedule. Off on the Schedule itself. */
   linked?: boolean;
 }
@@ -138,11 +145,14 @@ const OpponentCell = ({
 );
 
 // The end of the row: the result once final, "Canceled" or "Postponed" for a
-// called-off match (never Score), else Score for someone who may score it.
+// called-off match (never Score), else, for someone who may score it: Score,
+// Resume once games are on record, or the games won once a side has won. Those
+// games wait for an admin, so they never look like a final result.
 const RowEnd = ({
   matchInfo: { match, opponent },
   myTeam,
-}: Pick<MatchRowProps, 'matchInfo' | 'myTeam'>) => {
+  liveProgress,
+}: Pick<MatchRowProps, 'matchInfo' | 'myTeam' | 'liveProgress'>) => {
   const { canScore } = useCanScoreMatch({
     team1_id: match.team1Id ?? null,
     team2_id: match.team2Id ?? null,
@@ -159,6 +169,25 @@ const RowEnd = ({
   }
   if (!canScore) return null;
 
+  const matchName = `${myTeam.name} vs ${opponent.name}`;
+  if (liveProgress?.isDecided) {
+    const games = formatGameWins(liveProgress, myTeam.id, opponent.id);
+    return (
+      <Link
+        to={`/matches/${match.id}/live`}
+        className={cn(
+          'paper-mono flex min-h-11 w-[104px] flex-col items-center justify-center gap-1 border border-dashed border-current px-1 py-1.5 text-center no-underline',
+          'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+        )}
+        aria-label={`${games}, ${AWAITING_CONFIRMATION}. View games, ${matchName}`}
+      >
+        <span className="text-[13px] leading-none tabular-nums">{games}</span>
+        <span className="text-[10px] leading-tight">{AWAITING_CONFIRMATION}</span>
+      </Link>
+    );
+  }
+
   return (
     <Link
       to={`/matches/${match.id}/live`}
@@ -168,9 +197,9 @@ const RowEnd = ({
         'shadow-[2px_2px_0_var(--color-paper-ink)] dark:shadow-[2px_2px_0_#000]',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
       )}
-      aria-label={`Score ${myTeam.name} vs ${opponent.name} live`}
+      aria-label={liveProgress ? `Resume live scoring, ${matchName}` : `Score ${matchName} live`}
     >
-      Score
+      {liveProgress ? 'Resume' : 'Score'}
     </Link>
   );
 };
@@ -182,6 +211,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   matchInfo,
   myTeam,
   seriesLine = null,
+  liveProgress,
   linked = true,
 }) => {
   const { match, opponent } = matchInfo;
@@ -226,7 +256,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
         </div>
       )}
       <div className="flex shrink-0 items-center pr-2.5 empty:hidden">
-        <RowEnd matchInfo={matchInfo} myTeam={myTeam} />
+        <RowEnd matchInfo={matchInfo} myTeam={myTeam} liveProgress={liveProgress} />
       </div>
     </div>
   );

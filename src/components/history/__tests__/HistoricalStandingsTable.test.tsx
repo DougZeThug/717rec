@@ -326,7 +326,7 @@ describe('HistoricalStandingsTable', () => {
       expect(onDesktop).toEqual(onPhone);
     });
 
-    it('shows an equal finish as it is', () => {
+    it('marks a shared place with a T, as the bracket page does', () => {
       render(
         <HistoricalStandingsTable
           teams={[
@@ -336,7 +336,40 @@ describe('HistoricalStandingsTable', () => {
         />
       );
 
-      expect(screen.getAllByText('#3')).toHaveLength(2);
+      expect(screen.getAllByText('T3')).toHaveLength(2);
+    });
+
+    // Intermediate 1 and 2 share a panel, but each had its own bracket.
+    it('does not call a place shared when the two teams are of different divisions', () => {
+      render(
+        <HistoricalStandingsTable
+          teams={[
+            team({ team_id: 'a', division_name: 'Intermediate 1', playoff_rank: 4 }),
+            team({ team_id: 'b', division_name: 'Intermediate 2', playoff_rank: 4 }),
+          ]}
+        />
+      );
+
+      expect(screen.getAllByText('#4')).toHaveLength(2);
+      expect(screen.queryByText('T4')).not.toBeInTheDocument();
+    });
+
+    it('says a played team without a place is under review, and leaves an absent team alone', () => {
+      render(
+        <HistoricalStandingsTable
+          teams={[
+            team({
+              team_id: 'a',
+              team_name: 'Charlies',
+              playoff_rank: null,
+              unplaced_playoff_record: { wins: 3, losses: 2 },
+            }),
+            team({ team_id: 'b', team_name: 'Deltas', playoff_rank: null }),
+          ]}
+        />
+      );
+
+      expect(screen.getAllByText('3-2 in the playoffs · Place under review')).toHaveLength(1);
     });
 
     it('leaves the number out when the crown or the medal already says it', () => {
@@ -539,6 +572,15 @@ describe('HistoricalStandingsTable', () => {
       expect(screen.getByText('Team 0')).toBeInTheDocument();
       expect(screen.getByText('Team 30')).toBeInTheDocument();
       expect(screen.getByText('Rank')).toBeInTheDocument(); // header stays above the list
+    });
+
+    it('draws every row when one needs a second line, which a fixed row height would cut', () => {
+      const teams = manyTeams();
+      teams[0].unplaced_playoff_record = { wins: 3, losses: 2 };
+      render(<HistoricalStandingsTable teams={teams} />);
+
+      expect(screen.queryByTestId('virtualized')).not.toBeInTheDocument();
+      expect(screen.getByText(/3-2 in the playoffs/)).toBeInTheDocument();
     });
 
     it('uses the plain border around a long list', () => {

@@ -19,6 +19,11 @@ interface ReportScoreButtonProps extends Pick<
   match: PendingMatch;
   /** A report of this reader waits for review: the same button now sends a correction. */
   sent: boolean;
+  /**
+   * Nothing to report now (live scoring decided the match). An open form stays
+   * until the reader closes it, so typed text is not lost.
+   */
+  hidden?: boolean;
   /** The words on the button before a report is sent: "Report". */
   label: string;
   /** Which match, for the button's spoken name: "Team A vs Team B". */
@@ -34,6 +39,7 @@ interface ReportScoreButtonProps extends Pick<
 export const ReportScoreButton = ({
   match,
   sent,
+  hidden = false,
   label,
   matchName,
   variant,
@@ -43,7 +49,9 @@ export const ReportScoreButton = ({
   // What the form was opened for. Kept while it is open: a report that arrives
   // marks the match as sent just before the form closes.
   const [form, setForm] = useState<'report' | 'correction' | null>(null);
+  const [hasClosed, setHasClosed] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const noteRef = useRef<HTMLSpanElement>(null);
   const wasOpen = useRef(false);
   const isOpen = form !== null;
 
@@ -54,15 +62,27 @@ export const ReportScoreButton = ({
   }, [isOpen, onOpenChange, match.id]);
 
   // The form has no trigger of its own, so closing it left focus on <body>. Put
-  // it back on the button, unless the reader has moved to another control.
+  // it back on the button, or on the note when the button left with the form,
+  // unless the reader has moved to another control.
   useEffect(() => {
     if (wasOpen.current && !form && document.activeElement === document.body) {
-      buttonRef.current?.focus({ preventScroll: true });
+      (buttonRef.current ?? noteRef.current)?.focus({ preventScroll: true });
     }
     wasOpen.current = form !== null;
   }, [form]);
 
-  const close = () => setForm(null);
+  const close = () => {
+    setForm(null);
+    setHasClosed(true);
+  };
+
+  if (hidden && !isOpen) {
+    return hasClosed ? (
+      <span ref={noteRef} tabIndex={-1} className="sr-only">
+        {matchName}: nothing to report
+      </span>
+    ) : null;
+  }
 
   return (
     <>

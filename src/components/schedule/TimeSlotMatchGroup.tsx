@@ -8,6 +8,7 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { useBatchHeadToHead } from '@/hooks/useBatchHeadToHead';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
+import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 
 import MatchCard from './MatchCard';
 
@@ -20,6 +21,8 @@ interface TimeSlotMatchGroupProps {
   /** h4 under a date heading of its own; h3 when the night is the band's. */
   heading?: 'h3' | 'h4';
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** Live progress of the open matches, by match id. */
+  liveProgress?: ReadonlyMap<string, LiveProgress>;
   /** The address names this slot (the reader opened it before leaving): start open. */
   startOpen?: boolean;
   /** Told when the reader opens or closes this slot, so the address can keep it. */
@@ -70,6 +73,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
   isFirstTimeSlot = false,
   heading = 'h3',
   liveScoredMatchIds,
+  liveProgress,
   startOpen = false,
   onSlotToggle,
 }) => {
@@ -139,6 +143,7 @@ const TimeSlotMatchGroup: React.FC<TimeSlotMatchGroupProps> = ({
               prefetchedH2H={getHeadToHead(match.team1Id, match.team2Id)}
               isBatchH2HLoading={isH2HLoading}
               liveScoredMatchIds={liveScoredMatchIds}
+              liveProgress={liveProgress?.get(match.id)}
             />
           ))}
         </div>

@@ -26,7 +26,7 @@ export interface TeamTotals {
   career_playoff_losses: number;
   championships: number;
   runner_ups: number;
-  playoff_finishes: Array<{ rank: number; season_name: string; division_name: string }>;
+  playoff_finishes: PlayoffFinish[];
   career_power_score: number;
   career_sweep_rate: number;
   career_sweeps: number;
@@ -50,8 +50,11 @@ export interface SeasonStats {
   sos: number | null;
   division_name: string | null;
   power_score?: number | null;
-  /** start_date orders the Recent Playoff Finishes list (newest first). */
-  seasons?: { name: string; start_date?: string | null } | null;
+  /**
+   * start_date orders the Playoff History list (newest first). is_archived says
+   * the season is closed, so an empty place is a gap and not "still playing".
+   */
+  seasons?: { name: string; start_date?: string | null; is_archived?: boolean | null } | null;
   season_id?: string | null;
 }
 
@@ -106,11 +109,15 @@ export interface PlayoffStatsResult {
 }
 
 export interface PlayoffFinish {
-  rank: number;
+  /** The stored place. Null: the team played in the playoffs, but no place is stored. */
+  rank: number | null;
   season_name: string;
   division_name: string;
   /** The season's start date (YYYY-MM-DD). Used only to show the list newest first. */
   season_start_date?: string | null;
+  /** Playoff matches won and lost that season, byes left out. Missing: no match on record. */
+  wins?: number;
+  losses?: number;
   /** The season, for the link to its bracket. Display only. */
   season_id?: string | null;
   /**

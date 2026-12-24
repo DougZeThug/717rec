@@ -19,6 +19,7 @@ vi.mock('../../RankingTableRow', () => ({
     showDivision,
     isExpanded,
     onToggleExpand,
+    showRankChange,
     prefetchedBadges,
   }: {
     ranking: { teamId: string; teamName: string };
@@ -26,6 +27,7 @@ vi.mock('../../RankingTableRow', () => ({
     showDivision?: boolean;
     isExpanded?: boolean;
     onToggleExpand?: () => void;
+    showRankChange?: boolean;
     prefetchedBadges?: unknown[];
   }) => (
     <tr
@@ -33,6 +35,7 @@ vi.mock('../../RankingTableRow', () => ({
       data-index={index}
       data-show-division={String(showDivision)}
       data-expanded={String(isExpanded)}
+      data-rank-change={String(showRankChange)}
       data-badge-count={prefetchedBadges?.length ?? 0}
     >
       <td>
@@ -106,7 +109,15 @@ describe('DivisionRankingsSection', () => {
     const headerTexts = screen
       .getAllByRole('columnheader')
       .map((th) => th.textContent?.trim() ?? '');
-    for (const header of ['Team', 'Power', 'W-L', 'Win %', 'SOS', 'Streak', 'Trend']) {
+    for (const header of [
+      'Team',
+      'Power',
+      'W-L',
+      'Win %',
+      'SOS',
+      'Streak',
+      'Overall Power change',
+    ]) {
       expect(headerTexts).toContain(header);
     }
   });
@@ -119,6 +130,26 @@ describe('DivisionRankingsSection', () => {
     expect(screen.getByText('Division')).toBeInTheDocument();
     expect(screen.getByTestId('row-b')).toHaveAttribute('data-show-division', 'true');
   });
+
+  // The arrow counts places in the overall Power ranking, and only there.
+  it.each([
+    ['All teams by Power', true, 'powerScore', 'desc', 'true'],
+    ['one division', false, 'powerScore', 'desc', 'false'],
+    ['All teams by SOS', true, 'sos', 'desc', 'false'],
+    ['All teams, lowest Power first', true, 'powerScore', 'asc', 'false'],
+  ] as const)(
+    'puts the arrow beside the rank or not: %s',
+    (_name, all, field, direction, shown) => {
+      render(
+        <DivisionRankingsSection
+          {...defaultProps}
+          showUnified={all}
+          sortOptions={{ field, direction }}
+        />
+      );
+      expect(screen.getByTestId('row-b')).toHaveAttribute('data-rank-change', shown);
+    }
+  );
 
   it('marks the active sort column with aria-sort', () => {
     render(

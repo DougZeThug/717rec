@@ -13,6 +13,7 @@ import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
 import { focusTeamRow } from '@/utils/standings/focusTeamRow';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
+import { OVERALL_POWER_CHANGE, readsOverallPower } from '@/utils/standings/readsOverallPower';
 import { teamRowShown } from '@/utils/standings/teamRowShown';
 
 import { DivisionsWithoutGames } from './DivisionsWithoutGames';
@@ -148,6 +149,7 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
   const divisions = sortHistoryDivisions(Object.entries(rankingsByDivision));
   const waiting = divisions.filter(([, rows]) => hasNoGamesYet(rows));
   const played = divisions.filter(([, rows]) => !hasNoGamesYet(rows));
+  const hasArrows = rankings.some((r) => r.rankChange !== undefined);
   const myRowShown = teamRowShown(rankings, myTeamId, showUnified);
 
   return (
@@ -173,6 +175,9 @@ const RankingsMobileView: React.FC<RankingsMobileViewProps> = ({
               />
             )}
           </div>
+          {hasArrows && !readsOverallPower(sortOptions, showUnified) && (
+            <p className="text-xs text-muted-foreground">Arrows: {OVERALL_POWER_CHANGE}</p>
+          )}
         </div>
       )}
 

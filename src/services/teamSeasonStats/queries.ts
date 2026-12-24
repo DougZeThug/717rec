@@ -1,14 +1,17 @@
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllPages } from '@/services/shared/pagination';
 import { assertValidUuid } from '@/utils/validation';
 
 import type { DivisionRelation, MatchRecord, PlayoffMatchRecord, SeasonStatRow } from './types';
 
 export interface FetchSeasonBreakdownQueryResults {
   seasonStatsResult: { data: SeasonStatRow[] | null; error: unknown | null };
-  allTeamSeasonStatsResult: {
-    data: { team_id: string; season_id: string; division_name: string | null }[] | null;
-    error: unknown | null;
-  };
+  allTeamSeasonStats: {
+    team_id: string;
+    season_id: string;
+    division_name: string | null;
+    playoff_rank: number | null;
+  }[];
   currentMatchesResult: { data: MatchRecord[] | null; error: unknown | null };
   archivedMatchesResult: { data: MatchRecord[] | null; error: unknown | null };
   playoffMatchesResult: {
@@ -25,7 +28,7 @@ export const fetchSeasonBreakdownQueries = async (
 
   const [
     seasonStatsResult,
-    allTeamSeasonStatsResult,
+    allTeamSeasonStats,
     currentMatchesResult,
     archivedMatchesResult,
     playoffMatchesResult,
@@ -45,12 +48,21 @@ export const fetchSeasonBreakdownQueries = async (
         runner_up,
         playoff_rank,
         division_name,
-        seasons!inner(id, name, start_date)
+        seasons!inner(id, name, start_date, is_archived)
       `
       )
       .eq('team_id', teamId)
       .order('seasons(start_date)', { ascending: false }),
-    supabase.from('team_season_stats').select('team_id, season_id, division_name'),
+    fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('team_season_stats')
+          .select('team_id, season_id, division_name, playoff_rank')
+          .order('season_id', { ascending: true })
+          .order('team_id', { ascending: true })
+          .range(from, to),
+      'Failed to fetch all team season stats for division lookup'
+    ),
     supabase
       .from('matches')
       .select(
@@ -100,7 +112,7 @@ export const fetchSeasonBreakdownQueries = async (
 
   return {
     seasonStatsResult,
-    allTeamSeasonStatsResult,
+    allTeamSeasonStats,
     currentMatchesResult,
     archivedMatchesResult,
     playoffMatchesResult,
@@ -115,7 +127,7 @@ export const fetchBracketsByIds = async (bracketIds: string[]) => {
 
   const { data, error } = await supabase
     .from('brackets')
-    .select('id, season_id, divisions(division_weight)')
+    .select('id, season_id, uses_brackets_manager, divisions(division_weight)')
     .in('id', bracketIds);
 
   return {
@@ -123,6 +135,7 @@ export const fetchBracketsByIds = async (bracketIds: string[]) => {
       data?.map((bracket) => ({
         id: bracket.id,
         season_id: bracket.season_id,
+        uses_brackets_manager: bracket.uses_brackets_manager,
         divisions: bracket.divisions as DivisionRelation | null,
       })) ?? null,
     error,

@@ -1,10 +1,21 @@
 import type { TeamAdvancedStats } from '@/hooks/teams/seasonBreakdown';
 import { cn } from '@/lib/utils';
+import type { SeasonBreakdown } from '@/types/teamAdvancedStats';
 import { getPlayoffFinishLabel } from '@/utils/career/calculatePlayoffNarratives';
+import { PLACE_UNDER_REVIEW } from '@/utils/career/playoffPlace';
 
 interface TeamAdvancedStatsInsightsTabProps {
   advancedStats: TeamAdvancedStats;
 }
+
+/** A stored place, or a closed season the team played with no place on record. */
+const hasPlayoffJourney = (season: SeasonBreakdown): boolean =>
+  season.playoffRank !== null || season.isPlaceUnderReview;
+
+const journeyLabel = (season: SeasonBreakdown): string =>
+  season.playoffRank === null
+    ? `${season.playoffWins}-${season.playoffLosses} · ${PLACE_UNDER_REVIEW}`
+    : getPlayoffFinishLabel(season.playoffRank, season.isTiedPlace);
 
 export const TeamAdvancedStatsInsightsTab = ({
   advancedStats,
@@ -75,19 +86,19 @@ export const TeamAdvancedStatsInsightsTab = ({
       </div>
     )}
 
-    {advancedStats.seasons.some((s) => s.playoffRank !== null) && (
+    {advancedStats.seasons.some(hasPlayoffJourney) && (
       <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
         <div className="paper-insight-head flex items-center gap-2 mb-3">
           <span className="font-medium text-sm">Playoff Journeys</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {advancedStats.seasons
-            .filter((s): s is typeof s & { playoffRank: number } => s.playoffRank !== null)
-            .sort((a, b) => a.playoffRank - b.playoffRank)
+            .filter(hasPlayoffJourney)
+            .sort((a, b) => (a.playoffRank ?? Infinity) - (b.playoffRank ?? Infinity) || 0)
             .map((s) => (
               <div
                 key={s.seasonId}
-                data-place={s.playoffRank <= 3 ? s.playoffRank : undefined}
+                data-place={s.isTop3 ? (s.playoffRank ?? undefined) : undefined}
                 className={cn(
                   'paper-place px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-1.5',
                   s.playoffRank === 1
@@ -100,7 +111,7 @@ export const TeamAdvancedStatsInsightsTab = ({
                         : 'bg-muted text-muted-foreground'
                 )}
               >
-                {getPlayoffFinishLabel(s.playoffRank)}
+                {journeyLabel(s)}
                 <span className="text-xs">
                   {s.seasonName} ({s.divisionName})
                 </span>

@@ -11,6 +11,12 @@ import { countNight } from '@/utils/schedule/leagueNights';
 
 import ScheduleContent from '../ScheduleContent';
 
+const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
+
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
+  useLiveProgress: () => liveProgress.byId,
+}));
+
 vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
   useLiveScoredMatchIds: () => ({
     liveScoredIds: new Set<string>(),
@@ -351,16 +357,36 @@ describe('ScheduleContent', () => {
         season('s2', 'Fall 2026', '2026-09-10', { end_date: '2026-11-01', playoffs_active: null }),
         season('s1', 'Summer 2026', '2026-06-04'),
       ];
-      const renderPastNight = (activeTab: string, night = '2026-11-19') => {
+      const renderPastNight = (
+        activeTab: string,
+        night = '2026-11-19',
+        overrides: Parameters<typeof contentProps>[0] = {}
+      ) => {
         const props = contentProps({
           activeTab,
           outlook: 'notHere',
           hasAnyTimeslots: true,
           selectedDate: leagueDayDate(night),
+          ...overrides,
         });
         render(<ScheduleContent {...props} />, { wrapper: MemoryRouter });
         return props;
       };
+
+      // The night moved to History. The search text did not empty the tab.
+      it.each(['upcoming', 'completed'])(
+        'keeps the recap while a search is set, with no spelling tip (%s)',
+        (activeTab) => {
+          history.read.mockReturnValue({ data: seasons });
+          renderPastNight(activeTab, '2026-11-19', { searchTerm: 'Amigos', showAllNights: true });
+
+          expect(screen.getByRole('link', { name: 'View Fall 2026 recap' })).toHaveAttribute(
+            'href',
+            '/history#season-s2'
+          );
+          expect(screen.queryByText(/check the spelling/i)).not.toBeInTheDocument();
+        }
+      );
 
       it.each(['upcoming', 'completed'])(
         'links to the recap of that season, with Timeslots second (%s)',
@@ -625,6 +651,14 @@ describe('ScheduleContent', () => {
 
       expect(onOpenNight).toHaveBeenCalledWith(leagueDayDate('2026-07-01'));
       expect(setActiveTab).not.toHaveBeenCalled();
+    });
+
+    it('does not count a match that live scoring already decided', () => {
+      liveProgress.byId = new Map([['o1', { isDecided: true, gameWins: { t1: 2 } }]]);
+      renderContent({ filteredMatches: old });
+      liveProgress.byId = new Map();
+
+      expect(line()).toHaveTextContent('1 other match still needs a score');
     });
 
     it('says one match in the singular, also under an empty night', () => {

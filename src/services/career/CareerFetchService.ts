@@ -29,7 +29,7 @@ const runCareerQueries = (teamId: string) =>
         sos,
         division_name,
         season_id,
-        seasons!inner(name, start_date)
+        seasons!inner(name, start_date, is_archived)
       `
       )
       .eq('team_id', teamId),

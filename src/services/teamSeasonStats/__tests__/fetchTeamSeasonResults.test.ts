@@ -109,7 +109,10 @@ describe('fetchTeamSeasonResults', () => {
     const empty = new Map();
     expect(results).toEqual(
       rows.map((stat) => {
-        const full = buildSeasonBreakdown(stat, TEAM_ID, empty, empty, empty);
+        const full = buildSeasonBreakdown(stat, TEAM_ID, empty, empty, empty, {
+          isTiedPlace: false,
+          bracketHref: null,
+        });
         return {
           seasonId: full.seasonId,
           seasonName: full.seasonName,

@@ -5,8 +5,10 @@ import { MatchRow } from '@/components/home/MyMatchRow';
 import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
 import PaperSection from '@/components/home/PaperSection';
 import { useSeriesLines } from '@/components/home/useSeriesLines';
+import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
 import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
 import { cn } from '@/lib/utils';
+import { isMatchOpenForScoring } from '@/utils/matchStatus';
 
 // The rows keep one height, so a series line that arrives later moves nothing.
 const ROWS = 'grid grid-cols-1 [&>*]:min-h-[4.25rem]';
@@ -27,6 +29,9 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
 
 const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
   const seriesLines = useSeriesLines(rows, team, true);
+  const liveProgress = useLiveProgress(
+    rows.filter(({ match }) => isMatchOpenForScoring(match)).map(({ match }) => match.id)
+  );
   return (
     <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
       {rows.map((row) => (
@@ -35,6 +40,7 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
           matchInfo={row}
           myTeam={team}
           seriesLine={seriesLines.get(row.match.id)}
+          liveProgress={liveProgress.get(row.match.id)}
           linked={false}
         />
       ))}

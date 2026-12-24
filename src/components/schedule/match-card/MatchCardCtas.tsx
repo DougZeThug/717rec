@@ -5,6 +5,11 @@ import { MatchRecapDialog } from '@/components/live-scoring/MatchRecapDialog';
 import { TransitionLink } from '@/components/transitions/TransitionLink';
 import { Match } from '@/types';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
+import {
+  AWAITING_CONFIRMATION,
+  formatGameWins,
+  type LiveProgress,
+} from '@/utils/liveScoring/liveProgress';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 
 // 44px tall, like every other button: these two were 40px.
@@ -20,12 +25,64 @@ interface MatchCardCtasProps {
   team1Name: string;
   team2Name: string;
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** How far live scoring is with an open match. Missing: nobody started it. */
+  liveProgress?: LiveProgress;
 }
+
+type LiveScoringLinkProps = Pick<
+  MatchCardCtasProps,
+  'match' | 'team1Name' | 'team2Name' | 'liveProgress'
+>;
+
+/** A scorer's link: start, resume, or see the games that wait for an admin. */
+const LiveScoringLink: React.FC<LiveScoringLinkProps> = ({
+  match,
+  team1Name,
+  team2Name,
+  liveProgress,
+}) => {
+  const teams = `${team1Name} vs ${team2Name}`;
+  const to = `/matches/${match.id}/live`;
+
+  if (liveProgress?.isDecided) {
+    const games = formatGameWins(liveProgress, match.team1Id, match.team2Id);
+    const label = `${games} · ${AWAITING_CONFIRMATION}`;
+    return (
+      <div className="mt-1.5">
+        <TransitionLink
+          to={to}
+          className={`${ctaClasses} bg-muted text-foreground/80 hover:bg-muted/70`}
+          aria-label={`${label}, view games, ${teams}`}
+        >
+          <ClipboardList className="size-4" aria-hidden />
+          {label}
+        </TransitionLink>
+      </div>
+    );
+  }
+
+  const label = liveProgress ? 'Resume live scoring' : 'Live score this match';
+  return (
+    <div className="mt-1.5">
+      <TransitionLink
+        to={to}
+        className={`${ctaClasses} bg-primary/10 text-primary-text hover:bg-primary/20`}
+        // The visible words first, then the teams: a voice command that says
+        // the words finds it, and a screen reader tells the cards apart.
+        aria-label={`${label}, ${teams}`}
+      >
+        <Radio className="size-4" aria-hidden />
+        {label}
+      </TransitionLink>
+    </div>
+  );
+};
 
 /**
  * The one full-width button a card can offer, if any.
  *
- * A match still open for a score offers live scoring to whoever may score it.
+ * A match still open for a score offers live scoring to whoever may score it:
+ * start, resume, or, once a side has won, the games that wait for an admin.
  * On the match's own day everyone else (other teams, signed-out visitors) gets
  * "Watch live" instead, which opens the same page view-only (Doug, 2026-11-09).
  * A finished one offers its recap, but only when it was actually live-scored —
@@ -39,21 +96,16 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
   team1Name,
   team2Name,
   liveScoredMatchIds,
+  liveProgress,
 }) => {
   if (isMatchOpenForScoring(match) && canScore) {
     return (
-      <div className="mt-1.5">
-        <TransitionLink
-          to={`/matches/${match.id}/live`}
-          className={`${ctaClasses} bg-primary/10 text-primary-text hover:bg-primary/20`}
-          // The visible words first, then the teams: a voice command that says
-          // the words finds it, and a screen reader tells the cards apart.
-          aria-label={`Live score this match, ${team1Name} vs ${team2Name}`}
-        >
-          <Radio className="size-4" aria-hidden />
-          Live score this match
-        </TransitionLink>
-      </div>
+      <LiveScoringLink
+        match={match}
+        team1Name={team1Name}
+        team2Name={team2Name}
+        liveProgress={liveProgress}
+      />
     );
   }
 

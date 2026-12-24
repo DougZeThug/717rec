@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fetchScheduleMatches } from '@/services/matches/MatchReadService';
 import { liveRefetchInterval } from '@/utils/leagueNight';
@@ -7,12 +7,13 @@ import { isMatchCompleted } from '@/utils/matchStatus';
 import { type RawMatchRow, transformDatabaseMatches } from '@/utils/matchTransformers';
 
 export const useScheduleData = () => {
+  const queryClient = useQueryClient();
   const {
     data: matchesData,
     isLoading: matchesLoading,
     isError: matchesError,
     error: matchesErrorObj,
-    refetch: refetchMatches,
+    refetch,
     dataUpdatedAt: matchesUpdatedAt,
     isFetching: matchesFetching,
   } = useQuery({
@@ -70,6 +71,12 @@ export const useScheduleData = () => {
     refetchInterval: () => liveRefetchInterval(), // every minute on league night
     staleTime: 0, // Always fresh - instant updates
   });
+
+  /** Reads the matches again, and how far live scoring is with the open ones. */
+  const refetchMatches = () => {
+    void queryClient.invalidateQueries({ queryKey: ['live-progress'] });
+    return refetch();
+  };
 
   // Process and separate upcoming vs completed matches
   const upcomingMatches = matchesData?.filter((match) => !isMatchCompleted(match)) || [];

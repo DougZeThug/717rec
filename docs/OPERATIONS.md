@@ -220,7 +220,9 @@ together, not what one visitor downloads. It went from 1320 kB to 1330 kB in
 December 2026 for the offseason edition, which loads only on `/insights` when
 there are no live numbers. It then went to 1335 kB (2026-12-23) for the last five
 rows of the design audit: 1.1 kB across Home, Help, History, Standings and the team
-page, with about 0.1 kB more on the first load.
+page, with about 0.1 kB more on the first load. It then went to 1340 kB (2026-12-24)
+for the five points of design audit 1921: 4.3 kB across the team page, History,
+Schedule, Compare and Standings.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 
@@ -2370,3 +2372,60 @@ re-check.
 `supabase/tests/career_power_score_parity.sql` (fixture 18) covers the rule in the
 `db-apply-and-smoke` CI job. Its twin for the app is in
 `src/services/career/__tests__/careerTotalsPaths.test.ts`.
+
+---
+
+## 6m. Playoff places 4 and lower
+
+When a season was closed with **Archive**, only the top three teams got a place. The
+teams below them stayed empty: 18 in Fall 2026 and 10 in Winter 2 2026. The function
+looked for playoff matches with status `completed`, but a finished bracket is locked
+and its matches then say `archived`.
+
+There are **two separate steps**. They do not depend on each other or on the deploy.
+
+### Step 1. Stop it from happening again
+
+Paste the **full** contents of
+`supabase/migrations/20261224193000_playoff_places_below_third.sql` into the Supabase
+SQL Editor and Run. Expect "Success. No rows returned". **Do this before the next
+season is closed.** Running it twice is safe. It changes no stored place.
+
+It also makes ties real ties. Two teams that go out in the same losers-bracket round
+now share a place, as on the bracket page.
+
+**Do not run an older copy of `archive_season` or `finalize_playoffs` alone** (for
+example `20260909122531` or `20260828153552`). That puts the fault back. To go back
+on purpose, those two files hold the previous versions.
+
+### Step 2. Fill the 28 empty places (done 2026-12-24)
+
+Doug said yes and it ran on the live database on 2026-12-24: 28 places filled, every
+other value the same before and after. Nothing is left to do here. A second run stops
+by itself. The steps stay as the record of what ran.
+
+1. Paste the **full** contents of `supabase/scripts/fill_blank_playoff_places.sql`
+   and Run. It copies the place from the finished bracket into the empty rows only.
+   It stops and changes nothing if it does not find exactly 28.
+2. Check. This only reads. **Expect 0 rows.**
+
+   ```sql
+   SELECT s.name AS season, t.name AS team, r.placement
+   FROM public.team_season_stats tss
+   JOIN public.seasons s ON s.id = tss.season_id
+   JOIN public.teams t ON t.id = tss.team_id
+   JOIN public.brackets b ON b.season_id = tss.season_id
+   JOIN public.playoff_team_records r ON r.bracket_id = b.id AND r.team_id = tss.team_id
+   WHERE tss.playoff_rank IS NULL AND r.placement IS NOT NULL AND s.is_archived;
+   ```
+
+**What players will notice.** The place shows on the team page and in the season
+recap. Titles, runner-ups, 3rd places, records and the season Power Score stay the
+same. The Career Power Score of 6 teams goes up by less than 0.1 (check of
+2026-12-24).
+
+**If it needs undoing:** paste the full contents of
+`supabase/scripts/undo_blank_playoff_places.sql` and Run.
+
+`supabase/tests/playoff_places_below_third.sql` covers step 1 in the
+`db-apply-and-smoke` CI job.

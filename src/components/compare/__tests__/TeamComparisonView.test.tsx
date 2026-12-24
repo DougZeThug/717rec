@@ -160,8 +160,9 @@ describe('TeamComparisonView match record', () => {
       />
     );
 
-    const card = screen.getByRole('heading', { name: 'Career Statistics' }).parentElement;
-    expect(card?.children[1]).toHaveTextContent('9-1Match Record82-72');
+    const header = screen.getByRole('heading', { name: 'Career Statistics' }).parentElement;
+    expect(header).toHaveTextContent('Career StatisticsAlphaBeta');
+    expect(header?.nextElementSibling).toHaveTextContent('9-1Match Record82-72');
     expect(isMarkedAhead('9-1')).toBe(true);
     expect(isMarkedAhead('82-72')).toBe(false);
   });
@@ -317,6 +318,9 @@ describe('TeamComparisonView when career totals could not be read', () => {
     expect(screen.getByText('Career Statistics')).toBeInTheDocument();
     expect(screen.getByText('Playoff Performance')).toBeInTheDocument();
     expect(screen.getByText('vs Division Tiers')).toBeInTheDocument();
+    // Both names stand over the columns of every card, and once on the ticket.
+    expect(screen.getAllByText('Alpha')).toHaveLength(4);
+    expect(screen.getAllByText('Beta')).toHaveLength(4);
     expect(screen.queryByText(/couldn't load career statistics/i)).not.toBeInTheDocument();
   });
 });

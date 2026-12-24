@@ -135,7 +135,8 @@ leave this page. So the first thing under the tabs is then one notice:
 reads "2 other matches still need a score" when matches on other nights are
 overdue (more than sixteen hours after their start). It goes to the oldest of
 those nights and stays on Upcoming. The page then scrolls up to the date in the
-band, and the focus goes there too, so the reader sees that the night changed.
+band, and the focus goes there too, so the reader sees that the night changed. A match that waits for an admin to
+confirm its live result is not counted, because it has a score.
 
 **Every date and time is the league's, in Eastern time (America/New_York)**, for
 every viewer (Doug, 2026-12). A match is filed under the night it is played in

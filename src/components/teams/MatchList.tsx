@@ -1,5 +1,6 @@
 import { History } from 'lucide-react';
 import React, { CSSProperties, useCallback } from 'react';
+import { Link } from 'react-router';
 
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { InlineEmptyState } from '@/components/ui/inline-empty-state';
@@ -7,14 +8,22 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { VirtualizedList } from '@/components/ui/VirtualizedList';
 import { useVirtualization } from '@/hooks/useVirtualization';
 import { Match } from '@/types';
+import { historySeasonHref } from '@/utils/historyLinks';
 
 import TeamGameScoreRow from './TeamGameScoreRow';
+
+/** What is known about a team's seasons before this one. */
+export type TeamPast =
+  /** The past seasons could not be read, so nothing may say the team never played. */
+  { kind: 'unknown' } | { kind: 'played'; seasonId: string; seasonName: string };
 
 interface MatchListProps {
   matches: Match[];
   isLoading?: boolean;
   /** The matches failed to load. An empty list then is not "no history", so say nothing here. */
   hasError?: boolean;
+  /** Left out for a team that never played, and for a list that is not about one team's past. */
+  past?: TeamPast;
   teamId: string;
   title?: string;
   isPast?: boolean;
@@ -51,7 +60,36 @@ const EMPTY_STATE_TEXT = {
   },
 };
 
-const MatchListEmptyState: React.FC<{ isPast?: boolean }> = ({ isPast = true }) => {
+const MatchListEmptyState: React.FC<{ isPast?: boolean; past?: TeamPast }> = ({
+  isPast = true,
+  past,
+}) => {
+  // "No match history" is only for a team that never played.
+  if (past?.kind === 'played') {
+    return (
+      <InlineEmptyState
+        message={`Last played in ${past.seasonName}`}
+        description="This list starts again with the first match of a season."
+        action={
+          <Link
+            to={historySeasonHref(past.seasonId)}
+            className="mt-1 inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4"
+          >
+            View {past.seasonName}
+          </Link>
+        }
+      />
+    );
+  }
+  if (past) {
+    return (
+      <InlineEmptyState
+        message="No matches this season"
+        description="We couldn’t load this team’s past seasons."
+      />
+    );
+  }
+
   const { message, description } = isPast ? EMPTY_STATE_TEXT.past : EMPTY_STATE_TEXT.upcoming;
   return <InlineEmptyState message={message} description={description} />;
 };
@@ -60,9 +98,17 @@ const MatchListEmptyState: React.FC<{ isPast?: boolean }> = ({ isPast = true }) 
 const MatchListBody: React.FC<
   Pick<
     MatchListProps,
-    'matches' | 'isLoading' | 'hasError' | 'teamId' | 'isPast' | 'highlightWinnerLoser'
+    'matches' | 'isLoading' | 'hasError' | 'past' | 'teamId' | 'isPast' | 'highlightWinnerLoser'
   >
-> = ({ matches, isLoading, hasError = false, teamId, isPast, highlightWinnerLoser = false }) => {
+> = ({
+  matches,
+  isLoading,
+  hasError = false,
+  past,
+  teamId,
+  isPast,
+  highlightWinnerLoser = false,
+}) => {
   const { shouldVirtualize } = useVirtualization({ itemCount: matches.length, threshold: 20 });
 
   const renderRow = useCallback(
@@ -84,7 +130,7 @@ const MatchListBody: React.FC<
   }
 
   if (matches.length === 0) {
-    return hasError ? null : <MatchListEmptyState isPast={isPast} />;
+    return hasError ? null : <MatchListEmptyState isPast={isPast} past={past} />;
   }
 
   if (shouldVirtualize) {

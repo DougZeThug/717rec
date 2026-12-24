@@ -1,7 +1,9 @@
 import { Award, ChevronDown, ChevronRight, Trophy } from 'lucide-react';
+import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
 import { SeasonBreakdown } from '@/types/teamAdvancedStats';
+import { formatPlayoffPlace, PLACE_UNDER_REVIEW } from '@/utils/career/playoffPlace';
 import { getDivisionBadgeColor, getPowerScoreColor } from '@/utils/colors';
 import { getWinPercentageColor } from '@/utils/colors/winPercentageColors';
 
@@ -24,8 +26,37 @@ const ExpansionIcon = ({ isExpanded }: { isExpanded: boolean }) =>
     <ChevronRight size={14} className="text-muted-foreground" />
   );
 
+/** "Place under review", as a link to the bracket when there is exactly one to open. */
+const PlaceUnderReview = ({ href, seasonName }: { href: string | null; seasonName: string }) =>
+  href ? (
+    <Link
+      to={href}
+      // The row itself opens and closes on a click.
+      onClick={(event) => event.stopPropagation()}
+      aria-label={`${PLACE_UNDER_REVIEW}, ${seasonName} bracket`}
+      className="block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+    >
+      {PLACE_UNDER_REVIEW}
+    </Link>
+  ) : (
+    <span className="block text-xs text-muted-foreground">{PLACE_UNDER_REVIEW}</span>
+  );
+
 const PlayoffCell = ({ season }: { season: SeasonBreakdown }) => {
+  const record = `${season.playoffWins}-${season.playoffLosses}`;
+
   if (season.playoffRank === null) {
+    // Played, but no place: say so. Only a team that was not there gets a dash.
+    if (season.playoffWins + season.playoffLosses > 0) {
+      return (
+        <div>
+          <span className="font-mono text-sm font-medium text-foreground">{record}</span>
+          {season.isPlaceUnderReview && (
+            <PlaceUnderReview href={season.bracketHref} seasonName={season.seasonName} />
+          )}
+        </div>
+      );
+    }
     return <span className="text-xs text-muted-foreground">-</span>;
   }
 
@@ -43,11 +74,9 @@ const PlayoffCell = ({ season }: { season: SeasonBreakdown }) => {
               : 'text-foreground'
         )}
       >
-        #{season.playoffRank}
+        {formatPlayoffPlace(season.playoffRank, season.isTiedPlace)}
       </span>
-      <span className="text-xs text-muted-foreground">
-        ({season.playoffWins}-{season.playoffLosses})
-      </span>
+      <span className="text-xs text-muted-foreground">({record})</span>
     </div>
   );
 };

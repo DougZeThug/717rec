@@ -5,12 +5,13 @@ import React, { useMemo, useRef } from 'react';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Tabs, TabsContent } from '@/components/ui/tabs';
+import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
 import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchIds';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { Match, TeamTimeslot } from '@/types';
 import { formatDatelineDate } from '@/utils/dateline';
 import { leagueDayDate, leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
-import { isMatchCompleted } from '@/utils/matchStatus';
+import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
 import { type NightCounts, shortNight } from '@/utils/schedule/leagueNights';
 import { searchKey } from '@/utils/schedule/matchFilters';
@@ -206,15 +207,28 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const nightMatches = nights.find(([key]) => key === nightKey)?.[1];
 
   const now = useOverdueClock(filteredMatches);
+  // The open matches this page draws or counts: the shown nights and the overdue ones.
+  const liveProgress = useLiveProgress(
+    filteredMatches
+      .filter(
+        (match) =>
+          isMatchOpenForScoring(match) &&
+          (showAllNights || leagueNightKey(match.date) === nightKey || isMatchOverdue(match, now))
+      )
+      .map((match) => match.id)
+  );
   const otherUnscored = nights
     .filter(([key]) => activeTab === 'upcoming' && !showAllNights && key !== nightKey)
     .map(([key, matches]): [string, Match[]] => [
       key,
-      matches.filter((match) => isMatchOverdue(match, now)),
+      // Decided in live scoring: it waits for an admin, not for a score.
+      matches.filter(
+        (match) => isMatchOverdue(match, now) && !liveProgress.get(match.id)?.isDecided
+      ),
     ])
     .filter(([, matches]) => matches.length > 0);
 
-  const listProps = { onEditMatch, onDeleteMatch, liveScoredMatchIds: liveScoredIds };
+  const listProps = { onEditMatch, onDeleteMatch, liveScoredMatchIds: liveScoredIds, liveProgress };
 
   const viewTab = (tab: string, label: string) => ({
     label,
@@ -357,6 +371,11 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   // The search or a chip emptied the list, not the league. The night's own
   // message would blame the league for it (UX audit SC-02).
   const emptyList = () => {
+    // The night belongs to a past season, so its results left this page. The
+    // search did not empty it: keep the way to the recap, not a spelling tip.
+    if (showAllNights && outlook === 'notHere' && hasAnyTimeslots && !nightHasMatches) {
+      return emptyNight();
+    }
     const tabHasMatches = (isCompletedTab ? night.completed : night.upcoming) > 0;
     if (hasFilters && (showAllNights || tabHasMatches)) {
       return <FilteredOutEmptyState onClearFilters={clearFromEmptyState} />;

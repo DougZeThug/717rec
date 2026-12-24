@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 interface InlineEmptyStateProps {
   message: string;
   description?: string;
+  /** One link or button under the words. */
+  action?: React.ReactNode;
   className?: string;
 }
 
@@ -12,7 +14,12 @@ interface InlineEmptyStateProps {
  * Compact empty state for tables, lists, and smaller contexts
  * Use EmptyState for full-page/card empty states
  */
-const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({ message, description, className }) => {
+const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({
+  message,
+  description,
+  action,
+  className,
+}) => {
   return (
     <div
       className={cn(
@@ -28,6 +35,7 @@ const InlineEmptyState: React.FC<InlineEmptyStateProps> = ({ message, descriptio
       {description && (
         <p className="paper-note-text text-xs text-muted-foreground mt-1 max-w-xs">{description}</p>
       )}
+      {action}
     </div>
   );
 };

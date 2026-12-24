@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { MatchRow } from '@/components/home/MyMatchRow';
 import type { Match } from '@/types';
+import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 
 import type { MatchWithOpponent, TeamInfo } from '../myMatchesTypes';
 
@@ -38,6 +39,42 @@ const renderRow = (matchInfo = makeMatchInfo(), linked?: boolean) =>
       <MatchRow matchInfo={matchInfo} myTeam={myTeam} linked={linked} />
     </MemoryRouter>
   );
+
+describe('MyMatchRow and live scoring', () => {
+  const renderWith = (canScore: boolean, liveProgress?: LiveProgress) => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore });
+    return render(
+      <MemoryRouter>
+        <MatchRow matchInfo={makeMatchInfo()} myTeam={myTeam} liveProgress={liveProgress} />
+      </MemoryRouter>
+    );
+  };
+  const decided = { isDecided: true, gameWins: { 'team-1': 2, 'team-2': 1 } };
+
+  it('offers Resume once a game is on record', () => {
+    renderWith(true, { isDecided: false, gameWins: {} });
+    const link = screen.getByRole('link', {
+      name: 'Resume live scoring, Three Amigos vs Baggin Rights',
+    });
+    expect(link).toHaveTextContent('Resume');
+    expect(link).toHaveAttribute('href', '/matches/match-9/live');
+  });
+
+  it('shows the games of a decided match as waiting, not as final', () => {
+    renderWith(true, decided);
+    const link = screen.getByRole('link', { name: /Awaiting confirmation/ });
+    expect(link).toHaveTextContent('2–1Awaiting confirmation');
+    expect(link).toHaveAttribute('href', '/matches/match-9/live');
+    expect(screen.queryByText('Score')).not.toBeInTheDocument();
+    expect(screen.queryByText('Final')).not.toBeInTheDocument();
+  });
+
+  it('never shows those games to someone who may not score the match', () => {
+    renderWith(false, decided);
+    expect(screen.queryByText(/2–1/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Awaiting confirmation/)).not.toBeInTheDocument();
+  });
+});
 
 const scheduleLink = () =>
   screen.getAllByRole('link').find((link) => link.getAttribute('href')?.startsWith('/schedule'));

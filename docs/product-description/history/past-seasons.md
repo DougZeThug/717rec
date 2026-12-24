@@ -484,7 +484,9 @@ moves; power scores and records are untouched.
   follows the same rule, with two lines.
 - **The rank column is the playoff finish, not the standings position.** Teams
   with no playoff rank sort after those that have one, ordered by match wins, and
-  show a dash. A phone card shows the same number as a small "#N" to the left of
+  show a dash. A place that two teams share reads "T5". A team that played in the
+  playoffs of a closed season but has no stored place also gets the line "3-2 in
+  the playoffs · Place under review" under its name. A phone card shows the same number as a small "#N" to the left of
   the logo, except a crown with rank 1 or a medal with rank 2, where the icon says
   it. A phone card with no playoff rank shows nothing, not a dash.
 - **Divisions the app does not recognise sort last**, in the order the database
