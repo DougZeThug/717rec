@@ -281,7 +281,8 @@ page shows "No matches match these filters", described below, instead of "No
 matches", because a chip is the likelier cause. On Timeslots a search with no hits
 says `No team called "rail" on THU 11.19.`, or, when a chip is on too, "Nothing
 matches your search and filters." Both have a **Clear** button that removes the
-search and the chips. Spaces at
+search and the chips. After any of these clear buttons the focus goes to the
+list, not to the search box, so no phone keyboard opens. Spaces at
 the start or end of what is typed are ignored, so `alpha ` finds what `alpha`
 finds, and spaces alone are no search: the whole list shows, as with an empty
 box. A space inside the text still counts.

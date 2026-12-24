@@ -546,6 +546,44 @@ describe('ScheduleContent', () => {
     });
   });
 
+  // The button goes away with its message, which dropped the focus to <body>.
+  describe('the focus after a clear', () => {
+    const slots = { activeTab: 'timeslots', hasAnyTimeslots: true };
+
+    it.each<[string, string, Partial<ContentProps>]>([
+      ['Clear search', 'Upcoming', { searchTerm: 'zzzz', showAllNights: true }],
+      ['Clear filters', 'Upcoming', { hasFilters: true, showAllNights: true }],
+      ['Clear', 'Timeslots', { ...slots, searchTerm: 'zzzz' }],
+      ['Clear filters', 'Timeslots', { ...slots, hasFilters: true }],
+    ])('goes to the tab panel, without a scroll (%s on %s)', async (name, _tab, narrowed) => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const Page = () => {
+        const [cleared, setCleared] = React.useState(false);
+        const all: Partial<ContentProps> = {
+          activeTab: narrowed.activeTab ?? 'upcoming',
+          hasAnyTimeslots: true,
+          filteredMatches: [buildMatch('m1', '2026-07-15')],
+          groupedTimeslots: { '7:00 PM': [] },
+        };
+        return (
+          <ScheduleContent
+            {...contentProps(cleared ? all : narrowed)}
+            onClear={() => setCleared(true)}
+          />
+        );
+      };
+      render(<Page />);
+      screen.getByRole('button', { name }).focus();
+
+      await userEvent.keyboard('{Enter}');
+
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+      expect(screen.getByRole('tabpanel')).toHaveFocus();
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      focus.mockRestore();
+    });
+  });
+
   describe('a division that empties the night', () => {
     it('blames the chip when the night has matches in other divisions', () => {
       renderContent({ hasFilters: true, night: { completed: 0, upcoming: 4, open: 4 } });

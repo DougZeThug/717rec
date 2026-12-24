@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { CalendarDays, CheckCircle, Search, X } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorDisplay } from '@/components/ui/error-display';
@@ -174,6 +174,15 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const isCompletedTab = activeTab === 'completed';
   const nightHasMatches = night.completed + night.upcoming > 0;
 
+  // The Clear button of an empty state goes away with it, which dropped the
+  // focus to <body>. The tab panel stays, so the focus goes there. Not to the
+  // search box: on a phone that opens the keyboard.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const clearFromEmptyState = () => {
+    onClear();
+    panelRef.current?.focus({ preventScroll: true });
+  };
+
   // Ids of completed matches that were actually live-scored (have games rows).
   // Used to hide the "View match recap" CTA for traditionally-scored matches.
   const completedMatchIds = useMemo(() => {
@@ -281,11 +290,12 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
           search={echoSearch(searchTerm)}
           day={shortNight(selectedDate)}
           hasFilters={hasFilters}
-          onClear={onClear}
+          onClear={clearFromEmptyState}
         />
       );
     }
-    if (isEmptied && hasFilters) return <FilteredOutEmptyState onClearFilters={onClear} />;
+    if (isEmptied && hasFilters)
+      return <FilteredOutEmptyState onClearFilters={clearFromEmptyState} />;
     // Keyed on the night: another night starts from its own first slot, as
     // before. Within one night a refetch or a chip keeps the reader's open
     // slots, and another search text opens every slot (useTimeslotGrouping).
@@ -349,7 +359,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const emptyList = () => {
     const tabHasMatches = (isCompletedTab ? night.completed : night.upcoming) > 0;
     if (hasFilters && (showAllNights || tabHasMatches)) {
-      return <FilteredOutEmptyState onClearFilters={onClear} />;
+      return <FilteredOutEmptyState onClearFilters={clearFromEmptyState} />;
     }
     if (!showAllNights) return emptyNight();
     return (
@@ -357,7 +367,9 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         icon={Search}
         title="No matches"
         description={`Nothing matches "${echoSearch(searchTerm)}". Check the spelling or clear the search.`}
-        actions={[{ label: 'Clear search', onClick: onClear, variant: 'default', icon: X }]}
+        actions={[
+          { label: 'Clear search', onClick: clearFromEmptyState, variant: 'default', icon: X },
+        ]}
       />
     );
   };
@@ -402,7 +414,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       {notice}
       {/* The tab panel takes keyboard focus, and the browser scrolls it to the very
           top, under the 60px sticky bar. scroll-mt-16 leaves room for the bar. */}
-      <TabsContent key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">
+      <TabsContent ref={panelRef} key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">
         {activeTab === 'timeslots' ? timeslots() : matchList()}
         <OtherScores nights={otherUnscored} onOpenNight={onOpenNight} />
       </TabsContent>
