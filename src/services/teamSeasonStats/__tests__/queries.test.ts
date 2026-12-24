@@ -23,7 +23,9 @@ const emptyResult = { data: [], error: null };
 /** Covers every chain shape in fetchSeasonBreakdownQueries. */
 const makeSelectChain = () =>
   Object.assign(Promise.resolve(emptyResult), {
-    // team_season_stats: .select().eq().order()
+    // every team_season_stats row: .select().order().order().range()
+    order: () => ({ order: () => ({ range: () => Promise.resolve(emptyResult) }) }),
+    // the team's team_season_stats: .select().eq().order()
     eq: () => ({ order: () => Promise.resolve(emptyResult) }),
     or: () => ({
       eq: () => Promise.resolve(emptyResult), // matches, matches_archive

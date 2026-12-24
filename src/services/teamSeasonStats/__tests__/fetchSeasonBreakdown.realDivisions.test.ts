@@ -103,7 +103,7 @@ const mockTables = (playoffMatches: unknown[] = []) => {
         select: (columns: string) =>
           columns.includes('seasons!inner')
             ? { eq: () => ({ order: () => result(SEASON_STATS) }) }
-            : result(ALL_TEAM_SEASON_STATS),
+            : { order: () => ({ order: () => ({ range: () => result(ALL_TEAM_SEASON_STATS) }) }) },
       };
     }
     if (table === 'matches') {

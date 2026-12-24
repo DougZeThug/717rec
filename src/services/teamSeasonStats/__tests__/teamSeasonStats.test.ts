@@ -87,10 +87,10 @@ const createSeasonStatsQuery = <TData>(result: QueryResult<TData>, selects: stri
   },
 });
 
-const createSimpleSelectQuery = <TData>(result: QueryResult<TData>, selects: string[]) => ({
+const createPagedSelectQuery = <TData>(result: QueryResult<TData>, selects: string[]) => ({
   select: (columns: string) => {
     selects.push(columns);
-    return Promise.resolve(result);
+    return { order: () => ({ order: () => ({ range: () => Promise.resolve(result) }) }) };
   },
 });
 
@@ -224,7 +224,7 @@ describe('fetchSeasonBreakdown', () => {
         if (selectCalls.team_season_stats.length === 0) {
           return createSeasonStatsQuery(merged.team_season_stats, selectCalls.team_season_stats);
         }
-        return createSimpleSelectQuery(merged.all_team_season_stats, selectCalls.team_season_stats);
+        return createPagedSelectQuery(merged.all_team_season_stats, selectCalls.team_season_stats);
       }
       if (table === 'matches') return createOrEqQuery(merged.matches, selectCalls.matches);
       if (table === 'matches_archive') {

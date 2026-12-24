@@ -27,7 +27,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
   const [
     {
       seasonStatsResult,
-      allTeamSeasonStatsResult,
+      allTeamSeasonStats,
       currentMatchesResult,
       archivedMatchesResult,
       playoffMatchesResult,
@@ -42,12 +42,6 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
     );
   }
 
-  if (allTeamSeasonStatsResult.error) {
-    handleDatabaseError(
-      allTeamSeasonStatsResult.error as PostgrestError,
-      'Failed to fetch all team season stats for division lookup'
-    );
-  }
   if (currentMatchesResult.error) {
     handleDatabaseError(
       currentMatchesResult.error as PostgrestError,
@@ -84,7 +78,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
 
   // A team moved to Hidden after it dropped out is filed under its real division.
   const teamDivisionMap = applyRealDivisions(
-    buildTeamDivisionMap(allTeamSeasonStatsResult.data),
+    buildTeamDivisionMap(allTeamSeasonStats),
     realDivisions
   );
 
@@ -135,7 +129,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
   const isTied = (stat: SeasonStatRow): boolean =>
     stat.playoff_rank !== null &&
     findTiedPlaces(
-      (allTeamSeasonStatsResult.data ?? []).filter(
+      allTeamSeasonStats.filter(
         (row) => row.season_id === stat.season_id && row.division_name === stat.division_name
       )
     ).has(stat.playoff_rank);

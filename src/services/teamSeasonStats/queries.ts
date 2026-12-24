@@ -1,21 +1,17 @@
 import { supabase } from '@/integrations/supabase/client';
+import { fetchAllPages } from '@/services/shared/pagination';
 import { assertValidUuid } from '@/utils/validation';
 
 import type { DivisionRelation, MatchRecord, PlayoffMatchRecord, SeasonStatRow } from './types';
 
 export interface FetchSeasonBreakdownQueryResults {
   seasonStatsResult: { data: SeasonStatRow[] | null; error: unknown | null };
-  allTeamSeasonStatsResult: {
-    data:
-      | {
-          team_id: string;
-          season_id: string;
-          division_name: string | null;
-          playoff_rank: number | null;
-        }[]
-      | null;
-    error: unknown | null;
-  };
+  allTeamSeasonStats: {
+    team_id: string;
+    season_id: string;
+    division_name: string | null;
+    playoff_rank: number | null;
+  }[];
   currentMatchesResult: { data: MatchRecord[] | null; error: unknown | null };
   archivedMatchesResult: { data: MatchRecord[] | null; error: unknown | null };
   playoffMatchesResult: {
@@ -32,7 +28,7 @@ export const fetchSeasonBreakdownQueries = async (
 
   const [
     seasonStatsResult,
-    allTeamSeasonStatsResult,
+    allTeamSeasonStats,
     currentMatchesResult,
     archivedMatchesResult,
     playoffMatchesResult,
@@ -57,7 +53,16 @@ export const fetchSeasonBreakdownQueries = async (
       )
       .eq('team_id', teamId)
       .order('seasons(start_date)', { ascending: false }),
-    supabase.from('team_season_stats').select('team_id, season_id, division_name, playoff_rank'),
+    fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('team_season_stats')
+          .select('team_id, season_id, division_name, playoff_rank')
+          .order('season_id', { ascending: true })
+          .order('team_id', { ascending: true })
+          .range(from, to),
+      'Failed to fetch all team season stats for division lookup'
+    ),
     supabase
       .from('matches')
       .select(
@@ -107,7 +112,7 @@ export const fetchSeasonBreakdownQueries = async (
 
   return {
     seasonStatsResult,
-    allTeamSeasonStatsResult,
+    allTeamSeasonStats,
     currentMatchesResult,
     archivedMatchesResult,
     playoffMatchesResult,
