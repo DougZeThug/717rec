@@ -16,7 +16,7 @@ import { upcomingSeasonStart } from '@/utils/nextSeason';
 const FACTS = [
   { label: 'When', value: 'Thursdays', detail: '6–10 PM, one-hour slots' },
   { label: 'Where', value: 'Marion Court Room', detail: '7 E Marion St, Lancaster PA 17602' },
-  { label: 'Price', value: '$50', detail: 'Per team, not per player' },
+  { label: 'Price', value: '$50', detail: 'Per team, not per player. Solo: free to start.' },
   { label: 'Team size', value: '2 players', detail: 'No partner? Sign up solo' },
 ];
 
@@ -98,6 +98,9 @@ const NextSteps: React.FC<{ start: string | null }> = ({ start }) => (
         </p>
       </li>
     </ol>
+    <p className="mt-4 text-sm">
+      <strong>No partner?</strong> The league looks for one. You play solo until then.
+    </p>
   </PaperSection>
 );
 

@@ -48,7 +48,7 @@ describe('Join Page', () => {
       'Marion Court Room',
       '7 E Marion St, Lancaster PA 17602',
       '$50',
-      'Per team, not per player',
+      'Per team, not per player. Solo: free to start.',
       '2 players',
     ]) {
       expect(screen.getByText(fact)).toBeInTheDocument();
@@ -64,6 +64,9 @@ describe('Join Page', () => {
     expect(steps).toHaveLength(3);
     expect(steps[1]).toHaveTextContent(/24–48 hours/u);
     expect(steps[2]).toHaveTextContent('The first night is Thursday, January 7.');
+    expect(screen.getByText('No partner?').parentElement).toHaveTextContent(
+      'The league looks for one. You play solo until then.'
+    );
   });
 
   it('shows no old date once the first night has passed', () => {
@@ -93,6 +96,8 @@ describe('Join Page', () => {
     expect(screen.queryByLabelText('Team name')).not.toBeInTheDocument();
     // The next steps stay on the page.
     expect(screen.getByRole('heading', { name: 'What happens next' })).toBeInTheDocument();
+    expect(screen.getByText('No partner?')).toBeInTheDocument();
+    expect(screen.getByText(/Solo: free to start\./)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Send another' }));
     expect(screen.getByLabelText('Team name')).toHaveValue('');

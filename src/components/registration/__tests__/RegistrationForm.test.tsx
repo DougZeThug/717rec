@@ -77,6 +77,11 @@ describe('RegistrationForm', () => {
     await userEvent.click(solo());
 
     expect(solo()).toBeChecked();
+    expect(solo()).toHaveAccessibleName(
+      expect.stringContaining(
+        'The league looks for a partner for you. You can play solo until then.'
+      )
+    );
     expect(screen.queryByLabelText('Team name')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Partner’s name (optional)')).not.toBeInTheDocument();
   });
