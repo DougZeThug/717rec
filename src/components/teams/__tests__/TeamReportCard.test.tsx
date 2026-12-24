@@ -94,7 +94,7 @@ describe('TeamReportCard', () => {
 
     rerender(<TeamReportCard teamId="t1" standalone hasPastSeasons />);
     expect(screen.queryByText(/play some matches first/i)).not.toBeInTheDocument();
-    expect(screen.getByText(/season grades start with the first match/i)).toBeInTheDocument();
+    expect(screen.getByText(/no season grades for this team/i)).toBeInTheDocument();
   });
 
   it('writes each percentile with its own ending, and says who is compared', () => {
@@ -114,7 +114,7 @@ describe('TeamReportCard', () => {
     for (const text of ['100th', '91st', '33rd', '0th']) {
       expect(screen.getByText(`${text} percentile`)).toBeInTheDocument();
     }
-    expect(screen.getByText(/every team with a match this season/)).toBeInTheDocument();
+    expect(screen.getByText(/every team with a Power Score this season/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: 'Career' }));
     expect(screen.getByText(/every team with a match in any season/)).toBeInTheDocument();

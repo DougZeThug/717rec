@@ -11,7 +11,8 @@
 --    and winners-bracket rounds (round * 2 + 1) and kept the highest. Two teams
 --    that went out in the same losers-bracket round then got different places
 --    when one of them had lost later in the winners bracket. The place now comes
---    from the losers-bracket round alone, as on the bracket page
+--    from the losers-bracket round alone, as on the bracket page of a double
+--    elimination bracket
 --    (finalize_bracket_standings). Champion, runner-up and 3rd place do not change.
 --
 -- This file changes how the NEXT season is closed. It does not touch a stored

@@ -157,9 +157,8 @@ means a career match played, because a team that has never played is scored 0
 rather than "—", so that it sits at the foot of the career table. Either way the
 team is left out of all six comparisons, and it gets no report card of its own:
 the card says "Not enough data to generate a report card yet. Play some matches
-first!" A team with past seasons does not get that line in season mode. It reads
-"Season grades start with the first match of a season. Career has the grades of
-every season." So a new team neither collects six F grades it has not earned nor makes
+first!" A team that has played before, in this season or a past one, does not get that line in season mode. It reads
+"No season grades for this team. Career has the grades of every season." So a new team neither collects six F grades it has not earned nor makes
 every other team's grade look better than it is. A team with a losing record
 still counts in both modes — it played.
 

@@ -54,6 +54,7 @@ const NOT_MATCH_DERIVED: Record<string, string> = {
   'blind-draw-signup-count': 'blind draw signup count',
   // Live scoring
   'live-scored-match-ids': 'which matches have live-scored games, not their results',
+  'live-progress': 'live games of matches with no official result, read again on every visit',
   // Admin
   'ops-health': 'site traffic and job health',
   // Playoff brackets: the bracket tools refresh these themselves after a bracket change.

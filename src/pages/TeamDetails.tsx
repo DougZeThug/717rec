@@ -96,13 +96,11 @@ const logTeamRender = (team: TeamDetail | null | undefined) => {
 
 /**
  * What the empty Match History may say about a team with no match this season.
- * Undefined: it never played, or it has results this season (nothing was read).
+ * Undefined: it never played. No answer (a failed read, or one that waits for a
+ * connection) is not "never played".
  */
-const teamPast = ({
-  data,
-  error,
-}: Pick<ReturnType<typeof useTeamSeasonResults>, 'data' | 'error'>): TeamPast | undefined => {
-  if (!data) return error ? { kind: 'unknown' } : undefined;
+const teamPast = (data: ReturnType<typeof useTeamSeasonResults>['data']): TeamPast | undefined => {
+  if (!data) return { kind: 'unknown' };
   const last = pickLastSeason(data);
   return last
     ? { kind: 'played', seasonId: last.seasonId, seasonName: last.seasonName }
@@ -119,7 +117,7 @@ interface TeamStatsSectionProps {
   teamRanking: TeamRanking | undefined;
   sweepStats: SweepStats;
   clutchRecord: ClutchRecord;
-  /** The team played a past season, or its past seasons could not be read. */
+  /** The team played before, or its past seasons could not be read. */
   hasPastSeasons: boolean;
   defaultOpen?: boolean;
 }
@@ -502,7 +500,7 @@ const TeamDetailsPage = () => {
     playedCount: pastMatches.length,
     linkedSection,
   });
-  const past = teamPast(seasonResults);
+  const past = hasCurrentResults(team) ? undefined : teamPast(seasonResults.data);
   const sweepStats = calculateSweepRate(teamId || '', pastMatches);
   const clutchRecord = calculateClutchRecord(teamId || '', pastMatches);
 
@@ -580,7 +578,7 @@ const TeamDetailsPage = () => {
           teamRanking={teamRanking}
           sweepStats={sweepStats}
           clutchRecord={clutchRecord}
-          hasPastSeasons={past !== undefined}
+          hasPastSeasons={hasCurrentResults(team) || past !== undefined}
         />
 
         {/* 4. Matchups & Rivalries - combined, default closed */}

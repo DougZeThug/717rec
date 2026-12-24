@@ -210,7 +210,7 @@ const TeamReportCardGrades: React.FC<{
     return (
       <p className="text-sm text-muted-foreground text-center py-4">
         {mode === 'season' && hasPastSeasons
-          ? 'Season grades start with the first match of a season. Career has the grades of every season.'
+          ? 'No season grades for this team. Career has the grades of every season.'
           : 'Not enough data to generate a report card yet. Play some matches first!'}
       </p>
     );
@@ -237,8 +237,8 @@ const TeamReportCardGrades: React.FC<{
       <p className="text-xs text-muted-foreground">
         A percentile is the share of the other teams that this team is ahead of. The best team is at
         the 100th percentile. It compares every team with a{' '}
-        {mode === 'career' ? 'match in any season' : 'match this season'}. Clutch compares only
-        teams that played a third game.
+        {mode === 'career' ? 'match in any season' : 'Power Score this season'}. Clutch compares
+        only teams that played a third game.
       </p>
     </div>
   );
