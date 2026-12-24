@@ -131,8 +131,16 @@ vi.mock('@/components/teams/TeamAdvancedStatsSection', () => ({
   },
 }));
 vi.mock('@/components/teams/TeamReportCard', () => ({
-  default: ({ initialMode }: { initialMode?: string }) => (
-    <p data-testid="report-card">{initialMode}</p>
+  default: ({
+    initialMode,
+    hasPastSeasons,
+  }: {
+    initialMode?: string;
+    hasPastSeasons?: boolean;
+  }) => (
+    <p data-testid="report-card" data-has-past={String(hasPastSeasons)}>
+      {initialMode}
+    </p>
   ),
 }));
 vi.mock('@/components/teams/RivalryHighlights', () => ({ default: () => <p>Rivalries</p> }));
@@ -142,15 +150,18 @@ vi.mock('@/components/teams/MatchList', () => ({
     matches,
     defaultOpen,
     hasError,
+    past,
   }: {
     matches: unknown[];
     defaultOpen?: boolean;
     hasError?: boolean;
+    past?: { kind: string; seasonName?: string };
   }) => (
     <p
       data-testid="match-history"
       data-open={defaultOpen ? 'true' : 'false'}
       data-has-error={hasError ? 'true' : 'false'}
+      data-past={past ? (past.seasonName ?? past.kind) : 'none'}
     >
       {matches.length === 0 ? 'No match history' : 'Match History Loaded'}
     </p>
@@ -297,6 +308,25 @@ describe('TeamDetails page', () => {
         .getByRole('heading', { name: 'Career & Achievements' })
         .closest('section');
       expect(career).toHaveAttribute('data-open', 'true');
+    });
+
+    // A veteran, a new team and a failed read each get their own words.
+    it.each([
+      ['a team that played before', undefined, 'Fall 2026', 'true'],
+      ['a team that never played', { data: [], isLoading: false, error: null }, 'none', 'false'],
+      [
+        'past seasons that failed to load',
+        { data: undefined, isLoading: false, error: new Error('offline') },
+        'unknown',
+        'true',
+      ],
+    ])('tells the match list and the report card about %s', async (_name, read, past, hasPast) => {
+      mockUseTeamDetails.mockReturnValue({ team: noResults, isLoading: false });
+      if (read) mockUseTeamSeasonResults.mockReturnValue({ refetch: vi.fn(), ...read });
+      renderPage();
+
+      expect(screen.getByTestId('match-history')).toHaveAttribute('data-past', past);
+      expect(await screen.findByTestId('report-card')).toHaveAttribute('data-has-past', hasPast);
     });
 
     it('reads no stored wins or losses as no result yet, and the plain cards as 0-0', () => {

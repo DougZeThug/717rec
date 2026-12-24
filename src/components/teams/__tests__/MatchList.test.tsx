@@ -69,6 +69,26 @@ describe('MatchList empty state', () => {
     ).toBeInTheDocument();
   });
 
+  it('sends a team that played before to its last season', () => {
+    renderList({ past: { kind: 'played', seasonId: 's9', seasonName: 'Fall 2026' } });
+
+    expect(screen.getByText('Last played in Fall 2026')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'View Fall 2026' })).toHaveAttribute(
+      'href',
+      '/history#season-s9'
+    );
+    expect(screen.queryByText('No match history')).not.toBeInTheDocument();
+  });
+
+  it('does not say a team never played when its past seasons could not be read', () => {
+    renderList({ past: { kind: 'unknown' } });
+
+    expect(screen.getByText('No matches this season')).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t load this team’s past seasons.')).toBeInTheDocument();
+    expect(screen.queryByText('No match history')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('says there are no upcoming matches for an upcoming list', () => {
     renderList({ isPast: false });
 

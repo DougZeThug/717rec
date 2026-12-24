@@ -8,7 +8,7 @@ import PageBreadcrumbs from '@/components/navigation/PageBreadcrumbs';
 import SeoHead from '@/components/seo/SeoHead';
 import HeadToHeadRecords from '@/components/stats/HeadToHeadRecords';
 import LastSeasonCards from '@/components/teams/LastSeasonCards';
-import MatchList from '@/components/teams/MatchList';
+import MatchList, { type TeamPast } from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
 import PlayerList from '@/components/teams/PlayerList';
 import RivalryHighlights from '@/components/teams/RivalryHighlights';
@@ -38,7 +38,7 @@ import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
-import { hasCurrentResults } from '@/utils/teamDetailsUtils/lastSeason';
+import { hasCurrentResults, pickLastSeason } from '@/utils/teamDetailsUtils/lastSeason';
 import { calculateClutchRecord } from '@/utils/teamDetailsUtils/matchOutcomeUtils';
 import { calculateSweepRate } from '@/utils/teamDetailsUtils/sweepRateUtils';
 import {
@@ -94,6 +94,21 @@ const logTeamRender = (team: TeamDetail | null | undefined) => {
   );
 };
 
+/**
+ * What the empty Match History may say about a team with no match this season.
+ * Undefined: it never played, or it has results this season (nothing was read).
+ */
+const teamPast = ({
+  data,
+  error,
+}: Pick<ReturnType<typeof useTeamSeasonResults>, 'data' | 'error'>): TeamPast | undefined => {
+  if (!data) return error ? { kind: 'unknown' } : undefined;
+  const last = pickLastSeason(data);
+  return last
+    ? { kind: 'played', seasonId: last.seasonId, seasonName: last.seasonName }
+    : undefined;
+};
+
 interface TeamStatsSectionProps {
   team: TeamDetail;
   teamId: string | undefined;
@@ -104,6 +119,8 @@ interface TeamStatsSectionProps {
   teamRanking: TeamRanking | undefined;
   sweepStats: SweepStats;
   clutchRecord: ClutchRecord;
+  /** The team played a past season, or its past seasons could not be read. */
+  hasPastSeasons: boolean;
   defaultOpen?: boolean;
 }
 
@@ -117,6 +134,7 @@ const TeamStatsSection = ({
   teamRanking,
   sweepStats,
   clutchRecord,
+  hasPastSeasons,
   defaultOpen,
 }: TeamStatsSectionProps) => (
   <section id="stats" className="scroll-mt-20" aria-labelledby="stats-heading">
@@ -164,6 +182,7 @@ const TeamStatsSection = ({
               teamId={teamId}
               standalone
               initialMode={hasCurrentResults(team) ? 'season' : 'career'}
+              hasPastSeasons={hasPastSeasons}
             />
           </Suspense>
         </div>
@@ -483,6 +502,7 @@ const TeamDetailsPage = () => {
     playedCount: pastMatches.length,
     linkedSection,
   });
+  const past = teamPast(seasonResults);
   const sweepStats = calculateSweepRate(teamId || '', pastMatches);
   const clutchRecord = calculateClutchRecord(teamId || '', pastMatches);
 
@@ -560,6 +580,7 @@ const TeamDetailsPage = () => {
           teamRanking={teamRanking}
           sweepStats={sweepStats}
           clutchRecord={clutchRecord}
+          hasPastSeasons={past !== undefined}
         />
 
         {/* 4. Matchups & Rivalries - combined, default closed */}
@@ -576,8 +597,9 @@ const TeamDetailsPage = () => {
           <MatchList
             title="Match History"
             matches={pastMatches}
-            isLoading={isLoadingMatches}
+            isLoading={isLoadingMatches || seasonResults.isLoading}
             hasError={Boolean(matchesError)}
+            past={past}
             teamId={teamId || ''}
             isPast
             highlightWinnerLoser

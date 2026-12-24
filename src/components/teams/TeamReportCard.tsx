@@ -16,6 +16,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useChartColors } from '@/hooks/useChartColors';
 import { ReportCardMode, useTeamReportCard } from '@/hooks/useTeamReportCard';
 import { cn } from '@/lib/utils';
+import { formatOrdinal } from '@/utils/percentileUtils';
 import {
   getGradeBgColor,
   getGradeChartColor,
@@ -30,6 +31,8 @@ interface TeamReportCardProps {
   standalone?: boolean;
   /** Career for a team with no result this season: it has no season grades. */
   initialMode?: ReportCardMode;
+  /** False only for a team that is known to have never played: it gets the first-match line. */
+  hasPastSeasons?: boolean;
 }
 
 const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
@@ -64,7 +67,11 @@ const GradeCard: React.FC<{ category: GradeCategory }> = ({ category }) => {
         <p className="text-xs text-muted-foreground truncate">{category.description}</p>
       </div>
       <div className="flex items-center gap-2 ml-3">
-        <span className="text-xs text-muted-foreground">{category.percentile}th</span>
+        {category.percentile !== null && (
+          <span className="text-xs text-muted-foreground whitespace-nowrap">
+            {formatOrdinal(category.percentile)} percentile
+          </span>
+        )}
         <span className={cn('text-2xl font-bold font-mono', getGradeColor(category.grade))}>
           {category.grade}
         </span>
@@ -165,10 +172,11 @@ const ModeToggle: React.FC<{
   );
 };
 
-const TeamReportCardGrades: React.FC<{ teamId: string; mode: ReportCardMode }> = ({
-  teamId,
-  mode,
-}) => {
+const TeamReportCardGrades: React.FC<{
+  teamId: string;
+  mode: ReportCardMode;
+  hasPastSeasons: boolean;
+}> = ({ teamId, mode, hasPastSeasons }) => {
   const { grades, isLoading, error, retry } = useTeamReportCard(teamId, mode);
 
   if (isLoading) {
@@ -201,7 +209,9 @@ const TeamReportCardGrades: React.FC<{ teamId: string; mode: ReportCardMode }> =
   if (!grades) {
     return (
       <p className="text-sm text-muted-foreground text-center py-4">
-        Not enough data to generate a report card yet. Play some matches first!
+        {mode === 'season' && hasPastSeasons
+          ? 'Season grades start with the first match of a season. Career has the grades of every season.'
+          : 'Not enough data to generate a report card yet. Play some matches first!'}
       </p>
     );
   }
@@ -223,21 +233,29 @@ const TeamReportCardGrades: React.FC<{ teamId: string; mode: ReportCardMode }> =
         <GradeCard category={grades.consistency} />
         <GradeCard category={grades.games} />
       </div>
+      {/* Who is in the comparison: reportCardPopulations.ts. */}
+      <p className="text-xs text-muted-foreground">
+        A percentile is the share of the other teams that this team is ahead of. The best team is at
+        the 100th percentile. It compares every team with a{' '}
+        {mode === 'career' ? 'match in any season' : 'match this season'}. Clutch compares only
+        teams that played a third game.
+      </p>
     </div>
   );
 };
 
-const TeamReportCardContent: React.FC<{ teamId: string; initialMode: ReportCardMode }> = ({
-  teamId,
-  initialMode,
-}) => {
+const TeamReportCardContent: React.FC<{
+  teamId: string;
+  initialMode: ReportCardMode;
+  hasPastSeasons: boolean;
+}> = ({ teamId, initialMode, hasPastSeasons }) => {
   const [mode, setMode] = useState<ReportCardMode>(initialMode);
 
   // The toggle stays when a mode has no grades, so the other one is in reach.
   return (
     <div className="space-y-4">
       <ModeToggle mode={mode} onModeChange={setMode} />
-      <TeamReportCardGrades teamId={teamId} mode={mode} />
+      <TeamReportCardGrades teamId={teamId} mode={mode} hasPastSeasons={hasPastSeasons} />
     </div>
   );
 };
@@ -246,11 +264,18 @@ const TeamReportCard: React.FC<TeamReportCardProps> = ({
   teamId,
   standalone = false,
   initialMode = 'season',
+  hasPastSeasons = false,
 }) => {
   const { grades } = useTeamReportCard(teamId, initialMode);
 
   if (standalone) {
-    return <TeamReportCardContent teamId={teamId} initialMode={initialMode} />;
+    return (
+      <TeamReportCardContent
+        teamId={teamId}
+        initialMode={initialMode}
+        hasPastSeasons={hasPastSeasons}
+      />
+    );
   }
 
   return (
@@ -262,7 +287,11 @@ const TeamReportCard: React.FC<TeamReportCardProps> = ({
       headingId="report-card-heading"
       summaryValue={grades?.overall.grade}
     >
-      <TeamReportCardContent teamId={teamId} initialMode={initialMode} />
+      <TeamReportCardContent
+        teamId={teamId}
+        initialMode={initialMode}
+        hasPastSeasons={hasPastSeasons}
+      />
     </CollapsibleSection>
   );
 };

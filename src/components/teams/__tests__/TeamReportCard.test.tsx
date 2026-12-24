@@ -87,6 +87,39 @@ describe('TeamReportCard', () => {
     expect(screen.getByText(/not enough data to generate a report card/i)).toBeInTheDocument();
   });
 
+  it('keeps the first-match line for a team that never played', () => {
+    mockUseTeamReportCard.mockReturnValue(state({ grades: null }));
+    const { rerender } = render(<TeamReportCard teamId="t1" standalone />);
+    expect(screen.getByText(/play some matches first/i)).toBeInTheDocument();
+
+    rerender(<TeamReportCard teamId="t1" standalone hasPastSeasons />);
+    expect(screen.queryByText(/play some matches first/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/season grades start with the first match/i)).toBeInTheDocument();
+  });
+
+  it('writes each percentile with its own ending, and says who is compared', () => {
+    mockUseTeamReportCard.mockReturnValue(
+      state({
+        grades: {
+          ...grades(3.6),
+          overall: category('Overall', 'A+', 100),
+          offense: category('Offense', 'A', 91),
+          games: category('Games', 'D', 33),
+          schedule: category('Schedule', 'F', 0),
+        },
+      })
+    );
+    render(<TeamReportCard teamId="t1" standalone />);
+
+    for (const text of ['100th', '91st', '33rd', '0th']) {
+      expect(screen.getByText(`${text} percentile`)).toBeInTheDocument();
+    }
+    expect(screen.getByText(/every team with a match this season/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Career' }));
+    expect(screen.getByText(/every team with a match in any season/)).toBeInTheDocument();
+  });
+
   it.each([
     [3.6, 'text-emerald-600'],
     [3.2, 'text-blue-600'],

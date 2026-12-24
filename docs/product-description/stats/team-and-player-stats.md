@@ -139,7 +139,11 @@ The report card turns percentiles into letter grades, in six categories:
 
 Grades run A+ down to F, banded by percentile: A+ at 95, A at 90, down to D at
 25 and F below it. A weighted GPA combines them, with Overall counting three
-times and Consistency twice.
+times and Consistency twice. Each card also gives the percentile in full, such as
+"100th percentile" or "91st percentile". It is the share of the other teams that
+this team is ahead of, so the best team is at the 100th percentile. A line under
+the cards says this, and says which teams are compared. It is not the same number
+as a rank in the standings, where the best team is 1st.
 
 All six are ranked against the rest of the league, in both modes. A team's sweep
 rate and game-3 record are counted from the league's match list, so a team is
@@ -153,7 +157,9 @@ means a career match played, because a team that has never played is scored 0
 rather than "—", so that it sits at the foot of the career table. Either way the
 team is left out of all six comparisons, and it gets no report card of its own:
 the card says "Not enough data to generate a report card yet. Play some matches
-first!" So a new team neither collects six F grades it has not earned nor makes
+first!" A team with past seasons does not get that line in season mode. It reads
+"Season grades start with the first match of a season. Career has the grades of
+every season." So a new team neither collects six F grades it has not earned nor makes
 every other team's grade look better than it is. A team with a losing record
 still counts in both modes — it played.
 

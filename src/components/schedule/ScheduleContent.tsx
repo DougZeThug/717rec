@@ -371,6 +371,11 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   // The search or a chip emptied the list, not the league. The night's own
   // message would blame the league for it (UX audit SC-02).
   const emptyList = () => {
+    // The night belongs to a past season, so its results left this page. The
+    // search did not empty it: keep the way to the recap, not a spelling tip.
+    if (showAllNights && outlook === 'notHere' && hasAnyTimeslots && !nightHasMatches) {
+      return emptyNight();
+    }
     const tabHasMatches = (isCompletedTab ? night.completed : night.upcoming) > 0;
     if (hasFilters && (showAllNights || tabHasMatches)) {
       return <FilteredOutEmptyState onClearFilters={clearFromEmptyState} />;
