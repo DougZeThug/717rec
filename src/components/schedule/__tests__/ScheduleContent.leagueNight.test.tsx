@@ -8,6 +8,12 @@ import { countNight } from '@/utils/schedule/leagueNights';
 
 import ScheduleContent from '../ScheduleContent';
 
+const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
+
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
+  useLiveProgress: () => liveProgress.byId,
+}));
+
 vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
   useLiveScoredMatchIds: () => ({ liveScoredIds: new Set<string>(), isLoading: false }),
 }));

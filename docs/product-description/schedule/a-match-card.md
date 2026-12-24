@@ -114,6 +114,12 @@ approved membership of one of the two teams. That first half is one question,
 the same one, so the button and the screen behind it cannot disagree. It navigates to `/matches/:matchId/live`. What happens
 there is [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-match.md).
 
+The button says how far live scoring is. No game on record: **Live score this
+match**. A game on record: **Resume live scoring**. A side has won two games but
+no admin confirmed the result: **"2–0 · Awaiting confirmation"**, which opens the
+games. That is not a final score: the standings do not change, and only a person
+who may score the match sees it.
+
 **Watch live** appears in the same place for everyone who cannot score the match,
 signed out or not, when all of this is true: the match is still open for a score,
 its date is today, and both teams are set. "Today" is the league's day in

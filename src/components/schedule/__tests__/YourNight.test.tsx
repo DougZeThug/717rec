@@ -16,6 +16,12 @@ vi.mock('@/hooks/useTeamMembership', () => ({ useTeamMembership: () => mockMembe
 vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: false, isLoading: false }),
 }));
+const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
+
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
+  useLiveProgress: () => liveProgress.byId,
+}));
+
 vi.mock('@/hooks/useBatchHeadToHead', () => ({
   useBatchHeadToHead: () => ({ getHeadToHead: mockHeadToHead }),
 }));

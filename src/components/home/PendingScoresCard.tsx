@@ -2,8 +2,10 @@ import { Clock } from 'lucide-react';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { useReportsInReview } from '@/hooks/useReportsInReview';
+import { AWAITING_CONFIRMATION } from '@/utils/liveScoring/liveProgress';
 
 import { ReportScoreButton } from './ReportScoreButton';
 import { formatDate, formatTime } from './utils';
@@ -54,10 +56,12 @@ interface PendingMatchRowProps {
   match: PendingMatch;
   /** The reader has sent a report for the match. An admin has yet to review it. */
   sent: boolean;
+  /** Live scoring decided the match. Everyone sees this list, so it gives no score. */
+  decided: boolean;
   onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
-const PendingMatchRow = ({ match, sent, onFormOpenChange }: PendingMatchRowProps) => (
+const PendingMatchRow = ({ match, sent, decided, onFormOpenChange }: PendingMatchRowProps) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border gap-3 transition-colors bg-card hover:bg-accent/50">
     <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
       {/* Team 1. Both team boxes share the row, so a long name on one side cannot
@@ -85,13 +89,16 @@ const PendingMatchRow = ({ match, sent, onFormOpenChange }: PendingMatchRowProps
       <div className="text-xs text-right tabular-nums text-muted-foreground">
         <div>{formatDate(match.date)}</div>
         <div>{formatTime(match.date)}</div>
-        {sent && (
-          <div className="font-semibold whitespace-nowrap text-foreground">Sent for review</div>
+        {(sent || decided) && (
+          <div className="font-semibold whitespace-nowrap text-foreground">
+            {sent ? 'Sent for review' : AWAITING_CONFIRMATION}
+          </div>
         )}
       </div>
       <ReportScoreButton
         match={match}
         sent={sent}
+        hidden={decided}
         label="Report"
         matchName={`${match.team1_name} vs ${match.team2_name}`}
         variant="outline"
@@ -108,11 +115,12 @@ interface PendingScoresCardProps {
   onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
-/** "2 matches awaiting score reports · 1 sent for review", without an empty half. */
-const countLine = (awaiting: number, sent: number) =>
+/** "2 matches awaiting score reports · 1 sent for review", without an empty part. */
+const countLine = (awaiting: number, sent: number, decided: number) =>
   [
     awaiting > 0 && `${awaiting} match${awaiting === 1 ? '' : 'es'} awaiting score reports`,
     sent > 0 && `${sent} sent for review`,
+    decided > 0 && `${decided} awaiting confirmation`,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -123,6 +131,10 @@ const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCa
     ? pendingMatches.filter((match) => !hiddenMatchIds.has(match.id))
     : pendingMatches;
   const sentIds = useReportsInReview();
+  const liveProgress = useLiveProgress(matches.map((match) => match.id));
+  // A report this reader sent keeps its own words and its correction button.
+  const isDecided = (match: PendingMatch) =>
+    !sentIds.has(match.id) && Boolean(liveProgress.get(match.id)?.isDecided);
 
   const cardClasses = 'w-full paper-panel';
 
@@ -160,12 +172,15 @@ const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCa
   }
 
   const sentCount = matches.filter((match) => sentIds.has(match.id)).length;
+  const decidedCount = matches.filter(isDecided).length;
 
   return (
     <Card className={cardClasses}>
       <CardHeader>
         <PendingScoresTitle />
-        <CardDescription>{countLine(matches.length - sentCount, sentCount)}</CardDescription>
+        <CardDescription>
+          {countLine(matches.length - sentCount - decidedCount, sentCount, decidedCount)}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
@@ -174,6 +189,7 @@ const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCa
               key={match.id}
               match={match}
               sent={sentIds.has(match.id)}
+              decided={isDecided(match)}
               onFormOpenChange={onFormOpenChange}
             />
           ))}

@@ -89,6 +89,13 @@ It is ordered oldest first, capped at fifty by the league and at **ten** by the
 app, and **not scoped to a season**. A match abandoned two seasons ago is still in
 it.
 
+A match that live scoring already decided (a side has two games) stays in the list
+until an admin confirms it, but its row says **"Awaiting confirmation"** and has no
+Report button. The row does not give the score, because everybody sees this card.
+The top line counts these matches apart: "1 match awaiting score reports · 1
+awaiting confirmation". A report that the reader sent keeps "Sent for review" and
+**Send correction**.
+
 **The admin review list** asks for every submission whose status is still pending,
 newest first, across every season and every match, and re-fetches every time the
 section is opened. There is no filter, no search, and no grouping by match.

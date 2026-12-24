@@ -19,6 +19,11 @@ interface ReportScoreButtonProps extends Pick<
   match: PendingMatch;
   /** A report of this reader waits for review: the same button now sends a correction. */
   sent: boolean;
+  /**
+   * Nothing to report now (live scoring decided the match). An open form stays
+   * until the reader closes it, so typed text is not lost.
+   */
+  hidden?: boolean;
   /** The words on the button before a report is sent: "Report". */
   label: string;
   /** Which match, for the button's spoken name: "Team A vs Team B". */
@@ -34,6 +39,7 @@ interface ReportScoreButtonProps extends Pick<
 export const ReportScoreButton = ({
   match,
   sent,
+  hidden = false,
   label,
   matchName,
   variant,
@@ -63,6 +69,8 @@ export const ReportScoreButton = ({
   }, [form]);
 
   const close = () => setForm(null);
+
+  if (hidden && !isOpen) return null;
 
   return (
     <>

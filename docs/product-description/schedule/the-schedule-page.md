@@ -132,7 +132,8 @@ leave this page. So the first thing under the tabs is then one notice:
   notice stays until they are finalized, or until the first day of the new season.
 
 **Old matches with no score stay easy to find.** Under the Upcoming list one line
-reads "2 other matches still need a score" when matches on other nights are
+(a match that waits for an admin's confirmation is not counted) reads "2 other
+matches still need a score" when matches on other nights are
 overdue (more than sixteen hours after their start). It goes to the oldest of
 those nights and stays on Upcoming. The page then scrolls up to the date in the
 band, and the focus goes there too, so the reader sees that the night changed.

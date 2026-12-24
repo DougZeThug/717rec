@@ -3,8 +3,14 @@ import React from 'react';
 
 import { MatchRecapDialog } from '@/components/live-scoring/MatchRecapDialog';
 import { TransitionLink } from '@/components/transitions/TransitionLink';
+import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
+import {
+  AWAITING_CONFIRMATION,
+  formatGameWins,
+  type LiveProgress,
+} from '@/utils/liveScoring/liveProgress';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 
 // 44px tall, like every other button: these two were 40px.
@@ -20,12 +26,15 @@ interface MatchCardCtasProps {
   team1Name: string;
   team2Name: string;
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** How far live scoring is with an open match. Missing: nobody started it. */
+  liveProgress?: LiveProgress;
 }
 
 /**
  * The one full-width button a card can offer, if any.
  *
- * A match still open for a score offers live scoring to whoever may score it.
+ * A match still open for a score offers live scoring to whoever may score it:
+ * start, resume, or, once a side has won, the games that wait for an admin.
  * On the match's own day everyone else (other teams, signed-out visitors) gets
  * "Watch live" instead, which opens the same page view-only (Doug, 2026-11-09).
  * A finished one offers its recap, but only when it was actually live-scored —
@@ -39,19 +48,32 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
   team1Name,
   team2Name,
   liveScoredMatchIds,
+  liveProgress,
 }) => {
   if (isMatchOpenForScoring(match) && canScore) {
+    const isDecided = Boolean(liveProgress?.isDecided);
+    const liveLabel = liveProgress ? 'Resume live scoring' : 'Live score this match';
+    const label =
+      liveProgress && isDecided
+        ? `${formatGameWins(liveProgress, match.team1Id, match.team2Id)} · ${AWAITING_CONFIRMATION}`
+        : liveLabel;
+    const Icon = isDecided ? ClipboardList : Radio;
     return (
       <div className="mt-1.5">
         <TransitionLink
           to={`/matches/${match.id}/live`}
-          className={`${ctaClasses} bg-primary/10 text-primary-text hover:bg-primary/20`}
+          className={cn(
+            ctaClasses,
+            isDecided
+              ? 'bg-muted text-foreground/80 hover:bg-muted/70'
+              : 'bg-primary/10 text-primary-text hover:bg-primary/20'
+          )}
           // The visible words first, then the teams: a voice command that says
           // the words finds it, and a screen reader tells the cards apart.
-          aria-label={`Live score this match, ${team1Name} vs ${team2Name}`}
+          aria-label={`${label}, ${isDecided ? 'view games, ' : ''}${team1Name} vs ${team2Name}`}
         >
-          <Radio className="size-4" aria-hidden />
-          Live score this match
+          <Icon className="size-4" aria-hidden />
+          {label}
         </TransitionLink>
       </div>
     );

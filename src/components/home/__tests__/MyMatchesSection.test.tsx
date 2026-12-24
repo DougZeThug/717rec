@@ -40,6 +40,12 @@ vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({
   useCanScoreMatch: mockUseCanScoreMatch,
 }));
 
+const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
+
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
+  useLiveProgress: () => liveProgress.byId,
+}));
+
 const reportsInReview = vi.hoisted(() => ({ ids: new Set<string>() }));
 
 vi.mock('@/hooks/useReportsInReview', () => ({
@@ -303,6 +309,44 @@ describe('MyMatchesSection Score owed line', () => {
 
   afterEach(() => {
     reportsInReview.ids = new Set();
+    liveProgress.byId = new Map();
+  });
+
+  const decided = { isDecided: true, gameWins: { 'team-3': 2 } };
+
+  it('says a decided match waits for confirmation, with its games and no report', () => {
+    liveProgress.byId = new Map([['match-owed', decided]]);
+    renderSection([matchInfo], false, [owedMatch]);
+
+    // Our games first: Three Amigos lost this one.
+    expect(screen.getByText(/Awaiting confirmation/)).toHaveTextContent(
+      '0–2 · Awaiting confirmation · Thu 12.10Thursday, December 10, 2026 vs Corn Stars'
+    );
+    expect(screen.queryByText(/Score owed/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Report final/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^View games, Three Amigos/ })).toHaveAttribute(
+      'href',
+      '/matches/match-owed/live'
+    );
+  });
+
+  it('resumes a started match, and still takes a final report', () => {
+    liveProgress.byId = new Map([['match-owed', { isDecided: false, gameWins: { 'team-1': 1 } }]]);
+    renderSection([matchInfo], false, [owedMatch]);
+
+    expect(screen.getByText(/Score owed/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /^Resume live, / })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Report final score, / })).toBeInTheDocument();
+  });
+
+  it('keeps "Sent for review" and the correction when the reader also sent a report', () => {
+    liveProgress.byId = new Map([['match-owed', decided]]);
+    reportsInReview.ids = new Set(['match-owed']);
+    renderSection([matchInfo], false, [owedMatch]);
+
+    expect(screen.getByText(/Sent for review/)).toBeInTheDocument();
+    expect(screen.queryByText(/Awaiting confirmation/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Send correction, / })).toBeInTheDocument();
   });
 
   it("offers last week's unscored match the report form and live scoring, under the rows", () => {

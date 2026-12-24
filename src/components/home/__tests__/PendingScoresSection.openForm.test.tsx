@@ -27,6 +27,12 @@ vi.mock('@/hooks/usePendingScoresMatches', () => ({
     refetch: vi.fn(),
   }),
 }));
+const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
+
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
+  useLiveProgress: () => liveProgress.byId,
+}));
+
 vi.mock('@/hooks/useReportsInReview', () => ({ useReportsInReview: () => new Set<string>() }));
 vi.mock('@/hooks/useMyNextMatch', () => ({
   useMyNextMatch: () => ({

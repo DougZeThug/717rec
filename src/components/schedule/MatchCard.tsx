@@ -7,6 +7,7 @@ import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
 import { useMatchPrediction } from '@/hooks/useMatchPrediction';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
+import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { type MatchResult, readMatchResult } from '@/utils/matchResult';
 import { deriveMatchStatus } from '@/utils/matchStatus';
 
@@ -31,6 +32,8 @@ interface MatchCardProps {
    * Undefined = unknown (CTA hidden to avoid dead-end links).
    */
   liveScoredMatchIds?: ReadonlySet<string>;
+  /** How far live scoring is with this match, while it is open. */
+  liveProgress?: LiveProgress;
 }
 
 /** Which side won, from the recorded winner. Neither, on a tie or an unfinished match. */
@@ -57,6 +60,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
   prefetchedH2H,
   isBatchH2HLoading,
   liveScoredMatchIds,
+  liveProgress,
 }) => {
   const { isAdminAccessGranted } = useAdminAccess();
 
@@ -140,6 +144,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
             team1Name={team1Name}
             team2Name={team2Name}
             liveScoredMatchIds={liveScoredMatchIds}
+            liveProgress={liveProgress}
           />
 
           {isAdminAccessGranted && (
