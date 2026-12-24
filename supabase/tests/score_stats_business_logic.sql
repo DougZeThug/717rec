@@ -8,6 +8,7 @@ DECLARE
   v_member_id uuid := '00000000-0000-0000-0000-00000000a002';
   v_pending_member_id uuid := '00000000-0000-0000-0000-00000000a003';
   v_outsider_id uuid := '00000000-0000-0000-0000-00000000a004';
+  v_caller_id uuid;
   v_season_id uuid := '00000000-0000-0000-0000-00000000b001';
   v_division_id uuid := '00000000-0000-0000-0000-00000000b002';
   v_team1_id uuid := '00000000-0000-0000-0000-00000000c001';
@@ -114,7 +115,7 @@ BEGIN
   IF public.user_can_score_match(v_match_id) IS DISTINCT FROM false THEN RAISE EXCEPTION 'approved member can score completed match'; END IF;
   UPDATE public.matches SET iscompleted = false WHERE id = v_match_id;
 
-  -- finalize_live_match: requires authorization, refuses undecided, applies once, updates scores/stats.
+  -- finalize_live_match: admins only (an admin confirms each live result), refuses undecided, applies once, updates scores/stats.
   v_match_id := '00000000-0000-0000-0000-00000000d002';
   INSERT INTO public.matches (id, team1_id, team2_id, season_id, round_number, iscompleted, team1_score, team2_score)
   VALUES (v_match_id, v_team1_id, v_team2_id, v_season_id, 2, false, 0, 0);
@@ -123,18 +124,29 @@ BEGIN
     ('00000000-0000-0000-0000-00000000e002', v_match_id, 2, 'completed', v_team1_id, 21, 15);
   INSERT INTO public.match_rounds (match_id, game_id, round_number, team1_score, team2_score, entered_by_user_id)
   VALUES (v_match_id, '00000000-0000-0000-0000-00000000e001', 1, 12, 0, v_member_id);
-  PERFORM auth.set_test_claims(v_outsider_id);
-  BEGIN
-    PERFORM public.finalize_live_match(v_match_id);
-    RAISE EXCEPTION 'finalize_live_match allowed non-member';
-  EXCEPTION WHEN OTHERS THEN
-    GET STACKED DIAGNOSTICS v_err_text = MESSAGE_TEXT;
-    IF v_err_text <> 'Not authorized to finalize this match' THEN RAISE; END IF;
-  END;
+  INSERT INTO public.team_players (id, team_id, display_name) VALUES ('00000000-0000-0000-0000-00000000f101', v_team1_id, 'Thrower');
+  INSERT INTO public.game_players (game_id, team_id, player_id, slot) VALUES ('00000000-0000-0000-0000-00000000e001', v_team1_id, '00000000-0000-0000-0000-00000000f101', 1);
+  INSERT INTO public.match_rounds (match_id, game_id, round_number, team1_score, team2_score, team1_thrower_id, entered_by_user_id)
+  VALUES (v_match_id, '00000000-0000-0000-0000-00000000e001', 2, 9, 0, '00000000-0000-0000-0000-00000000f101', v_member_id);
+  -- Neither an outsider nor an approved member of the winning team can save it.
+  FOREACH v_caller_id IN ARRAY ARRAY[v_outsider_id, v_member_id] LOOP
+    PERFORM auth.set_test_claims(v_caller_id);
+    BEGIN
+      PERFORM public.finalize_live_match(v_match_id);
+      RAISE EXCEPTION 'finalize_live_match allowed a non-admin: %', v_caller_id;
+    EXCEPTION WHEN OTHERS THEN
+      GET STACKED DIAGNOSTICS v_err_text = MESSAGE_TEXT;
+      IF v_err_text NOT LIKE '%An admin must confirm this result%' THEN RAISE; END IF;
+    END;
+  END LOOP;
+  -- Nothing counts before the admin confirms: not the match, not the player's stats.
+  IF EXISTS (SELECT 1 FROM public.matches WHERE id = v_match_id AND (iscompleted OR winner_id IS NOT NULL)) THEN RAISE EXCEPTION 'a refused finalize changed the match'; END IF;
+  IF EXISTS (SELECT 1 FROM public.v_player_season_stats WHERE player_id = '00000000-0000-0000-0000-00000000f101') THEN RAISE EXCEPTION 'player stats counted an unconfirmed match'; END IF;
   PERFORM auth.set_test_claims(v_admin_id);
   v_result_json := public.finalize_live_match(v_match_id);
   IF v_result_json->>'applied' <> 'true' THEN RAISE EXCEPTION 'finalize_live_match did not apply: %', v_result_json; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.matches WHERE id = v_match_id AND iscompleted = true AND winner_id = v_team1_id AND loser_id = v_team2_id AND team1_score = 1 AND team2_score = 0 AND team1_game_wins = 2 AND team2_game_wins = 0) THEN RAISE EXCEPTION 'finalize_live_match did not set completion fields'; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.v_player_season_stats WHERE player_id = '00000000-0000-0000-0000-00000000f101' AND rounds_thrown = 1 AND game_wins = 1 AND match_wins = 1) THEN RAISE EXCEPTION 'player stats did not count the confirmed match'; END IF;
   v_result_json := public.finalize_live_match(v_match_id);
   IF v_result_json->>'applied' <> 'false' THEN RAISE EXCEPTION 'finalize_live_match repeat was not idempotent: %', v_result_json; END IF;
 

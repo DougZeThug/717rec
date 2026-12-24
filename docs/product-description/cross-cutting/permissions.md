@@ -55,7 +55,7 @@ An unapproved membership grants nothing and is not a column.
 | Score a live match round by round                                                                | no                 | no       | yes, own team's open matches | yes, any open match |
 | Undo a round, reopen a game                                                                      | no                 | no       | yes                          | yes                 |
 | Add a player to a roster during setup                                                            | no                 | no       | yes                          | yes                 |
-| Finalise a live match                                                                            | no                 | no       | yes                          | yes                 |
+| Confirm a live result (finalise)                                                                 | no                 | no       | **no**                       | yes                 |
 | Reopen a completed match                                                                         | no                 | no       | **no**                       | yes                 |
 | Request to join a team, or leave a team                                                          | no                 | yes      | yes                          | yes                 |
 | Approve a membership request                                                                     | no                 | no       | no                           | yes                 |

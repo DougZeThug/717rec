@@ -51,8 +51,8 @@ Create your first card to get started."
 
 **League Night** fetches six things and then **keeps fetching them**: the last
 power snapshot every minute, the three waiting counts every thirty seconds, the
-traffic chart every five minutes, and the unrecorded live matches, the matches
-that disagree with their rounds, and the counter drift once each. It also opens a
+traffic chart every five minutes, and the live results to confirm every minute.
+The matches that disagree with their rounds and the counter drift load once each. It also opens a
 realtime channel purely to report whether the connection is alive. It is the
 heaviest of the app's few polling screens; see
 [`../foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md#what-makes-the-app-go-back-for-more).
@@ -157,16 +157,16 @@ failure says so rather than showing an error. Its axis labels are 12 pixels and
 show whole on a 320-pixel phone. Before 2026-11-10 they were 10 pixels, and the
 left labels were cut off.
 
-**Unrecorded live matches.** Matches **in the active season** that live scoring
-decided — a side won two games — for which nobody ever pressed "Save official
-result". It lists up to ten, newest first, with both team names, the game score,
-and the date, plus a count of any beyond ten. Matches from archived seasons are
-deliberately excluded, because saving one would add its result to the current
+**Live results to confirm.** The first card. Matches **in the active season** that
+live scoring decided — a side won two games — and that no admin has confirmed. No
+live result counts before that (Doug, 2026-12-24). It lists all of them, newest
+first, with both team names, the game score, and the date. Matches from archived seasons are
+deliberately excluded, because confirming one would add its result to the current
 season's standings; with no active season the card says so rather than reporting
 all clear. Each row links to that match's live scoring screen so the games
-can be checked before the result is saved. When there are none it shows a green
-"All clear" line. **This card writes nothing**; saving the result is still done
-by hand on the match itself. See
+can be checked before the result is confirmed. When there are none it shows a green
+"All clear" line. **This card writes nothing**; the admin confirms the result
+on the match itself. See
 [`../live-scoring/finish-the-match.md`](../live-scoring/finish-the-match.md).
 
 **Matches that disagree with their rounds.** Matches **in the active season**
@@ -228,13 +228,13 @@ separate content, and nothing in the admin dashboard edits it. See
 
 ## Modifiers
 
-| Modifier                                           | Set at arrival                                                                                                                                                                                                                                                                                                                          | Changed while editing                                                                                                 |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| The user's role (visitor, player, admin)           | Only an admin reaches the dashboard; see [`../foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md#how-pages-are-gated). The traffic chart is additionally readable by admins only at the database, so a stale browser sees its "only admins" message rather than data.                                             | Losing admin elsewhere leaves every control on screen and the writes fail.                                            |
-| The record's state                                 | A hidden hero card shows in this table and nowhere else. A card of type Champions or Event gains an extra editor in the form.                                                                                                                                                                                                           | Changing a card's type mid-edit swaps that extra editor in or out, keeping what was typed elsewhere.                  |
-| The season's state (active, archived, playoffs on) | No effect on hero cards or help. A Champions card names teams and is unaffected by which season is active.                                                                                                                                                                                                                              | No effect.                                                                                                            |
-| Viewport                                           | The League Night cards stack. On a tablet the Unsaved live matches card keeps the game score on one line (its link wraps instead), and the counter drift card keeps each stored or derived win-loss record on one line. The hero card form's two columns become one, putting the live preview below the fields rather than beside them. | No effect beyond re-flowing.                                                                                          |
-| Keys the form honours                              | Tab reaches each switch and each button in order.                                                                                                                                                                                                                                                                                       | Enter in a single-line field submits the hero card form. Escape closes the delete confirmation and does nothing else. |
+| Modifier                                           | Set at arrival                                                                                                                                                                                                                                                                                                                             | Changed while editing                                                                                                 |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| The user's role (visitor, player, admin)           | Only an admin reaches the dashboard; see [`../foundations/accounts-and-roles.md`](../foundations/accounts-and-roles.md#how-pages-are-gated). The traffic chart is additionally readable by admins only at the database, so a stale browser sees its "only admins" message rather than data.                                                | Losing admin elsewhere leaves every control on screen and the writes fail.                                            |
+| The record's state                                 | A hidden hero card shows in this table and nowhere else. A card of type Champions or Event gains an extra editor in the form.                                                                                                                                                                                                              | Changing a card's type mid-edit swaps that extra editor in or out, keeping what was typed elsewhere.                  |
+| The season's state (active, archived, playoffs on) | No effect on hero cards or help. A Champions card names teams and is unaffected by which season is active.                                                                                                                                                                                                                                 | No effect.                                                                                                            |
+| Viewport                                           | The League Night cards stack. On a tablet the Live results to confirm card keeps the game score on one line (its link wraps instead), and the counter drift card keeps each stored or derived win-loss record on one line. The hero card form's two columns become one, putting the live preview below the fields rather than beside them. | No effect beyond re-flowing.                                                                                          |
+| Keys the form honours                              | Tab reaches each switch and each button in order.                                                                                                                                                                                                                                                                                          | Enter in a single-line field submits the hero card form. Escape closes the delete confirmation and does nothing else. |
 
 ## Cancel and interrupt
 

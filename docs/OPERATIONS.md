@@ -46,6 +46,14 @@ The public form has an app-level rate limit: **30 submissions per 10 minutes per
    **An archived season is read-only here** — the controls are absent and the write is refused.
 4. **Last resort: Mass Score Entry.** Enter the final game scores manually. This bypasses live scoring entirely and reverses/re-applies stats.
 
+### 2b-1. Confirm the live results (every live-scored night)
+
+**No live result counts until you confirm it.** A team can score its match, but only an admin can make the result official.
+
+1. **Admin → League Night Status.** The first card is **Live results to confirm**. It checks for new results every minute.
+2. **Open a match and check the games.** Not right? Reopen the last game, or use Live Corrections.
+3. **Press "Confirm official result".** Standings, records, badges and player stats count it now.
+
 ### 2c. Wrong score was approved
 
 **First: was it live-scored?** If the match is listed in **Admin → Live Corrections**, yes. Scores and Live Corrections take off the old result and put on the new one in the same save. You do not undo anything first.

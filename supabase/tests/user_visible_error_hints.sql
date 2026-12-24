@@ -26,8 +26,8 @@ BEGIN
 
   v_def := pg_get_functiondef('public.finalize_live_match(uuid)'::regprocedure);
 
-  IF strpos(v_def, $q$'Not authorized to finalize this match' USING HINT = 'user-visible'$q$) = 0 THEN
-    RAISE EXCEPTION 'finalize_live_match: authorization guard lost its user-visible hint';
+  IF v_def !~ $q$An admin must confirm this result before standings count it\.'\s+USING HINT = 'user-visible'$q$ THEN
+    RAISE EXCEPTION 'finalize_live_match: admin guard lost its user-visible hint';
   END IF;
   IF strpos(v_def, $q$'Match is missing team assignments' USING HINT = 'user-visible'$q$) = 0 THEN
     RAISE EXCEPTION 'finalize_live_match: team-assignment guard lost its user-visible hint';

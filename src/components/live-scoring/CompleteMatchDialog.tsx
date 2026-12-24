@@ -62,8 +62,8 @@ const CompleteMatchDescription: React.FC<CompleteMatchDescriptionProps> = ({
           </li>
         ))}
       </ul>
-      This records the official match result and updates the standings. An admin can reopen the
-      match later if a correction is needed.
+      This records the official match result and updates the standings. You can reopen the match
+      later if a correction is needed.
     </div>
   </AlertDialogDescription>
 );
@@ -74,7 +74,7 @@ interface CompleteMatchDialogContentProps extends CompleteMatchDescriptionProps 
   onConfirm: () => void;
 }
 
-// Confirmation popup: who won, the game scores and the save / cancel buttons
+// Confirmation popup: who won, the game scores and the confirm / cancel buttons
 const CompleteMatchDialogContent: React.FC<CompleteMatchDialogContentProps> = ({
   team1Name,
   team2Name,
@@ -92,13 +92,13 @@ const CompleteMatchDialogContent: React.FC<CompleteMatchDialogContentProps> = ({
     </AlertDialogHeader>
     <AlertDialogFooter>
       <AlertDialogCancel>Not yet</AlertDialogCancel>
-      <AlertDialogAction onClick={onConfirm}>Save result</AlertDialogAction>
+      <AlertDialogAction onClick={onConfirm}>Confirm result</AlertDialogAction>
     </AlertDialogFooter>
   </AlertDialogContent>
 );
 
 /**
- * The point of no return: writes the official result and updates standings.
+ * Admin only. The point of no return: writes the official result and updates standings.
  * Everything before this (rounds, games) is freely correctable.
  */
 export const CompleteMatchDialog: React.FC<CompleteMatchDialogProps> = ({
@@ -115,7 +115,7 @@ export const CompleteMatchDialog: React.FC<CompleteMatchDialogProps> = ({
     <AlertDialog>
       <AlertDialogTrigger asChild>
         <Button type="button" className="min-h-[52px] w-full text-base" disabled={isFinalizing}>
-          {isFinalizing ? 'Saving result…' : 'Save official result'}
+          {isFinalizing ? 'Confirming result…' : 'Confirm official result'}
         </Button>
       </AlertDialogTrigger>
       <CompleteMatchDialogContent
@@ -129,7 +129,7 @@ export const CompleteMatchDialog: React.FC<CompleteMatchDialogProps> = ({
     </AlertDialog>
     {finalizeError != null ? (
       <Alert variant="destructive">
-        <AlertTitle>Could not save result</AlertTitle>
+        <AlertTitle>Could not confirm result</AlertTitle>
         <AlertDescription>{getUIErrorMessage(finalizeError)}</AlertDescription>
       </Alert>
     ) : null}

@@ -9,8 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
+  useChallongeFallbackAdminConfig,
   useChallongeFallbackBrackets,
-  useChallongeFallbackConfig,
   useChallongeFallbackMutations,
 } from '@/hooks/useChallongeFallback';
 import type { ChallongeFallbackBracket } from '@/services/ChallongeFallbackService';
@@ -106,13 +106,13 @@ const ChallongeFallbackSection: React.FC = () => {
     isLoading: configLoading,
     isError: configIsError,
     error: configError,
-  } = useChallongeFallbackConfig();
+  } = useChallongeFallbackAdminConfig();
   const {
     data: brackets,
     isLoading: bracketsLoading,
     isError: bracketsIsError,
     error: bracketsError,
-  } = useChallongeFallbackBrackets();
+  } = useChallongeFallbackBrackets('admin');
   const { updateConfig, createBracket, updateBracket, deleteBracket, isMutating } =
     useChallongeFallbackMutations();
 

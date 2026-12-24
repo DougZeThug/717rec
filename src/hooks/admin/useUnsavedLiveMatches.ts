@@ -4,7 +4,7 @@ import { useActiveSeason } from '@/hooks/useSeasons';
 import { UnsavedLiveMatchesService } from '@/services/admin/UnsavedLiveMatchesService';
 
 /**
- * Matches in the **active season** that live scoring decided but nobody saved.
+ * Matches in the **active season** that live scoring decided and no admin confirmed yet.
  *
  * Scoped to the active season on purpose. `archive_season` archives and deletes
  * only completed matches and then zeroes every team's counters, so a
@@ -28,6 +28,8 @@ export const useUnsavedLiveMatches = () => {
     },
     enabled: Boolean(seasonId),
     staleTime: 60_000,
+    // Every live result waits here for an admin, so an open dashboard must see new ones.
+    refetchInterval: 60_000,
   });
 
   return {

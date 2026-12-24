@@ -113,7 +113,8 @@ The rule, in full:
 
 Everyone else is a spectator. Spectators see the scoreboard, the round history,
 and the header. They do not see the score grids, the thrower bar, the undo
-button, the setup panel, the confirm-game banner, or the save-result dialog. Nor
+button, the setup panel, or the confirm-game banner. (Only an admin sees the
+confirm-result dialog.) Nor
 do they see the two lines meant for a scorer: "your scores still save" in the
 header, and the offline line "Rounds send when the signal is back" (see
 [`enter-a-round.md`](enter-a-round.md)). Before the 2026-11-09 phone polish a

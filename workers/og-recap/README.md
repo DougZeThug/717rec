@@ -25,6 +25,10 @@ shell's own `og:*`/`twitter:*` tags before writing its own, so it always writes 
 full set: leaving the image out entirely left the crawler worse off than an
 untouched page.
 
+The graphic's address is the `recap-image` edge function
+(`supabase/functions/recap-image`), because the `recap-graphics` bucket is private.
+It returns the graphic of a published recap and 404 for anything else.
+
 It reads published editions through PostgREST with the publishable key, so the
 same RLS policy that protects the public page protects this — a draft cannot
 leak through it.

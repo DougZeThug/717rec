@@ -29,7 +29,7 @@ vi.mock('@/utils/logger', () => ({
   warnLog: vi.fn(),
 }));
 
-import { uploadHeroCardImage, uploadTeamImage } from '../imageUpload';
+import { uploadHeroCardImage, uploadRecapGraphic, uploadTeamImage } from '../imageUpload';
 
 const makeJpegFile = (name = 'logo.jpg') => {
   const jpegHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -123,5 +123,20 @@ describe('imageUpload validation', () => {
       contentType: 'image/webp',
     });
     expect(publicUrl).toBe('https://cdn.example.com/file.jpg');
+  });
+
+  // The bucket is private: a crawler can only read the graphic through the
+  // recap-image function. The storage rule matches the end of this URL.
+  it('gives a recap graphic the shared-link address, not the private file address', async () => {
+    getPublicUrlMock.mockReturnValue({
+      data: { publicUrl: 'https://p.example.co/storage/v1/object/public/recap-graphics/x.png' },
+    });
+
+    const url = await uploadRecapGraphic('data:image/png;base64,iVBORw0KGgo=', 'fall-2026', 6);
+
+    const path = 'fall-2026/week-6-fixed-uuid.png';
+    expect(storageFromMock).toHaveBeenCalledWith('recap-graphics');
+    expect(uploadMock).toHaveBeenCalledWith(path, expect.any(Blob), expect.anything());
+    expect(url).toBe(`https://p.example.co/functions/v1/recap-image/${path}`);
   });
 });

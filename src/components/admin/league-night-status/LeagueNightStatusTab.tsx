@@ -199,6 +199,9 @@ const LeagueNightStatusTab: React.FC = () => {
         </p>
       </header>
 
+      {/* The work of the night: no live result counts until an admin confirms it */}
+      <UnsavedLiveMatchesCard />
+
       <div className="grid gap-4 md:grid-cols-2">
         {/* Realtime health */}
         <RealtimeCard realtime={realtime} />
@@ -244,9 +247,6 @@ const LeagueNightStatusTab: React.FC = () => {
 
       {/* Real daily traffic (first-party beacon; independent of Lovable analytics) */}
       <TrafficMiniChart />
-
-      {/* Data integrity: matches live scoring decided but nobody saved */}
-      <UnsavedLiveMatchesCard />
 
       {/* Data integrity: a corrected match whose result was never re-decided */}
       <MatchResultDriftCard />

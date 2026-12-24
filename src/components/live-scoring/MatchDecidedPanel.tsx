@@ -16,6 +16,7 @@ interface MatchDecidedPanelProps {
   rounds: LiveMatchBundle['rounds'];
   playerNames: Record<string, string>;
   canScore: boolean;
+  isAdmin: boolean;
   lastCompletedGame: LiveGameDerived | null;
   isFinalizing: boolean;
   finalizeError: Error | null;
@@ -25,8 +26,9 @@ interface MatchDecidedPanelProps {
 }
 
 /**
- * A match that has been won on the scoreboard but not yet saved as official —
- * the point of no return, plus the way back out of it.
+ * A match that has been won on the scoreboard but not yet saved as official.
+ * An admin confirms it here; the teams wait, and can still reopen the last game.
+ * finalize_live_match enforces the admin rule, this only hides the button.
  */
 export const MatchDecidedPanel: React.FC<MatchDecidedPanelProps> = ({
   team1Name,
@@ -37,6 +39,7 @@ export const MatchDecidedPanel: React.FC<MatchDecidedPanelProps> = ({
   rounds,
   playerNames,
   canScore,
+  isAdmin,
   lastCompletedGame,
   isFinalizing,
   finalizeError,
@@ -53,10 +56,12 @@ export const MatchDecidedPanel: React.FC<MatchDecidedPanelProps> = ({
         </span>
       </h2>
       <p className="text-xs text-muted-foreground">
-        Save the official result to update standings and team records.
+        {isAdmin
+          ? 'Check the games, then confirm the result. Standings count it after that.'
+          : 'The games are saved. An admin must confirm this result before standings count it.'}
       </p>
     </div>
-    {canScore && (
+    {isAdmin && (
       <CompleteMatchDialog
         team1Name={team1Name}
         team2Name={team2Name}

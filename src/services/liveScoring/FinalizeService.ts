@@ -13,8 +13,9 @@ export interface FinalizeResult {
 export const FinalizeService = {
   /**
    * Writes the official match result from the completed live games via the
-   * idempotent finalize_live_match RPC. `applied: false` means the match was
-   * already resulted (by another scorer or an admin) — not an error.
+   * idempotent finalize_live_match RPC. Admins only: the RPC refuses a team's
+   * scorer. `applied: false` means the match was
+   * already resulted (by another admin or another tool) — not an error.
    */
   finalizeLiveMatch: async (matchId: string): Promise<FinalizeResult> => {
     const { data, error } = await supabase.rpc('finalize_live_match', { p_match_id: matchId });

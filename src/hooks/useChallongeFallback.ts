@@ -7,18 +7,29 @@ import {
 } from '@/services/ChallongeFallbackService';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
-const CONFIG_KEY = ['challonge-fallback', 'config'];
-const BRACKETS_KEY = ['challonge-fallback', 'brackets'];
+/**
+ * The database shows a visitor nothing while the fallback is off, and an admin
+ * everything. Each gets its own cache entry, so what the Playoffs page read
+ * before sign-in never empties the admin form.
+ */
+type FallbackScope = 'public' | 'admin';
 
+/** Null while the fallback is off (Playoffs page). */
 export const useChallongeFallbackConfig = () =>
   useQuery({
-    queryKey: CONFIG_KEY,
+    queryKey: ['challonge-fallback', 'config', 'public'],
+    queryFn: ChallongeFallbackService.fetchPublicConfig,
+  });
+
+export const useChallongeFallbackAdminConfig = () =>
+  useQuery({
+    queryKey: ['challonge-fallback', 'config', 'admin'],
     queryFn: ChallongeFallbackService.fetchConfig,
   });
 
-export const useChallongeFallbackBrackets = () =>
+export const useChallongeFallbackBrackets = (scope: FallbackScope = 'public') =>
   useQuery({
-    queryKey: BRACKETS_KEY,
+    queryKey: ['challonge-fallback', 'brackets', scope],
     queryFn: ChallongeFallbackService.fetchBrackets,
   });
 

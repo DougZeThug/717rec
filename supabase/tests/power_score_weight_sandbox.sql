@@ -19,6 +19,7 @@ DO $$
 DECLARE
   v_admin_id uuid := '00000000-0000-0000-0000-00000000f101';
   v_member_id uuid := '00000000-0000-0000-0000-00000000f102';
+  v_no_profile_id uuid := '00000000-0000-0000-0000-00000000f103';
   v_season_id uuid := '00000000-0000-0000-0000-00000000f201';
   v_division_id uuid := '00000000-0000-0000-0000-00000000f202';
   v_team1_id uuid := '00000000-0000-0000-0000-00000000f301';
@@ -326,6 +327,37 @@ BEGIN
       IF v_err_text <> 'Admin access required' THEN RAISE; END IF;
     END;
   END LOOP;
+
+  -- An account with no profiles row. Until 2026-12-24 production's
+  -- current_user_is_admin() answered NULL there; now it answers false. Install
+  -- that old body (rolled back with this test), so
+  -- a plain "IF NOT" guard would let the account through. The revert must
+  -- refuse it, and leave no history row behind.
+  EXECUTE $live$
+    CREATE OR REPLACE FUNCTION public.current_user_is_admin()
+    RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'pg_catalog', 'public'
+    AS $body$
+      SELECT COALESCE(is_admin, false) FROM public.profiles WHERE id = auth.uid();
+    $body$
+  $live$;
+  SELECT count(*) INTO v_history_cnt FROM public.power_score_weight_history;
+  PERFORM auth.set_test_claims(v_no_profile_id);
+  IF public.current_user_is_admin() IS NOT NULL THEN
+    RAISE EXCEPTION 'fixture error: the no-profile account should have no admin answer';
+  END IF;
+  BEGIN
+    PERFORM public.admin_revert_power_score_weights();
+    RAISE EXCEPTION 'admin_revert_power_score_weights was callable without a profile';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_err_text = MESSAGE_TEXT;
+    IF v_err_text <> 'Admin access required' THEN RAISE; END IF;
+  END;
+  SELECT count(*) INTO v_history_cnt_after FROM public.power_score_weight_history;
+  IF v_history_cnt_after <> v_history_cnt THEN
+    RAISE EXCEPTION 'a refused revert must not add a history row (% -> %)',
+      v_history_cnt, v_history_cnt_after;
+  END IF;
 
   -- The reader stays open to everyone.
   PERFORM auth.set_test_claims(NULL);

@@ -57,7 +57,7 @@ export function useFinalizeMatch(matchId: string) {
     onError: async (error) => {
       // The save can land and only the answer be lost: a phone on gym wifi
       // drops the reply. Read the match back before calling it a failure, so
-      // the scorer sees the saved result instead of a Save button to press
+      // the admin sees the saved result instead of a Confirm button to press
       // again. The button stays busy until this answers.
       await refreshEverything();
       const bundle = queryClient.getQueryData<LiveMatchBundle>(liveScoringKeys.liveMatch(matchId));
@@ -81,7 +81,7 @@ export function useFinalizeMatch(matchId: string) {
     onSuccess: async (reversed) => {
       // A reopened match starts its next save clean. Without this, a finalize
       // whose reply was lost (but whose result landed) would show its old
-      // error under the Save button again.
+      // error under the Confirm button again.
       finalize.reset();
       toast({
         title: reversed ? 'Match reopened' : 'Nothing to reopen',

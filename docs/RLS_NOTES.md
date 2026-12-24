@@ -121,10 +121,63 @@ scoring, season lifecycle, seeding, admin power tools):
 Admins are authenticated users, so these must keep the authenticated grant; each
 function checks admin/scorer rights internally.
 
+Write that check as `IF public.current_user_is_admin() IS NOT TRUE THEN`, never
+`IF NOT ...`. Since `20261224172658` the function answers false for a signed-in account
+with no `profiles` row (production used to answer NULL, and `IF NOT NULL` does not
+raise). It still answers NULL when nobody is signed in (SQL editor, cron, service role):
+owner scripts, and making someone an admin in the SQL editor, need that.
+
 Everything else was revoked in the 2026-10-03 lockdown migration: badge
 awarding, stat recalculation and trigger helpers are no longer callable by anon or
 authenticated. (The 2026-11-23 advisor list above is the current truth. It still shows
 `finalize_playoffs` and `finalize_bracket_standings` as callable by signed-in users.)
+
+## Security scan fixes (2026-12-24)
+
+Migration `20261224172658`, applied on production through Lovable.
+Test: `supabase/tests/access_rules.sql`.
+
+- **Times are the server's.** `pin_client_timestamps` / `pin_message_history` set them on
+  blind draw sign-ups, comments, messages, team requests, join requests and season answers.
+  They act on the API roles only; owner scripts can still set a time.
+- **Announcements** are admin-only, in the message rules and not just in the form.
+- **Join requests:** teammates read approved members only. Only an admin declines.
+- **Season answers:** approved members only, and only for the active season with
+  confirmation open.
+- **Public reads match the pages:** inactive players who never played, badges the app
+  hides, the Challonge fallback while it is off, and unpublished recap versions and
+  graphics are admin-only.
+- **Live scoring:** `enforce_scored_game_result` lets a team member end a game only with
+  the score its rounds add up to (21, win by 2: the same numbers as
+  `src/utils/liveScoring/rules.ts`; change both). A line-up locks at the first round, the
+  rounds lock when the game ends. Admins can correct all of it.
+- **Team requests:** approved members only (`20261224180121`). The server also
+  sets the times on reactions, profiles, players, line-ups, games and rounds; a game's end
+  time follows its status (`pin_game_completed_at`).
+- **Profiles:** the update rule must not read `profiles` itself. It did from 2026-04-10, and
+  Postgres refused every profile save ("infinite recursion"). Ask through a
+  `SECURITY DEFINER` function, as it does now.
+- **Live results:** only an admin can run `finalize_live_match` (Doug, 2026-12-24: an
+  admin confirms each live result before it counts). The player stats views read
+  completed matches only, so rounds and line-ups a team typed count for nothing before
+  that. Test: `score_stats_business_logic.sql`.
+
+Rules for one action are OR-ed. Never add a strict rule next to an old loose one: drop
+the old one in the same migration.
+
+### Public on purpose (do not "fix")
+
+- **`divisions` and `brackets`, Hidden ones included.** The Power Score and team views read
+  them with the visitor's rights. Hiding a row would change the scores and records visitors
+  see, and a Hidden team's past matches still count. The page leaves Hidden out itself.
+- **`get_blind_draw_signup_count`.** Home shows how many people signed up. It returns a
+  number, never a name.
+- **`hero-cards` bucket.** Flyers are made to be shared. File names are random and only
+  admins can list them.
+
+- **`recap-image` edge function.** A crawler cannot send a key, and `recap-graphics` is a
+  private bucket (this workspace blocks public ones). The function reads with the
+  publishable key, so the storage rule still decides: published recap graphics only.
 
 ### Backup tables
 

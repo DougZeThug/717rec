@@ -40,7 +40,7 @@ const hookMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/useChallongeFallback', () => ({
-  useChallongeFallbackConfig: () => hookMocks.config,
+  useChallongeFallbackAdminConfig: () => hookMocks.config,
   useChallongeFallbackBrackets: () => hookMocks.brackets,
   useChallongeFallbackMutations: () => hookMocks.mutations,
 }));
