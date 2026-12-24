@@ -18,7 +18,7 @@ beyond what `/stats` already fetches, plus one extra query for the
 division-against-division records. Everything else is arithmetic done in the
 browser over the standings.
 
-The page is reached from an "Insights" button (on a phone under the rows, in "More stats", or under the message when there are no rows) on
+The page is reached from an "Insights" button (on a phone under the rows, in "More stats", under the message when there are no rows, or, between seasons, also a link beside the last final standings) on
 [`standings-and-rankings.md`](standings-and-rankings.md), and, between seasons, from
 the **Between seasons** block on [Home](../home/the-home-page.md#arrive).
 
