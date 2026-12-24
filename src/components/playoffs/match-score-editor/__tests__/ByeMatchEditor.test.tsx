@@ -76,7 +76,7 @@ describe('ByeMatchEditor', () => {
     render(<ByeMatchEditor {...defaultProps} />);
 
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-      "Set the winner's score for this BYE match, or change its status."
+      "Set the winner's score for this match, or change its status."
     );
   });
 
@@ -227,7 +227,7 @@ describe('ByeMatchEditor', () => {
     it.each([
       [0, /currently locked/i],
       [2, /match is ready/i],
-      [3, /bye match is in progress/i],
+      [3, /this match is in progress/i],
       [4, /zombie state/i],
     ])('explains what status %i means', (status, text) => {
       render(<ByeMatchEditor {...defaultProps} byeEligible={eligibleAt(status, 'x')} />);

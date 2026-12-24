@@ -1,6 +1,44 @@
 import { describe, expect, it } from 'vitest';
 
-import { BYE_RESULT_SENTINEL, transformMatchFromDb, transformMatchToDb } from '../matchTransforms';
+import {
+  BYE_RESULT_SENTINEL,
+  isByeSlot,
+  transformMatchFromDb,
+  transformMatchToDb,
+} from '../matchTransforms';
+
+describe('isByeSlot', () => {
+  const winner = { id: 10, result: 'win' };
+  const empty = { id: null, result: null };
+
+  it('trusts the stored marker, whether or not the match is over', () => {
+    const marked = { id: null, result: BYE_RESULT_SENTINEL };
+
+    expect(isByeSlot(marked, winner, true)).toBe(true);
+    expect(isByeSlot(marked, { id: 10 }, false)).toBe(true);
+  });
+
+  it('reads an empty slot facing the winner of an old finished row as a bye', () => {
+    expect(isByeSlot(empty, winner, true)).toBe(true);
+  });
+
+  it('still waits for a team while the match is not finished', () => {
+    expect(isByeSlot(empty, winner, false)).toBe(false);
+  });
+
+  it('is not a bye when the other side is empty too', () => {
+    expect(isByeSlot(empty, empty, true)).toBe(false);
+    expect(isByeSlot(empty, null, true)).toBe(false);
+  });
+
+  it('is not a bye when there is no slot to read', () => {
+    expect(isByeSlot(null, winner, true)).toBe(false);
+  });
+
+  it('is not a bye when a team is in the slot', () => {
+    expect(isByeSlot({ id: 20, result: 'loss' }, winner, true)).toBe(false);
+  });
+});
 
 describe('transformMatchToDb', () => {
   it('flattens nested opponent objects into columns and removes the nested keys', () => {

@@ -2,7 +2,7 @@ import { leagueTodayKey } from '@/utils/leagueNight';
 
 /**
  * The first league night of the next season, 'yyyy-MM-dd'. The one place to
- * change it: the Join page and the Schedule both read it.
+ * change it: the Join page, the Schedule and Home (the Join bar) all read it.
  */
 export const NEXT_SEASON_START = '2027-01-07';
 

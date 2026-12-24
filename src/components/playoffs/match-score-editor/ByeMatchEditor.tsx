@@ -190,7 +190,7 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
     return (
       <p className="flex items-start gap-1.5">
         <Play className="size-3.5 shrink-0" aria-hidden />
-        This BYE match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.
+        This match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.
       </p>
     );
   }
@@ -205,7 +205,7 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
   return (
     <p className="flex items-start gap-1.5">
       <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-      This BYE match is currently locked. Click &quot;Unlock to Ready&quot; to enable score entry.
+      This match is currently locked. Click &quot;Unlock to Ready&quot; to enable score entry.
     </p>
   );
 };
@@ -376,7 +376,7 @@ export const ByeMatchEditor: React.FC<ByeMatchEditorProps> = ({
       <DialogHeader>
         <DialogTitle className="text-base sm:text-lg">{isBye ? 'Bye' : 'Match'}</DialogTitle>
         <DialogDescription className="sr-only">
-          Set the winner&apos;s score for this BYE match, or change its status.
+          Set the winner&apos;s score for this match, or change its status.
         </DialogDescription>
       </DialogHeader>
 

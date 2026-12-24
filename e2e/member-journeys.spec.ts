@@ -618,6 +618,12 @@ test.describe('3. Blind Draw card through the week', () => {
     await expect(card.getByText('THU 12.17.26')).toHaveCount(1);
     await centerInView(card.getByText(/^Last draw was on/));
     await shot(page, 'j3-day-over');
+
+    // The old times are one press away, not on the card at first.
+    const checkIn = card.getByText('6:30 PM EST');
+    await expect(checkIn).toBeHidden();
+    await card.getByText('Event details').tap();
+    await expect(checkIn).toBeVisible();
   });
 
   test('closed by the admin: no live link at all', async ({ page }) => {
