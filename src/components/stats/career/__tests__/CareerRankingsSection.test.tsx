@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
@@ -73,6 +73,15 @@ const renderSection = (
       </QueryClientProvider>
     </MemoryRouter>
   );
+
+const BackButton = () => {
+  const navigate = useNavigate();
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Go back
+    </button>
+  );
+};
 
 /** The team list failed, so the rankings query never gets to run. */
 const teamsFailed = (refetch = vi.fn().mockResolvedValue({ error: new Error('still down') })) =>
@@ -362,12 +371,33 @@ describe('CareerRankingsSection from a link with a career sort', () => {
 
   // The page a visit starts on keeps the key 'default' when Back returns to it.
   it('goes down to the card once, not again on Back to the first page', async () => {
-    const first = renderSection({}, '/stats?csort=careerSos');
+    render(
+      <MemoryRouter initialEntries={['/stats?csort=careerSos']}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <Routes>
+            <Route
+              path="/stats"
+              element={
+                <>
+                  <Link to="/other">Leave</Link>
+                  <CareerRankingsSection />
+                </>
+              }
+            />
+            <Route path="/other" element={<BackButton />} />
+          </Routes>
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
     expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    first.unmount();
 
-    renderSection({}, '/stats?csort=careerSos');
+    await userEvent.click(screen.getByRole('link', { name: 'Leave' }));
+    expect(screen.queryByText('3 Amigos')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Go back' }));
+
     expect(await screen.findByText('3 Amigos')).toBeInTheDocument();
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
   });
