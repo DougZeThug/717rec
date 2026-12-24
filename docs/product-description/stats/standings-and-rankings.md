@@ -36,7 +36,7 @@ Inside the card the teams are split by division, strongest division first, each
 division its own table. Rows are ordered by power score, best first. Each row
 shows the team's rank inside its division with its overall rank in brackets, its
 logo, its name, any badges it has earned, then Power, W-L, Win %, Games, Game %,
-SOS, Streak, and a trend arrow.
+SOS, Streak, and Overall Power change (an arrow).
 
 **Before a division's first game** it gets no table. A division counts as
 not started while every team in it is 0-0 with no games and no power score. As
@@ -187,7 +187,9 @@ highest first, writes no parameter, so a plain `/stats` stays plain. A column th
 page does not know falls back to the default. Each sort change replaces the
 current history entry, so Back does not step through old sorts. The sort only
 changes the order the rows are shown in; the rank number in the first column
-follows it, as before.
+follows it, as before. An address with `?csort=` opens "Career Statistics". When
+it is the first page of a visit, such as a shared link, the page also goes down
+to that card after its rows load, unless the reader has already scrolled.
 
 ### Begin editing
 
@@ -198,7 +200,8 @@ anything:
   team. On a wide screen this is in the card header and disappears when the card
   is collapsed; on a phone it sits above the cards.
 - **A column heading.** Sorts by that column, and pressing the same heading again
-  reverses it. Every heading except **#**, **Division** and **Trend** sorts. Each
+  reverses it. Every heading except **#**, **Division** and
+  **Overall Power change** sorts. Each
   one is a button, so Tab reaches it and Enter or Space sorts.
 - **A row.** Pressing a row highlights it. On a phone in compact view it also
   opens two extra numbers and a "Compare Team" button.
@@ -258,19 +261,19 @@ rank is the row's position in the full sorted list.
 
 ## What each column means
 
-| Column   | What it is                                                                                                                                                                                 | Shown             |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
-| #        | Division rank, with overall rank in brackets. In All view, overall rank alone. **Not sortable** — the number is the row's position under the current sort, so it has no values of its own. | always            |
-| Team     | Name, logo, and up to four badges. Links to the team's page. A compare icon appears on hover.                                                                                              | always            |
-| Division | The team's division.                                                                                                                                                                       | All view only     |
-| Power    | Power score, one decimal, coloured in eight bands from gold down to red. "—" when the team has not played.                                                                                 | always            |
-| W-L      | Matches won and lost.                                                                                                                                                                      | always            |
-| Win %    | Match win percentage, one decimal, coloured in four bands. Wins divided by wins plus losses: a tie is left out.                                                                            | always            |
-| Games    | Games won and lost across all matches.                                                                                                                                                     | wide screens      |
-| Game %   | Game win percentage.                                                                                                                                                                       | very wide screens |
-| SOS      | Strength of schedule, three decimals. The average division weight of the opponents faced — **not** the average power score of opponents.                                                   | always            |
-| Streak   | The current run, as `W3` or `L2`. "N/A" for a team with no completed match. A grey placeholder while the matches load.                                                                     | always            |
-| Trend    | How far the team has moved since the last snapshot: a green up arrow, a red down arrow, or nothing.                                                                                        | always            |
+| Column               | What it is                                                                                                                                                                                                                                                                                                                                                                 | Shown             |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| #                    | Division rank, with overall rank in brackets. In All view, overall rank alone. **Not sortable** — the number is the row's position under the current sort, so it has no values of its own.                                                                                                                                                                                 | always            |
+| Team                 | Name, logo, and up to four badges. Links to the team's page. A compare icon appears on hover.                                                                                                                                                                                                                                                                              | always            |
+| Division             | The team's division.                                                                                                                                                                                                                                                                                                                                                       | All view only     |
+| Power                | Power score, one decimal, coloured in eight bands from gold down to red. "—" when the team has not played.                                                                                                                                                                                                                                                                 | always            |
+| W-L                  | Matches won and lost.                                                                                                                                                                                                                                                                                                                                                      | always            |
+| Win %                | Match win percentage, one decimal, coloured in four bands. Wins divided by wins plus losses: a tie is left out.                                                                                                                                                                                                                                                            | always            |
+| Games                | Games won and lost across all matches.                                                                                                                                                                                                                                                                                                                                     | wide screens      |
+| Game %               | Game win percentage.                                                                                                                                                                                                                                                                                                                                                       | very wide screens |
+| SOS                  | Strength of schedule, three decimals. The average division weight of the opponents faced — **not** the average power score of opponents.                                                                                                                                                                                                                                   | always            |
+| Streak               | The current run, as `W3` or `L2`. "N/A" for a team with no completed match. A grey placeholder while the matches load.                                                                                                                                                                                                                                                     | always            |
+| Overall Power change | How far the team has moved in the overall Power ranking since the last snapshot, in every view and sort: a green up arrow, a red down arrow, or nothing. The arrow beside the rank itself shows only for All teams by Power, highest first. On a phone the arrow stays under the rank, and in every other view a line above the cards says "Arrows: Overall Power change". | always            |
 
 The streak counts **playoff matches too**. The matches this page loads include
 completed playoff matches for the season being shown, so a team that lost its
@@ -440,9 +443,9 @@ nothing, records nothing, and writes no snapshot.
   until its first game is entered. While no division has games at all, the Division/All toggle and
   the phone's Compact/Detailed toggle and "Ranked by" picker are hidden: they would
   change nothing.
-- **The Trend column is blank for a team that has never been ranked and for a
+- **The Overall Power change column is blank for a team that has never been ranked and for a
   team that has not moved.** On purpose: a "0" on every unmoved row was noise.
-  The **#** column still tells them apart: it shows "0" for a team that has not
+  The **#** column still tells them apart for All teams by Power: it shows "0" for a team that has not
   moved and "-" for a team that has never been ranked.
 
 ## Open questions and verification

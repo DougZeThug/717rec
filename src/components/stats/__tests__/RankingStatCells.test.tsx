@@ -29,12 +29,7 @@ const renderCells = (ranking: Ranking, streakPending: StreakPending = false) =>
       <table>
         <tbody>
           <tr>
-            <RankingStatCells
-              ranking={ranking}
-              textColor="text-row-colour"
-              showDivision={false}
-              showRankChange={false}
-            />
+            <RankingStatCells ranking={ranking} textColor="text-row-colour" showDivision={false} />
           </tr>
         </tbody>
       </table>

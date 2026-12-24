@@ -8,6 +8,7 @@ import { Ranking } from '@/types';
 import { debugLog } from '@/utils/logger';
 import type { RankingSortField } from '@/utils/rankingUtils';
 import { hasNoGamesYet } from '@/utils/standings/noGamesYet';
+import { OVERALL_POWER_CHANGE, readsOverallPower } from '@/utils/standings/readsOverallPower';
 
 import RankingTableRow from '../RankingTableRow';
 import { SortableColumnHeader } from '../SortableColumnHeader';
@@ -120,7 +121,10 @@ const DivisionTableHeader: React.FC<DivisionTableHeaderProps> = ({
       >
         Streak
       </SortableColumnHeader>
-      <TableHead className="text-center font-medium text-foreground">Trend</TableHead>
+      {/* One number in every view and sort, so the heading says which one. */}
+      <TableHead className="text-center font-medium leading-tight text-foreground">
+        {OVERALL_POWER_CHANGE}
+      </TableHead>
     </TableRow>
   </TableHeader>
 );
@@ -209,6 +213,7 @@ const DivisionRankingsSection: React.FC<DivisionRankingsSectionProps> = ({
                     isExpanded={expandedTeam === ranking.teamId}
                     onToggleExpand={() => toggleExpand(ranking.teamId)}
                     showDivision={showUnified}
+                    showRankChange={readsOverallPower(sortOptions, showUnified)}
                     rowIndex={index}
                     prefetchedBadges={badgesByTeam.get(ranking.teamId) || []}
                     isMyTeam={Boolean(myTeamId) && ranking.teamId === myTeamId}

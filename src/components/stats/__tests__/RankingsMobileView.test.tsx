@@ -299,6 +299,36 @@ describe('RankingsMobileView', () => {
     });
   });
 
+  describe('what the arrows count', () => {
+    const LINE = 'Arrows: Overall Power change';
+    const moved = [{ ...makeRanking('a', 'Competitive', 90), rankChange: 2 }];
+
+    it('says so when the rank is a division rank, or by another column', () => {
+      const { rerender } = render(<RankingsMobileView {...defaultProps} rankings={moved} />);
+      expect(screen.getByText(LINE)).toBeInTheDocument();
+
+      rerender(
+        <RankingsMobileView
+          {...defaultProps}
+          rankings={moved}
+          showUnified
+          sortOptions={{ field: 'sos', direction: 'desc' }}
+        />
+      );
+      expect(screen.getByText(LINE)).toBeInTheDocument();
+    });
+
+    it('takes no line for all teams by Power, or when no team has an earlier rank', () => {
+      const { rerender } = render(
+        <RankingsMobileView {...defaultProps} rankings={moved} showUnified />
+      );
+      expect(screen.queryByText(LINE)).not.toBeInTheDocument();
+
+      rerender(<RankingsMobileView {...defaultProps} />);
+      expect(screen.queryByText(LINE)).not.toBeInTheDocument();
+    });
+  });
+
   // Nothing on screen changes here: the view writes a debug note about the teams
   // that moved, so a rank bug can be traced from the console on a phone.
   describe('debug note about teams that moved', () => {

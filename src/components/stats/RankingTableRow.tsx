@@ -11,6 +11,7 @@ import RankTrendIndicator from './RankTrendIndicator';
 interface RankingTableRowProps {
   ranking: Ranking;
   index: number;
+  /** The rank is the overall Power rank, so its movement belongs beside it. */
   showRankChange?: boolean;
   isExpanded?: boolean;
   onToggleExpand?: () => void;
@@ -60,7 +61,7 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
               globalRank,
               divisionRank,
               showDivision,
-              ranking.rankChange
+              showRankChange ? ranking.rankChange : undefined
             )}
           >
             {formatRankDisplay(globalRank, divisionRank, showDivision)}
@@ -79,12 +80,7 @@ const RankingTableRow: React.FC<RankingTableRowProps> = ({
           isMyTeam={isMyTeam}
         />
       </td>
-      <RankingStatCells
-        ranking={ranking}
-        textColor={textColor}
-        showDivision={showDivision}
-        showRankChange={showRankChange}
-      />
+      <RankingStatCells ranking={ranking} textColor={textColor} showDivision={showDivision} />
     </tr>
   );
 };

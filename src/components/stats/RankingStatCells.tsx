@@ -18,7 +18,6 @@ interface RankingStatCellsProps {
   ranking: Ranking;
   textColor: string;
   showDivision: boolean;
-  showRankChange: boolean;
 }
 
 const CELL = 'py-3 px-3 text-center';
@@ -49,7 +48,6 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
   ranking,
   textColor,
   showDivision,
-  showRankChange,
 }) => {
   const winPercentage = ranking.winPercentage * 100;
   const gameWinPercentage = (ranking.gameWinPercentage ?? 0) * 100;
@@ -110,9 +108,7 @@ export const RankingStatCells: React.FC<RankingStatCellsProps> = ({
         )}
       </td>
       <td className={CELL}>
-        {showRankChange && Boolean(ranking.rankChange) && (
-          <RankTrendIndicator rankChange={ranking.rankChange} />
-        )}
+        {Boolean(ranking.rankChange) && <RankTrendIndicator rankChange={ranking.rankChange} />}
       </td>
     </>
   );

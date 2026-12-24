@@ -114,6 +114,18 @@ describe('RankingTableRow', () => {
     ).toBeInTheDocument();
   });
 
+  it('leaves the movement to its own column when the rank is not the overall Power rank', () => {
+    renderRow({
+      ranking: makeRanking({ divisionRank: 1, rankChange: 2 }),
+      index: 2,
+      showRankChange: false,
+    });
+
+    expect(screen.getByLabelText('Division rank 1, overall rank 3')).toBeInTheDocument();
+    expect(screen.getAllByText('+2')).toHaveLength(1);
+    expect(screen.getAllByRole('cell').at(-1)).toHaveTextContent('+2');
+  });
+
   it('links to the team details page', () => {
     renderRow();
     expect(screen.getByRole('link', { name: /^Team One/ })).toHaveAttribute(
