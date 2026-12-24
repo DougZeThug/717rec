@@ -288,9 +288,9 @@ export const WeeklyRecapSection: React.FC = () => {
 
 export const PendingScoresSection: React.FC = () => {
   const { matches, isLoading, failedToLoad, refetch } = usePendingScoresMatches();
-  // A member's own overdue match already has its Score action in Your
-  // matches, so it is left out here: one action per match. Other teams' rows,
-  // and everything a visitor sees, stay as they were.
+  // A Score owed line in Your matches already has the same report form, so its
+  // match is left out here. Other teams' rows, and everything a visitor sees,
+  // stay as they were.
   const hiddenMatchIds = ownScoreActionIds(useMyNextMatch());
 
   // A failed load is not "no scores to report": say so, with Try again. It

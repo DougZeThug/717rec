@@ -25,6 +25,9 @@ let pendingState: PendingScoresState = { isLoading: false, matches: [] };
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
   usePendingScoresMatches: () => pendingState,
 }));
+vi.mock('@/hooks/useReportsInReview', () => ({
+  useReportsInReview: () => new Set<string>(),
+}));
 vi.mock('@/hooks/useTeamBadges', () => ({
   useAllTeamBadges: () => ({ data: [] }),
   // The paper Top Teams grid draws TeamBadgeCollection itself.

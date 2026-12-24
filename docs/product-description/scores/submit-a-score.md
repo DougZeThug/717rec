@@ -8,8 +8,10 @@ _score submission_ — a request holding a name, an optional team, and a free-te
 report — that waits for an admin to read it. Nothing about the match itself
 changes.
 
-It lives in one place: a dialog headed **"Report Match Score"**, opened by the
-**Report** button on the **Pending Scores** card on the home page. There is no way
+It lives in one dialog, headed **"Report Match Score"**, on the home page. Two
+buttons open it: **Report** on the **Pending Scores** card, for everyone, and
+**Report final** on a member's own **Score owed** line in
+[Your matches](../home/your-next-match.md) (2026-12-24). There is no way
 to submit a score from `/schedule`, from a match card, or from a team page.
 
 Two other routes produce a real match result and are not this:
@@ -42,8 +44,10 @@ goes dead.
 
 The dialog closes and a toast says **"Score sent — Your score report has been
 submitted for admin review."** The match stays in the Pending Scores list.
-Its row now says "Sent for review" and its button reads **Correct**, which opens
-the same empty dialog to send another report (2026-12-23). The mark means the
+Its row now says "Sent for review" and its button reads **Send correction**, which
+opens the same empty dialog to send another report (2026-12-23). That dialog is
+headed **"Send a correction"** and says "You already sent a report for this match.
+This goes in as a new report. It does not replace the first one." (2026-12-24). The mark means the
 report arrived, not that an admin approved it.
 
 ## The interaction, event by event
@@ -157,7 +161,7 @@ couldn’t confirm your report arrived"** instead.
 | Modifier                                           | Set at arrival                                                                                                                                                                                              | Changed while editing                                                                                                                                                                                                                                                                                          |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role (visitor, player, admin)           | No effect on what is drawn. All three see the same card, the same button, and the same three empty fields, and all three may submit.                                                                        | **Effect at submit time, invisibly.** A signed-in reporter's typed name and team are thrown away and replaced with their profile name and approved team, and the report is stamped as verified. A visitor's typed name and team are used as typed and the report is unverified. Nothing in the dialog says so. |
-| The record's state                                 | Only matches that are not completed and are more than sixteen hours old are offered at all. One reported from this page reads "Sent for review" with a Correct button.                                      | A match completed by somebody else mid-typing still accepts the report; it lands as a pending score submission against a finished match.                                                                                                                                                                       |
+| The record's state                                 | Only matches that are not completed and are more than sixteen hours old are offered at all. One the reader already reported reads "Sent for review" with a Send correction button.                          | A match completed by somebody else mid-typing still accepts the report; it lands as a pending score submission against a finished match.                                                                                                                                                                       |
 | The season's state (active, archived, playoffs on) | No effect. The list is not season-scoped, so matches from any season can appear and be reported.                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                     |
 | Viewport                                           | On a wide screen the dialog is a centred panel about 28 rem across. On a narrow screen it is a **bottom drawer** that slides up. The card's rows stack the team names above the date and the Report button. | No effect beyond re-flowing on rotation.                                                                                                                                                                                                                                                                       |
 | Keys the form honours                              | Tab moves through Your Name, Your Team, Score Report, Cancel, Submit Report. Focus is trapped inside the dialog.                                                                                            | Enter in either single-line field submits. Enter in the Score Report box adds a newline. Escape closes the dialog and discards everything.                                                                                                                                                                     |
@@ -169,7 +173,7 @@ couldn’t confirm your report arrived"** instead.
 | Escape, or a Cancel button                                  | Closes the dialog. Nothing was typed, so nothing is lost.                                                                                                                                              | **Discards everything typed with no confirmation.** While a request is in flight, Cancel, Escape and a press outside the dialog do nothing, so a failed report is never lost.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                                       | **Everything typed is lost, with no warning.** There is no unsaved-changes guard. A request already sent still reaches the league; the reporter sees the toast but not the dialog closing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                                                                     | Same as navigating away, and the dialog cannot prevent it. Coming forward again gives the home page with the dialog closed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| Reload, or the tab closed                                   | Gives a fresh home page.                                                                                                                                                                               | **Everything typed is lost.** A request already sent still lands with the league; one not yet sent is gone. After a reload nothing distinguishes the two — the match is still in the list either way.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Reload, or the tab closed                                   | Gives a fresh home page.                                                                                                                                                                               | **Everything typed is lost.** A request already sent still lands with the league; one not yet sent is gone. After a reload the match is still in the list either way. A signed-in reporter sees "Sent for review" on it if the report arrived; for a visitor nothing distinguishes the two.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Network lost mid-request                                    | Cannot happen; no request is in flight.                                                                                                                                                                | No answer comes back. The dialog stays open, the fields keep their text, and a red toast reads "We couldn’t confirm your report arrived" with "Check your connection and tap Submit Report again. Sending the same report twice keeps one copy." (2026-12-21). The report may already be saved. A second tap sends the same report id, so the league keeps one copy, even if an admin has reviewed the first one by then (2026-12-22). One rare exception: when this report was itself a copy of a pending one sent under another id, the league stored nothing for it, so a retry after an admin reviewed that other one is saved as new. After a page reload the id is gone, and only an identical report that is still pending is recognised. |
 | The request fails or times out                              | Cannot happen.                                                                                                                                                                                         | The fields are kept and the generic red toast appears. The reporter decides whether to retry. A retry with the **same text** cannot produce two reports, reviewed or not. A retry with a different message or name is a new report: if the first one was saved, the league has two. A signed-in reporter's name comes from their profile, so a changed name alone is no change. When only Your Team changed and the first report is still pending, the league answers "success" and keeps the first team.                                                                                                                                                                                                                                        |
 | The session expires                                         | No effect. The dialog needs no session and works signed out.                                                                                                                                           | The report still sends, but as an **unverified** one under the typed name, because the league only upgrades a report it can attach to a live session. Nothing tells the reporter this happened.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
@@ -178,8 +182,9 @@ couldn’t confirm your report arrived"** instead.
 | The window loses focus                                      | Nothing.                                                                                                                                                                                               | Nothing. Nothing re-fetches, nothing revalidates, and a request in flight continues.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
 After any interrupt the reporter is left wherever it took them. The only state
-that survives is what already reached the league. The row shows "Sent for review"
-until the page is reloaded; after that nothing in the app shows them that it did.
+that survives is what already reached the league. The row shows "Sent for review".
+After a reload it still does for a signed-in reporter while the report waits for
+review; a visitor sees nothing any more.
 
 ## Interactions with other systems
 
@@ -229,13 +234,12 @@ rows tall. The card's rows stack, putting the Report button under the team names
 **Accessibility.** Every field has a real label and required fields are marked with
 a red asterisk as well as the word "required" in their error message. Errors are
 tied to their fields. The dialog is properly modal and traps focus. However it
-closes (sent, Cancel, Esc, a swipe), focus goes back to that row's Report or
-Correct button, unless the reader has already moved to another control. The move
+closes (sent, Cancel, Esc, a swipe), focus goes back to the button that opened it, unless the reader has already moved to another control. The move
 does not announce that the report was sent; the toast carries that.
 
 **Side effects the user can notice.** A stored report waiting in the league's
 review list, and nothing else. No email is sent, no notification is raised, and
-the match itself is not marked. Only the page that sent the report shows "Sent for
+the match itself is not marked. Only the reporter sees "Sent for
 review" beside it.
 
 ## Edge cases
@@ -243,7 +247,7 @@ review" beside it.
 - **The match stays in the Pending Scores list after being reported.** The list is
   built from matches without a result, and a report does not give a match a result.
   The same match can be reported by five different people. Each of them sees "Sent
-  for review" for their own report only, until they reload the page.
+  for review" for their own report only.
 - **A signed-in reporter's typed name and team are silently overwritten.** Typing
   "Dave from Alpha" and submitting stores whatever the profile says. If the profile
   has no name, the username is used; if there is no approved membership, no team is
@@ -270,9 +274,10 @@ review" beside it.
 ## Open questions and verification
 
 - **Partly fixed (2026-12-23): a sent report is acknowledged beside its match.**
-  The row says "Sent for review" and its button reads "Correct", until the page is
-  reloaded. The reporter still has no record of what they sent, and the other team
-  is never told.
+  The row says "Sent for review" and its button reads "Send correction". Since
+  2026-12-24 a signed-in reporter sees that after a reload too, while the report
+  waits for review. The reporter still has no record of what they sent, and the
+  other team is never told.
 - **Fixed: the allowed-origins list did not include the app's own dev server.**
   The function accepted `717rec.app`, the Lovable preview addresses,
   `localhost:3000`, and `localhost:5173`, but the dev server runs on

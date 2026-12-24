@@ -148,6 +148,22 @@ export const fetchScoreSubmissions = async (): Promise<ScoreSubmissionWithMatch[
 };
 
 /**
+ * Fetch the match of each report this user sent that no admin has reviewed yet.
+ * Row level security lets a signed-in user read their own reports only.
+ * @throws {DatabaseError} When database operations fail
+ */
+export const fetchOwnPendingReportMatchIds = async (userId: string): Promise<string[]> => {
+  const { data, error } = await supabase
+    .from('score_submissions')
+    .select('match_id')
+    .eq('user_id', userId)
+    .eq('status', 'pending');
+
+  if (error) handleDatabaseError(error, 'Failed to fetch your score reports');
+  return (data ?? []).map((row) => row.match_id);
+};
+
+/**
  * Fetch team IDs for a specific match
  * @throws {DatabaseError} When database operations fail
  * @throws {NotFoundError} When match not found

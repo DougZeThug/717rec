@@ -40,6 +40,12 @@ vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({
   useCanScoreMatch: mockUseCanScoreMatch,
 }));
 
+const reportsInReview = vi.hoisted(() => ({ ids: new Set<string>() }));
+
+vi.mock('@/hooks/useReportsInReview', () => ({
+  useReportsInReview: () => reportsInReview.ids,
+}));
+
 import MyMatchesSection, { OffSeasonCareerLine } from '../MyMatchesSection';
 
 const myTeam: TeamInfo = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
@@ -295,27 +301,52 @@ describe('MyMatchesSection Score owed line', () => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });
   });
 
-  it("links last week's unscored match to live scoring, under the rows", () => {
+  afterEach(() => {
+    reportsInReview.ids = new Set();
+  });
+
+  it("offers last week's unscored match the report form and live scoring, under the rows", () => {
     renderSection([matchInfo], false, [owedMatch]);
 
     expect(screen.getByText(/Score owed/)).toHaveTextContent(
       'Score owed · Thu 12.10Thursday, December 10, 2026 vs Corn Stars'
     );
-    const link = screen.getByRole('link', { name: /^Score Three Amigos vs Corn Stars/ });
-    expect(link).toHaveTextContent('Score→');
+    const which = 'Three Amigos vs Corn Stars, Thursday, December 10, 2026';
+    const report = screen.getByRole('button', { name: `Report final score, ${which}` });
+    expect(report).toHaveTextContent('Report final');
+    const link = screen.getByRole('link', { name: `Live scoring, ${which}` });
+    expect(link).toHaveTextContent('Live scoring');
     expect(link).toHaveAttribute('href', '/matches/match-owed/live');
-    // jsdom does no layout, so this pins the class: a 44px tap area.
+    // jsdom does no layout, so this pins the classes: 44px tap areas, and only
+    // the report is a filled button.
     expect(link).toHaveClass('min-h-11');
+    expect(report).toHaveClass('min-h-[44px]', 'bg-paper-orange');
     // The orange left edge marks the line. The sentence is readable mixed
-    // case at 13px; only the Score link keeps the mono caps of a control.
-    expect(link.parentElement).toHaveClass('border-l-4', 'border-l-paper-orange', 'text-[13px]');
-    expect(link.parentElement).not.toHaveClass('paper-mono');
+    // case at 13px; only the actions keep the mono caps of a control.
+    const line = link.parentElement?.parentElement;
+    expect(line).toHaveClass('flex-wrap', 'border-l-4', 'border-l-paper-orange', 'text-[13px]');
+    expect(line).not.toHaveClass('paper-mono');
     expect(screen.getByText(/Score owed/)).not.toHaveClass('paper-mono', 'uppercase');
     expect(link).toHaveClass('paper-mono', 'text-xs');
 
     // Below the rows.
     const row = screen.getByTestId('match-row');
     expect(row.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says a match with a sent report waits for review, and keeps both actions', () => {
+    reportsInReview.ids = new Set(['match-owed']);
+    renderSection([matchInfo], false, [owedMatch]);
+
+    expect(screen.queryByText(/Score owed/)).not.toBeInTheDocument();
+    expect(screen.getByText(/^Sent for review/)).toHaveTextContent(/ vs Corn Stars$/);
+    const correct = screen.getByRole('button', {
+      name: /^Send correction, Three Amigos vs Corn Stars, /,
+    });
+    expect(correct).toHaveTextContent('Send correction');
+    // Nothing is owed any more, so it is no longer the loud button.
+    expect(correct).not.toHaveClass('bg-paper-orange');
+    expect(screen.getByRole('link', { name: /^Live scoring, / })).toBeInTheDocument();
   });
 
   it('hides the line from someone who may not score the match', () => {
@@ -344,7 +375,7 @@ describe('MyMatchesSection Score owed line', () => {
 
     expect(nightLabel()).toHaveTextContent(/^Last played/);
     expect(
-      screen.getByRole('link', { name: /^Score Three Amigos vs Corn Stars/ })
+      screen.getByRole('button', { name: /^Report final score, Three Amigos vs Corn Stars/ })
     ).toBeInTheDocument();
   });
 });

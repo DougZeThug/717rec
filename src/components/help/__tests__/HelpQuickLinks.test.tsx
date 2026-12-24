@@ -25,9 +25,9 @@ describe('Help sections', () => {
       ['Report a score', '/'],
     ]);
     screen.getAllByRole('link').forEach((link) => expect(link).toHaveClass('min-h-11'));
-    expect(screen.getByText(/Use Score in Your matches on Home/)).toHaveTextContent(
-      'under Pending Scores by the next afternoon'
-    );
+    expect(
+      screen.getByText(/In Your matches on Home, tap Score on match night, or Report final/)
+    ).toHaveTextContent('under Pending Scores by the next afternoon');
   });
 
   it('renders quick link CTAs with expected routes', () => {

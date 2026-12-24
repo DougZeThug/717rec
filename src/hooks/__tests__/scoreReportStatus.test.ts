@@ -45,26 +45,53 @@ describe('the request id held for a match', () => {
 describe('the matches a report was sent for', () => {
   beforeEach(() => __resetScoreReportStatusForTests());
 
-  it('adds a match only when its report arrived, and tells every reader', () => {
-    const { result } = renderHook(() => useSentReportIds());
+  const send = (matchId: string, readerId: string | undefined) =>
+    act(() =>
+      showScoreReportSent(matchId, startScoreReport(matchId), { title: 'Score sent' }, readerId)
+    );
+
+  it('adds a match only when its report arrived, and tells every place that shows it', () => {
+    const { result } = renderHook(() => useSentReportIds('user-a'));
+    const other = renderHook(() => useSentReportIds('user-a'));
     const before = result.current;
 
     act(() => showScoreReportProblem('m1', startScoreReport('m1'), { title: 'Not confirmed' }));
     expect(result.current).toBe(before);
 
-    act(() => showScoreReportSent('m1', startScoreReport('m1'), { title: 'Score sent' }));
+    send('m1', 'user-a');
     // A new set each time, so React sees the change.
     expect(result.current).not.toBe(before);
     expect([...result.current]).toEqual(['m1']);
+    expect(other.result.current).toBe(result.current);
     expect(before.size).toBe(0);
   });
 
   it('keeps the mark when a later correction fails', () => {
-    const { result } = renderHook(() => useSentReportIds());
-    act(() => showScoreReportSent('m1', startScoreReport('m1'), { title: 'Score sent' }));
+    const { result } = renderHook(() => useSentReportIds('user-a'));
+    send('m1', 'user-a');
 
     act(() => showScoreReportProblem('m1', startScoreReport('m1'), { title: 'Refused' }));
 
     expect(result.current.has('m1')).toBe(true);
+  });
+
+  // One phone, one page, no reload: A signs out and B signs in.
+  it('shows a mark only to the reader who sent it, and again when they come back', () => {
+    const { result, rerender } = renderHook(({ reader }) => useSentReportIds(reader), {
+      initialProps: { reader: 'user-a' as string | undefined },
+    });
+    send('m1', 'user-a');
+    expect([...result.current]).toEqual(['m1']);
+
+    rerender({ reader: undefined });
+    expect([...result.current]).toEqual([]);
+    send('m2', undefined);
+    expect([...result.current]).toEqual(['m2']);
+
+    rerender({ reader: 'user-b' });
+    expect([...result.current]).toEqual([]);
+
+    rerender({ reader: 'user-a' });
+    expect([...result.current]).toEqual(['m1']);
   });
 });

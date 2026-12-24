@@ -17,6 +17,8 @@ vi.mock('@/hooks/useToast', () => ({
   removeToast: vi.fn(),
 }));
 
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => ({ user: null }) }));
+
 const mockFetchPendingScoresMatches = vi.fn();
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchPendingScoresMatches: (...args: unknown[]) => mockFetchPendingScoresMatches(...args),

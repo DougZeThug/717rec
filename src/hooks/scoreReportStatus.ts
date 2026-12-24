@@ -19,10 +19,13 @@ interface MatchReportStatus {
 let lastSeq = 0;
 const statusByMatch = new Map<string, MatchReportStatus>();
 
-// The matches whose report was saved, in this page's memory only: a reload
-// forgets them. Replaced on each change, never mutated, so useSyncExternalStore
-// sees a new value.
-let sentMatchIds: ReadonlySet<string> = new Set();
+// The matches whose report was saved, by the user id that sent it (undefined
+// for a visitor): on a shared phone the next reader must not see them. In this
+// page's memory only: a reload forgets them (useReportsInReview adds what the
+// league holds). A reader's set is replaced on each change, never mutated, so
+// useSyncExternalStore sees a new value.
+const sentByReader = new Map<string | undefined, ReadonlySet<string>>();
+const NONE_SENT: ReadonlySet<string> = new Set();
 const sentListeners = new Set<() => void>();
 
 const subscribeToSent = (listener: () => void) => {
@@ -31,15 +34,16 @@ const subscribeToSent = (listener: () => void) => {
     sentListeners.delete(listener);
   };
 };
-const getSentMatchIds = () => sentMatchIds;
 
 /**
- * The matches this page has sent a report for. It says a report arrived, never
- * that an admin approved it. A correction that fails later does not remove its
- * match: the first report is still waiting.
+ * The matches this reader has sent a report for from this page. It says a
+ * report arrived, never that an admin approved it. A correction that fails
+ * later does not remove its match: the first report is still waiting.
  */
-export const useSentReportIds = () =>
-  useSyncExternalStore(subscribeToSent, getSentMatchIds, getSentMatchIds);
+export const useSentReportIds = (readerId: string | undefined) => {
+  const getSentIds = () => sentByReader.get(readerId) ?? NONE_SENT;
+  return useSyncExternalStore(subscribeToSent, getSentIds, getSentIds);
+};
 
 /** Records a new attempt to report this match. Returns its sequence number. */
 export function startScoreReport(matchId: string): number {
@@ -68,10 +72,16 @@ export function showScoreReportProblem(matchId: string, seq: number, content: To
 }
 
 /**
- * Shows that this attempt arrived, and marks the match as sent. It removes the match's warning first, in the
- * same render, unless that warning came from a newer attempt.
+ * Shows that this attempt arrived, and marks the match as sent for the reader
+ * who sent it. It removes the match's warning first, in the same render, unless
+ * that warning came from a newer attempt.
  */
-export function showScoreReportSent(matchId: string, seq: number, content: ToastContent) {
+export function showScoreReportSent(
+  matchId: string,
+  seq: number,
+  content: ToastContent,
+  readerId: string | undefined
+) {
   const status = statusByMatch.get(matchId);
   if (status?.warnToastId && seq >= status.warnSeq) {
     removeToast(status.warnToastId);
@@ -79,7 +89,7 @@ export function showScoreReportSent(matchId: string, seq: number, content: Toast
     status.warnSeq = 0;
   }
   toast(content);
-  sentMatchIds = new Set(sentMatchIds).add(matchId);
+  sentByReader.set(readerId, new Set(sentByReader.get(readerId)).add(matchId));
   sentListeners.forEach((listener) => listener());
 }
 
@@ -104,5 +114,5 @@ export function __resetScoreReportStatusForTests(): void {
   lastSeq = 0;
   statusByMatch.clear();
   requestIdByMatch.clear();
-  sentMatchIds = new Set();
+  sentByReader.clear();
 }
