@@ -23,6 +23,11 @@ interface ReportScoreButtonProps extends Pick<
   label: string;
   /** Which match, for the button's spoken name: "Team A vs Team B". */
   matchName: string;
+  /**
+   * Told when the form opens, and when it closes or the button leaves the page.
+   * Pass a stable function: a new one counts as closed and opened again.
+   */
+  onOpenChange?: (open: boolean, matchId: string) => void;
 }
 
 /** The button that opens the score report form for one match, and the form. */
@@ -33,12 +38,20 @@ export const ReportScoreButton = ({
   matchName,
   variant,
   className,
+  onOpenChange,
 }: ReportScoreButtonProps) => {
   // What the form was opened for. Kept while it is open: a report that arrives
   // marks the match as sent just before the form closes.
   const [form, setForm] = useState<'report' | 'correction' | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+  const isOpen = form !== null;
+
+  useEffect(() => {
+    if (!isOpen || !onOpenChange) return undefined;
+    onOpenChange(true, match.id);
+    return () => onOpenChange(false, match.id);
+  }, [isOpen, onOpenChange, match.id]);
 
   // The form has no trigger of its own, so closing it left focus on <body>. Put
   // it back on the button, unless the reader has moved to another control.

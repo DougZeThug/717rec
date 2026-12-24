@@ -314,8 +314,10 @@ message form is submitted, which creates a request an admin will see.
   Pending Scores, because its row has live scoring only. It does so only from
   loaded match data: while
   Your matches is loading, or after it failed to load, nothing is left out.
-  Other teams' rows stay, and a visitor sees the full list. When every pending
-  row has its own **Score owed** line, the card is not drawn (`ownScoreActionIds` in
+  Other teams' rows stay, and a visitor sees the full list. A row whose report
+  form is open stays until the form closes, so the typed text is not lost. When
+  every pending row has its own **Score owed** line, the card is not drawn
+  (`ownScoreActionIds` in
   `src/components/home/ownScoreActions.ts`).
 - **One read on Home fails in silence, on purpose (2026-12-24).** For a signed-in
   reader the page asks which of their score reports still wait for review. When

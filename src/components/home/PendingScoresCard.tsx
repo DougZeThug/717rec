@@ -54,9 +54,10 @@ interface PendingMatchRowProps {
   match: PendingMatch;
   /** The reader has sent a report for the match. An admin has yet to review it. */
   sent: boolean;
+  onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
-const PendingMatchRow = ({ match, sent }: PendingMatchRowProps) => (
+const PendingMatchRow = ({ match, sent, onFormOpenChange }: PendingMatchRowProps) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border gap-3 transition-colors bg-card hover:bg-accent/50">
     <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
       {/* Team 1. Both team boxes share the row, so a long name on one side cannot
@@ -94,6 +95,7 @@ const PendingMatchRow = ({ match, sent }: PendingMatchRowProps) => (
         label="Report"
         matchName={`${match.team1_name} vs ${match.team2_name}`}
         variant="outline"
+        onOpenChange={onFormOpenChange}
       />
     </div>
   </div>
@@ -102,6 +104,8 @@ const PendingMatchRow = ({ match, sent }: PendingMatchRowProps) => (
 interface PendingScoresCardProps {
   /** Matches Your matches already offers the score report for. Left out here. */
   hiddenMatchIds?: ReadonlySet<string>;
+  /** Told when a row's report form opens or closes. Pass a stable function. */
+  onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
 /** "2 matches awaiting score reports · 1 sent for review", without an empty half. */
@@ -113,7 +117,7 @@ const countLine = (awaiting: number, sent: number) =>
     .filter(Boolean)
     .join(' · ');
 
-const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
+const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCardProps) => {
   const { matches: pendingMatches, isLoading } = usePendingScoresMatches();
   const matches = hiddenMatchIds
     ? pendingMatches.filter((match) => !hiddenMatchIds.has(match.id))
@@ -166,7 +170,12 @@ const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
       <CardContent>
         <div className="space-y-3">
           {matches.map((match) => (
-            <PendingMatchRow key={match.id} match={match} sent={sentIds.has(match.id)} />
+            <PendingMatchRow
+              key={match.id}
+              match={match}
+              sent={sentIds.has(match.id)}
+              onFormOpenChange={onFormOpenChange}
+            />
           ))}
         </div>
       </CardContent>
