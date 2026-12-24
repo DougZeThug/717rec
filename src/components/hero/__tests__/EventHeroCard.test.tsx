@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -881,9 +881,24 @@ describe('EventHeroCard', () => {
       expect(screen.queryByTestId('signup-form')).not.toBeInTheDocument();
     });
 
-    it('keeps the big logistics on draw night', () => {
+    it('keeps the old logistics closed until "Event details" is pressed', () => {
+      renderAt(SAT_NOON);
+
+      const summary = screen.getByText('Event details');
+      const box = summary.closest('details');
+      expect(summary.tagName).toBe('SUMMARY');
+      expect(summary).toHaveClass('min-h-11');
+      expect(box).not.toHaveAttribute('open');
+      expect(box).toContainElement(screen.getByTestId('event-details'));
+
+      fireEvent.click(summary);
+      expect(box).toHaveAttribute('open');
+    });
+
+    it('keeps the big logistics on draw night, open', () => {
       renderAt(new Date('2026-12-18T02:00:00Z')); // Thu 9 PM ET
 
+      expect(screen.queryByText('Event details')).not.toBeInTheDocument();
       expect(screen.getByTestId('event-details')).toHaveAttribute('data-compact', 'false');
       expect(screen.getByTestId('past-winners')).toHaveAttribute('data-large', 'false');
       expect(pastDayNote()).not.toBeInTheDocument();

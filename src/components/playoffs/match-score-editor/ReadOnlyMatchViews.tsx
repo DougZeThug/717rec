@@ -8,7 +8,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { cn } from '@/lib/utils';
 
 import { MatchStatusBadge } from './MatchStatusBadge';
 import { ReadOnlyNotice } from './ReadOnlyNotice';
@@ -52,12 +51,8 @@ export const GamesList: React.FC<{ games: ReadOnlyGame[] }> = ({ games }) => {
 };
 
 /** One team's name with its score, as text. */
-const ScoreRow: React.FC<{ name: string; score: number; className?: string }> = ({
-  name,
-  score,
-  className,
-}) => (
-  <div className={cn('flex justify-between gap-2', className)}>
+const ScoreRow: React.FC<{ name: string; score: number }> = ({ name, score }) => (
+  <div className="flex justify-between gap-2">
     <span>{name}</span>
     <span className="font-semibold">{score}</span>
   </div>
@@ -118,18 +113,36 @@ export const ReadOnlyRegularView: React.FC<ReadOnlyRegularViewProps> = ({
   </DialogContent>
 );
 
-interface ReadOnlyByeViewProps extends AccessNoticeProps {
-  winnerName: string;
-  winnerScore: number;
+interface ByeSentenceProps {
+  teamName: string;
+  /** False when the empty side still waits for a team. */
+  isBye: boolean;
+}
+
+/** What a match with one team is, the same for an admin and a visitor. */
+export const ByeSentence: React.FC<ByeSentenceProps> = ({ teamName, isBye }) => (
+  <div className="text-center py-2 sm:py-4">
+    <p className="text-lg sm:text-xl font-semibold px-2">
+      {isBye ? `${teamName} has a bye` : `${teamName} is waiting for an opponent.`}
+    </p>
+    {isBye && (
+      <p className="text-xs sm:text-sm text-muted-foreground mt-2">
+        No match to play. They go on to the next round.
+      </p>
+    )}
+  </div>
+);
+
+interface ReadOnlyByeViewProps extends AccessNoticeProps, ByeSentenceProps {
   byeEligible: ByeEligibility | null;
   status?: number;
   onClose: () => void;
 }
 
-/** A BYE match, read-only: no status buttons, no score box, no Award Win. */
+/** A match with one team, read-only: no status buttons, no score, no Award Win. */
 export const ReadOnlyByeView: React.FC<ReadOnlyByeViewProps> = ({
-  winnerName,
-  winnerScore,
+  teamName,
+  isBye,
   byeEligible,
   status,
   onClose,
@@ -139,20 +152,17 @@ export const ReadOnlyByeView: React.FC<ReadOnlyByeViewProps> = ({
 }) => (
   <DialogContent className="max-w-[95vw] sm:max-w-[500px] max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] overflow-y-auto">
     <DialogHeader>
-      <DialogTitle className="text-base sm:text-lg">Match Forfeit - BYE</DialogTitle>
+      <DialogTitle className="text-base sm:text-lg">{isBye ? 'Bye' : 'Match'}</DialogTitle>
       <DialogDescription className="sr-only">
-        Scores for this match. Only admins can change them.
+        This match has no score. Only admins can change it.
       </DialogDescription>
     </DialogHeader>
 
-    <MatchStatusBadge status={byeEligible?.currentStatus ?? status} readOnly />
+    {/* A bye has no match to finish, so "Final score recorded" would be wrong. */}
+    {!isBye && <MatchStatusBadge status={byeEligible?.currentStatus ?? status} readOnly />}
 
-    <div className="space-y-4 sm:space-y-6 py-2 sm:py-4">
-      <div className="text-center py-2 sm:py-4">
-        <p className="text-lg sm:text-xl font-semibold px-2">{winnerName} wins by walkover</p>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-2">Opponent: BYE</p>
-      </div>
-      <ScoreRow name={`${winnerName} Score (Games Won)`} score={winnerScore} className="text-sm" />
+    <div className="py-2 sm:py-4">
+      <ByeSentence teamName={teamName} isBye={isBye} />
     </div>
 
     <ReadOnlyNotice

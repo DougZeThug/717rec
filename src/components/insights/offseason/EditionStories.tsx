@@ -332,8 +332,9 @@ const EditionStories: React.FC<{ stories: OffseasonStories }> = ({ stories }) =>
   const { seasonName, champions, titleRace, rivalries, numbers, gains, thirdGames } = stories;
   return (
     <div className="mx-auto flex max-w-[1280px] flex-col gap-12 pt-8 md:gap-20 md:px-5 md:pt-12">
-      {champions && <ChampionsStory story={champions} seasonName={seasonName} />}
+      {/* First, because Home already leads with the champions' headline. */}
       {titleRace && <TitleRaceStory story={titleRace} />}
+      {champions && <ChampionsStory story={champions} seasonName={seasonName} />}
       {rivalries && <RivalriesStory story={rivalries} />}
       {numbers.length > 0 && <NumbersStory numbers={numbers} />}
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">

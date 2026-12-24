@@ -12,6 +12,8 @@ import {
 } from '@/components/home/paperParts';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { cn } from '@/lib/utils';
+import { formatWithPattern } from '@/utils/formatDateSafe';
+import { upcomingSeasonStart } from '@/utils/nextSeason';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 /**
@@ -43,6 +45,27 @@ const VISITOR_CREDITS = 'Cornhole league at Marion Court, Lancaster, PA.';
 const mastheadCredits = (seasonLabel: string): string => {
   const label = seasonLabel.trim().replaceAll(' · ', ', ');
   return label ? `${label}, at Marion Court.` : 'At Marion Court.';
+};
+
+/** The orange Join bar, with the day the next season starts while that is known. */
+const JoinBar: React.FC<{ className: string }> = ({ className }) => {
+  const start = upcomingSeasonStart();
+  return (
+    <BarLink
+      to="/join"
+      label="Join the League"
+      detail={
+        start
+          ? {
+              text: `Starts ${formatWithPattern(start, 'MMM d')}`,
+              spoken: `starts ${formatWithPattern(start, 'MMMM d')}`,
+            }
+          : undefined
+      }
+      orange
+      className={className}
+    />
+  );
 };
 
 /** Phone: full-width navy block. */
@@ -91,12 +114,7 @@ export const PaperMobileHero: React.FC = () => (
       {SR_TAGLINE}
     </div>
     <p className="px-4 pt-3 pb-[18px] text-lg italic">Where Bags Fly and Beers Flow</p>
-    <BarLink
-      to="/join"
-      label="Join the League"
-      orange
-      className="h-14 px-4 border-t border-paper-ink"
-    />
+    <JoinBar className="h-14 px-4 border-t border-paper-ink" />
   </section>
 );
 
@@ -122,7 +140,7 @@ export const PaperDesktopHero: React.FC = () => (
           Where Bags Fly and Beers Flow
         </p>
         <div className="mt-auto grid grid-cols-3 border-t border-paper-ink">
-          <BarLink to="/join" label="Join the League" orange className="h-16 px-6" />
+          <JoinBar className="h-16 px-6" />
           <BarLink
             to="/stats"
             label="View Standings"

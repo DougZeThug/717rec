@@ -53,9 +53,11 @@ shows, zeros included. Nothing about the ranking changes; only what is drawn.
     tall below 1024 pixels wide since 2026-12-24, so two full career rows show on the
     first screen of a phone), and the
     link "Fall 2026 final standings →" to that season on `/history`, where its
-    recap is already open. If the
+    recap is already open. On a phone "Insights →" is on the same line (since
+    2026-12-24); it goes under the first link when the text is too large. If the
     champions cannot be read, or the season had none, a plain link "Last season's
-    champions →" goes to `/history` instead, with no error box.
+    champions →" goes to `/history` instead, with no error box, and "Insights →"
+    stays beside it.
   - **Playoffs:** "Playoffs are on", one line, and the link "Go to Playoffs". It
     used to say off-season.
   - **In a season with no result yet**, or when the page cannot tell: "No games

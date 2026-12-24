@@ -9,6 +9,7 @@ const mockMembership = vi.hoisted(() => vi.fn());
 const mockPlayoffSeason = vi.hoisted(() => vi.fn());
 const mockActiveSeason = vi.hoisted(() => vi.fn());
 const mockMyNextMatch = vi.hoisted(() => vi.fn());
+const mockSeasonStart = vi.hoisted(() => vi.fn());
 
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => mockAuth() }));
 vi.mock('@/hooks/useTeamMembership', () => ({ useTeamMembership: () => mockMembership() }));
@@ -16,6 +17,7 @@ vi.mock('@/hooks/useSeasons', () => ({
   usePlayoffActiveSeason: () => mockPlayoffSeason(),
   useActiveSeason: () => mockActiveSeason(),
 }));
+vi.mock('@/utils/nextSeason', () => ({ upcomingSeasonStart: () => mockSeasonStart() }));
 vi.mock('@/hooks/useMyNextMatch', () => ({ useMyNextMatch: () => mockMyNextMatch() }));
 
 const SESSION_KEY = 'sb-wcitdamvochthvxvtxyb-auth-token';
@@ -38,6 +40,7 @@ const setMember = () => {
 
 beforeEach(() => {
   setVisitor();
+  mockSeasonStart.mockReturnValue(null);
   mockPlayoffSeason.mockReturnValue(loaded(null));
   mockActiveSeason.mockReturnValue(loaded({ id: 's1', name: 'Fall 2026' }));
   mockMyNextMatch.mockReturnValue({ matches: [{ weekNumber: 8 }], isPreviousMatches: false });
@@ -70,6 +73,21 @@ describe('Home join buttons', () => {
     for (const link of links) expect(link).toHaveAttribute('href', '/join');
     expect(screen.getByRole('link', { name: 'View Standings' })).toHaveAttribute('href', '/stats');
     expect(screen.getByRole('link', { name: 'See Schedule' })).toHaveAttribute('href', '/schedule');
+    expect(screen.queryByText(/^Starts/)).not.toBeInTheDocument();
+  });
+
+  it('says when the next season starts, in both Join bars, while the day is known', () => {
+    mockSeasonStart.mockReturnValue('2027-01-07');
+    renderHero();
+
+    expect(screen.getAllByText('Starts Jan 7')).toHaveLength(2);
+    const links = screen.getAllByRole('link', { name: 'Join the League, starts January 7' });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute('href', '/join');
+    // The bars keep their height, and the other two say nothing about a start.
+    expect(links[0]).toHaveClass('h-14');
+    expect(links[1]).toHaveClass('h-16');
+    expect(screen.getByRole('link', { name: 'View Standings' })).toBeInTheDocument();
   });
 });
 

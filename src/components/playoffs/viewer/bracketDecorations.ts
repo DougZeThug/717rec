@@ -1,6 +1,6 @@
 // Deep imports (not the barrel): the renderer hook's test suite mocks
 // '@/services/brackets/viewer', and these decorations must stay real there.
-import { BYE_RESULT_SENTINEL } from '@/services/brackets/manager/SupabaseSqlStorage/matchTransforms';
+import { isByeSlot } from '@/services/brackets/manager/SupabaseSqlStorage/matchTransforms';
 import { buildSlotHints } from '@/services/brackets/viewer/MatchLabelCalculator';
 import type {
   BracketGroupRow,
@@ -70,9 +70,10 @@ export function decorateBracketDom(container: HTMLElement, data: BracketDecorati
     const matchId = matchEl.getAttribute('data-match-id');
     const match = matchId ? matchesById.get(matchId) : undefined;
     if (!match || !matchId) return;
+    const isOver = match.status === 'completed' || match.status === 'archived';
     const byes = {
-      opponent1: isByeSlot(match.opponent1, match.opponent2, match.status),
-      opponent2: isByeSlot(match.opponent2, match.opponent1, match.status),
+      opponent1: isByeSlot(match.opponent1, match.opponent2, isOver),
+      opponent2: isByeSlot(match.opponent2, match.opponent1, isOver),
     };
 
     // brackets-viewer renders slots in [opponent1, opponent2] document order.
@@ -96,22 +97,6 @@ export function decorateBracketDom(container: HTMLElement, data: BracketDecorati
       }
     });
   });
-}
-
-/**
- * Whether nobody will ever play in this slot. The stored marker says so. Older
- * finished rows have no marker: there, an empty slot facing the winner is a
- * bye. Any other empty slot still waits for a team.
- */
-function isByeSlot(
-  slot: ViewerMatch['opponent1'],
-  other: ViewerMatch['opponent1'],
-  status: ViewerMatch['status']
-): boolean {
-  if (!slot || slot.id !== null) return false;
-  if (slot.result === BYE_RESULT_SENTINEL) return true;
-  const isOver = status === 'completed' || status === 'archived';
-  return isOver && other !== null && other.id !== null && other.result === 'win';
 }
 
 /** A bye is not a win: no "W", no score and no winner's colour on either row. */

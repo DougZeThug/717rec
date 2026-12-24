@@ -72,14 +72,31 @@ export const DivisionsWithoutGames: React.FC<DivisionsWithoutGamesProps> = ({
 );
 
 /** A quiet link under the block, 44px tall, clear of the last champion's tap area. */
-const BlockLink: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
+const BlockLink: React.FC<{ to: string; className?: string; children: React.ReactNode }> = ({
+  to,
+  className,
+  children,
+}) => (
   <Link
     to={to}
-    className="paper-mono mt-2 inline-flex min-h-11 items-center gap-1 text-xs underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:mt-1"
+    className={cn(
+      'paper-mono mt-2 inline-flex min-h-11 items-center gap-1 text-xs underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring lg:mt-1',
+      className
+    )}
   >
     {children}
     <span aria-hidden="true">→</span>
   </Link>
+);
+
+/** The way to History, with Insights beside it on a phone (a wider header has the button). */
+const BlockLinks: React.FC<{ to: string; children: React.ReactNode }> = ({ to, children }) => (
+  <div className="flex flex-wrap justify-between gap-x-2">
+    <BlockLink to={to}>{children}</BlockLink>
+    <BlockLink to="/insights" className="md:hidden">
+      Insights
+    </BlockLink>
+  </div>
 );
 
 /** Shorter on a phone, so the career table's first two teams fit on the first screen. */
@@ -101,13 +118,13 @@ const ChampionsSpace: React.FC = () => (
   </div>
 );
 
-/** Last season's champions and the way to its final standings. */
+/** Last season's champions, then the way to its final standings and to Insights. */
 const LastChampions: React.FC = () => {
   const { seasonId, seasonName, champions, isLoading } = useLastChampions();
   if (isLoading) return <ChampionsSpace />;
   // No champion, or a read that failed: History can still tell.
   if (!seasonId || champions.length === 0) {
-    return <BlockLink to="/history">Last season&apos;s champions</BlockLink>;
+    return <BlockLinks to="/history">Last season&apos;s champions</BlockLinks>;
   }
   return (
     <>
@@ -125,7 +142,7 @@ const LastChampions: React.FC = () => {
           </li>
         ))}
       </ul>
-      <BlockLink to={historySeasonHref(seasonId)}>{seasonName} final standings</BlockLink>
+      <BlockLinks to={historySeasonHref(seasonId)}>{seasonName} final standings</BlockLinks>
     </>
   );
 };

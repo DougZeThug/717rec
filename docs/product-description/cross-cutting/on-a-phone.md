@@ -388,7 +388,8 @@ step. Its six documents start at
   neither: a link or button inside another page opens them. Insights and compare
   are in neither menu, and the command palette does not exist below 768 pixels. On
   a phone they open from buttons inside pages: Insights from "More stats"
-  under the standings rows, Compare from the "Compare Team" button on each standings card and from
+  under the standings rows and, between seasons, from the link beside the last final
+  standings, Compare from the "Compare Team" button on each standings card and from
   "Compare with another team" on a team's page, and both
   from Help's Quick Navigation.
 - The message board puts its list in a fixed-height scrolling box sized from the

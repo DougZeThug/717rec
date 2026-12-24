@@ -38,8 +38,9 @@ read the live settings: the live page is one for the whole site, so a link to it
 may open a different week. The date line under the title then reads **"Last
 draw was on THU 12.17.26"** (a screen reader hears "Thursday, December 17"), so
 the date shows once. It said "This draw was on" until 2026-12-23, which read as
-the date of every week listed below it. The past winners come next, then the night's check-in,
-start, buy-in and payouts as one small line, then the card's text and any
+the date of every week listed below it. The past winners come next, then **Event
+details** (since 2026-12-24): closed at first, it opens to the night's check-in,
+start, buy-in and payouts as one small line. Then come the card's text and any
 button the admin saved that is not a live one. From 2026-12-20 to 2026-12-21 a
 neutral "Open live page" link took the live button's place and a second line
 repeated the date. A late start on the same Eastern evening keeps the saved
@@ -77,7 +78,8 @@ The card orders its blocks by the event's phase:
   (for example "View Live Blind Draw"), then past winners. No countdown and no
   sign-up.
 - **Day over, still active:** the date line says "Last draw was on …", then
-  past winners, then the old details as one small line. No live button.
+  past winners, then "Event details", closed, with the old details as one small
+  line in it. No live button.
 - **After the event** (the league closed it): past winners come first, right
   after the title. No live button.
 

@@ -25,11 +25,13 @@ import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 
 import { MatchStatusBadge } from './MatchStatusBadge';
-import { ReadOnlyByeView } from './ReadOnlyMatchViews';
+import { ByeSentence, ReadOnlyByeView } from './ReadOnlyMatchViews';
 import type { ByeEligibility } from './useMatchEditorState';
 
 interface ByeMatchEditorProps {
   byeWinner: { name: string; score?: number | null };
+  /** False when the empty side still waits for a team. Only the words differ. */
+  isBye: boolean;
   hasOpponent1: boolean;
   opponent1Score: number;
   opponent2Score: number;
@@ -188,7 +190,7 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
     return (
       <p className="flex items-start gap-1.5">
         <Play className="size-3.5 shrink-0" aria-hidden />
-        This BYE match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.
+        This match is in progress. Click &quot;Revert to Waiting&quot; to lock it again.
       </p>
     );
   }
@@ -203,7 +205,7 @@ const ByeStatusHint: React.FC<{ currentStatus: number; isRevertable: boolean }> 
   return (
     <p className="flex items-start gap-1.5">
       <AlertTriangle className="size-3.5 shrink-0" aria-hidden />
-      This BYE match is currently locked. Click &quot;Unlock to Ready&quot; to enable score entry.
+      This match is currently locked. Click &quot;Unlock to Ready&quot; to enable score entry.
     </p>
   );
 };
@@ -330,6 +332,7 @@ const ByeWinnerScoreField: React.FC<ByeWinnerScoreFieldProps> = ({
 
 export const ByeMatchEditor: React.FC<ByeMatchEditorProps> = ({
   byeWinner,
+  isBye,
   hasOpponent1,
   opponent1Score,
   opponent2Score,
@@ -351,13 +354,13 @@ export const ByeMatchEditor: React.FC<ByeMatchEditorProps> = ({
   accessCheckFailed,
   onRetryAccessCheck,
 }) => {
-  // Scores as plain text, and no status buttons: Unlock, Revert and Reopen
+  // No scores and no status buttons: Unlock, Revert and Reopen
   // change the bracket, so they are for admins only.
   if (!canEdit) {
     return (
       <ReadOnlyByeView
-        winnerName={byeWinner.name}
-        winnerScore={hasOpponent1 ? opponent1Score : opponent2Score}
+        teamName={byeWinner.name}
+        isBye={isBye}
         byeEligible={byeEligible}
         status={status}
         onClose={onClose}
@@ -371,19 +374,16 @@ export const ByeMatchEditor: React.FC<ByeMatchEditorProps> = ({
   return (
     <DialogContent className="max-w-[95vw] sm:max-w-[500px] max-h-[90vh] supports-[height:90dvh]:max-h-[90dvh] overflow-y-auto">
       <DialogHeader>
-        <DialogTitle className="text-base sm:text-lg">Match Forfeit - BYE</DialogTitle>
+        <DialogTitle className="text-base sm:text-lg">{isBye ? 'Bye' : 'Match'}</DialogTitle>
         <DialogDescription className="sr-only">
-          Set the winner&apos;s score for this BYE match, or change its status.
+          Set the winner&apos;s score for this match, or change its status.
         </DialogDescription>
       </DialogHeader>
 
       <MatchStatusBadge status={byeEligible?.currentStatus ?? status} />
 
       <div className="space-y-4 sm:space-y-6 py-2 sm:py-4">
-        <div className="text-center py-2 sm:py-4">
-          <p className="text-lg sm:text-xl font-semibold px-2">{byeWinner.name} wins by walkover</p>
-          <p className="text-xs sm:text-sm text-muted-foreground mt-2">Opponent: BYE</p>
-        </div>
+        <ByeSentence teamName={byeWinner.name} isBye={isBye} />
 
         {/* BYE Status Toggle Control - Admin Only */}
         {byeEligible?.canToggle && (

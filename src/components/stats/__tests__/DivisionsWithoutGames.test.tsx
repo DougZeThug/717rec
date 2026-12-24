@@ -86,6 +86,18 @@ describe('OffSeasonStandings', () => {
       expect(link).toHaveClass('min-h-11');
     });
 
+    it('has Insights beside the final standings, on a phone only', () => {
+      renderBlock();
+
+      const insights = screen.getByRole('link', { name: 'Insights' });
+      expect(insights).toHaveAttribute('href', '/insights');
+      expect(insights).toHaveClass('min-h-11', 'md:hidden');
+      // The same row, after the final standings.
+      expect(insights.previousElementSibling).toBe(
+        screen.getByRole('link', { name: 'Fall 2026 final standings' })
+      );
+    });
+
     it('leaves the start line out when the day is not known', () => {
       mocks.phase.mockReturnValue({ phase: 'between', nextStart: null, isLoading: false });
       renderBlock();
@@ -107,6 +119,7 @@ describe('OffSeasonStandings', () => {
         'href',
         '/history'
       );
+      expect(screen.getByRole('link', { name: 'Insights' })).toHaveAttribute('href', '/insights');
       expect(screen.queryByRole('list')).not.toBeInTheDocument();
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });

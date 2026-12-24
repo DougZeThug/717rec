@@ -95,8 +95,21 @@ with no score boxes and no Save. The title is "Match Score", and the one button
 is **Close**. A line under the scores says "Only admins can save scores. Sign in
 as an admin to edit." While the app is still checking whether you are an admin,
 that line is left out, so an admin never reads it. If the check failed, the line
-reads "Could not check admin access." with a "Try again" button. On a bye match
-the status buttons are hidden too. There is still no link out to the teams.
+reads "Could not check admin access." with a "Try again" button. There is still
+no link out to the teams.
+
+A match with one team opens a pop-up in the same words as the bracket (since
+2026-12-24), with no score. The status buttons are hidden from everyone but an
+admin.
+
+- **A bye** has the title "Bye", then "<team> has a bye" and "No match to play.
+  They go on to the next round." It used to say "Match Forfeit - BYE" and "wins by
+  walkover".
+- **A match that still waits for a team** has the title "Match" and "<team> is
+  waiting for an opponent." It used to say that the team won.
+
+An admin sees the same title and sentence. The score box, the status buttons and
+Award Win under them are as before.
 
 For an admin, pressing a match card opens the score editor — unless both slots
 are still empty, in which case the press is ignored, because there is nothing yet

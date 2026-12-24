@@ -13,6 +13,7 @@ type Opponent = { id: number; team_id: string; name: string; score: number; resu
 type MockMatchData = {
   id: number;
   status: number;
+  isBye: boolean;
   opponent1: Opponent | null;
   opponent2: Opponent | null;
   games: unknown[];
@@ -95,6 +96,7 @@ vi.mock('@/components/playoffs/admin/SwapLoserSlotsDialog', () => ({
 
 vi.mock('@/components/playoffs/match-score-editor/ByeMatchEditor', () => ({
   ByeMatchEditor: ({
+    isBye,
     onClose,
     onEditTeams,
     canEdit,
@@ -102,6 +104,7 @@ vi.mock('@/components/playoffs/match-score-editor/ByeMatchEditor', () => ({
     accessCheckFailed,
     onRetryAccessCheck,
   }: {
+    isBye: boolean;
     onClose: () => void;
     onEditTeams?: () => void;
     canEdit: boolean;
@@ -111,6 +114,7 @@ vi.mock('@/components/playoffs/match-score-editor/ByeMatchEditor', () => ({
   }) => (
     <div
       data-testid="bye-match-editor"
+      data-is-bye={String(isBye)}
       data-has-edit-teams={String(Boolean(onEditTeams))}
       data-can-edit={String(canEdit)}
       data-access-loading={String(Boolean(accessLoading))}
@@ -212,6 +216,7 @@ const defaultEditorState = {
 const makeMatchData = (overrides: Partial<MockMatchData> = {}): MockMatchData => ({
   id: 5,
   status: 1,
+  isBye: false,
   opponent1: { id: 1, team_id: 't1', name: 'Team One', score: 0, result: null },
   opponent2: { id: 2, team_id: 't2', name: 'Team Two', score: 0, result: null },
   games: [],
@@ -285,6 +290,16 @@ describe('BracketsManagerMatchEditor', () => {
       render(<BracketsManagerMatchEditor {...defaultProps} />);
 
       expect(screen.getByTestId('bye-match-editor')).toBeInTheDocument();
+    });
+
+    it.each([true, false])('passes on whether the empty side is a bye (%s)', (isBye) => {
+      mockEditorState = {
+        ...defaultEditorState,
+        matchData: makeMatchData({ opponent2: null, isBye }),
+      };
+      render(<BracketsManagerMatchEditor {...defaultProps} />);
+
+      expect(screen.getByTestId('bye-match-editor').dataset.isBye).toBe(String(isBye));
     });
   });
 

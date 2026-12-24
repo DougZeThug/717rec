@@ -21,6 +21,11 @@ A visitor opens the app. A dark blue banner — the recruitment poster — fills
 top of the screen with the 717Rec logo, the name, the line "Where Bags Fly and
 Beers Flow", a "Thursday nights" stamp and an orange **Join the League** bar. On
 a wide screen **View Standings** and **See Schedule** sit beside the Join bar.
+Under "Join the League" the bar says when the next season starts, "Starts Jan 7"
+(since 2026-12-24), from the same date as the [Join page](../getting-started/sign-up-for-the-league.md).
+A screen reader hears "Join the League, starts January 7". When that day is over
+and no new date is set, the line is not there. The bar's height is the same with
+and without it.
 
 A player on an approved team gets a compact **member masthead** instead, in the
 same dark blue. A thin strip names the season and "Marion Court", then the

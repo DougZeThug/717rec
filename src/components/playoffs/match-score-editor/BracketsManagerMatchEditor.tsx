@@ -119,8 +119,9 @@ const BracketsManagerMatchEditorComponent: React.FC<BracketsManagerMatchEditorPr
     );
   }
 
-  // Detect BYE match
-  const isBye = !matchData.opponent1 || !matchData.opponent2;
+  // One side is empty: a bye, or a match that still waits for a team
+  // (matchData.isBye tells them apart). Both open the same editor.
+  const isOneSided = !matchData.opponent1 || !matchData.opponent2;
   const byeWinner = matchData.opponent1 || matchData.opponent2;
 
   const editTeamsDialog =
@@ -143,12 +144,13 @@ const BracketsManagerMatchEditorComponent: React.FC<BracketsManagerMatchEditorPr
       />
     ) : null;
 
-  if (isBye && byeWinner) {
+  if (isOneSided && byeWinner) {
     return (
       <>
         <Dialog open={isOpen} onOpenChange={handleOpenChange}>
           <ByeMatchEditor
             byeWinner={byeWinner}
+            isBye={matchData.isBye}
             hasOpponent1={Boolean(matchData.opponent1)}
             opponent1Score={opponent1Score}
             opponent2Score={opponent2Score}

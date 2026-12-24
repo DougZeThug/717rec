@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { fetchBracketsManagerMatchData } from '@/services/brackets/BracketReadService';
+import { isByeSlot } from '@/services/brackets/manager/SupabaseSqlStorage/matchTransforms';
 
 interface BracketsManagerMatchData {
   id: number;
@@ -9,6 +10,8 @@ interface BracketsManagerMatchData {
   round_id: number;
   number: number;
   status: number;
+  /** One side is a bye. False when that side still waits for a team. */
+  isBye: boolean;
   opponent1: {
     id: number;
     name: string;
@@ -41,6 +44,9 @@ export const useBracketsManagerMatch = (matchId: number | null) => {
 
       const data = await fetchBracketsManagerMatchData(matchId);
       const { matchData, gamesData, opponent1Data, opponent2Data } = data;
+      const slot1 = { id: matchData.opponent1_id, result: matchData.opponent1_result };
+      const slot2 = { id: matchData.opponent2_id, result: matchData.opponent2_result };
+      const isOver = matchData.status === 4 || matchData.status === 5; // completed, archived
 
       const result: BracketsManagerMatchData = {
         id: matchData.id,
@@ -49,6 +55,7 @@ export const useBracketsManagerMatch = (matchId: number | null) => {
         round_id: matchData.round_id,
         number: matchData.number,
         status: matchData.status,
+        isBye: isByeSlot(slot1, slot2, isOver) || isByeSlot(slot2, slot1, isOver),
         opponent1: opponent1Data
           ? {
               id: opponent1Data.id,

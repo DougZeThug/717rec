@@ -29,6 +29,7 @@ const readyByeEligibility: ByeEligibility = {
 describe('ByeMatchEditor', () => {
   const defaultProps = {
     byeWinner: { name: 'Team One' },
+    isBye: true,
     hasOpponent1: true,
     opponent1Score: 0,
     opponent2Score: 0,
@@ -75,7 +76,7 @@ describe('ByeMatchEditor', () => {
     render(<ByeMatchEditor {...defaultProps} />);
 
     expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-      "Set the winner's score for this BYE match, or change its status."
+      "Set the winner's score for this match, or change its status."
     );
   });
 
@@ -226,7 +227,7 @@ describe('ByeMatchEditor', () => {
     it.each([
       [0, /currently locked/i],
       [2, /match is ready/i],
-      [3, /bye match is in progress/i],
+      [3, /this match is in progress/i],
       [4, /zombie state/i],
     ])('explains what status %i means', (status, text) => {
       render(<ByeMatchEditor {...defaultProps} byeEligible={eligibleAt(status, 'x')} />);
@@ -264,6 +265,42 @@ describe('ByeMatchEditor', () => {
     });
   });
 
+  // The bracket behind the pop-up says "Bye", with no score and no winner.
+  describe.each([
+    ['admin', true],
+    ['read-only', false],
+  ])('words in the %s view', (_view, canEdit) => {
+    it('calls a bye a bye, never a win or a forfeit', () => {
+      render(<ByeMatchEditor {...defaultProps} canEdit={canEdit} />);
+
+      expect(screen.getByRole('heading')).toHaveTextContent(/^Bye$/);
+      expect(screen.getByText('Team One has a bye')).toBeInTheDocument();
+      expect(
+        screen.getByText('No match to play. They go on to the next round.')
+      ).toBeInTheDocument();
+      expect(screen.getByRole('dialog')).not.toHaveTextContent(/forfeit|\bwins\b|walkover/i);
+    });
+
+    it('says a match with a team still to come is waiting, not a bye', () => {
+      render(
+        <ByeMatchEditor {...defaultProps} canEdit={canEdit} isBye={false} byeEligible={null} />
+      );
+
+      expect(screen.getByRole('heading')).toHaveTextContent(/^Match$/);
+      expect(screen.getByText('Team One is waiting for an opponent.')).toBeInTheDocument();
+      expect(screen.queryByText(/has a bye|next round/)).not.toBeInTheDocument();
+    });
+  });
+
+  it('keeps every admin control on a match that waits for a team', () => {
+    render(<ByeMatchEditor {...defaultProps} isBye={false} onEditTeams={vi.fn()} canEditTeams />);
+
+    expect(screen.getByRole('button', { name: 'Award Win' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /revert to waiting/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /edit teams/i })).toBeEnabled();
+    expect(screen.getByLabelText('Team One Score (Games Won)')).toBeInTheDocument();
+  });
+
   // A signed-out visitor or a non-admin. Even with a match that can be toggled,
   // none of the bracket-changing buttons may show.
   describe('read-only view (canEdit is false)', () => {
@@ -283,29 +320,13 @@ describe('ByeMatchEditor', () => {
       expect(screen.queryByRole('button', { name: /revert to waiting/i })).not.toBeInTheDocument();
     });
 
-    it('hides the score box and Award Win, and shows the score as text', () => {
-      render(<ByeMatchEditor {...readOnlyProps} />);
+    it.each([true, false])('shows no score and no Award Win (a bye: %s)', (isBye) => {
+      render(<ByeMatchEditor {...readOnlyProps} isBye={isBye} />);
 
       expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Award Win' })).not.toBeInTheDocument();
-      expect(screen.getByText('Team One wins by walkover')).toBeInTheDocument();
-      expect(screen.getByText('Team One Score (Games Won)')).toBeInTheDocument();
-      expect(screen.getByText('2')).toBeInTheDocument();
-    });
-
-    it('shows the score of opponent 2 when opponent 2 is the winner', () => {
-      render(
-        <ByeMatchEditor
-          {...readOnlyProps}
-          byeWinner={{ name: 'Team Two' }}
-          hasOpponent1={false}
-          opponent1Score={0}
-          opponent2Score={2}
-        />
-      );
-
-      expect(screen.getByText('Team Two Score (Games Won)')).toBeInTheDocument();
-      expect(screen.getByText('2')).toBeInTheDocument();
+      expect(screen.queryByText(/Games Won/)).not.toBeInTheDocument();
+      expect(screen.queryByText('2')).not.toBeInTheDocument();
     });
 
     it('does not offer Edit teams or Move team', () => {
@@ -329,7 +350,7 @@ describe('ByeMatchEditor', () => {
         screen.getByText('Only admins can save scores. Sign in as an admin to edit.')
       ).toBeInTheDocument();
       expect(screen.getByRole('dialog')).toHaveAccessibleDescription(
-        'Scores for this match. Only admins can change them.'
+        'This match has no score. Only admins can change it.'
       );
       expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
       expect(screen.queryByText(/editable/i)).not.toBeInTheDocument();
@@ -338,10 +359,21 @@ describe('ByeMatchEditor', () => {
       expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('uses the saved status when there is no toggle information', () => {
-      render(<ByeMatchEditor {...readOnlyProps} byeEligible={null} status={4} />);
+    it.each([
+      ['toggle information', readOnlyProps.byeEligible],
+      ['the saved status only', null],
+    ])('shows no status on a finished bye (%s)', (_source, byeEligible) => {
+      render(<ByeMatchEditor {...readOnlyProps} byeEligible={byeEligible} status={4} />);
 
-      expect(screen.getByText('Completed')).toBeInTheDocument();
+      expect(screen.getByText('Team One has a bye')).toBeInTheDocument();
+      expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+      expect(screen.queryByText(/final score recorded/i)).not.toBeInTheDocument();
+    });
+
+    it('shows the saved status of a waiting match when there is no toggle information', () => {
+      render(<ByeMatchEditor {...readOnlyProps} isBye={false} byeEligible={null} status={1} />);
+
+      expect(screen.getByText('Waiting')).toBeInTheDocument();
     });
 
     it('stays silent while the admin check runs, and offers a retry when it failed', () => {

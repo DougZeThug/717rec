@@ -227,8 +227,8 @@ bracket's division first), and a disabled "Can't be picked" group that says
 where each team plays and why it can't move. "Review changes…" then lists
 "Your changes" and "What happens automatically" before anything is saved:
 
-- a team left facing a BYE wins by walkover and moves on to round 2 by itself;
-- filling a BYE with a team takes the old walkover winner back out of round 2;
+- a team left facing a BYE has a bye and moves on to round 2 by itself;
+- filling a BYE with a team takes the team that had the bye back out of round 2;
 - in a double-elimination bracket, the losers-bracket spot that match's loser
   drops into becomes a BYE, or a spot waiting for a team again, and the losers
   bracket follows on from there.
