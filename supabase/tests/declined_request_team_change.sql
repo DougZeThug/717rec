@@ -87,7 +87,10 @@ BEGIN
   END;
 
   -- 4. Nor may a non-admin approve themselves, declined row or not.
+  --    (The decline itself is an admin's write, so it is set up as one.)
+  PERFORM set_config('session_replication_role', 'replica', true);
   UPDATE public.team_memberships SET rejected_at = now() WHERE id = v_membership;
+  PERFORM set_config('session_replication_role', 'origin', true);
   BEGIN
     UPDATE public.team_memberships SET is_approved = true WHERE id = v_membership;
     RAISE EXCEPTION 'a non-admin was allowed to approve their own membership';

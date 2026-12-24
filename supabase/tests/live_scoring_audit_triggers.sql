@@ -529,7 +529,13 @@ BEGIN
   END IF;
 
   -- Normal flow, step 1: the scorer finishes game 3 again, in_progress ->
-  -- completed, the way completeGame does. No row.
+  -- completed, the way completeGame does. No row. The rounds must add up to
+  -- the saved score (enforce_scored_game_result): 6 so far, 15 more here, and
+  -- 10 for the other side.
+  INSERT INTO public.match_rounds (match_id, game_id, round_number, team1_score, team2_score) VALUES
+    (v_match_id, v_game3_id, 2, 12, 0),
+    (v_match_id, v_game3_id, 3, 3, 0),
+    (v_match_id, v_game3_id, 4, 0, 10);
   PERFORM auth.set_test_claims(v_scorer_id);
   SET LOCAL ROLE authenticated;
   UPDATE public.games
@@ -654,7 +660,9 @@ BEGIN
     IF v_rows <> 1 THEN RAISE EXCEPTION 'the admin edit failed when the audit failed, % rows', v_rows; END IF;
     SELECT team1_score INTO v_score FROM public.match_rounds WHERE id = v_round1_id;
 
-    -- Scorer undo of the last round of game 2 (round 3).
+    -- Scorer undo of the last round of game 2 (round 3). A finished game's
+    -- rounds are closed to a scorer, so the owner reopens it first.
+    UPDATE public.games SET status = 'in_progress', winner_team_id = NULL WHERE id = v_game2_id;
     PERFORM auth.set_test_claims(v_scorer_id);
     SET LOCAL ROLE authenticated;
     DELETE FROM public.match_rounds WHERE id IN (

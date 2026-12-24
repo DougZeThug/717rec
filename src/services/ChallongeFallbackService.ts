@@ -13,7 +13,11 @@ export type ChallongeFallbackBracketInput = {
 };
 
 export const ChallongeFallbackService = {
-  fetchConfig: async (): Promise<ChallongeFallbackConfig> => {
+  /**
+   * The settings for the public Playoffs page, or null while the fallback is
+   * off: the database shows a visitor this row only when it is switched on.
+   */
+  fetchPublicConfig: async (): Promise<ChallongeFallbackConfig | null> => {
     const { data, error } = await supabase
       .from('challonge_fallback_config')
       .select('id, enabled, header_title, header_subtitle, created_at, updated_at')
@@ -21,8 +25,16 @@ export const ChallongeFallbackService = {
       .limit(1)
       .maybeSingle();
     if (error) handleDatabaseError(error, 'Failed to fetch Challonge fallback config');
-    return ensureFound(data, 'ChallongeFallbackConfig', 'singleton');
+    return data;
   },
+
+  /** The settings for the admin form. An admin reads the row on or off. */
+  fetchConfig: async (): Promise<ChallongeFallbackConfig> =>
+    ensureFound(
+      await ChallongeFallbackService.fetchPublicConfig(),
+      'ChallongeFallbackConfig',
+      'singleton'
+    ),
 
   updateConfig: async (input: {
     id: string;

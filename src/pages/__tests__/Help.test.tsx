@@ -78,16 +78,16 @@ describe('Help page', () => {
     mockHelpState.mockReturnValue({ isLoading: false });
   });
 
-  it('shows loading state for admin help block', () => {
+  it('shows loading state for admin help block', async () => {
     mockHelpState.mockReturnValue({ isLoading: true });
     renderPage();
-    expect(screen.getByText('Loading admin help...')).toBeInTheDocument();
+    expect(await screen.findByText('Loading admin help...')).toBeInTheDocument();
   });
 
-  it('shows happy path render', () => {
+  it('shows happy path render', async () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'Help & Getting Started' })).toBeInTheDocument();
-    expect(screen.getByText('Admin Help')).toBeInTheDocument();
+    expect(await screen.findByText('Admin Help')).toBeInTheDocument();
   });
 
   it('puts Start here first, then the topics, then Quick Navigation above the admin card', () => {

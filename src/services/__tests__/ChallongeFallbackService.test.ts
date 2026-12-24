@@ -74,6 +74,9 @@ describe('ChallongeFallbackService.fetchConfig', () => {
       }),
     });
     await expect(ChallongeFallbackService.fetchConfig()).rejects.toThrow(NotFoundError);
+    // The database hides the row from visitors while the fallback is off. That
+    // is a state, not an error, so the Playoffs page gets null.
+    await expect(ChallongeFallbackService.fetchPublicConfig()).resolves.toBeNull();
   });
 
   it('throws DatabaseError on supabase error', async () => {

@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 
 import { HelpAdminCTA } from '@/components/help/HelpAdminCTA';
 import { HelpQuickLinks, HelpStartHere } from '@/components/help/HelpQuickLinks';
 import { AccessibilitySection } from '@/components/help/sections/AccessibilitySection';
-import { AdminSections } from '@/components/help/sections/admin/AdminSections';
 import { FAQSection } from '@/components/help/sections/FAQSection';
 import { HistorySection } from '@/components/help/sections/HistorySection';
 import { MessageBoardSection } from '@/components/help/sections/MessageBoardSection';
@@ -20,6 +19,14 @@ import { Accordion } from '@/components/ui/accordion';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { usePowerScoreWeights } from '@/hooks/usePowerScoreWeights';
 import { PowerScoreWeights } from '@/utils/powerScore/weights';
+
+// Loaded only once the admin check passes, so the admin guide's text is not in
+// the code every visitor downloads with this page.
+const AdminSections = lazy(() =>
+  import('@/components/help/sections/admin/AdminSections').then((module) => ({
+    default: module.AdminSections,
+  }))
+);
 
 // Inside the component (not module scope) because the Power Score answer
 // quotes the LIVE weights, which are admin-adjustable.
@@ -89,7 +96,11 @@ const Help: React.FC = () => {
           <MessageBoardSection />
           <HistorySection />
           <AccessibilitySection />
-          {isAdminAccessGranted && <AdminSections />}
+          {isAdminAccessGranted && (
+            <Suspense fallback={null}>
+              <AdminSections />
+            </Suspense>
+          )}
           <FAQSection />
         </Accordion>
 

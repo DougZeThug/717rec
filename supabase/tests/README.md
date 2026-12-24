@@ -295,6 +295,13 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   repo also has the statement-level `trigger_cleanup_orphaned_stats`
   (`20260108005302`, not live: `docs/audits/open-follow-ups.md` row c), which
   drops the archived season's stats rows on any match delete.
+- `access_rules.sql` — acts as a visitor, a player, a person with a pending
+  request, a signed-in account with no profile and an admin, and tries what each
+  must not do (`20261224172658`): run an admin action, choose a time, post an
+  announcement, hide or backdate a join request, answer for a closed season, end
+  a game the rounds do not support, change a played line-up or a finished game's
+  rounds, or read hidden badges, players, fallback brackets and recap drafts. The
+  normal action next to each one must still work.
 - `username_availability.sql` — asserts `is_username_taken(text)`, the profile
   form's name check, answers past RLS: as an ordinary player a plain read of
   another player's profile finds nothing, while the function reports that name

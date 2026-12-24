@@ -328,9 +328,9 @@ BEGIN
     END;
   END LOOP;
 
-  -- An account with no profiles row. Production's current_user_is_admin()
-  -- answers NULL there (seen 2026-12-24); the replayed one (20250819150839)
-  -- answers false. Install production's body (rolled back with this test), so
+  -- An account with no profiles row. Until 2026-12-24 production's
+  -- current_user_is_admin() answered NULL there; now it answers false. Install
+  -- that old body (rolled back with this test), so
   -- a plain "IF NOT" guard would let the account through. The revert must
   -- refuse it, and leave no history row behind.
   EXECUTE $live$

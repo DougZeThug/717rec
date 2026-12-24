@@ -286,8 +286,9 @@ BEGIN
     RAISE EXCEPTION 'admin_recompute_season_power did not move the frozen season';
   END IF;
 
-  -- 10. Non-admins cannot call it.
-  PERFORM auth.set_test_claims(NULL);
+  -- 10. A signed-in account that is not an admin cannot call it. This one has
+  --     no profiles row at all, which used to slip past the check.
+  PERFORM auth.set_test_claims('00000000-0000-0000-0000-00000000dead'::uuid);
   BEGIN
     PERFORM public.admin_recompute_season_power(v_season_arch);
     RAISE EXCEPTION 'admin_recompute_season_power ran without admin rights';
