@@ -14,6 +14,21 @@ import type { BmMatch, BmOpponentSlot, DbMatch } from './types';
  */
 export const BYE_RESULT_SENTINEL = 'bye';
 
+type StoredSlot = { id: number | null; result?: string | null } | null;
+
+/**
+ * Whether nobody will ever play in this slot. The stored marker says so. Older
+ * finished rows have no marker: there, an empty slot facing the winner is a
+ * bye. Any other empty slot still waits for a team.
+ *
+ * The bracket drawing and the match pop-up both use this, so they agree.
+ */
+export function isByeSlot(slot: StoredSlot, other: StoredSlot, isOver: boolean): boolean {
+  if (!slot || slot.id !== null) return false;
+  if (slot.result === BYE_RESULT_SENTINEL) return true;
+  return isOver && other !== null && other.id !== null && other.result === 'win';
+}
+
 /**
  * Flatten one opponent slot into its columns. The slot's `position` is the
  * library's structural origin marker (which feeder match the participant

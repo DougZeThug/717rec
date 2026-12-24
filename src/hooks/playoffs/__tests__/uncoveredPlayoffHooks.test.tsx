@@ -95,6 +95,31 @@ describe('uncovered playoff hooks', () => {
       games: [{ id: 1 }],
     });
   });
+  // The same rule as the bracket drawing: the stored marker, or an old finished row.
+  it.each([
+    ['a stored marker', 1, null, 'bye', true],
+    ['an old completed row with no marker', 4, 'win', null, true],
+    ['an old archived row with no marker', 5, 'win', null, true],
+    ['a team still to come', 1, null, null, false],
+    ['a completed row with no winner', 4, null, null, false],
+  ])('tells a bye from a match that waits: %s', async (_case, status, won, empty, isBye) => {
+    mocks.bmMatch.mockResolvedValue({
+      matchData: {
+        id: 4,
+        status,
+        opponent1_id: null,
+        opponent1_result: empty,
+        opponent2_id: 10,
+        opponent2_result: won,
+      },
+      gamesData: [],
+      opponent1Data: null,
+      opponent2Data: { id: 10, name: 'A', team_id: 't1' },
+    });
+    const { result } = renderHook(() => useBracketsManagerMatch(4), { wrapper: setup().wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toMatchObject({ isBye, opponent1: null });
+  });
   it('gates loser queries and forwards enabled query arguments', async () => {
     const { wrapper } = setup();
     renderHook(() => useLoserSwapEligibility(null), { wrapper });
