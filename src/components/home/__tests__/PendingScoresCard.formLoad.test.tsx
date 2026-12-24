@@ -43,6 +43,10 @@ vi.mock('@/hooks/usePendingScoresMatches', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useReportsInReview', () => ({
+  useReportsInReview: () => new Set<string>(),
+}));
+
 import PendingScoresCard from '../PendingScoresCard';
 
 describe('PendingScoresCard when the score form does not download', () => {

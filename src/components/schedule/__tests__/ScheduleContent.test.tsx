@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { format } from 'date-fns';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
@@ -16,6 +17,17 @@ vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
     isLoading: false,
   }),
 }));
+
+interface SeasonRow {
+  id: string;
+  name: string;
+  start_date: string;
+  end_date: string | null;
+  is_active: boolean;
+  playoffs_active: boolean | null;
+}
+const history = vi.hoisted(() => ({ read: vi.fn((): { data?: unknown } => ({})) }));
+vi.mock('@/hooks/useSeasons', () => ({ useHistoricalSeasons: history.read }));
 
 interface ListProps {
   matches: Match[];
@@ -46,11 +58,13 @@ vi.mock('../TimeslotGrouping', () => ({
   default: ({
     openSlot,
     matchupsToCome,
+    search,
   }: {
     openSlot?: string | null;
     matchupsToCome?: boolean;
+    search?: string;
   }) => (
-    <div data-testid="timeslot-grouping" data-open-slot={openSlot ?? 'none'}>
+    <div data-testid="timeslot-grouping" data-open-slot={openSlot ?? 'none'} data-search={search}>
       {matchupsToCome ? 'match-ups to come' : 'timeslots only'}
     </div>
   ),
@@ -317,6 +331,93 @@ describe('ScheduleContent', () => {
       });
     });
 
+    // The results of a past season are on the History page.
+    describe('on a night of a past season', () => {
+      const season = (id: string, name: string, start_date: string, rest = {}): SeasonRow => ({
+        id,
+        name,
+        start_date,
+        end_date: null,
+        is_active: false,
+        playoffs_active: false,
+        ...rest,
+      });
+      // Newest first, as the service reads them.
+      const seasons = [
+        season('s5', 'Winter 2027', '2027-01-07'),
+        season('s4', 'Winter 1 2026', '2026-12-10', { is_active: true }),
+        season('s3', 'Playoffs 2026', '2026-11-26', { playoffs_active: true }),
+        // Ended before the night: its playoffs ran on after the end date.
+        season('s2', 'Fall 2026', '2026-09-10', { end_date: '2026-11-01', playoffs_active: null }),
+        season('s1', 'Summer 2026', '2026-06-04'),
+      ];
+      const renderPastNight = (activeTab: string, night = '2026-11-19') => {
+        const props = contentProps({
+          activeTab,
+          outlook: 'notHere',
+          hasAnyTimeslots: true,
+          selectedDate: leagueDayDate(night),
+        });
+        render(<ScheduleContent {...props} />, { wrapper: MemoryRouter });
+        return props;
+      };
+
+      it.each(['upcoming', 'completed'])(
+        'links to the recap of that season, with Timeslots second (%s)',
+        async (activeTab) => {
+          history.read.mockReturnValue({ data: seasons });
+          const { setActiveTab } = renderPastNight(activeTab);
+
+          expect(screen.getByText('No results here for THU 11.19')).toBeInTheDocument();
+          const recap = screen.getByRole('link', { name: 'View Fall 2026 recap' });
+          expect(recap).toHaveAttribute('href', '/history#season-s2');
+          const slots = screen.getByRole('button', { name: 'View Timeslots' });
+          expect(
+            recap.compareDocumentPosition(slots) & Node.DOCUMENT_POSITION_FOLLOWING
+          ).toBeTruthy();
+          // A link, not a button inside a link.
+          expect(screen.getAllByRole('button')).toEqual([slots]);
+          expect(recap).toHaveClass('bg-paper-orange');
+          expect(slots).not.toHaveClass('bg-paper-orange');
+
+          await userEvent.click(slots);
+          expect(setActiveTab).toHaveBeenCalledWith('timeslots');
+        }
+      );
+
+      it('counts the first night of a season as part of it', () => {
+        history.read.mockReturnValue({ data: seasons });
+        renderPastNight('completed', '2026-06-04');
+
+        expect(screen.getByRole('link', { name: 'View Summer 2026 recap' })).toBeInTheDocument();
+      });
+
+      it.each([
+        ['no season began by then', { data: seasons }, '2026-01-01'],
+        // Not the season before it: the night is not in that recap.
+        ['the playoffs of its season still run', { data: seasons }, '2026-11-26'],
+        ['its season is still active', { data: seasons }, '2026-12-10'],
+        ['the seasons did not load', {}, '2026-11-19'],
+      ])('offers Timeslots alone when %s', (_case, read, night) => {
+        history.read.mockReturnValue(read);
+        renderPastNight('completed', night);
+
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'View Timeslots' })).toHaveClass(
+          'bg-paper-orange'
+        );
+      });
+
+      it.each(['toCome', 'slotsOnly', 'bracket', 'unknown'] as const)(
+        'does not read the seasons for another kind of night (%s)',
+        (outlook) => {
+          renderContent({ activeTab: 'completed', outlook, hasAnyTimeslots: true });
+
+          expect(history.read).not.toHaveBeenCalled();
+        }
+      );
+    });
+
     it.each(['timeslots', 'upcoming', 'completed'])(
       'says nothing is scheduled on a day with neither, on every tab (%s)',
       (activeTab) => {
@@ -400,11 +501,86 @@ describe('ScheduleContent', () => {
       expect(screen.getByText(/Nothing matches "x{20,40}…"/u)).toBeInTheDocument();
     });
 
-    it('does not touch the timeslots tab, which the search does not apply to', () => {
-      renderContent({ activeTab: 'timeslots', ...search('zzzz') });
+    describe('on Timeslots', () => {
+      const slots = { activeTab: 'timeslots', hasAnyTimeslots: true };
 
-      expect(screen.getByText('Nothing scheduled for WED 07.15.26')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Clear search' })).not.toBeInTheDocument();
+      it('names the search and the night, and offers to clear it', async () => {
+        const { onClear } = renderContent({ ...slots, ...search(' zzzz ') });
+
+        expect(
+          screen.getByRole('heading', { name: 'No team called "zzzz" on WED 07.15.' })
+        ).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+        expect(onClear).toHaveBeenCalledTimes(1);
+      });
+
+      it('names both causes when a division or My team is on too', async () => {
+        const { onClear } = renderContent({ ...slots, ...search('zzzz'), hasFilters: true });
+
+        expect(
+          screen.getByRole('heading', { name: 'Nothing matches your search and filters.' })
+        ).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+        expect(onClear).toHaveBeenCalledTimes(1);
+      });
+
+      it('does not blame the search on a night with no timeslots', () => {
+        renderContent({ activeTab: 'timeslots', ...search('zzzz') });
+
+        expect(screen.getByText('Nothing scheduled for WED 07.15.26')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
+      });
+
+      it('claims nothing before the timeslots have loaded', () => {
+        renderContent({ ...slots, ...search('zzzz'), timeslotsLoading: true });
+
+        expect(screen.queryByText(/^No team called/)).not.toBeInTheDocument();
+        expect(screen.getByTestId('timeslot-grouping')).toBeInTheDocument();
+      });
+
+      it('hands the list the search it is narrowed to', () => {
+        renderContent({ ...slots, ...search(' Amigos'), groupedTimeslots: { '7:00 PM': [] } });
+
+        expect(screen.getByTestId('timeslot-grouping')).toHaveAttribute('data-search', 'amigos');
+      });
+    });
+  });
+
+  // The button goes away with its message, which dropped the focus to <body>.
+  describe('the focus after a clear', () => {
+    const slots = { activeTab: 'timeslots', hasAnyTimeslots: true };
+
+    it.each<[string, string, Partial<ContentProps>]>([
+      ['Clear search', 'Upcoming', { searchTerm: 'zzzz', showAllNights: true }],
+      ['Clear filters', 'Upcoming', { hasFilters: true, showAllNights: true }],
+      ['Clear', 'Timeslots', { ...slots, searchTerm: 'zzzz' }],
+      ['Clear filters', 'Timeslots', { ...slots, hasFilters: true }],
+    ])('goes to the tab panel, without a scroll (%s on %s)', async (name, _tab, narrowed) => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      const Page = () => {
+        const [cleared, setCleared] = React.useState(false);
+        const all: Partial<ContentProps> = {
+          activeTab: narrowed.activeTab ?? 'upcoming',
+          hasAnyTimeslots: true,
+          filteredMatches: [buildMatch('m1', '2026-07-15')],
+          groupedTimeslots: { '7:00 PM': [] },
+        };
+        return (
+          <ScheduleContent
+            {...contentProps(cleared ? all : narrowed)}
+            onClear={() => setCleared(true)}
+          />
+        );
+      };
+      render(<Page />);
+      screen.getByRole('button', { name }).focus();
+
+      await userEvent.keyboard('{Enter}');
+
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+      expect(screen.getByRole('tabpanel')).toHaveFocus();
+      expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+      focus.mockRestore();
     });
   });
 

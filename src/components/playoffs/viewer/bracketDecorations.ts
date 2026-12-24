@@ -1,5 +1,6 @@
 // Deep imports (not the barrel): the renderer hook's test suite mocks
 // '@/services/brackets/viewer', and these decorations must stay real there.
+import { BYE_RESULT_SENTINEL } from '@/services/brackets/manager/SupabaseSqlStorage/matchTransforms';
 import { buildSlotHints } from '@/services/brackets/viewer/MatchLabelCalculator';
 import type {
   BracketGroupRow,
@@ -50,10 +51,11 @@ export function hideParticipantImagesFromA11y(container: HTMLElement): void {
 
 /**
  * Decorate an already-rendered bracket with flow hints ("Winner of WB 1.1")
- * on TBD slots and persistent "#N" seed badges on filled slots.
+ * on TBD slots, "Bye" on slots nobody will fill, and persistent "#N" seed
+ * badges on filled slots.
  *
- * Purely additive DOM work on top of brackets-viewer's output — the library
- * itself receives unmodified data. Idempotent (safe to run repeatedly on the
+ * DOM work on top of brackets-viewer's output — the library itself receives
+ * unmodified data. Idempotent (safe to run repeatedly on the
  * same DOM) and a graceful no-op when the dataset lacks groups/rounds.
  */
 export function decorateBracketDom(container: HTMLElement, data: BracketDecorationData): void {
@@ -68,6 +70,10 @@ export function decorateBracketDom(container: HTMLElement, data: BracketDecorati
     const matchId = matchEl.getAttribute('data-match-id');
     const match = matchId ? matchesById.get(matchId) : undefined;
     if (!match || !matchId) return;
+    const byes = {
+      opponent1: isByeSlot(match.opponent1, match.opponent2, match.status),
+      opponent2: isByeSlot(match.opponent2, match.opponent1, match.status),
+    };
 
     // brackets-viewer renders slots in [opponent1, opponent2] document order.
     matchEl.querySelectorAll<HTMLElement>('.participant').forEach((slotEl, index) => {
@@ -76,6 +82,13 @@ export function decorateBracketDom(container: HTMLElement, data: BracketDecorati
       const nameEl = slotEl.querySelector<HTMLElement>('.name');
       if (!nameEl) return;
 
+      if (byes.opponent1 || byes.opponent2) clearResult(slotEl);
+      if (byes[side]) {
+        nameEl.classList.add('hint');
+        nameEl.textContent = 'Bye';
+        return;
+      }
+
       if (slotEl.hasAttribute('data-participant-id')) {
         applySeedBadge(nameEl, slotEl, match[side], seedMap);
       } else {
@@ -83,6 +96,28 @@ export function decorateBracketDom(container: HTMLElement, data: BracketDecorati
       }
     });
   });
+}
+
+/**
+ * Whether nobody will ever play in this slot. The stored marker says so. Older
+ * finished rows have no marker: there, an empty slot facing the winner is a
+ * bye. Any other empty slot still waits for a team.
+ */
+function isByeSlot(
+  slot: ViewerMatch['opponent1'],
+  other: ViewerMatch['opponent1'],
+  status: ViewerMatch['status']
+): boolean {
+  if (!slot || slot.id !== null) return false;
+  if (slot.result === BYE_RESULT_SENTINEL) return true;
+  const isOver = status === 'completed' || status === 'archived';
+  return isOver && other !== null && other.id !== null && other.result === 'win';
+}
+
+/** A bye is not a win: no "W", no score and no winner's colour on either row. */
+function clearResult(slotEl: HTMLElement): void {
+  slotEl.classList.remove('win', 'loss');
+  slotEl.querySelector('.result')?.replaceChildren();
 }
 
 function applySeedBadge(

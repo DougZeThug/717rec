@@ -112,15 +112,15 @@ describe('PendingScoresSection', () => {
       expect(container).toBeEmptyDOMElement();
     });
 
-    it('also counts an open row on the card, which carries its own Score button', () => {
+    // The 7:00 match is overdue while the 8:30 one is not: the night stays on
+    // the card, and its rows have live scoring only.
+    it('keeps the match of an open row, which has no report form of its own', () => {
       mocks.hook.matches = [{ id: 'm-own-row' }];
-      mocks.card = memberCard({
-        matches: [row('m-own-row'), row('m-final', { iscompleted: true })],
-      });
+      mocks.card = memberCard({ matches: [row('m-own-row'), row('m-late')] });
 
-      const { container } = render(<PendingScoresSection />);
+      render(<PendingScoresSection />);
 
-      expect(container).toBeEmptyDOMElement();
+      expect(screen.getByTestId('pending-scores-card')).toHaveTextContent(/^$/);
     });
 
     it.each([

@@ -14,8 +14,16 @@ export const SORT_LABELS: Record<RankingSortField, string> = {
   teamName: 'Team name',
 };
 
+/** The columns the phone's "Ranked by" picker always offers. */
+export const PHONE_SORTS: readonly RankingSortField[] = [
+  'powerScore',
+  'winPercentage',
+  'sos',
+  'wins',
+];
+
 /** The direction in words: "highest first", or "A to Z" for the team name. */
-export const sortDirectionWords = (field: RankingSortField, direction: SortDirection): string => {
+export const sortDirectionWords = (field: string, direction: SortDirection): string => {
   if (field === 'teamName') return direction === 'asc' ? 'A to Z' : 'Z to A';
   return direction === 'desc' ? 'highest first' : 'lowest first';
 };

@@ -183,8 +183,10 @@ step. Its six documents start at
   the recap dialog's "Open full recap" link are 44 pixels tall too (they were 40).
   The menu (…) beside a player's own match comment is 44 by 44 pixels and always
   shown; it used to appear only on hover, so a phone never showed it. On a
-  phone the Teams page's division header bars are 44 pixels tall (they were 40)
-  and the career rankings sort buttons are 44 (they were 36). The standings' own sort is one 44-pixel "Ranked by" picker since 2026-12-23.
+  phone the Teams page's division header bars are 44 pixels tall (they were 40).
+  The standings sort is one 44-pixel "Ranked by" picker since
+  2026-12-23, and the career rankings have the same picker since 2026-12-24.
+  Their Compact / Detailed switch is 44 pixels tall too (it was 40).
   The public pages were scanned control by control at 390 and 320 pixels, with
   fake data, after the admin console. Left as they are: the standings badge
   buttons (32 pixels, side by side), the team links in the standings (36), and the "Sign in" and "Sign up" links inside the sentence under
@@ -244,7 +246,7 @@ step. Its six documents start at
   three cards below 640 pixels, so the cards get the full width and their rank
   circles are whole. A next-match team name took up to 112 pixels (it was cut
   at 80); since 2026-12-16 the home match card prints only the opponent's name,
-  on up to two lines, and has no arrow. Compare shows each team name on up to two lines in its half
+  on up to two lines, and has no arrow. Compare's series ticket wraps each team name on its own side
   of the row, and a long word breaks instead of running over the other name. A
   Division Matchups row puts its record under the two division names when they
   do not fit side by side. "Read the full recap" is 24 pixels tall (it was 20).

@@ -486,7 +486,7 @@ test.describe('History Record Book, off-season', () => {
     // The streak's proof opens in place: the holder's season, every match in
     // the order the record counted it, the 4-match run marked.
     const streakMatches = book.getByRole('button', {
-      name: 'See the 5 matches, Harbor Hawks, Fall 2026',
+      name: 'See the season (5 matches), Harbor Hawks, Fall 2026',
     });
     await expect(streakMatches).toHaveAttribute('aria-expanded', 'false');
     await streakMatches.click();

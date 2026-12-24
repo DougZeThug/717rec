@@ -1,0 +1,53 @@
+import { CalendarDays } from 'lucide-react';
+import React from 'react';
+
+import { EmptyState } from '@/components/ui/empty-state';
+import { useHistoricalSeasons } from '@/hooks/useSeasons';
+import { historySeasonHref } from '@/utils/historyLinks';
+
+interface PastSeasonNightProps {
+  /** The night on screen, 'yyyy-MM-dd'. */
+  nightKey: string;
+  title: string;
+  description: string;
+  onViewTimeslots: () => void;
+}
+
+/**
+ * Upcoming or Completed on a night of a past season. Its results are on the
+ * History page, so the main button goes to that season there. With no season
+ * found, one whose playoffs still run, or while it loads, only the way to the timeslots shows.
+ */
+export const PastSeasonNight: React.FC<PastSeasonNightProps> = ({
+  nightKey,
+  title,
+  description,
+  onViewTimeslots,
+}) => {
+  const { data: seasons } = useHistoricalSeasons();
+  // Newest first, as the service reads them. The end date is no help: a season
+  // can end before its playoffs do.
+  const nightSeason = seasons?.find(({ start_date }) => start_date <= nightKey);
+  // A season still being played has no recap yet. Never offer an older one.
+  const isOver = !nightSeason?.is_active && !nightSeason?.playoffs_active;
+  const season = isOver ? nightSeason : undefined;
+
+  return (
+    <EmptyState
+      icon={CalendarDays}
+      title={title}
+      description={description}
+      actions={[
+        ...(season
+          ? [{ label: `View ${season.name} recap`, href: historySeasonHref(season.id) }]
+          : []),
+        {
+          label: 'View Timeslots',
+          onClick: onViewTimeslots,
+          variant: season ? 'outline' : 'default',
+          icon: CalendarDays,
+        },
+      ]}
+    />
+  );
+};

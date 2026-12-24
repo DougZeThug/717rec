@@ -314,8 +314,8 @@ starting position in a bracket.
 
 **Season recap.** The expandable part of a season's card in history, holding that
 season's final standings split by division. Closed until opened (the browser
-tab keeps it open across Back and a reload), and not linkable. Not the same
-thing as a _recap edition_.
+tab keeps it open across Back and a reload). A link to that season
+(`/history#season-<id>`) opens it. Not the same thing as a _recap edition_.
 
 **Recap edition.** One week's published recap, at its own permanent address
 (`/recap/<season>/week-<n>`). An edition is **frozen**: it stores the facts it
@@ -409,7 +409,7 @@ withdraw one**, and nothing says so.
 **Bye (in a bracket).** A slot no team will ever occupy. The bracket engine
 rounds the team count up to the next power of two and fills the gap with byes,
 which go to the top seeds; a team facing one advances without playing. A bye
-reads "BYE" and never changes, unlike a _flow hint_, which names the match that
+reads "Bye" and never changes, unlike a _flow hint_, which names the match that
 will fill the slot. **The current engine uses byes rather than play-ins.**
 
 **Flow hint.** The text written into an empty bracket slot to say what will fill

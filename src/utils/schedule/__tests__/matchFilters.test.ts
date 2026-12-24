@@ -192,6 +192,46 @@ describe('filterGroupedTimeslots', () => {
     expect(Object.keys(result)).toEqual(['7:00 PM']);
   });
 
+  describe('with a search', () => {
+    const named = (id: string, name: string, division = 'Intermediate') => {
+      const row = timeslotRow(id, division);
+      return { ...row, teams: row.teams && { ...row.teams, name } };
+    };
+    const night = {
+      '6:30 PM': [named('t1', 'Three Amigos'), named('t2', 'Pin Pals')],
+      '8:00 PM': [named('t1', 'Three Amigos'), named('t3', 'Amigos Two', 'Competitive High')],
+      BYE: [named('t4', 'Bye Amigos'), named('t5', 'Corn Stars')],
+    };
+    const names = (options: Partial<Parameters<typeof filterGroupedTimeslots>[1]>) =>
+      Object.fromEntries(
+        Object.entries(
+          filterGroupedTimeslots(night, { division: null, teamId: null, ...options })
+        ).map(([time, rows]) => [time, rows.map((row) => row.teams?.name)])
+      );
+
+    it('keeps each team whose name has the text, at every time it has', () => {
+      expect(names({ search: 'amigos' })).toEqual({
+        '6:30 PM': ['Three Amigos'],
+        '8:00 PM': ['Three Amigos', 'Amigos Two'],
+        BYE: ['Bye Amigos'],
+      });
+    });
+
+    it('works together with a division and My team', () => {
+      expect(names({ search: 'amigos', division: competitive })).toEqual({
+        '8:00 PM': ['Amigos Two'],
+      });
+      expect(names({ search: 'pin', teamId: 't1' })).toEqual({});
+    });
+
+    it('leaves out a row whose team did not load', () => {
+      const bare = { '6:30 PM': [{ ...timeslotRow('t1', null), teams: undefined }] };
+      expect(filterGroupedTimeslots(bare, { division: null, teamId: null, search: 'a' })).toEqual(
+        {}
+      );
+    });
+  });
+
   it('applies both chips together', () => {
     const result = filterGroupedTimeslots(grouped, { division: competitive, teamId: 't3' });
     expect(result).toEqual({});

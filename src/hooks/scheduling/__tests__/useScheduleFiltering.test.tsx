@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Match } from '@/types';
+import type { Match, TeamTimeslot } from '@/types';
 
 import { useScheduleFiltering } from '../useScheduleFiltering';
 
@@ -77,6 +77,33 @@ describe('useScheduleFiltering search', () => {
   it('still finds nothing for text that matches nothing, with or without a trailing space', () => {
     expect(search('zzzz')).toEqual([]);
     expect(search('zzzz ')).toEqual([]);
+  });
+});
+
+describe('useScheduleFiltering search on Timeslots', () => {
+  const slot = (id: string, name: string) =>
+    ({ id, team_id: id, teams: { id, name, divisionName: null } }) as unknown as TeamTimeslot;
+  const groupedTimeslots = {
+    '6:30 PM': [slot('t1', 'Fake Team Alpha'), slot('t2', 'Fake Team Bravo')],
+    '7:00 PM': [slot('t3', 'Fake Team Charlie')],
+  };
+  const times = (searchTerm: string) =>
+    Object.keys(
+      renderHook(() =>
+        useScheduleFiltering({
+          division: 'all',
+          team: 'all',
+          matches: MATCHES,
+          searchTerm,
+          groupedTimeslots,
+        })
+      ).result.current.visibleTimeslots
+    );
+
+  it('keeps the times with a team of that name', () => {
+    expect(times(' ALPHA ')).toEqual(['6:30 PM']);
+    expect(times('zzzz')).toEqual([]);
+    expect(times('  ')).toEqual(['6:30 PM', '7:00 PM']);
   });
 });
 

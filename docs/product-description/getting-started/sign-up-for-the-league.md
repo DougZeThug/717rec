@@ -17,8 +17,11 @@ Before December 2026 this page ended on the general contact form.
 ## The simple case
 
 A navy block says **Join the League**, the date the next season starts, and four
-facts: when, where, price and team size. Under it, two cards ask how the person
-is joining. **I have a partner** is chosen on arrival.
+facts: when, where, price and team size. The price is per team, and playing solo is
+free to start. Under it, two cards ask how the person
+is joining. **I have a partner** is chosen on arrival. **I need a partner** says that
+the league looks for a partner, and that the person can play solo until then
+(since 2026-12-24).
 
 A team gives a team name, both names, and an email address or phone number. A
 solo player gives a name and an email address or phone number. A note is
@@ -28,7 +31,8 @@ They press **Send registration request**. The form is replaced by **Request
 received**, the line "This is a request, not a confirmed spot yet: the league
 will reply to you.", and three things that were sent: the team, the players and
 the email address or phone number. The note is not repeated. **What happens
-next** stays on the page before and after: beside the form on a wide screen,
+next**, with one line for a person with no partner, stays on the page before and
+after: beside the form on a wide screen,
 under it on a phone.
 
 ## The details
@@ -68,8 +72,11 @@ under it on a phone.
 - "Within 24–48 hours" is the promise the contact form already made. The app does
   not enforce it.
 - How the price is paid is not on the page on purpose: the league says it in its
-  reply. How a solo player gets a partner is not on the page, because the app
-  does not know.
+  reply.
+- Solo players (Doug, 2026-12-24): the league finds a partner, or the person plays
+  solo until then, and it is free to start. The page promises no partner by a date.
+  It says "free to start" only: what a solo player pays later is not known, so the
+  page does not say it.
 - Checked in a real browser with a faked server answer, at 320, 390 and 1280
   pixels, light and dark. Not checked on a real phone or with a screen reader.
 

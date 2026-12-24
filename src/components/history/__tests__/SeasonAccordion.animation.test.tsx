@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SeasonAccordion from '../SeasonAccordion';
@@ -48,7 +49,8 @@ describe('SeasonAccordion opening animation', () => {
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
         <SeasonAccordion season={season} />
-      </QueryClientProvider>
+      </QueryClientProvider>,
+      { wrapper: MemoryRouter }
     );
 
     // The saved-open season really is drawn open (the mocked content only exists when it is), so

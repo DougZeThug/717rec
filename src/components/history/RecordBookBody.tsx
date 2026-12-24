@@ -255,7 +255,7 @@ const StreakGames: React.FC<{ holder: StreakHolder }> = ({ holder }) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const whose = `${holder.teamName}, ${holder.seasonName}`;
-  const text = `See the ${count(holder.games.length, 'match', 'matches')}`;
+  const text = `See the season (${count(holder.games.length, 'match', 'matches')})`;
 
   return (
     <>

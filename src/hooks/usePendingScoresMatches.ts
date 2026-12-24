@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { useAuth } from '@/contexts/auth-context';
 import {
   reportRequestId,
   settleReportRequestId,
@@ -7,6 +8,7 @@ import {
   showScoreReportSent,
   startScoreReport,
 } from '@/hooks/scoreReportStatus';
+import { scoreSubmissionKeys } from '@/hooks/scoreSubmissionKeys';
 import { fetchPendingScoresMatches } from '@/services/matches/MatchReadService';
 import { createScoreSubmission } from '@/services/matches/MatchWriteService';
 import { DatabaseError } from '@/types/errors';
@@ -35,6 +37,7 @@ const NO_PENDING_MATCHES: PendingMatch[] = [];
 
 export function usePendingScoresMatches() {
   const queryClient = useQueryClient();
+  const readerId = useAuth().user?.id;
 
   const { data, isLoading, isError, refetch } = useQuery<PendingMatch[]>({
     queryKey: ['matches', 'pending-scores'],
@@ -71,6 +74,8 @@ export function usePendingScoresMatches() {
       matchId: string;
       submission: ScoreSubmission;
       requestId: string;
+      /** Who tapped Submit. Another reader may be signed in when the answer comes. */
+      readerId: string | undefined;
     }) => {
       await createScoreSubmission({
         request_id: requestId,
@@ -85,15 +90,21 @@ export function usePendingScoresMatches() {
     // a warning, and an answer replaces that match's earlier warning, so the
     // reader never sees "Score sent" next to an old "couldn’t confirm".
     onMutate: ({ matchId }) => ({ seq: startScoreReport(matchId) }),
-    onSuccess: (_data, { matchId, requestId }, { seq }) => {
+    onSuccess: (_data, { matchId, requestId, readerId: senderId }, { seq }) => {
       // Any failure keeps the id, so the next tap sends it again.
       settleReportRequestId(matchId, requestId);
-      showScoreReportSent(matchId, seq, {
-        title: 'Score sent',
-        description: 'Your score report has been submitted for admin review.',
-      });
+      showScoreReportSent(
+        matchId,
+        seq,
+        {
+          title: 'Score sent',
+          description: 'Your score report has been submitted for admin review.',
+        },
+        senderId
+      );
       // Optionally invalidate queries if needed
       queryClient.invalidateQueries({ queryKey: ['matches', 'pending-scores'] });
+      queryClient.invalidateQueries({ queryKey: scoreSubmissionKeys.own }).catch(() => undefined);
     },
     onError: (error, { matchId }, onMutateResult) => {
       errorLog('Error submitting score:', error);
@@ -134,7 +145,7 @@ export function usePendingScoresMatches() {
   const submitScore = async (matchId: string, submission: ScoreSubmission): Promise<boolean> => {
     try {
       const requestId = reportRequestId(matchId);
-      await submitMutation.mutateAsync({ matchId, submission, requestId });
+      await submitMutation.mutateAsync({ matchId, submission, requestId, readerId });
       return true;
     } catch {
       return false;

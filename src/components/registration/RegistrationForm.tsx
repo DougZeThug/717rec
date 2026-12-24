@@ -17,7 +17,11 @@ import {
 
 const KINDS: { value: SignupKind; title: string; line: string }[] = [
   { value: 'team', title: 'I have a partner', line: 'Sign up as a team of two.' },
-  { value: 'solo', title: 'I need a partner', line: 'Sign up on your own.' },
+  {
+    value: 'solo',
+    title: 'I need a partner',
+    line: 'The league looks for a partner for you. You can play solo until then.',
+  },
 ];
 
 const KindPicker: React.FC<{ value: SignupKind; onChange: (kind: SignupKind) => void }> = ({

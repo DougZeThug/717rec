@@ -21,6 +21,7 @@ vi.mock('@/utils/logger', () => ({
 import {
   fetchMatchTeamIds,
   fetchMatchTimeslots,
+  fetchOwnPendingReportMatchIds,
   fetchPendingMatches,
   fetchPendingScoresMatches,
   fetchScoreSubmissions,
@@ -69,6 +70,43 @@ const selectEqOrderDescChain = (result: { data: unknown; error: unknown }) => ({
 // Chain: .select().eq().maybySingle() (fetchMatchTeamIds)
 const selectEqMaybeSingleChain = (result: { data: unknown; error: unknown }) => ({
   select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(result) }) }),
+});
+
+// ─── fetchOwnPendingReportMatchIds ────────────────────────────────────────────
+
+describe('fetchOwnPendingReportMatchIds', () => {
+  const chain = (result: { data: unknown; error: unknown }) => {
+    const byStatus = vi.fn(() => Promise.resolve(result));
+    const byUser = vi.fn(() => ({ eq: byStatus }));
+    const select = vi.fn(() => ({ eq: byUser }));
+    mockFrom.mockReturnValue({ select });
+    return { select, byUser, byStatus };
+  };
+
+  it("asks for the user's own pending reports, and only their match", async () => {
+    const { select, byUser, byStatus } = chain({
+      data: [{ match_id: 'm1' }, { match_id: 'm2' }],
+      error: null,
+    });
+
+    expect(await fetchOwnPendingReportMatchIds('user-1')).toEqual(['m1', 'm2']);
+    expect(mockFrom).toHaveBeenCalledWith('score_submissions');
+    expect(select).toHaveBeenCalledWith('match_id');
+    expect(byUser).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(byStatus).toHaveBeenCalledWith('status', 'pending');
+  });
+
+  it('returns no matches when there are no rows', async () => {
+    chain({ data: null, error: null });
+
+    expect(await fetchOwnPendingReportMatchIds('user-1')).toEqual([]);
+  });
+
+  it('throws DatabaseError on error', async () => {
+    chain({ data: null, error: pgError() });
+
+    await expect(fetchOwnPendingReportMatchIds('user-1')).rejects.toThrow(DatabaseError);
+  });
 });
 
 // ─── fetchPendingMatches ──────────────────────────────────────────────────────

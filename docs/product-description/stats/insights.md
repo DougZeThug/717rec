@@ -150,8 +150,9 @@ its team page. A team whose row is gone is plain text.
 6. **Close matches.** The share of matches that went to a third game, one bar per
    season, newest first. A match is best of three, so the count is all game wins
    minus two for each match. A season with a tie, or with numbers that cannot be
-   right, is left out. The headline is the newest bar's share: "30% went the
-   distance". The sentence under it gives the count, then compares **shares**,
+   right, is left out. Each bar prints its share with one decimal ("29.9%", since
+   2026-12-24), so close seasons read apart. The headline is the newest bar's
+   share as a whole number: "30% went the distance". The sentence under it gives the count, then compares **shares**,
    not counts: "the highest share since <season>" (the newest earlier season with
    an equal or higher share) or "the highest share on record". It makes no such
    claim when the season before had an equal or higher share, when there is only

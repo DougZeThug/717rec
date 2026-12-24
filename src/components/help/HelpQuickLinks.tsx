@@ -38,7 +38,7 @@ const FIRST_JOBS = [
   {
     to: '/',
     label: 'Report a score',
-    text: 'Approved on your team? Use Score in Your matches on Home. Everyone else: a match with no score shows on Home under Pending Scores by the next afternoon. No list there means nothing is ready to report yet.',
+    text: 'Approved on your team? In Your matches on Home, tap Score on match night, or Report final once the match says Score owed. Everyone else: a match with no score shows on Home under Pending Scores by the next afternoon. No list there means nothing is ready to report yet.',
   },
 ];
 

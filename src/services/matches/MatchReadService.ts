@@ -19,6 +19,7 @@ export type { ScoreSubmissionWithMatch } from './MatchQueryService';
 export {
   fetchMatchTeamIds,
   fetchMatchTimeslots,
+  fetchOwnPendingReportMatchIds,
   fetchPendingMatches,
   fetchPendingScoresMatches,
   fetchScoreSubmissions,

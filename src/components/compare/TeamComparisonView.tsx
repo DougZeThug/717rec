@@ -1,64 +1,24 @@
 import { Medal, Trophy } from 'lucide-react';
 import React from 'react';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { PercentileFromResult } from '@/components/ui/PercentileBadge';
-import { TeamComparisonSide } from '@/hooks/useTeamComparison';
-import { teamInitials } from '@/utils/teamInitials';
+import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
+import type { PercentileResult } from '@/utils/percentileUtils';
 
 import { ComparisonStatRow } from './ComparisonStatRow';
-import { HeadToHeadSection, HeadToHeadUnavailable } from './HeadToHeadSection';
+import { SeriesTicket } from './SeriesTicket';
 
 interface TeamComparisonViewProps {
   team1: TeamComparisonSide;
   team2: TeamComparisonSide;
-  headToHead: {
-    team1Wins: number;
-    team2Wins: number;
-    gameWins1: number;
-    gameWins2: number;
-    lastPlayed: string | null;
-    isFirstMeeting: boolean;
-  } | null;
+  headToHead: TeamComparisonData['headToHead'];
   headToHeadError?: boolean;
   /** A career totals read failed: show a message and Retry in place of the stat cards. */
   totalsError?: boolean;
   onRetryTotals?: () => void;
 }
 
-const TeamHeader: React.FC<{ team: TeamComparisonSide; align: 'left' | 'right' }> = ({
-  team,
-  align,
-}) => (
-  <div className={`flex items-center gap-3 ${align === 'right' ? 'flex-row-reverse' : ''}`}>
-    <Avatar className="size-12 sm:size-16 rounded-none border-2 border-border">
-      <AvatarImage src={team.logoUrl || undefined} alt={team.name} className="object-contain" />
-      {/* Named like the logo it stands in for (alt = the team name). */}
-      <AvatarFallback
-        className="rounded-none text-lg font-bold bg-muted"
-        role="img"
-        aria-label={team.name}
-      >
-        <span aria-hidden="true">{teamInitials(team.name)}</span>
-      </AvatarFallback>
-    </Avatar>
-    <div className={`flex min-w-0 flex-col ${align === 'right' ? 'items-end' : 'items-start'}`}>
-      {/* max-w-full + break-words: one long word ("Supercalifragilistic") breaks
-          inside the half of the row instead of running over the other team. */}
-      <h3 className="font-bold text-lg sm:text-xl line-clamp-2 max-w-full break-words">
-        {team.name}
-      </h3>
-      {team.totals && (
-        <span className="text-sm text-muted-foreground">
-          {team.totals.career_match_wins}-{team.totals.career_match_losses}
-        </span>
-      )}
-    </div>
-  </div>
-);
-
-const formatRecord = (wins: number, losses: number) => `${wins}-${losses}`;
 const formatPct = (value: number) => `${value.toFixed(1)}%`;
 
 /**
@@ -70,6 +30,34 @@ const formatPct = (value: number) => `${value.toFixed(1)}%`;
  * this stays a small local ratio.
  */
 const winRate = (wins: number, losses: number) => (wins + losses > 0 ? wins / (wins + losses) : 0);
+
+interface WinsAndLosses {
+  wins?: number;
+  losses?: number;
+}
+
+/** A row of two W-L records, marked by win rate. A side with nothing to show reads 0-0. */
+const RecordRow: React.FC<{
+  label: string;
+  record1: WinsAndLosses | undefined;
+  record2: WinsAndLosses | undefined;
+  percentile1?: PercentileResult;
+  percentile2?: PercentileResult;
+}> = ({ label, record1, record2, ...percentiles }) => {
+  const { wins: wins1 = 0, losses: losses1 = 0 } = record1 ?? {};
+  const { wins: wins2 = 0, losses: losses2 = 0 } = record2 ?? {};
+
+  return (
+    <ComparisonStatRow
+      label={label}
+      value1={`${wins1}-${losses1}`}
+      value2={`${wins2}-${losses2}`}
+      numericValue1={winRate(wins1, losses1)}
+      numericValue2={winRate(wins2, losses2)}
+      {...percentiles}
+    />
+  );
+};
 
 /**
  * The three cards are separate components so each one's branching stays its
@@ -91,9 +79,15 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
 
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <h4 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
+      <h2 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
         Career Statistics
-      </h4>
+      </h2>
+
+      <RecordRow
+        label="Match Record"
+        record1={{ wins: t1?.career_match_wins, losses: t1?.career_match_losses }}
+        record2={{ wins: t2?.career_match_wins, losses: t2?.career_match_losses }}
+      />
 
       <ComparisonStatRow
         label="Win %"
@@ -156,16 +150,14 @@ const PlayoffStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
 
   return (
     <div className="rounded-lg border border-border bg-card p-4">
-      <h4 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
+      <h2 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
         Playoff Performance
-      </h4>
+      </h2>
 
-      <ComparisonStatRow
+      <RecordRow
         label="Playoff Record"
-        value1={formatRecord(t1?.career_playoff_wins || 0, t1?.career_playoff_losses || 0)}
-        value2={formatRecord(t2?.career_playoff_wins || 0, t2?.career_playoff_losses || 0)}
-        numericValue1={winRate(t1?.career_playoff_wins || 0, t1?.career_playoff_losses || 0)}
-        numericValue2={winRate(t2?.career_playoff_wins || 0, t2?.career_playoff_losses || 0)}
+        record1={{ wins: t1?.career_playoff_wins, losses: t1?.career_playoff_losses }}
+        record2={{ wins: t2?.career_playoff_wins, losses: t2?.career_playoff_losses }}
         percentile1={p1?.playoffWinPercentage}
         percentile2={p2?.playoffWinPercentage}
       />
@@ -208,26 +200,18 @@ const DIVISION_TIERS = [
 
 const DivisionRecordsCard: React.FC<CardProps> = ({ team1, team2 }) => (
   <div className="rounded-lg border border-border bg-card p-4">
-    <h4 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
+    <h2 className="text-sm font-semibold text-muted-foreground mb-3 text-center uppercase tracking-wide">
       vs Division Tiers
-    </h4>
+    </h2>
 
-    {DIVISION_TIERS.map(({ key, label }) => {
-      const r1 = team1.totals?.division_records[key];
-      const r2 = team2.totals?.division_records[key];
-
-      return (
-        <ComparisonStatRow
-          key={key}
-          label={label}
-          value1={formatRecord(r1?.wins || 0, r1?.losses || 0)}
-          value2={formatRecord(r2?.wins || 0, r2?.losses || 0)}
-          numericValue1={winRate(r1?.wins || 0, r1?.losses || 0)}
-          numericValue2={winRate(r2?.wins || 0, r2?.losses || 0)}
-          showPercentiles={false}
-        />
-      );
-    })}
+    {DIVISION_TIERS.map(({ key, label }) => (
+      <RecordRow
+        key={key}
+        label={label}
+        record1={team1.totals?.division_records[key]}
+        record2={team2.totals?.division_records[key]}
+      />
+    ))}
   </div>
 );
 
@@ -240,11 +224,7 @@ export const TeamComparisonView: React.FC<TeamComparisonViewProps> = ({
   onRetryTotals,
 }) => (
   <div className="space-y-6">
-    {/* Team Headers */}
-    <div className="grid grid-cols-2 gap-4 pb-4 border-b border-border">
-      <TeamHeader team={team1} align="left" />
-      <TeamHeader team={team2} align="right" />
-    </div>
+    <SeriesTicket team1={team1} team2={team2} series={headToHeadError ? null : headToHead} />
 
     {totalsError ? (
       <ErrorDisplay
@@ -258,21 +238,6 @@ export const TeamComparisonView: React.FC<TeamComparisonViewProps> = ({
         <PlayoffStatsCard team1={team1} team2={team2} />
         <DivisionRecordsCard team1={team1} team2={team2} />
       </>
-    )}
-
-    {/* Head-to-Head */}
-    {headToHeadError && <HeadToHeadUnavailable />}
-    {!headToHeadError && headToHead && (
-      <HeadToHeadSection
-        team1Name={team1.name}
-        team2Name={team2.name}
-        team1Wins={headToHead.team1Wins}
-        team2Wins={headToHead.team2Wins}
-        gameWins1={headToHead.gameWins1}
-        gameWins2={headToHead.gameWins2}
-        lastPlayed={headToHead.lastPlayed}
-        isFirstMeeting={headToHead.isFirstMeeting}
-      />
     )}
   </div>
 );

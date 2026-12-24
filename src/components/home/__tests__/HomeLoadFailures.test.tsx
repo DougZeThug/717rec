@@ -32,6 +32,16 @@ const Section = ({ name, read }: { name: string; read: () => Promise<string> }) 
   return data ? <p>{data}</p> : null;
 };
 
+/** A read that only adds a mark (useReportsInReview): its failure shows nothing. */
+const MarkRead = ({ read }: { read: () => Promise<string> }) => {
+  const { isError } = useQuery({
+    queryKey: ['mark'],
+    queryFn: read,
+    meta: { silentFailure: true },
+  });
+  return isError ? <p>mark failed</p> : null;
+};
+
 /** Fails the first time, works after that. */
 const flaky = (text: string) => {
   let calls = 0;
@@ -80,6 +90,23 @@ describe('HomeLoadFailures', () => {
     expect(screen.getByText('Weekly recap card')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByText('Some league info couldn’t load.')).not.toBeInTheDocument();
+  });
+
+  it('does not count a read whose failure hides nothing', async () => {
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <HomeLoadFailures>
+          <Section name="Team of the Week" read={flaky('Team of the Week card')} />
+          <MarkRead read={flaky('mark')} />
+        </HomeLoadFailures>
+      </QueryClientProvider>
+    );
+
+    expect(await screen.findByText('mark failed')).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Team of the Week couldn’t load.');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows one notice for an outage, and its Try again reads only the failed sections', async () => {

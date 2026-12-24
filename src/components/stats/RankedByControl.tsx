@@ -1,32 +1,41 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
-import React, { useId } from 'react';
+import { useId } from 'react';
 
 import { Button } from '@/components/ui/button';
-import type { RankingSortField } from '@/utils/rankingUtils';
+import { cn } from '@/lib/utils';
 
-import { SORT_LABELS, sortDirectionWords } from './sortLabels';
-import type { SortOptions } from './types';
+import { sortDirectionWords } from './sortLabels';
+import type { SortDirection } from './types';
 
-const PHONE_SORTS: readonly RankingSortField[] = ['powerScore', 'winPercentage', 'sos', 'wins'];
+interface RankedByControlProps<F extends string> {
+  /** The columns the picker always offers. */
+  fields: readonly F[];
+  labels: Record<F, string>;
+  sortOptions: { field: F; direction: SortDirection };
+  /** A new column sorts highest first; the same column again turns it round. */
+  onSortChange: (field: F) => void;
+  className?: string;
+}
 
 /**
- * "Ranked by Power Score ↓": the phone's one line that says what orders the
- * cards, and the control that changes it. It took the place of a row of four
- * sort buttons that only the Detailed view had.
+ * "Ranked by Power Score ↓": the one line that says what orders the cards, and
+ * the control that changes it. The season standings and the career cards use it.
  */
-export const RankedByControl: React.FC<{
-  sortOptions: SortOptions;
-  /** A new column sorts highest first; the same column again turns it round. */
-  onSortChange: (field: RankingSortField) => void;
-}> = ({ sortOptions, onSortChange }) => {
+export const RankedByControl = <F extends string>({
+  fields,
+  labels,
+  sortOptions,
+  onSortChange,
+  className,
+}: RankedByControlProps<F>) => {
   const id = useId();
   const { field, direction } = sortOptions;
   // A shared address can carry a column only the desktop table offers.
-  const fields = PHONE_SORTS.includes(field) ? PHONE_SORTS : [...PHONE_SORTS, field];
+  const offered = fields.includes(field) ? fields : [...fields, field];
   const DirectionIcon = direction === 'asc' ? ArrowUp : ArrowDown;
 
   return (
-    <div className="flex items-center text-foreground">
+    <div className={cn('flex items-center text-foreground', className)}>
       <label htmlFor={id} className="mr-1 text-sm">
         Ranked by
       </label>
@@ -34,12 +43,12 @@ export const RankedByControl: React.FC<{
       <select
         id={id}
         value={field}
-        onChange={(event) => onSortChange(event.target.value as RankingSortField)}
+        onChange={(event) => onSortChange(event.target.value as F)}
         className="min-h-11 bg-transparent text-base font-bold focus-visible:outline-2 focus-visible:outline-current"
       >
-        {fields.map((option) => (
+        {offered.map((option) => (
           <option key={option} value={option} className="bg-background text-foreground">
-            {SORT_LABELS[option]}
+            {labels[option]}
           </option>
         ))}
       </select>

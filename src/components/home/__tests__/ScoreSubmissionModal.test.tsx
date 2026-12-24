@@ -97,6 +97,18 @@ describe('ScoreSubmissionModal', () => {
     await expectNoAxeViolations(container);
   });
 
+  it('says a correction is a new report that does not replace the first', () => {
+    render(<ScoreSubmissionModal match={mockMatch} isCorrection open onClose={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Send a correction' })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'You already sent a report for this match. This goes in as a new report. It does not replace the first one.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Report Match Score')).not.toBeInTheDocument();
+  });
+
   it('renders team names from the match prop', () => {
     renderModal();
     expect(screen.getByText('Team Alpha')).toBeInTheDocument();

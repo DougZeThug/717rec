@@ -13,7 +13,13 @@ vi.mock('@/integrations/supabase/client', () => ({
   supabase,
 }));
 
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null }));
+const mockFetchOwnPendingReportMatchIds = vi.fn();
+
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth }));
+
 vi.mock('@/services/matches/MatchReadService', () => ({
+  fetchOwnPendingReportMatchIds: (...args: unknown[]) => mockFetchOwnPendingReportMatchIds(...args),
   fetchPendingScoresMatches: (...args: unknown[]) => mockFetchPendingScoresMatches(...args),
 }));
 
@@ -64,6 +70,7 @@ describe('PendingScoresCard score submission integration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     __resetScoreReportStatusForTests();
+    auth.user = null;
     mockCreateScoreSubmission.mockResolvedValue(true);
     mockFetchPendingScoresMatches.mockResolvedValue([pendingMatch]);
   });
@@ -221,8 +228,8 @@ describe('PendingScoresCard score submission integration', () => {
       ).toBeInTheDocument();
       // The same element, renamed: the row did not swap its button.
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-      expect(button).toHaveTextContent('Correct');
-      expect(button).toHaveAccessibleName('Correct score, Team Alpha vs Team Beta');
+      expect(button).toHaveTextContent('Send correction');
+      expect(button).toHaveAccessibleName('Send correction, Team Alpha vs Team Beta');
       expect(
         screen.getByRole('button', { name: 'Report score, Team Gamma vs Team Delta' })
       ).toBeInTheDocument();
@@ -230,9 +237,62 @@ describe('PendingScoresCard score submission integration', () => {
 
       // Corrections stay open, and one that fails leaves the first report waiting.
       mockCreateScoreSubmission.mockRejectedValue(new ValidationError('Too many reports'));
-      await sendReport(user, 'Correct score, Team Alpha vs Team Beta');
+      await sendReport(user, 'Send correction, Team Alpha vs Team Beta');
       await waitFor(() => expect(mockCreateScoreSubmission).toHaveBeenCalledTimes(2));
       expect(screen.getByText('Sent for review')).toBeInTheDocument();
+      // A visitor has no reports of their own to read.
+      expect(mockFetchOwnPendingReportMatchIds).not.toHaveBeenCalled();
+    });
+
+    it('hides the mark of one member from the next reader on the same page, and brings it back', async () => {
+      const user = userEvent.setup();
+      auth.user = { id: 'user-a' };
+      mockFetchOwnPendingReportMatchIds.mockResolvedValue([]);
+      const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+      });
+      const { rerender } = renderWithQueryClient(queryClient);
+      const showAs = (reader: { id: string } | null) => {
+        auth.user = reader;
+        rerender(
+          <QueryClientProvider client={queryClient}>
+            <PendingScoresCard />
+          </QueryClientProvider>
+        );
+      };
+      await sendReport(user, 'Report score, Team Alpha vs Team Beta');
+      expect(await screen.findByText('Sent for review')).toBeInTheDocument();
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+
+      for (const reader of [null, { id: 'user-b' }]) {
+        showAs(reader);
+        expect(screen.queryByText('Sent for review')).not.toBeInTheDocument();
+        await user.click(
+          screen.getByRole('button', { name: 'Report score, Team Alpha vs Team Beta' })
+        );
+        const dialog = await screen.findByRole('dialog', { name: 'Report Match Score' });
+        expect(dialog).not.toHaveTextContent('You already sent a report');
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      }
+
+      showAs({ id: 'user-a' });
+      expect(screen.getByText('Sent for review')).toBeInTheDocument();
+    });
+
+    it('marks a report the league still holds from an earlier visit of a signed-in reader', async () => {
+      auth.user = { id: 'user-1' };
+      mockFetchPendingScoresMatches.mockResolvedValue([pendingMatch, secondMatch]);
+      mockFetchOwnPendingReportMatchIds.mockResolvedValue(['match-2']);
+      renderCard();
+
+      expect(
+        await screen.findByRole('button', { name: 'Send correction, Team Gamma vs Team Delta' })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('1 match awaiting score reports · 1 sent for review')
+      ).toBeInTheDocument();
+      expect(mockFetchOwnPendingReportMatchIds).toHaveBeenCalledWith('user-1');
     });
 
     it('gives focus back to the row button when the form is sent, and when it is cancelled', async () => {
@@ -246,7 +306,7 @@ describe('PendingScoresCard score submission integration', () => {
       await sendReport(user, 'Report score, Team Alpha vs Team Beta');
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
       await waitFor(() => expect(button).toHaveFocus());
-      expect(button).toHaveTextContent('Correct');
+      expect(button).toHaveTextContent('Send correction');
 
       const second = screen.getByRole('button', { name: 'Report score, Team Gamma vs Team Delta' });
       await user.click(second);

@@ -17,8 +17,8 @@ const ScheduleSearch: React.FC<ScheduleSearchProps> = ({ value, onChange }) => {
       />
       <Input
         type="text"
-        placeholder="Search matches"
-        aria-label="Search matches"
+        placeholder="Search teams"
+        aria-label="Search teams"
         value={value}
         autoComplete="off"
         onChange={(e) => onChange(e.target.value)}

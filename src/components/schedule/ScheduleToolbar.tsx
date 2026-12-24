@@ -29,12 +29,11 @@ interface ScheduleToolbarProps extends React.ComponentProps<typeof ScheduleFilte
 
 /** Search and the chips, behind one button. */
 const FilterPopover: React.FC<
-  Omit<ScheduleToolbarProps, 'onClear'> & {
+  Omit<ScheduleToolbarProps, 'onClear' | 'activeTab'> & {
     count: number;
     buttonRef: React.RefObject<HTMLButtonElement | null>;
   }
 > = ({
-  activeTab,
   searchTerm,
   onSearchChange,
   count,
@@ -74,9 +73,6 @@ const FilterPopover: React.FC<
       }}
     >
       <ScheduleSearch value={searchTerm} onChange={onSearchChange} />
-      {activeTab === 'timeslots' && (
-        <p className="text-xs">Search works on Upcoming and Completed only.</p>
-      )}
       <ScheduleFilters {...filters} />
     </PopoverContent>
   </Popover>
@@ -88,17 +84,16 @@ const FilterPopover: React.FC<
  * page and its skeleton draw this same row, so nothing jumps between them. It
  * reads the Tabs context of whichever holds it.
  */
-const ScheduleToolbar: React.FC<ScheduleToolbarProps> = ({ onClear, ...props }) => {
+const ScheduleToolbar: React.FC<ScheduleToolbarProps> = ({ onClear, activeTab, ...props }) => {
   const filterButton = useRef<HTMLButtonElement>(null);
-  const { activeTab, searchTerm, selectedDivision, isMyTeamOn } = props;
+  const { searchTerm, selectedDivision, isMyTeamOn } = props;
   const search = echoSearch(searchTerm);
-  const chips = [selectedDivision?.label, isMyTeamOn && 'My team'].filter(Boolean);
-  const count = chips.length + (search ? 1 : 0);
-  // The search does nothing on Timeslots, so the line does not claim it there.
-  const isTimeslots = activeTab === 'timeslots';
-  const shown = search && !isTimeslots ? [...chips, `"${search}"`] : chips;
-  // A search or My team lists the whole season there, not the night in the band.
-  const isEveryNight = !isTimeslots && (Boolean(search) || isMyTeamOn);
+  const shown = [selectedDivision?.label, isMyTeamOn && 'My team', search && `"${search}"`].filter(
+    Boolean
+  );
+  // A search or My team lists the whole season on Upcoming and Completed.
+  // Timeslots stays on the night in the band.
+  const isEveryNight = activeTab !== 'timeslots' && (Boolean(search) || isMyTeamOn);
 
   return (
     <>
@@ -114,14 +109,12 @@ const ScheduleToolbar: React.FC<ScheduleToolbarProps> = ({ onClear, ...props }) 
             </TabsTrigger>
           ))}
         </TabsList>
-        <FilterPopover {...props} count={count} buttonRef={filterButton} />
+        <FilterPopover {...props} count={shown.length} buttonRef={filterButton} />
       </div>
-      {count > 0 && (
+      {shown.length > 0 && (
         <div className="flex items-center justify-between gap-2 px-1 text-sm">
           <p className="min-w-0 break-words">
-            {shown.length > 0
-              ? `Showing${isEveryNight ? ' all nights' : ''}: ${shown.join(', ')}`
-              : 'Search does not change Timeslots.'}
+            {`Showing${isEveryNight ? ' all nights' : ''}: ${shown.join(', ')}`}
           </p>
           <button
             type="button"

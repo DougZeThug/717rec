@@ -82,22 +82,28 @@ division alone stays on the one night.
 
 An empty tab names the night:
 
-| The night                                | Message                                          | Button                                 |
-| ---------------------------------------- | ------------------------------------------------ | -------------------------------------- |
-| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                         |
-| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                          |
-| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                         |
-| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                         |
-| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                         |
-| The same, on a night of an old season    | "No results here for THU 11.19"                  | View Timeslots                         |
-| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one |
-| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                              |
+| The night                                | Message                                          | Button                                    |
+| ---------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
+| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                            |
+| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                             |
+| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                            |
+| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                            |
+| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                            |
+| The same, on a night of an old season    | "No results here for THU 11.19"                  | View Fall 2026 recap, then View Timeslots |
+| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one    |
+| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                                 |
 
 A button shows only when that tab has something for the same night. On a playoff
 night, today or later, the line under the title says "Playoff match-ups are on the
 Playoffs page." On a night of an old season, and on a past playoff night, it says
 "Past seasons and playoffs are not on this page." The page says the same when it
 could not read which season runs.
+
+**View Fall 2026 recap** (2026-12-24) opens that season on the
+[History page](../history/past-seasons.md), with its recap open. It names the newest season that
+started on or before the night. The end date is not used: playoffs can run on after
+it. When that season is active or still in its playoffs, when no season is found, or
+when the seasons did not load, only **View Timeslots** shows.
 
 A night with nothing names the next league night. When there is none, it says "No
 more league nights are on the schedule yet." only when the page knows that: in the
@@ -141,7 +147,8 @@ names an Eastern league night and opens on that night everywhere. Times are
 still stored in UTC; only what is shown changed.
 
 Typing in the search box narrows the season's list to matches whose team name or location
-contains what was typed.
+contains what was typed. On Timeslots it narrows the night on screen to the teams
+whose name contains it.
 
 ## The interaction, event by event
 
@@ -254,18 +261,28 @@ something is on, the button shows how many ("2") and one line under the tabs say
 what, with **Clear**. A division alone reads `Showing: Competitive`. With a search
 or My team, Upcoming and Completed list the whole season, so there the line reads
 `Showing all nights: Competitive, My team, "rail"`. Clear removes the search and
-both chips together. On Timeslots the line says `Showing:` and leaves the search
-out, because the search does nothing there and the tab stays on one night.
+both chips together. On Timeslots the line says `Showing: "rail"`, without "all
+nights", because that tab stays on one night.
 
-**The search box.** It matches, case-insensitively, against either team's name or
-the match's location. It applies to Upcoming and Completed and does nothing to
-Timeslots; the pop-up says so on that tab. There is no clear button in the box
+**The search box** ("Search teams"). On Upcoming and Completed it matches,
+case-insensitively, against either team's name or the match's location. On
+Timeslots (since 2026-12-24) it matches the team's name, in the night on screen
+only, together with the division and My team. Every time that has a match opens,
+each time the text changes and on arrival with a search in the address. The
+minute refetch does not open a time that the reader closed. These opens are not
+written to the address. When the search is cleared, the first time group is open
+again, as usual. A team with a double header stands at its first time, and its
+badge still names the other one. There is no clear button in the box
 itself and no result count. Searching to zero results gives its own empty state, "No matches", which repeats
 what was typed (cut off after thirty characters) and has a **Clear search**
 button. That message replaces the night's own empty message, which would blame the
 league for what the search did. If a division or My team chip is also on, the chip message takes precedence: the
 page shows "No matches match these filters", described below, instead of "No
-matches", because a chip is the likelier cause. Spaces at
+matches", because a chip is the likelier cause. On Timeslots a search with no hits
+says `No team called "rail" on THU 11.19.`, or, when a chip is on too, "Nothing
+matches your search and filters." Both have a **Clear** button that removes the
+search and the chips. After any of these clear buttons the focus goes to the
+list, not to the search box, so no phone keyboard opens. Spaces at
 the start or end of what is typed are ignored, so `alpha ` finds what `alpha`
 finds, and spaces alone are no search: the whole list shows, as with an empty
 box. A space inside the text still counts.
@@ -274,7 +291,7 @@ box. A space inside the text still counts.
 "Competitive High" and "Competitive Low" shows one **Competitive** chip covering
 both. Single-select, like the Division/All toggle on Standings. A match counts as
 being in a division when **either** team is: a Competitive team's match against
-an Intermediate one appears under both chips. Unlike the search box, the chips
+an Intermediate one appears under both chips. Like the search box, the chips
 apply to **all three tabs**, including Timeslots, and a time whose every row is
 filtered out is dropped rather than shown empty.
 
@@ -447,6 +464,7 @@ first group, on every tab. A label the night does not have opens nothing extra. 
 holds a match named by `#match-<id>` still opens as well. On the Timeslots tab a
 refetch (the minute poll) or a chip keeps every group the reader has open while it
 is still there; only when none of them is left does the first group open again.
+A search on that tab opens groups by its own rule (see **The search box**).
 Before, each refetch and each chip closed them all and opened the first.
 
 The tab and the other expanded groups are still not in the address. The tab does not
@@ -492,8 +510,9 @@ ordinary pageview.
 
   > **Technical note:** the matches table has no status column.
 
-- **The search box searches locations too**, so typing a venue name finds matches
-  the user was not looking for by team.
+- **The search box searches locations too** on Upcoming and Completed, so typing a
+  venue name finds matches the user was not looking for by team. A timeslot has no
+  location, so the same text finds nothing on Timeslots.
 - **A completed match with no game wins recorded** shows "0 – 0" under a "Final"
   badge.
 

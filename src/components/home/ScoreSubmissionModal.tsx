@@ -37,6 +37,8 @@ type ScoreSubmissionFormData = z.infer<typeof scoreSubmissionSchema>;
 
 interface ScoreSubmissionModalProps {
   match: PendingMatch;
+  /** The reader already sent a report for this match. */
+  isCorrection?: boolean;
   open: boolean;
   onClose: () => void;
 }
@@ -168,6 +170,7 @@ const ScoreSubmissionForm: React.FC<ScoreSubmissionFormProps> = ({
 
 export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
   match,
+  isCorrection = false,
   open,
   onClose,
 }) => {
@@ -210,9 +213,13 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
     <ResponsiveDialog open={open} onOpenChange={handleClose} dismissible={!busy}>
       <ResponsiveDialogContent className="sm:max-w-md">
         <ResponsiveDialogHeader>
-          <ResponsiveDialogTitle>Report Match Score</ResponsiveDialogTitle>
+          <ResponsiveDialogTitle>
+            {isCorrection ? 'Send a correction' : 'Report Match Score'}
+          </ResponsiveDialogTitle>
           <ResponsiveDialogDescription>
-            Submit a score report for admin review
+            {isCorrection
+              ? 'You already sent a report for this match. This goes in as a new report. It does not replace the first one.'
+              : 'Submit a score report for admin review'}
           </ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
 

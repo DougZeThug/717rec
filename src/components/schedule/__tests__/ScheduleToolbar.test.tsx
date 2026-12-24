@@ -74,7 +74,7 @@ describe('ScheduleToolbar', () => {
       await userEvent.click(filterButton());
       const popup = within(screen.getByRole('dialog', { name: 'Search and filter' }));
 
-      await userEvent.type(popup.getByRole('textbox', { name: 'Search matches' }), 'r');
+      await userEvent.type(popup.getByRole('textbox', { name: 'Search teams' }), 'r');
       expect(onSearchChange).toHaveBeenCalledWith('r');
       await userEvent.click(popup.getByRole('button', { name: /\(Competitive\)$/ }));
       expect(onDivisionChange).toHaveBeenCalledWith('competitive');
@@ -90,16 +90,13 @@ describe('ScheduleToolbar', () => {
       expect(screen.getByRole('dialog')).toHaveFocus();
     });
 
-    it('says on Timeslots only that the search works on the other two tabs', async () => {
-      const note = 'Search works on Upcoming and Completed only.';
-      renderToolbar({ activeTab: 'timeslots' });
+    // The search works on all three tabs, so no tab carries a note about it.
+    it('has the same search on Timeslots, with no note', async () => {
+      const { onSearchChange } = renderToolbar({ activeTab: 'timeslots' });
       await userEvent.click(filterButton());
-      expect(screen.getByText(note)).toBeInTheDocument();
-    });
 
-    it('has no such note on the other tabs', async () => {
-      renderToolbar();
-      await userEvent.click(filterButton());
+      await userEvent.type(screen.getByRole('textbox', { name: 'Search teams' }), 'r');
+      expect(onSearchChange).toHaveBeenCalledWith('r');
       expect(screen.queryByText(/^Search works on/)).not.toBeInTheDocument();
     });
   });
@@ -124,10 +121,10 @@ describe('ScheduleToolbar', () => {
       expect(filterButton()).toHaveFocus();
     });
 
-    it('does not say on Timeslots that the search does something there', () => {
+    it('names the search on Timeslots too, for the one night', () => {
       renderToolbar({ ...everythingOn, activeTab: 'timeslots' });
 
-      expect(summary()).toHaveTextContent(/^Showing: Competitive, My team$/);
+      expect(summary()).toHaveTextContent(/^Showing: Competitive, My team, "rail"$/);
     });
 
     // A division alone stays on the night in the band.
@@ -141,11 +138,10 @@ describe('ScheduleToolbar', () => {
       expect(summary()?.textContent).toBe(text);
     });
 
-    it('still offers to clear a search on Timeslots', () => {
-      renderToolbar({ activeTab: 'timeslots', searchTerm: 'rail' });
+    it('names a search alone on Timeslots, and offers to clear it', () => {
+      renderToolbar({ activeTab: 'timeslots', searchTerm: 'Amigos' });
 
-      expect(summary()).not.toBeInTheDocument();
-      expect(screen.getByText('Search does not change Timeslots.')).toBeInTheDocument();
+      expect(summary()?.textContent).toBe('Showing: "Amigos"');
       expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument();
     });
 

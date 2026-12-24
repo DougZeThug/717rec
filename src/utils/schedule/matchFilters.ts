@@ -101,24 +101,36 @@ export const timeslotInvolvesTeam = (row: TeamTimeslot, teamId: string): boolean
   row.team_id === teamId;
 
 /**
+ * The search as it is compared. Spaces at the start or end are not part of it:
+ * a phone keyboard often adds one after a word. Spaces alone are no search.
+ */
+export const searchKey = (searchTerm: string): string => searchTerm.trim().toLowerCase();
+
+/**
  * The same filters over a night's timeslots, dropping any time that empties.
+ * `search` is a `searchKey` and looks at the team name: a timeslot row has no
+ * opponent and no place.
  *
- * Kept beside the match predicates so both tabs answer a chip the same way —
- * showing the chips on one tab and ignoring them on another would be worse than
- * not having them.
+ * Kept beside the match predicates so every tab answers a chip and the search
+ * the same way.
  */
 export const filterGroupedTimeslots = (
   grouped: Record<string, TeamTimeslot[]>,
-  { division, teamId }: { division: DivisionOption | null; teamId: string | null }
+  {
+    division,
+    teamId,
+    search = '',
+  }: { division: DivisionOption | null; teamId: string | null; search?: string }
 ): Record<string, TeamTimeslot[]> => {
-  if (!division && !teamId) return grouped;
+  if (!division && !teamId && !search) return grouped;
 
   const filtered: Record<string, TeamTimeslot[]> = {};
   for (const [time, rows] of Object.entries(grouped)) {
     const kept = rows.filter(
       (row) =>
         (!division || timeslotIsInDivision(row, division)) &&
-        (!teamId || timeslotInvolvesTeam(row, teamId))
+        (!teamId || timeslotInvolvesTeam(row, teamId)) &&
+        (!search || Boolean(row.teams?.name?.toLowerCase().includes(search)))
     );
     if (kept.length > 0) filtered[time] = kept;
   }

@@ -26,7 +26,7 @@ line under it.
 Below that is **Start here** (2026-12-23): three links, each with one sentence under
 it. **Join the league** opens `/join`. **Find your match** opens `/schedule`.
 **Report a score** opens the home page, and its sentence says where the score goes:
-Score in Your matches for an approved member, and Pending Scores, by the next
+**Score** or **Report final** in Your matches for an approved member, and Pending Scores, by the next
 afternoon, for everyone else.
 
 Under that is a stack of nine bars, the first one open (since 2026-12-23), each with an icon and a title:
@@ -72,7 +72,11 @@ search engines. While that request is in flight, or if it fails, the standard
 half-written.
 
 Everything else on the page is fixed text. **The first section, Welcome to
-717REC, starts open.** The others start closed, and their contents do not exist on
+717REC, starts open.** It answers two questions first (2026-12-24): no opponent yet
+(timeslots are posted before match-ups, so look at Schedule again later), and a score
+that is missing (use **Report a score** above) or wrong (send it on
+[Contact](contact-the-league.md); the link opens the form with the score topic
+chosen). Under that, three boxes say what a visitor, a player and an admin can do. The others start closed, and their contents do not exist on
 the page until they are opened.
 
 Nothing is focused on arrival and nothing is recorded beyond an ordinary pageview.

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import SeasonAccordion from '../SeasonAccordion';
@@ -404,5 +404,94 @@ describe('SeasonAccordion remembers what is open', () => {
     const grid = (await screen.findByText('Competitive')).parentElement as HTMLElement;
     expect(grid).toHaveClass('grid', 'grid-cols-1');
     expect(grid.className).not.toMatch(/(^|\s)(sm:|md:|lg:|xl:|2xl:)grid-cols-/);
+  });
+});
+
+// `/history#season-<id>`: the Standings, Schedule, Playoffs and Record Book links.
+describe('SeasonAccordion opened by a link to its season', () => {
+  const recap = (name = 'Spring') =>
+    screen.getByRole('button', { name: `Full Season Recap, ${name}` });
+
+  const BackButton = () => {
+    const navigate = useNavigate();
+    return (
+      <button type="button" onClick={() => navigate(-1)}>
+        go back
+      </button>
+    );
+  };
+
+  /** Two seasons, a Record Book style link to Spring on the same page, and Back. */
+  const renderAt = (address: string) =>
+    render(
+      <MemoryRouter initialEntries={[address]}>
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <SeasonAccordion season={season} />
+          <SeasonAccordion season={{ ...season, id: 's2', name: 'Fall' }} />
+          <Link to="/history#season-s1">to Spring</Link>
+          <BackButton />
+        </QueryClientProvider>
+      </MemoryRouter>
+    );
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    fetchSeasonStatsForAccordion.mockReset();
+    fetchSeasonStatsForAccordion.mockResolvedValue([makeRow('Competitive')]);
+  });
+
+  it('opens on arrival, and leaves the other seasons closed', () => {
+    renderAt('/history#season-s1');
+
+    expect(recap()).toHaveAttribute('aria-expanded', 'true');
+    expect(recap('Fall')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('stays closed after a reload of the link when the reader closed it', () => {
+    const first = renderAt('/history#season-s1');
+    fireEvent.click(recap());
+    first.unmount();
+
+    renderAt('/history#season-s1');
+
+    expect(recap()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('opens for a link on the same page, and again when the same link is pressed twice', () => {
+    renderAt('/history');
+    expect(recap()).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(screen.getByText('to Spring'));
+    expect(recap()).toHaveAttribute('aria-expanded', 'true');
+    expect(recap('Fall')).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(recap());
+    expect(recap()).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(screen.getByText('to Spring'));
+    expect(recap()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('keeps what was left when Back returns to the season’s address', () => {
+    renderAt('/history#season-s2');
+    fireEvent.click(recap('Fall')); // closed by hand
+    fireEvent.click(screen.getByText('to Spring'));
+
+    fireEvent.click(screen.getByText('go back')); // to #season-s2
+
+    expect(recap('Fall')).toHaveAttribute('aria-expanded', 'false');
+    expect(recap()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('remembers a season a link opened after another season was linked', () => {
+    const first = renderAt('/history#season-s2');
+    fireEvent.click(screen.getByText('to Spring'));
+    first.unmount(); // to a team page, then Back
+
+    renderAt('/history#season-s1');
+
+    expect(recap()).toHaveAttribute('aria-expanded', 'true');
+    expect(recap('Fall')).toHaveAttribute('aria-expanded', 'true');
   });
 });

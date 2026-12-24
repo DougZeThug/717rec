@@ -68,6 +68,7 @@ describe('OffSeasonStandings', () => {
         expect.stringContaining('CompetitiveHarbor Hawks'),
         expect.stringContaining('RecreationalMill Foxes'),
       ]);
+      rows.forEach((row) => expect(row).toHaveClass('min-h-12', 'lg:min-h-16'));
       expect(within(rows[0]).getByRole('link', { name: 'Harbor Hawks' })).toHaveAttribute(
         'href',
         '/teams/Harbor Hawks'
@@ -116,8 +117,9 @@ describe('OffSeasonStandings', () => {
 
       const space = screen.getByTestId('champions-space');
       expect(space).toHaveAttribute('aria-hidden', 'true');
-      expect(space.querySelectorAll('.min-h-16')).toHaveLength(3);
-      expect(space.lastElementChild).toHaveClass('min-h-11', 'mt-1');
+      // The same row heights as the champions: 48px, and 64px from 1024px up.
+      expect(space.querySelectorAll('.min-h-12.lg\\:min-h-16')).toHaveLength(3);
+      expect(space.lastElementChild).toHaveClass('min-h-11', 'mt-2', 'lg:mt-1');
       expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
   });

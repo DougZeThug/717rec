@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { CalendarDays, CheckCircle, Search, X } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorDisplay } from '@/components/ui/error-display';
@@ -13,10 +13,12 @@ import { leagueDayDate, leagueNightKey, leagueTodayKey } from '@/utils/leagueNig
 import { isMatchCompleted } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
 import { type NightCounts, shortNight } from '@/utils/schedule/leagueNights';
+import { searchKey } from '@/utils/schedule/matchFilters';
 import type { NightOutlook } from '@/utils/schedule/nightOutlook';
 
 import DateMatchGroup from './DateMatchGroup';
-import { FilteredOutEmptyState } from './FilteredOutEmptyState';
+import { FilteredOutEmptyState, NoTeamFound } from './FilteredOutEmptyState';
+import { PastSeasonNight } from './PastSeasonNight';
 import { echoSearch } from './searchEcho';
 import TimeslotGrouping from './TimeslotGrouping';
 import TimeSlotList from './TimeSlotList';
@@ -62,7 +64,7 @@ interface ScheduleContentProps {
   onDeleteMatch?: (matchId: string) => void;
   /** True when a division or "my team" chip is narrowing the list. */
   hasFilters?: boolean;
-  /** What is typed in the search box. Only the Upcoming and Completed lists use it. */
+  /** What is typed in the search box. The lists arrive already narrowed to it. */
   searchTerm?: string;
   /** Clears the search and the chips. */
   onClear: () => void;
@@ -172,6 +174,15 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const isCompletedTab = activeTab === 'completed';
   const nightHasMatches = night.completed + night.upcoming > 0;
 
+  // The Clear button of an empty state goes away with it, which dropped the
+  // focus to <body>. The tab panel stays, so the focus goes there. Not to the
+  // search box: on a phone that opens the keyboard.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const clearFromEmptyState = () => {
+    onClear();
+    panelRef.current?.focus({ preventScroll: true });
+  };
+
   // Ids of completed matches that were actually live-scored (have games rows).
   // Used to hide the "View match recap" CTA for traditionally-scored matches.
   const completedMatchIds = useMemo(() => {
@@ -270,13 +281,24 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     }
     if (!timeslotsLoading && !hasAnyTimeslots && !nightHasMatches) return nothingScheduled();
     // Scheduled, but not in the division or team asked for. Saying "nothing
-    // scheduled" here would blame the league for the reader's own chip.
-    if (!timeslotsLoading && hasFilters && Object.keys(groupedTimeslots).length === 0) {
-      return <FilteredOutEmptyState onClearFilters={onClear} />;
+    // scheduled" here would blame the league for the reader's own choice.
+    const search = searchKey(searchTerm);
+    const isEmptied = !timeslotsLoading && Object.keys(groupedTimeslots).length === 0;
+    if (isEmptied && search && hasAnyTimeslots) {
+      return (
+        <NoTeamFound
+          search={echoSearch(searchTerm)}
+          day={shortNight(selectedDate)}
+          hasFilters={hasFilters}
+          onClear={clearFromEmptyState}
+        />
+      );
     }
+    if (isEmptied && hasFilters)
+      return <FilteredOutEmptyState onClearFilters={clearFromEmptyState} />;
     // Keyed on the night: another night starts from its own first slot, as
     // before. Within one night a refetch or a chip keeps the reader's open
-    // slots (useTimeslotGrouping).
+    // slots, and another search text opens every slot (useTimeslotGrouping).
     return (
       <TimeslotGrouping
         key={nightKey}
@@ -284,6 +306,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         isLoading={timeslotsLoading}
         matchupsToCome={outlook === 'toCome' && !nightHasMatches}
         openSlot={openSlot}
+        search={search}
         onSlotToggle={onSlotToggle}
       />
     );
@@ -313,6 +336,15 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     // Not known yet, or not readable: the Timeslots view says which.
     if (timeslotsFailed || (timeslotsLoading && !hasAnyTimeslots)) return timeslots();
     if (!hasAnyTimeslots) return nothingScheduled();
+    if (outlook === 'notHere') {
+      return (
+        <PastSeasonNight
+          nightKey={nightKey}
+          {...slotsOnlyText(outlook, day)}
+          onViewTimeslots={() => setActiveTab('timeslots')}
+        />
+      );
+    }
     return (
       <EmptyState
         icon={CalendarDays}
@@ -327,7 +359,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   const emptyList = () => {
     const tabHasMatches = (isCompletedTab ? night.completed : night.upcoming) > 0;
     if (hasFilters && (showAllNights || tabHasMatches)) {
-      return <FilteredOutEmptyState onClearFilters={onClear} />;
+      return <FilteredOutEmptyState onClearFilters={clearFromEmptyState} />;
     }
     if (!showAllNights) return emptyNight();
     return (
@@ -335,7 +367,9 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         icon={Search}
         title="No matches"
         description={`Nothing matches "${echoSearch(searchTerm)}". Check the spelling or clear the search.`}
-        actions={[{ label: 'Clear search', onClick: onClear, variant: 'default', icon: X }]}
+        actions={[
+          { label: 'Clear search', onClick: clearFromEmptyState, variant: 'default', icon: X },
+        ]}
       />
     );
   };
@@ -380,7 +414,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
       {notice}
       {/* The tab panel takes keyboard focus, and the browser scrolls it to the very
           top, under the 60px sticky bar. scroll-mt-16 leaves room for the bar. */}
-      <TabsContent key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">
+      <TabsContent ref={panelRef} key={activeTab} value={activeTab} className="mt-0 scroll-mt-16">
         {activeTab === 'timeslots' ? timeslots() : matchList()}
         <OtherScores nights={otherUnscored} onOpenNight={onOpenNight} />
       </TabsContent>

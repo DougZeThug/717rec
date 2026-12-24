@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useSentReportIds } from '@/hooks/scoreReportStatus';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { toast, useToast } from '@/hooks/useToast';
 
@@ -16,6 +17,9 @@ import { toast, useToast } from '@/hooks/useToast';
  * network answer (supabase.functions.invoke) is made up. There is no Toaster,
  * so nothing closes a toast on a timer: what is left is what the code left.
  */
+
+const auth = vi.hoisted(() => ({ user: undefined as { id: string } | undefined }));
+vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth }));
 
 const mockInvoke = vi.fn();
 vi.mock('@/integrations/supabase/client', () => ({
@@ -108,6 +112,7 @@ const sentIds = () =>
 
 describe('usePendingScoresMatches: one status per score report', () => {
   beforeEach(() => {
+    auth.user = undefined;
     mockInvoke.mockReset();
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } },
@@ -282,6 +287,34 @@ describe('usePendingScoresMatches: one status per score report', () => {
 
     expect(toasts.titles()).toEqual([REFUSED]);
     expect(toasts.all()[0].description).toContain('Match not found');
+  });
+
+  // The phone is shared: the answer may come when another reader is signed in.
+  it('marks the match for the reader who sent the report, not the one signed in when it is saved', async () => {
+    const matchId = newMatchId();
+    /** A signed-out reader has no user id. */
+    const visitor: string | undefined = undefined;
+    const sentBy = (id: string | undefined) => renderHook(() => useSentReportIds(id)).result;
+    const [marksA, marksB, marksVisitor] = [sentBy('user-a'), sentBy('user-b'), sentBy(visitor)];
+
+    auth.user = { id: 'user-a' };
+    const { result, rerender } = renderReporter();
+    const release = holdReply();
+    let attempt: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      attempt = result.current.submitScore(matchId, report);
+    });
+    await waitFor(() => expect(mockInvoke).toHaveBeenCalled());
+    auth.user = { id: 'user-b' };
+    rerender();
+    release(answers.saved());
+    await act(async () => {
+      await attempt;
+    });
+
+    expect(marksA.current.has(matchId)).toBe(true);
+    expect(marksB.current.has(matchId)).toBe(false);
+    expect(marksVisitor.current.has(matchId)).toBe(false);
   });
 
   // The server keeps one copy per request id, so a retry must send the same one.

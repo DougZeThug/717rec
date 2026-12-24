@@ -1,4 +1,4 @@
-import { Filter } from 'lucide-react';
+import { Filter, Search, X } from 'lucide-react';
 import React from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
@@ -32,5 +32,29 @@ export const FilteredOutEmptyState: React.FC<FilteredOutEmptyStateProps> = ({ on
           ]
         : []
     }
+  />
+);
+
+interface NoTeamFoundProps {
+  /** The typed search, as the page repeats it (echoSearch). */
+  search: string;
+  /** The night on screen: "THU 11.19". */
+  day: string;
+  /** A division or My team is on too, so the search alone may not be the cause. */
+  hasFilters: boolean;
+  onClear: () => void;
+}
+
+/** Timeslots: the night has teams, and the search leaves none of them. */
+export const NoTeamFound: React.FC<NoTeamFoundProps> = ({ search, day, hasFilters, onClear }) => (
+  <EmptyState
+    icon={Search}
+    title={
+      hasFilters
+        ? 'Nothing matches your search and filters.'
+        : `No team called "${search}" on ${day}.`
+    }
+    description="Check the spelling, or clear to see every team of this night."
+    actions={[{ label: 'Clear', onClick: onClear, icon: X }]}
   />
 );

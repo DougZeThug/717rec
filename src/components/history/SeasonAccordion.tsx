@@ -1,10 +1,12 @@
 import { AnimatePresence, m } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import React, { useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
 
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
+import { seasonIdFromHash } from '@/utils/historyLinks';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import SeasonAccordionExpandedContent from './SeasonAccordionExpandedContent';
@@ -14,10 +16,43 @@ import { Season } from './seasonAccordionTypes';
 import { useSeasonAccordionViewModel } from './useSeasonAccordionViewModel';
 import { useSeasonData } from './useSeasonData';
 
+/**
+ * Whether the recap is open. What this tab left open or closed wins (Back from
+ * a team page, or a reload). With nothing remembered it is closed, except on
+ * the season the address names (`#season-<id>`): that link asked for it.
+ */
+const useRecapOpen = (seasonId: string): [boolean, (open: boolean) => void] => {
+  const openKey = `season:${seasonId}`;
+  const { hash, key } = useLocation();
+  const navigationType = useNavigationType();
+  const isLinked = seasonIdFromHash(hash) === seasonId;
+  const [isExpanded, setIsExpanded] = useState(() => {
+    const leftOpen = readOpen(openKey);
+    // Remembered, so Back finds it open even after another season was linked.
+    if (leftOpen === undefined && isLinked) writeOpen(openKey, true);
+    return leftOpen ?? isLinked;
+  });
+
+  // A link pressed on this page (the Record Book) opens it too. The key, not the
+  // hash: the same link pressed twice changes only the key. Never on mount.
+  const [seenKey, setSeenKey] = useState(key);
+  if (seenKey !== key) {
+    setSeenKey(key);
+    if (isLinked && navigationType !== 'POP') {
+      setIsExpanded(true);
+      writeOpen(openKey, true);
+    }
+  }
+
+  const setOpen = (open: boolean) => {
+    setIsExpanded(open);
+    writeOpen(openKey, open);
+  };
+  return [isExpanded, setOpen];
+};
+
 const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
-  // Closed unless this tab left it open (Back from a team page, or a reload).
-  const openKey = `season:${season.id}`;
-  const [isExpanded, setIsExpanded] = useState(() => readOpen(openKey) ?? false);
+  const [isExpanded, setIsExpanded] = useRecapOpen(season.id);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const {
@@ -51,11 +86,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
       />
       <button
         type="button"
-        onClick={() => {
-          const next = !isExpanded;
-          setIsExpanded(next);
-          writeOpen(openKey, next);
-        }}
+        onClick={() => setIsExpanded(!isExpanded)}
         className={cn(
           // 44px tall at every width: a tablet is touched too (it was 41px from 768px).
           'paper-recap w-full min-h-11 px-3 py-2 md:px-6 md:py-3 flex items-center justify-center gap-1.5',

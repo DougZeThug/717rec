@@ -52,9 +52,10 @@ There is nowhere to arrive at. No route, no dialog, and no card in the app shows
 submitted score to anybody except an admin.
 
 The database is stricter than the interface. Score submissions can only be read by
-an admin, or by the account that sent them. **No screen in the app reads a user's
-own submissions**, so even that narrow permission has nothing behind it — a
-reporter cannot see their own report either.
+an admin, or by the account that sent them. The app uses that
+narrow permission for one thing (2026-12-24): Home asks which matches a signed-in
+reporter has a waiting report for, and marks them "Sent for review". **No screen
+shows the report itself**, so a reporter cannot read what they sent either.
 
 **Nothing is written by anyone looking.** Nobody can look.
 
@@ -177,8 +178,8 @@ stamped, so the queue never clears on a stale match.
 - **Two reporters with byte-identical wording produce two reports**, one for each
   name the league stores (the profile name when signed in). Only the same stored
   name with the same words counts as a copy.
-- **A reporter cannot see their own report.** The database allows it; no screen
-  asks for it.
+- **A reporter cannot see their own report.** The database allows it; Home only
+  marks the match "Sent for review" (see [Pending scores](pending-scores.md#edge-cases)).
 - **A decided submission cannot be found again.** The list asks only for pending
   score submissions, so an approved or rejected report leaves no trace an admin
   can revisit.
@@ -207,8 +208,9 @@ stamped, so the queue never clears on a stale match.
   submission pending.
 - **A decided submission is unreachable afterwards.** There is no history view and
   no audit screen, so "who approved what, and when" is stored and never shown.
-- **The reporter's own read permission has no screen behind it.** A migration was
-  written to let people see their own submissions and nothing was built to use it.
+- **A reporter cannot read what they sent.** A migration lets people see their own
+  submissions. The home page uses it for the "Sent for review" mark only
+  (2026-12-24); no screen shows the text of the report.
 - Not confirmed by hand: what an admin actually does when two reports contradict
   each other, and whether the league has a convention for it.
 - Not confirmed by hand: whether the admin review list is discoverable — it is one

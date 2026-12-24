@@ -433,12 +433,58 @@ test.describe('2. Member night on a phone', () => {
     await expect(owed).toBeVisible();
     await expect(owed).toContainText('vs Bag Bandits');
     await expect(
-      card.getByRole('link', { name: /^Score Rail Riders vs Bag Bandits, / })
+      card.getByRole('button', { name: /^Report final score, Rail Riders vs Bag Bandits, / })
+    ).toBeVisible();
+    await expect(
+      card.getByRole('link', { name: /^Live scoring, Rail Riders vs Bag Bandits, / })
     ).toHaveAttribute('href', `/matches/${EARLY.id}/live`);
     await expect(
       card.getByRole('link', { name: 'Score Rail Riders vs Hole Hunters live' })
     ).toBeVisible();
     await shot(page, 'j2-score-owed');
+  });
+
+  test('the final score of an owed match is sent from its line, and still waits after a reload', async ({
+    page,
+  }) => {
+    await serveMatches(page, [EARLY, LATE_LOST, NEXT]);
+    // The league holds the report once it is sent.
+    let held: { match_id: string }[] = [];
+    await page.route(
+      /\/rest\/v1\/score_submissions/,
+      (route) => preflight(route) ?? fulfillRows(route, held)
+    );
+    await page.route(/\/functions\/v1\/submit-score-report\?request_id=/, (route) => {
+      if (route.request().method() === 'OPTIONS') return preflight(route);
+      held = [{ match_id: EARLY.id }];
+      return route.fulfill(jsonResponse({ success: true }));
+    });
+    const card = yourMatches(page);
+    const correction = card.getByRole('button', {
+      name: /^Send correction, Rail Riders vs Bag Bandits, /,
+    });
+
+    await openHomeAt(page, leagueTime('2026-12-18', 11, 1));
+    await card
+      .getByRole('button', { name: /^Report final score, Rail Riders vs Bag Bandits, / })
+      .tap();
+    const dialog = page.getByRole('dialog', { name: 'Report Match Score' });
+    await dialog.getByLabel(/Your Name/).fill('Made-up Reporter');
+    await dialog.getByLabel(/Score Report/).fill('Rail Riders beat Bag Bandits 2-1.');
+    await dialog.getByRole('button', { name: 'Submit Report' }).tap();
+
+    await expect(dialog).toBeHidden();
+    await expect(card.getByText(/^Sent for review · /)).toContainText('vs Bag Bandits');
+    await expect(correction).toBeFocused();
+    await shot(page, 'j2-score-sent');
+
+    await openHomeAt(page, leagueTime('2026-12-18', 11, 5));
+    await expect(card.getByText(/^Sent for review · /)).toBeVisible();
+    await expect(card.getByText(/^Score owed/)).toHaveCount(0);
+    await correction.tap();
+    await expect(page.getByRole('dialog', { name: 'Send a correction' })).toContainText(
+      'It does not replace the first one.'
+    );
   });
 });
 

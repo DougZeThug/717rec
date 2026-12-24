@@ -1,22 +1,12 @@
 import { Clock } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 
-import { DeferredForm } from '@/components/shared/DeferredForm';
-import { createFormLoader } from '@/components/shared/formLoader';
 import { TeamLogo } from '@/components/shared/TeamLogo';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useSentReportIds } from '@/hooks/scoreReportStatus';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
+import { useReportsInReview } from '@/hooks/useReportsInReview';
 
+import { ReportScoreButton } from './ReportScoreButton';
 import { formatDate, formatTime } from './utils';
-
-// The score form (form library, schema checks, phone drawer) loads when a
-// player first opens it, not with the home page. A touch or focus on Report
-// starts the download early.
-const scoreForm = createFormLoader(() =>
-  import('./ScoreSubmissionModal').then((m) => m.ScoreSubmissionModal)
-);
 
 const PendingScoresTitle = () => (
   <CardTitle className="flex items-center gap-2">
@@ -62,12 +52,12 @@ const PendingTeamName = ({ name }: { name: string }) => (
 
 interface PendingMatchRowProps {
   match: PendingMatch;
-  /** This page has sent a report for the match. An admin has yet to review it. */
+  /** The reader has sent a report for the match. An admin has yet to review it. */
   sent: boolean;
-  onReport: (button: HTMLButtonElement) => void;
+  onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
-const PendingMatchRow = ({ match, sent, onReport }: PendingMatchRowProps) => (
+const PendingMatchRow = ({ match, sent, onFormOpenChange }: PendingMatchRowProps) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border gap-3 transition-colors bg-card hover:bg-accent/50">
     <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
       {/* Team 1. Both team boxes share the row, so a long name on one side cannot
@@ -99,25 +89,23 @@ const PendingMatchRow = ({ match, sent, onReport }: PendingMatchRowProps) => (
           <div className="font-semibold whitespace-nowrap text-foreground">Sent for review</div>
         )}
       </div>
-      <Button
-        size="sm"
+      <ReportScoreButton
+        match={match}
+        sent={sent}
+        label="Report"
+        matchName={`${match.team1_name} vs ${match.team2_name}`}
         variant="outline"
-        onClick={(event) => onReport(event.currentTarget)}
-        // Every row's button says "Report"; the name says which match. A sent
-        // match keeps this same button, renamed.
-        aria-label={`${sent ? 'Correct' : 'Report'} score, ${match.team1_name} vs ${match.team2_name}`}
-        onPointerDown={scoreForm.preload}
-        onFocus={scoreForm.preload}
-      >
-        {sent ? 'Correct' : 'Report'}
-      </Button>
+        onOpenChange={onFormOpenChange}
+      />
     </div>
   </div>
 );
 
 interface PendingScoresCardProps {
-  /** Matches Your matches already offers a score action for. Left out here. */
+  /** Matches Your matches already offers the score report for. Left out here. */
   hiddenMatchIds?: ReadonlySet<string>;
+  /** Told when a row's report form opens or closes. Pass a stable function. */
+  onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
 /** "2 matches awaiting score reports · 1 sent for review", without an empty half. */
@@ -129,22 +117,12 @@ const countLine = (awaiting: number, sent: number) =>
     .filter(Boolean)
     .join(' · ');
 
-const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
+const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCardProps) => {
   const { matches: pendingMatches, isLoading } = usePendingScoresMatches();
   const matches = hiddenMatchIds
     ? pendingMatches.filter((match) => !hiddenMatchIds.has(match.id))
     : pendingMatches;
-  const sentIds = useSentReportIds();
-  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
-  const openerRef = useRef<HTMLButtonElement | null>(null);
-
-  // The form has no trigger of its own, so closing it left focus on <body>. Put
-  // it back on the row's button, unless the reader has moved to another control.
-  useEffect(() => {
-    if (selectedMatchId || document.activeElement !== document.body) return;
-    openerRef.current?.focus({ preventScroll: true });
-    openerRef.current = null;
-  }, [selectedMatchId]);
+  const sentIds = useReportsInReview();
 
   const cardClasses = 'w-full paper-panel';
 
@@ -181,49 +159,27 @@ const PendingScoresCard = ({ hiddenMatchIds }: PendingScoresCardProps) => {
     );
   }
 
-  const selectedMatch = matches.find((m) => m.id === selectedMatchId);
   const sentCount = matches.filter((match) => sentIds.has(match.id)).length;
 
   return (
-    <>
-      <Card className={cardClasses}>
-        <CardHeader>
-          <PendingScoresTitle />
-          <CardDescription>{countLine(matches.length - sentCount, sentCount)}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {matches.map((match) => (
-              <PendingMatchRow
-                key={match.id}
-                match={match}
-                sent={sentIds.has(match.id)}
-                onReport={(button) => {
-                  openerRef.current = button;
-                  setSelectedMatchId(match.id);
-                }}
-              />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-
-      {selectedMatch && (
-        <DeferredForm
-          loader={scoreForm}
-          name="score form"
-          onDismiss={() => setSelectedMatchId(null)}
-        >
-          {(ScoreSubmissionModal) => (
-            <ScoreSubmissionModal
-              match={selectedMatch}
-              open={Boolean(selectedMatchId)}
-              onClose={() => setSelectedMatchId(null)}
+    <Card className={cardClasses}>
+      <CardHeader>
+        <PendingScoresTitle />
+        <CardDescription>{countLine(matches.length - sentCount, sentCount)}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="space-y-3">
+          {matches.map((match) => (
+            <PendingMatchRow
+              key={match.id}
+              match={match}
+              sent={sentIds.has(match.id)}
+              onFormOpenChange={onFormOpenChange}
             />
-          )}
-        </DeferredForm>
-      )}
-    </>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

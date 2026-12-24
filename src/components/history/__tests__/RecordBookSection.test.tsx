@@ -187,10 +187,10 @@ describe('RecordBookSection', () => {
     // The streak: the holder's season, every match in order (opened in place).
     const streak = within(recordItem('Longest winning streak in one season'));
     expect(
-      streak.getByRole('button', { name: 'See the 3 matches, Bravo, Fall 2026' })
+      streak.getByRole('button', { name: 'See the season (3 matches), Bravo, Fall 2026' })
     ).toBeVisible();
     expect(
-      streak.getByRole('button', { name: 'See the 1 match, Charlie, Spring 2026' })
+      streak.getByRole('button', { name: 'See the season (1 match), Charlie, Spring 2026' })
     ).toBeVisible();
     expect(streak.queryByRole('link', { name: /season recap|playoffs/ })).toBeNull();
     // The Power Score: that season's recap, which prints the same score.
@@ -223,7 +223,7 @@ describe('RecordBookSection', () => {
       within(item).getByText('14 straight wins'),
       within(item).getByRole('link', { name: 'Bravo' }),
       within(item).getByText('Fall 2026 · regular season into the playoffs'),
-      within(item).getByRole('button', { name: 'See the 3 matches, Bravo, Fall 2026' }),
+      within(item).getByRole('button', { name: 'See the season (3 matches), Bravo, Fall 2026' }),
     ];
     for (let index = 1; index < parts.length; index += 1) {
       expect(
@@ -328,7 +328,9 @@ describe('RecordBookSection', () => {
     await openBook();
 
     const streak = within(recordItem('Longest winning streak in one season'));
-    const button = streak.getByRole('button', { name: 'See the 3 matches, Bravo, Fall 2026' });
+    const button = streak.getByRole('button', {
+      name: 'See the season (3 matches), Bravo, Fall 2026',
+    });
     const list = document.getElementById(button.getAttribute('aria-controls') ?? '');
     expect(button).toHaveAttribute('aria-expanded', 'false');
     expect(list).not.toBeVisible();

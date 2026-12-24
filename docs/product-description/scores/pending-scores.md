@@ -15,9 +15,10 @@ and links here.
 The card and the submissions are named alike and are not the same thing: the card
 lists matches nobody has entered, and a submission is one attempt to say what
 happened. Reporting a match **does not remove it from the card**, because the card
-is about the match's missing result and a report is not a result. The phone or
-computer that sent the report does mark the row **"Sent for review"** until the
-page is reloaded.
+is about the match's missing result and a report is not a result. The
+page of the person who sent the report does mark the row **"Sent for review"**:
+for a signed-in sender as long as the report waits for review, for a visitor until
+the page is reloaded.
 
 Reporting is [`submit-a-score.md`](submit-a-score.md). Reviewing a report is
 [`confirm-or-dispute-a-score.md`](confirm-or-dispute-a-score.md). This document
@@ -28,10 +29,10 @@ act.
 
 A player opens the home page on a Friday morning. Part-way down is a card headed
 **"Pending Scores"** with the line "4 matches awaiting score reports". Last night's
-matches are there, each with a Report button. After this page has sent a report
+matches are there, each with a Report button. After the reader has sent a report
 for one of them, that row adds "Sent for review" under its time, its button reads
-**Correct**, and the line counts it apart: "3 matches awaiting score reports · 1
-sent for review" (2026-12-23). When every match has a result the
+**Send correction**, and the line counts it apart: "3 matches awaiting score
+reports · 1 sent for review" (2026-12-23). When every match has a result the
 card disappears entirely — it is only drawn when the list is not empty.
 
 An admin opens `/admin` and picks the section labelled **Score approvals**. It holds two
@@ -224,9 +225,16 @@ so numbers elsewhere move some time afterwards.
 
 - **Reporting a match does not remove it from the Pending Scores card.** The card
   is about the missing result, and a report is not a result.
-- **"Sent for review" is this page's own memory (2026-12-23).** It shows only
-  where the report was sent from, it is gone after a reload, and nobody else sees
-  it. It does not say an admin approved anything. A report that was refused, or
+- **"Sent for review" is for the sender only (2026-12-23, changed 2026-12-24).**
+  For a **signed-in** sender the league says which of their reports still wait for
+  review, so the mark is there after a reload and on their other devices too. When
+  they sign out, the next reader on the same phone does not see it. It is gone from
+  the next page load after an admin approved or rejected the report. For a
+  **visitor** it is this page's own memory: any signed-out reader of the page sees
+  it, and a reload forgets it. When the league cannot be asked, no mark comes
+  back from an earlier visit, and there is no message. The marks for reports sent
+  from this open page stay. It
+  does not say an admin approved anything. A report that was refused, or
   that we could not confirm, is not marked. A later correction that fails leaves
   the mark, because the first report is still waiting. When every match on the
   card was sent, the line reads "N sent for review", never "0 matches".

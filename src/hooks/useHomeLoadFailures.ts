@@ -4,10 +4,14 @@ import { useCallback, useSyncExternalStore } from 'react';
 /**
  * A read the page is using (it has observers) that failed and has nothing to
  * show: its section is empty because of it. A failed refresh keeps its data, so
- * it is not one of these.
+ * it is not one of these. Nor is a read marked `silentFailure`: nothing on the
+ * page is missing without it.
  */
 const isUnshownFailure = (query: Query): boolean =>
-  query.getObserversCount() > 0 && query.state.status === 'error' && query.state.data === undefined;
+  query.getObserversCount() > 0 &&
+  query.state.status === 'error' &&
+  query.state.data === undefined &&
+  !query.meta?.silentFailure;
 
 /** A server render has no cache to read. */
 const getServerSnapshot = (): number => 0;

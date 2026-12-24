@@ -38,7 +38,7 @@ card with two rows, one per team, each row showing the team's logo, its name and
 its score in games. The winning row is marked.
 
 A slot with nobody in it yet is not blank. It reads what will fill it: "Winner of
-WB 1.1", "Loser of WB Semi 1". A slot that will never be filled reads "BYE".
+WB 1.1", "Loser of WB Semi 1". A slot that will never be filled reads "Bye".
 
 When the bracket is finished, a "Tournament Champion" panel below it names the
 winner. Under that, a "Final Standings" card lists every team in placement order
@@ -95,7 +95,7 @@ with no score boxes and no Save. The title is "Match Score", and the one button
 is **Close**. A line under the scores says "Only admins can save scores. Sign in
 as an admin to edit." While the app is still checking whether you are an admin,
 that line is left out, so an admin never reads it. If the check failed, the line
-reads "Could not check admin access." with a "Try again" button. On a BYE match
+reads "Could not check admin access." with a "Try again" button. On a bye match
 the status buttons are hidden too. There is still no link out to the teams.
 
 For an admin, pressing a match card opens the score editor — unless both slots
@@ -144,7 +144,7 @@ action, described in
 | A highlighted row          | The winner.                                                                                                                                                               |
 | "Winner of WB 1.1"         | The slot is empty and will be filled by the winner of that match. `WB` is the winners bracket, `LB` the losers bracket, and `1.1` is round one, match one.                |
 | "Loser of WB Semi 1"       | Same, for a slot in the losers bracket fed by a loss.                                                                                                                     |
-| "BYE"                      | The slot will never be filled. The team facing it advances without playing.                                                                                               |
+| "Bye"                      | The slot will never be filled. The team facing it advances without playing. The card shows no score and no winner: a bye is not a win (since 2026-12-24).                 |
 | An empty slot with no text | Its feeder match is already finished, or the flow could not be worked out.                                                                                                |
 
 Round headings and the labels inside the cells use **two different naming
@@ -164,7 +164,7 @@ viewer never draws a play-in now: an older bracket cannot be drawn at all (its
 row on the list says so).
 
 A bye slot and a to-be-decided slot look different and mean different things. A
-bye says "BYE" and never changes. A to-be-decided slot names the match that will
+bye says "Bye" and never changes. A to-be-decided slot names the match that will
 fill it and changes when that match finishes. Conflating them is how a bracket
 appears stuck.
 
@@ -244,9 +244,13 @@ a session takes noticeably longer than the second.
 
 ## Edge cases
 
-- **A bracket can show a walkover before anyone has played.** When a slot faces a
-  stored bye, the engine records the win in advance. The card shows a result for
-  a match that has not happened.
+- **A walkover is not drawn as a win.** When a slot faces a stored bye, the
+  engine records the win in advance. Until 2026-12-24 the card showed a "W" for
+  that match; now both score cells are empty and neither row is marked. The
+  stored result is unchanged.
+- **Older brackets stored no mark for a bye.** There, an empty slot in a finished
+  match, facing the team that went through, reads "Bye". An empty slot in a match
+  that is not finished is left as it is, because a team can still arrive.
 - **A match with two byes is a real shape**, not corruption. Brackets with many
   first-round byes produce them, and the bye passes through to the next round.
 - **A "Grand Final - Round 2" column appears only in a double-elimination bracket
@@ -283,8 +287,6 @@ a session takes noticeably longer than the second.
 - Not confirmed by hand: how a 32-team double-elimination bracket behaves on a
   phone, and whether sideways scrolling inside a card fights the browser's
   back-swipe gesture.
-- Not confirmed by hand: what the library draws for a bye slot exactly — the word
-  "BYE" is inferred from the class the decoration code skips.
 - The four-step progress bar is not drawn on the Playoffs page: the page draws the
   card only after the data is in. This was read from the code and not run in a
   browser.

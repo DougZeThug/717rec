@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils';
 import type { CareerRanking } from '@/types/career';
 import { exportCareerStatsToCSV } from '@/utils/exportUtils';
 
+import { PowerScoreInfoPopover } from '../PowerScoreInfoPopover';
 import {
   CAREER_EXPORT_BUTTON_CLASSES,
   CAREER_HEADER_CLASSES,
@@ -42,7 +43,7 @@ const HeaderTitle: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
  * needs them twice: to decide whether to appear at all, and to write the file.
  */
 const HeaderActions: React.FC<CareerRankingsHeaderProps> = ({ isOpen, rankings }) => (
-  <div className="flex items-center gap-3">
+  <div className="ml-auto flex items-center gap-3">
     {isOpen && rankings && rankings.length > 0 && (
       <Button
         variant="outlinePainted"
@@ -92,10 +93,15 @@ export const CareerRankingsHeader: React.FC<CareerRankingsHeaderProps> = (props)
       'rounded-t-lg transition-colors'
     )}
   >
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2">
+    {/* With large text the buttons drop under the title. */}
+    <div className="flex flex-wrap items-center justify-between">
+      <div className="flex min-w-0 flex-1 basis-40 items-center gap-2">
         <Trophy className={cn('paper-icon text-amber-500', props.isMobile ? 'size-4' : 'size-5')} />
         <HeaderTitle isMobile={props.isMobile} />
+        {/* The button brings its own space on the left. */}
+        <span className="-ml-3">
+          <PowerScoreInfoPopover career />
+        </span>
       </div>
       <HeaderActions {...props} />
     </div>

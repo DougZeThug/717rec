@@ -275,7 +275,7 @@ const openFilters = () =>
   fireEvent.click(screen.getByRole('button', { name: /^Search and filter/ }));
 
 const searchFor = (text: string) =>
-  fireEvent.change(screen.getByRole('textbox', { name: 'Search matches' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Search teams' }), {
     target: { value: text },
   });
 

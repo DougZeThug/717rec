@@ -5,6 +5,8 @@ import { Link } from 'react-router';
 import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
+import type { PendingMatch } from '@/hooks/usePendingScoresMatches';
+import { useReportsInReview } from '@/hooks/useReportsInReview';
 import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
 import { leagueNightKey } from '@/utils/leagueNight';
@@ -15,6 +17,7 @@ import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
 import PaperSection from './PaperSection';
+import { ReportScoreButton } from './ReportScoreButton';
 import { useSeriesLines } from './useSeriesLines';
 
 interface MyMatchesSectionProps {
@@ -117,8 +120,24 @@ const NextNightLine = ({ next }: { next: MatchWithOpponent[] }) => {
   );
 };
 
-// One past match still waiting for a score, with a link to score it live.
-// Shown only to someone who may score it.
+/** The match as the score report form reads it. */
+const toReportMatch = ({ match, opponent }: MatchWithOpponent, myTeam: TeamInfo): PendingMatch => {
+  const [team1, team2] = match.team1Id === myTeam.id ? [myTeam, opponent] : [opponent, myTeam];
+  return {
+    id: match.id,
+    team1_id: team1.id,
+    team2_id: team2.id,
+    team1_name: team1.name,
+    team2_name: team2.name,
+    team1_logo: team1.logoUrl,
+    team2_logo: team2.logoUrl,
+    date: match.date ?? '',
+    location: match.location,
+  };
+};
+
+// One past match still waiting for a score: the report form for a final score,
+// and a link to live scoring. Shown only to someone who may score it.
 const ScoreOwedLine = ({
   matchInfo,
   myTeam,
@@ -133,28 +152,39 @@ const ScoreOwedLine = ({
     iscompleted: match.iscompleted,
     status: match.status,
   });
+  const sent = useReportsInReview().has(match.id);
   if (!canScore) return null;
 
   const { shortDate, formattedDate, spokenDate } = matchDateParts(match.date);
+  const matchName = `${myTeam.name} vs ${opponent.name}, ${spokenDate ?? formattedDate}`;
   return (
-    // A sentence with a team name: readable mixed case, not mono caps. The
-    // Score link keeps the mono caps of the other controls.
-    <div className="flex min-h-12 items-center justify-between gap-3 border-t border-l-4 border-t-paper-ink border-l-paper-orange pl-3 text-[13px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
-      <span>
-        Score owed · <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
+    // A sentence with a team name: readable mixed case, not mono caps. On a
+    // phone the two actions go under it, as one row.
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-l-4 border-t-paper-ink border-l-paper-orange px-3 py-2 text-[13px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
+      <span className="min-w-0 break-words">
+        {sent ? 'Sent for review' : 'Score owed'} ·{' '}
+        <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
       </span>
-      <Link
-        to={`/matches/${match.id}/live`}
-        className={cn(
-          'paper-mono flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3 text-xs no-underline',
-          'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
-          'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
-        )}
-        aria-label={`Score ${myTeam.name} vs ${opponent.name}, ${spokenDate ?? formattedDate}`}
-      >
-        Score
-        <span aria-hidden="true">→</span>
-      </Link>
+      <div className="flex items-center gap-2">
+        <ReportScoreButton
+          match={toReportMatch(matchInfo, myTeam)}
+          sent={sent}
+          label="Report final"
+          matchName={matchName}
+          className="text-xs"
+        />
+        <Link
+          to={`/matches/${match.id}/live`}
+          className={cn(
+            'paper-mono flex min-h-11 items-center whitespace-nowrap px-3 text-xs no-underline',
+            'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
+            'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+          )}
+          aria-label={`Live scoring, ${matchName}`}
+        >
+          Live scoring
+        </Link>
+      </div>
     </div>
   );
 };
