@@ -359,10 +359,21 @@ describe('ByeMatchEditor', () => {
       expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
     });
 
-    it('uses the saved status when there is no toggle information', () => {
-      render(<ByeMatchEditor {...readOnlyProps} byeEligible={null} status={4} />);
+    it.each([
+      ['toggle information', readOnlyProps.byeEligible],
+      ['the saved status only', null],
+    ])('shows no status on a finished bye (%s)', (_source, byeEligible) => {
+      render(<ByeMatchEditor {...readOnlyProps} byeEligible={byeEligible} status={4} />);
 
-      expect(screen.getByText('Completed')).toBeInTheDocument();
+      expect(screen.getByText('Team One has a bye')).toBeInTheDocument();
+      expect(screen.queryByText('Completed')).not.toBeInTheDocument();
+      expect(screen.queryByText(/final score recorded/i)).not.toBeInTheDocument();
+    });
+
+    it('shows the saved status of a waiting match when there is no toggle information', () => {
+      render(<ByeMatchEditor {...readOnlyProps} isBye={false} byeEligible={null} status={1} />);
+
+      expect(screen.getByText('Waiting')).toBeInTheDocument();
     });
 
     it('stays silent while the admin check runs, and offers a retry when it failed', () => {

@@ -158,7 +158,8 @@ export const ReadOnlyByeView: React.FC<ReadOnlyByeViewProps> = ({
       </DialogDescription>
     </DialogHeader>
 
-    <MatchStatusBadge status={byeEligible?.currentStatus ?? status} readOnly />
+    {/* A bye has no match to finish, so "Final score recorded" would be wrong. */}
+    {!isBye && <MatchStatusBadge status={byeEligible?.currentStatus ?? status} readOnly />}
 
     <div className="py-2 sm:py-4">
       <ByeSentence teamName={teamName} isBye={isBye} />
