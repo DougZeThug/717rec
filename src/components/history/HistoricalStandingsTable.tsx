@@ -310,11 +310,28 @@ const DesktopTeamRow: React.FC<{
 
 const HistoricalStandingsTable: React.FC<HistoricalStandingsTableProps> = ({ teams }) => {
   const isMobile = useIsMobile();
-  const { shouldVirtualize } = useVirtualization({ itemCount: teams.length, threshold: 30 });
+  const { shouldVirtualize: isLongList } = useVirtualization({
+    itemCount: teams.length,
+    threshold: 30,
+  });
+  // The virtual list has one fixed row height, and an UnplacedLine needs more.
+  const shouldVirtualize = isLongList && !teams.some((team) => team.unplaced_playoff_record);
 
-  const tiedPlaces = useMemo(() => findTiedPlaces(teams), [teams]);
+  // One panel can hold two divisions (Intermediate 1 and 2), each with its own bracket.
+  const tiedPlaces = useMemo(
+    () =>
+      new Map(
+        [...new Set(teams.map((team) => team.division_name))].map((division) => [
+          division,
+          findTiedPlaces(teams.filter((team) => team.division_name === division)),
+        ])
+      ),
+    [teams]
+  );
   const isTied = useCallback(
-    (team: SeasonData) => team.playoff_rank !== null && tiedPlaces.has(team.playoff_rank),
+    (team: SeasonData) =>
+      team.playoff_rank !== null &&
+      Boolean(tiedPlaces.get(team.division_name)?.has(team.playoff_rank)),
     [tiedPlaces]
   );
 
