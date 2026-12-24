@@ -75,6 +75,9 @@ describe('the matches a report was sent for', () => {
     expect(result.current.has('m1')).toBe(true);
   });
 
+  /** A signed-out reader has no user id. */
+  const visitor: string | undefined = undefined;
+
   // One phone, one page, no reload: A signs out and B signs in.
   it('shows a mark only to the reader who sent it, and again when they come back', () => {
     const { result, rerender } = renderHook(({ reader }) => useSentReportIds(reader), {
@@ -83,9 +86,9 @@ describe('the matches a report was sent for', () => {
     send('m1', 'user-a');
     expect([...result.current]).toEqual(['m1']);
 
-    rerender({ reader: undefined });
+    rerender({ reader: visitor });
     expect([...result.current]).toEqual([]);
-    send('m2', undefined);
+    send('m2', visitor);
     expect([...result.current]).toEqual(['m2']);
 
     rerender({ reader: 'user-b' });

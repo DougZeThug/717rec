@@ -292,8 +292,10 @@ describe('usePendingScoresMatches: one status per score report', () => {
   // The phone is shared: the answer may come when another reader is signed in.
   it('marks the match for the reader who sent the report, not the one signed in when it is saved', async () => {
     const matchId = newMatchId();
+    /** A signed-out reader has no user id. */
+    const visitor: string | undefined = undefined;
     const sentBy = (id: string | undefined) => renderHook(() => useSentReportIds(id)).result;
-    const [marksA, marksB, marksVisitor] = [sentBy('user-a'), sentBy('user-b'), sentBy(undefined)];
+    const [marksA, marksB, marksVisitor] = [sentBy('user-a'), sentBy('user-b'), sentBy(visitor)];
 
     auth.user = { id: 'user-a' };
     const { result, rerender } = renderReporter();
