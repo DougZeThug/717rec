@@ -345,8 +345,8 @@ describe('ScheduleContent', () => {
       // Newest first, as the service reads them.
       const seasons = [
         season('s5', 'Winter 2027', '2027-01-07'),
-        season('s4', 'Winter 1 2026', '2026-11-12', { is_active: true }),
-        season('s3', 'Playoffs 2026', '2026-11-05', { playoffs_active: true }),
+        season('s4', 'Winter 1 2026', '2026-12-10', { is_active: true }),
+        season('s3', 'Playoffs 2026', '2026-11-26', { playoffs_active: true }),
         // Ended before the night: its playoffs ran on after the end date.
         season('s2', 'Fall 2026', '2026-09-10', { end_date: '2026-11-01', playoffs_active: null }),
         season('s1', 'Summer 2026', '2026-06-04'),
@@ -394,6 +394,9 @@ describe('ScheduleContent', () => {
 
       it.each([
         ['no season began by then', { data: seasons }, '2026-01-01'],
+        // Not the season before it: the night is not in that recap.
+        ['the playoffs of its season still run', { data: seasons }, '2026-11-26'],
+        ['its season is still active', { data: seasons }, '2026-12-10'],
         ['the seasons did not load', {}, '2026-11-19'],
       ])('offers Timeslots alone when %s', (_case, read, night) => {
         history.read.mockReturnValue(read);

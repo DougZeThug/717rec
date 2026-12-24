@@ -100,11 +100,10 @@ Playoffs page." On a night of an old season, and on a past playoff night, it say
 could not read which season runs.
 
 **View Fall 2026 recap** (2026-12-24) opens that season on the
-[History page](../history/past-seasons.md). It names the newest finished season
-that started on or before the night. A season that is active, or still in its
-playoffs, does not count, and the end date is not used: playoffs can run on after
-it. When no such season is found, or the seasons did not load, only **View
-Timeslots** shows.
+[History page](../history/past-seasons.md). It names the newest season that
+started on or before the night. The end date is not used: playoffs can run on after
+it. When that season is active or still in its playoffs, when no season is found, or
+when the seasons did not load, only **View Timeslots** shows.
 
 A night with nothing names the next league night. When there is none, it says "No
 more league nights are on the schedule yet." only when the page knows that: in the

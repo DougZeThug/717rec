@@ -16,7 +16,7 @@ interface PastSeasonNightProps {
 /**
  * Upcoming or Completed on a night of a past season. Its results are on the
  * History page, so the main button goes to that season there. With no season
- * found (or while it loads), only the way to the timeslots shows.
+ * found, one whose playoffs still run, or while it loads, only the way to the timeslots shows.
  */
 export const PastSeasonNight: React.FC<PastSeasonNightProps> = ({
   nightKey,
@@ -27,10 +27,10 @@ export const PastSeasonNight: React.FC<PastSeasonNightProps> = ({
   const { data: seasons } = useHistoricalSeasons();
   // Newest first, as the service reads them. The end date is no help: a season
   // can end before its playoffs do.
-  const season = seasons?.find(
-    ({ is_active, playoffs_active, start_date }) =>
-      !is_active && !playoffs_active && start_date <= nightKey
-  );
+  const nightSeason = seasons?.find(({ start_date }) => start_date <= nightKey);
+  // A season still being played has no recap yet. Never offer an older one.
+  const isOver = !nightSeason?.is_active && !nightSeason?.playoffs_active;
+  const season = isOver ? nightSeason : undefined;
 
   return (
     <EmptyState
