@@ -99,7 +99,7 @@ const NextSteps: React.FC<{ start: string | null }> = ({ start }) => (
       </li>
     </ol>
     <p className="mt-4 text-sm">
-      <strong>No partner?</strong> The league looks for one. You play solo until then.
+      <strong>No partner?</strong> The league looks for one. You can play solo until then.
     </p>
   </PaperSection>
 );

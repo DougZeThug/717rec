@@ -321,8 +321,9 @@ message form is submitted, which creates a request an admin will see.
   `src/components/home/ownScoreActions.ts`).
 - **One read on Home fails in silence, on purpose (2026-12-24).** For a signed-in
   reader the page asks which of their score reports still wait for review. When
-  that read fails, only the "Sent for review" mark is missing. It shows no line
-  and does not count for the one outage notice.
+  that read fails, only the "Sent for review" marks of earlier visits are missing.
+  The marks for reports sent from this open page stay. It shows no line and does
+  not count for the one outage notice.
 - **The "Confirm your team" card answers for the reader's own team only.** It is
   drawn when a season is open for confirmation _and_ the reader has an approved
   membership, and it names that team rather than offering a choice. It used to be

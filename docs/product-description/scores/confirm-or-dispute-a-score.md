@@ -208,8 +208,9 @@ stamped, so the queue never clears on a stale match.
   submission pending.
 - **A decided submission is unreachable afterwards.** There is no history view and
   no audit screen, so "who approved what, and when" is stored and never shown.
-- **The reporter's own read permission has no screen behind it.** A migration was
-  written to let people see their own submissions and nothing was built to use it.
+- **A reporter cannot read what they sent.** A migration lets people see their own
+  submissions. The home page uses it for the "Sent for review" mark only
+  (2026-12-24); no screen shows the text of the report.
 - Not confirmed by hand: what an admin actually does when two reports contradict
   each other, and whether the league has a convention for it.
 - Not confirmed by hand: whether the admin review list is discoverable — it is one

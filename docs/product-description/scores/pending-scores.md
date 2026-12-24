@@ -231,8 +231,9 @@ so numbers elsewhere move some time afterwards.
   they sign out, the next reader on the same phone does not see it. It is gone from
   the next page load after an admin approved or rejected the report. For a
   **visitor** it is this page's own memory: any signed-out reader of the page sees
-  it, and a reload forgets it. When the league cannot be asked, there is no mark
-  and no message. It
+  it, and a reload forgets it. When the league cannot be asked, no mark comes
+  back from an earlier visit, and there is no message. The marks for reports sent
+  from this open page stay. It
   does not say an admin approved anything. A report that was refused, or
   that we could not confirm, is not marked. A later correction that fails leaves
   the mark, because the first report is still waiting. When every match on the

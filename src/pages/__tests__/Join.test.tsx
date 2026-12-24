@@ -65,7 +65,7 @@ describe('Join Page', () => {
     expect(steps[1]).toHaveTextContent(/24–48 hours/u);
     expect(steps[2]).toHaveTextContent('The first night is Thursday, January 7.');
     expect(screen.getByText('No partner?').parentElement).toHaveTextContent(
-      'The league looks for one. You play solo until then.'
+      'The league looks for one. You can play solo until then.'
     );
   });
 
