@@ -74,16 +74,21 @@ export const Stamp: React.FC<{ lines: [string, string]; className?: string }> = 
   </div>
 );
 
-/** One square link bar. `orange` is the main action (ink text on logo orange). */
+/**
+ * One square link bar. `orange` is the main action (ink text on logo orange).
+ * `detail` is a small second line, with the words a screen reader hears for it.
+ */
 export const BarLink: React.FC<{
   to: string;
   label: string;
+  detail?: { text: string; spoken: string };
   orange?: boolean;
   className?: string;
   labelClassName?: string;
-}> = ({ to, label, orange = false, className, labelClassName }) => (
+}> = ({ to, label, detail, orange = false, className, labelClassName }) => (
   <Link
     to={to}
+    aria-label={detail && `${label}, ${detail.spoken}`}
     className={cn(
       'paper-mono flex items-center justify-between gap-3 text-xs no-underline',
       'transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px]',
@@ -93,7 +98,15 @@ export const BarLink: React.FC<{
       className
     )}
   >
-    <span className={labelClassName}>{label}</span>
+    <span className={labelClassName}>
+      {label}
+      {/* Capped in the three-column desktop bar, where 200% text has no room for more. */}
+      {detail && (
+        <span className="block text-[0.625rem] leading-tight md:text-[min(0.625rem,12px)]">
+          {detail.text}
+        </span>
+      )}
+    </span>
     <span aria-hidden>→</span>
   </Link>
 );
