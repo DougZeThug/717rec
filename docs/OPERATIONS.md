@@ -220,7 +220,9 @@ together, not what one visitor downloads. It went from 1320 kB to 1330 kB in
 December 2026 for the offseason edition, which loads only on `/insights` when
 there are no live numbers. It then went to 1335 kB (2026-12-23) for the last five
 rows of the design audit: 1.1 kB across Home, Help, History, Standings and the team
-page, with about 0.1 kB more on the first load.
+page, with about 0.1 kB more on the first load. It then went to 1340 kB (2026-12-24)
+for the five points of design audit 1921: 4.3 kB across the team page, History,
+Schedule, Compare and Standings.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 
