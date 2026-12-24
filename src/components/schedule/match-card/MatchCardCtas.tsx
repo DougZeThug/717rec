@@ -3,7 +3,6 @@ import React from 'react';
 
 import { MatchRecapDialog } from '@/components/live-scoring/MatchRecapDialog';
 import { TransitionLink } from '@/components/transitions/TransitionLink';
-import { cn } from '@/lib/utils';
 import { Match } from '@/types';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import {
@@ -30,6 +29,55 @@ interface MatchCardCtasProps {
   liveProgress?: LiveProgress;
 }
 
+type LiveScoringLinkProps = Pick<
+  MatchCardCtasProps,
+  'match' | 'team1Name' | 'team2Name' | 'liveProgress'
+>;
+
+/** A scorer's link: start, resume, or see the games that wait for an admin. */
+const LiveScoringLink: React.FC<LiveScoringLinkProps> = ({
+  match,
+  team1Name,
+  team2Name,
+  liveProgress,
+}) => {
+  const teams = `${team1Name} vs ${team2Name}`;
+  const to = `/matches/${match.id}/live`;
+
+  if (liveProgress?.isDecided) {
+    const games = formatGameWins(liveProgress, match.team1Id, match.team2Id);
+    const label = `${games} · ${AWAITING_CONFIRMATION}`;
+    return (
+      <div className="mt-1.5">
+        <TransitionLink
+          to={to}
+          className={`${ctaClasses} bg-muted text-foreground/80 hover:bg-muted/70`}
+          aria-label={`${label}, view games, ${teams}`}
+        >
+          <ClipboardList className="size-4" aria-hidden />
+          {label}
+        </TransitionLink>
+      </div>
+    );
+  }
+
+  const label = liveProgress ? 'Resume live scoring' : 'Live score this match';
+  return (
+    <div className="mt-1.5">
+      <TransitionLink
+        to={to}
+        className={`${ctaClasses} bg-primary/10 text-primary-text hover:bg-primary/20`}
+        // The visible words first, then the teams: a voice command that says
+        // the words finds it, and a screen reader tells the cards apart.
+        aria-label={`${label}, ${teams}`}
+      >
+        <Radio className="size-4" aria-hidden />
+        {label}
+      </TransitionLink>
+    </div>
+  );
+};
+
 /**
  * The one full-width button a card can offer, if any.
  *
@@ -51,31 +99,13 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
   liveProgress,
 }) => {
   if (isMatchOpenForScoring(match) && canScore) {
-    const isDecided = Boolean(liveProgress?.isDecided);
-    const liveLabel = liveProgress ? 'Resume live scoring' : 'Live score this match';
-    const label =
-      liveProgress && isDecided
-        ? `${formatGameWins(liveProgress, match.team1Id, match.team2Id)} · ${AWAITING_CONFIRMATION}`
-        : liveLabel;
-    const Icon = isDecided ? ClipboardList : Radio;
     return (
-      <div className="mt-1.5">
-        <TransitionLink
-          to={`/matches/${match.id}/live`}
-          className={cn(
-            ctaClasses,
-            isDecided
-              ? 'bg-muted text-foreground/80 hover:bg-muted/70'
-              : 'bg-primary/10 text-primary-text hover:bg-primary/20'
-          )}
-          // The visible words first, then the teams: a voice command that says
-          // the words finds it, and a screen reader tells the cards apart.
-          aria-label={`${label}, ${isDecided ? 'view games, ' : ''}${team1Name} vs ${team2Name}`}
-        >
-          <Icon className="size-4" aria-hidden />
-          {label}
-        </TransitionLink>
-      </div>
+      <LiveScoringLink
+        match={match}
+        team1Name={team1Name}
+        team2Name={team2Name}
+        liveProgress={liveProgress}
+      />
     );
   }
 
