@@ -297,18 +297,30 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
 }) => {
   const tail = phase === 'before' ? 'order-2 md:order-none' : undefined;
 
-  const details = isActiveEvent && (
+  const facts = (
     <EventDetails
       key="details"
       checkInTimeStr={checkInTimeStr}
       startTimeStr={startTimeStr}
       buyIn={buyIn}
       payouts={payouts}
-      // A past night's times and buy-in are history: one small line under
-      // the results, not the big figures of a night to come.
       compact={phase === 'past'}
     />
   );
+  const details =
+    isActiveEvent &&
+    // A past night's times and buy-in are history: one small line under the
+    // results, closed at first, not the big figures of a night to come.
+    (phase === 'past' ? (
+      <details key="details">
+        <summary className="paper-mono min-h-11 cursor-pointer py-3.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+          Event details
+        </summary>
+        {facts}
+      </details>
+    ) : (
+      facts
+    ));
   const body = card.body && (
     <p key="body" className="text-sm font-inter text-left">
       {card.body}
