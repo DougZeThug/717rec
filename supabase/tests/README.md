@@ -202,6 +202,9 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   pairing-scoped check let whichever match ran last decide); and voiding the
   upset must take it away, which nothing could do before, because the badge
   records no match.
+- `playoff_places_below_third.sql` — closes one season with `archive_season` and
+  one with `finalize_playoffs` over a finished (locked) 8-team bracket. Every team
+  gets a place, and two teams that go out in the same losers-bracket round share it.
 - `season_placement_badges.sql` — covers both halves of B-33. Asserts a real
   double-elimination bracket closed with `finalize_playoffs` writes champion,
   runner-up **and** third-place badges (only champions were written before);
