@@ -218,8 +218,8 @@ describe('OffseasonEdition', () => {
   it('prints every bar as text too, the newest season first', () => {
     renderEdition();
     const [newest, oldest] = sectionOf('Close matches').getAllByRole('listitem');
-    expect(newest).toHaveTextContent('Fall 202617%2 of 12');
-    expect(oldest).toHaveTextContent('Spring 20268%1 of 12');
+    expect(newest).toHaveTextContent('Fall 202616.7%2 of 12');
+    expect(oldest).toHaveTextContent('Spring 20268.3%1 of 12');
   });
 
   it('links to the Record Book', () => {

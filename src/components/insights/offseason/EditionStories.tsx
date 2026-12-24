@@ -301,7 +301,7 @@ const ThirdGamesStory: React.FC<{ story: NonNullable<OffseasonStories['thirdGame
         {story.seasons.map(({ seasonId, seasonName, third, matches }, index) => (
           <li
             key={seasonId}
-            className="grid grid-cols-[min(6rem,30vw)_1fr_min(2.5rem,12.5vw)_min(4.5rem,22.5vw)] items-center gap-[min(0.5rem,2.5vw)] tabular-nums"
+            className="grid grid-cols-[min(6rem,30vw)_1fr_min(3.5rem,17.5vw)_min(4.5rem,22.5vw)] items-center gap-[min(0.5rem,2.5vw)] tabular-nums"
           >
             <span className="paper-mono text-[11px] leading-tight">{seasonName}</span>
             <span
@@ -312,7 +312,7 @@ const ThirdGamesStory: React.FC<{ story: NonNullable<OffseasonStories['thirdGame
               style={{ width: `${(third / matches / top) * 100}%` }}
             />
             <span className={cn('paper-display text-[20px]', INK)}>
-              {Math.round((third / matches) * 100)}%
+              {((third / matches) * 100).toFixed(1)}%
             </span>
             <span className="text-right text-xs text-muted-foreground">
               {third} of {matches}

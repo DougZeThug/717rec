@@ -1,14 +1,21 @@
 import React from 'react';
+import { Link } from 'react-router';
 
 import { HelpAccordionItem } from '../HelpAccordionItem';
 
 export const WelcomeSection: React.FC = () => {
   return (
     <HelpAccordionItem value="welcome" title="Welcome to 717REC">
+      <p>No opponent yet? Timeslots are posted before match-ups. Look at Schedule again later.</p>
       <p>
-        717REC is your central hub for managing and participating in recreational cornhole leagues.
-        Whether you&apos;re an admin running the league or a player tracking your team&apos;s
-        progress, this guide will help you get started.
+        Score missing? Use Report a score above. Score wrong? Send it on{' '}
+        <Link
+          to="/contact?type=score"
+          className="hit-area-44 text-primary-text underline underline-offset-4"
+        >
+          Contact
+        </Link>
+        .
       </p>
       <div className="grid gap-3">
         <div className="p-3 bg-muted/50 rounded-lg">

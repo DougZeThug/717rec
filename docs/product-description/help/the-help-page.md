@@ -72,7 +72,11 @@ search engines. While that request is in flight, or if it fails, the standard
 half-written.
 
 Everything else on the page is fixed text. **The first section, Welcome to
-717REC, starts open.** The others start closed, and their contents do not exist on
+717REC, starts open.** It answers two questions first (2026-12-24): no opponent yet
+(timeslots are posted before match-ups, so look at Schedule again later), and a score
+that is missing (use **Report a score** above) or wrong (send it on
+[Contact](contact-the-league.md); the link opens the form with the score topic
+chosen). Under that, three boxes say what a visitor, a player and an admin can do. The others start closed, and their contents do not exist on
 the page until they are opened.
 
 Nothing is focused on arrival and nothing is recorded beyond an ordinary pageview.
