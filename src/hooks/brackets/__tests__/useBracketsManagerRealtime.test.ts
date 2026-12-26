@@ -37,6 +37,7 @@ vi.mock('@/hooks/useToast', () => ({
 vi.mock('@/utils/logger', () => ({
   bracketLog: vi.fn(),
   errorLog: vi.fn(),
+  log: vi.fn(),
 }));
 
 import { supabase } from '@/integrations/supabase/client';
@@ -177,6 +178,56 @@ describe('useBracketsManagerRealtime', () => {
       );
       expect(mockToast).toHaveBeenCalledTimes(1);
       expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bracket updated' }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Scores can change after the page read the bracket and before the channel is
+  // open. Those changes send no event, so every connection reads again.
+  it('refreshes this bracket, with no toast, on the first connection and on a reconnect', async () => {
+    vi.useFakeTimers();
+    try {
+      const { queryClient, wrapper } = createWrapper();
+      const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+      const { result, unmount } = renderHook(
+        () => useBracketsManagerRealtime(BRACKET_ID, STAGE_ID),
+        { wrapper }
+      );
+      const status = (value: string) => {
+        const subscribeCb = capturedSubscribeCallback as (status: string) => void;
+        act(() => subscribeCb(value));
+      };
+      const bothKeys = [
+        [{ queryKey: ['bracket-data', BRACKET_ID] }],
+        [{ queryKey: ['bracket-info', BRACKET_ID] }],
+      ];
+      expect(invalidateSpy).not.toHaveBeenCalled();
+
+      status('SUBSCRIBED');
+      // Exactly these two: no other bracket's data is touched.
+      expect(invalidateSpy.mock.calls).toEqual(bothKeys);
+
+      status('CHANNEL_ERROR');
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      expect(supabase.channel).toHaveBeenCalledTimes(2);
+      expect(invalidateSpy).toHaveBeenCalledTimes(2);
+
+      status('SUBSCRIBED');
+      expect(invalidateSpy.mock.calls).toEqual([...bothKeys, ...bothKeys]);
+
+      // A connection is not a score change, so nothing is announced.
+      act(() => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(mockToast).not.toHaveBeenCalled();
+      expect(result.current.lastUpdate).toBeNull();
+
+      mockRemoveChannel.mockClear();
+      unmount();
+      expect(mockRemoveChannel).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
     }

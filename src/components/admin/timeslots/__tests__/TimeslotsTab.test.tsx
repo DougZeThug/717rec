@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { format } from 'date-fns';
 import React from 'react';
-import { MemoryRouter, useNavigate } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { TimeslotMoveOutcome } from '@/hooks/useTimeslotMutation';
 import { errorLog } from '@/utils/logger';
 
 import TimeslotsTab from '../TimeslotsTab';
@@ -712,4 +713,209 @@ describe('TimeslotsTab, when the admin has looked at another night', () => {
     expect(screen.getByRole('button', { name: /THU 09\.24\.26/ })).toBeInTheDocument();
     expect(screen.getByText('Move Bag Ladies')).toBeInTheDocument();
   });
+});
+
+// ── A move still saving when the next instruction arrives ────────────────────
+
+describe('TimeslotsTab, when a second approval lands while a move is saving', () => {
+  const OTHER_TEAM_ID = '8c2d4f61-0a93-4e77-9b15-2d6e3f0a9c44';
+  const FIRST = `/admin/timeslots?date=2026-09-17&team=${TEAM_ID}&slot=7%3A00+PM`;
+
+  /** A move that answers only when the test says so. */
+  const holdNextMove = () => {
+    let resolve!: (outcome: TimeslotMoveOutcome) => void;
+    let reject!: (error: Error) => void;
+    const promise = new Promise<TimeslotMoveOutcome>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    moveTeamBooking.mockReturnValueOnce(promise);
+    return {
+      finish: (outcome: TimeslotMoveOutcome) =>
+        act(async () => {
+          resolve(outcome);
+          await promise;
+        }),
+      fail: (error: Error) =>
+        act(async () => {
+          reject(error);
+          await promise.catch(() => undefined);
+        }),
+    };
+  };
+
+  /** Both teams hold the 6:00 block every night, with ids that name both. */
+  const rowsFor = (night: string) =>
+    [TEAM_ID, OTHER_TEAM_ID].flatMap((teamId) =>
+      blockRows('6:00 PM', '6:30 PM', teamId).map((row) => ({
+        ...row,
+        id: `${night}/${teamId}/${row.match_sequence}`,
+        match_date: night,
+      }))
+    );
+
+  /** What the address holds, and its key: a new key means a navigation. */
+  const AddressProbe = () => {
+    const { pathname, search, hash, key } = useLocation();
+    return (
+      <output data-testid="address" data-key={key}>
+        {pathname + search + hash}
+      </output>
+    );
+  };
+
+  const address = () => screen.getByTestId('address');
+
+  const renderDashboard = (second: string) =>
+    render(
+      <MemoryRouter initialEntries={[FIRST]}>
+        <ApprovalToast to={second} />
+        <AddressProbe />
+        <Routes>
+          <Route path="/admin/timeslots" element={<TimeslotsTab />} />
+          <Route path="*" element={<p>Another page</p>} />
+        </Routes>
+      </MemoryRouter>
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseTeamsQuery.mockReturnValue({
+      data: [
+        { id: TEAM_ID, name: '3 Amigos' },
+        { id: OTHER_TEAM_ID, name: 'Bag Ladies' },
+      ],
+      isLoading: false,
+    });
+    mockUseTimeslots.mockImplementation((date: Date) => ({
+      timeslots: rowsFor(format(date, 'yyyy-MM-dd')),
+      isLoading: false,
+      isNightLoaded: true,
+      deleteTimeslot,
+      batchAssignTimeslots,
+      batchAssignDoubleHeaders,
+      batchAssignByeWeeks,
+      removeByeWeek,
+      moveTeamBooking,
+    }));
+    moveTeamBooking.mockResolvedValue('moved');
+  });
+
+  it.each([
+    {
+      name: 'another night',
+      second: `/admin/timeslots?date=2026-09-24&team=${OTHER_TEAM_ID}&slot=8%3A00+PM`,
+      night: '2026-09-24',
+      nightLabel: /THU 09\.24\.26/,
+      teamId: OTHER_TEAM_ID,
+      teamName: 'Bag Ladies',
+      target: '8:00 PM',
+    },
+    {
+      name: 'another team on the same night',
+      second: `/admin/timeslots?date=2026-09-17&team=${OTHER_TEAM_ID}&slot=7%3A00+PM`,
+      night: '2026-09-17',
+      nightLabel: /THU 09\.17\.26/,
+      teamId: OTHER_TEAM_ID,
+      teamName: 'Bag Ladies',
+      target: '7:00 PM',
+    },
+    {
+      name: 'another block for the same team and night',
+      second: `/admin/timeslots?date=2026-09-17&team=${TEAM_ID}&slot=8%3A00+PM`,
+      night: '2026-09-17',
+      nightLabel: /THU 09\.17\.26/,
+      teamId: TEAM_ID,
+      teamName: '3 Amigos',
+      target: '8:00 PM',
+    },
+    {
+      name: 'the same change in other words',
+      second: `${FIRST}&asked=7ish`,
+      night: '2026-09-17',
+      nightLabel: /THU 09\.17\.26/,
+      teamId: TEAM_ID,
+      teamName: '3 Amigos',
+      target: '7:00 PM',
+    },
+  ])(
+    'keeps the second instruction, for $name, when the first move finishes',
+    async ({ second, night, nightLabel, teamId, teamName, target }) => {
+      const user = userEvent.setup();
+      const firstMove = holdNextMove();
+      renderDashboard(second);
+
+      await user.click(screen.getByRole('button', { name: 'Move them' }));
+      await user.click(screen.getByRole('button', { name: 'open-timeslots' }));
+      await firstMove.finish('moved');
+
+      // The first move is announced as itself, and only it was booked.
+      expect(toast).toHaveBeenCalledTimes(1);
+      expect(toast).toHaveBeenCalledWith({
+        title: 'Block booked',
+        description: '3 Amigos booked for the 7:00 + 7:30 PM block on THU 09.17.26',
+      });
+      expect(moveTeamBooking).toHaveBeenCalledTimes(1);
+
+      // The second one is all still there: address, card and night.
+      expect(address()).toHaveTextContent(second);
+      expect(screen.getByText(`Move ${teamName}`)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: nightLabel })).toBeInTheDocument();
+
+      // Carrying it out books its own team, block and night, by its own rows.
+      await user.click(screen.getByRole('button', { name: 'Move them' }));
+      await waitFor(() => expect(address()).toHaveTextContent(/^\/admin\/timeslots$/));
+
+      const [bookedDate, ...booked] = moveTeamBooking.mock.calls[1] as [Date, ...unknown[]];
+      expect(format(bookedDate, 'yyyy-MM-dd')).toBe(night);
+      expect(booked).toEqual([teamId, target, [`${night}/${teamId}/1`, `${night}/${teamId}/2`]]);
+      expect(screen.queryByText(`Move ${teamName}`)).not.toBeInTheDocument();
+    }
+  );
+
+  it('does not navigate when the admin has gone to another page', async () => {
+    const user = userEvent.setup();
+    const firstMove = holdNextMove();
+    renderDashboard('/admin/requests?date=2026-09-17');
+
+    await user.click(screen.getByRole('button', { name: 'Move them' }));
+    await user.click(screen.getByRole('button', { name: 'open-timeslots' }));
+    expect(screen.getByText('Another page')).toBeInTheDocument();
+    const { key } = address().dataset;
+    await firstMove.finish('moved');
+
+    expect(address()).toHaveTextContent('/admin/requests?date=2026-09-17');
+    expect(address().dataset.key).toBe(key);
+  });
+
+  it('clears its own instruction when nothing else has arrived', async () => {
+    const user = userEvent.setup();
+    const firstMove = holdNextMove();
+    renderDashboard(FIRST);
+
+    await user.click(screen.getByRole('button', { name: 'Move them' }));
+    expect(screen.getByText('Move 3 Amigos')).toBeInTheDocument();
+    await firstMove.finish('moved');
+
+    expect(address()).toHaveTextContent(/^\/admin\/timeslots$/);
+    expect(screen.queryByText('Move 3 Amigos')).not.toBeInTheDocument();
+  });
+
+  it.each(['refused', 'thrown'])(
+    'keeps the second card and adds no toast when the first move is %s',
+    async (ending) => {
+      const second = `/admin/timeslots?date=2026-09-24&team=${OTHER_TEAM_ID}&slot=8%3A00+PM`;
+      const user = userEvent.setup();
+      const firstMove = holdNextMove();
+      renderDashboard(second);
+
+      await user.click(screen.getByRole('button', { name: 'Move them' }));
+      await user.click(screen.getByRole('button', { name: 'open-timeslots' }));
+      await (ending === 'refused' ? firstMove.finish('refused') : firstMove.fail(new Error('x')));
+
+      expect(toast).not.toHaveBeenCalled();
+      expect(address()).toHaveTextContent(second);
+      expect(screen.getByText('Move Bag Ladies')).toBeInTheDocument();
+    }
+  );
 });

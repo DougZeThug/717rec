@@ -159,8 +159,26 @@ it does. **The screen is put back as it was found**, so a failed save leaves any
 hand edits, the applied draft and the quality figures exactly where they were and
 the save can simply be tried again.
 
-**Neither tool checks whether these matches already exist.** Pressing Save twice
-creates every match twice.
+**Neither tool checks whether these matches already exist.** Auto Schedule does
+refuse to save the same schedule twice:
+
+- **While a save runs, a second press does nothing.** Both Save buttons share
+  this rule. They are disabled during the whole save, the checks included.
+- **After a save, the same schedule is refused** with a red "Already saved"
+  toast, also after more edits. A new schedule that is generated or applied can
+  be saved. A Generate or an Apply that fails does not change this.
+- **Work done while a save runs is kept.** The save writes what was on screen
+  when Save was pressed. An edit or a new schedule made after that stays on
+  screen as unsaved work. A new schedule can then be saved. An edit to the saved
+  schedule cannot: change that match on the Schedule page.
+
+These can still create every match twice:
+
+- saving the same night from another tab, or by another admin;
+- saving again after a reload, or after leaving Auto Schedule and coming back,
+  when the schedule is still on screen;
+- pressing "Export to Match Form" again after a save, then saving. The app
+  treats it as a new schedule.
 
 ## The two auto-schedulers agree on the time
 
@@ -442,8 +460,10 @@ notification is sent to any team.
   an empty form.
 - **Auto Schedule's draft is per browser tab.** A second tab starts empty and can
   save a conflicting schedule.
-- **Saving twice creates every match twice.** There is no duplicate check on
-  either tool.
+- **No tool looks for matches that already exist.** Auto Schedule refuses a
+  second save of the same schedule in the same visit. Another tab, a reload, or
+  "Export to Match Form" pressed again after a save can still create every match
+  twice. See [Submit](#submit).
 - **A generated match removed in edit mode is gone from the proposal**, and Reset
   is the only way back.
 - **Removing every match and saving no longer writes the original schedule back.**
@@ -476,9 +496,11 @@ notification is sent to any team.
   Saving from the Matches step converts the pairings on screen, so it works
   before "Export to Match Form" has been pressed and, after a regenerate, saves
   the new pairings rather than the older applied draft.
-- **Nothing prevents saving the same schedule twice.** A slow save that the admin
-  retries doubles the night's matches, and undoing that is a matter of deleting
-  matches one at a time. Worth raising as a product question.
+- **Resolved in part: a second press on a slow save no longer doubles the
+  night.** Auto Schedule now ignores it ([Submit](#submit)). Still open: a save
+  from another tab, after a reload, or after "Export to Match Form" is pressed
+  again. The database does not stop these. To undo a doubled night, an admin
+  deletes the matches one at a time. Worth raising as a product question.
 - **"Special events" still cannot be scheduled from Match Creation at all.** The
   caption no longer promises them ([B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips)),
   but a non-Thursday match must still be created another way. Worth raising as a

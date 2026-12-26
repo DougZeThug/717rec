@@ -134,8 +134,9 @@ export const useMatchEditorState = ({
     };
   }, [matchData, matchId]);
 
-  // The bracket grid renders ['bracket-data', bracketId] and does not refetch
-  // on its own, so it stays stale after a save unless this invalidates it.
+  // The bracket grid renders ['bracket-data', bracketId]. While it is open it
+  // does not refetch on its own, so it stays stale after a save unless this
+  // invalidates it.
   // Realtime usually refreshes it too, but not while realtime is down.
   // This season's playoff results also feed the live Power Score and the team
   // pages, so the match-related screens refresh too.

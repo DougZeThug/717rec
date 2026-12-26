@@ -1,7 +1,8 @@
-import { useCallback, useMemo } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { DOUBLE_HEADER_START_TIMES } from '@/utils/autoSchedule/constants';
+import { errorLog } from '@/utils/logger';
 import { BYE_SLOT } from '@/utils/timeslotMove';
 import { isValidUuidSafe } from '@/utils/uuidValidation';
 
@@ -19,7 +20,10 @@ export interface TimeslotPrefill {
   askedFor: string | null;
   /** True when the address names a team, which is what raises the card. */
   hasPrefill: boolean;
-  /** Take the instruction out of the address, once it has been carried out. */
+  /**
+   * Take the instruction out of the address, once it has been carried out.
+   * Does nothing when the address holds a different instruction by then.
+   */
   clear: () => void;
 }
 
@@ -72,23 +76,50 @@ const parseSlot = (raw: string | null): string | null => {
  * approval with a changed address and nothing on screen.)
  */
 export const useTimeslotPrefill = (): TimeslotPrefill => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
+  const location = useLocation();
+  const { pathname } = location;
+  const navigate = useNavigate();
+
+  // Where the app is now, for a `clear` that runs after a move has saved. Null
+  // once this section has closed.
+  const latestLocationRef = useRef<typeof location | null>(null);
+  useLayoutEffect(() => {
+    latestLocationRef.current = location;
+    return () => {
+      latestLocationRef.current = null;
+    };
+  }, [location]);
 
   const dateKey = searchParams.get(DATE_PARAM);
   const teamParam = searchParams.get(TEAM_PARAM);
   const slotParam = searchParams.get(SLOT_PARAM);
   const askedParam = searchParams.get(ASKED_PARAM);
 
+  // Each render's `clear` belongs to that render's instruction: this page and
+  // these four fields, as the raw text in the address (no field is not the same
+  // as an empty one). A move can finish after a second approval has put its own
+  // instruction in the address, and that one must stay.
   const clear = useCallback(() => {
-    setSearchParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        PREFILL_PARAMS.forEach((param) => next.delete(param));
-        return next;
-      },
-      { replace: true }
-    );
-  }, [setSearchParams]);
+    const latest = latestLocationRef.current;
+    if (!latest || latest.pathname !== pathname) return;
+
+    const next = new URLSearchParams(latest.search);
+    const isSameInstruction =
+      next.get(DATE_PARAM) === dateKey &&
+      next.get(TEAM_PARAM) === teamParam &&
+      next.get(SLOT_PARAM) === slotParam &&
+      next.get(ASKED_PARAM) === askedParam;
+    if (!isSameInstruction) return;
+
+    PREFILL_PARAMS.forEach((param) => next.delete(param));
+    Promise.resolve(
+      navigate(
+        { search: next.toString(), hash: latest.hash },
+        { replace: true, state: latest.state }
+      )
+    ).catch((error: unknown) => errorLog('Could not update the Timeslots address', error));
+  }, [dateKey, teamParam, slotParam, askedParam, pathname, navigate]);
 
   return useMemo(() => {
     const night = parseNight(dateKey);

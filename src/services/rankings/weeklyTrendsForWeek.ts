@@ -134,8 +134,10 @@ export async function fetchPowerScoreTrendsForWeek(
       return (
         // A team missing from the earlier week has no movement to report.
         previousScores.has(snapshot.team_id) &&
-        detail?.division_id != null &&
-        visibleDivisionIds.has(detail.division_id)
+        // A team with no division is in the league and stays. One with no row,
+        // or with a division that is not visible, does not.
+        detail !== undefined &&
+        (detail.division_id === null || visibleDivisionIds.has(detail.division_id))
       );
     })
     .map((snapshot) => {
@@ -147,7 +149,9 @@ export async function fetchPowerScoreTrendsForWeek(
       return {
         teamId: snapshot.team_id,
         teamName: detail?.name ?? 'Unknown',
-        division: detail?.divisionname ?? 'Unknown',
+        // Blank for a team with no division: the view would name it
+        // "Recreational", and a saved edition keeps this for good.
+        division: detail?.division_id === null ? '' : (detail?.divisionname ?? 'Unknown'),
         logoUrl: detail?.image_url ?? detail?.logo_url ?? undefined,
         currentScore,
         previousScore,

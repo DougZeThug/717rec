@@ -220,6 +220,7 @@ describe('TeamDetails page', () => {
       pastMatches: [{ id: 'm1' }],
       upcomingMatches: [],
       isLoadingMatches: false,
+      isMatchesError: false,
     });
     mockUseTeamRankings.mockReturnValue({ rankings: [{ teamId: 't-1', rankChange: 1 }] });
     // The canonical address is only the readable one when that address leads
@@ -505,6 +506,7 @@ describe('TeamDetails page', () => {
       upcomingMatches: [],
       isLoadingMatches: false,
       matchesError: new Error('boom'),
+      isMatchesError: true,
       refetchMatches,
     });
     renderPage();
@@ -519,6 +521,7 @@ describe('TeamDetails page', () => {
       upcomingMatches: [],
       isLoadingMatches: false,
       matchesError: new Error('boom'),
+      isMatchesError: true,
       refetchMatches: vi.fn(),
     });
     renderPage();
@@ -529,6 +532,75 @@ describe('TeamDetails page', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('..');
     // The empty text must not say "no history" when the matches failed to load.
     expect(screen.getByTestId('match-history')).toHaveAttribute('data-has-error', 'true');
+  });
+
+  // A failed refresh keeps the answer the page already had, so nothing is missing.
+  describe('a failed refresh of the matches', () => {
+    const failedRefresh = {
+      isLoadingMatches: false,
+      matchesError: new Error('boom'),
+      isMatchesError: false,
+      refetchMatches: vi.fn(),
+    };
+    const career = () =>
+      screen.getByRole('heading', { name: 'Career & Achievements' }).closest('section');
+
+    it('keeps the next match and the history, with no alert', () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-10-08T16:00:00.000Z'));
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+      mockUseTeamMatches.mockReturnValue({
+        ...failedRefresh,
+        pastMatches: [{ id: 'm1' }],
+        upcomingMatches: [
+          {
+            id: 'm-next',
+            team1Id: 't-1',
+            team2Id: 't-2',
+            date: '2026-10-08T23:30:00.000Z',
+            iscompleted: false,
+            team2Details: { name: 'Hawks', image_url: null, logo_url: null },
+          },
+        ],
+      });
+      renderPage();
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Next match' })).toHaveTextContent('vs Hawks');
+      expect(screen.getByText('Match History Loaded')).toBeInTheDocument();
+      expect(screen.getByTestId('match-history')).toHaveAttribute('data-has-error', 'false');
+      expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'true');
+    });
+
+    // "No match yet" was a real answer. The failed refresh does not undo it.
+    it('still reads as no match played after an empty answer, also once it loads again', () => {
+      mockUseTeamMatches.mockReturnValue({
+        ...failedRefresh,
+        pastMatches: [],
+        upcomingMatches: [],
+      });
+      const { unmount } = renderPage();
+
+      const expectNoMatchPlayed = () => {
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(career()).toHaveAttribute('data-open', 'true');
+        expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'false');
+        expect(screen.getByTestId('match-history')).toHaveAttribute('data-has-error', 'false');
+      };
+      expectNoMatchPlayed();
+      unmount();
+
+      mockUseTeamMatches.mockReturnValue({
+        ...failedRefresh,
+        matchesError: null,
+        pastMatches: [],
+        upcomingMatches: [],
+      });
+      renderPage();
+      expectNoMatchPlayed();
+    });
   });
 
   it('does not flag Match History as failed when the matches loaded', () => {
@@ -745,6 +817,7 @@ describe('TeamDetails page', () => {
         upcomingMatches: [],
         isLoadingMatches: false,
         matchesError: null,
+        isMatchesError: false,
       };
 
       it('opens Career & Achievements and starts Match History closed', () => {
@@ -788,7 +861,11 @@ describe('TeamDetails page', () => {
 
       // Empty because the load failed, not because nothing was played.
       it('keeps the usual order when the matches failed to load', () => {
-        mockUseTeamMatches.mockReturnValue({ ...noMatches, matchesError: new Error('boom') });
+        mockUseTeamMatches.mockReturnValue({
+          ...noMatches,
+          matchesError: new Error('boom'),
+          isMatchesError: true,
+        });
         renderPage();
 
         expect(screen.getByTestId('match-history')).toHaveAttribute('data-open', 'true');

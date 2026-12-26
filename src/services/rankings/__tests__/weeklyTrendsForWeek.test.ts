@@ -402,6 +402,81 @@ describe('fetchPowerScoreTrendsForWeek', () => {
   });
 });
 
+// A team with no division is still in the league. Only Hidden is out of it.
+describe('fetchPowerScoreTrendsForWeek, a team with no division', () => {
+  const team = (teamId: string, divisionId: string | null, divisionName: string) => ({
+    team_id: teamId,
+    name: teamId,
+    // v_team_details names a team with no division "Recreational".
+    divisionname: divisionName,
+    division_id: divisionId,
+    logo_url: null,
+    image_url: null,
+  });
+
+  const week = (scores: Record<string, number>): QueryResult => ({
+    data: Object.entries(scores).map(([team_id, power_score]) => ({ team_id, power_score })),
+    error: null,
+  });
+
+  const setup = (current: Record<string, number>, previous: Record<string, number>) =>
+    createSupabaseMock({
+      power_score_snapshots: [snapshotWeeks([6, 5]), week(current), week(previous)],
+      divisions: [visibleDivisions],
+      v_team_details: [
+        {
+          // 't-missing' has scores but no row here: nothing is known about it.
+          data: [
+            team('t-placed', 'd-1', 'Competitive'),
+            team('t-none', null, 'Recreational'),
+            team('t-hidden', 'd-hidden', 'Hidden'),
+            team('t-unknown', 'd-deleted', 'Recreational'),
+          ],
+          error: null,
+        },
+      ],
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each([
+    ['rises', 65, 55, 10],
+    ['falls', 55, 65, -10],
+  ])('is kept when it %s, with a blank division', async (_name, now, before, delta) => {
+    setup(
+      { 't-placed': 70, 't-none': now, 't-hidden': 99, 't-unknown': 98, 't-missing': 97 },
+      { 't-placed': 70, 't-none': before, 't-hidden': 9, 't-unknown': 8, 't-missing': 7 }
+    );
+
+    const { trends } = await fetchPowerScoreTrendsForWeek('s-1', 6);
+
+    // Hidden, an unknown division and a team with no row all stay out.
+    expect(trends.map((t) => [t.teamId, t.division])).toEqual([
+      ['t-placed', 'Competitive'],
+      ['t-none', ''],
+    ]);
+    expect(trends[1]).toMatchObject({ currentScore: now, previousScore: before, delta });
+  });
+
+  it('has no movement when it is absent from the earlier week', async () => {
+    setup({ 't-placed': 70, 't-none': 65 }, { 't-placed': 68 });
+
+    const { trends } = await fetchPowerScoreTrendsForWeek('s-1', 6);
+
+    expect(trends.map((t) => t.teamId)).toEqual(['t-placed']);
+  });
+
+  it('can be Team of the Week', async () => {
+    setup({ 't-placed': 71, 't-none': 65 }, { 't-placed': 70, 't-none': 55 });
+
+    const { trends } = await fetchPowerScoreTrendsForWeek('s-1', 6);
+
+    expect(pickTeamOfTheWeek(trends)).toMatchObject({ teamId: 't-none', delta: 10, division: '' });
+  });
+});
+
 describe('pickTeamOfTheWeek', () => {
   const trend = (teamId: string, delta: number) =>
     ({ teamId, delta }) as Parameters<typeof pickTeamOfTheWeek>[0][number];

@@ -244,6 +244,10 @@ address, so reloading does not bring the card back — and a second approval,
 arriving while this section is already open, raises a fresh card on its own
 night.
 
+**A second approval can arrive while the first change is still saving.** The
+first change then finishes and says so. The second card stays, with its own
+night and address. Only its own change, or **Not now**, puts it away.
+
 The card also says what a move does **not** do: it changes when the team is
 expected, and it does not change a match already created for that night.
 

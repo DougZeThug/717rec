@@ -256,6 +256,39 @@ describe('usePairingOperations', () => {
     });
   });
 
+  it('answers true only when new pairings are on screen', async () => {
+    const { result } = renderHook(() => usePairingOperations(vi.fn()));
+    const generate = async (date: Date | null) => {
+      let generated: boolean | undefined;
+      await act(async () => {
+        generated = await result.current.handleGenerateClick(
+          date,
+          { Early: [buildTeam('1'), buildTeam('2')] },
+          null,
+          false,
+          false,
+          false,
+          vi.fn()
+        );
+      });
+      return generated;
+    };
+    const night = new Date(2026, 3, 20, 12);
+
+    mockGenerateMatchPairings.mockResolvedValue({
+      pairings: buildPairings(),
+      unmatchedTeamIds: [],
+    });
+    expect(await generate(night)).toBe(true);
+    expect(await generate(null)).toBe(false);
+
+    // Null means the generator showed its own error toast.
+    mockGenerateMatchPairings.mockResolvedValue(null);
+    expect(await generate(night)).toBe(false);
+    mockGenerateMatchPairings.mockRejectedValue(new Error('no pairings'));
+    expect(await generate(night)).toBe(false);
+  });
+
   it('generates successfully, wires config flags/weights, updates state, and activates matches tab', async () => {
     const pairings = buildPairings();
     mockGenerateMatchPairings.mockResolvedValue({ pairings, unmatchedTeamIds: ['99'] });

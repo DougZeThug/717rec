@@ -121,9 +121,10 @@ export function useBracketsManagerRealtime(
           setRealtimeEnabled(false);
         }
       },
-      onReconnect: (isFirst) => {
-        if (isFirst) return;
-        // Refetch after reconnect to recover any missed events.
+      onReconnect: () => {
+        // Refetch on every connection, the first one too. A score saved while
+        // the channel was down, or while this bracket was closed, sent no event
+        // here, so the cached bracket can be old.
         queryClientRef.current.invalidateQueries({ queryKey: ['bracket-data', bracketId] });
         queryClientRef.current.invalidateQueries({ queryKey: ['bracket-info', bracketId] });
       },

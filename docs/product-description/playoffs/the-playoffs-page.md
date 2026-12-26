@@ -214,10 +214,10 @@ Choosing a bracket does three things at once: it sets `?bracket=<id>`, it starts
 loading that bracket, and it starts a realtime subscription to that bracket's
 matches. The page scrolls to the top. While the bracket loads, it shows a spinner
 reading "Loading bracket..." in place of the list. A bracket that was on screen in
-the last five minutes is still in the cache and opens at once. The drawn bracket
-replaces the spinner when the data has arrived and its id matches the one asked
-for. If the load fails, the list comes back with a "Loading bracket" banner above
-it.
+the last five minutes is still in the cache and opens at once, and the app then
+reads it again (see Realtime below). The drawn bracket replaces the spinner when
+the data has arrived and its id matches the one asked for. If the load fails, the
+list comes back with a "Loading bracket" banner above it.
 
 A "Back to brackets" button sits above the spinner, and then above the drawn
 bracket. Pressing it clears `?bracket=<id>`, shows the division list and scrolls
@@ -335,7 +335,12 @@ waits for the league and is not optimistic; see
 subscriptions open once a bracket is chosen: one watches that bracket's matches
 and refreshes the drawing, one watches the bracket itself and announces
 "That's a wrap — Final standings are in." when it finishes.
-Both reconnect by themselves and refetch on reconnecting.
+Both reconnect by themselves and refetch on reconnecting. The matches are also
+read again when the connection first starts, and when a bracket is opened a
+minute or more after its last read. So a score entered while the bracket was
+closed appears without a reload, and with no toast. **One limit:** a bracket
+opened again within a minute, with no realtime connection, can still show the
+scores the app held.
 
 **Offline.** The page cannot load and shows its failure banners. Nothing is
 cached for offline use and nothing is queued.
