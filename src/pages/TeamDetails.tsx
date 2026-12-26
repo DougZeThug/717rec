@@ -361,8 +361,17 @@ const TeamDetailsPage = () => {
   // off-season), and waiting for the team made those cards arrive seconds late.
   // Off once the team turns out to have a result this season.
   const seasonResults = useTeamSeasonResults(teamId, !team || !hasCurrentResults(team));
-  const { pastMatches, upcomingMatches, isLoadingMatches, matchesError, refetchMatches } =
-    useTeamMatches(teamId);
+  const {
+    pastMatches,
+    upcomingMatches,
+    isLoadingMatches,
+    matchesError,
+    isMatchesError,
+    refetchMatches,
+  } = useTeamMatches(teamId);
+  // Only a read that left nothing to show counts as failed here. After a failed
+  // refresh the page keeps the matches it has, and an empty answer stays empty.
+  const matchesLoadError = isMatchesError ? matchesError : null;
   // Read for the next-match pick below. Moves on when a match turns overdue.
   const now = useOverdueClock(upcomingMatches);
   const { rankings } = useTeamRankings();
@@ -496,7 +505,7 @@ const TeamDetailsPage = () => {
     (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
   );
   const { matchesOpen, careerOpen } = teamSectionsOpen({
-    matchesFailed: Boolean(matchesError),
+    matchesFailed: Boolean(matchesLoadError),
     playedCount: pastMatches.length,
     linkedSection,
   });
@@ -552,7 +561,7 @@ const TeamDetailsPage = () => {
               team={team}
               teamId={teamId}
               nextMatch={nextMatch}
-              matchesError={matchesError}
+              matchesError={matchesLoadError}
               refetchMatches={refetchMatches}
               seasonResults={seasonResults}
               currentCards={currentCards}
@@ -596,7 +605,7 @@ const TeamDetailsPage = () => {
             title="Match History"
             matches={pastMatches}
             isLoading={isLoadingMatches || seasonResults.isLoading}
-            hasError={Boolean(matchesError)}
+            hasError={Boolean(matchesLoadError)}
             past={past}
             teamId={teamId || ''}
             isPast

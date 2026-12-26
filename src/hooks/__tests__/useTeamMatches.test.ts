@@ -148,7 +148,8 @@ describe('useTeamMatches', () => {
   });
 
   // League night polls: one dropped refresh must not turn the held matches
-  // into "couldn't load". matchesError still carries it for the team page.
+  // into "couldn't load". matchesError still carries the error, but the team page
+  // shows it only when isMatchesError is true.
   it('keeps the matches after a failed refresh, and does not call it a failed load', async () => {
     (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockResolvedValue([makeRow()]);
     const { result } = renderHook(() => useTeamMatches('team-a'), {
