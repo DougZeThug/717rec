@@ -2382,7 +2382,7 @@ teams below them stayed empty: 18 in Fall 2026 and 10 in Winter 2 2026. The func
 looked for playoff matches with status `completed`, but a finished bracket is locked
 and its matches then say `archived`.
 
-There are **three separate steps**, all done. They do not depend on each other or on the deploy.
+There are **four separate steps**, all done. They do not depend on each other or on the deploy.
 
 ### Step 1. Stop it from happening again (done 2026-12-24)
 
@@ -2443,6 +2443,21 @@ some old brackets (Summer 2 2025, Spring 2026) that table disagrees with the mat
 
 **If it needs undoing:** paste the full contents of
 `supabase/scripts/undo_correct_playoff_places.sql` and Run.
+
+### Step 4. Correct 46 older places (done 2026-12-26)
+
+Doug said yes and it ran on the live database on 2026-12-26. It covers Spring 2025 to
+Spring 2026. `supabase/scripts/correct_older_playoff_places.sql` lists each old and new
+place. Champion and runner-up marks, records, every other column and every Career Power
+Score are the same before and after.
+
+Check after the run: all 281 teams that played in an archived bracket were compared with
+the bracket's matches. 279 are equal. Two were judged by hand, because their old brackets
+have irregular match rows, and their stored places are right: Shut Your Cornhole 7th
+(Spring 2025) and Bag Assassins 5th (Summer 2 2025).
+
+**If it needs undoing:** paste the full contents of
+`supabase/scripts/undo_correct_older_playoff_places.sql` and Run.
 
 `supabase/tests/playoff_places_below_third.sql` covers step 1 in the
 `db-apply-and-smoke` CI job.
