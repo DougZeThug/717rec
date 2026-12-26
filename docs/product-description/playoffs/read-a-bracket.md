@@ -84,7 +84,8 @@ people looking at the same bracket see exactly the same thing.
 ### Leave without changing anything
 
 Nothing is recorded. The drawing is thrown away and rebuilt from scratch next
-time, though the underlying data stays cached for a minute.
+time, from the data the app still holds. That data can be old, so the app reads
+the bracket again: see Realtime below.
 
 ### Begin editing
 
@@ -226,6 +227,11 @@ the message and the bracket id, and a retry that redraws.
 **Optimistic updates and rollback.** None for a player.
 
 **Realtime.** The bracket subscribes to its own matches. Every change redraws it.
+The app also reads the bracket again each time the connection starts, and when a
+bracket is opened a minute or more after its last read. So a score entered while
+the bracket was closed appears soon after it is opened. No toast appears for
+this. **One limit:** a bracket opened again within a minute, with no realtime
+connection, can still show the scores the app held.
 See [`the-playoffs-page.md`](the-playoffs-page.md).
 
 **Offline.** The bracket cannot load and shows its failure screen with a retry.

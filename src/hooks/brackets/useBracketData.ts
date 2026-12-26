@@ -159,7 +159,6 @@ export const useBracketData = (bracketId: string | null) => {
       });
       return failureCount < 2;
     },
-    refetchOnMount: false,
     refetchOnWindowFocus: false,
   });
 
