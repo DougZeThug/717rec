@@ -7,9 +7,10 @@ import type { HeadToHeadData } from '@/hooks/useBatchHeadToHead';
 import { useMatchPrediction } from '@/hooks/useMatchPrediction';
 import { cn } from '@/lib/utils';
 import { Match } from '@/types';
+import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { type MatchResult, readMatchResult } from '@/utils/matchResult';
-import { deriveMatchStatus } from '@/utils/matchStatus';
+import { deriveMatchStatus, isMatchOpenForScoring } from '@/utils/matchStatus';
 
 import { MatchCardAdminActions } from './match-card/MatchCardAdminActions';
 import { MatchCardCtas } from './match-card/MatchCardCtas';
@@ -46,6 +47,16 @@ const teamNames = (match: Match) => ({
   team1Name: match.team1Details?.name || 'Unknown Team',
   team2Name: match.team2Details?.name || 'Unknown Team',
 });
+
+/**
+ * Live progress, when the card may act on it: the match is open and its league
+ * night is today or earlier. A match on a later night keeps its plain card.
+ */
+const currentLiveProgress = (match: Match, liveProgress: LiveProgress | undefined) => {
+  const nightKey = leagueNightKey(match.date);
+  const hasNightCome = nightKey !== null && nightKey <= leagueTodayKey();
+  return hasNightCome && isMatchOpenForScoring(match) ? liveProgress : undefined;
+};
 
 const MatchCardHeadToHeadRow: React.FC<React.ComponentProps<typeof MatchHeadToHead>> = (props) => (
   <div className="mt-1.5">
@@ -88,6 +99,10 @@ const MatchCard: React.FC<MatchCardProps> = ({
     status: match.status,
   });
 
+  const currentProgress = currentLiveProgress(match, liveProgress);
+  // A live score is provisional: only someone who may score the match sees it.
+  const liveScore = canScore ? currentProgress : undefined;
+
   return (
     // The gradient border is also the positioned, animated wrapper: two divs
     // that only ever wrapped each other are one.
@@ -114,6 +129,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
             winners={winners}
             games={result?.games ?? null}
             isAnimating={isAnimating}
+            liveScore={liveScore}
           />
 
           {/* Quiet paper: the ticket-stub tear line with a notch on each side.
@@ -128,13 +144,16 @@ const MatchCard: React.FC<MatchCardProps> = ({
             isBatchLoading={isBatchH2HLoading}
           />
 
-          <MatchCardUpcomingExtras
-            isCompleted={isCompleted}
-            matchDate={match.date}
-            prediction={prediction}
-            team1Name={team1Name}
-            team2Name={team2Name}
-          />
+          {/* The match has started: nothing to count down to or to predict. */}
+          {!currentProgress && (
+            <MatchCardUpcomingExtras
+              isCompleted={isCompleted}
+              matchDate={match.date}
+              prediction={prediction}
+              team1Name={team1Name}
+              team2Name={team2Name}
+            />
+          )}
 
           <MatchCardCtas
             match={match}
@@ -145,6 +164,7 @@ const MatchCard: React.FC<MatchCardProps> = ({
             team2Name={team2Name}
             liveScoredMatchIds={liveScoredMatchIds}
             liveProgress={liveProgress}
+            isLiveScoreShown={Boolean(liveScore)}
           />
 
           {isAdminAccessGranted && (

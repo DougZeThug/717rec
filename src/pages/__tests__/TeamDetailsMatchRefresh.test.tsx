@@ -4,13 +4,13 @@ import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import TeamDetails from '../TeamDetails';
 
 // Unlike TeamDetails.test.tsx this file keeps the real useTeamMatches: the point
 // is what a failed read means to the page, before and after one that worked.
-const { TEAM, mockFetchTeamMatchesData } = vi.hoisted(() => ({
+const { TEAM, mockFetchTeamMatchesData, mockFetchLiveProgress } = vi.hoisted(() => ({
   TEAM: {
     id: 't-1',
     name: 'Falcons',
@@ -22,10 +22,14 @@ const { TEAM, mockFetchTeamMatchesData } = vi.hoisted(() => ({
     game_win_percentage: 1,
   },
   mockFetchTeamMatchesData: vi.fn(),
+  mockFetchLiveProgress: vi.fn(),
 }));
 
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchTeamMatchesData: mockFetchTeamMatchesData,
+}));
+vi.mock('@/services/liveScoring/LiveScoredMatchesService', () => ({
+  LiveScoredMatchesService: { fetchLiveProgress: mockFetchLiveProgress },
 }));
 vi.mock('@/hooks/useResolveTeamSlug', () => ({
   useResolveTeamSlug: () => ({ teamId: 't-1', isResolving: false }),
@@ -105,6 +109,8 @@ const renderPage = () => {
       act(async () => {
         await queryClient.refetchQueries({ queryKey: ['team-matches', 't-1'] });
       }),
+    liveReadStatus: (matchIds: string[]) =>
+      queryClient.getQueryState(['live-progress', matchIds])?.status,
     readStatus: () => queryClient.getQueryState(['team-matches', 't-1'])?.status,
   };
 };
@@ -165,4 +171,52 @@ describe('TeamDetails, when reading the matches fails', () => {
       await expectKept();
     }
   );
+});
+
+// The real useLiveProgress, so a failed live read is a real failed query.
+describe('TeamDetails, the next match and the live read', () => {
+  const openMatch = (id: string, date: string, opponent: string) => ({
+    ...playedMatch,
+    id,
+    date,
+    iscompleted: false,
+    winner_id: null,
+    loser_id: null,
+    team2: { id: 't-2', name: opponent },
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-15T23:45:00.000Z')); // Thu 15 Oct, 7:45 PM EDT
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    mockFetchTeamMatchesData.mockReset();
+    mockFetchTeamMatchesData.mockResolvedValue([
+      openMatch('m-early', '2026-10-15T23:00:00.000Z', 'Hawks'),
+      openMatch('m-late', '2026-10-16T00:30:00.000Z', 'Crows'),
+    ]);
+    mockFetchLiveProgress.mockReset();
+  });
+
+  const strip = () => screen.findByRole('region', { name: 'Next match' });
+
+  it('moves on from a match that live scoring decided', async () => {
+    mockFetchLiveProgress.mockResolvedValue(
+      new Map([['m-early', { isDecided: true, gameWins: { 't-1': 2 } }]])
+    );
+    renderPage();
+
+    await waitFor(async () => expect(await strip()).toHaveTextContent('vs Crows'));
+    expect(mockFetchLiveProgress).toHaveBeenCalledWith(['m-early', 'm-late']);
+  });
+
+  it('shows the first open match, and no error, when the live read fails', async () => {
+    mockFetchLiveProgress.mockRejectedValue(new Error('offline'));
+    const { liveReadStatus } = renderPage();
+
+    await waitFor(() => expect(liveReadStatus(['m-early', 'm-late'])).toBe('error'));
+    expect(await strip()).toHaveTextContent('vs Hawks');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

@@ -32,12 +32,18 @@ An upcoming match shows two team logos with names under them, a score pill
 reading "0 – 0" between them, and a head-to-head line: "H2H: Team Alpha leads
 the series 3–1" (or "H2H: Series even, 2–2"). Under that is a countdown — "2d 6h until match" — with a thin bar that
 fills as the date approaches, and a win-probability bar splitting the card
-between the two teams.
+between the two teams. Both go away for everyone once live scoring has a game on
+record.
 
 A player on either team, and any admin, also sees a full-width **"Live score this
 match"** button. On the day of the match everyone else — players of other teams
 and signed-out visitors — sees a full-width **"Watch live"** button in the same
 place. It opens the same live page, view only.
+
+While live scoring runs, a person who may score the match sees the games won so
+far in the score pill, such as "1 – 0", with a small line under it: **"In play"**,
+or **"Awaiting confirmation"** once a side has won. Everyone else still sees
+"0 – 0".
 
 A completed match replaces all of that. A "Final" badge sits at the top. The score
 pill shows **games won**, not points, and the winner's number and name are green.
@@ -116,9 +122,17 @@ there is [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-mat
 
 The button says how far live scoring is. No game on record: **Live score this
 match**. A game on record: **Resume live scoring**. A side has won two games but
-no admin confirmed the result: **"2–0 · Awaiting confirmation"**, which opens the
-games. That is not a final score: the standings do not change, and only a person
-who may score the match sees it.
+no admin confirmed the result: **View games**, which opens the games.
+
+The score pill holds the live score, so the card says it once. It is not a final
+score: no side turns green, the standings do not change, and only a person who may
+score the match sees it.
+
+This holds for a match whose league night (Eastern time) is today or earlier. A
+match on a later night, or with no date, that already has live games keeps "0 – 0",
+its countdown and its prediction. Its button then says **"2–0 · Awaiting
+confirmation"** once a side has won. If the live check fails, the card looks as if
+nobody had started the match.
 
 **Watch live** appears in the same place for everyone who cannot score the match,
 signed out or not, when all of this is true: the match is still open for a score,
@@ -246,9 +260,10 @@ reverses the statistics that match produced.
 
 ## Edge cases
 
-- **An upcoming card's score pill always reads "0 – 0"**, because the number it
-  shows before completion is the match-score field, which is only ever set to 0 or
-  1 when a result is entered.
+- **An upcoming card's score pill reads "0 – 0"**, because the number it shows
+  before completion is the match-score field, which is only ever set to 0 or 1
+  when a result is entered. The one exception is the live score that a person who
+  may score the match sees.
 - **A completed card shows game wins, not points.** "2 – 1" is games, never
   points; a game's points are only visible on the live scoring screen. Without
   usable game wins it reads "Final" twice: the badge and the score area.

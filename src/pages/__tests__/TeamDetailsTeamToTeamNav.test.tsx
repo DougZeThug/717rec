@@ -28,6 +28,7 @@ vi.mock('@/hooks/useTeamMatches', () => ({
 vi.mock('@/hooks/useTeamRankings', () => ({
   useTeamRankings: (...args: unknown[]) => mockUseTeamRankings(...args),
 }));
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({ useLiveProgress: () => new Map() }));
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (...args: unknown[]) => mockUseTeamsQuery(...args),
 }));
