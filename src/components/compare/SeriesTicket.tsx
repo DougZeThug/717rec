@@ -1,22 +1,22 @@
-import React from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 
 import { LogoSquare } from '@/components/home/paperParts';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
+import { formatLeagueMonth } from '@/utils/dateline';
+
+// Loaded on the first press, so the page itself stays small.
+const OpponentHistoryModal = lazy(() =>
+  import('@/components/stats/OpponentHistoryModal').then((module) => ({
+    default: module.OpponentHistoryModal,
+  }))
+);
 
 type Series = NonNullable<TeamComparisonData['headToHead']>;
 
 const INK = 'text-paper-ink dark:text-paper-cream';
 /** Poster type for a team name: long names wrap, and break when they must. */
 const NAME = cn('paper-display text-balance [overflow-wrap:anywhere]', INK);
-
-const LEAGUE_MONTH = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  month: 'long',
-  year: 'numeric',
-});
-/** Month and year only: for a playoff match the stored day is the day its row was made. */
-const monthOf = (date: string) => LEAGUE_MONTH.format(new Date(date));
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -38,13 +38,24 @@ const Side: React.FC<{ team: TeamComparisonSide; wins?: number }> = ({ team, win
   </div>
 );
 
-const SeriesFacts: React.FC<{ series: Series; decided: number }> = ({ series, decided }) => (
+const SeriesFacts: React.FC<{ series: Series; decided: number; onShowMatches: () => void }> = ({
+  series,
+  decided,
+  onShowMatches,
+}) => (
   <p className={cn('paper-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs', INK)}>
-    <span>{count(decided, 'decided match', 'decided matches')}</span>{' '}
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={onShowMatches}
+      className="hit-area-44 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+    >
+      {count(decided, 'decided match', 'decided matches')}
+    </button>{' '}
     <span>
       Games {series.gameWins1}–{series.gameWins2}
     </span>{' '}
-    {series.lastPlayed && <span>Last met {monthOf(series.lastPlayed)}</span>}{' '}
+    {series.lastPlayed && <span>Last met {formatLeagueMonth(series.lastPlayed)}</span>}{' '}
     <span>Playoffs included.</span>
   </p>
 );
@@ -61,6 +72,7 @@ interface SeriesTicketProps {
 
 /** The record between the two teams, printed like the rivalry tickets on Insights. */
 export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series }) => {
+  const [showMatches, setShowMatches] = useState(false);
   const decided = series ? series.team1Wins + series.team2Wins : 0;
   const played = decided > 0 ? series : null;
   const heading = series ? 'No series yet' : 'Series not loaded';
@@ -86,7 +98,11 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
         </div>
         <span className="paper-tear" />
         {played ? (
-          <SeriesFacts series={played} decided={decided} />
+          <SeriesFacts
+            series={played}
+            decided={decided}
+            onShowMatches={() => setShowMatches(true)}
+          />
         ) : (
           <p className="text-center text-sm text-foreground">
             {series
@@ -95,6 +111,18 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
           </p>
         )}
       </div>
+      {showMatches && (
+        <Suspense fallback={null}>
+          <OpponentHistoryModal
+            isOpen
+            onClose={() => setShowMatches(false)}
+            teamId={team1.id}
+            teamName={team1.name}
+            opponentId={team2.id}
+            opponentName={team2.name}
+          />
+        </Suspense>
+      )}
     </section>
   );
 };

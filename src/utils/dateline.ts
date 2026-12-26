@@ -5,8 +5,8 @@
  *   WK 08 · THU 12.10.26 · CHECK-IN 6:30 · START 7:00
  *
  * Every part except the date is optional, so a page shows only what it knows.
- * `formatDateline`, `formatDatelineDay`, `formatLeagueDatelineStamp` and
- * `formatSpokenDay` read league time (America/New_York).
+ * `formatDateline`, `formatDatelineDay`, `formatLeagueDatelineStamp`,
+ * `formatLeagueMonth` and `formatSpokenDay` read league time (America/New_York).
  * `formatDatelineDate`, `formatDatelineStamp`, `formatDatelineMonth` and
  * `formatLocalDatelineDay` read local time, like the old display formats did.
  */
@@ -111,6 +111,21 @@ export const formatLeagueDatelineStamp = (value: Date | string): string | null =
 /** "DEC 2026", for a month (season ranges). Local time. */
 export const formatDatelineMonth = (value: DateInput, fallback = ''): string =>
   formatUpper(value, 'MMM yyyy', fallback);
+
+const LEAGUE_MONTH = new Intl.DateTimeFormat('en-US', {
+  timeZone: LEAGUE_TIME_ZONE,
+  month: 'long',
+  year: 'numeric',
+});
+
+/**
+ * "October 2026" in league time. For a "last played" date: a playoff match
+ * stores the day its row was made, so its day would be wrong.
+ */
+export const formatLeagueMonth = (value: Date | string): string | null => {
+  const date = toDate(value);
+  return date && LEAGUE_MONTH.format(date);
+};
 
 const SPOKEN_DAY = new Intl.DateTimeFormat('en-US', {
   timeZone: LEAGUE_TIME_ZONE,

@@ -29,6 +29,8 @@ vi.mock('@/utils/performance', () => ({
 }));
 
 // Import after mocks
+import { warnLog } from '@/utils/logger';
+
 import { HeadToHeadService } from '../HeadToHeadService';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -275,5 +277,91 @@ describe('HeadToHeadService.getOpponentHistory', () => {
 
     const result = await HeadToHeadService.getOpponentHistory('team-1', 'opponent-1');
     expect(result?.matches).toEqual([]);
+  });
+
+  describe('playoff matches', () => {
+    const playoffRow = (
+      id: string,
+      match_type: string,
+      round: number,
+      season: { name: string; start_date: string } | null
+    ) => ({ id, match_type, round, brackets: season && { seasons: season } });
+
+    const spring = { name: 'Spring 2026', start_date: '2026-03-01' };
+    const fall = { name: 'Fall 2025', start_date: '2025-09-01' };
+
+    /** The record, then the match list, then the playoff read. */
+    const fetchHistory = async (ids: string[], playoffResult: unknown) => {
+      mockRpc
+        .mockResolvedValueOnce({ data: [makeH2HResponse('opp')], error: null })
+        .mockResolvedValueOnce({ data: ids.map((id) => ({ id })), error: null });
+      const select = vi.fn();
+      const inIds = vi.fn().mockResolvedValue(playoffResult);
+      mockFrom
+        .mockReturnValueOnce({
+          select: () => ({
+            in: () => Promise.resolve({ data: [makeTeam('opp', 'Storm')], error: null }),
+          }),
+        })
+        .mockReturnValueOnce({ select: select.mockReturnValue({ in: inIds }) });
+      const history = await HeadToHeadService.getOpponentHistory('team-1', 'opp');
+      return { matches: history?.matches, select, inIds };
+    };
+
+    beforeEach(() => {
+      mockRpc.mockReset();
+      mockFrom.mockReset();
+    });
+
+    it('marks them with their season and round, after the regular season matches', async () => {
+      const { matches, select, inIds } = await fetchHistory(['p1', 'r1', 'p2', 'r2'], {
+        data: [playoffRow('p1', 'winners', 2, fall), playoffRow('p2', 'losers', 1, null)],
+        error: null,
+      });
+
+      expect(matches).toEqual([
+        { id: 'r1', playoff: null },
+        { id: 'r2', playoff: null },
+        { id: 'p1', playoff: { seasonName: 'Fall 2025', matchType: 'winners', round: 2 } },
+        // No bracket or no season: still a playoff match.
+        { id: 'p2', playoff: { seasonName: null, matchType: 'losers', round: 1 } },
+      ]);
+      expect(mockFrom).toHaveBeenLastCalledWith('playoff_matches');
+      // Two foreign keys go to brackets, so the embed must name one.
+      expect(select).toHaveBeenCalledWith(
+        expect.stringContaining('brackets!playoff_matches_bracket_id_fkey(seasons(')
+      );
+      expect(inIds).toHaveBeenCalledWith('id', ['p1', 'r1', 'p2', 'r2']);
+    });
+
+    it('lists the newest season first, and the last match of a bracket first', async () => {
+      const { matches } = await fetchHistory(['fw', 'sw1', 'sl', 'sf1', 'sf2'], {
+        data: [
+          playoffRow('fw', 'winners', 1, fall),
+          playoffRow('sw1', 'winners', 1, spring),
+          playoffRow('sl', 'losers', 4, spring),
+          playoffRow('sf1', 'finals', 1, spring),
+          playoffRow('sf2', 'finals', 2, spring),
+        ],
+        error: null,
+      });
+      expect(matches?.map((match) => match.id)).toEqual(['sf2', 'sf1', 'sl', 'sw1', 'fw']);
+    });
+
+    // Compare reads its series score through here: a failed extra must not take it down.
+    it('keeps the history, unmarked, when the playoff read fails', async () => {
+      const { matches } = await fetchHistory(['p1', 'r1'], {
+        data: null,
+        error: { message: 'boom', code: '500', details: null, hint: null, name: 'PostgrestError' },
+      });
+      expect(matches).toEqual([{ id: 'p1' }, { id: 'r1' }]);
+      expect(warnLog).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not ask for playoff rounds when there are no matches', async () => {
+      const { matches } = await fetchHistory([], { data: [], error: null });
+      expect(matches).toEqual([]);
+      expect(mockFrom).toHaveBeenCalledTimes(1);
+    });
   });
 });

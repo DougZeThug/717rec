@@ -32,7 +32,10 @@ leads the series". Under it are both logos and names with the score between them
 ("7–7"). Below the tear line it says "14 decided matches", "Games 18–16", "Last
 met October 2026" and "Playoffs included." It prints the month and no day,
 because for a playoff match the league stores the day the match was set up, not
-the day it was played. Every comparison of two teams shows it (changed
+the day it was played. "14 decided matches" is a button: it opens the list of those
+matches, the same dialog as **View Details** in [Head to
+head](../history/head-to-head.md#submit), with the left team on the left
+(2026-12-26). Every comparison of two teams shows the ticket (changed
 2026-12-24; before, the names were a header at the top and the record between
 the teams was the last block).
 
@@ -118,7 +121,7 @@ Nothing is submitted. This page only reads.
 | The record's state   | A hidden team cannot be chosen and cannot be loaded from a link. A team with no completed matches shows zeros throughout and "No series yet" on the ticket.                                      | A team hidden elsewhere stays selectable until the list refetches.             |
 | The season's state   | No effect on the numbers, which are career. The team list itself is not season-scoped either.                                                                                                    | No effect.                                                                     |
 | Viewport             | The two dropdowns stack with the swap button between them; on a wide screen they sit side by side. Every comparison row stays three columns at every width, so long values are tight on a phone. | Re-flows on rotation.                                                          |
-| Keys the app honours | Tab reaches the first dropdown, the swap button, then the second dropdown.                                                                                                                       | Enter or Space opens a dropdown; arrow keys move through it; Escape closes it. |
+| Keys the app honours | Tab reaches the first dropdown, the swap button, then the second dropdown, then the number of decided matches on the ticket.                                                                     | Enter or Space opens a dropdown; arrow keys move through it; Escape closes it. |
 
 ## Cancel and interrupt
 
@@ -182,8 +185,10 @@ is icon-only and is named "Swap teams". Which side is ahead is shown by colour
 alone, with nothing else marking it. The ticket's heading comes after the page
 title, and a screen reader hears each team followed by its own wins ("Rail
 Riders, 7 wins, Bag Bandits, 5 wins"), not the printed "7–5". A percentile badge shows only the rank
-("2nd"); a sighted reader sees "of 10 teams in Win %" only in its hover tooltip,
-but a screen reader hears it as part of the badge.
+("2nd"); a sighted reader sees "of 27 current teams" only in its hover tooltip,
+but a screen reader hears it as part of the badge. The number is the count of current
+teams: Hidden teams are left out. Closing the match list puts the focus back on the
+button that opened it.
 
 **Side effects the user can notice.** Only pageviews. Nothing is written.
 
