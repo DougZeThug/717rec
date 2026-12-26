@@ -826,7 +826,7 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
       expect(result.current.hasUnsavedEdits).toBe(true);
     });
 
-    it('reports again after a saved schedule is applied afresh', async () => {
+    it('stays settled when a saved schedule is applied again', async () => {
       mockSaveMatches.mockResolvedValue(true);
       const result = await renderReadyToEdit();
 
@@ -839,7 +839,7 @@ describe('auto-schedule generate -> conflict -> edit loop (integration)', () => 
         result.current.handleApplySchedule();
       });
 
-      expect(result.current.hasUnsavedWork).toBe(true);
+      expect(result.current.hasUnsavedWork).toBe(false);
     });
   });
 
