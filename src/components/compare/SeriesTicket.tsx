@@ -1,15 +1,15 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { useState } from 'react';
 
 import { LogoSquare } from '@/components/home/paperParts';
+import { DeferredForm } from '@/components/shared/DeferredForm';
+import { createFormLoader } from '@/components/shared/formLoader';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
 import { formatLeagueMonth } from '@/utils/dateline';
 
 // Loaded on the first press, so the page itself stays small.
-const OpponentHistoryModal = lazy(() =>
-  import('@/components/stats/OpponentHistoryModal').then((module) => ({
-    default: module.OpponentHistoryModal,
-  }))
+const matchList = createFormLoader(() =>
+  import('@/components/stats/OpponentHistoryModal').then((module) => module.OpponentHistoryModal)
 );
 
 type Series = NonNullable<TeamComparisonData['headToHead']>;
@@ -112,16 +112,18 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
         )}
       </div>
       {showMatches && (
-        <Suspense fallback={null}>
-          <OpponentHistoryModal
-            isOpen
-            onClose={() => setShowMatches(false)}
-            teamId={team1.id}
-            teamName={team1.name}
-            opponentId={team2.id}
-            opponentName={team2.name}
-          />
-        </Suspense>
+        <DeferredForm loader={matchList} name="match list" onDismiss={() => setShowMatches(false)}>
+          {(OpponentHistoryModal) => (
+            <OpponentHistoryModal
+              isOpen
+              onClose={() => setShowMatches(false)}
+              teamId={team1.id}
+              teamName={team1.name}
+              opponentId={team2.id}
+              opponentName={team2.name}
+            />
+          )}
+        </DeferredForm>
       )}
     </section>
   );

@@ -69,6 +69,19 @@ describe('PercentileFromResult pill', () => {
     );
   });
 
+  it('names the smaller group a stat is ranked in', () => {
+    render(
+      <PercentileFromResult
+        result={{ ...ranked(2, 80, 8), group: 'current teams with a title' }}
+        statName="Championships"
+      />
+    );
+
+    expect(
+      screen.getByText('of 8 current teams with a title in Championships')
+    ).toBeInTheDocument();
+  });
+
   it('leaves out the stat name when there is none', () => {
     render(<PercentileFromResult result={ranked(4, 80, 12)} />);
 

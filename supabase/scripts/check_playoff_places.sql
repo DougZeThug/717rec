@@ -1,4 +1,4 @@
--- Every stored playoff place that differs from the bracket matches. READ ONLY.
+-- Teams with a bracket match whose stored playoff place differs from it. READ ONLY.
 --
 -- NOT A MIGRATION. See docs/OPERATIONS.md section 6m, step 6.
 -- EXPECT 0 ROWS. Run it after a season is closed, or after a save in the History editor.
@@ -6,6 +6,8 @@
 -- The rule: champion 1, runner-up 2, then the teams by the losers-bracket round they
 -- went out in. Teams that went out in the same round share a place. A match counts when
 -- it has a winner and a loser (a bye has no loser).
+-- A stored place of a team with no bracket match is not listed: the oldest seasons have
+-- places but no brackets.
 -- Two places were judged by hand, because their old brackets have irregular match rows:
 -- Shut Your Cornhole (Spring 2025) and Bag Assassins (Summer 2 2025).
 

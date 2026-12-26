@@ -2492,7 +2492,8 @@ T7, Seize the Maize and Bag Babies are T9. The Final Standings table did not nee
 change. Every Career Power Score of these teams is the same before and after.
 
 **Check at any time.** `supabase/scripts/check_playoff_places.sql` only reads. It lists
-every stored place that differs from the bracket matches. **Expect 0 rows.** Run it after
+every team with a bracket match whose stored place differs from it (not a place of a team
+with no bracket match). **Expect 0 rows.** Run it after
 a season is closed.
 
 **If it needs undoing:** paste the full contents of

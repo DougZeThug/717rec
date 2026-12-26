@@ -139,6 +139,20 @@ describe('OpponentHistoryModal', () => {
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 
+  it('does not say "No matches found" while the read waits for a signal', () => {
+    mockUseOpponentHistory.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isPaused: true,
+      error: null,
+      refetch: vi.fn(),
+    });
+    renderModal();
+
+    expect(screen.queryByText('No matches found')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('You’re offline.');
+  });
+
   it('keeps a loaded list when a later refresh fails', () => {
     loaded(mixed, { error: new Error('network') });
     renderModal();

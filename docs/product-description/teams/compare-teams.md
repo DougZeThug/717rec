@@ -187,7 +187,8 @@ title, and a screen reader hears each team followed by its own wins ("Rail
 Riders, 7 wins, Bag Bandits, 5 wins"), not the printed "7–5". A percentile badge shows only the rank
 ("2nd"); a sighted reader sees "of 27 current teams" only in its hover tooltip,
 but a screen reader hears it as part of the badge. The number is the count of current
-teams: Hidden teams are left out. Closing the match list puts the focus back on the
+teams: Hidden teams are left out. Two stats rank a smaller group and say so: "of 8
+current teams with a title" and "of 20 current teams with a playoff match". Closing the match list puts the focus back on the
 button that opened it.
 
 **Side effects the user can notice.** Only pageviews. Nothing is written.

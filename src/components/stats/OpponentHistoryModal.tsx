@@ -191,7 +191,13 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   opponentId,
   opponentName,
 }) => {
-  const { data: history, isLoading, error, refetch } = useOpponentHistory(teamId, opponentId);
+  const {
+    data: history,
+    isLoading,
+    isPaused,
+    error,
+    refetch,
+  } = useOpponentHistory(teamId, opponentId);
   // The button that opened the dialog. Focus goes back to it on close.
   const [opener] = useState(() => document.activeElement);
 
@@ -203,6 +209,16 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
           teamId={teamId}
           teamName={teamName}
           opponentName={opponentName}
+        />
+      );
+    }
+    // With no signal the read waits: it is not loading, and it did not fail.
+    if (isPaused) {
+      return (
+        <SectionError
+          title="Match list"
+          message="You’re offline. The matches load when the signal returns."
+          onRetry={() => refetch()}
         />
       );
     }

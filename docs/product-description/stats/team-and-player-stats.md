@@ -125,7 +125,9 @@ Three things are worth knowing:
   only**: not Hidden, with a career match played. Its tooltip says "Ranked 5th of 27
   current teams in Power Score". The team page and Compare can show
   where a team sits against the other current teams on win rate, game win rate, power
-  score, strength of schedule, championships, and playoff win rate.
+  score, strength of schedule, championships, and playoff win rate. Championships ranks
+  only teams with a title, playoff win rate only teams with a playoff match, and the
+  pill says so.
 
 ## The report card
 
