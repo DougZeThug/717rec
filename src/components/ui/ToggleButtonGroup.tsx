@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 export interface ToggleOption<T extends string> {
   value: T;
   label: string;
+  /** A second line under the label (segmented only), such as a record: "6–4", read as words. */
+  detail?: { printed: string; spoken: string };
   icon?: LucideIcon;
   activeClassName?: string;
 }
@@ -27,7 +29,12 @@ export function ToggleButtonGroup<T extends string>({
 }: ToggleButtonGroupProps<T>) {
   if (variant === 'segmented') {
     return (
-      <div className={cn('paper-seg inline-flex rounded-lg bg-muted p-0.5 shadow-xs', className)}>
+      <div
+        className={cn(
+          'paper-seg inline-flex max-w-full flex-wrap rounded-lg bg-muted p-0.5 shadow-xs',
+          className
+        )}
+      >
         {options.map((option) => {
           const Icon = option.icon;
           const isActive = value === option.value;
@@ -50,6 +57,14 @@ export function ToggleButtonGroup<T extends string>({
             >
               {Icon && <Icon className="size-4" />}
               {option.label}
+              {option.detail && (
+                <>
+                  <span aria-hidden="true" className="block whitespace-nowrap tabular-nums">
+                    {option.detail.printed}
+                  </span>
+                  <span className="sr-only">, {option.detail.spoken}</span>
+                </>
+              )}
             </button>
           );
         })}

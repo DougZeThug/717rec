@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
+import { MemoryRouter, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OpponentHistory, PlayoffMatchInfo } from '@/types/headToHead';
@@ -25,7 +26,7 @@ const summary: OpponentHistory['summary'] = {
   win_pct: 52,
   game_wins: 40,
   game_losses: 35,
-  last_played_at: null,
+  last_met: null,
 };
 
 /** A regular season match that My Team (named first) lost 1-2. */
@@ -48,7 +49,10 @@ const makeMatch = (overrides: Partial<HistoryMatch> = {}): HistoryMatch => ({
 });
 
 const playoff = (overrides: Partial<PlayoffMatchInfo> = {}): PlayoffMatchInfo => ({
+  seasonId: 's-fall',
   seasonName: 'Fall 2025',
+  bracketId: 'b1',
+  championId: null,
   matchType: 'winners',
   round: 1,
   ...overrides,
@@ -94,7 +98,7 @@ const modal = (onClose = vi.fn()) => (
     opponentName="Rivals"
   />
 );
-const renderModal = () => render(modal());
+const renderModal = () => render(modal(), { wrapper: MemoryRouter });
 
 const rows = () => screen.queryAllByRole('listitem').map((row) => row.textContent);
 
@@ -184,9 +188,95 @@ describe('OpponentHistoryModal', () => {
       makeMatch({ id: 't', winner_id: null, team1_game_wins: 1, team2_game_wins: 1 }),
     ]);
     renderModal();
-    expect(screen.getByText('2–1–1')).toBeInTheDocument();
+    expect(screen.getByText('2–1–1', { selector: '.text-3xl' })).toBeInTheDocument();
     expect(screen.getByText('4 matches · Games 6–4')).toBeInTheDocument();
     expect(screen.getByText('2 wins, 1 loss, 1 tie against')).toBeInTheDocument();
+  });
+
+  // Two wins with the same score in one bracket looked like a match stored twice.
+  it.each([
+    ['t1', ['Won the title', 'Forced a reset', 'Dropped to the losers’ bracket']],
+    ['opp-1', ['Lost the title', 'Had to play a reset', 'Sent them to the losers’ bracket']],
+  ])('tells two finals apart, from the side of %s', (viewer, told) => {
+    const final = (id: string, winner_id: string, matchType: string, round: number) =>
+      makeMatch({
+        id,
+        winner_id,
+        team1_game_wins: winner_id === 't1' ? 2 : 0,
+        team2_game_wins: winner_id === 't1' ? 0 : 2,
+        playoff: playoff({ seasonName: 'Fall 2026', matchType, round, championId: 't1' }),
+      });
+    loaded([
+      final('reset', 't1', 'finals', 2),
+      final('final', 't1', 'finals', 1),
+      final('w3', 'opp-1', 'winners', 3),
+    ]);
+    render(
+      <OpponentHistoryModal
+        isOpen
+        onClose={vi.fn()}
+        teamId={viewer}
+        teamName="My Team"
+        opponentId="other"
+        opponentName="Rivals"
+      />,
+      { wrapper: MemoryRouter }
+    );
+    const [reset, first, winners] = rows();
+    expect(reset).toContain(`Bracket resetFall 2026 · ${told[0]}`);
+    expect(first).toContain(`Grand finalFall 2026 · ${told[1]}`);
+    expect(winners).toContain(`Winners round 3Fall 2026 · ${told[2]}`);
+  });
+
+  it('keeps the neutral label and links to the season when the order of two finals is unknown', () => {
+    const final = playoff({ matchType: 'finals', round: 6 });
+    loaded([makeMatch({ id: 'f1', playoff: final }), makeMatch({ id: 'f2', playoff: final })]);
+    renderModal();
+    expect(screen.getAllByText('Grand final')).toHaveLength(2);
+    expect(screen.queryByText(/title|reset/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'See the season in History' })[0]).toHaveAttribute(
+      'href',
+      '/history#season-s-fall'
+    );
+  });
+
+  it('heads the two groups with their counts, in All only', async () => {
+    loaded(mixed);
+    renderModal();
+    const headings = () =>
+      screen.queryAllByRole('heading', { level: 3 }).map((heading) => heading.textContent);
+    expect(headings()).toEqual(['Regular season · 2', 'Playoffs · 1']);
+
+    await userEvent.click(screen.getByRole('button', { name: /^Playoffs/ }));
+    expect(headings()).toEqual([]);
+  });
+
+  // jsdom does no layout: this pins which box scrolls.
+  it('scrolls the rows only: teams, filter and Close are outside the scrolling box', () => {
+    loaded(mixed);
+    renderModal();
+    const list = screen.getByRole('region', { name: 'Matches' });
+    expect(list).toHaveClass('overflow-y-auto');
+    expect(list).toHaveAttribute('tabindex', '0');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(list).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(list).queryByRole('link', { name: 'Rivals' })).not.toBeInTheDocument();
+  });
+
+  it('opens the opponent’s page from its name, and closes', async () => {
+    const onClose = vi.fn();
+    const Address = () => <p>at {useLocation().pathname}</p>;
+    loaded(mixed);
+    render(
+      <>
+        {modal(onClose)}
+        <Address />
+      </>,
+      { wrapper: MemoryRouter }
+    );
+    await userEvent.click(screen.getByRole('link', { name: 'Rivals' }));
+    expect(screen.getByText('at /teams/opp-1')).toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('gives a regular match its date and a playoff match its season and round, never a date', () => {
@@ -195,24 +285,24 @@ describe('OpponentHistoryModal', () => {
     expect(rows()).toEqual([
       'LTHU 04.09.26Regular season · Court 31–2Loss, 1 to 2',
       'WTHU 04.09.26Regular season · Court 32–0Win, 2 to 0',
-      'WFall 2025Playoffs · Winners round 12–1Win, 2 to 1',
+      'WWinners round 1Fall 20252–1Win, 2 to 1',
     ]);
   });
 
   it.each([
-    [{ matchType: 'losers', round: 3 }, 'Playoffs · Losers round 3'],
-    [{ matchType: 'finals', round: 2 }, 'Playoffs · Grand final'],
-    [{ matchType: 'play-in-2', round: 1 }, 'Playoffs · Play-in'],
+    [{ matchType: 'losers', round: 3 }, 'Losers round 3'],
+    [{ matchType: 'finals', round: 2 }, 'Grand final'],
+    [{ matchType: 'play-in-2', round: 1 }, 'Play-in'],
   ])('names the playoff round of %o', (info, label) => {
     loaded([makeMatch({ playoff: playoff(info) })]);
     renderModal();
     expect(screen.getByText(label)).toBeInTheDocument();
   });
 
-  it('shows a playoff match with no season as playoffs, with no date', () => {
+  it('shows a playoff match with no season as its round, with no date', () => {
     loaded([makeMatch({ location: undefined, playoff: playoff({ seasonName: null }) })]);
     renderModal();
-    expect(rows()).toEqual(['LPlayoffs · Winners round 11–2Loss, 1 to 2']);
+    expect(rows()).toEqual(['LWinners round 11–2Loss, 1 to 2']);
   });
 
   it('prints FINAL when the game counts disagree with the winner, and still counts them', () => {
@@ -226,27 +316,39 @@ describe('OpponentHistoryModal', () => {
     loaded(mixed);
     renderModal();
     const button = (name: string) => screen.getByRole('button', { name });
-    expect(button('All 3')).toHaveAttribute('aria-pressed', 'true');
+    // Each button prints its own record, before the first press.
+    const all = 'All, 2 wins, 1 loss';
+    const regular = 'Regular, 1 win, 1 loss';
+    const playoffs = 'Playoffs, 1 win, 0 losses';
+    expect(button(all)).toHaveTextContent('All2–1');
+    expect(button(all)).toHaveAttribute('aria-pressed', 'true');
 
-    await userEvent.click(button('Regular'));
-    expect(button('Regular')).toHaveAttribute('aria-pressed', 'true');
-    expect(button('All 3')).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(button(regular));
+    expect(button(regular)).toHaveAttribute('aria-pressed', 'true');
+    expect(button(all)).toHaveAttribute('aria-pressed', 'false');
     expect(rows()).toHaveLength(2);
-    expect(screen.getByText('1–1')).toBeInTheDocument();
+    expect(screen.getByText('1–1', { selector: '.text-3xl' })).toBeInTheDocument();
     expect(screen.getByText('2 matches · Games 3–2')).toBeInTheDocument();
 
-    await userEvent.click(button('Playoffs'));
+    await userEvent.click(button(playoffs));
     expect(rows()).toHaveLength(1);
-    expect(screen.getByText('1–0')).toBeInTheDocument();
+    expect(screen.getByText('1–0', { selector: '.text-3xl' })).toBeInTheDocument();
     expect(screen.getByText('1 match · Games 2–1')).toBeInTheDocument();
     // jsdom does no layout: the class pins the 44px tap height.
-    expect(button('Playoffs')).toHaveClass('min-h-11');
+    expect(button(playoffs)).toHaveClass('min-h-11');
   });
 
   // The database function returns at most 20 matches.
   it('uses the full record and drops the filter when the list may be cut', () => {
-    loaded(Array.from({ length: 20 }, (_, i) => makeMatch({ id: `m${i}` })));
+    loaded(
+      Array.from({ length: 20 }, (_, i) =>
+        makeMatch({ id: `m${i}`, playoff: i < 15 ? null : playoff() })
+      )
+    );
     renderModal();
+    // The groups keep their names, with no count: more matches can exist.
+    expect(screen.getByRole('heading', { name: 'Regular season' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Playoffs' })).toBeInTheDocument();
     expect(screen.getByText('The newest 20 matches')).toBeInTheDocument();
     expect(screen.getByText('13–12')).toBeInTheDocument();
     expect(screen.getByText('25 matches · Games 40–35')).toBeInTheDocument();
@@ -278,7 +380,7 @@ describe('OpponentHistoryModal', () => {
         </>
       );
     };
-    render(<Page />);
+    render(<Page />, { wrapper: MemoryRouter });
     await userEvent.click(screen.getByRole('button', { name: 'Open' }));
     await userEvent.keyboard('{Escape}');
 
