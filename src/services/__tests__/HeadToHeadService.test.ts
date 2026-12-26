@@ -28,6 +28,9 @@ vi.mock('@/utils/performance', () => ({
   withTiming: vi.fn((fn: () => unknown) => fn()),
 }));
 
+const mockLastMeetings = vi.hoisted(() => vi.fn());
+vi.mock('../lastMeetings', () => ({ fetchLastMeetings: mockLastMeetings }));
+
 // Import after mocks
 import { warnLog } from '@/utils/logger';
 
@@ -63,6 +66,7 @@ const makeMatchHistory = (teamId: string, opponentId: string) => ({
 describe('HeadToHeadService.getTeamHeadToHead', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLastMeetings.mockResolvedValue(new Map());
   });
 
   it('returns empty array when team has no opponents', async () => {
@@ -91,6 +95,27 @@ describe('HeadToHeadService.getTeamHeadToHead', () => {
     expect(records).toHaveLength(1);
     expect(records[0].opponent_id).toBe('opponent-1');
     expect(records[0].opponent_name).toBe('Thunder');
+  });
+
+  // `last_played_at` is the day the bracket was made when the last match was a
+  // playoff match, so it must not reach a screen.
+  it('says when the teams last met, and drops the stored date', async () => {
+    mockRpc.mockResolvedValue({
+      data: [{ ...makeH2HResponse('opp'), last_played_at: '2025-03-15T16:30:00Z' }],
+      error: null,
+    });
+    mockFrom.mockReturnValue({ select: () => ({ in: () => ({ data: [], error: null }) }) });
+    mockLastMeetings.mockResolvedValue(new Map([['opp', { playoffSeason: 'Spring 2025' }]]));
+
+    const [record] = await HeadToHeadService.getTeamHeadToHead('team-1');
+    expect(record.last_met).toEqual({ playoffSeason: 'Spring 2025' });
+    expect(record).not.toHaveProperty('last_played_at');
+
+    // An extra read: when it fails the records stay, with no last meeting.
+    mockLastMeetings.mockRejectedValue(new Error('boom'));
+    const [unknown] = await HeadToHeadService.getTeamHeadToHead('team-1');
+    expect(unknown).toMatchObject({ wins: 2, last_met: null });
+    expect(warnLog).toHaveBeenCalledTimes(1);
   });
 
   it('uses "Unknown Team" when opponent is not found in teams table', async () => {
@@ -161,6 +186,7 @@ describe('HeadToHeadService.getTeamHeadToHead', () => {
 describe('HeadToHeadService.getOpponentHistory', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLastMeetings.mockResolvedValue(new Map());
   });
 
   it('returns null when no head-to-head record exists for that opponent', async () => {
@@ -284,11 +310,17 @@ describe('HeadToHeadService.getOpponentHistory', () => {
       id: string,
       match_type: string,
       round: number,
-      season: { name: string; start_date: string } | null
-    ) => ({ id, match_type, round, brackets: season && { seasons: season } });
+      season: { id: string; name: string; start_date: string } | null
+    ) => ({
+      id,
+      match_type,
+      round,
+      bracket_id: season && `b-${season.id}`,
+      brackets: season && { wb_champion_id: 'champ', seasons: season },
+    });
 
-    const spring = { name: 'Spring 2026', start_date: '2026-03-01' };
-    const fall = { name: 'Fall 2025', start_date: '2025-09-01' };
+    const spring = { id: 's-spring', name: 'Spring 2026', start_date: '2026-03-01' };
+    const fall = { id: 's-fall', name: 'Fall 2025', start_date: '2025-09-01' };
 
     /** The record, then the match list, then the playoff read. */
     const fetchHistory = async (ids: string[], playoffResult: unknown) => {
@@ -322,14 +354,34 @@ describe('HeadToHeadService.getOpponentHistory', () => {
       expect(matches).toEqual([
         { id: 'r1', playoff: null },
         { id: 'r2', playoff: null },
-        { id: 'p1', playoff: { seasonName: 'Fall 2025', matchType: 'winners', round: 2 } },
+        {
+          id: 'p1',
+          playoff: {
+            seasonId: 's-fall',
+            seasonName: 'Fall 2025',
+            matchType: 'winners',
+            round: 2,
+            bracketId: 'b-s-fall',
+            championId: 'champ',
+          },
+        },
         // No bracket or no season: still a playoff match.
-        { id: 'p2', playoff: { seasonName: null, matchType: 'losers', round: 1 } },
+        {
+          id: 'p2',
+          playoff: {
+            seasonId: null,
+            seasonName: null,
+            matchType: 'losers',
+            round: 1,
+            bracketId: null,
+            championId: null,
+          },
+        },
       ]);
       expect(mockFrom).toHaveBeenLastCalledWith('playoff_matches');
       // Two foreign keys go to brackets, so the embed must name one.
       expect(select).toHaveBeenCalledWith(
-        expect.stringContaining('brackets!playoff_matches_bracket_id_fkey(seasons(')
+        expect.stringContaining('brackets!playoff_matches_bracket_id_fkey(wb_champion_id, seasons(')
       );
       expect(inIds).toHaveBeenCalledWith('id', ['p1', 'r1', 'p2', 'r2']);
     });

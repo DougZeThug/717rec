@@ -28,8 +28,8 @@ import {
 import { useHeadToHead } from '@/hooks/useHeadToHead';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
-import type { HeadToHeadRecord } from '@/types/headToHead';
-import { formatLeagueMonth } from '@/utils/dateline';
+import type { HeadToHeadRecord, LastMeeting } from '@/types/headToHead';
+import { formatLastMeeting } from '@/utils/dateline';
 import { exportHeadToHeadToCSV } from '@/utils/exportUtils';
 import { getRivalryType, rivalryBadgeConfig } from '@/utils/teamDetailsUtils/rivalryUtils';
 
@@ -87,7 +87,7 @@ const H2HTableHeader: React.FC<{
           {column.label}
         </SortableColumnHeader>
       ))}
-      <TableHead>Last Played</TableHead>
+      <TableHead>Last Met</TableHead>
       <TableHead className="text-right">Action</TableHead>
     </TableRow>
   </TableHeader>
@@ -144,13 +144,13 @@ const WinLossCell: React.FC<{ record: HeadToHeadRecord }> = ({ record }) => (
   </div>
 );
 
-const LastPlayedCell: React.FC<{ lastPlayedAt: string | null }> = ({ lastPlayedAt }) => {
-  if (!lastPlayedAt) return <>-</>;
+const LastMetCell: React.FC<{ lastMet: LastMeeting | null }> = ({ lastMet }) => {
+  if (!lastMet) return <>-</>;
 
   return (
     <div className="flex items-center space-x-1">
       <Calendar className="size-3" />
-      <span>{formatLeagueMonth(lastPlayedAt)}</span>
+      <span>{formatLastMeeting(lastMet)}</span>
     </div>
   );
 };
@@ -177,7 +177,7 @@ const H2HTableRow: React.FC<{
       {record.game_wins}-{record.game_losses}
     </TableCell>
     <TableCell className="text-sm text-muted-foreground">
-      <LastPlayedCell lastPlayedAt={record.last_played_at} />
+      <LastMetCell lastMet={record.last_met} />
     </TableCell>
     <TableCell className="text-right">
       {record.opponent_id && (
@@ -277,9 +277,10 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
 
     return (
       <>
-        {/* Search + controls bar */}
-        <div className="flex items-center space-x-2 mb-4">
-          <div className="relative flex-1">
+        {/* Search + controls bar. The search box takes its own line when it does
+            not fit beside the controls: on a phone, or with large text. */}
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          <div className="relative min-w-[min(12rem,100%)] flex-1">
             <Search
               className="absolute left-2 top-2.5 size-4 text-muted-foreground"
               aria-hidden="true"
@@ -292,37 +293,39 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
               className="pl-8"
             />
           </div>
-          {/* Mobile: sort dropdown */}
-          {isMobile && (
-            <Select
-              value={`${sortField}-${sortDirection}`}
-              onValueChange={(val) => {
-                const [field, dir] = val.split('-') as [SortField, SortDirection];
-                setSortField(field);
-                setSortDirection(dir);
-              }}
+          <div className="flex max-w-full grow flex-wrap items-center gap-2 md:grow-0">
+            {/* Mobile: sort dropdown */}
+            {isMobile && (
+              <Select
+                value={`${sortField}-${sortDirection}`}
+                onValueChange={(val) => {
+                  const [field, dir] = val.split('-') as [SortField, SortDirection];
+                  setSortField(field);
+                  setSortDirection(dir);
+                }}
+              >
+                <SelectTrigger className="min-w-32 flex-1">
+                  <SelectValue placeholder="Sort by" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="wins-desc">Most Wins</SelectItem>
+                  <SelectItem value="win_pct-desc">Best Win%</SelectItem>
+                  <SelectItem value="matches_played-desc">Most Matches</SelectItem>
+                  <SelectItem value="opponent_name-asc">Name A-Z</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => exportHeadToHeadToCSV(filteredRecords, teamName)}
+              className="shrink-0"
             >
-              <SelectTrigger className="w-[130px] shrink-0">
-                <SelectValue placeholder="Sort by" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="wins-desc">Most Wins</SelectItem>
-                <SelectItem value="win_pct-desc">Best Win%</SelectItem>
-                <SelectItem value="matches_played-desc">Most Matches</SelectItem>
-                <SelectItem value="opponent_name-asc">Name A-Z</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => exportHeadToHeadToCSV(filteredRecords, teamName)}
-            className="shrink-0"
-          >
-            <Download className="size-4 mr-1" />
-            <span className="hidden sm:inline">Export CSV</span>
-            <span className="sm:hidden">CSV</span>
-          </Button>
+              <Download className="size-4 mr-1" />
+              <span className="hidden sm:inline">Export CSV</span>
+              <span className="sm:hidden">CSV</span>
+            </Button>
+          </div>
         </div>
 
         {filteredRecords.length === 0 ? (

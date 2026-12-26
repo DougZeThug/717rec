@@ -76,8 +76,7 @@ describe('exportCareerStatsToCSV', () => {
 });
 
 describe('exportHeadToHeadToCSV', () => {
-  // For a playoff match the stored day is the day its row was made.
-  it('writes the month and year they last played, and nothing when unknown', async () => {
+  it('writes when they last met, and nothing when unknown', async () => {
     const readCsv = captureCsv();
     const record = {
       opponent_name: 'Rivals',
@@ -87,13 +86,21 @@ describe('exportHeadToHeadToCSV', () => {
       matches_played: 14,
       game_wins: 18,
       game_losses: 16,
-      last_played_at: '2026-10-22T23:30:00Z',
+      last_met: { date: '2026-10-22T23:30:00Z' },
     };
 
-    exportHeadToHeadToCSV([record, { ...record, last_played_at: null }], 'My Team');
+    exportHeadToHeadToCSV(
+      [
+        record,
+        { ...record, last_met: { playoffSeason: 'Fall 2026' } },
+        { ...record, last_met: null },
+      ],
+      'My Team'
+    );
 
     expect((await readCsv()).split('\n').slice(1)).toEqual([
       'Rivals,7,7,50,14,18,16,October 2026',
+      'Rivals,7,7,50,14,18,16,Fall 2026 playoffs',
       'Rivals,7,7,50,14,18,16,',
     ]);
   });

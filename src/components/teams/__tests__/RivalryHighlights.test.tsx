@@ -37,7 +37,7 @@ const record = (overrides: Partial<HeadToHeadRecord>): HeadToHeadRecord => ({
   game_wins: 10,
   game_losses: 10,
   win_pct: 50,
-  last_played_at: null,
+  last_met: null,
   ...overrides,
 });
 

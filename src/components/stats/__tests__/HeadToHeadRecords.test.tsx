@@ -56,7 +56,7 @@ const makeRecord = (overrides: Partial<HeadToHeadRecord>): HeadToHeadRecord => (
   game_wins: 7,
   game_losses: 3,
   win_pct: 75,
-  last_played_at: '2026-05-01T00:00:00.000Z',
+  last_met: { date: '2026-05-01T00:00:00.000Z' },
   ...overrides,
 });
 
@@ -220,8 +220,7 @@ describe('HeadToHeadRecords', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  // For a playoff match the stored day is the day its row was made.
-  it('prints the month they last played, without a day', () => {
+  it('prints the month they last met, without a day', () => {
     renderRecords();
     // Midnight UTC on May 1 is still April 30 in the league.
     expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5]).toHaveTextContent(
@@ -229,19 +228,29 @@ describe('HeadToHeadRecords', () => {
     );
   });
 
-  it('falls back to a dash when a pair has never played', () => {
+  it('prints the season when they last met in the playoffs', () => {
     mockUseHeadToHead.mockReturnValue({
-      data: [makeRecord({ opponent_name: 'Newcomers', last_played_at: null })],
+      data: [makeRecord({ last_met: { playoffSeason: 'Fall 2026' } })],
+      isLoading: false,
+      error: null,
+    });
+    renderRecords();
+    expect(screen.getByRole('cell', { name: 'Fall 2026 playoffs' })).toBeInTheDocument();
+  });
+
+  it('falls back to a dash when we do not know when they last met', () => {
+    mockUseHeadToHead.mockReturnValue({
+      data: [makeRecord({ opponent_name: 'Newcomers', last_met: null })],
       isLoading: false,
       error: null,
     });
     renderRecords();
 
     // The W-L cell also renders a '-' between the two numbers, so address the
-    // Last Played cell by position rather than by text.
+    // Last Met cell by position rather than by text.
     const row = screen.getAllByRole('row')[1];
-    const lastPlayed = within(row).getAllByRole('cell')[5];
-    expect(lastPlayed).toHaveTextContent('-');
+    const lastMet = within(row).getAllByRole('cell')[5];
+    expect(lastMet).toHaveTextContent('-');
   });
 
   it('keeps one row per opponent when two opponents share a name', () => {

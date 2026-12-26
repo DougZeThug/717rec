@@ -220,7 +220,7 @@ describe('Compare', () => {
         team2Wins: 1,
         gameWins1: 5,
         gameWins2: 3,
-        lastPlayed: null,
+        lastMet: null,
         isFirstMeeting: false,
       },
       headToHeadError: false,
