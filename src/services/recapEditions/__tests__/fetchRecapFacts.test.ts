@@ -17,6 +17,8 @@ vi.mock('@/services/rankings/weeklyTrendsForWeek', () => ({
   fetchPowerScoreTrendsForWeek: mockFetchTrends,
 }));
 
+import type * as WeeklyTrendsForWeek from '@/services/rankings/weeklyTrendsForWeek';
+
 import { canPublishFacts } from '../buildRecapFacts';
 import { fetchRecapFacts } from '../fetchRecapFacts';
 
@@ -62,6 +64,8 @@ const setupSupabase = (queued: Record<string, unknown[]>) => {
       in: record('in'),
       is: record('is'),
       not: record('not'),
+      neq: record('neq'),
+      lte: record('lte'),
       gte: record('gte'),
       lt: record('lt'),
       order: record('order'),
@@ -392,5 +396,196 @@ describe('fetchRecapFacts', () => {
     });
 
     await expect(fetchRecapFacts('s-1', 6)).rejects.toThrow();
+  });
+});
+
+// The whole edition for a week with a team that has no division. The trends read
+// is the real one here, so the ranks and the movement come from the same rules.
+describe('fetchRecapFacts, a team with no division', () => {
+  const ok = (data: unknown) => ({ data, error: null });
+
+  const DIVISIONS = [
+    { id: 'd-comp', name: 'Competitive', display_division: 'Competitive' },
+    { id: 'd-rec', name: 'Recreational', display_division: 'Recreational' },
+    { id: 'd-hidden', name: 'Hidden', display_division: 'Hidden' },
+  ];
+
+  type WeekRow = { team_id: string; division_id: string | null; power_score: number };
+  const row = (teamId: string, divisionId: string | null, score: number): WeekRow => ({
+    ...snapshotRow(teamId, 6),
+    division_id: divisionId,
+    power_score: score,
+  });
+
+  /** Teams that score high and must still be left out, in both weeks. */
+  const EXCLUDED = [
+    // Hidden today, though its snapshot still names a real division.
+    row('t-hidden', 'd-comp', 99),
+    // No row in v_team_details.
+    row('t-missing', 'd-comp', 98),
+    // A division id that no longer exists.
+    row('t-unknown', 'd-deleted', 97),
+  ];
+
+  const WEEK_5 = [row('A', 'd-comp', 70), row('U', null, 55), row('B', 'd-rec', 62), ...EXCLUDED];
+  const WEEK_6 = [row('A', 'd-comp', 70), row('U', null, 65), row('B', 'd-rec', 60), ...EXCLUDED];
+
+  const teamRow = (teamId: string, divisionId: string | null, divisionname: string) => ({
+    team_id: teamId,
+    name: teamId,
+    logo_url: null,
+    image_url: null,
+    division_id: divisionId,
+    divisionname,
+  });
+  const TEAMS = [
+    teamRow('A', 'd-comp', 'Competitive'),
+    // v_team_details names a team with no division "Recreational".
+    teamRow('U', null, 'Recreational'),
+    teamRow('B', 'd-rec', 'Recreational'),
+    teamRow('t-hidden', 'd-hidden', 'Hidden'),
+    teamRow('t-unknown', 'd-deleted', 'Recreational'),
+  ];
+
+  /** Answers by table and week, so the order of the reads does not matter. */
+  const setupWeeks = (weeks: Record<number, WeekRow[]>) => {
+    mockFrom.mockImplementation((table: string) => {
+      let week: number | null = null;
+      let selected = '';
+      let onlyVisible = false;
+      let head = false;
+
+      const answer = () => {
+        switch (table) {
+          case 'seasons':
+            return ok({ id: 's-1', name: 'Fall 2026', start_date: '2026-09-04' });
+          case 'power_score_snapshots':
+            return selected === 'week_number'
+              ? ok(
+                  Object.keys(weeks)
+                    .map(Number)
+                    .sort((a, b) => b - a)
+                    .map((week_number) => ({ week_number }))
+                )
+              : ok(week === null ? [] : weeks[week]);
+          case 'v_team_details':
+            return ok(TEAMS);
+          case 'divisions':
+            return ok(
+              onlyVisible ? DIVISIONS.filter((d) => d.display_division !== 'Hidden') : DIVISIONS
+            );
+          default:
+            return head ? { count: 0, error: null } : ok([]);
+        }
+      };
+
+      const query: Record<string, unknown> = {};
+      const chain = () => query;
+      Object.assign(query, {
+        select: (columns: string, options?: { head?: boolean }) => {
+          selected = columns;
+          head = options?.head === true;
+          return query;
+        },
+        eq: (column: string, value: unknown) => {
+          if (column === 'week_number') week = value as number;
+          return query;
+        },
+        neq: () => {
+          onlyVisible = true;
+          return query;
+        },
+        in: chain,
+        is: chain,
+        not: chain,
+        gte: chain,
+        lt: chain,
+        lte: chain,
+        order: chain,
+        maybeSingle: () => Promise.resolve(answer()),
+        then: (resolve: (v: unknown) => unknown) => Promise.resolve(answer()).then(resolve),
+      });
+      return query;
+    });
+  };
+
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof WeeklyTrendsForWeek>(
+      '@/services/rankings/weeklyTrendsForWeek'
+    );
+    mockFetchTrends.mockImplementation(actual.fetchPowerScoreTrendsForWeek);
+  });
+
+  const ranking = (facts: Awaited<ReturnType<typeof fetchRecapFacts>>) =>
+    (facts.powerRankings ?? []).map(({ teamId, rank, previousRank, delta, division }) => ({
+      teamId,
+      rank,
+      previousRank,
+      delta,
+      division,
+    }));
+  const tables = (facts: Awaited<ReturnType<typeof fetchRecapFacts>>) =>
+    facts.divisions.map((d) => [d.divisionName, d.standings.map((r) => r.teamId)]);
+
+  it('ranks it once, with its movement, and puts it in no division table', async () => {
+    setupWeeks({ 5: WEEK_5, 6: WEEK_6 });
+
+    const facts = await fetchRecapFacts('s-1', 6);
+
+    expect(ranking(facts)).toEqual([
+      { teamId: 'A', rank: 1, previousRank: 1, delta: 0, division: 'Competitive' },
+      { teamId: 'U', rank: 2, previousRank: 3, delta: 10, division: '' },
+      { teamId: 'B', rank: 3, previousRank: 2, delta: -2, division: 'Recreational' },
+    ]);
+    expect(tables(facts)).toEqual([
+      ['Competitive', ['A']],
+      ['Recreational', ['B']],
+    ]);
+    // The biggest riser, so it is Team of the Week, with no made-up division.
+    expect(facts.teamOfTheWeek).toMatchObject({ teamId: 'U', delta: 10, division: '' });
+    expect(facts.movers.faller?.teamId).toBe('B');
+  });
+
+  it('shows no arrow and no movement when it was absent the week before', async () => {
+    setupWeeks({ 5: WEEK_5.filter((r) => r.team_id !== 'U'), 6: WEEK_6 });
+
+    const facts = await fetchRecapFacts('s-1', 6);
+
+    expect(ranking(facts)[1]).toEqual({
+      teamId: 'U',
+      rank: 2,
+      previousRank: null,
+      delta: null,
+      division: '',
+    });
+    expect(facts.teamOfTheWeek).toBeNull();
+  });
+
+  it('keeps it in the division it played in that week', async () => {
+    const placed = (rows: WeekRow[]) =>
+      rows.map((r) => (r.team_id === 'U' ? { ...r, division_id: 'd-comp' } : r));
+    setupWeeks({ 5: placed(WEEK_5), 6: placed(WEEK_6) });
+
+    const facts = await fetchRecapFacts('s-1', 6);
+
+    expect(tables(facts)).toEqual([
+      ['Competitive', ['A', 'U']],
+      ['Recreational', ['B']],
+    ]);
+    expect(ranking(facts)[1]).toMatchObject({ teamId: 'U', rank: 2, division: 'Competitive' });
+  });
+
+  it('ranks it, in no table, when it was Hidden that week', async () => {
+    const wasHidden = (rows: WeekRow[]) =>
+      rows.map((r) => (r.team_id === 'U' ? { ...r, division_id: 'd-hidden' } : r));
+    setupWeeks({ 5: wasHidden(WEEK_5), 6: wasHidden(WEEK_6) });
+
+    const facts = await fetchRecapFacts('s-1', 6);
+
+    expect(ranking(facts)[1]).toMatchObject({ teamId: 'U', rank: 2, division: '' });
+    expect(tables(facts)).toEqual([
+      ['Competitive', ['A']],
+      ['Recreational', ['B']],
+    ]);
   });
 });

@@ -76,8 +76,12 @@ const fetchWeekStandings = async (
       // the week ended keep its rank and grade here while the movers half of
       // the same recap dropped it -- one frozen edition disagreeing with
       // itself about who is in the league.
-      const current = teamsById.get(s.team_id)?.division_id;
-      return current != null && visibleDivisions.has(current);
+      // A team with no division is in the league and stays. One with no row, or
+      // with a division that is not visible, does not.
+      const team = teamsById.get(s.team_id);
+      return (
+        team !== undefined && (team.division_id === null || visibleDivisions.has(team.division_id))
+      );
     })
     .map((s) => {
       const team = teamsById.get(s.team_id);
