@@ -39,14 +39,21 @@ runner_up AS (
 ),
 entrants AS (
   SELECT p.season_id, p.bracket_id, p.title, p.champion_id, e.team_id,
-         max(p.round) FILTER (WHERE p.match_type = 'losers' AND p.loser_id = e.team_id) AS out_round
+         -- The same score as archive_season: a losers round beats every winners round.
+         coalesce(
+           max(p.round) FILTER (WHERE p.match_type = 'losers' AND p.loser_id = e.team_id) + 1000,
+           max(p.round) FILTER (WHERE p.match_type = 'winners' AND p.loser_id = e.team_id),
+           0
+         ) AS out_score
   FROM played p
   CROSS JOIN LATERAL (VALUES (p.winner_id), (p.loser_id)) AS e(team_id)
   GROUP BY 1, 2, 3, 4, 5
 ),
 others AS (
   SELECT e.bracket_id, e.team_id,
-         2 + rank() OVER (PARTITION BY e.bracket_id ORDER BY coalesce(e.out_round, 0) DESC) AS place
+         -- With no losers bracket nobody is 3rd: archive_season starts these teams at 4.
+         CASE WHEN max(e.out_score) OVER (PARTITION BY e.bracket_id) > 1000 THEN 2 ELSE 3 END
+           + rank() OVER (PARTITION BY e.bracket_id ORDER BY e.out_score DESC) AS place
   FROM entrants e
   LEFT JOIN runner_up r ON r.bracket_id = e.bracket_id
   WHERE e.team_id IS DISTINCT FROM e.champion_id AND e.team_id IS DISTINCT FROM r.team_id

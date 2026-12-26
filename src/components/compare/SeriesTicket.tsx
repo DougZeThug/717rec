@@ -38,16 +38,16 @@ const Side: React.FC<{ team: TeamComparisonSide; wins?: number }> = ({ team, win
   </div>
 );
 
-const SeriesFacts: React.FC<{ series: Series; decided: number; onShowMatches: () => void }> = ({
-  series,
-  decided,
-  onShowMatches,
-}) => (
+const SeriesFacts: React.FC<{
+  series: Series;
+  decided: number;
+  onShowMatches: (opener: HTMLElement) => void;
+}> = ({ series, decided, onShowMatches }) => (
   <p className={cn('paper-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs', INK)}>
     <button
       type="button"
       aria-haspopup="dialog"
-      onClick={onShowMatches}
+      onClick={(event) => onShowMatches(event.currentTarget)}
       className="hit-area-44 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
     >
       {count(decided, 'decided match', 'decided matches')}
@@ -72,7 +72,10 @@ interface SeriesTicketProps {
 
 /** The record between the two teams, printed like the rivalry tickets on Insights. */
 export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series }) => {
-  const [showMatches, setShowMatches] = useState(false);
+  // The button that opened the match list, null while it is closed. Kept here,
+  // because focus can move while the list's code downloads.
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
+  const closeMatches = () => setOpener(null);
   const decided = series ? series.team1Wins + series.team2Wins : 0;
   const played = decided > 0 ? series : null;
   const heading = series ? 'No series yet' : 'Series not loaded';
@@ -98,11 +101,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
         </div>
         <span className="paper-tear" />
         {played ? (
-          <SeriesFacts
-            series={played}
-            decided={decided}
-            onShowMatches={() => setShowMatches(true)}
-          />
+          <SeriesFacts series={played} decided={decided} onShowMatches={setOpener} />
         ) : (
           <p className="text-center text-sm text-foreground">
             {series
@@ -111,12 +110,13 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
           </p>
         )}
       </div>
-      {showMatches && (
-        <DeferredForm loader={matchList} name="match list" onDismiss={() => setShowMatches(false)}>
+      {opener && (
+        <DeferredForm loader={matchList} name="match list" onDismiss={closeMatches}>
           {(OpponentHistoryModal) => (
             <OpponentHistoryModal
               isOpen
-              onClose={() => setShowMatches(false)}
+              onClose={closeMatches}
+              opener={opener}
               teamId={team1.id}
               teamName={team1.name}
               opponentId={team2.id}

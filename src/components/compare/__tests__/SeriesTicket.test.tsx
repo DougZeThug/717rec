@@ -8,9 +8,11 @@ import type { TeamComparisonSide } from '@/hooks/useTeamComparison';
 vi.mock('@/components/stats/OpponentHistoryModal', () => ({
   OpponentHistoryModal: ({
     onClose,
+    opener,
     ...props
   }: {
     onClose: () => void;
+    opener?: HTMLElement | null;
     teamId: string;
     teamName: string;
     opponentId: string;
@@ -18,6 +20,7 @@ vi.mock('@/components/stats/OpponentHistoryModal', () => ({
   }) => (
     <div role="dialog">
       {[props.teamId, props.teamName, props.opponentId, props.opponentName].join(' ')}
+      <p>Opened by {opener?.textContent}</p>
       <button type="button" onClick={onClose}>
         Close
       </button>
@@ -82,6 +85,8 @@ describe('SeriesTicket', () => {
 
     await userEvent.click(button);
     expect(await screen.findByRole('dialog')).toHaveTextContent('id-Alpha Alpha id-Beta Beta');
+    // The list gives focus back to this button on close.
+    expect(screen.getByText('Opened by 14 decided matches')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

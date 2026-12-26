@@ -23,6 +23,8 @@ interface OpponentHistoryModalProps {
   teamName: string;
   opponentId: string;
   opponentName: string;
+  /** The button that opened the dialog. Default: what has focus when the dialog mounts. */
+  opener?: HTMLElement | null;
 }
 
 type HistoryMatch = OpponentHistory['matches'][number];
@@ -190,6 +192,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   teamName,
   opponentId,
   opponentName,
+  opener: givenOpener,
 }) => {
   const {
     data: history,
@@ -198,8 +201,8 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
     error,
     refetch,
   } = useOpponentHistory(teamId, opponentId);
-  // The button that opened the dialog. Focus goes back to it on close.
-  const [opener] = useState(() => document.activeElement);
+  // Focus goes back here on close.
+  const [opener] = useState(() => givenOpener ?? document.activeElement);
 
   const body = () => {
     if (history) {
