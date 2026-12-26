@@ -212,6 +212,21 @@ const startSave = async (result: Hook, action: SaveAction) => {
   return { answer };
 };
 
+/** The one insert is still the only one, and neither Save button adds another. */
+const expectSavedForGood = async (result: Hook) => {
+  const unsavedBefore = result.current.hasUnsavedWork;
+  const refusedBefore = toastCount('Already saved');
+  const answers = [
+    await save(result, 'handleSaveSchedule'),
+    await save(result, 'handleSaveGeneratedSchedule'),
+  ];
+  expect(saveAutoScheduleMatches).toHaveBeenCalledTimes(1);
+  expect(answers).toEqual([false, false]);
+  expect(toastCount('Already saved') - refusedBefore).toBe(2);
+  expect(unsavedBefore).toBe(false);
+  expect(result.current.hasUnsavedWork).toBe(false);
+};
+
 /** Load teams and generate the first schedule. Nothing is applied yet. */
 const renderGenerated = async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -526,7 +541,135 @@ describe('a saved schedule is not saved again', () => {
   });
 });
 
+// "Export to Match Form" and the Edit Mode button both apply the pairings on
+// screen. Only Generate makes new pairings, so only Generate opens Save again.
+describe('applying the same pairings again', () => {
+  it.each([
+    ['an edit save', true, 'handleSaveSchedule'],
+    ['a save from the Export step', false, 'handleSaveSchedule'],
+    ['a preview save', false, 'handleSaveGeneratedSchedule'],
+  ] as const)('does not open Save again after %s', async (_name, editing, action) => {
+    const result = await renderEditing();
+    if (!editing) await setEditMode(result, false);
+    expect(await save(result, action)).toBe(true);
+
+    apply(result);
+
+    await expectSavedForGood(result);
+  });
+
+  it('does not open Save again after more hand edits', async () => {
+    const result = await renderEditing();
+    act(() => {
+      result.current.swapTeams('Early-0');
+    });
+    expect(await save(result, 'handleSaveSchedule')).toBe(true);
+    act(() => {
+      result.current.swapTeams('Early-1');
+    });
+
+    apply(result);
+    apply(result);
+    await setEditMode(result, true);
+
+    await expectSavedForGood(result);
+  });
+
+  // The Edit Mode button applies the pairings when no editable match is left.
+  it('does not open Save again after every match is removed', async () => {
+    const result = await renderEditing();
+    expect(await save(result, 'handleSaveSchedule')).toBe(true);
+    for (const id of ['Early-0', 'Early-1']) {
+      act(() => {
+        result.current.removeMatch(id);
+      });
+    }
+    await setEditMode(result, false);
+    expect(result.current.editableMatches).toEqual([]);
+
+    apply(result);
+    await setEditMode(result, true);
+
+    expect(pairs(result.current.editableMatches)).toEqual(FIRST_PAIRS);
+    await expectSavedForGood(result);
+  });
+
+  it.each(['handleSaveSchedule', 'handleSaveGeneratedSchedule'] as const)(
+    'after a failed %s, it can be saved once',
+    async (action) => {
+      const result = await renderEditing();
+      vi.mocked(saveAutoScheduleMatches).mockRejectedValueOnce(new Error('db down'));
+      expect(await save(result, action)).toBe(false);
+      vi.mocked(saveAutoScheduleMatches).mockClear();
+
+      apply(result);
+
+      expect(result.current.hasUnsavedWork).toBe(true);
+      expect(await save(result, 'handleSaveSchedule')).toBe(true);
+      expect(insertedPairs()).toEqual(FIRST_PAIRS);
+      await expectSavedForGood(result);
+    }
+  );
+
+  it('before any save, it can be saved once', async () => {
+    const result = await renderGenerated();
+    apply(result);
+    apply(result);
+
+    expect(result.current.hasUnsavedWork).toBe(true);
+    expect(await save(result, 'handleSaveSchedule')).toBe(true);
+    await expectSavedForGood(result);
+  });
+
+  it('newer pairings that were not in the save can be applied and saved', async () => {
+    const result = await renderEditing();
+    await generate(result, SECOND);
+    expect(await save(result, 'handleSaveSchedule')).toBe(true);
+    expect(insertedPairs(0)).toEqual(FIRST_PAIRS);
+
+    apply(result);
+
+    expect(result.current.hasUnsavedWork).toBe(true);
+    expect(await save(result, 'handleSaveSchedule')).toBe(true);
+    expect(insertedPairs(1)).toEqual(SECOND_PAIRS);
+    expect(result.current.hasUnsavedWork).toBe(false);
+  });
+});
+
 describe.each(PHASES)('work done during the %s of a save', (phase) => {
+  it.each(['handleSaveSchedule', 'handleSaveGeneratedSchedule'] as const)(
+    'the same pairings applied again during %s are saved with it',
+    async (action) => {
+      const result = await renderEditing();
+      const held = holdSaveAt(phase);
+      const pending = await startSave(result, action);
+
+      apply(result);
+      held.land();
+      await settle();
+
+      expect(await pending.answer).toBe(true);
+      expect(insertedPairs()).toEqual(FIRST_PAIRS);
+      await expectSavedForGood(result);
+    }
+  );
+
+  it('the same pairings applied again during a save that fails can be saved once', async () => {
+    const result = await renderEditing();
+    const held = holdSaveAt(phase);
+    const pending = await startSave(result, 'handleSaveGeneratedSchedule');
+
+    apply(result);
+    held.fail();
+    await settle();
+
+    expect(await pending.answer).toBe(false);
+    expect(result.current.hasUnsavedWork).toBe(true);
+    vi.mocked(saveAutoScheduleMatches).mockClear();
+    expect(await save(result, 'handleSaveSchedule')).toBe(true);
+    await expectSavedForGood(result);
+  });
+
   it('keeps an edit, unsaved and in the stored draft', async () => {
     const result = await renderEditing();
     const held = holdSaveAt(phase);

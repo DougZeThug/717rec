@@ -16,6 +16,7 @@ import { formatDate } from './utils';
 /** What the counters read when a save started. See `scheduleRevisionRef`. */
 interface SaveOperation {
   draftRevision: number;
+  draftPairingsRevision: number;
   scheduleRevision: number;
   editRevision: number;
 }
@@ -73,13 +74,22 @@ export function useAutoSchedule() {
    * - `scheduleRevisionRef`: the newest work, generated or applied.
    * - `draftRevisionRef`: the applied draft. It is behind `scheduleRevisionRef`
    *   while newer pairings are generated and not applied.
-   * - `savedRevisionRef`: the last draft that is in the database.
    * - `editRevisionRef`: hand edits.
+   *
+   * What can be saved is a different question, so it has its own counters. The
+   * same pairings can be applied again and again, but they are one night of
+   * matches. Only a generation makes pairings that are not in the database yet.
+   *
+   * - `pairingsRevisionRef`: the newest generated pairings.
+   * - `draftPairingsRevisionRef`: the pairings the applied draft came from.
+   * - `savedPairingsRevisionRef`: the last pairings that are in the database.
    */
   const scheduleRevisionRef = useRef(0);
   const draftRevisionRef = useRef(0);
-  const savedRevisionRef = useRef<number | null>(null);
   const editRevisionRef = useRef(0);
+  const pairingsRevisionRef = useRef(0);
+  const draftPairingsRevisionRef = useRef(0);
+  const savedPairingsRevisionRef = useRef<number | null>(null);
   const noteEdit = () => {
     editRevisionRef.current += 1;
   };
@@ -141,8 +151,8 @@ export function useAutoSchedule() {
    *
    * A successful save clears the persisted copy but leaves `generatedMatches`
    * and `generatedPairings` in state, so "a schedule exists" is not the same as
-   * "there is unsaved work". Generating or applying makes new work; saving
-   * settles it. UX audit A-07.
+   * "there is unsaved work". Generating makes new work; saving settles it.
+   * Applying saved pairings again does not make new work. UX audit A-07.
    *
    * For `hasUnsavedWork` only. `refuseSecondSave` reads the counters instead,
    * because a handler held from an older render would see an old value here.
@@ -173,6 +183,7 @@ export function useAutoSchedule() {
   /** Call it before the first `await` of a save, with the matches to write in hand. */
   const beginSaveOperation = (): SaveOperation => ({
     draftRevision: draftRevisionRef.current,
+    draftPairingsRevision: draftPairingsRevisionRef.current,
     scheduleRevision: scheduleRevisionRef.current,
     editRevision: editRevisionRef.current,
   });
@@ -193,14 +204,15 @@ export function useAutoSchedule() {
     );
     if (!saved) return false;
 
-    savedRevisionRef.current = operation.draftRevision;
+    savedPairingsRevisionRef.current = operation.draftPairingsRevision;
     // The save cleared the stored draft. Keep a queued write from putting it
     // back, unless it carries work done during the save.
     if (isUnchangedSince(operation)) cancelPendingPersist();
     // Pairings generated and never applied were not part of this save, so they
-    // are still unsaved work, whenever they were generated. An edit made during
-    // the save does not count here: `hasUnsavedEdits` reports it until it is reset.
-    if (scheduleRevisionRef.current === operation.draftRevision) setIsScheduleSaved(true);
+    // are still unsaved work, whenever they were generated. The same pairings
+    // applied again during the save are saved. An edit made during the save does
+    // not count here: `hasUnsavedEdits` reports it until it is reset.
+    if (pairingsRevisionRef.current === operation.draftPairingsRevision) setIsScheduleSaved(true);
     return true;
   };
 
@@ -231,6 +243,7 @@ export function useAutoSchedule() {
     // A generation that failed leaves the old schedule, saved or not, as it was.
     if (generated) {
       scheduleRevisionRef.current += 1;
+      pairingsRevisionRef.current += 1;
       setIsScheduleSaved(false);
     }
   };
@@ -249,7 +262,8 @@ export function useAutoSchedule() {
     if (result) {
       scheduleRevisionRef.current += 1;
       draftRevisionRef.current = scheduleRevisionRef.current;
-      setIsScheduleSaved(false);
+      draftPairingsRevisionRef.current = pairingsRevisionRef.current;
+      setIsScheduleSaved(savedPairingsRevisionRef.current === pairingsRevisionRef.current);
       setIsEditMode(false);
     }
 
@@ -260,13 +274,13 @@ export function useAutoSchedule() {
    * A saved schedule is already in the database, and `saveAutoScheduleMatches`
    * only inserts. Saving it again, even after more edits, would add the whole
    * night a second time, because nothing in the `matches` table stops a
-   * duplicate. So once a save lands, refuse further saves of this schedule
-   * until a new one is generated or applied (both get a new revision).
-   * `revision` is the schedule the caller would write. Returns true when the
-   * save must stop.
+   * duplicate. So once a save lands, refuse further saves of these pairings
+   * until new ones are generated. Applying them again does not open Save.
+   * `pairingsRevision` is the pairings the caller would write. Returns true
+   * when the save must stop.
    */
-  const refuseSecondSave = (revision: number) => {
-    if (savedRevisionRef.current !== revision) return false;
+  const refuseSecondSave = (pairingsRevision: number) => {
+    if (savedPairingsRevisionRef.current !== pairingsRevision) return false;
     toast({
       title: 'Already saved',
       description:
@@ -286,8 +300,8 @@ export function useAutoSchedule() {
    * matches. Convert the live pairings instead. See UX audit A-06.
    */
   const saveGeneratedSchedule = async () => {
-    // Checked before applying: applying gives the schedule a new revision.
-    if (refuseSecondSave(scheduleRevisionRef.current)) return false;
+    // Checked before applying: a refused save must leave the screen as it is.
+    if (refuseSecondSave(pairingsRevisionRef.current)) return false;
 
     // Taken before applying, restored if the write does not land.
     //
@@ -305,6 +319,7 @@ export function useAutoSchedule() {
     const previousMetrics = matchQualityMetrics;
     const previousEditMode = isEditMode;
     const previousDraftRevision = draftRevisionRef.current;
+    const previousDraftPairingsRevision = draftPairingsRevisionRef.current;
     const previousScheduleRevision = scheduleRevisionRef.current;
 
     const applied = applySchedule();
@@ -339,6 +354,7 @@ export function useAutoSchedule() {
       setMatchQualityMetrics(previousMetrics);
       setIsEditMode(previousEditMode);
       draftRevisionRef.current = previousDraftRevision;
+      draftPairingsRevisionRef.current = previousDraftPairingsRevision;
       if (scheduleRevisionRef.current === operation.scheduleRevision) {
         scheduleRevisionRef.current = previousScheduleRevision;
       }
@@ -348,7 +364,7 @@ export function useAutoSchedule() {
   };
 
   const saveSchedule = async () => {
-    if (refuseSecondSave(draftRevisionRef.current)) return false;
+    if (refuseSecondSave(draftPairingsRevisionRef.current)) return false;
 
     // In edit mode the editable copy IS the schedule, the empty case included.
     // Guarding on `editableMatches.length > 0` fell back to `generatedMatches`

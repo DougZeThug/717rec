@@ -117,10 +117,11 @@ one that has only just appeared — shows a dash, never an invented climb.
 A team with no power score yet is listed last with a dash instead of a letter.
 It is not dropped, and it is not counted in anyone else's grade.
 
-**A team with no division is in the rankings too**, and in the movers. Its
-division is left blank. It is in no division's standings, unless it had a
-division that week. A team that is Hidden today is left out of the rankings, the
-movers and the standings.
+**A team with no division is in the rankings too**, and in the movers. In the
+movers its division is blank. In the rankings it keeps the division it had that
+week, and is blank only when it had none. The standings follow the same rule: no
+division that week, no standings table. A team that is Hidden today is left out
+of the rankings, the movers and the standings.
 
 **Write blurbs for me** fills every line in one request, not one per team: the
 lines compare teams to each other, so the writer needs the whole table. It is
