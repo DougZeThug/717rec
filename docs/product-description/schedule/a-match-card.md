@@ -28,8 +28,7 @@ in the app is the live scoring screen at `/matches/:matchId/live`.
 
 ## The simple case
 
-An upcoming match shows two team logos with names under them, a score pill
-reading "0 – 0" between them, and a head-to-head line: "H2H: Team Alpha leads
+An upcoming match shows two team logos with names under them, "vs" between them, and a head-to-head line: "H2H: Team Alpha leads
 the series 3–1" (or "H2H: Series even, 2–2"). Under that is a countdown — "2d 6h until match" — with a thin bar that
 fills as the date approaches, and a win-probability bar splitting the card
 between the two teams. Both go away for everyone once live scoring has a game on
@@ -41,9 +40,9 @@ and signed-out visitors — sees a full-width **"Watch live"** button in the sam
 place. It opens the same live page, view only.
 
 While live scoring runs, a person who may score the match sees the games won so
-far in the score pill, such as "1 – 0", with a small line under it: **"In play"**,
+far in place of "vs", such as "1 – 0", with a small line under it: **"In play"**,
 or **"Awaiting confirmation"** once a side has won. Everyone else still sees
-"0 – 0".
+"vs", because a score beside **Watch live** would read as the live one.
 
 A completed match replaces all of that. A "Final" badge sits at the top. The score
 pill shows **games won**, not points, and the winner's number and name are green.
@@ -129,7 +128,7 @@ score: no side turns green, the standings do not change, and only a person who m
 score the match sees it.
 
 This holds for a match whose league night (Eastern time) is today or earlier. A
-match on a later night, or with no date, that already has live games keeps "0 – 0",
+match on a later night, or with no date, that already has live games keeps "vs",
 its countdown and its prediction. Its button then says **"2–0 · Awaiting
 confirmation"** once a side has won. If the live check fails, the card looks as if
 nobody had started the match.
@@ -260,10 +259,9 @@ reverses the statistics that match produced.
 
 ## Edge cases
 
-- **An upcoming card's score pill reads "0 – 0"**, because the number it shows
-  before completion is the match-score field, which is only ever set to 0 or 1
-  when a result is entered. The one exception is the live score that a person who
-  may score the match sees.
+- **An open card reads "vs", not "0 – 0"** (2026-12-26). The match has no official
+  score yet. The one exception is the live score that a person who may score the match
+  sees.
 - **A completed card shows game wins, not points.** "2 – 1" is games, never
   points; a game's points are only visible on the live scoring screen. Without
   usable game wins it reads "Final" twice: the badge and the score area.

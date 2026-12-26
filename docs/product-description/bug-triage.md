@@ -396,7 +396,7 @@ entry's _Corrected on review_ note.
   result", so no league record is written without a human looking at it.
 - **Deliberately left out of the fix:** the **scorers** are still not warned
   before they close the tab, and `/schedule` still shows a played-but-unsaved
-  match as an upcoming **0-0** fixture with a countdown
+  match as an upcoming fixture with a countdown (its **0-0** reads "vs" since 2026-12-26)
   (`src/components/schedule/MatchCard.tsx:188-192`). The Pending Scores card
   still steers such a match into the manual score-report path. Each is a separate
   change.

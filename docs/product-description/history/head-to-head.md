@@ -27,8 +27,9 @@ and one for a matchup it loses — each naming an opponent and an all-time recor
 Each card is a link to that opponent's team page, so it can also be opened in a
 new tab or long-pressed to copy (it was a button until 2026-12).
 Under them is a table, one row per opponent: name, wins and losses, win
-percentage, matches played, game record, and the month they last met ("October
-2026"). It is sorted by wins, most first.
+percentage, matches played, game record, and when they last met: a month ("October
+2026") or a season's playoffs ("Fall 2026 playoffs"). It is sorted by wins, most
+first.
 
 A search box filters the list by opponent name as the user types. Pressing a
 column heading sorts by it; pressing the same heading again reverses the order.
@@ -37,10 +38,13 @@ An **Export CSV** button downloads whatever is currently on screen.
 Pressing **View Details** on a row opens a dialog headed "Head-to-Head vs
 {opponent}": the match log. The team whose page this is always stands on the left:
 "Alpha 7–7 Beta", then "14 matches · Games 18–16". A tie adds a third number
-("7–7–1"). Three buttons choose what is listed: **All 14**, **Regular** and
-**Playoffs**. The score and the games follow the choice. Under them is one row per
-match (changed 2026-12-26; before, six boxes of numbers stood over a list that
-showed both teams in the stored order). Escape or the close button dismisses it.
+("7–7–1"). The opponent's name is a link to its team page; pressing it closes the
+dialog. Three buttons choose what is listed: **All**, **Regular** and **Playoffs**.
+Each prints its own record under its name ("Playoffs 1–8"). The score and the games
+follow the choice. Under them is one row per match. When All holds both kinds, each
+kind stands under its own heading with its count: "Regular season · 10", then
+"Playoffs · 4". Only the rows scroll, so the teams, the buttons and the close button
+stay in view (changed 2026-12-26). Escape or the close button dismisses it.
 While the history loads, the dialog opens at once with its title and "Loading
 matches..." (changed 2026-11-10). Before, nothing appeared until the history
 arrived, so the tap seemed to do nothing.
@@ -113,7 +117,7 @@ replaced by `No opponents found matching "..."` quoting the search text.
 
 Pressing a column heading sorts by that column, highest first. Pressing the same
 heading again reverses it. There are five sortable columns: Opponent, W-L, Win%,
-Matches, and Game W-L. "Last Played" is **not** sortable, which is the one column
+Matches, and Game W-L. "Last Met" is **not** sortable, which is the one column
 a user is most likely to want in order.
 
 On a phone the column headings are gone and a dropdown replaces them with four
@@ -139,11 +143,22 @@ that team's first ("2–1"). It reads "FINAL" when the game counts are missing o
 not agree with the winner. Between them:
 
 - A regular season match shows its date, then "Regular season" and the location.
-- A playoff match shows its season, then its round: "Fall 2025", "Playoffs · Winners
-  round 1". The rounds are "Winners round N", "Losers round N", "Grand final" and
-  "Play-in". **It never shows a date**, because the league stores the day the match
+- A playoff match shows its round, then its season: "Winners round 1", "Fall 2025".
+  The rounds are "Winners round N", "Losers round N", "Grand final", "Bracket reset"
+  and "Play-in". **It never shows a date**, because the league stores the day the match
   was set up, not the day it was played. A playoff match with no bracket or no
   season shows no season name.
+- After the season, a playoff row can say what the match did, from the side of the team
+  on the left (2026-12-26):
+  - Two grand finals between the same teams in one bracket. The first reads "Grand
+    final" and **Forced a reset** ("Had to play a reset" for the other team). The second
+    reads "Bracket reset" and **Won the title** ("Lost the title").
+  - One grand final reads "Won the title" or "Lost the title" only when its winner is
+    the bracket's stored champion. It never says that there was a reset.
+  - A winners' side match reads "Dropped to the losers’ bracket" ("Sent them to the
+    losers’ bracket") only when the two teams met again later in the same bracket.
+  - When the records do not show which of two finals came first, both rows read only
+    "Grand final" and the season, with a link: **See the season in History**.
 
 Regular season matches come first, newest first. The playoff matches follow, newest
 season first, and the last match of a bracket first.
@@ -211,12 +226,16 @@ be linked to.
 
 **On a phone.** The table becomes a card list, the sortable headings become a
 four-choice dropdown, and the Export button shrinks to "CSV". The details dialog
-is almost as wide as the screen and scrolls. Its three buttons are 44 pixels high.
+is almost as wide as the screen. Its rows scroll inside it; with very large text the
+whole dialog scrolls too. Its three buttons are at least 44 pixels high. The search box has its own
+line when it does not fit beside the sort and CSV controls, for example on a phone or
+with large text (2026-12-26).
 
 **Accessibility.** The opponent name is a container with a button role, a tab
 stop, and a label reading "View team details for {name}", so it works by
 keyboard. The details dialog is a real dialog: focus is trapped and returns to
-the button that opened it. A screen reader hears the score as "7 wins, 7 losses
+the button that opened it, except after the opponent's link, which opens a new page.
+The rows are a named region, "Matches", that the arrow keys can scroll. A screen reader hears the score as "7 wins, 7 losses
 against" between the two names, and each row as "Win, 2 to 1". The rivalry labels
 are colour-coded but also carry their words, so colour is not the only signal.
 
@@ -233,7 +252,8 @@ notification results from anything on this surface.
   [`../bug-triage.md`](../bug-triage.md).
 - **The dialog lists at most 20 matches.** With 20 matches in the list there can be
   more, so the three buttons go away, the dialog says "The newest 20 matches", and the
-  score and games come from the full record. The most any pair had in December 2026
+  score and games come from the full record. The headings then have no count, and no row
+  says what a playoff match did, because its other half can be missing. The most any pair had in December 2026
   was 16.
 
   > Technical note: the limit is in the database function `get_opponent_match_history`.
@@ -243,12 +263,13 @@ notification results from anything on this surface.
   season" and "Playoffs". The score, the games and the results stay.
 - **The dialog can count more matches than the table.** The dialog counts ties. The
   record in the table and on the Compare ticket holds decided matches only.
-- **"Last Played" for a playoff meeting is the wrong date.** Playoff matches
-  contribute the moment their bracket row was created, not the day they were
-  played, so a playoff meeting can date the whole matchup to whenever the bracket
-  was built. For that reason the table, the phone cards, the CSV and the comparison
-  page print only the month and the year (2026-12-26; the comparison page since
-  2026-12-24).
+- **"Last Met" never takes a date from a playoff match.** A playoff match stores the day
+  its bracket row was made, not the day it was played. When the last meeting was in the
+  playoffs, the table, the phone cards, the CSV and the comparison page name the season:
+  "Fall 2026 playoffs". A regular season match gives its month and year. In the same
+  season the playoffs count as later. When that extra read fails, the column shows "-"
+  and the rest of the table stays (2026-12-26; before, 141 of 719 pairs showed the month a
+  bracket was made).
 - **Pressing an opponent's name goes to that opponent by identity.** The address
   it opens is the opponent's id rather than their name, so a team that has been
   renamed, or two teams whose names reduce to the same address, still land on the

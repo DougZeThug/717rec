@@ -30,9 +30,10 @@ The ticket has the look of a rivalry ticket on
 [Insights](../stats/insights.md). Its heading reads "Series tied" or "{team}
 leads the series". Under it are both logos and names with the score between them
 ("7–7"). Below the tear line it says "14 decided matches", "Games 18–16", "Last
-met October 2026" and "Playoffs included." It prints the month and no day,
-because for a playoff match the league stores the day the match was set up, not
-the day it was played. "14 decided matches" is a button: it opens the list of those
+met October 2026" and "Playoffs included." It prints the month and no day. When the
+last meeting was in the playoffs it names the season, "Last met Fall 2026 playoffs",
+because the league stores the day a playoff match was set up, not the day it was
+played (2026-12-26). "14 decided matches" is a button: it opens the list of those
 matches, the same dialog as **View Details** in [Head to
 head](../history/head-to-head.md#submit), with the left team on the left
 (2026-12-26). Every comparison of two teams shows the ticket (changed

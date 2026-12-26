@@ -322,17 +322,21 @@ Edit mode is not remembered at all.
 ### Submit
 
 **Save Changes** sends only the teams whose division or rank differs from what was
-loaded. They go in groups of ten, and each team is written twice: once to the
-season's standings and once to the archived team record behind them.
+loaded. They go in groups of ten, and each team is written twice: first to the
+archived team record, then to the season's standings. While the save runs the board is
+dimmed and locked, so no drag can be made that the save would miss (2026-12-26).
 
 On success a toast says "Changes saved — Successfully updated N teams", the
 season's standings are fetched again, and the board returns to the read-only
 panels.
 
-On failure a red toast says "Update Failed" followed by **the database's own
-reason**. This page is unusual in that respect: most of the app replaces the
-server's reason with a generic sentence. The board stays open with every change
-still in place.
+Some teams can be saved when others are not. A red toast then says "2 of 5 teams not
+saved", names those teams, gives the reason, and says to press **Save Changes** again.
+The standings are fetched again, the board stays open, and only the teams that were not
+saved are still unsaved changes. That holds when the connection drops and the fetch fails
+too: the board and its changes stay on the screen. A second save repairs a team that
+stopped halfway, and the archived division goes back to its old name in case the admin
+gives the change up (2026-12-26; before, one failure hid which teams were saved).
 
 ## Modifiers
 
@@ -352,7 +356,7 @@ still in place.
 | In-app navigation away, or switching tab within the page    | Nothing is lost. Which cards and panels were open is remembered for this tab. It comes back on Back, Forward or a reload, and is cleared by a return through an in-app link.                                                                                                                                                                                                                                                                                                                                                                                            | **Every unsaved change is lost with no warning.** The confirmation only guards the Cancel button, not leaving the page. A save already sent still lands, unseen.                                                                                        |
 | Browser back or forward                                     | Returns to the previous page. Coming back to this page with Back or Forward keeps the open seasons and divisions open. The page restores its scroll position too: in a script on 2026-11-06 (dev server, fake data, headless Chromium, 390 pixels wide; nobody by hand), Back from a team page brought it back within 1 pixel in 10 of 10 runs with the data cached and 10 of 10 after the team page was reloaded (see [Leave without changing anything](#leave-without-changing-anything) for the limits). A top-bar link to the page is not Back: it opens collapsed. | Same as navigating away, and the app cannot prevent it. Edit mode is not kept.                                                                                                                                                                          |
 | Reload, or the tab closed                                   | The page rebuilds itself: every season fetched again. A reload keeps the open seasons and divisions open, in the same tab. Closing the tab forgets them, and a new tab has nothing remembered, so its season cards start closed.                                                                                                                                                                                                                                                                                                                                        | **Every unsaved change is lost.** A save already sent may have landed; after reloading the standings themselves are the only evidence.                                                                                                                  |
-| Network lost mid-request                                    | The season list fails and the whole page becomes "Failed to load season history". That happens only when the list never loaded: a later refresh that fails keeps the seasons on screen (changed 2026-12-19). A single card failing shows its own error inside the opened recap, with a **Try Again** button.                                                                                                                                                                                                                                                            | The save fails and the red "Update Failed" toast carries the network error. Nothing is queued and nothing is retried.                                                                                                                                   |
+| Network lost mid-request                                    | The season list fails and the whole page becomes "Failed to load season history". That happens only when the list never loaded: a later refresh that fails keeps the seasons on screen (changed 2026-12-19). A single card failing shows its own error inside the opened recap, with a **Try Again** button.                                                                                                                                                                                                                                                            | The save fails and the red "N of M teams not saved" toast gives the reason. Nothing is queued and nothing is retried.                                                                                                                                   |
 | The request fails or times out                              | The season list is retried once. A single season's standings are retried **twice**, a second apart, before the card gives up.                                                                                                                                                                                                                                                                                                                                                                                                                                           | The save is not retried. Changes stay on screen for the admin to press Save again.                                                                                                                                                                      |
 | The session expires                                         | No effect. Everything on this page reads public data.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | The save is refused by the database and the refusal is shown. The board keeps the changes, so pressing Save again after signing back in works.                                                                                                          |
 | The same record changed in another tab, or by another user  | No effect until something causes a refetch. There is no realtime here, so another admin's rewrite of a season is invisible.                                                                                                                                                                                                                                                                                                                                                                                                                                             | **The two admins' last save wins, silently.** Nothing warns that the standings were rewritten under the board, and the board still holds the version it loaded.                                                                                         |
@@ -385,8 +389,7 @@ tab discards the work with no prompt.
 
 **Optimistic updates and rollback.** Drags are applied to the board immediately,
 but that board is a working copy, not the saved record. A failed save leaves the
-working copy exactly as it was, which looks like an optimistic update that was
-never rolled back.
+working copy as it was; the count of unsaved changes says how many teams are left.
 
 **Realtime.** None. No subscription is opened anywhere on this page.
 
