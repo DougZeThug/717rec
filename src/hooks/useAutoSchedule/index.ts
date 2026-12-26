@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useTeamsMap } from '@/hooks/teams';
 import { useActiveSeason } from '@/hooks/useSeasons';
 import { useToast } from '@/hooks/useToast';
+import type { AutoScheduleMatch } from '@/types/autoSchedule';
 import { normalizeScheduleDate } from '@/utils/autoSchedule/dateUtils';
 
 import { useAutoScheduleSave } from './useAutoScheduleSave';
@@ -11,6 +12,13 @@ import { useEditableMatches } from './useEditableMatches';
 import { usePairingOperations } from './usePairingOperations';
 import { useTeamOperations } from './useTeamOperations';
 import { formatDate } from './utils';
+
+/** What the counters read when a save started. See `scheduleRevisionRef`. */
+interface SaveOperation {
+  draftRevision: number;
+  scheduleRevision: number;
+  editRevision: number;
+}
 
 export function useAutoSchedule() {
   const { toast } = useToast();
@@ -61,8 +69,16 @@ export function useAutoSchedule() {
    * a new schedule before it lands. A save must then settle only what it
    * wrote: not mark a newer schedule as saved, and not drop a newer edit
    * from the stored draft.
+   *
+   * - `scheduleRevisionRef`: the newest work, generated or applied.
+   * - `draftRevisionRef`: the applied draft. It is behind `scheduleRevisionRef`
+   *   while newer pairings are generated and not applied.
+   * - `savedRevisionRef`: the last draft that is in the database.
+   * - `editRevisionRef`: hand edits.
    */
   const scheduleRevisionRef = useRef(0);
+  const draftRevisionRef = useRef(0);
+  const savedRevisionRef = useRef<number | null>(null);
   const editRevisionRef = useRef(0);
   const noteEdit = () => {
     editRevisionRef.current += 1;
@@ -118,7 +134,7 @@ export function useAutoSchedule() {
   } = usePairingOperations(setActiveTab, loadedTeamBlockMap, Object.values(teams));
 
   // Get save operations
-  const { saveMatches: saveMatchesToDatabase, isSaving } = useAutoScheduleSave();
+  const { saveMatches: saveMatchesToDatabase, isSaving: isInserting } = useAutoScheduleSave();
 
   /**
    * Whether the schedule on screen has been written to the database.
@@ -127,25 +143,70 @@ export function useAutoSchedule() {
    * and `generatedPairings` in state, so "a schedule exists" is not the same as
    * "there is unsaved work". Generating or applying makes new work; saving
    * settles it. UX audit A-07.
+   *
+   * For `hasUnsavedWork` only. `refuseSecondSave` reads the counters instead,
+   * because a handler held from an older render would see an old value here.
    */
   const [isScheduleSaved, setIsScheduleSaved] = useState(false);
 
-  const saveMatches: typeof saveMatchesToDatabase = async (...args) => {
-    const scheduleAtStart = scheduleRevisionRef.current;
-    const editsAtStart = editRevisionRef.current;
-    const saved = await saveMatchesToDatabase(...args);
-    // A schedule generated or applied during the write is not the one saved.
-    if (saved && scheduleRevisionRef.current === scheduleAtStart) {
-      // The save cleared the stored draft. Keep a queued write from putting it
-      // back, unless it carries an edit made during the write.
-      if (editRevisionRef.current === editsAtStart) cancelPendingPersist();
-      setIsScheduleSaved(true);
+  /**
+   * One save at a time, for both Save buttons. The ref stops a second press
+   * that comes before the next render; the state disables the buttons. It
+   * covers the whole save, the checks before the insert included: a second
+   * save let in during those would insert the night again when the first ends.
+   */
+  const saveInFlightRef = useRef(false);
+  const [isSaveRunning, setIsSaveRunning] = useState(false);
+
+  const runSave = async (action: () => Promise<boolean>): Promise<boolean> => {
+    if (saveInFlightRef.current) return false;
+    saveInFlightRef.current = true;
+    setIsSaveRunning(true);
+    try {
+      return await action();
+    } finally {
+      saveInFlightRef.current = false;
+      setIsSaveRunning(false);
     }
-    return saved;
   };
 
-  // Combined loading state
-  const isLoadingState = isLoading || isGenerating || isProcessing || isSaving;
+  /** Call it before the first `await` of a save, with the matches to write in hand. */
+  const beginSaveOperation = (): SaveOperation => ({
+    draftRevision: draftRevisionRef.current,
+    scheduleRevision: scheduleRevisionRef.current,
+    editRevision: editRevisionRef.current,
+  });
+
+  /** No edit, no generation and no application since the save started. */
+  const isUnchangedSince = (operation: SaveOperation) =>
+    scheduleRevisionRef.current === operation.scheduleRevision &&
+    editRevisionRef.current === operation.editRevision;
+
+  const saveMatches = async (operation: SaveOperation, matches: AutoScheduleMatch[]) => {
+    // Pass seasonId from already-fetched active season to avoid redundant query
+    const saved = await saveMatchesToDatabase(
+      matches,
+      selectedDate,
+      dualMatchMode,
+      activeSeason?.id,
+      () => isUnchangedSince(operation)
+    );
+    if (!saved) return false;
+
+    savedRevisionRef.current = operation.draftRevision;
+    // The save cleared the stored draft. Keep a queued write from putting it
+    // back, unless it carries work done during the save.
+    if (isUnchangedSince(operation)) cancelPendingPersist();
+    // Pairings generated and never applied were not part of this save, so they
+    // are still unsaved work, whenever they were generated. An edit made during
+    // the save does not count here: `hasUnsavedEdits` reports it until it is reset.
+    if (scheduleRevisionRef.current === operation.draftRevision) setIsScheduleSaved(true);
+    return true;
+  };
+
+  // Combined loading state. `isInserting`, not `isSaveRunning`: Load Teams is
+  // not disabled during the check before an edit-mode save.
+  const isLoadingState = isLoading || isGenerating || isProcessing || isInserting;
 
   // Wrapped handlers that use local state
   const loadTeams = async () => {
@@ -158,10 +219,7 @@ export function useAutoSchedule() {
   };
 
   const generateSchedule = async () => {
-    scheduleRevisionRef.current += 1;
-    setIsScheduleSaved(false);
-    // Convert return type to void by not returning the result
-    await handleGenerateClick(
+    const generated = await handleGenerateClick(
       selectedDate,
       timeBlockTeams,
       teamsLoadedDate,
@@ -170,12 +228,14 @@ export function useAutoSchedule() {
       dualMatchMode,
       setIsProcessing
     );
-    // Return void explicitly by not having a return statement
+    // A generation that failed leaves the old schedule, saved or not, as it was.
+    if (generated) {
+      scheduleRevisionRef.current += 1;
+      setIsScheduleSaved(false);
+    }
   };
 
   const applySchedule = () => {
-    scheduleRevisionRef.current += 1;
-    setIsScheduleSaved(false);
     const result = handleApplySchedule(
       generatedPairings,
       selectedDate,
@@ -185,8 +245,11 @@ export function useAutoSchedule() {
       setEditableMatches
     );
 
-    // Reset edit mode when applying new schedule
+    // Reset edit mode when applying new schedule. A refused apply changes nothing.
     if (result) {
+      scheduleRevisionRef.current += 1;
+      draftRevisionRef.current = scheduleRevisionRef.current;
+      setIsScheduleSaved(false);
       setIsEditMode(false);
     }
 
@@ -198,11 +261,12 @@ export function useAutoSchedule() {
    * only inserts. Saving it again, even after more edits, would add the whole
    * night a second time, because nothing in the `matches` table stops a
    * duplicate. So once a save lands, refuse further saves of this schedule
-   * until a new one is generated or applied (both reset `isScheduleSaved`).
-   * Returns true when the save must stop.
+   * until a new one is generated or applied (both get a new revision).
+   * `revision` is the schedule the caller would write. Returns true when the
+   * save must stop.
    */
-  const refuseSecondSave = () => {
-    if (!isScheduleSaved) return false;
+  const refuseSecondSave = (revision: number) => {
+    if (savedRevisionRef.current !== revision) return false;
     toast({
       title: 'Already saved',
       description:
@@ -222,8 +286,8 @@ export function useAutoSchedule() {
    * matches. Convert the live pairings instead. See UX audit A-06.
    */
   const saveGeneratedSchedule = async () => {
-    // Checked before applying: applying resets `isScheduleSaved`.
-    if (refuseSecondSave()) return false;
+    // Checked before applying: applying gives the schedule a new revision.
+    if (refuseSecondSave(scheduleRevisionRef.current)) return false;
 
     // Taken before applying, restored if the write does not land.
     //
@@ -240,6 +304,8 @@ export function useAutoSchedule() {
     const previousGenerated = generatedMatches;
     const previousMetrics = matchQualityMetrics;
     const previousEditMode = isEditMode;
+    const previousDraftRevision = draftRevisionRef.current;
+    const previousScheduleRevision = scheduleRevisionRef.current;
 
     const applied = applySchedule();
 
@@ -249,11 +315,21 @@ export function useAutoSchedule() {
       return false;
     }
 
-    const saved = await saveMatches(applied, selectedDate, dualMatchMode, activeSeason?.id);
+    const operation = beginSaveOperation();
+    const saved = await saveMatches(operation, applied);
 
-    if (!saved) {
+    if (
+      !saved &&
+      draftRevisionRef.current === operation.draftRevision &&
+      editRevisionRef.current === operation.editRevision
+    ) {
       // saveMatches has raised its own red toast. Put the screen back as it was
-      // found, so the work is still there to try again with.
+      // found, so the work is still there to try again with. An edit or a new
+      // application made during the save is newer than that, so it stays.
+      //
+      // The revisions go back too: a saved draft that returns to the screen is
+      // still saved, and must still be refused. Pairings generated during the
+      // save keep their own revision.
       //
       // `isScheduleSaved` is deliberately left false. Applying set it false, and
       // leaving it there keeps `hasUnsavedWork` true and the leave guard armed,
@@ -262,13 +338,17 @@ export function useAutoSchedule() {
       setGeneratedMatches(previousGenerated);
       setMatchQualityMetrics(previousMetrics);
       setIsEditMode(previousEditMode);
+      draftRevisionRef.current = previousDraftRevision;
+      if (scheduleRevisionRef.current === operation.scheduleRevision) {
+        scheduleRevisionRef.current = previousScheduleRevision;
+      }
     }
 
     return saved;
   };
 
   const saveSchedule = async () => {
-    if (refuseSecondSave()) return false;
+    if (refuseSecondSave(draftRevisionRef.current)) return false;
 
     // In edit mode the editable copy IS the schedule, the empty case included.
     // Guarding on `editableMatches.length > 0` fell back to `generatedMatches`
@@ -311,6 +391,10 @@ export function useAutoSchedule() {
       }
     }
 
+    // Before the check below, which can be slow: what is written is what was on
+    // screen when Save was pressed, so later work is not part of this save.
+    const operation = beginSaveOperation();
+
     // Validate before saving if in edit mode
     if (isEditMode) {
       const currentValidation = await validateMatches();
@@ -324,11 +408,7 @@ export function useAutoSchedule() {
       }
     }
 
-    const scheduleAtStart = scheduleRevisionRef.current;
-    const editsAtStart = editRevisionRef.current;
-
-    // Pass seasonId from already-fetched active season to avoid redundant query
-    const saved = await saveMatches(matchesToSave, selectedDate, dualMatchMode, activeSeason?.id);
+    const saved = await saveMatches(operation, matchesToSave);
 
     // What is on screen is now what is in the database, so it is no longer
     // unsaved. `hasUnsavedEdits` diffs the editable copy against
@@ -351,10 +431,10 @@ export function useAutoSchedule() {
     // and a Save after an edit would insert it twice. Skip that one write.
     //
     // Both steps settle only what was written. A schedule applied during the
-    // write keeps its own baseline. An edit made during the write is still
-    // unsaved, so its draft write is kept.
-    if (saved && isEditMode && scheduleRevisionRef.current === scheduleAtStart) {
-      if (editRevisionRef.current === editsAtStart) skipNextPersist();
+    // save keeps its own baseline. An edit or a generation made during the save
+    // is still unsaved, so its draft write is kept.
+    if (saved && isEditMode && draftRevisionRef.current === operation.draftRevision) {
+      if (isUnchangedSince(operation)) skipNextPersist();
       setGeneratedMatches(structuredClone(matchesToSave));
     }
 
@@ -413,7 +493,7 @@ export function useAutoSchedule() {
     // Data
     isLoading: isLoadingState,
     isGenerating,
-    isSaving,
+    isSaving: isSaveRunning,
     timeBlockTeams,
     originalTimeBlockTeams,
     teamBlockMap: loadedTeamBlockMap,
@@ -427,8 +507,8 @@ export function useAutoSchedule() {
     handleLoadTeams: loadTeams,
     handleGenerateClick: generateSchedule,
     handleApplySchedule: applySchedule,
-    handleSaveSchedule: saveSchedule,
-    handleSaveGeneratedSchedule: saveGeneratedSchedule,
+    handleSaveSchedule: () => runSave(saveSchedule),
+    handleSaveGeneratedSchedule: () => runSave(saveGeneratedSchedule),
 
     // Edit actions
     updateMatchTeam,

@@ -211,6 +211,34 @@ describe('useAutoScheduleSave', () => {
     expect(inserted.metadata).toEqual(expect.objectContaining({ timeslot: '6:30 PM' }));
   });
 
+  // The page answers false when an edit or a new schedule arrived during the
+  // write. The stored draft then holds work that is not in the database.
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('asks after the insert if the draft may be cleared: %s', async (mayClear, clears) => {
+    const { result } = renderSaveHook();
+    const mayClearDraft = vi.fn(() => {
+      expect(saveAutoScheduleMatches).toHaveBeenCalledTimes(1);
+      return mayClear;
+    });
+    let outcome: boolean | undefined;
+
+    await act(async () => {
+      outcome = await result.current.saveMatches(
+        [makeMatch()],
+        new Date('2026-07-01'),
+        false,
+        'season-1',
+        mayClearDraft
+      );
+    });
+
+    expect(outcome).toBe(true);
+    expect(mayClearDraft).toHaveBeenCalledTimes(1);
+    expect(clearAutoScheduleState).toHaveBeenCalledTimes(clears);
+  });
+
   it('returns false with destructive toast when save rejects', async () => {
     vi.mocked(saveAutoScheduleMatches).mockRejectedValue(new Error('db down'));
 

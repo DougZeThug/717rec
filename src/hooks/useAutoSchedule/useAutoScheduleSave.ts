@@ -25,7 +25,9 @@ export function useAutoScheduleSave() {
     matches: AutoScheduleMatch[],
     selectedDate: Date | null,
     dualMatchMode = false,
-    seasonId?: string | null
+    seasonId?: string | null,
+    /** Asked after the insert. False keeps the stored draft; leave it out to always clear. */
+    mayClearDraft?: () => boolean
   ): Promise<boolean> => {
     if (!selectedDate || !matches || matches.length === 0) {
       toast({
@@ -110,8 +112,8 @@ export function useAutoScheduleSave() {
         description: `Saved ${matches.length} matches to the database`,
       });
 
-      // Clear persisted state after successful save
-      clearAutoScheduleState();
+      // Clear persisted state after successful save, unless it holds newer work
+      if (mayClearDraft?.() ?? true) clearAutoScheduleState();
 
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['matches'] });

@@ -101,7 +101,8 @@ export const usePairingOperations = (
   }, [generatedPairings, unmatchedTeamIds, generationDate]);
 
   /**
-   * Generate match pairings with enhanced quality analysis
+   * Generate match pairings with enhanced quality analysis.
+   * Returns true only when new pairings were set.
    */
   const handleGenerateClick = useCallback(
     async (
@@ -112,7 +113,7 @@ export const usePairingOperations = (
       prioritizeQuality: boolean,
       dualMatchMode: boolean,
       setIsProcessing: (loading: boolean) => void
-    ) => {
+    ): Promise<boolean> => {
       // Validate inputs
       if (!selectedDate) {
         toast({
@@ -120,7 +121,7 @@ export const usePairingOperations = (
           description: 'Choose the league night to schedule.',
           variant: 'destructive',
         });
-        return;
+        return false;
       }
 
       if (!validateScheduleDate(selectedDate, 'handleGenerateClick')) {
@@ -129,7 +130,7 @@ export const usePairingOperations = (
           description: 'Choose another league night.',
           variant: 'destructive',
         });
-        return;
+        return false;
       }
 
       // Check if we have teams loaded
@@ -143,7 +144,7 @@ export const usePairingOperations = (
           description: 'Load teams first, or check their time slots for this date.',
           variant: 'destructive',
         });
-        return;
+        return false;
       }
 
       // Reject teams loaded for a different calendar day. Team lists come from
@@ -158,7 +159,7 @@ export const usePairingOperations = (
           description: `These teams were loaded for ${normalizeScheduleDate(teamsLoadedDate)}. Please load teams for the selected date before generating.`,
           variant: 'destructive',
         });
-        return;
+        return false;
       }
 
       const startTime = performance.now();
@@ -231,9 +232,11 @@ export const usePairingOperations = (
 
           // Move to matches tab to show results
           setActiveTab('matches');
+          return true;
         }
-        // No else: generateMatchPairings returns null only after it has shown its
-        // own error toast. A second toast here would repeat it.
+        // generateMatchPairings returns null only after it has shown its own
+        // error toast. A second toast here would repeat it.
+        return false;
       } catch (error) {
         errorLog('Error during pairing generation:', error);
         toast({
@@ -241,6 +244,7 @@ export const usePairingOperations = (
           description: 'Something went wrong. Please try again.',
           variant: 'destructive',
         });
+        return false;
       } finally {
         setIsProcessing(false);
       }
