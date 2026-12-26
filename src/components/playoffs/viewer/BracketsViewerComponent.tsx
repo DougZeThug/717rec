@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { LoadingState } from '@/components/ui/loading-state';
+import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { PlayoffBracket, PlayoffTeam } from '@/types/playoffTypes';
 import { bracketLog, errorLog, warnLog } from '@/utils/logger';
 
 import { BracketsManagerMatchEditor } from '../match-score-editor/BracketsManagerMatchEditor';
+import { IncompleteDrawingNote } from './IncompleteDrawingNote';
 import type { BracketsViewerMatchClick } from './useBracketsViewerRenderer';
 import { useBracketsViewerRenderer } from './useBracketsViewerRenderer';
 import { useBracketsViewerScript } from './useBracketsViewerScript';
@@ -48,6 +50,8 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
   const [selectedBMMatchId, setSelectedBMMatchId] = useState<number | null>(null);
   const [isBMEditorOpen, setIsBMEditorOpen] = useState(false);
 
+  const { isAdminAccessGranted } = useAdminAccess();
+
   // Load brackets-viewer script and CSS
   const { isReady: isScriptReady, error: scriptError } = useBracketsViewerScript();
 
@@ -79,13 +83,20 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
   );
 
   // Render the bracket visualization
-  const { isInitialized, error: renderError } = useBracketsViewerRenderer({
+  const {
+    isInitialized,
+    error: renderError,
+    isIncomplete,
+  } = useBracketsViewerRenderer({
     bracket,
     containerRef,
     containerId: CONTAINER_ID,
     isScriptReady,
     refreshKey,
     onMatchClicked: handleMatchClicked,
+    // Only a completed bracket can be incomplete, so no other bracket is read
+    // again when the admin check comes in.
+    drawIncomplete: isAdminAccessGranted && bracket?.state === 'completed',
   });
 
   /**
@@ -157,10 +168,18 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
   // its real geometry, so the next refresh redraws and clears the error itself.
   const error = scriptError || renderError;
 
+  // Hidden, not unmounted, for the same reason as above. An error is shown
+  // inside the hidden box, so it brings the box back.
+  const isDrawingLeftOut = isIncomplete && !isAdminAccessGranted && !error;
+
   return (
     <>
+      {isIncomplete && (
+        <IncompleteDrawingNote seasonId={bracket.seasonId} replacesDrawing={isDrawingLeftOut} />
+      )}
       <div
         ref={scrollerRef}
+        hidden={isDrawingLeftOut}
         className="paper-bracket-scroll size-full min-h-[350px] overflow-x-auto overflow-y-visible bg-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         role="region"
         // Focusable so the bracket can be scrolled with the arrow keys, which is

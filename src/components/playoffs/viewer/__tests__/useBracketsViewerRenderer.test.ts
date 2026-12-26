@@ -136,6 +136,7 @@ interface HookProps {
   isScriptReady?: boolean;
   refreshKey?: string | number;
   onMatchClicked?: (match: BracketsViewerMatchClick) => void;
+  drawIncomplete?: boolean;
 }
 
 const renderRenderer = (initial: HookProps) =>
@@ -145,6 +146,7 @@ const renderRenderer = (initial: HookProps) =>
       isScriptReady = true,
       refreshKey = '0:initial',
       onMatchClicked: clickHandler = onMatchClicked,
+      drawIncomplete,
     }: HookProps) =>
       useBracketsViewerRenderer({
         bracket,
@@ -153,6 +155,7 @@ const renderRenderer = (initial: HookProps) =>
         isScriptReady,
         refreshKey,
         onMatchClicked: clickHandler,
+        drawIncomplete,
       }),
     { initialProps: initial }
   );
@@ -950,6 +953,103 @@ describe('useBracketsViewerRenderer', () => {
       const names = container.querySelectorAll('.match[data-match-id="999"] .name');
       expect(names[0].classList.contains('hint')).toBe(false);
       expect(names[0].textContent).toBe('');
+    });
+  });
+
+  // makeResult's two semifinals have two teams and no result.
+  describe('a finished bracket with unplayed matches', () => {
+    const finished = () => makeBracket({ state: 'completed' });
+    const drawOneMatch = () => {
+      renderMock.mockImplementation(() => {
+        container.replaceChildren();
+        appendMatchDom(1, [{}, {}]);
+      });
+    };
+    const playedResult = () =>
+      makeResult({
+        matches: [
+          makeMatch(1, makeOpponent(1, { result: 'win' }), makeOpponent(2, { result: 'loss' })),
+        ],
+      });
+
+    it('is not drawn, and stops the loading message', async () => {
+      const { result } = renderRenderer({ bracket: finished() });
+      await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+      expect(renderMock).not.toHaveBeenCalled();
+      expect(result.current.isIncomplete).toBe(true);
+      expect(result.current.error).toBeNull();
+    });
+
+    it('is drawn for an admin, and still reported', async () => {
+      const { result } = renderRenderer({ bracket: finished(), drawIncomplete: true });
+      await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+      expect(renderMock).toHaveBeenCalledTimes(1);
+      expect(result.current.isIncomplete).toBe(true);
+    });
+
+    it('is drawn once the admin check comes in, and taken away again after it', async () => {
+      drawOneMatch();
+      const bracket = finished();
+      const { result, rerender } = renderRenderer({ bracket });
+      await waitFor(() => expect(result.current.isInitialized).toBe(true));
+      expect(container.querySelector('.match')).toBeNull();
+
+      rerender({ bracket, drawIncomplete: true });
+      await flushAsync();
+      expect(container.querySelector('.match')).not.toBeNull();
+
+      rerender({ bracket, drawIncomplete: false });
+      await flushAsync();
+      expect(container.querySelector('.match')).toBeNull();
+      expect(result.current.isInitialized).toBe(true);
+    });
+
+    it('takes the drawing away when the bracket finishes with the same matches', async () => {
+      drawOneMatch();
+      const { result, rerender } = renderRenderer({ bracket: makeBracket() });
+      await waitFor(() => expect(result.current.isInitialized).toBe(true));
+      expect(result.current.isIncomplete).toBe(false);
+      expect(container.querySelector('.match')).not.toBeNull();
+
+      rerender({ bracket: finished() });
+      await flushAsync();
+
+      expect(result.current.isIncomplete).toBe(true);
+      expect(container.querySelector('.match')).toBeNull();
+    });
+
+    it('is drawn when the missing results arrive', async () => {
+      const { result, rerender } = renderRenderer({ bracket: finished() });
+      await waitFor(() => expect(result.current.isIncomplete).toBe(true));
+
+      mockedAdapter.transformFromSql.mockResolvedValue(playedResult());
+      rerender({ bracket: finished() });
+      await waitFor(() => expect(result.current.isIncomplete).toBe(false));
+
+      expect(renderMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not carry over to the next bracket while that one loads', async () => {
+      const { result, rerender } = renderRenderer({ bracket: finished() });
+      await waitFor(() => expect(result.current.isIncomplete).toBe(true));
+
+      mockedAdapter.transformFromSql.mockReturnValue(new Promise(() => undefined));
+      rerender({ bracket: makeBracket({ id: 'bracket-2', state: 'completed' }) });
+
+      expect(result.current.isIncomplete).toBe(false);
+    });
+
+    it('redraws a complete bracket when only its state changes', async () => {
+      mockedAdapter.transformFromSql.mockResolvedValue(playedResult());
+      const { result, rerender } = renderRenderer({ bracket: makeBracket() });
+      await waitFor(() => expect(result.current.isInitialized).toBe(true));
+
+      rerender({ bracket: finished() });
+      await flushAsync();
+
+      expect(renderMock).toHaveBeenCalledTimes(2);
     });
   });
 

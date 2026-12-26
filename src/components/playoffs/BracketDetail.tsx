@@ -172,8 +172,10 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
         </div>
       </CardHeader>
       {/* The bracket viewer owns the sideways scrolling, and its swipe hint sits
-          below it — a second scroller here only swallowed the gesture. */}
-      <CardContent className="p-0">
+          below it — a second scroller here only swallowed the gesture.
+          BracketView keeps a tall box for the drawing. When the viewer leaves the
+          drawing out, that box would be empty, so it takes its content's height. */}
+      <CardContent className="p-0 has-[[data-drawing-left-out]]:[&>div]:min-h-0">
         {bracketLoading ? (
           <div className="flex justify-center py-12">
             <Loader2 className="size-8 animate-spin text-primary" />
