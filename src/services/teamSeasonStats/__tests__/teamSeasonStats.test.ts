@@ -64,6 +64,7 @@ vi.mock('@/services/teamSeasonStats/calculations', () => ({
     playoffLosses: 0,
   })),
   calculatePowerScoreTrend: vi.fn(() => 'up'),
+  getPowerScoreTrendCounts: vi.fn(() => null),
   calculateBestWorstDivisionTiers: vi.fn(() => ({
     bestDivisionTier: 'Gold',
     worstDivisionTier: 'Silver',

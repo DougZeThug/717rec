@@ -119,9 +119,12 @@ Three things are worth knowing:
   2026-12-23).
 - **Hidden teams are included in career tables**, deliberately, even though they
   are excluded from the standings. A team that stopped playing keeps its career
-  record.
-- **Career numbers are also expressed as percentiles.** A team page can show
-  where a team sits against every other team on win rate, game win rate, power
+  record. The table says so above its rows: "All-time · 51 teams, past teams
+  included".
+- **Career numbers are also ranked.** A rank pill ("5th") counts **current teams
+  only**: not Hidden, with a career match played. Its tooltip says "Ranked 5th of 27
+  current teams in Power Score". The team page and Compare can show
+  where a team sits against the other current teams on win rate, game win rate, power
   score, strength of schedule, championships, and playoff win rate.
 
 ## The report card

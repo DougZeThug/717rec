@@ -33,6 +33,11 @@ Under the cards is one line, **Compare with another team →** (2026-12-23). It 
 `/compare` with this team already chosen on the left. A Hidden team's page leaves it
 out, because Compare lists no Hidden team.
 
+The **Next match** sits above the two cards when the team has one (on a wide
+screen it is beside the name). When live scoring has already decided a match, it is
+no longer the Next match. The page shows the match after it. If the live check
+fails, the page shows the next open match as before.
+
 Then **ROSTER**, listing every player as a chip. It is always in view and has no
 open or close button (since 2026-12-23). Then, in this order:
 Player Stats (closed, and only when the league has been scoring matches live),
@@ -131,8 +136,8 @@ with its small seal) or a place such as "3rd place"), then the division with the
 playoff record ("Competitive · 3-2", byes left out) and the bracket link. Long names wrap; nothing is cut off. Two finishes in seasons that start on the same day show the better
 rank first. The finish word reads the stored title and runner-up flags first,
 so the list says "Champion" exactly as often as the Championships number above
-it (one live row, Summer 2 2025 Intermediate 1, has the title flag on a stored
-3rd place; it reads "Champion"). A row links to its **bracket** on the
+it. On 2026-12-26 every stored title and runner-up flag agrees with its stored
+place. A row links to its **bracket** on the
 Playoffs page (`/playoffs?season=<id>&bracket=<id>`) when the team played in
 exactly one bracket that season and it can be drawn; a legacy bracket (the 2025
 seasons) gets no link. A team with no finish reads "No playoff finishes yet."
@@ -143,11 +148,33 @@ display changed: the Career Power Score reads the same finishes as before.
 
 **A missing place is not a missing team.** When a closed season has no stored
 place for a team that played in its playoffs, Playoff History says "Place under
-review" beside the record. The season table (Stats, wide screens) shows "3-2" and
+review" beside the record. The season table (in Stats) shows "3-2" and
 "Place under review", which links to the bracket. A dash means that the team was
 not in the playoffs. While the playoffs still run, only the record shows. A place
 that two teams of a division share reads **T5** in the season table and in Playoff
 Journeys. "Place under review" never counts in the Career Power Score.
+
+**The season table on a phone (2026-12-26).** Below 1,024 pixels the table has no
+Playoff column. The same facts are in one line under the season name, for example
+"Playoffs · T5 · 3-2", or "Playoffs · 3-2" with the "Place under review" link under
+it. A team that was not in the playoffs has no line. A season with a stored place
+but no stored playoff matches shows only the place.
+
+The season name in that table is a **button** when the season has division records
+to show. It opens and closes them by tap, Enter or Space, and a screen reader hears
+whether they are open. Its tap area is 44 pixels high. A click anywhere else on the
+row does the same. A season with no division records has plain text there.
+
+One card over the table reads **Long-term Power** (before 2026-12-26: "Trend").
+It says Improving, Declining or Stable, and under it which seasons it compares, for
+example "Last 4 vs previous 5 seasons". Only seasons with a Power Score count. The
+newest half is compared with the rest, so with an odd number the older side has one
+more. A difference of 3 points or less is Stable. With fewer than two such seasons
+it says "Needs 2 seasons". It is not the weekly movement on the Ranking card.
+
+The **Insights** tab lists the playoff finishes once, in Playoff Journeys, by the
+stored place: first place reads "Champion" and second "Runner-up". The separate
+"Championship History" block was removed on 2026-12-26.
 
 Pressing a **placing seal** (champion, runner-up, third place) opens its dialog
 as before; the dialog now ends with a button that names the season, for
@@ -167,6 +194,12 @@ numbers print smaller below them. The career tiles carry no decorative icons,
 and the division names in Records by Division have no coloured icons (changed
 2026-12-18). Colours that carry meaning stay: the Power Score tier, sweep rate,
 SOS, percentile pills and division win %.
+
+Under the Career Power Score a line writes the rank out: **"5th of 27 current
+teams"** (2026-12-26). "Current" means every team that is not Hidden and has played
+a career match. A past (Hidden) team has no rank and no line. The career table on
+Standings also lists past teams, so a team's row number there can be a different
+number. A screen reader hears the rank once, from the pill.
 
 Stats & Report Card holds the season breakdown, the detailed stats and the report
 card one under the other, each with a plain heading. They have no toggles of
@@ -295,8 +328,9 @@ is scrolled is still not in the address.
 screen there is no Back button: the breadcrumbs do that job. The section bar
 scrolls sideways rather than wrapping. Badges are tapped for a dialog rather than
 hovered for a tooltip. The rank pills on the Career tiles ("2nd") are 12 pixels
-and fit their tile at 320 pixels; "of N teams" is in a hover tooltip for a
-sighted reader and is read out by a screen reader. The page does not reserve
+and fit their tile at 320 pixels; "of N current teams" is in a hover tooltip for a
+sighted reader and is read out by a screen reader. For the Career Power Score it is
+also a visible line. The page does not reserve
 space at the bottom for the fixed bottom bar the way the pages built on the
 shared layout do; see
 [Open questions](#open-questions-and-verification).

@@ -176,6 +176,7 @@ describe('Computed stats rendering', () => {
         worstSeason: null,
         averagePowerScore: 1550,
         powerScoreTrend: 'stable',
+        powerScoreTrendCounts: null,
         bestDivisionTier: null,
         worstDivisionTier: null,
       } satisfies TeamAdvancedStats,

@@ -27,14 +27,25 @@ const ExpansionIcon = ({ isExpanded }: { isExpanded: boolean }) =>
   );
 
 /** "Place under review", as a link to the bracket when there is exactly one to open. */
-const PlaceUnderReview = ({ href, seasonName }: { href: string | null; seasonName: string }) =>
+const PlaceUnderReview = ({
+  href,
+  seasonName,
+  className,
+}: {
+  href: string | null;
+  seasonName: string;
+  className?: string;
+}) =>
   href ? (
     <Link
       to={href}
       // The row itself opens and closes on a click.
       onClick={(event) => event.stopPropagation()}
       aria-label={`${PLACE_UNDER_REVIEW}, ${seasonName} bracket`}
-      className="block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+      className={cn(
+        'block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground',
+        className
+      )}
     >
       {PLACE_UNDER_REVIEW}
     </Link>
@@ -81,29 +92,63 @@ const PlayoffCell = ({ season }: { season: SeasonBreakdown }) => {
   );
 };
 
-const SeasonCell = ({
-  season,
-  isExpanded,
-  hasDivisionRecords,
-}: Pick<MainSeasonRowProps, 'season' | 'isExpanded' | 'hasDivisionRecords'>) => (
-  <td className="py-3 px-2 md:px-4">
-    <div className="flex items-center gap-2">
-      {hasDivisionRecords ? (
-        <ExpansionIcon isExpanded={isExpanded} />
-      ) : (
-        <div className="w-[14px]" />
+/** The Playoff column in one line, for screens too narrow to show that column. */
+const PlayoffLine = ({ season }: { season: SeasonBreakdown }) => {
+  const played = season.playoffWins + season.playoffLosses > 0;
+  if (season.playoffRank === null && !played) return null;
+
+  const parts = [
+    'Playoffs',
+    season.playoffRank !== null && formatPlayoffPlace(season.playoffRank, season.isTiedPlace),
+    // The oldest seasons have a place but no playoff matches on record.
+    played && `${season.playoffWins}-${season.playoffLosses}`,
+  ].filter(Boolean);
+
+  return (
+    <div className="mt-1 text-xs text-muted-foreground lg:hidden">
+      {parts.join(' · ')}
+      {season.isPlaceUnderReview && (
+        <PlaceUnderReview
+          href={season.bracketHref}
+          seasonName={season.seasonName}
+          className="hit-area-44 w-fit"
+        />
       )}
-      <div>
-        <div className="font-medium text-sm">{season.seasonName}</div>
-        <span
-          className={cn(
-            'paper-tag text-xs px-1.5 py-0.5 rounded border',
-            getDivisionBadgeColor(season.divisionName)
-          )}
-        >
-          {season.divisionName}
-        </span>
-      </div>
+    </div>
+  );
+};
+
+const SeasonCell = ({ season, isExpanded, onToggle, hasDivisionRecords }: MainSeasonRowProps) => (
+  <td className="py-3 px-2 md:px-4">
+    {hasDivisionRecords ? (
+      <button
+        type="button"
+        aria-expanded={isExpanded}
+        onClick={(event) => {
+          // The row toggles on a click too, so keep this one from counting twice.
+          event.stopPropagation();
+          onToggle();
+        }}
+        // hit-area-44: the text stays its own height; the tap area is 44px.
+        className="hit-area-44 flex items-center gap-2 rounded-sm text-left text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <ExpansionIcon isExpanded={isExpanded} />
+        {season.seasonName}
+      </button>
+    ) : (
+      <div className="pl-[22px] text-sm font-medium">{season.seasonName}</div>
+    )}
+    {/* 22px: the chevron and its gap, so the lines start under the name. */}
+    <div className="pl-[22px]">
+      <span
+        className={cn(
+          'paper-tag text-xs px-1.5 py-0.5 rounded border',
+          getDivisionBadgeColor(season.divisionName)
+        )}
+      >
+        {season.divisionName}
+      </span>
+      <PlayoffLine season={season} />
     </div>
   </td>
 );
@@ -123,7 +168,12 @@ const MainSeasonRow = ({
     )}
     onClick={hasDivisionRecords ? onToggle : undefined}
   >
-    <SeasonCell season={season} isExpanded={isExpanded} hasDivisionRecords={hasDivisionRecords} />
+    <SeasonCell
+      season={season}
+      isExpanded={isExpanded}
+      onToggle={onToggle}
+      hasDivisionRecords={hasDivisionRecords}
+    />
 
     <td className="py-3 px-2 md:px-4 text-center">
       <div className="font-mono text-sm font-medium">
@@ -156,7 +206,7 @@ const MainSeasonRow = ({
     <td className="py-3 px-2 md:px-4 text-center hidden xl:table-cell">
       <div className="text-xs">
         <span className="font-medium">{season.sweeps}</span>
-        <span className="text-muted-foreground"> sweeps</span>
+        <span className="text-muted-foreground"> {season.sweeps === 1 ? 'sweep' : 'sweeps'}</span>
       </div>
       <div className="text-xs text-muted-foreground">
         {season.closeWins}W / {season.closeLosses}L close

@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamTotalsComputed } from '@/hooks/career/useTeamTotalsComputed';
 import { useLeaguePercentiles } from '@/hooks/useLeaguePercentiles';
 import { getPowerScoreColor, getSosColor, getSweepRateColor } from '@/utils/colors';
+import { formatOrdinal } from '@/utils/percentileUtils';
 
 import PlayoffHistoryList from './PlayoffHistoryList';
 
@@ -210,6 +211,16 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           label="Career Power Score"
           primary
           valueClassName={getPowerScoreColor(totals.career_power_score)}
+          footer={
+            percentiles &&
+            percentiles.powerScore.total > 0 && (
+              // Hidden from screen readers: the pill already says it.
+              <span aria-hidden="true" className="text-xs text-muted-foreground mt-1">
+                {formatOrdinal(percentiles.powerScore.rank)} of {percentiles.powerScore.total}{' '}
+                current teams
+              </span>
+            )
+          }
         >
           {totals.career_power_score.toFixed(1)}
           {percentiles && (
@@ -234,7 +245,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           valueClassName={getSweepRateColor(totals.career_sweep_rate)}
           footer={
             <span className="text-xs tabular-nums text-muted-foreground mt-1">
-              {totals.career_sweeps} sweeps /{' '}
+              {totals.career_sweeps} {totals.career_sweeps === 1 ? 'sweep' : 'sweeps'} /{' '}
               {totals.career_match_wins + totals.career_match_losses} matches
             </span>
           }

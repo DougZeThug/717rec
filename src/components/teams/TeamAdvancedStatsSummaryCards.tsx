@@ -4,6 +4,12 @@ import type { TeamAdvancedStats } from '@/hooks/teams/seasonBreakdown';
 import { cn } from '@/lib/utils';
 import { getPowerScoreColor } from '@/utils/colors';
 
+const TREND_LABELS: Record<TeamAdvancedStats['powerScoreTrend'], string> = {
+  improving: 'Improving',
+  declining: 'Declining',
+  stable: 'Stable',
+};
+
 interface TeamAdvancedStatsSummaryCardsProps {
   advancedStats: TeamAdvancedStats;
 }
@@ -24,6 +30,9 @@ export const TeamAdvancedStatsSummaryCards = ({
       : advancedStats.powerScoreTrend === 'declining'
         ? 'text-red-600 dark:text-red-400'
         : 'text-muted-foreground';
+
+  // The seasons the trend really compares. None: there is no trend to name.
+  const trendCounts = advancedStats.powerScoreTrendCounts;
 
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -51,11 +60,17 @@ export const TeamAdvancedStatsSummaryCards = ({
       <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">
           <TrendIcon size={14} className={trendColor} />
-          <span className="text-xs text-muted-foreground">Trend</span>
+          <span className="text-xs text-muted-foreground">Long-term Power</span>
         </div>
-        <div className={cn('font-medium text-sm capitalize', trendColor)}>
-          {advancedStats.powerScoreTrend}
+        <div className={cn('font-medium text-sm', trendColor)}>
+          {trendCounts ? TREND_LABELS[advancedStats.powerScoreTrend] : 'Needs 2 seasons'}
         </div>
+        {trendCounts && (
+          <div className="text-xs text-muted-foreground">
+            Last {trendCounts.recent} vs previous {trendCounts.previous}{' '}
+            {trendCounts.previous === 1 ? 'season' : 'seasons'}
+          </div>
+        )}
       </div>
       <div className="paper-panel p-3 rounded-lg bg-muted/50 border border-border">
         <div className="flex items-center gap-2 mb-1">

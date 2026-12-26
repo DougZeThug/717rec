@@ -80,6 +80,8 @@ export interface TeamAdvancedStats {
   worstSeason: SeasonBreakdown | null;
   averagePowerScore: number;
   powerScoreTrend: 'improving' | 'declining' | 'stable';
+  /** How many rated seasons the trend compares; null with fewer than two. */
+  powerScoreTrendCounts: { recent: number; previous: number } | null;
   // Best/worst division performance
   bestDivisionTier: 'competitive' | 'intermediate' | 'recreational' | null;
   worstDivisionTier: 'competitive' | 'intermediate' | 'recreational' | null;

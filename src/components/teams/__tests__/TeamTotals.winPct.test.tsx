@@ -240,10 +240,36 @@ describe('TeamTotals league ranks', () => {
     render(<TeamTotals teamId="team-1" standalone />);
 
     const value = (label: string) => screen.getByText(label).nextElementSibling as HTMLElement;
-    expect(value('Career Record')).toHaveTextContent('1st of 10 teams in Win %');
-    expect(value('Career Power Score')).toHaveTextContent('2nd of 10 teams in Power Score');
+    expect(value('Career Record')).toHaveTextContent('1st of 10 current teams in Win %');
+    expect(value('Career Power Score')).toHaveTextContent('2nd of 10 current teams in Power Score');
     expect(value('Career SOS')).toHaveTextContent('0.550');
-    expect(value('Career SOS')).toHaveTextContent('3rd of 10 teams in Strength of Schedule');
+    expect(value('Career SOS')).toHaveTextContent(
+      '3rd of 10 current teams in Strength of Schedule'
+    );
+  });
+
+  it('writes the Power Score rank out in a line under the number', () => {
+    mockUseTeamTotals.mockReturnValue(totalsWith({ wins: 3, losses: 1 }));
+    const { unmount } = render(<TeamTotals teamId="team-1" standalone />);
+
+    // The pill already tells a screen reader, so this copy is for the eye only.
+    const line = screen.getByText('2nd of 10 current teams');
+    expect(line).toHaveAttribute('aria-hidden', 'true');
+    expect(line.parentElement).toHaveTextContent('Career Power Score');
+    unmount();
+
+    // A team that was never ranked, or a past team, has no line.
+    league.percentiles = {
+      winPercentage: rank(1),
+      powerScore: { value: 0, percentile: 0, rank: 0, total: 0 },
+      sos: rank(3),
+    };
+    const { unmount: unmountUnranked } = render(<TeamTotals teamId="team-1" standalone />);
+    expect(screen.queryByText(/^\d+\w+ of \d+ current teams$/)).not.toBeInTheDocument();
+    unmountUnranked();
+    league.percentiles = null;
+    render(<TeamTotals teamId="team-1" standalone />);
+    expect(screen.queryByText(/current teams/)).not.toBeInTheDocument();
   });
 
   // With no matches there is no schedule to rank, so SOS reads N/A alone.
@@ -254,6 +280,28 @@ describe('TeamTotals league ranks', () => {
     const sos = screen.getByText('Career SOS').nextElementSibling as HTMLElement;
     expect(sos).toHaveTextContent(/^N\/A$/);
     expect(screen.getByText('Career Record').nextElementSibling).toHaveTextContent('1st');
+  });
+});
+
+describe('TeamTotals sweep count', () => {
+  it.each([
+    [0, '0 sweeps / 4 matches'],
+    [1, '1 sweep / 4 matches'],
+    [2, '2 sweeps / 4 matches'],
+  ])('writes %i as "%s"', (sweeps, text) => {
+    const result = totalsWith({ wins: 3, losses: 1 });
+    mockUseTeamTotals.mockReturnValue({
+      ...result,
+      totals: {
+        ...result.totals,
+        career_match_wins: 3,
+        career_match_losses: 1,
+        career_sweeps: sweeps,
+      },
+    });
+    render(<TeamTotals teamId="team-1" standalone />);
+
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });
 

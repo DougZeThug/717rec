@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { PercentileFromResult } from '@/components/ui/PercentileBadge';
@@ -47,22 +48,31 @@ describe('PercentileFromResult pill', () => {
     expect(pill).not.toHaveClass('text-2xs');
   });
 
-  // The "of 10 teams" part lived only in a hover tooltip, which a screen reader
+  // The "of 10 current teams" part lived only in a hover tooltip, which a screen reader
   // never opens. It is now hidden text inside the pill; the visible "3rd" stays.
   it('gives a screen reader the tooltip words after the rank', () => {
     render(<PercentileFromResult result={ranked(3, 80)} statName="Win %" />);
 
     const pill = screen.getByText('3rd');
-    const hidden = screen.getByText('of 10 teams in Win %');
+    const hidden = screen.getByText('of 10 current teams in Win %');
     expect(hidden).toHaveClass('sr-only');
     expect(pill).toContainElement(hidden);
-    expect(pill).toHaveTextContent('3rd of 10 teams in Win %');
+    expect(pill).toHaveTextContent('3rd of 10 current teams in Win %');
+  });
+
+  it('says the same words in the hover tooltip', async () => {
+    render(<PercentileFromResult result={ranked(5, 80, 27)} statName="Power Score" />);
+
+    await userEvent.hover(screen.getByText('5th'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Ranked 5th of 27 current teams in Power Score'
+    );
   });
 
   it('leaves out the stat name when there is none', () => {
     render(<PercentileFromResult result={ranked(4, 80, 12)} />);
 
-    expect(screen.getByText('of 12 teams')).toHaveClass('sr-only');
+    expect(screen.getByText('of 12 current teams')).toHaveClass('sr-only');
   });
 
   it('renders nothing for a team with nothing to measure', () => {
