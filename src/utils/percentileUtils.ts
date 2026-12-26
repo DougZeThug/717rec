@@ -7,6 +7,8 @@ export interface PercentileResult {
   percentile: number;
   rank: number;
   total: number;
+  /** Who the total counts, when it is not every current team. */
+  group?: string;
 }
 
 /**

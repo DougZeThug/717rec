@@ -24,12 +24,12 @@ const baseTeam: EditableTeam = {
   runner_up: false,
 };
 
-const renderRow = (team: Partial<EditableTeam> = {}, rank = 3) => {
+const renderRow = (team: Partial<EditableTeam> = {}, isTied = false) => {
   const full = { ...baseTeam, ...team };
   return render(
     <DndContext>
       <SortableContext items={[full.team_id]}>
-        <DraggableTeamRow team={full} rank={rank} />
+        <DraggableTeamRow team={full} isTied={isTied} />
       </SortableContext>
     </DndContext>
   );
@@ -58,17 +58,31 @@ describe('DraggableTeamRow', () => {
     expect(handle).toHaveAttribute('tabindex', '0');
   });
 
-  it('marks the champion with a yellow badge in place of the rank', () => {
+  it('shows a shared place as "T5"', () => {
+    renderRow({ playoff_rank: 5 }, true);
+
+    expect(rankBadge()).toHaveTextContent(/^T5$/);
+  });
+
+  it('shows a dash for a team with no place', () => {
+    renderRow({ playoff_rank: null });
+
+    expect(rankBadge()).toHaveTextContent(/^-$/);
+  });
+
+  it('marks the champion with a crown next to the stored place', () => {
     renderRow({ champion: true });
 
-    expect(screen.queryByText('#3')).not.toBeInTheDocument();
+    expect(rankBadge()).toHaveTextContent(/^#3$/);
+    expect(rankBadge().querySelector('.lucide-crown')).toBeInTheDocument();
     expect(rankBadge()).toHaveClass('bg-yellow-500/20', 'text-yellow-600');
   });
 
-  it('marks the runner-up with a muted badge in place of the rank', () => {
-    renderRow({ runner_up: true });
+  it('marks the runner-up with a medal next to the stored place', () => {
+    renderRow({ runner_up: true, playoff_rank: null });
 
-    expect(screen.queryByText('#3')).not.toBeInTheDocument();
+    expect(rankBadge()).toHaveTextContent(/^-$/);
+    expect(rankBadge().querySelector('.lucide-medal')).toBeInTheDocument();
     expect(rankBadge()).toHaveClass('bg-gray-500/20', 'text-muted-foreground');
   });
 

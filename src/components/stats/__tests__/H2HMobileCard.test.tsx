@@ -57,14 +57,14 @@ describe('H2HMobileCard', () => {
     expect(screen.getByText(/Games: 6-5/)).toBeInTheDocument();
   });
 
-  it('shows the last-played date when available', () => {
+  it('shows the month they last played, without a day', () => {
     render(
       <H2HMobileCard
         record={makeRecord({ last_played_at: '2026-03-14T17:00:00Z' })}
         onCardClick={onCardClick}
       />
     );
-    expect(screen.getByText(/Last: SAT 03\.14\.26/)).toBeInTheDocument();
+    expect(screen.getByText(/Last: March 2026$/)).toBeInTheDocument();
   });
 
   it('labels an even matchup with 3+ games as a Rival', () => {

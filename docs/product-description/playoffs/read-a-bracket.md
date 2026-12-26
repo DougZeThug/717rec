@@ -49,6 +49,13 @@ match and game record. The bracket comes first, so it is on the first screen; a
 confetti fires once, on the admin's screen, when the admin finalizes the
 season's playoffs.
 
+**A finished bracket whose drawing is not complete is not drawn** (since
+2026-12-26). In its place is one sentence, "The drawing of this bracket is not
+complete.", and a **Results in History** link that opens that season on the
+History page. The champion and the final standings stay below it. An admin sees
+the same sentence above the drawing, because the drawing is the way into the
+score editor. See [Edge cases](#edge-cases) for the rule.
+
 ## The interaction, event by event
 
 ```mermaid
@@ -148,18 +155,19 @@ action, described in
 
 ## What a match card shows
 
-| Part                       | What it means                                                                                                                                                             |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Two rows                   | The two sides of the match, top and bottom.                                                                                                                               |
-| A name                     | The team. Names come from the bracket's own participant list, so a team renamed after the bracket was built keeps its old name here.                                      |
-| A logo                     | The team's image, if it has one.                                                                                                                                          |
-| A number before a name     | The team's seed. The first round gets its seed markers from the library; later rounds get a "#N" badge added afterwards, so a team's seed follows it through the bracket. |
-| A number after a name      | The team's score for that match, in **games won**, not points. A best-of-three final therefore reads 2–1, never 21–18.                                                    |
-| A highlighted row          | The winner.                                                                                                                                                               |
-| "Winner of WB 1.1"         | The slot is empty and will be filled by the winner of that match. `WB` is the winners bracket, `LB` the losers bracket, and `1.1` is round one, match one.                |
-| "Loser of WB Semi 1"       | Same, for a slot in the losers bracket fed by a loss.                                                                                                                     |
-| "Bye"                      | The slot will never be filled. The team facing it advances without playing. The card shows no score and no winner: a bye is not a win (since 2026-12-24).                 |
-| An empty slot with no text | Its feeder match is already finished, or the flow could not be worked out.                                                                                                |
+| Part                       | What it means                                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Two rows                   | The two sides of the match, top and bottom.                                                                                                                                                                                                      |
+| A name                     | The team. Names come from the bracket's own participant list, so a team renamed after the bracket was built keeps its old name here.                                                                                                             |
+| A logo                     | The team's image, if it has one.                                                                                                                                                                                                                 |
+| A number before a name     | The team's seed. The first round gets its seed markers from the library; later rounds get a "#N" badge added afterwards, so a team's seed follows it through the bracket.                                                                        |
+| A number after a name      | The team's score for that match, in **games won**, not points. A best-of-three final therefore reads 2–1, never 21–18.                                                                                                                           |
+| A highlighted row          | The winner.                                                                                                                                                                                                                                      |
+| "Winner of WB 1.1"         | The slot is empty and will be filled by the winner of that match. `WB` is the winners bracket, `LB` the losers bracket, and `1.1` is round one, match one.                                                                                       |
+| "Loser of WB Semi 1"       | Same, for a slot in the losers bracket fed by a loss.                                                                                                                                                                                            |
+| "Bye"                      | The slot will never be filled. The team facing it advances without playing. The card shows no score and no winner: a bye is not a win (since 2026-12-24).                                                                                        |
+| The tooltip on a match tag | Point at the tag ("WB 1.1"): "Final" for a match with a result, "Bye" for a bye, "Not needed" for a grand final reset that a finished bracket did not need, and "Not played yet" for the rest. Until 2026-12-26 every tag said "Unknown status". |
+| An empty slot with no text | Its feeder match is already finished, or the flow could not be worked out.                                                                                                                                                                       |
 
 Round headings and the labels inside the cells use **two different naming
 schemes**. The column heading says "Winners Final"; a hint pointing at that same
@@ -214,7 +222,8 @@ around a bracket is admin-only and hidden from everyone else. See
 [`cross-cutting/permissions.md`](../cross-cutting/permissions.md).
 
 **Season scoping.** A bracket belongs to one season and is drawn from its own
-stored data, so an archived season's bracket is drawn exactly as it finished.
+stored data, so an archived season's bracket is drawn exactly as it finished. The
+one exception is a drawing that is not complete (see [Edge cases](#edge-cases)).
 
 **Validation and error display.** Three separate failure screens can replace the
 bracket: "Invalid bracket ID", "Failed to load bracket: _reason_" with a retry,
@@ -267,6 +276,13 @@ a session takes noticeably longer than the second.
   engine records the win in advance. Until 2026-12-24 the card showed a "W" for
   that match; now both score cells are empty and neither row is marked. The
   stored result is unchanged.
+- **When a drawing is not complete.** The bracket is completed, and a match
+  outside the grand final has two teams and no result on either side. The
+  results themselves are saved in another place, so the standings are not
+  affected. An unplayed grand final reset, a bye and an empty slot are normal
+  and do not count. On 2026-12-26 this was true for one bracket only,
+  "Competitive Fall 2025". A bracket with no season on record shows the sentence
+  without the link.
 - **Older brackets stored no mark for a bye.** There, an empty slot in a finished
   match, facing the team that went through, reads "Bye". An empty slot in a match
   that is not finished is left as it is, because a team can still arrive.

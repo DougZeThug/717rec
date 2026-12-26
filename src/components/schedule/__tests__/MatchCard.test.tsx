@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
+import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { getLeagueTimeUtc } from '@/utils/timezone';
 
 const mockUseTheme = vi.hoisted(() => vi.fn());
@@ -411,6 +412,138 @@ describe('MatchCard', () => {
       );
 
       expect(screen.queryByText('Watch live')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('a match in live scoring', () => {
+    const tonight: Match = {
+      ...baseMatch,
+      iscompleted: false,
+      date: getLeagueTimeUtc(2026, 8, 6, 20, 30).toISOString(),
+    };
+    const inPlay: LiveProgress = { isDecided: false, gameWins: { t2: 1 } };
+    const decided: LiveProgress = { isDecided: true, gameWins: { t1: 1, t2: 2 } };
+    const names = 'Team Alpha vs Team Beta';
+
+    // The score row: both numbers and, for a live score, the line under them.
+    const scoreRow = () => screen.getAllByText('–')[0].parentElement?.parentElement?.parentElement;
+
+    const renderLive = (liveProgress?: LiveProgress, match: Match = tonight, canScore = true) => {
+      mockUseCanScoreMatch.mockReturnValue({ canScore, isAdmin: false, isLoading: false });
+      return render(<MatchCard {...noH2H} match={match} liveProgress={liveProgress} />);
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      // Before the start time: a scorer can start early, so a countdown could show.
+      vi.setSystemTime(getLeagueTimeUtc(2026, 8, 6, 20, 0));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([
+      {
+        state: 'in play',
+        progress: inPlay,
+        row: '0–1In play',
+        cta: 'Resume live scoring',
+      },
+      {
+        state: 'decided',
+        progress: decided,
+        row: '1–2Awaiting confirmation',
+        cta: 'View games',
+      },
+    ])('shows a scorer the live games of a match $state, once', ({ progress, row, cta }) => {
+      renderLive(progress);
+
+      expect(scoreRow()).toHaveTextContent(row);
+      const link = screen.getByRole('link', { name: `${cta}, ${names}` });
+      expect(link).toHaveTextContent(cta);
+      expect(link).toHaveAttribute('href', '/matches/match-1/live');
+      expect(screen.queryAllByText(/Awaiting confirmation/)).toHaveLength(
+        progress.isDecided ? 1 : 0
+      );
+    });
+
+    it('marks no winner before an admin confirms', () => {
+      renderLive(decided);
+
+      expect(screen.queryByText('Won')).not.toBeInTheDocument();
+      expect(screen.queryByText('Final')).not.toBeInTheDocument();
+      expect(screen.getByText('2')).toHaveClass('text-muted-foreground');
+      expect(screen.getByText('Team Beta')).toHaveClass('text-foreground');
+    });
+
+    it.each([
+      ['in play', inPlay],
+      ['decided', decided],
+    ])('never shows the live score of a match %s to a non-scorer', (_state, progress) => {
+      renderLive(progress, tonight, false);
+
+      expect(screen.getAllByText('0')).toHaveLength(2);
+      expect(screen.queryByText(/^[12]$/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/In play|Awaiting confirmation|View games/)).toBeNull();
+      expect(screen.getByRole('link', { name: `Watch live, ${names}` })).toBeInTheDocument();
+    });
+
+    it.each([
+      ['a scorer', true],
+      ['a non-scorer', false],
+    ])('shows %s no countdown and no prediction once a game is on record', (_who, canScore) => {
+      renderLive(inPlay, tonight, canScore);
+
+      expect(screen.queryByTestId('countdown')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('prediction')).not.toBeInTheDocument();
+    });
+
+    // Also what a failed live read gives: no entry for the match.
+    it('keeps the countdown, the prediction and 0–0 with no live progress', () => {
+      renderLive(undefined);
+
+      expect(screen.getByTestId('countdown')).toBeInTheDocument();
+      expect(screen.getByTestId('prediction')).toBeInTheDocument();
+      expect(screen.getAllByText('0')).toHaveLength(2);
+      expect(screen.getByText('Live score this match')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['on a later night', getLeagueTimeUtc(2026, 8, 13, 20, 30).toISOString()],
+      ['with no date', undefined],
+    ])('changes nothing but the button on a match %s', (_case, date) => {
+      renderLive(decided, { ...tonight, date });
+
+      expect(screen.getByTestId('prediction')).toBeInTheDocument();
+      expect(screen.queryAllByTestId('countdown')).toHaveLength(date ? 1 : 0);
+      expect(screen.getAllByText('0')).toHaveLength(2);
+      expect(screen.queryByText('View games')).not.toBeInTheDocument();
+      expect(screen.getByText('1–2 · Awaiting confirmation')).toBeInTheDocument();
+    });
+
+    it('still shows the live games of an earlier night that nobody confirmed', () => {
+      renderLive(decided, {
+        ...tonight,
+        date: getLeagueTimeUtc(2026, 7, 30, 20, 30).toISOString(),
+      });
+
+      expect(scoreRow()).toHaveTextContent('1–2Awaiting confirmation');
+    });
+
+    // The last live read can outlive the match's official result.
+    it('shows the official result, not old live progress, once the match is final', () => {
+      renderLive(decided, {
+        ...tonight,
+        iscompleted: true,
+        winnerId: 't1',
+        team1_game_wins: 2,
+        team2_game_wins: 0,
+      });
+
+      expect(screen.getByText('Final')).toBeInTheDocument();
+      expect(screen.getByText('2')).toHaveClass('text-success');
+      expect(screen.queryByText(/Awaiting confirmation/)).not.toBeInTheDocument();
     });
   });
 

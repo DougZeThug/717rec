@@ -1,8 +1,65 @@
 import { supabase } from '@/integrations/supabase/client';
-import { HeadToHeadRecord, HeadToHeadResponse, OpponentHistory } from '@/types/headToHead';
+import {
+  HeadToHeadRecord,
+  HeadToHeadResponse,
+  OpponentHistory,
+  PlayoffMatchInfo,
+} from '@/types/headToHead';
 import { handleDatabaseError } from '@/utils/errorHandler';
-import { matchLog } from '@/utils/logger';
+import { matchLog, warnLog } from '@/utils/logger';
 import { withTiming } from '@/utils/performance';
+
+type HistoryMatch = OpponentHistory['matches'][number];
+
+/**
+ * Marks the playoff matches with their season and round, and puts them after
+ * the regular season matches (which keep their newest-first order).
+ * @throws {DatabaseError} When the read fails
+ */
+const addPlayoffInfo = async (matches: HistoryMatch[]): Promise<HistoryMatch[]> => {
+  if (matches.length === 0) return matches;
+
+  const { data, error } = await supabase
+    .from('playoff_matches')
+    // Two foreign keys join playoff_matches to brackets, so the embed names one.
+    .select(
+      'id, round, match_type, brackets!playoff_matches_bracket_id_fkey(seasons(name, start_date))'
+    )
+    .in(
+      'id',
+      matches.map((match) => match.id)
+    );
+
+  if (error) handleDatabaseError(error, 'Failed to fetch playoff rounds');
+
+  const playoffRows = new Map((data ?? []).map((row) => [row.id, row]));
+  const regular: HistoryMatch[] = [];
+  const playoffs: Array<{ start: string; match: HistoryMatch; info: PlayoffMatchInfo }> = [];
+  for (const match of matches) {
+    const row = playoffRows.get(match.id);
+    if (!row) {
+      regular.push({ ...match, playoff: null });
+      continue;
+    }
+    const season = row.brackets?.seasons;
+    const info = {
+      seasonName: season?.name ?? null,
+      matchType: row.match_type,
+      round: row.round,
+    };
+    playoffs.push({ start: season?.start_date ?? '', match, info });
+  }
+
+  // Newest season first. In one bracket the last match first: two teams meet in
+  // the finals after the losers side, and there after the winners side (A to Z).
+  playoffs.sort(
+    (a, b) =>
+      b.start.localeCompare(a.start) ||
+      a.info.matchType.localeCompare(b.info.matchType) ||
+      b.info.round - a.info.round
+  );
+  return [...regular, ...playoffs.map(({ match, info }) => ({ ...match, playoff: info }))];
+};
 
 export const HeadToHeadService = {
   /**
@@ -95,7 +152,13 @@ export const HeadToHeadService = {
         }
 
         // Type generation now includes team1_id/team2_id/winner_id.
-        const matches = matchHistory ?? [];
+        let matches: HistoryMatch[] = matchHistory ?? [];
+        try {
+          matches = await addPlayoffInfo(matches);
+        } catch (playoffError) {
+          // The record itself is good. The list then shows no dates or rounds.
+          warnLog('Could not read the playoff rounds of a match history:', playoffError);
+        }
 
         return {
           matches,

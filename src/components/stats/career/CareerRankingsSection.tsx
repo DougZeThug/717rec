@@ -47,6 +47,7 @@ const CareerRowsSkeleton: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
   <div role="status" aria-live="polite">
     <span className="sr-only">Loading career stats...</span>
     <div aria-hidden="true">
+      <Skeleton className="mb-2 h-4 w-60 max-w-full" />
       <Skeleton className={cn('mb-2 ml-auto w-36', isMobile ? 'h-[34px]' : 'h-12 w-full')} />
       <div className={cn(isMobile && 'space-y-1.5')}>
         {SKELETON_ROWS.map((key) => (
@@ -67,7 +68,18 @@ const CareerRankingsBody: React.FC<{
   rankings: CareerRanking[] | undefined;
 }> = ({ isLoading, isMobile, rankings }) => {
   if (isLoading) return <CareerRowsSkeleton isMobile={isMobile} />;
-  if (rankings && rankings.length > 0) return <CareerRankingsTable rankings={rankings} />;
+  if (rankings && rankings.length > 0) {
+    return (
+      <>
+        {/* The team page ranks current teams only, so say who is in this list. */}
+        <p className="mb-2 text-xs text-muted-foreground">
+          All-time · {rankings.length} {rankings.length === 1 ? 'team' : 'teams'}, past teams
+          included
+        </p>
+        <CareerRankingsTable rankings={rankings} />
+      </>
+    );
+  }
   return (
     <div className="text-center py-12 text-muted-foreground">No career statistics available.</div>
   );

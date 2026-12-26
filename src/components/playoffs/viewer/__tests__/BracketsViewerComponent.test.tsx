@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // jsdom has no ResizeObserver, and the component uses one to notice that the
@@ -33,6 +34,8 @@ let mockScriptIsReady = true;
 let mockScriptError: string | null = null;
 let mockIsInitialized = true;
 let mockRenderError: string | null = null;
+let mockIsIncomplete = false;
+let mockIsAdmin = false;
 
 type MockMatch = { id: number; opponent1: { id: string } | null; opponent2: { id: string } | null };
 
@@ -58,6 +61,7 @@ vi.mock('@/components/playoffs/viewer/useBracketsViewerRenderer', () => ({
     return {
       isInitialized: mockIsInitialized,
       error: mockRenderError,
+      isIncomplete: mockIsIncomplete,
     };
   },
 }));
@@ -84,6 +88,10 @@ vi.mock('@/components/playoffs/match-score-editor/BracketsManagerMatchEditor', (
         </button>
       </div>
     ) : null,
+}));
+
+vi.mock('@/hooks/useAdminAccess', () => ({
+  useAdminAccess: () => ({ isAdminAccessGranted: mockIsAdmin }),
 }));
 
 vi.mock('@/utils/logger', () => ({
@@ -138,6 +146,8 @@ describe('BracketsViewerComponent', () => {
     mockScriptError = null;
     mockIsInitialized = true;
     mockRenderError = null;
+    mockIsIncomplete = false;
+    mockIsAdmin = false;
   });
 
   describe('guard conditions', () => {
@@ -188,6 +198,71 @@ describe('BracketsViewerComponent', () => {
       render(<BracketsViewerComponent bracket={makeBracket()} teams={teams} />);
 
       expect(screen.queryByTestId('loading-state')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('a finished bracket whose drawing is not complete', () => {
+    const SENTENCE = /The drawing of this bracket is not complete\./;
+    const show = (overrides: Partial<PlayoffBracket> = {}) =>
+      render(
+        <MemoryRouter>
+          <BracketsViewerComponent
+            bracket={makeBracket({ state: 'completed', seasonId: 'fall-2025', ...overrides })}
+            teams={teams}
+          />
+        </MemoryRouter>
+      );
+
+    beforeEach(() => {
+      mockIsIncomplete = true;
+    });
+
+    it('gives a visitor the sentence and the season link instead of the drawing', () => {
+      show();
+
+      expect(screen.getByText(SENTENCE)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Results in History' })).toHaveAttribute(
+        'href',
+        '/history#season-fall-2025'
+      );
+      expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      // Still mounted: the renderer needs it to draw a later, complete bracket.
+      expect(document.getElementById('brackets-viewer-container')).not.toBeNull();
+      expect(capturedRendererOpts?.drawIncomplete).toBe(false);
+    });
+
+    it('gives an admin the sentence above the drawing', () => {
+      mockIsAdmin = true;
+      show();
+
+      const region = screen.getByRole('region', { name: /Playoff Bracket/ });
+      expect(
+        screen.getByText(SENTENCE).compareDocumentPosition(region) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+      expect(capturedRendererOpts?.drawIncomplete).toBe(true);
+    });
+
+    it('has no link when the bracket has no season', () => {
+      show({ seasonId: undefined });
+
+      expect(screen.getByText(SENTENCE)).toBeInTheDocument();
+      expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    });
+
+    it('still shows an error', () => {
+      mockRenderError = 'Render failed';
+      show();
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Error loading bracket');
+    });
+
+    it('says nothing on a complete bracket', () => {
+      mockIsIncomplete = false;
+      show();
+
+      expect(screen.queryByText(SENTENCE)).not.toBeInTheDocument();
+      expect(screen.getByRole('region', { name: /Playoff Bracket/ })).toBeInTheDocument();
     });
   });
 

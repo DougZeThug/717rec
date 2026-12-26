@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 
+import { formatLeagueMonth } from '@/utils/dateline';
 import { neutralizeFormula } from '@/utils/spreadsheetSafe';
 
 /**
@@ -71,7 +72,12 @@ export const exportHeadToHeadToCSV = (
     { key: 'last_played_at' as const, header: 'Last Played' },
   ];
 
-  const csv = arrayToCSV(records, columns);
+  const data = records.map((record) => ({
+    ...record,
+    last_played_at: record.last_played_at && formatLeagueMonth(record.last_played_at),
+  }));
+
+  const csv = arrayToCSV(data, columns);
   const date = new Date().toISOString().split('T')[0];
   const safeTeamName = teamName.replace(/[^a-zA-Z0-9]/g, '_');
   const filename = `${safeTeamName}_HeadToHead_${date}.csv`;

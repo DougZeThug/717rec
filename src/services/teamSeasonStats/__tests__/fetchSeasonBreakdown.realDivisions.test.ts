@@ -96,13 +96,13 @@ const MATCHES = [
 
 const result = <T>(data: T) => Promise.resolve({ data, error: null });
 
-const mockTables = (playoffMatches: unknown[] = []) => {
+const mockTables = (playoffMatches: unknown[] = [], seasonStats: unknown[] = SEASON_STATS) => {
   mockFrom.mockImplementation((table: string) => {
     if (table === 'team_season_stats') {
       return {
         select: (columns: string) =>
           columns.includes('seasons!inner')
-            ? { eq: () => ({ order: () => result(SEASON_STATS) }) }
+            ? { eq: () => ({ order: () => result(seasonStats) }) }
             : { order: () => ({ order: () => ({ range: () => result(ALL_TEAM_SEASON_STATS) }) }) },
       };
     }
@@ -179,6 +179,15 @@ describe('fetchSeasonBreakdown: games against a dropped-out (Hidden) team', () =
     expect(record(season(BURNING_HOLES.seasonId), 'recreational')).toBe('0-0');
     expect(record(season(ZOO_PALS.seasonId), 'competitive')).toBe('1-0');
     expect(record(season(TOMATO_SAUCERS.seasonId), 'competitive')).toBe('1-0');
+  });
+
+  it('counts only the rated seasons in the trend: 1 against 2, a fourth has no score', async () => {
+    const unrated = { ...seasonStat('s-old', 'Fall 2024', '2024-09-01'), power_score: null };
+    mockTables([], [...SEASON_STATS, unrated]);
+    const { data } = await breakdown(new Map());
+
+    expect(data?.seasons).toHaveLength(4);
+    expect(data?.powerScoreTrendCounts).toEqual({ recent: 1, previous: 2 });
   });
 
   it('only moves games between tiers: season W-L and the game total do not change', async () => {

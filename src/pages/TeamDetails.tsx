@@ -24,6 +24,7 @@ import { Button } from '@/components/ui/button';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
 import { useTeamsQuery } from '@/hooks/teams';
 import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
@@ -33,8 +34,10 @@ import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { cn } from '@/lib/utils';
+import type { Match } from '@/types';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
+import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
@@ -105,6 +108,29 @@ const teamPast = (data: ReturnType<typeof useTeamSeasonResults>['data']): TeamPa
   return last
     ? { kind: 'played', seasonId: last.seasonId, seasonName: last.seasonName }
     : undefined;
+};
+
+/** The match is tonight, or its night has passed. False with no date. */
+const hasNightCome = (match: Match) => {
+  const nightKey = leagueNightKey(match.date);
+  return nightKey !== null && nightKey <= leagueTodayKey();
+};
+
+/**
+ * The next match still to be played. The list comes back oldest first, and
+ * postponed or canceled matches drop out. An unscored match 16+ hours old is
+ * owed a score, not "next", so it does not hide tonight's match. Nor does a
+ * match that live scoring decided: it only waits for an admin. A failed live
+ * read has no entries, so then the first open match is next.
+ */
+const useTeamNextMatch = (upcomingMatches: Match[]): Match | undefined => {
+  // Moves on when a match turns overdue.
+  const now = useOverdueClock(upcomingMatches);
+  const toPlay = upcomingMatches.filter(
+    (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
+  );
+  const liveProgress = useLiveProgress(toPlay.filter(hasNightCome).map((match) => match.id));
+  return toPlay.find((match) => !(hasNightCome(match) && liveProgress.get(match.id)?.isDecided));
 };
 
 interface TeamStatsSectionProps {
@@ -372,8 +398,7 @@ const TeamDetailsPage = () => {
   // Only a read that left nothing to show counts as failed here. After a failed
   // refresh the page keeps the matches it has, and an empty answer stays empty.
   const matchesLoadError = isMatchesError ? matchesError : null;
-  // Read for the next-match pick below. Moves on when a match turns overdue.
-  const now = useOverdueClock(upcomingMatches);
+  const nextMatch = useTeamNextMatch(upcomingMatches);
   const { rankings } = useTeamRankings();
   // The same options useResolveTeamSlug passes, deliberately: same cache key, so
   // arriving by the readable name costs nothing extra, and the same array in the
@@ -498,12 +523,6 @@ const TeamDetailsPage = () => {
 
   const winPct = toPercent(team.win_percentage);
   const gamePct = toPercent(team.game_win_percentage);
-  // The next match still to be played. The list comes back oldest first, and
-  // postponed or canceled matches drop out. An unscored match 16+ hours old is
-  // owed a score, not "next", so it does not hide tonight's match.
-  const nextMatch = upcomingMatches.find(
-    (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
-  );
   const { matchesOpen, careerOpen } = teamSectionsOpen({
     matchesFailed: Boolean(matchesLoadError),
     playedCount: pastMatches.length,

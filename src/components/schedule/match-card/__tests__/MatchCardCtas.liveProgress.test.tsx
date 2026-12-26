@@ -18,7 +18,7 @@ const match: Match = {
   iscompleted: false,
 };
 
-const renderCtas = (liveProgress?: LiveProgress, canScore = true) =>
+const renderCtas = (liveProgress?: LiveProgress, canScore = true, isLiveScoreShown = false) =>
   render(
     <MemoryRouter>
       <MatchCardCtas
@@ -28,6 +28,7 @@ const renderCtas = (liveProgress?: LiveProgress, canScore = true) =>
         team1Name="A"
         team2Name="B"
         liveProgress={liveProgress}
+        isLiveScoreShown={isLiveScoreShown}
       />
     </MemoryRouter>
   );
@@ -48,6 +49,13 @@ describe('MatchCardCtas for a scorer', () => {
     const link = screen.getByRole('link');
     expect(link).toHaveTextContent(text);
     expect(link).toHaveAccessibleName(new RegExp(`^${text}, .*A vs B$`));
+    expect(link).toHaveAttribute('href', '/matches/match-1/live');
+  });
+
+  it('says "View games" when the score row already has the score', () => {
+    renderCtas(decided, true, true);
+    const link = screen.getByRole('link', { name: 'View games, A vs B' });
+    expect(link).toHaveTextContent(/^View games$/);
     expect(link).toHaveAttribute('href', '/matches/match-1/live');
   });
 

@@ -113,6 +113,11 @@ Titles or SOS. Ranked by Titles, the card leaves out the title seal, which says
 the same count. The Detailed view shows the playoff record on a tablet, and on a
 phone when the rows are ranked by it.
 
+Above the rows a line says who is in the list: **"All-time · 51 teams, past teams
+included"** (2026-12-26). The number is the number of rows. The rank on a team's
+page counts current teams only, for example "5th of 27 current teams", so the two
+can differ with nothing wrong.
+
 An **info button, "What is Career Power Score?"**, sits beside the heading. See
 [power score](power-score.md#season-career-and-why-they-disagree). At the table's narrowest the Team column is 150 pixels, so a long name
 wraps to two lines there instead of being cut (measured 2026-12-19 in headless

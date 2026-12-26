@@ -24,6 +24,15 @@ export interface HeadToHeadResponse {
   last_played_at: string | null;
 }
 
+/** Where a playoff match was played. */
+export interface PlayoffMatchInfo {
+  /** Null when the match has no bracket or its bracket has no season. */
+  seasonName: string | null;
+  /** 'winners', 'losers', 'finals', 'play-in' or 'play-in-2'. */
+  matchType: string;
+  round: number;
+}
+
 export interface OpponentHistory {
   matches: Array<{
     id: string;
@@ -44,6 +53,8 @@ export interface OpponentHistory {
     /** Null when the match completed with no winner (a tie). Display only. */
     winner_name: string | null;
     location?: string;
+    /** Null: a regular season match. Left out: the playoff read failed, so we do not know. */
+    playoff?: PlayoffMatchInfo | null;
   }>;
   summary: HeadToHeadRecord;
 }

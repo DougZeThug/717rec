@@ -16,6 +16,7 @@ const mockUseTeamMatches = vi.fn();
 const mockUseTeamRankings = vi.fn();
 const mockUseTeamsQuery = vi.fn();
 const mockUseTeamSeasonResults = vi.fn();
+const mockUseLiveProgress = vi.fn();
 const mockStickyNav = vi.fn();
 const mockTeamHeader = vi.fn();
 const mockAdvancedStatsSection = vi.fn();
@@ -40,6 +41,9 @@ vi.mock('@/hooks/useTeamMatches', () => ({
 }));
 vi.mock('@/hooks/useTeamRankings', () => ({
   useTeamRankings: (...args: unknown[]) => mockUseTeamRankings(...args),
+}));
+vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
+  useLiveProgress: (...args: unknown[]) => mockUseLiveProgress(...args),
 }));
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (...args: unknown[]) => mockUseTeamsQuery(...args),
@@ -222,6 +226,7 @@ describe('TeamDetails page', () => {
       isLoadingMatches: false,
       isMatchesError: false,
     });
+    mockUseLiveProgress.mockReturnValue(new Map());
     mockUseTeamRankings.mockReturnValue({ rankings: [{ teamId: 't-1', rankChange: 1 }] });
     // The canonical address is only the readable one when that address leads
     // back to this team, so the list has to hold it.
@@ -674,6 +679,74 @@ describe('TeamDetails page', () => {
     const strip = screen.getByRole('region', { name: 'Next match' });
     expect(strip).toHaveTextContent('vs Hawks');
     expect(strip).not.toHaveTextContent('Owls');
+  });
+
+  describe('the next match while live scoring runs', () => {
+    const open = (id: string, date: string, name: string) => ({
+      id,
+      team1Id: 't-1',
+      team2Id: `team-${id}`,
+      date,
+      iscompleted: false,
+      team2Details: { name, image_url: null, logo_url: null },
+    });
+    const lastWeek = open('m-last-week', '2026-10-08T23:30:00.000Z', 'Owls');
+    const early = open('m-early', '2026-10-15T23:00:00.000Z', 'Hawks');
+    const late = open('m-late', '2026-10-16T00:30:00.000Z', 'Crows');
+    const nextWeek = open('m-next-week', '2026-10-22T23:30:00.000Z', 'Doves');
+    const live = (id: string, isDecided: boolean) => [
+      id,
+      { isDecided, gameWins: { 't-1': isDecided ? 2 : 1 } },
+    ];
+
+    const renderNight = (matches: unknown[], progress: unknown[]) => {
+      mockUseTeamMatches.mockReturnValue({
+        pastMatches: [],
+        upcomingMatches: matches,
+        isLoadingMatches: false,
+      });
+      mockUseLiveProgress.mockReturnValue(new Map(progress as [string, unknown][]));
+      renderPage();
+    };
+    const strip = () => screen.queryByRole('region', { name: 'Next match' });
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-10-15T23:45:00.000Z')); // Thu 15 Oct, 7:45 PM EDT
+      onTestFinished(() => {
+        vi.useRealTimers();
+      });
+    });
+
+    it('shows the match after one that live scoring decided', () => {
+      renderNight([early, late], [live('m-early', true)]);
+      expect(strip()).toHaveTextContent('vs Crows');
+    });
+
+    it('keeps a match that is still in play', () => {
+      renderNight([early, late], [live('m-early', false)]);
+      expect(strip()).toHaveTextContent('vs Hawks');
+    });
+
+    it('shows no next match when live scoring decided the last one', () => {
+      renderNight([late], [live('m-late', true)]);
+      expect(strip()).not.toBeInTheDocument();
+    });
+
+    it('keeps the first open match with no live answer', () => {
+      renderNight([early, late], []);
+      expect(strip()).toHaveTextContent('vs Hawks');
+    });
+
+    it('keeps a match on a later night, also with decided games on record', () => {
+      renderNight([nextWeek], [live('m-next-week', true)]);
+      expect(strip()).toHaveTextContent('vs Doves');
+    });
+
+    it("asks only for tonight's open matches, not the overdue or later ones", () => {
+      renderNight([lastWeek, early, late, nextWeek], []);
+      expect(mockUseLiveProgress).toHaveBeenLastCalledWith(['m-early', 'm-late']);
+    });
   });
 
   // A wide page puts the top in two columns (the @5xl classes): the team on the

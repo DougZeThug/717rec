@@ -367,11 +367,6 @@
       "count": 1
     }
   },
-  "src/components/stats/OpponentHistoryModal.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/stats/PowerScoreTrendsCard.tsx": {
     "no-nested-ternary": {
       "count": 2

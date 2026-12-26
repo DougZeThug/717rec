@@ -5,6 +5,7 @@ import { BracketsViewerAdapter, ViewerDataWithMapping } from '@/services/bracket
 import { PlayoffBracket } from '@/types/playoffTypes';
 import { bracketLog, errorLog, warnLog } from '@/utils/logger';
 
+import { isFinishedWithUnplayedMatches } from './bracketCompleteness';
 import { decorateBracketDom, hideParticipantImagesFromA11y } from './bracketDecorations';
 
 type BracketsViewerCustomRoundInfo = {
@@ -25,7 +26,7 @@ export type BracketsViewerMatchClick = Pick<Match, 'id'> & {
 type FingerprintMatch = Pick<Match, 'id' | 'status' | 'opponent1' | 'opponent2'>;
 
 /** Fingerprint function to detect identical match data and skip redundant renders. */
-const fingerprint = (matches: FingerprintMatch[]): string => {
+const fingerprint = (matches: FingerprintMatch[], bracketState: string): string => {
   const ids = matches.map((x) => x.id).join(',');
   // Include opponent IDs and status so newly populated slots (e.g. a Grand
   // Final that just received its WB/LB finalists) are not treated as
@@ -38,7 +39,8 @@ const fingerprint = (matches: FingerprintMatch[]): string => {
         `s=${x.status ?? ''}`
     )
     .join(',');
-  return `${matches.length}:${ids}:${slots}`;
+  // The state too: finishing the bracket changes what the match tags say.
+  return `${bracketState}:${matches.length}:${ids}:${slots}`;
 };
 
 type ViewerMatchRow = ViewerDataWithMapping['data']['matches'][number];
@@ -134,6 +136,11 @@ interface UseBracketsViewerRendererOptions {
   isScriptReady: boolean;
   refreshKey: number | string;
   onMatchClicked: (match: BracketsViewerMatchClick) => void;
+  /**
+   * Draw a finished bracket even when its drawing still shows unplayed matches.
+   * For admins: the drawing is their way into the score editor.
+   */
+  drawIncomplete?: boolean;
 }
 
 /**
@@ -147,10 +154,14 @@ export const useBracketsViewerRenderer = ({
   isScriptReady,
   refreshKey,
   onMatchClicked,
+  drawIncomplete = false,
 }: UseBracketsViewerRendererOptions) => {
   const [isInitialized, setIsInitialized] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lastFingerprintRef = useRef<string | null>(null);
+  // The bracket found incomplete, by id, so the answer never carries over to
+  // the next bracket while that one loads.
+  const [incompleteBracketId, setIncompleteBracketId] = useState<string | null>(null);
 
   // brackets-viewer keeps the handler it was given at render() and nothing else
   // updates it. The fingerprint no-op below skips render() when the data is
@@ -209,6 +220,24 @@ export const useBracketsViewerRenderer = ({
           return;
         }
 
+        // Before the fingerprint check below, which returns early.
+        const isIncomplete = isFinishedWithUnplayedMatches(
+          bracket.state,
+          matchRows,
+          result.data.groups
+        );
+        setIncompleteBracketId(isIncomplete ? bracket.id : null);
+
+        if (isIncomplete && !drawIncomplete) {
+          // Take away an earlier drawing, and forget it, so the next complete
+          // data is drawn again.
+          containerRef.current?.replaceChildren();
+          lastFingerprintRef.current = null;
+          setIsInitialized(true);
+          setError(null);
+          return;
+        }
+
         // Validate source coverage (avoid premature render)
         const totalSlots = matchRows.length * 2;
         const sourcedCount = countSourcedSlots(matchRows);
@@ -223,7 +252,7 @@ export const useBracketsViewerRenderer = ({
         }
 
         // Prevent duplicate re-renders on identical data
-        const fp = fingerprint(matchRows as unknown as FingerprintMatch[]);
+        const fp = fingerprint(matchRows as unknown as FingerprintMatch[], bracket.state);
         if (lastFingerprintRef.current === fp) {
           bracketLog('No-op: identical fingerprint, skipping render');
           // The bracket already drawn is still correct and is never cleared on
@@ -280,6 +309,7 @@ export const useBracketsViewerRenderer = ({
               rounds: viewerData.rounds,
               participants: viewerData.participants,
               stageType: viewerData.stages[0]?.type,
+              isFinished: bracket.state === 'completed',
             });
           } catch (decorationError) {
             warnLog('Bracket decoration failed (non-fatal):', decorationError);
@@ -380,7 +410,12 @@ export const useBracketsViewerRenderer = ({
       if (cleanupTimer) clearTimeout(cleanupTimer);
       setIsInitialized(false);
     };
-  }, [bracket, isScriptReady, containerId, refreshKey, containerRef]);
+  }, [bracket, isScriptReady, containerId, refreshKey, containerRef, drawIncomplete]);
 
-  return { isInitialized, error };
+  return {
+    isInitialized,
+    error,
+    /** Finished, but the drawing still shows matches as unplayed. */
+    isIncomplete: incompleteBracketId !== null && incompleteBracketId === bracket?.id,
+  };
 };

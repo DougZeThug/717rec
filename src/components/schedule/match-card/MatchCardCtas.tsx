@@ -27,11 +27,13 @@ interface MatchCardCtasProps {
   liveScoredMatchIds?: ReadonlySet<string>;
   /** How far live scoring is with an open match. Missing: nobody started it. */
   liveProgress?: LiveProgress;
+  /** The score row above already prints the live games and their state. */
+  isLiveScoreShown?: boolean;
 }
 
 type LiveScoringLinkProps = Pick<
   MatchCardCtasProps,
-  'match' | 'team1Name' | 'team2Name' | 'liveProgress'
+  'match' | 'team1Name' | 'team2Name' | 'liveProgress' | 'isLiveScoreShown'
 >;
 
 /** A scorer's link: start, resume, or see the games that wait for an admin. */
@@ -40,19 +42,22 @@ const LiveScoringLink: React.FC<LiveScoringLinkProps> = ({
   team1Name,
   team2Name,
   liveProgress,
+  isLiveScoreShown,
 }) => {
   const teams = `${team1Name} vs ${team2Name}`;
   const to = `/matches/${match.id}/live`;
 
   if (liveProgress?.isDecided) {
     const games = formatGameWins(liveProgress, match.team1Id, match.team2Id);
-    const label = `${games} · ${AWAITING_CONFIRMATION}`;
+    const provisional = `${games} · ${AWAITING_CONFIRMATION}`;
+    // The score is said once: here only when the score row does not have it.
+    const label = isLiveScoreShown ? 'View games' : provisional;
     return (
       <div className="mt-1.5">
         <TransitionLink
           to={to}
           className={`${ctaClasses} bg-muted text-foreground/80 hover:bg-muted/70`}
-          aria-label={`${label}, view games, ${teams}`}
+          aria-label={isLiveScoreShown ? `${label}, ${teams}` : `${label}, view games, ${teams}`}
         >
           <ClipboardList className="size-4" aria-hidden />
           {label}
@@ -97,6 +102,7 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
   team2Name,
   liveScoredMatchIds,
   liveProgress,
+  isLiveScoreShown = false,
 }) => {
   if (isMatchOpenForScoring(match) && canScore) {
     return (
@@ -105,6 +111,7 @@ export const MatchCardCtas: React.FC<MatchCardCtasProps> = ({
         team1Name={team1Name}
         team2Name={team2Name}
         liveProgress={liveProgress}
+        isLiveScoreShown={isLiveScoreShown}
       />
     );
   }

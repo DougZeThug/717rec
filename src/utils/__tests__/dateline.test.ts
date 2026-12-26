@@ -8,6 +8,7 @@ import {
   formatDatelineStamp,
   formatDatelineTime,
   formatLeagueDatelineStamp,
+  formatLeagueMonth,
   formatLocalDatelineDay,
   formatLocalSpokenDay,
   formatLocalSpokenStamp,
@@ -54,6 +55,12 @@ describe('dateline', () => {
     expect(formatDatelineDate('', 'none')).toBe('none');
     expect(formatDatelineDate('not a date', 'none')).toBe('none');
     expect(formatDatelineDate(null)).toBe('');
+  });
+
+  it('prints a month and year in league time', () => {
+    // 8:30 PM on October 31 in the league is already November in UTC.
+    expect(formatLeagueMonth('2026-11-01T00:30:00Z')).toBe('October 2026');
+    expect(formatLeagueMonth('not a date')).toBeNull();
   });
 
   it('prints a month for season ranges', () => {

@@ -91,10 +91,16 @@ export function useLeaguePercentiles(): LeaguePercentilesData {
         sweepRate: calculatePercentile(ranking.careerSweepRate, sweepRateValues, true),
         championships:
           ranking.championships > 0
-            ? calculatePercentile(ranking.championships, championshipValues, true)
+            ? {
+                ...calculatePercentile(ranking.championships, championshipValues, true),
+                group: 'current teams with a title',
+              }
             : UNMEASURED,
         playoffWinPercentage: hasPlayoffGames
-          ? calculatePercentile(ranking.careerPlayoffWinPercentage, playoffWinPctValues, true)
+          ? {
+              ...calculatePercentile(ranking.careerPlayoffWinPercentage, playoffWinPctValues, true),
+              group: 'current teams with a playoff match',
+            }
           : UNMEASURED,
       });
     }

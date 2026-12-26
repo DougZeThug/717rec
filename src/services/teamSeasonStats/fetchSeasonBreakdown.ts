@@ -10,7 +10,11 @@ import { findTeamSeasonBracketHref } from '@/utils/history/bracketLinks';
 import { DEFAULT_DIVISION_WEIGHT } from '@/utils/rankingUtils/defaultDivisionWeight';
 
 import { buildSeasonBreakdown } from './assemblers';
-import { calculateBestWorstDivisionTiers, calculatePowerScoreTrend } from './calculations';
+import {
+  calculateBestWorstDivisionTiers,
+  calculatePowerScoreTrend,
+  getPowerScoreTrendCounts,
+} from './calculations';
 import { buildBracketInfoMap, buildTeamDivisionMap, groupMatchesBySeason } from './mappers';
 import { fetchBracketsByIds, fetchSeasonBreakdownQueries } from './queries';
 import type { SeasonStatRow } from './types';
@@ -171,6 +175,7 @@ export const fetchSeasonBreakdown = async (teamId: string): Promise<TeamAdvanced
     worstSeason,
     averagePowerScore,
     powerScoreTrend,
+    powerScoreTrendCounts: getPowerScoreTrendCounts(seasonsWithPowerScore.length),
     bestDivisionTier,
     worstDivisionTier,
   };

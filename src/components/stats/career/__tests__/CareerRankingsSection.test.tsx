@@ -248,6 +248,7 @@ describe('CareerRankingsSection', () => {
     await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
 
     expect(await screen.findByText('No career statistics available.')).toBeInTheDocument();
+    expect(screen.queryByText(/^All-time/)).not.toBeInTheDocument();
   });
 
   /**
@@ -271,6 +272,28 @@ describe('CareerRankingsSection', () => {
 
     expect(await screen.findByText('Baggers')).toBeInTheDocument();
     expect(screen.queryByText('Ghosts')).not.toBeInTheDocument();
+    // The line counts the rows on screen, not the team list.
+    expect(screen.getByText('All-time · 1 team, past teams included')).toBeInTheDocument();
+  });
+
+  it('says over the rows how many teams are in it, past (Hidden) teams too', async () => {
+    teamsListed([
+      { id: 't1', name: 'Baggers', divisionName: 'Premier' },
+      { id: 't2', name: 'Old Timers', divisionName: 'Hidden' },
+    ]);
+    mockComputeTotals.mockResolvedValue(
+      new Map([
+        ['t1', totals()],
+        ['t2', totals()],
+      ])
+    );
+
+    renderSection();
+    expect(screen.queryByText(/^All-time/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /expand career statistics/i }));
+
+    expect(await screen.findByText('All-time · 2 teams, past teams included')).toBeInTheDocument();
+    expect(screen.getByText('Old Timers')).toBeInTheDocument();
   });
 
   // The career read covers every season's matches. A closed card shows none of

@@ -222,7 +222,9 @@ there are no live numbers. It then went to 1335 kB (2026-12-23) for the last fiv
 rows of the design audit: 1.1 kB across Home, Help, History, Standings and the team
 page, with about 0.1 kB more on the first load. It then went to 1340 kB (2026-12-24)
 for the five points of design audit 1921: 4.3 kB across the team page, History,
-Schedule, Compare and Standings.
+Schedule, Compare and Standings. It then went to 1345 kB (2026-12-26) for the points
+of design audit 1923: 4.6 kB across the match log, Compare, the team page, Playoffs,
+Schedule and History.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 
@@ -2382,7 +2384,7 @@ teams below them stayed empty: 18 in Fall 2026 and 10 in Winter 2 2026. The func
 looked for playoff matches with status `completed`, but a finished bracket is locked
 and its matches then say `archived`.
 
-There are **five separate steps**, all done. They do not depend on each other or on the deploy.
+There are **six separate steps**, all done. They do not depend on each other or on the deploy.
 
 ### Step 1. Stop it from happening again (done 2026-12-24)
 
@@ -2476,6 +2478,26 @@ Career Power Score are the same before and after.
 
 **If it needs undoing:** paste the full contents of
 `supabase/scripts/undo_correct_final_standings.sql` and Run.
+
+### Step 6. Put back eight shared Fall 2025 places (done 2026-12-26)
+
+An admin saved Fall 2025 in the **History editor** on 2026-12-26 at 11:23 AM Eastern,
+after step 4. The editor numbered two divisions 1, 2, 3, 4 and so on, so every shared
+place was split. The editor now keeps shared places.
+
+Doug said yes and `supabase/scripts/restore_fall_2025_shared_places.sql` ran on the live
+database on 2026-12-26. It changed eight places and nothing else: Came from Dicks,
+Pepperoni Cheesers and On a Mission are T5, 3 Amigos, Hole Burners and Double Trouble are
+T7, Seize the Maize and Bag Babies are T9. The Final Standings table did not need a
+change. Every Career Power Score of these teams is the same before and after.
+
+**Check at any time.** `supabase/scripts/check_playoff_places.sql` only reads. It lists
+every team with a bracket match whose stored place differs from it (not a place of a team
+with no bracket match). **Expect 0 rows.** Run it after
+a season is closed.
+
+**If it needs undoing:** paste the full contents of
+`supabase/scripts/undo_restore_fall_2025_shared_places.sql` and Run.
 
 `supabase/tests/playoff_places_below_third.sql` covers step 1 in the
 `db-apply-and-smoke` CI job.

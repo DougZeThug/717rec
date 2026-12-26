@@ -7,16 +7,18 @@ import React from 'react';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 
+import { formatEditorPlace } from '../historyPlaces';
 import { EditableTeam } from '../hooks/useHistoryEditing';
 
 interface DraggableTeamRowProps {
   team: EditableTeam;
-  rank: number;
+  /** Another team of this division has the same place: "T5". */
+  isTied: boolean;
 }
 
 // Larger drag handle with better touch target
 
-const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, rank }) => {
+const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, isTied }) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging, isOver } =
     useSortable({
       id: team.team_id,
@@ -64,10 +66,10 @@ const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, rank }) => {
         <GripVertical className="size-5 text-muted-foreground" />
       </div>
 
-      {/* Rank Badge */}
+      {/* Stored place */}
       <div
         className={cn(
-          'flex items-center justify-center min-w-8 h-7 rounded-md text-sm font-bold',
+          'flex items-center justify-center gap-1 min-w-8 h-7 px-1.5 rounded-md text-sm font-bold',
           team.champion
             ? 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-400'
             : team.runner_up
@@ -79,9 +81,8 @@ const DraggableTeamRow: React.FC<DraggableTeamRowProps> = ({ team, rank }) => {
           <Crown className="size-4" />
         ) : team.runner_up ? (
           <Medal className="size-4" />
-        ) : (
-          `#${rank}`
-        )}
+        ) : null}
+        <span className="tabular-nums">{formatEditorPlace(team.playoff_rank, isTied)}</span>
       </div>
 
       {/* Team Info */}

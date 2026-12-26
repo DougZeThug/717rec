@@ -162,6 +162,19 @@ const processPlayoffMatches = (
   }
 };
 
+/**
+ * How many rated seasons calculatePowerScoreTrend puts on each side: the newest
+ * half against the rest. With an odd number the older side has one more.
+ * Keep it in step with the midpoint there.
+ */
+export const getPowerScoreTrendCounts = (
+  ratedSeasonCount: number
+): { recent: number; previous: number } | null => {
+  if (ratedSeasonCount < 2) return null;
+  const recent = Math.floor(ratedSeasonCount / 2);
+  return { recent, previous: ratedSeasonCount - recent };
+};
+
 /** Calculates whether recent power scores are improving, declining, or stable. */
 export const calculatePowerScoreTrend = (
   seasonsWithPowerScore: SeasonBreakdown[]

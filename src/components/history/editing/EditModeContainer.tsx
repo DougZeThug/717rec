@@ -19,6 +19,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import { toast } from '@/hooks/useToast';
+import { findTiedPlaces } from '@/utils/career/playoffPlace';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
 
 import { useUpdateSeasonStats } from '../../../hooks/history/useUpdateSeasonStats';
@@ -121,7 +122,6 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
   const { updateStats, isUpdating } = useUpdateSeasonStats();
 
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [activeDivision, setActiveDivision] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
 
   // Improved sensors with TouchSensor for mobile support
@@ -147,27 +147,16 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     return teams.find((t) => t.team_id === activeId) || null;
   }, [teams, activeId]);
 
-  const activeRank = useMemo(() => {
-    if (!activeTeam || !activeDivision) return 1;
-    const divisionTeams = getTeamsByDivision(activeDivision);
-    const index = divisionTeams.findIndex((t) => t.team_id === activeTeam.team_id);
-    return index >= 0 ? index + 1 : 1;
-  }, [activeTeam, activeDivision, getTeamsByDivision]);
+  const isActiveTied = useMemo(() => {
+    if (!activeTeam || activeTeam.playoff_rank === null) return false;
+    const divisionTeams = getTeamsByDivision(activeTeam.division_name);
+    return findTiedPlaces(divisionTeams).has(activeTeam.playoff_rank);
+  }, [activeTeam, getTeamsByDivision]);
 
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      const { active } = event;
-      setActiveId(String(active.id));
-
-      // Get the division of the dragged team
-      const team = teams.find((t) => t.team_id === active.id);
-      if (team) {
-        setActiveDivision(team.division_name);
-      }
-      setPendingMove(null);
-    },
-    [teams]
-  );
+  const handleDragStart = useCallback((event: DragStartEvent) => {
+    setActiveId(String(event.active.id));
+    setPendingMove(null);
+  }, []);
 
   // Track pending move during drag - don't apply immediately
   const handleDragOver = useCallback(
@@ -243,7 +232,6 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
 
       // Reset state
       setActiveId(null);
-      setActiveDivision(null);
       setPendingMove(null);
     },
     [pendingMove, teams, getTeamsByDivision, moveTeam, reorderTeamInDivision]
@@ -357,7 +345,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
             easing: 'cubic-bezier(0.18, 0.67, 0.6, 1.22)',
           }}
         >
-          {activeTeam ? <TeamDragOverlay team={activeTeam} rank={activeRank} /> : null}
+          {activeTeam ? <TeamDragOverlay team={activeTeam} isTied={isActiveTied} /> : null}
         </DragOverlay>
       </DndContext>
     </div>
