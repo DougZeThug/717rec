@@ -1,0 +1,117 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import React from 'react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DatabaseError, PartialSaveError } from '@/types/errors';
+
+import SeasonAccordion from '../SeasonAccordion';
+
+const { mockFetch, mockSave, mockToast } = vi.hoisted(() => ({
+  mockFetch: vi.fn(),
+  mockSave: vi.fn(),
+  mockToast: vi.fn(),
+}));
+
+vi.mock('@/hooks/useAdminAccess', () => ({
+  useAdminAccess: () => ({ isAdminAccessGranted: true }),
+}));
+vi.mock('@/services/seasons/SeasonStatsService', () => ({
+  SeasonStatsService: { fetchSeasonStatsForAccordion: mockFetch },
+}));
+vi.mock('@/services/teamSeasonStats/updates', () => ({ batchUpdateSeasonStats: mockSave }));
+vi.mock('@/hooks/useToast', () => ({ toast: mockToast }));
+vi.mock('../SeasonMetaBar', () => ({ default: () => null }));
+
+const season = {
+  id: 's1',
+  name: 'Spring',
+  start_date: '2025-01-01',
+  end_date: '2025-03-01',
+  is_active: false,
+};
+
+const row = (team_id: string, playoff_rank: number, division_name = 'Competitive') => ({
+  team_id,
+  season_id: 's1',
+  team_name: team_id,
+  team_logo_url: null,
+  team_image_url: null,
+  division_name,
+  playoff_rank,
+  match_wins: 0,
+  match_losses: 0,
+  game_wins: 0,
+  game_losses: 0,
+  sos: null,
+  power_score: null,
+  champion: false,
+  runner_up: false,
+});
+
+/** Opens the editor and renames the one division, which changes both teams. */
+const editBothTeams = async () => {
+  mockFetch.mockResolvedValue([row('Alpha', 1), row('Beta', 2)]);
+  const client = new QueryClient();
+  render(
+    <QueryClientProvider client={client}>
+      <SeasonAccordion season={season} />
+    </QueryClientProvider>,
+    { wrapper: MemoryRouter }
+  );
+  const user = userEvent.setup();
+  await user.click(await screen.findByText('Full Season Recap'));
+  await user.click(await screen.findByText('Edit Divisions'));
+  await user.click(await screen.findByRole('button', { name: /rename/i }));
+  const input = screen.getByRole('textbox');
+  await user.clear(input);
+  await user.type(input, 'Intermediate{Enter}');
+  expect(await screen.findByText(/2 unsaved changes/)).toBeInTheDocument();
+  return { user, client };
+};
+
+describe('History editor after a failed save', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.resetAllMocks();
+  });
+
+  it('keeps the edits when the connection drops, so the refresh fails too', async () => {
+    const { user } = await editBothTeams();
+    const offline = new DatabaseError('Failed to fetch');
+    mockSave.mockRejectedValue(new PartialSaveError(['Alpha', 'Beta'], offline));
+    mockFetch.mockRejectedValue(offline);
+
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => expect(mockToast).toHaveBeenCalled(), { timeout: 8000 });
+    expect(screen.getByText(/2 unsaved changes/)).toBeInTheDocument();
+    expect(screen.queryByText('Failed to load season data')).not.toBeInTheDocument();
+  }, 15_000);
+
+  it('keeps the edit of a failed team when another refresh lands during the save', async () => {
+    const { user, client } = await editBothTeams();
+    let failSave: (reason: unknown) => void = () => undefined;
+    mockSave.mockReturnValue(
+      new Promise((_, reject) => {
+        failSave = reject;
+      })
+    );
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    // Alpha is stored. The admin comes back to the tab, which reads the season again.
+    mockFetch.mockResolvedValue([row('Alpha', 1, 'Intermediate'), row('Beta', 2)]);
+    await act(() => client.refetchQueries({ queryKey: ['season-data', 's1'] }));
+    mockFetch.mockResolvedValue([
+      { ...row('Alpha', 1, 'Intermediate'), match_wins: 1 },
+      row('Beta', 2),
+    ]);
+    failSave(new PartialSaveError(['Beta'], new DatabaseError('timeout')));
+
+    await waitFor(() => expect(mockToast).toHaveBeenCalled());
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
+    expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument();
+  });
+});

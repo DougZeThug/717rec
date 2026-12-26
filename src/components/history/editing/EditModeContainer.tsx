@@ -19,6 +19,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import { toast } from '@/hooks/useToast';
+import { cn } from '@/lib/utils';
 import { findTiedPlaces } from '@/utils/career/playoffPlace';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
 
@@ -120,6 +121,8 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
   } = useHistoryEditing({ initialTeams, seasonId });
 
   const { updateStats, isUpdating } = useUpdateSeasonStats();
+  // No edit while a save runs: the save would not hold it.
+  const isLocked = isUpdating || isSaving;
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
@@ -201,8 +204,10 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     (event: DragEndEvent) => {
       const { active, over } = event;
 
-      // Apply pending cross-division move first
-      if (pendingMove) {
+      if (isLocked) {
+        // A drag that was still going when the save started: drop it.
+      } else if (pendingMove) {
+        // Apply pending cross-division move first
         const targetTeams = getTeamsByDivision(pendingMove.targetDivision);
         const overTeam = over ? teams.find((t) => t.team_id === over.id) : null;
 
@@ -234,7 +239,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       setActiveId(null);
       setPendingMove(null);
     },
-    [pendingMove, teams, getTeamsByDivision, moveTeam, reorderTeamInDivision]
+    [isLocked, pendingMove, teams, getTeamsByDivision, moveTeam, reorderTeamInDivision]
   );
 
   /** Persist all pending team moves/reorders, then notify success or "no changes". */
@@ -249,7 +254,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       return;
     }
 
-    const success = await updateStats(
+    const { failedTeamIds, reason } = await updateStats(
       changes.map((t) => ({
         team_id: t.team_id,
         season_id: t.season_id,
@@ -258,13 +263,24 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       }))
     );
 
-    if (success) {
+    if (failedTeamIds.length > 0) {
+      const names = changes
+        .filter((t) => failedTeamIds.includes(t.team_id))
+        .map((t) => t.team_name)
+        .join(', ');
       toast({
-        title: 'Changes saved',
-        description: `Successfully updated ${changes.length} team${changes.length !== 1 ? 's' : ''}.`,
+        title: `${failedTeamIds.length} of ${changes.length} teams not saved`,
+        description: `Not saved: ${names}. ${reason ?? ''} Your changes are still here. Press Save Changes to try again.`,
+        variant: 'destructive',
       });
-      onSave();
+      return;
     }
+
+    toast({
+      title: 'Changes saved',
+      description: `Successfully updated ${changes.length} team${changes.length !== 1 ? 's' : ''}.`,
+    });
+    onSave();
   };
 
   /** Leave edit mode, asking for confirmation first if there are unsaved changes. */
@@ -307,7 +323,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     <div className="space-y-6">
       <EditModeToolbar
         hasChanges={hasChanges}
-        isSaving={isUpdating || isSaving}
+        isSaving={isLocked}
         changeCount={changeCount}
         onSave={handleSave}
         onCancel={handleCancel}
@@ -322,7 +338,14 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div
+          inert={isLocked}
+          aria-busy={isLocked}
+          className={cn(
+            'grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4',
+            isLocked && 'opacity-60'
+          )}
+        >
           {sortedDivisions.map(([divisionName, divisionTeams]) => (
             <EditableDivisionPanel
               key={divisionName}

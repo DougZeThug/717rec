@@ -47,6 +47,23 @@ export class NotFoundError extends ServiceError {
 }
 
 /**
+ * Some records of a save were stored and some were not
+ */
+export class PartialSaveError extends ServiceError {
+  /** The records that were not saved. */
+  public readonly failedIds: readonly string[];
+  /** The first error. */
+  public readonly reason: unknown;
+
+  constructor(failedIds: readonly string[], reason: unknown) {
+    super(`Not saved: ${failedIds.join(', ')}`, 'PARTIAL_SAVE', { reason });
+    this.name = 'PartialSaveError';
+    this.failedIds = failedIds;
+    this.reason = reason;
+  }
+}
+
+/**
  * Validation errors (invalid input, missing required fields)
  */
 export class ValidationError extends ServiceError {

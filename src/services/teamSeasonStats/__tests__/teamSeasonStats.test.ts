@@ -488,56 +488,61 @@ describe('fetchSeasonBreakdown', () => {
 });
 
 describe('batchUpdateSeasonStats', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  /** Every write in order, as "table team". */
+  let writes: string[];
+  /** The division name each team has in the archive. */
+  let archived: Map<string, string>;
+  const update = (team_id: string) => ({
+    team_id,
+    season_id: 's1',
+    division_name: 'Alpha',
+    playoff_rank: 1,
   });
 
-  const setupUpdateQueries = (options?: {
-    missingTeamSeasonStats?: boolean;
-    archiveError?: PostgrestErrorLike | null;
-  }) => {
-    const optionValues = {
-      missingTeamSeasonStats: false,
-      archiveError: null,
-      ...options,
-    };
-
-    mockFrom.mockImplementation((table: string) => {
-      if (table === 'team_season_stats') {
-        return {
-          update: () => ({
-            eq: () => ({
-              eq: () => ({
-                select: () =>
-                  Promise.resolve({
-                    data: optionValues.missingTeamSeasonStats ? [] : [{ team_id: 'team-1' }],
-                    error: null,
-                  }),
-              }),
-            }),
+  /** `fails` answers for one write: an error, no row, or null for a good write. */
+  const setupWrites = (
+    fails: (table: string, teamId: string) => PostgrestErrorLike | 'no row' | null = () => null
+  ) => {
+    mockFrom.mockImplementation((table: string) => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: () => Promise.resolve({ data: { divisionname: 'Old' }, error: null }),
           }),
-        };
-      }
-
-      if (table === 'team_details_archive') {
-        return {
-          update: () => ({
-            eq: () => ({
-              eq: () => ({
-                select: () =>
-                  Promise.resolve({
-                    data: [{ team_id: 'team-1' }],
-                    error: optionValues.archiveError,
-                  }),
-              }),
-            }),
+        }),
+      }),
+      update: (values: { divisionname?: string }) => ({
+        eq: (_team: string, teamId: string) => ({
+          eq: () => ({
+            select: () => {
+              writes.push(`${table} ${teamId}`);
+              if (values.divisionname) archived.set(teamId, values.divisionname);
+              const failure = fails(table, teamId);
+              return Promise.resolve(
+                failure === 'no row' || !failure
+                  ? { data: failure ? [] : [{ team_id: teamId }], error: null }
+                  : { data: null, error: failure }
+              );
+            },
           }),
-        };
-      }
-
-      throw new Error(`Unexpected table: ${table}`);
-    });
+        }),
+      }),
+    }));
   };
+
+  const boom: PostgrestErrorLike = {
+    message: 'boom',
+    code: '500',
+    details: null,
+    hint: null,
+    name: 'PostgrestError',
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    writes = [];
+    archived = new Map();
+  });
 
   it('returns early when updates list is empty', async () => {
     await batchUpdateSeasonStats([]);
@@ -547,26 +552,62 @@ describe('batchUpdateSeasonStats', () => {
   });
 
   it('updates both tables and logs start/end messages', async () => {
-    setupUpdateQueries();
+    setupWrites();
+    await batchUpdateSeasonStats([update('t1'), update('t2')]);
 
-    await batchUpdateSeasonStats([
-      { team_id: 'team-1', season_id: 's1', division_name: 'Alpha', playoff_rank: 1 },
-      { team_id: 'team-2', season_id: 's2', division_name: 'Beta', playoff_rank: 2 },
+    expect([...writes].sort()).toEqual([
+      'team_details_archive t1',
+      'team_details_archive t2',
+      'team_season_stats t1',
+      'team_season_stats t2',
     ]);
-
-    expect(mockFrom).toHaveBeenCalledWith('team_season_stats');
-    expect(mockFrom).toHaveBeenCalledWith('team_details_archive');
     expect(mockDbLog).toHaveBeenNthCalledWith(1, 'Updating 2 team season stats...');
     expect(mockDbLog).toHaveBeenNthCalledWith(2, 'Successfully updated 2 team season stats');
   });
 
-  it('throws NotFoundError when team_season_stats update does not return rows', async () => {
-    setupUpdateQueries({ missingTeamSeasonStats: true });
+  // The editor reads team_season_stats. Written last, a team saved halfway is
+  // still an unsaved change there, and a second save repairs both tables.
+  it('does not write the season stats of a team whose archive write failed', async () => {
+    setupWrites((table, id) => (table === 'team_details_archive' && id === 't1' ? boom : null));
 
-    await expect(
-      batchUpdateSeasonStats([
-        { team_id: 'team-1', season_id: 's1', division_name: 'Alpha', playoff_rank: 1 },
-      ])
-    ).rejects.toThrow(NotFoundError);
+    await expect(batchUpdateSeasonStats([update('t1'), update('t2')])).rejects.toMatchObject({
+      name: 'PartialSaveError',
+      failedIds: ['t1'],
+    });
+    expect(writes).not.toContain('team_season_stats t1');
+    expect(writes).toContain('team_season_stats t2');
+  });
+
+  // An admin can give the edit up. The archive must not hold it then.
+  it('puts the archived division back when the season stats write fails', async () => {
+    setupWrites((table, id) => (table === 'team_season_stats' && id === 't1' ? boom : null));
+
+    await expect(batchUpdateSeasonStats([update('t1'), update('t2')])).rejects.toMatchObject({
+      failedIds: ['t1'],
+    });
+    expect(archived.get('t1')).toBe('Old');
+    expect(archived.get('t2')).toBe('Alpha');
+  });
+
+  it('tries every team, also those in a later batch, and names all that failed', async () => {
+    const ids = Array.from({ length: 12 }, (_, i) => `t${i}`);
+    setupWrites((table, id) =>
+      table === 'team_season_stats' && ['t3', 't11'].includes(id) ? boom : null
+    );
+
+    await expect(batchUpdateSeasonStats(ids.map(update))).rejects.toMatchObject({
+      failedIds: ['t3', 't11'],
+    });
+    // Two writes for each of 12 teams, and the archive put back for the two that failed.
+    expect(writes).toHaveLength(26);
+  });
+
+  it('counts a write that changed no row as a failure', async () => {
+    setupWrites((table) => (table === 'team_season_stats' ? 'no row' : null));
+
+    await expect(batchUpdateSeasonStats([update('t1')])).rejects.toMatchObject({
+      failedIds: ['t1'],
+      reason: expect.any(NotFoundError),
+    });
   });
 });

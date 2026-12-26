@@ -50,6 +50,16 @@ const divisionsMatch = (a: string, b: string) => a.toLowerCase() === b.toLowerCa
 // so this is just a null guard.
 const toEditableDivision = (divisionName: string | null): string => divisionName ?? 'Uncategorized';
 
+/** The teams whose division or place is not the stored one. */
+const getEditedTeams = (teams: EditableTeam[], originalTeams: EditableTeam[]) =>
+  teams.filter((team) => {
+    const original = originalTeams.find((t) => t.team_id === team.team_id);
+    if (!original) return true;
+    return (
+      team.division_name !== original.division_name || team.playoff_rank !== original.playoff_rank
+    );
+  });
+
 export const useHistoryEditing = ({
   initialTeams,
   seasonId: _seasonId,
@@ -74,6 +84,8 @@ export const useHistoryEditing = ({
   const [customDivisions, setCustomDivisions] = useState<string[]>([]);
 
   // Sync editing state when the source data changes (e.g., after a save/refetch).
+  // Edits that the fresh data does not hold stay: a save can fail for some teams,
+  // and a refresh can land while the admin works. Then they are still unsaved.
   // Done during render via a previous-value comparison rather than in an effect,
   // so the refreshed data shows on the first render instead of flashing the stale
   // edit state for one frame. initialTeams is memoized by the caller, so its
@@ -86,8 +98,16 @@ export const useHistoryEditing = ({
       division_name: toEditableDivision(t.division_name),
     }));
     setOriginalTeams(newTeams);
-    setTeams(newTeams);
-    setCustomDivisions([]);
+    const edits = new Map(getEditedTeams(teams, originalTeams).map((t) => [t.team_id, t]));
+    setTeams(
+      newTeams.map((t) => {
+        const { division_name, playoff_rank } = edits.get(t.team_id) ?? t;
+        return { ...t, division_name, playoff_rank };
+      })
+    );
+    setCustomDivisions((prev) =>
+      prev.filter((d) => !newTeams.some((t) => divisionsMatch(t.division_name, d)))
+    );
   }
 
   // Get all unique division names
@@ -229,15 +249,10 @@ export const useHistoryEditing = ({
 
   // Get all teams that have changed. The editor's division_name and playoff_rank
   // are stored verbatim — no Intermediate 1/2 rewriting or rank offsets.
-  const getChanges = useCallback((): EditableTeam[] => {
-    return teams.filter((team) => {
-      const original = originalTeams.find((t) => t.team_id === team.team_id);
-      if (!original) return true;
-      return (
-        team.division_name !== original.division_name || team.playoff_rank !== original.playoff_rank
-      );
-    });
-  }, [teams, originalTeams]);
+  const getChanges = useCallback(
+    (): EditableTeam[] => getEditedTeams(teams, originalTeams),
+    [teams, originalTeams]
+  );
 
   // Reset all changes
   const resetChanges = useCallback(() => {
