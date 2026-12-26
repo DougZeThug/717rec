@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { getHistoryDivisionOrder } from '@/utils/historyDivisionUtils';
+
+import { compareByPlace, placesAfterDrop, placesAfterLeave } from '../historyPlaces';
 
 export interface EditableTeam {
   team_id: string;
@@ -102,14 +105,7 @@ export const useHistoryEditing = ({
     (divisionName: string): EditableTeam[] => {
       return teams
         .filter((t) => divisionsMatch(t.division_name, divisionName))
-        .sort((a, b) => {
-          if (a.playoff_rank !== null && b.playoff_rank !== null) {
-            return a.playoff_rank - b.playoff_rank;
-          }
-          if (a.playoff_rank !== null) return -1;
-          if (b.playoff_rank !== null) return 1;
-          return b.match_wins - a.match_wins;
-        });
+        .sort(compareByPlace);
     },
     [teams]
   );
@@ -117,114 +113,58 @@ export const useHistoryEditing = ({
   // Move a team to a different division at a specific position
   const moveTeam = useCallback((teamId: string, toDivision: string, newIndex: number) => {
     setTeams((prev) => {
-      // Capture source division before updating
-      const fromDivision = prev.find((t) => t.team_id === teamId)?.division_name;
-
-      const updated = prev.map((t) => {
-        if (t.team_id === teamId) {
-          return { ...t, division_name: toDivision };
-        }
-        return t;
-      });
-
-      const movedTeam = updated.find((t) => t.team_id === teamId);
+      const movedTeam = prev.find((t) => t.team_id === teamId);
       if (!movedTeam) return prev;
 
-      // Recalculate playoff_rank for the target division.
-      // Sort only the teams that were NOT moved, so their order stays the same.
-      // The moved team must not take part in the sort: a comparator that treats
-      // it in a special way is inconsistent and lets the sort reorder other teams.
-      const divisionTeams = updated
-        .filter((t) => divisionsMatch(t.division_name, toDivision) && t.team_id !== teamId)
-        .sort((a, b) => {
-          if (a.playoff_rank !== null && b.playoff_rank !== null) {
-            return a.playoff_rank - b.playoff_rank;
-          }
-          if (a.playoff_rank !== null) return -1;
-          if (b.playoff_rank !== null) return 1;
-          return b.match_wins - a.match_wins;
-        });
+      const fromDivision = movedTeam.division_name;
+      const others = prev.filter((t) => t.team_id !== teamId).sort(compareByPlace);
+      const newPlaces = new Map<string, number>();
 
-      // Put the moved team at the drop position
-      const clampedIndex = Math.max(0, Math.min(newIndex, divisionTeams.length));
-      divisionTeams.splice(clampedIndex, 0, movedTeam);
-
-      // Assign new playoff_rank based on position
-      const teamIdToRank = new Map<string, number>();
-      divisionTeams.forEach((t, idx) => {
-        teamIdToRank.set(t.team_id, idx + 1);
-      });
-
-      // Recalculate consecutive ranks for the source division
-      const sourceRankMap = new Map<string, number>();
-      if (fromDivision && !divisionsMatch(fromDivision, toDivision)) {
-        const sourceDivisionTeams = updated
-          .filter((t) => divisionsMatch(t.division_name, fromDivision))
-          .sort((a, b) => {
-            if (a.playoff_rank !== null && b.playoff_rank !== null) {
-              return a.playoff_rank - b.playoff_rank;
-            }
-            if (a.playoff_rank !== null) return -1;
-            if (b.playoff_rank !== null) return 1;
-            return b.match_wins - a.match_wins;
-          });
-        sourceDivisionTeams.forEach((t, idx) => {
-          sourceRankMap.set(t.team_id, idx + 1);
-        });
+      // A team with no place gets none, so its move changes no place at all.
+      // Places inside a Hidden division stay as they are stored.
+      if (movedTeam.playoff_rank !== null) {
+        if (!isHiddenDivisionName(toDivision)) {
+          const target = others.filter((t) => divisionsMatch(t.division_name, toDivision));
+          placesAfterDrop(target, teamId, newIndex).forEach((place, id) =>
+            newPlaces.set(id, place)
+          );
+        }
+        if (!divisionsMatch(fromDivision, toDivision) && !isHiddenDivisionName(fromDivision)) {
+          const source = others.filter((t) => divisionsMatch(t.division_name, fromDivision));
+          placesAfterLeave(source).forEach((place, id) => newPlaces.set(id, place));
+        }
       }
 
-      return updated.map((t) => {
-        if (divisionsMatch(t.division_name, toDivision)) {
-          const newRank = teamIdToRank.get(t.team_id);
-          return { ...t, playoff_rank: newRank ?? t.playoff_rank };
-        }
-        if (
-          fromDivision &&
-          !divisionsMatch(fromDivision, toDivision) &&
-          divisionsMatch(t.division_name, fromDivision)
-        ) {
-          const newRank = sourceRankMap.get(t.team_id);
-          return { ...t, playoff_rank: newRank ?? t.playoff_rank };
-        }
-        return t;
-      });
+      return prev.map((t) => ({
+        ...t,
+        division_name: t.team_id === teamId ? toDivision : t.division_name,
+        playoff_rank: newPlaces.get(t.team_id) ?? t.playoff_rank,
+      }));
     });
   }, []);
 
   // Reorder teams within the same division
   const reorderTeamInDivision = useCallback(
     (divisionName: string, oldIndex: number, newIndex: number) => {
+      if (isHiddenDivisionName(divisionName)) return;
+
       setTeams((prev) => {
-        // Get current division teams in order
         const divisionTeams = prev
           .filter((t) => divisionsMatch(t.division_name, divisionName))
-          .sort((a, b) => {
-            if (a.playoff_rank !== null && b.playoff_rank !== null) {
-              return a.playoff_rank - b.playoff_rank;
-            }
-            if (a.playoff_rank !== null) return -1;
-            if (b.playoff_rank !== null) return 1;
-            return b.match_wins - a.match_wins;
-          });
+          .sort(compareByPlace);
+        const movedTeam = divisionTeams.at(oldIndex);
+        const overTeam = divisionTeams.at(newIndex);
 
-        // Reorder
-        const [movedTeam] = divisionTeams.splice(oldIndex, 1);
-        divisionTeams.splice(newIndex, 0, movedTeam);
+        // A team with no place gets none. A drop on a team with the same place changes nothing.
+        if (!movedTeam || !overTeam || movedTeam.playoff_rank === null) return prev;
+        if (movedTeam.playoff_rank === overTeam.playoff_rank) return prev;
 
-        // Create a map of team_id to new rank
-        const teamIdToRank = new Map<string, number>();
-        divisionTeams.forEach((t, idx) => {
-          teamIdToRank.set(t.team_id, idx + 1);
-        });
-
-        // Update all teams in this division with new ranks
-        return prev.map((t) => {
-          if (divisionsMatch(t.division_name, divisionName)) {
-            const newRank = teamIdToRank.get(t.team_id);
-            return { ...t, playoff_rank: newRank ?? t.playoff_rank };
-          }
-          return t;
-        });
+        const others = divisionTeams.filter((t) => t.team_id !== movedTeam.team_id);
+        const newPlaces = placesAfterDrop(others, movedTeam.team_id, newIndex);
+        return prev.map((t) => ({
+          ...t,
+          playoff_rank: newPlaces.get(t.team_id) ?? t.playoff_rank,
+        }));
       });
     },
     []

@@ -6,6 +6,7 @@ import {
   calculateBestWorstDivisionTiers,
   calculatePowerScoreTrend,
   categorizeDivision,
+  getPowerScoreTrendCounts,
 } from '../calculations';
 
 const createSeason = (overrides: Partial<SeasonBreakdown>): SeasonBreakdown => ({
@@ -78,6 +79,28 @@ describe('team season stat calculations', () => {
     ).toBe('declining');
 
     expect(calculatePowerScoreTrend([createSeason({ powerScore: 80 })])).toBe('stable');
+  });
+
+  it('counts the seasons on each side of the trend, one more on the older side when odd', () => {
+    expect(getPowerScoreTrendCounts(9)).toEqual({ recent: 4, previous: 5 });
+    expect(getPowerScoreTrendCounts(4)).toEqual({ recent: 2, previous: 2 });
+    expect(getPowerScoreTrendCounts(2)).toEqual({ recent: 1, previous: 1 });
+    expect(getPowerScoreTrendCounts(1)).toBeNull();
+    expect(getPowerScoreTrendCounts(0)).toBeNull();
+  });
+
+  // The text on the card must name the split that the calculation really makes.
+  it('names the same 4 and 5 seasons that the trend of 9 seasons compares', () => {
+    const scores = (recent: number) =>
+      Array.from({ length: 9 }, (_, i) => createSeason({ powerScore: i < recent ? 80 : 70 }));
+    // Four at 80 against five at 70.
+    expect(calculatePowerScoreTrend(scores(4))).toBe('improving');
+    // The fourth newest season is on the recent side, the fifth is not: a low
+    // score there pulls down its own side only.
+    const fourthLow = scores(5).map((s, i) => (i === 3 ? { ...s, powerScore: 40 } : s));
+    expect(calculatePowerScoreTrend(fourthLow)).toBe('stable');
+    const fifthLow = scores(5).map((s, i) => (i === 4 ? { ...s, powerScore: 40 } : s));
+    expect(calculatePowerScoreTrend(fifthLow)).toBe('improving');
   });
 
   it('calculates best and worst division tiers by aggregate win rate', () => {

@@ -28,15 +28,17 @@ vi.mock('../OpponentHistoryModal', () => ({
   OpponentHistoryModal: ({
     isOpen,
     onClose,
+    teamName,
     opponentName,
   }: {
     isOpen: boolean;
     onClose: () => void;
+    teamName: string;
     opponentName: string;
   }) =>
     isOpen ? (
       <div data-testid="history-modal">
-        {opponentName}
+        {teamName} vs {opponentName}
         <button type="button" onClick={onClose}>
           Close history
         </button>
@@ -118,7 +120,7 @@ describe('HeadToHeadRecords', () => {
     renderRecords();
     const rows = screen.getAllByRole('row').slice(1);
     await user.click(within(rows[0]).getByRole('button', { name: 'View Details' }));
-    expect(screen.getByTestId('history-modal')).toHaveTextContent('Bandits');
+    expect(screen.getByTestId('history-modal')).toHaveTextContent('My Team vs Bandits');
   });
 
   it('exports the filtered records to CSV', async () => {
@@ -216,6 +218,15 @@ describe('HeadToHeadRecords', () => {
 
     expect(screen.getByText(/No opponents found matching/)).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  });
+
+  // For a playoff match the stored day is the day its row was made.
+  it('prints the month they last played, without a day', () => {
+    renderRecords();
+    // Midnight UTC on May 1 is still April 30 in the league.
+    expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell')[5]).toHaveTextContent(
+      /^April 2026$/
+    );
   });
 
   it('falls back to a dash when a pair has never played', () => {

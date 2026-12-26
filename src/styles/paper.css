@@ -1990,24 +1990,6 @@ body .paper-offline.paper-offline[data-state='online'] {
   border-top-color: rgb(244 241 234 / 0.6);
 }
 
-/* Opponent history pop-up (a portal, so not scoped to .paper-ground):
-   square ink tiles, poster numbers. `body` and the doubled class keep the
-   weight of the old `body:has(.paper-nav)` key. */
-body .paper-h2h.paper-h2h .paper-card {
-  border-color: var(--color-paper-ink);
-  border-radius: 0;
-  background-image: none;
-  background-color: transparent;
-  box-shadow: none;
-}
-.dark body .paper-h2h.paper-h2h .paper-card {
-  border-color: rgb(244 241 234 / 0.6);
-}
-body .paper-h2h.paper-h2h .paper-card .text-2xl,
-body .paper-h2h.paper-h2h .paper-card .text-xl {
-  font-family: var(--font-mono);
-}
-
 /* ── Round 6: Charts ─────────────────────────────────────────────────────
    Colours come from useChartColors (ink, navy, orange on paper). Here: every
    chart label prints in mono. !important beats the Inter font that some

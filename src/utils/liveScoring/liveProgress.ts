@@ -47,7 +47,9 @@ export const readLiveProgress = (games: readonly LiveGame[]): Map<string, LivePr
 
 /**
  * "2–0", the first team's games first. It is NOT a final score, so show it only
- * to someone who may score the match, always with AWAITING_CONFIRMATION.
+ * to someone who may score the match, and always with its state: "In play", or
+ * AWAITING_CONFIRMATION once a side has won. The same goes for `gameWins` on the
+ * Schedule card.
  */
 export const formatGameWins = (
   { gameWins }: LiveProgress,

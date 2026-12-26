@@ -408,6 +408,73 @@ describe('decorateBracketDom', () => {
   });
 });
 
+describe('match tag tooltips', () => {
+  const finalGroups: BracketGroupRow[] = [
+    { id: 1, number: 1 },
+    { id: 3, number: 3 },
+  ];
+  const finalRounds: BracketRoundRow[] = [
+    { id: 1, group_id: 1, number: 1 },
+    { id: 8, group_id: 3, number: 1 },
+    { id: 9, group_id: 3, number: 2 },
+  ];
+
+  /** The tooltip after decorating, on the library's own markup and wrong text. */
+  const tagTitle = (match: ViewerMatch, isFinished?: boolean): string => {
+    container.replaceChildren();
+    const matchEl = appendMatchDom(match.id, []);
+    const opponents = document.createElement('div');
+    opponents.className = 'opponents';
+    opponents.innerHTML = '<span title="Unknown status">WB 1.1</span><span>Bo3</span>';
+    matchEl.appendChild(opponents);
+
+    decorateBracketDom(container, {
+      matches: [match],
+      groups: finalGroups,
+      rounds: finalRounds,
+      participants: [],
+      stageType: 'double_elimination',
+      isFinished,
+    });
+
+    const [tag, bestOf] = Array.from(opponents.children);
+    expect(tag.textContent).toBe('WB 1.1');
+    expect(bestOf).not.toHaveAttribute('title');
+    return tag.getAttribute('title') ?? '';
+  };
+
+  it('says Final for a match with a result, also when only one side has it', () => {
+    const win = makeOpponent(101, { result: 'win' });
+    expect(tagTitle(makeMatch(1, 1, 1, win, makeOpponent(102, { result: 'loss' })))).toBe('Final');
+    expect(tagTitle(makeMatch(1, 1, 1, makeOpponent(102), win))).toBe('Final');
+  });
+
+  it('says Bye for a bye, not Final, although the engine stores a win', () => {
+    const win = makeOpponent(101, { result: 'win' });
+    const bye = makeOpponent(null, { result: 'bye' });
+    expect(tagTitle(makeMatch(1, 1, 1, win, bye), true)).toBe('Bye');
+  });
+
+  it('says Not played yet for an open match', () => {
+    expect(tagTitle(makeMatch(1, 1, 1, makeOpponent(101), makeOpponent(102)))).toBe(
+      'Not played yet'
+    );
+  });
+
+  it('says Not needed only for the unplayed reset of a finished bracket', () => {
+    const final = { group_id: 3 };
+    const reset = makeMatch(7, 9, 1, makeOpponent(null), makeOpponent(null), final);
+    expect(tagTitle(reset, true)).toBe('Not needed');
+    expect(tagTitle(reset, false)).toBe('Not played yet');
+
+    const firstFinal = makeMatch(6, 8, 1, makeOpponent(101), makeOpponent(102), final);
+    expect(tagTitle(firstFinal, true)).toBe('Not played yet');
+
+    const win = makeOpponent(101, { result: 'win' });
+    expect(tagTitle(makeMatch(7, 9, 1, win, makeOpponent(102), final), true)).toBe('Final');
+  });
+});
+
 describe('buildParticipantSeedMap', () => {
   it('maps only participants with a stored position', () => {
     const seeds = buildParticipantSeedMap([

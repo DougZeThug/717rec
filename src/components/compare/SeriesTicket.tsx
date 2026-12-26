@@ -1,22 +1,22 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import { LogoSquare } from '@/components/home/paperParts';
+import { DeferredForm } from '@/components/shared/DeferredForm';
+import { createFormLoader } from '@/components/shared/formLoader';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
+import { formatLeagueMonth } from '@/utils/dateline';
+
+// Loaded on the first press, so the page itself stays small.
+const matchList = createFormLoader(() =>
+  import('@/components/stats/OpponentHistoryModal').then((module) => module.OpponentHistoryModal)
+);
 
 type Series = NonNullable<TeamComparisonData['headToHead']>;
 
 const INK = 'text-paper-ink dark:text-paper-cream';
 /** Poster type for a team name: long names wrap, and break when they must. */
 const NAME = cn('paper-display text-balance [overflow-wrap:anywhere]', INK);
-
-const LEAGUE_MONTH = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York',
-  month: 'long',
-  year: 'numeric',
-});
-/** Month and year only: for a playoff match the stored day is the day its row was made. */
-const monthOf = (date: string) => LEAGUE_MONTH.format(new Date(date));
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -38,13 +38,24 @@ const Side: React.FC<{ team: TeamComparisonSide; wins?: number }> = ({ team, win
   </div>
 );
 
-const SeriesFacts: React.FC<{ series: Series; decided: number }> = ({ series, decided }) => (
+const SeriesFacts: React.FC<{
+  series: Series;
+  decided: number;
+  onShowMatches: (opener: HTMLElement) => void;
+}> = ({ series, decided, onShowMatches }) => (
   <p className={cn('paper-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs', INK)}>
-    <span>{count(decided, 'decided match', 'decided matches')}</span>{' '}
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={(event) => onShowMatches(event.currentTarget)}
+      className="hit-area-44 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+    >
+      {count(decided, 'decided match', 'decided matches')}
+    </button>{' '}
     <span>
       Games {series.gameWins1}–{series.gameWins2}
     </span>{' '}
-    {series.lastPlayed && <span>Last met {monthOf(series.lastPlayed)}</span>}{' '}
+    {series.lastPlayed && <span>Last met {formatLeagueMonth(series.lastPlayed)}</span>}{' '}
     <span>Playoffs included.</span>
   </p>
 );
@@ -61,6 +72,10 @@ interface SeriesTicketProps {
 
 /** The record between the two teams, printed like the rivalry tickets on Insights. */
 export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series }) => {
+  // The button that opened the match list, null while it is closed. Kept here,
+  // because focus can move while the list's code downloads.
+  const [opener, setOpener] = useState<HTMLElement | null>(null);
+  const closeMatches = () => setOpener(null);
   const decided = series ? series.team1Wins + series.team2Wins : 0;
   const played = decided > 0 ? series : null;
   const heading = series ? 'No series yet' : 'Series not loaded';
@@ -86,7 +101,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
         </div>
         <span className="paper-tear" />
         {played ? (
-          <SeriesFacts series={played} decided={decided} />
+          <SeriesFacts series={played} decided={decided} onShowMatches={setOpener} />
         ) : (
           <p className="text-center text-sm text-foreground">
             {series
@@ -95,6 +110,21 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
           </p>
         )}
       </div>
+      {opener && (
+        <DeferredForm loader={matchList} name="match list" onDismiss={closeMatches}>
+          {(OpponentHistoryModal) => (
+            <OpponentHistoryModal
+              isOpen
+              onClose={closeMatches}
+              opener={opener}
+              teamId={team1.id}
+              teamName={team1.name}
+              opponentId={team2.id}
+              opponentName={team2.name}
+            />
+          )}
+        </DeferredForm>
+      )}
     </section>
   );
 };

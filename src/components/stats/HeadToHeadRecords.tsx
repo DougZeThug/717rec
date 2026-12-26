@@ -29,7 +29,7 @@ import { useHeadToHead } from '@/hooks/useHeadToHead';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
 import type { HeadToHeadRecord } from '@/types/headToHead';
-import { formatDatelineDay } from '@/utils/dateline';
+import { formatLeagueMonth } from '@/utils/dateline';
 import { exportHeadToHeadToCSV } from '@/utils/exportUtils';
 import { getRivalryType, rivalryBadgeConfig } from '@/utils/teamDetailsUtils/rivalryUtils';
 
@@ -150,7 +150,7 @@ const LastPlayedCell: React.FC<{ lastPlayedAt: string | null }> = ({ lastPlayedA
   return (
     <div className="flex items-center space-x-1">
       <Calendar className="size-3" />
-      <span>{formatDatelineDay(lastPlayedAt)}</span>
+      <span>{formatLeagueMonth(lastPlayedAt)}</span>
     </div>
   );
 };
@@ -376,6 +376,7 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
             isOpen={Boolean(selectedOpponent)}
             onClose={() => setSelectedOpponent(null)}
             teamId={teamId}
+            teamName={teamName}
             opponentId={selectedOpponent.id}
             opponentName={selectedOpponent.name}
           />
@@ -401,6 +402,7 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
           isOpen={Boolean(selectedOpponent)}
           onClose={() => setSelectedOpponent(null)}
           teamId={teamId}
+          teamName={teamName}
           opponentId={selectedOpponent.id}
           opponentName={selectedOpponent.name}
         />

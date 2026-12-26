@@ -1,13 +1,37 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SeriesTicket } from '@/components/compare/SeriesTicket';
 import type { TeamComparisonSide } from '@/hooks/useTeamComparison';
 
+vi.mock('@/components/stats/OpponentHistoryModal', () => ({
+  OpponentHistoryModal: ({
+    onClose,
+    opener,
+    ...props
+  }: {
+    onClose: () => void;
+    opener?: HTMLElement | null;
+    teamId: string;
+    teamName: string;
+    opponentId: string;
+    opponentName: string;
+  }) => (
+    <div role="dialog">
+      {[props.teamId, props.teamName, props.opponentId, props.opponentName].join(' ')}
+      <p>Opened by {opener?.textContent}</p>
+      <button type="button" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  ),
+}));
+
 type Series = NonNullable<React.ComponentProps<typeof SeriesTicket>['series']>;
 
 const side = (name: string): TeamComparisonSide => ({
-  id: name,
+  id: `id-${name}`,
   name,
   logoUrl: null,
   totals: null,
@@ -53,6 +77,21 @@ describe('SeriesTicket', () => {
     expect(screen.getByText('Playoffs included.')).toBeInTheDocument();
   });
 
+  it('opens the match list from the number of matches', async () => {
+    renderTicket(series());
+    const button = screen.getByRole('button', { name: '14 decided matches' });
+    // jsdom does no layout: the class gives the 44px tap area.
+    expect(button).toHaveClass('hit-area-44');
+
+    await userEvent.click(button);
+    expect(await screen.findByRole('dialog')).toHaveTextContent('id-Alpha Alpha id-Beta Beta');
+    // The list gives focus back to this button on close.
+    expect(screen.getByText('Opened by 14 decided matches')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   // 8:30 PM on October 31 in the league is already November in UTC.
   it('reads the month in league time', () => {
     renderTicket(series({ lastPlayed: '2026-11-01T00:30:00+00:00' }));
@@ -86,6 +125,7 @@ describe('SeriesTicket', () => {
     expect(screen.getByText('vs')).toBeInTheDocument();
     expect(screen.getByText('No decided matches between these teams yet.')).toBeInTheDocument();
     expect(screen.queryByText(/wins|Games|Playoffs included/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   // "We could not read it" and "they have never played" are different claims.

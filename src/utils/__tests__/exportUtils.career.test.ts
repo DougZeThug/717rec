@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { exportCareerStatsToCSV } from '@/utils/exportUtils';
+import { exportCareerStatsToCSV, exportHeadToHeadToCSV } from '@/utils/exportUtils';
 
 /**
  * Captures what the export would have downloaded.
@@ -72,5 +72,29 @@ describe('exportCareerStatsToCSV', () => {
 
     const csv = await readCsv();
     expect(csv.split('\n')[1].split(',')[2]).toBe('');
+  });
+});
+
+describe('exportHeadToHeadToCSV', () => {
+  // For a playoff match the stored day is the day its row was made.
+  it('writes the month and year they last played, and nothing when unknown', async () => {
+    const readCsv = captureCsv();
+    const record = {
+      opponent_name: 'Rivals',
+      wins: 7,
+      losses: 7,
+      win_pct: 50,
+      matches_played: 14,
+      game_wins: 18,
+      game_losses: 16,
+      last_played_at: '2026-10-22T23:30:00Z',
+    };
+
+    exportHeadToHeadToCSV([record, { ...record, last_played_at: null }], 'My Team');
+
+    expect((await readCsv()).split('\n').slice(1)).toEqual([
+      'Rivals,7,7,50,14,18,16,October 2026',
+      'Rivals,7,7,50,14,18,16,',
+    ]);
   });
 });

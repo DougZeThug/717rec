@@ -8,6 +8,7 @@ interface PercentileBadgeProps {
   percentile: number;
   rank?: number;
   total?: number;
+  group?: string;
   size?: 'xs' | 'sm' | 'md';
   showLabel?: boolean;
   className?: string;
@@ -43,6 +44,7 @@ const PercentileBadge: React.FC<PercentileBadgeProps> = ({
   percentile,
   rank,
   total,
+  group = 'current teams',
   size = 'xs',
   showLabel: _showLabel = true,
   className,
@@ -52,9 +54,10 @@ const PercentileBadge: React.FC<PercentileBadgeProps> = ({
   // Display rank as ordinal (1st, 2nd, 3rd) instead of percentile
   const displayText = rank ? formatOrdinal(rank) : `${percentile}%`;
 
-  // "of 10 teams in Win %": the tooltip's words after the rank. A screen reader
-  // never opens the tooltip, so the pill also carries them as hidden text.
-  const outOfText = `of ${total} teams${statName ? ` in ${statName}` : ''}`;
+  // "of 10 current teams in Win %": the tooltip's words after the rank. A screen
+  // reader never opens the tooltip, so the pill also carries them as hidden text.
+  // "current": Hidden teams are not ranked (the career table lists them too).
+  const outOfText = `of ${total} ${group}${statName ? ` in ${statName}` : ''}`;
   const tooltipText =
     rank && total
       ? `Ranked ${formatOrdinal(rank)} ${outOfText}`
@@ -114,6 +117,7 @@ export const PercentileFromResult: React.FC<PercentileFromResultProps> = ({
       percentile={result.percentile}
       rank={result.rank}
       total={result.total}
+      group={result.group}
       size={size}
       statName={statName}
       className={className}

@@ -59,33 +59,6 @@ export const TeamAdvancedStatsInsightsTab = ({
         )}
     </div>
 
-    {advancedStats.seasons.some((s) => s.isChampion || s.isRunnerUp) && (
-      <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
-        <div className="paper-insight-head flex items-center gap-2 mb-3">
-          <span className="font-medium text-sm">Championship History</span>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {advancedStats.seasons
-            .filter((s) => s.isChampion || s.isRunnerUp)
-            .map((s) => (
-              <div
-                key={s.seasonId}
-                data-place={s.isChampion ? 1 : 2}
-                className={cn(
-                  'paper-place px-3 py-1.5 rounded-full text-sm font-medium flex items-center gap-1.5',
-                  s.isChampion
-                    ? 'bg-yellow-500/20 text-yellow-800 dark:text-yellow-400'
-                    : 'bg-muted text-muted-foreground'
-                )}
-              >
-                {s.seasonName}
-                <span className="text-xs">({s.divisionName})</span>
-              </div>
-            ))}
-        </div>
-      </div>
-    )}
-
     {advancedStats.seasons.some(hasPlayoffJourney) && (
       <div className="paper-insight p-4 rounded-lg bg-muted/50 border border-border">
         <div className="paper-insight-head flex items-center gap-2 mb-3">

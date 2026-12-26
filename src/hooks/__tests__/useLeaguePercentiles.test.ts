@@ -200,7 +200,11 @@ describe('useLeaguePercentiles', () => {
       careerTeam({ teamId: 'd', championships: 0 }),
     ];
 
-    expect(percentilesFor(league, 'a')?.championships).toMatchObject({ rank: 1, total: 2 });
+    expect(percentilesFor(league, 'a')?.championships).toMatchObject({
+      rank: 1,
+      total: 2,
+      group: 'current teams with a title',
+    });
     expect(percentilesFor(league, 'b')?.championships).toMatchObject({ rank: 2, total: 2 });
   });
 

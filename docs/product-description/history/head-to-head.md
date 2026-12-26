@@ -27,19 +27,23 @@ and one for a matchup it loses — each naming an opponent and an all-time recor
 Each card is a link to that opponent's team page, so it can also be opened in a
 new tab or long-pressed to copy (it was a button until 2026-12).
 Under them is a table, one row per opponent: name, wins and losses, win
-percentage, matches played, game record, and the date they last met. It is sorted
-by wins, most first.
+percentage, matches played, game record, and the month they last met ("October
+2026"). It is sorted by wins, most first.
 
 A search box filters the list by opponent name as the user types. Pressing a
 column heading sorts by it; pressing the same heading again reverses the order.
 An **Export CSV** button downloads whatever is currently on screen.
 
 Pressing **View Details** on a row opens a dialog headed "Head-to-Head vs
-{opponent}": four large numbers, a game record, and a list of every match the two
-teams have played, with date, location, and score. Escape or the close button
-dismisses it. While the history loads, the dialog opens at once with its title
-and "Loading matches..." (changed 2026-11-10). Before, nothing appeared until the
-history arrived, so the tap seemed to do nothing.
+{opponent}": the match log. The team whose page this is always stands on the left:
+"Alpha 7–7 Beta", then "14 matches · Games 18–16". A tie adds a third number
+("7–7–1"). Three buttons choose what is listed: **All 14**, **Regular** and
+**Playoffs**. The score and the games follow the choice. Under them is one row per
+match (changed 2026-12-26; before, six boxes of numbers stood over a list that
+showed both teams in the stored order). Escape or the close button dismisses it.
+While the history loads, the dialog opens at once with its title and "Loading
+matches..." (changed 2026-11-10). Before, nothing appeared until the history
+arrived, so the tap seemed to do nothing.
 
 On a phone each opponent is a card. Its wins ("3W") are green and its losses
 ("2L") are red, at 4.5:1 or more in the light and dark themes (changed
@@ -125,14 +129,24 @@ There is no submit. The only two actions that go anywhere are the CSV download,
 which is entirely local, and **View Details**, which opens the per-opponent
 dialog.
 
-The dialog asks the league for every match between the two teams. Until that
-answer arrives **the dialog does not appear at all** — pressing View Details
-looks like it did nothing, and then the dialog appears a moment later. There is
-no loading state in between.
+The dialog asks the league for every match between the two teams, and then for the
+season and round of the playoff matches. It opens at once with "Loading matches...".
+If the list cannot be read it says "Match list could not load", with a reason and a
+**Try again** button (2026-12-26; before, nothing opened).
 
-Once open, the dialog shows matches played, wins, losses, and win rate as four
-large numbers, then the game record and game win rate, then every match with a
-W or L badge, the date, the location, the match score, and the game score.
+Each row starts with W, L or T for the team on the left and ends with the games won,
+that team's first ("2–1"). It reads "FINAL" when the game counts are missing or do
+not agree with the winner. Between them:
+
+- A regular season match shows its date, then "Regular season" and the location.
+- A playoff match shows its season, then its round: "Fall 2025", "Playoffs · Winners
+  round 1". The rounds are "Winners round N", "Losers round N", "Grand final" and
+  "Play-in". **It never shows a date**, because the league stores the day the match
+  was set up, not the day it was played. A playoff match with no bracket or no
+  season shows no season name.
+
+Regular season matches come first, newest first. The playoff matches follow, newest
+season first, and the last match of a bracket first.
 
 Closing it discards nothing, because nothing was entered.
 
@@ -148,18 +162,18 @@ Closing it discards nothing, because nothing was entered.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                     | While editing or submitting                                                                                                                                 |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel here.                                                                                                       | Escape closes the details dialog and returns focus to the button that opened it. It does nothing in the search box. Neither cancels a request.              |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                          | The search text and sort order are lost with no warning. There is nothing to save, so nothing is at risk. A request in flight is discarded.                 |
-| Browser back or forward                                     | Returns to the previous page. The section is closed again on return, unless the address holds `#h2h`, which opens it.                     | Same as navigating away. The dialog does not add a history entry, so Back from an open dialog leaves the team page entirely rather than closing the dialog. |
-| Reload, or the tab closed                                   | The section is closed (open, if the address holds `#h2h`) and everything is fetched again from scratch.                                   | The search, the sort, and the open dialog are all gone. Nothing was pending.                                                                                |
-| Network lost mid-request                                    | The section shows "Head-to-head records could not load", a reason and Try again.                                                          | The details dialog never appears. Nothing tells the user why.                                                                                               |
-| The request fails or times out                              | Retried once, then the red error line. The rivalry cards above simply do not render, so the section looks half-broken rather than failed. | As above. Closing and reopening the section is the only retry.                                                                                              |
-| The session expires                                         | No effect. Every read here is public.                                                                                                     | No effect.                                                                                                                                                  |
-| The same record changed in another tab, or by another user  | No effect. There is no realtime here. A match completed while the page is open does not change these numbers.                             | No effect. The records are held for five minutes and are deliberately **not** refetched on returning to the tab or on remounting.                           |
-| Browser autofill or a password manager writes into the form | The search box is a plain search field and is not offered anything to fill.                                                               | Same. If something did fill it, the list would filter with no other consequence.                                                                            |
-| The window loses focus                                      | No effect.                                                                                                                                | No effect. This is one of the few places in the app that explicitly refuses to refetch on focus, so the numbers stay exactly as loaded.                     |
+| Event                                                       | Before the first edit                                                                                                                           | While editing or submitting                                                                                                                                 |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel here.                                                                                                             | Escape closes the details dialog and returns focus to the button that opened it. It does nothing in the search box. Neither cancels a request.              |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                | The search text and sort order are lost with no warning. There is nothing to save, so nothing is at risk. A request in flight is discarded.                 |
+| Browser back or forward                                     | Returns to the previous page. The section is closed again on return, unless the address holds `#h2h`, which opens it.                           | Same as navigating away. The dialog does not add a history entry, so Back from an open dialog leaves the team page entirely rather than closing the dialog. |
+| Reload, or the tab closed                                   | The section is closed (open, if the address holds `#h2h`) and everything is fetched again from scratch.                                         | The search, the sort, and the open dialog are all gone. Nothing was pending.                                                                                |
+| Network lost mid-request                                    | The section shows "Head-to-head records could not load", a reason and Try again.                                                                | The dialog shows "Match list could not load", that you are offline, and Try again.                                                                          |
+| The request fails or times out                              | Retried once, then the error with Try again. The rivalry cards above simply do not render, so the section looks half-broken rather than failed. | As above.                                                                                                                                                   |
+| The session expires                                         | No effect. Every read here is public.                                                                                                           | No effect.                                                                                                                                                  |
+| The same record changed in another tab, or by another user  | No effect. There is no realtime here. A match completed while the page is open does not change these numbers.                                   | No effect. The records are held for five minutes and are deliberately **not** refetched on returning to the tab or on remounting.                           |
+| Browser autofill or a password manager writes into the form | The search box is a plain search field and is not offered anything to fill.                                                                     | Same. If something did fill it, the list would filter with no other consequence.                                                                            |
+| The window loses focus                                      | No effect.                                                                                                                                      | No effect. This is one of the few places in the app that explicitly refuses to refetch on focus, so the numbers stay exactly as loaded.                     |
 
 After any interrupt the user is left with whatever the page holds. Nothing here
 can be half-done, because nothing is ever written.
@@ -173,8 +187,8 @@ not, and there is no control on it that any role lacks.
 anywhere in the app to ask "how did we do against them _this_ season"; see
 [`../foundations/seasons.md`](../foundations/seasons.md#what-is-scoped-to-a-season-and-what-is-not).
 
-**Validation and error display.** Nothing is validated. Errors are a single red
-line with no reason, which is less than the rest of the app manages.
+**Validation and error display.** Nothing is validated. A failed read shows
+what did not load, a reason and **Try again**, in the section and in the dialog.
 
 **Unsaved changes.** Not applicable. There is nothing to save.
 
@@ -183,7 +197,8 @@ line with no reason, which is less than the rest of the app manages.
 **Realtime.** None. A match finishing does not move these numbers on an open
 page.
 
-**Offline.** The section cannot load and the details dialog cannot open. The CSV
+**Offline.** The section cannot load. The details dialog opens and says that you are
+offline, with **Try again**; a list opened in the last ten minutes still shows. The CSV
 export still works, because it uses what is already in the browser.
 
 **Toasts and notifications.** None at all. Every failure here is a line of text
@@ -196,36 +211,44 @@ be linked to.
 
 **On a phone.** The table becomes a card list, the sortable headings become a
 four-choice dropdown, and the Export button shrinks to "CSV". The details dialog
-fills most of the screen and scrolls.
+is almost as wide as the screen and scrolls. Its three buttons are 44 pixels high.
 
 **Accessibility.** The opponent name is a container with a button role, a tab
 stop, and a label reading "View team details for {name}", so it works by
 keyboard. The details dialog is a real dialog: focus is trapped and returns to
-the trigger. The rivalry labels are colour-coded but also carry their words, so
-colour is not the only signal.
+the button that opened it. A screen reader hears the score as "7 wins, 7 losses
+against" between the two names, and each row as "Win, 2 to 1". The rivalry labels
+are colour-coded but also carry their words, so colour is not the only signal.
 
 **Side effects the user can notice.** None. Nothing is written and no email or
 notification results from anything on this surface.
 
 ## Edge cases
 
-- **The details dialog badges each match W, L or T.** A match completed with no
+- **The details dialog marks each match W, L or T.** A match completed with no
   winner reads **T**. The team page's last-match line still has no third state
   and reads a tie as **L**; see [`../teams/team-details.md`](../teams/team-details.md#edge-cases).
   This bullet previously reported the W and L badges as inverted whenever the
   team was named first in a fixture. That was real, and is fixed — see B-38 in
   [`../bug-triage.md`](../bug-triage.md).
-- **View Details looks unresponsive.** The dialog renders nothing until its data
-  arrives, so the first press produces no visible change. The dialog's own
-  "Loading matches..." state can only be reached after it is already open.
-  Until recently the data never arrived at all: `get_opponent_match_history`
-  raised on every call, so the dialog never opened. See B-39 in
-  [`../bug-triage.md`](../bug-triage.md).
+- **The dialog lists at most 20 matches.** With 20 matches in the list there can be
+  more, so the three buttons go away, the dialog says "The newest 20 matches", and the
+  score and games come from the full record. The most any pair had in December 2026
+  was 16.
+
+  > Technical note: the limit is in the database function `get_opponent_match_history`.
+
+- **The playoff read can fail alone.** The dialog then cannot tell a playoff match
+  from a regular one. It hides the three buttons, the dates and the words "Regular
+  season" and "Playoffs". The score, the games and the results stay.
+- **The dialog can count more matches than the table.** The dialog counts ties. The
+  record in the table and on the Compare ticket holds decided matches only.
 - **"Last Played" for a playoff meeting is the wrong date.** Playoff matches
   contribute the moment their bracket row was created, not the day they were
   played, so a playoff meeting can date the whole matchup to whenever the bracket
-  was built. The comparison page prints only the month and the year of this date
-  for that reason (2026-12-24).
+  was built. For that reason the table, the phone cards, the CSV and the comparison
+  page print only the month and the year (2026-12-26; the comparison page since
+  2026-12-24).
 - **Pressing an opponent's name goes to that opponent by identity.** The address
   it opens is the opponent's id rather than their name, so a team that has been
   renamed, or two teams whose names reduce to the same address, still land on the
@@ -254,8 +277,6 @@ notification results from anything on this surface.
   the view adds each side's games to the right team. An earlier draft of this
   document said the losing team got the winner's games. That was read from an
   older migration.
-- Not confirmed by hand: whether the details dialog's match list is capped, and in
-  what order it arrives.
 - Not confirmed by hand: what the schedule's match-card line shows while its own
   batched request is still in flight, and whether it and the team page can
   disagree about the same matchup at the same moment.
