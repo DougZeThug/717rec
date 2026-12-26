@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 
 import { LoadingState } from '@/components/ui/loading-state';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
@@ -10,6 +10,7 @@ import { IncompleteDrawingNote } from './IncompleteDrawingNote';
 import type { BracketsViewerMatchClick } from './useBracketsViewerRenderer';
 import { useBracketsViewerRenderer } from './useBracketsViewerRenderer';
 import { useBracketsViewerScript } from './useBracketsViewerScript';
+import { useSwipeHint } from './useSwipeHint';
 
 interface BracketsViewerComponentProps {
   bracket: PlayoffBracket;
@@ -31,6 +32,18 @@ interface BracketsViewerComponentProps {
 
 const CONTAINER_ID = 'brackets-viewer-container';
 
+const DrawingErrorCover: React.FC<{ error: string }> = ({ error }) => (
+  <div
+    role="alert"
+    className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background text-center p-8"
+  >
+    <p className="text-lg text-destructive-text">Error loading bracket: {error}</p>
+    <p className="text-sm text-muted-foreground mt-2">
+      Please ensure brackets-viewer is properly installed and loaded.
+    </p>
+  </div>
+);
+
 const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
   bracket,
   teams,
@@ -41,10 +54,6 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [refreshCounter, setRefreshCounter] = useState(0);
-
-  // Later rounds sit off the right of a phone screen with nothing to say so.
-  const [canScrollSideways, setCanScrollSideways] = useState(false);
-  const [hasScrolled, setHasScrolled] = useState(false);
 
   // State for brackets-manager match editor
   const [selectedBMMatchId, setSelectedBMMatchId] = useState<number | null>(null);
@@ -99,47 +108,7 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
     drawIncomplete: isAdminAccessGranted && bracket?.state === 'completed',
   });
 
-  /**
-   * Watches whether the bracket is wider than the screen.
-   *
-   * The viewer's render is asynchronous and not awaited, so the container is
-   * empty at mount and any one-off measurement would report "it fits". The
-   * element that grows is the inner container, which is drawn at max-content
-   * width: the scroller and the wrapper keep the viewport's width however wide
-   * the bracket gets, so observing those alone would never fire again. The
-   * scroller is still observed for rotation and window resizes.
-   *
-   * Re-runs when the render finishes and when a refresh replaces the container
-   * node, so the observation never ends up attached to a node React has thrown
-   * away.
-   */
-  useEffect(() => {
-    const scroller = scrollerRef.current;
-    // `undefined` rather than a bare return: the effect returns a cleanup below,
-    // and an arrow has to be consistent about whether it returns anything.
-    if (!scroller) return undefined;
-    if (typeof ResizeObserver === 'undefined') return undefined;
-
-    const measure = () => {
-      const overflowing = scroller.scrollWidth - scroller.clientWidth > 8;
-      // Guarded by value: showing the hint changes the page height, which would
-      // otherwise call this straight back.
-      setCanScrollSideways((current) => (current === overflowing ? current : overflowing));
-    };
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(scroller);
-    if (containerRef.current) observer.observe(containerRef.current);
-    measure();
-
-    const onScroll = () => setHasScrolled(true);
-    scroller.addEventListener('scroll', onScroll, { passive: true });
-
-    return () => {
-      observer.disconnect();
-      scroller.removeEventListener('scroll', onScroll);
-    };
-  }, [refreshKey, isInitialized]);
+  const showSwipeHint = useSwipeHint(scrollerRef, containerRef, refreshKey, isInitialized);
 
   // Guard: Require valid bracket with ID — moved AFTER all hooks to comply with
   // the Rules of Hooks (hooks must always be called in the same order).
@@ -152,7 +121,7 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
     );
   }
 
-  if (!bracket || !teams.length) {
+  if (!teams.length) {
     return (
       <div className="text-center p-8">
         <p className="text-lg text-muted-foreground">No bracket data available</p>
@@ -212,17 +181,7 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
             the `error` declaration. The wrapper is already position: relative,
             so this needs no extra element and changes no layout.
           */}
-          {error && (
-            <div
-              role="alert"
-              className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-background text-center p-8"
-            >
-              <p className="text-lg text-destructive-text">Error loading bracket: {error}</p>
-              <p className="text-sm text-muted-foreground mt-2">
-                Please ensure brackets-viewer is properly installed and loaded.
-              </p>
-            </div>
-          )}
+          {error && <DrawingErrorCover error={error} />}
         </div>
         {/* Not under the error cover: it would announce "Loading" over the alert. */}
         {!isInitialized && !error && (
@@ -235,7 +194,7 @@ const BracketsViewerComponentInner: React.FC<BracketsViewerComponentProps> = ({
         round one. Hidden from screen readers: the instruction is already in the
         region's name, and it is about swiping.
       */}
-      {canScrollSideways && !hasScrolled && (
+      {showSwipeHint && (
         <p aria-hidden="true" className="mt-2 text-center text-xs text-muted-foreground md:hidden">
           Swipe to see later rounds →
         </p>
