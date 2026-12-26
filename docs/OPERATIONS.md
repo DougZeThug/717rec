@@ -224,7 +224,8 @@ page, with about 0.1 kB more on the first load. It then went to 1340 kB (2026-12
 for the five points of design audit 1921: 4.3 kB across the team page, History,
 Schedule, Compare and Standings. It then went to 1345 kB (2026-12-26) for the points
 of design audit 1923: 4.6 kB across the match log, Compare, the team page, Playoffs,
-Schedule and History.
+Schedule and History. It then went to 1350 kB (2026-12-26) for the points of design
+audit 1932, because the build was 83 bytes over the old limit.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 

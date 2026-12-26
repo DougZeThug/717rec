@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { Team } from '@/types';
+import type { LastMeeting } from '@/types/headToHead';
 
 import { useTeamTotalsComputed } from './career/useTeamTotalsComputed';
 import { useOpponentHistory } from './useHeadToHead';
@@ -44,7 +45,7 @@ export interface TeamComparisonData {
     team2Wins: number;
     gameWins1: number;
     gameWins2: number;
-    lastPlayed: string | null;
+    lastMet: LastMeeting | null;
     isFirstMeeting: boolean;
   } | null;
   /**
@@ -116,7 +117,7 @@ export const useTeamComparison = (team1: Team | null, team2: Team | null): TeamC
       team2Wins: number;
       gameWins1: number;
       gameWins2: number;
-      lastPlayed: string | null;
+      lastMet: LastMeeting | null;
       isFirstMeeting: boolean;
     } | null = null;
     if (h2hHistory?.summary) {
@@ -126,7 +127,7 @@ export const useTeamComparison = (team1: Team | null, team2: Team | null): TeamC
         team2Wins: summary.losses,
         gameWins1: summary.game_wins,
         gameWins2: summary.game_losses,
-        lastPlayed: summary.last_played_at,
+        lastMet: summary.last_met,
         isFirstMeeting: summary.matches_played === 0,
       };
     } else if (team1 && team2 && !loadingH2H && !h2hError) {
@@ -137,7 +138,7 @@ export const useTeamComparison = (team1: Team | null, team2: Team | null): TeamC
         team2Wins: 0,
         gameWins1: 0,
         gameWins2: 0,
-        lastPlayed: null,
+        lastMet: null,
         isFirstMeeting: true,
       };
     }

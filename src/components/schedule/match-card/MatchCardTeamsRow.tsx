@@ -22,7 +22,7 @@ interface MatchCardTeamsRowProps {
 
 type CardScoreProps = Omit<MatchCardTeamsRowProps, 'team1Name' | 'team2Name'>;
 
-/** What stands between the two logos: the live games, "Final" or the score. */
+/** What stands between the two logos: the live games, "Final", the score or "vs". */
 const CardScore: React.FC<CardScoreProps> = ({
   match,
   isCompleted,
@@ -58,10 +58,16 @@ const CardScore: React.FC<CardScoreProps> = ({
     );
   }
 
+  const score = games ?? { team1: match.team1Score || 0, team2: match.team2Score || 0 };
+  // No official score yet. 0–0 would read as one, most of all beside "Watch live".
+  if (!isCompleted && score.team1 === 0 && score.team2 === 0) {
+    return <span className="px-4 py-1.5 text-lg font-bold text-muted-foreground">vs</span>;
+  }
+
   return (
     <MatchCardScore
-      team1Score={(isCompleted ? games?.team1 : match.team1Score) || 0}
-      team2Score={(isCompleted ? games?.team2 : match.team2Score) || 0}
+      team1Score={score.team1}
+      team2Score={score.team2}
       team1IsWinner={winners.team1}
       team2IsWinner={winners.team2}
       isAnimating={isAnimating}
@@ -74,8 +80,8 @@ const CardScore: React.FC<CardScoreProps> = ({
  *
  * A finished match shows games won, or "Final" when the game counts are
  * missing or do not agree with the recorded result (never a made-up 0–0). An
- * open one shows the live games to someone who may score it. Else it shows the
- * stored points, which are zero until somebody enters a result.
+ * open one shows the live games to someone who may score it. Else it shows
+ * "vs", until somebody enters points.
  */
 export const MatchCardTeamsRow: React.FC<MatchCardTeamsRowProps> = ({
   match,

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { TeamLogo } from '@/components/ui/team/TeamLogo';
 import { cn } from '@/lib/utils';
 import type { HeadToHeadRecord } from '@/types/headToHead';
-import { formatLeagueMonth } from '@/utils/dateline';
+import { formatLastMeeting } from '@/utils/dateline';
 import {
   getRivalryType,
   rivalryBadgeConfig,
@@ -33,8 +33,8 @@ interface H2HCardDetailsProps {
 const H2HCardDetails: React.FC<H2HCardDetailsProps> = ({ record, badge }) => (
   <div className="min-w-0 flex-1">
     {/* Row 1: Name + rivalry badge */}
-    <div className="flex items-center gap-2">
-      <span className="font-medium text-sm truncate">{record.opponent_name}</span>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <span className="max-w-full font-medium text-sm truncate">{record.opponent_name}</span>
       {badge && (
         <span
           className={cn(
@@ -47,7 +47,7 @@ const H2HCardDetails: React.FC<H2HCardDetailsProps> = ({ record, badge }) => (
       )}
     </div>
     {/* Row 2: W-L and Win% */}
-    <div className="flex items-center gap-2 mt-0.5">
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
       <div className="flex items-center gap-1 text-xs">
         <Trophy className="size-3 text-success" />
         <span className="text-success font-medium">{record.wins}W</span>
@@ -62,15 +62,10 @@ const H2HCardDetails: React.FC<H2HCardDetailsProps> = ({ record, badge }) => (
         {Number(record.win_pct).toFixed(1)}%
       </Badge>
     </div>
-    {/* Row 3: Game W-L and last played */}
+    {/* Row 3: Game W-L and last meeting */}
     <div className="text-xs text-muted-foreground mt-0.5">
       Games: {record.game_wins}-{record.game_losses}
-      {record.last_played_at && (
-        <>
-          {' · Last: '}
-          {formatLeagueMonth(record.last_played_at)}
-        </>
-      )}
+      {record.last_met && ` · Last met ${formatLastMeeting(record.last_met)}`}
     </div>
   </div>
 );

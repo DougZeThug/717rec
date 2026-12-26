@@ -5,7 +5,7 @@ import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
-import { formatLeagueMonth } from '@/utils/dateline';
+import { formatLastMeeting } from '@/utils/dateline';
 
 // Loaded on the first press, so the page itself stays small.
 const matchList = createFormLoader(() =>
@@ -55,7 +55,7 @@ const SeriesFacts: React.FC<{
     <span>
       Games {series.gameWins1}–{series.gameWins2}
     </span>{' '}
-    {series.lastPlayed && <span>Last met {formatLeagueMonth(series.lastPlayed)}</span>}{' '}
+    {series.lastMet && <span>Last met {formatLastMeeting(series.lastMet)}</span>}{' '}
     <span>Playoffs included.</span>
   </p>
 );

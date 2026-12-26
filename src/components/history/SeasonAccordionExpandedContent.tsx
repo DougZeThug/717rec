@@ -45,7 +45,8 @@ const SeasonAccordionExpandedContent: React.FC<SeasonAccordionExpandedContentPro
   <div className="p-3 md:p-4 lg:p-6 border-t border-border">
     {isLoading ? (
       <SeasonAccordionSkeleton />
-    ) : error ? (
+    ) : error && !(isEditMode && seasonData) ? (
+      // Not over the open editor: a failed refresh would throw away its unsaved edits.
       <div className="text-center py-8">
         <div className="text-red-600 dark:text-red-400 mb-4">
           <Trophy className="size-8 mx-auto mb-2" />

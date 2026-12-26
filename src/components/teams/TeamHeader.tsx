@@ -2,6 +2,7 @@ import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import LastMatchHighlight from '@/components/teams/LastMatchHighlight';
 import { Badge } from '@/components/ui/badge';
 import { TeamLogo } from '@/components/ui/team/TeamLogo';
+import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { blueAmberHeading } from '@/styles/design-system/blueAmber';
 import { Match, Team } from '@/types';
@@ -11,6 +12,14 @@ interface TeamHeaderProps {
   winPercentage?: string;
   pastMatches?: Match[];
 }
+
+/** "8 titles": the count of the title seals, so nobody has to count them. */
+const TitleCount = ({ teamId }: { teamId: string }) => {
+  const { data: badges = [] } = useTeamBadges(teamId);
+  const titles = badges.filter((badge) => badge.badge_type.endsWith('_champion')).length;
+  if (titles < 2) return null;
+  return <p className="paper-mono mt-1 text-sm font-semibold md:mt-2">{titles} titles</p>;
+};
 
 const EMPTY_PAST_MATCHES: Match[] = [];
 
@@ -77,6 +86,7 @@ const TeamHeader = ({
             balanceRows
           />
         </div>
+        <TitleCount teamId={team.id} />
       </div>
     </div>
   );

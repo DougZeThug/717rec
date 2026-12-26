@@ -231,7 +231,7 @@ describe('TeamComparisonView series', () => {
     team2Wins: 5,
     gameWins1: 20,
     gameWins2: 18,
-    lastPlayed: null,
+    lastMet: null,
     isFirstMeeting: false,
   };
 
@@ -272,7 +272,7 @@ describe('TeamComparisonView when career totals could not be read', () => {
     team2Wins: 2,
     gameWins1: 9,
     gameWins2: 7,
-    lastPlayed: null,
+    lastMet: null,
     isFirstMeeting: false,
   };
 

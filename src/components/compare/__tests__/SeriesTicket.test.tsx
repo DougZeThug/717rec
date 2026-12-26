@@ -45,7 +45,7 @@ const series = (overrides: Partial<Series> = {}): Series => ({
   team2Wins: 7,
   gameWins1: 18,
   gameWins2: 16,
-  lastPlayed: '2026-10-22T23:30:00+00:00',
+  lastMet: { date: '2026-10-22T23:30:00+00:00' },
   isFirstMeeting: false,
   ...overrides,
 });
@@ -94,13 +94,19 @@ describe('SeriesTicket', () => {
 
   // 8:30 PM on October 31 in the league is already November in UTC.
   it('reads the month in league time', () => {
-    renderTicket(series({ lastPlayed: '2026-11-01T00:30:00+00:00' }));
+    renderTicket(series({ lastMet: { date: '2026-11-01T00:30:00+00:00' } }));
 
     expect(screen.getByText('Last met October 2026')).toBeInTheDocument();
   });
 
+  it('names the season when the teams last met in the playoffs', () => {
+    renderTicket(series({ lastMet: { playoffSeason: 'Fall 2026' } }));
+
+    expect(screen.getByText('Last met Fall 2026 playoffs')).toBeInTheDocument();
+  });
+
   it('leaves the month out when no date is stored, and says one match as one', () => {
-    renderTicket(series({ team1Wins: 1, team2Wins: 0, lastPlayed: null }));
+    renderTicket(series({ team1Wins: 1, team2Wins: 0, lastMet: null }));
 
     expect(screen.getByText('1 decided match')).toBeInTheDocument();
     expect(screen.queryByText(/Last met/)).not.toBeInTheDocument();
@@ -119,7 +125,7 @@ describe('SeriesTicket', () => {
   });
 
   it('prints "vs" for two teams with no decided match', () => {
-    renderTicket(series({ team1Wins: 0, team2Wins: 0, isFirstMeeting: true, lastPlayed: null }));
+    renderTicket(series({ team1Wins: 0, team2Wins: 0, isFirstMeeting: true, lastMet: null }));
 
     expect(title()).toBe('No series yet');
     expect(screen.getByText('vs')).toBeInTheDocument();

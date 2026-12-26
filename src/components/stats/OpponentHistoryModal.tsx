@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 
 import {
   Dialog,
@@ -14,7 +15,15 @@ import { useOpponentHistory } from '@/hooks/useHeadToHead';
 import { cn } from '@/lib/utils';
 import type { OpponentHistory, PlayoffMatchInfo } from '@/types/headToHead';
 import { formatDatelineDay } from '@/utils/dateline';
-import { formatTeamMatchResult, readNightRecord, readTeamMatchResult } from '@/utils/matchResult';
+import { historySeasonHref } from '@/utils/historyLinks';
+import {
+  formatNightRecord,
+  formatTeamMatchResult,
+  type NightRecord,
+  readNightRecord,
+  readTeamMatchResult,
+} from '@/utils/matchResult';
+import { type PlayoffStory, readPlayoffStories } from '@/utils/playoffs/playoffStories';
 
 interface OpponentHistoryModalProps {
   isOpen: boolean;
@@ -41,24 +50,48 @@ const OUTCOME_COLOR = {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-const roundLabel = ({ matchType, round }: PlayoffMatchInfo) => {
+const roundLabel = ({ matchType, round }: PlayoffMatchInfo, story: PlayoffStory | undefined) => {
+  if (story === 'reset-title') return 'Bracket reset';
   if (matchType === 'finals') return 'Grand final';
   if (matchType.startsWith('play-in')) return 'Play-in';
   return `${matchType === 'losers' ? 'Losers' : 'Winners'} round ${round}`;
 };
 
-/** When and where: never a date for a playoff match, its stored day is the day its row was made. */
-const describeMatch = ({ playoff, date, location }: HistoryMatch) => {
+/** What the match did, told from the side of the team that won it or lost it. */
+const STORY_TEXT: Record<Exclude<PlayoffStory, 'unclear'>, { W: string; L: string }> = {
+  'forced-reset': { W: 'Forced a reset', L: 'Had to play a reset' },
+  'reset-title': { W: 'Won the title', L: 'Lost the title' },
+  title: { W: 'Won the title', L: 'Lost the title' },
+  dropped: { W: 'Sent them to the losers’ bracket', L: 'Dropped to the losers’ bracket' },
+};
+
+/**
+ * What a row says about its match. Never a date for a playoff match: its stored
+ * day is the day its row was made.
+ */
+const describeMatch = (
+  { playoff, date, location }: HistoryMatch,
+  outcome: 'W' | 'L' | 'T',
+  story: PlayoffStory | undefined
+): { title: string | null; detail?: string } => {
   if (playoff) {
-    return { when: playoff.seasonName, what: `Playoffs · ${roundLabel(playoff)}` };
+    const storyText =
+      story && story !== 'unclear' && outcome !== 'T' ? STORY_TEXT[story][outcome] : null;
+    return {
+      title: roundLabel(playoff, story),
+      detail: [playoff.seasonName, storyText].filter(Boolean).join(' · '),
+    };
   }
   // The playoff read failed: this could be a playoff match, so claim nothing.
-  if (playoff === undefined) return { when: null, what: location };
+  if (playoff === undefined) return { title: null, detail: location };
   return {
-    when: formatDatelineDay(date),
-    what: ['Regular season', location].filter(Boolean).join(' · '),
+    title: formatDatelineDay(date),
+    detail: ['Regular season', location].filter(Boolean).join(' · '),
   };
 };
+
+const LINK =
+  'hit-area-44 rounded-sm underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
 const asResult = (match: HistoryMatch) => ({
   iscompleted: true,
@@ -69,11 +102,16 @@ const asResult = (match: HistoryMatch) => ({
   team2_game_wins: match.team2_game_wins,
 });
 
-const MatchRow: React.FC<{ match: HistoryMatch; teamId: string }> = ({ match, teamId }) => {
+const MatchRow: React.FC<{
+  match: HistoryMatch;
+  teamId: string;
+  story: PlayoffStory | undefined;
+}> = ({ match, teamId, story }) => {
   const result = readTeamMatchResult(asResult(match), teamId);
   if (!result) return null;
   const { score, spoken } = formatTeamMatchResult(result);
-  const { when, what } = describeMatch(match);
+  const { title, detail } = describeMatch(match, result.outcome, story);
+  const seasonId = match.playoff?.seasonId;
 
   return (
     <li className="flex items-center gap-3 border-b border-border py-2">
@@ -84,8 +122,13 @@ const MatchRow: React.FC<{ match: HistoryMatch; teamId: string }> = ({ match, te
         {result.outcome}
       </span>
       <div className="min-w-0 flex-1 text-sm [overflow-wrap:anywhere]">
-        {when && <p className="font-medium">{when}</p>}
-        {what && <p className="text-muted-foreground">{what}</p>}
+        {title && <p className="font-medium">{title}</p>}
+        {detail && <p className="text-muted-foreground">{detail}</p>}
+        {story === 'unclear' && seasonId && (
+          <Link to={historySeasonHref(seasonId)} className={LINK}>
+            See the season in History
+          </Link>
+        )}
       </div>
       <span aria-hidden="true" className="shrink-0 font-mono font-semibold">
         {score}
@@ -108,22 +151,48 @@ const tally = (matches: HistoryMatch[], teamId: string) => {
   return { ...record, played: matches.length, gamesWon, gamesLost };
 };
 
+const printRecord = ({ wins, losses, ties }: NightRecord) =>
+  [wins, losses, ...(ties > 0 ? [ties] : [])].join('–');
+
+/** The matches in groups. A heading stands over each group when both kinds are in the list. */
+const groupMatches = (shown: HistoryMatch[], mayBeCut: boolean) => {
+  const isKnown = shown.every((match) => match.playoff !== undefined);
+  const regular = shown.filter((match) => !match.playoff);
+  const playoffs = shown.filter((match) => match.playoff);
+  if (!isKnown || regular.length === 0 || playoffs.length === 0) {
+    return [{ heading: null, matches: shown }];
+  }
+  // A cut list has no true count.
+  const heading = (name: string, { length }: HistoryMatch[]) =>
+    mayBeCut ? name : `${name} · ${length}`;
+  return [
+    { heading: heading('Regular season', regular), matches: regular },
+    { heading: heading('Playoffs', playoffs), matches: playoffs },
+  ];
+};
+
 const OpponentHistoryBody: React.FC<{
   history: OpponentHistory;
   teamId: string;
   teamName: string;
   opponentName: string;
-}> = ({ history: { summary, matches }, teamId, teamName, opponentName }) => {
+  onOpponentClick: (event: React.MouseEvent) => void;
+}> = ({ history: { summary, matches }, teamId, teamName, opponentName, onOpponentClick }) => {
   const [filter, setFilter] = useState<MatchFilter>('all');
 
   // A full list can be cut short, so its own count can be too low.
   const mayBeCut = matches.length >= MATCH_LIMIT;
+  const stories = useMemo(
+    () => (mayBeCut ? new Map<string, PlayoffStory>() : readPlayoffStories(matches)),
+    [matches, mayBeCut]
+  );
   const canFilter =
     !mayBeCut && matches.length > 0 && matches.every((match) => match.playoff !== undefined);
-  const shown =
-    canFilter && filter !== 'all'
-      ? matches.filter((match) => Boolean(match.playoff) === (filter === 'playoffs'))
-      : matches;
+  const matchesOf = (which: MatchFilter) =>
+    which === 'all'
+      ? matches
+      : matches.filter((match) => Boolean(match.playoff) === (which === 'playoffs'));
+  const shown = canFilter ? matchesOf(filter) : matches;
   const { wins, losses, ties, played, gamesWon, gamesLost } = mayBeCut
     ? {
         wins: summary.wins,
@@ -135,20 +204,34 @@ const OpponentHistoryBody: React.FC<{
       }
     : tally(shown, teamId);
 
+  const option = (value: MatchFilter, label: string) => {
+    const record = tally(matchesOf(value), teamId);
+    return {
+      value,
+      label,
+      detail: { printed: printRecord(record), spoken: formatNightRecord(record).spoken },
+    };
+  };
+
   return (
-    <div className="space-y-4">
-      <div aria-live="polite" className="space-y-1 text-center">
-        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 font-semibold leading-tight [overflow-wrap:anywhere]">
+    <>
+      <div aria-live="polite" className="@container shrink-0 space-y-1 text-center">
+        {/* With very large text the three parts stack, so a name keeps whole words. */}
+        <div className="grid items-center gap-x-3 text-sm font-semibold leading-tight [overflow-wrap:anywhere] @min-[13rem]:grid-cols-[1fr_auto_1fr] @min-[16rem]:text-base">
           <span>{teamName}</span>
           <span aria-hidden="true" className="whitespace-nowrap text-3xl font-bold tabular-nums">
-            {[wins, losses, ...(ties > 0 ? [ties] : [])].join('–')}
+            {printRecord({ wins, losses, ties })}
           </span>
           {/* The printed score reads aloud as numbers with no owner. */}
           <span className="sr-only">
             {count(wins, 'win', 'wins')}, {count(losses, 'loss', 'losses')}
             {ties > 0 && `, ${count(ties, 'tie', 'ties')}`} against
           </span>
-          <span>{opponentName}</span>
+          <span>
+            <Link to={`/teams/${summary.opponent_id}`} onClick={onOpponentClick} className={LINK}>
+              {opponentName}
+            </Link>
+          </span>
         </div>
         <p className="text-sm text-muted-foreground">
           {count(played, 'match', 'matches')} · Games {gamesWon}–{gamesLost}
@@ -156,31 +239,60 @@ const OpponentHistoryBody: React.FC<{
       </div>
 
       {canFilter && (
-        <div role="group" aria-label="Matches to show" className="flex justify-center">
+        <div role="group" aria-label="Matches to show" className="flex shrink-0 justify-center">
           <ToggleButtonGroup
             variant="segmented"
             options={[
-              { value: 'all', label: `All ${matches.length}` },
-              { value: 'regular', label: 'Regular' },
-              { value: 'playoffs', label: 'Playoffs' },
+              option('all', 'All'),
+              option('regular', 'Regular'),
+              option('playoffs', 'Playoffs'),
             ]}
             value={filter}
             onChange={setFilter}
           />
         </div>
       )}
-      {mayBeCut && <p className="text-center text-sm">The newest {MATCH_LIMIT} matches</p>}
+      {mayBeCut && <p className="shrink-0 text-center text-sm">The newest {MATCH_LIMIT} matches</p>}
 
       {shown.length === 0 ? (
         <p className="py-4 text-center text-muted-foreground">No matches found</p>
       ) : (
-        <ul>
-          {shown.map((match) => (
-            <MatchRow key={match.id} match={match} teamId={teamId} />
+        // Only the rows scroll, so the teams, the filter and Close stay in view. The
+        // least height is for very large text: then the whole dialog scrolls too.
+        // `relative` keeps the rows' screen-reader text inside this scroll area.
+        <div
+          // A new filter starts at its first row.
+          key={filter}
+          className={cn(
+            'relative flex-auto overflow-y-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            shown.length > 3 ? 'min-h-40' : 'shrink-0'
+          )}
+          tabIndex={0}
+          role="region"
+          aria-label="Matches"
+        >
+          {groupMatches(shown, mayBeCut).map((group) => (
+            <section key={group.heading ?? 'all'} className="not-first:mt-6">
+              {group.heading && (
+                <h3 className="border-b-2 border-foreground pb-1 text-sm font-bold">
+                  {group.heading}
+                </h3>
+              )}
+              <ul>
+                {group.matches.map((match) => (
+                  <MatchRow
+                    key={match.id}
+                    match={match}
+                    teamId={teamId}
+                    story={stories.get(match.id)}
+                  />
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
-    </div>
+    </>
   );
 };
 
@@ -203,6 +315,14 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   } = useOpponentHistory(teamId, opponentId);
   // Focus goes back here on close.
   const [opener] = useState(() => givenOpener ?? document.activeElement);
+  // Not after the opponent's link: the new page starts at its own top.
+  const isLeaving = useRef(false);
+  const leaveToOpponent = (event: React.MouseEvent) => {
+    // A new tab or window: this page stays, and so does the dialog.
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    isLeaving.current = true;
+    onClose();
+  };
 
   const body = () => {
     if (history) {
@@ -212,6 +332,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
           teamId={teamId}
           teamName={teamName}
           opponentName={opponentName}
+          onOpponentClick={leaveToOpponent}
         />
       );
     }
@@ -233,13 +354,13 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
-        className="max-h-[80vh] supports-[height:80dvh]:max-h-[80dvh]"
+        className="flex max-h-[80vh] flex-col supports-[height:80dvh]:max-h-[80dvh]"
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          if (opener instanceof HTMLElement) opener.focus();
+          if (!isLeaving.current && opener instanceof HTMLElement) opener.focus();
         }}
       >
-        <DialogHeader>
+        <DialogHeader className="shrink-0">
           {/* No bold here: the title keeps the dialog's paper poster weight. */}
           <DialogTitle className="text-xl">Head-to-Head vs {opponentName}</DialogTitle>
           <DialogDescription className="sr-only">

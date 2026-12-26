@@ -217,7 +217,9 @@ Not applicable. There is nothing on the card to edit. Every part of it is a link
 
 Not applicable. The card does refetch, though, and that is worth stating: the
 team's matches are treated as **never fresh**, so they are re-fetched every time
-the home page mounts and every time the user returns to the tab. A result
+the home page mounts, every time the user returns to the tab, and every minute on
+league night while the page is open (2026-12-26; an admin confirms a score on another
+phone, and an open Home follows without a reload). A result
 entered by the other team can therefore turn a "next match" row into a "last
 match" card under the user with no action from them.
 
@@ -248,7 +250,7 @@ Every other action on it is a navigation.
 | Network lost mid-request                                    | The membership or the matches fail to load. The card's place says "Your matches couldn’t load." with a **Try again** button, so "we could not check" no longer looks like "you have no matches". Matches already on screen stay. | No effect.                                                                                                                                                              |
 | The request fails or times out                              | The read is retried once. Then the card's place says "Your matches couldn’t load.". **Try again** reloads only the part that failed. No toast.                                                                                   | No effect.                                                                                                                                                              |
 | The session expires                                         | The card disappears at the next refetch, with no explanation.                                                                                                                                                                    | No effect.                                                                                                                                                              |
-| The same record changed in another tab, or by another user  | No realtime. A score entered by the opponent does not reach this card until a refetch.                                                                                                                                           | Same.                                                                                                                                                                   |
+| The same record changed in another tab, or by another user  | No realtime. A confirmed score reaches an open card at the next read: within a minute on league night.                                                                                                                           | Same.                                                                                                                                                                   |
 | Browser autofill or a password manager writes into the form | No effect. There are no fields.                                                                                                                                                                                                  | No effect.                                                                                                                                                              |
 | The window loses focus                                      | Nothing.                                                                                                                                                                                                                         | **Returning refetches the team's matches immediately**, because they are never treated as fresh. The card can change from next to last while the user is looking at it. |
 
@@ -275,8 +277,8 @@ Signed out, no approved team, or no matches still shows nothing.
 
 **Optimistic updates and rollback.** None.
 
-**Realtime.** None. The card is a read that happens to refetch often; it is not
-live. See
+**Realtime.** None. The card is a read that repeats every minute on league night; it is
+not live. See
 [`foundations/saving-and-freshness.md`](../foundations/saving-and-freshness.md).
 
 **Offline.** The card keeps showing whatever was last fetched. After a reload it

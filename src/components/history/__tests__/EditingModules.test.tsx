@@ -12,6 +12,7 @@ const {
   mockUseAdminAccess,
   mockUseSeasonData,
   mockUpdateStats,
+  mockIsUpdating,
   mockResetChanges,
   mockOnSave,
   mockOnCancel,
@@ -20,6 +21,7 @@ const {
   mockUseAdminAccess: vi.fn(),
   mockUseSeasonData: vi.fn(),
   mockUpdateStats: vi.fn(),
+  mockIsUpdating: { value: false },
   mockResetChanges: vi.fn(),
   mockOnSave: vi.fn(),
   mockOnCancel: vi.fn(),
@@ -42,8 +44,7 @@ vi.mock('../editing/TeamDragOverlay', () => ({
 vi.mock('@/hooks/history/useUpdateSeasonStats', () => ({
   useUpdateSeasonStats: () => ({
     updateStats: mockUpdateStats,
-    isUpdating: false,
-    error: null,
+    isUpdating: mockIsUpdating.value,
   }),
 }));
 
@@ -80,11 +81,14 @@ vi.mock('../hooks/useHistoryEditing', () => ({
       {
         team_id: 't1',
         season_id: 's1',
+        team_name: 'Alpha',
         division_name: 'Competitive',
         playoff_rank: 1,
       },
     ]),
     resetChanges: mockResetChanges,
+    hasFailedSaves: false,
+    markFailedSaves: vi.fn(),
   }),
 }));
 
@@ -172,7 +176,7 @@ describe('history editing modules', () => {
   });
 
   it('applies save changes and exits on cancel', async () => {
-    mockUpdateStats.mockResolvedValue(true);
+    mockUpdateStats.mockResolvedValue({ failedTeamIds: [] });
     createWrapper(
       <EditModeContainer
         seasonId="s1"
@@ -193,8 +197,29 @@ describe('history editing modules', () => {
     confirmSpy.mockRestore();
   });
 
-  it('handles invalid edit payload failure with rollback/error messaging', async () => {
-    mockUpdateStats.mockResolvedValue(false);
+  it('locks the divisions while a save runs, and opens them again after it', () => {
+    const editor = (
+      <EditModeContainer
+        seasonId="s1"
+        seasonData={seasonData}
+        onSave={mockOnSave}
+        onCancel={mockOnCancel}
+      />
+    );
+    mockIsUpdating.value = true;
+    const { unmount } = createWrapper(editor);
+    // inert: no drag, no tap, no keyboard.
+    expect(screen.getByTestId('add-division').parentElement).toHaveAttribute('inert');
+    expect(screen.getByRole('button', { name: /saving/i })).toBeDisabled();
+    unmount();
+
+    mockIsUpdating.value = false;
+    createWrapper(editor);
+    expect(screen.getByTestId('add-division').parentElement).not.toHaveAttribute('inert');
+  });
+
+  it('stays open and names the teams that were not saved', async () => {
+    mockUpdateStats.mockResolvedValue({ failedTeamIds: ['t1'], reason: 'No connection.' });
     createWrapper(
       <EditModeContainer
         seasonId="s1"
@@ -208,6 +233,13 @@ describe('history editing modules', () => {
 
     await waitFor(() => expect(mockUpdateStats).toHaveBeenCalledTimes(1));
     expect(mockOnSave).not.toHaveBeenCalled();
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: '1 of 1 teams not saved',
+        description: expect.stringContaining('Not saved: Alpha. No connection.'),
+        variant: 'destructive',
+      })
+    );
     expect(screen.getByText(/1 unsaved change/i)).toBeInTheDocument();
   });
 });

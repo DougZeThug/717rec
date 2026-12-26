@@ -3,71 +3,69 @@ import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockBatchUpdate, mockToast } = vi.hoisted(() => ({
-  mockBatchUpdate: vi.fn(),
-  mockToast: vi.fn(),
-}));
+const { mockBatchUpdate } = vi.hoisted(() => ({ mockBatchUpdate: vi.fn() }));
 
 vi.mock('@/services/teamSeasonStats/updates', () => ({ batchUpdateSeasonStats: mockBatchUpdate }));
-vi.mock('@/hooks/useToast', () => ({ toast: mockToast }));
 vi.mock('@/utils/logger', () => ({ dbLog: vi.fn(), errorLog: vi.fn() }));
+
+import type { TeamUpdate } from '@/services/teamSeasonStats/types';
+import { DatabaseError, PartialSaveError } from '@/types/errors';
 
 import { useUpdateSeasonStats } from '../useUpdateSeasonStats';
 
-const wrapper = ({ children }: { children: React.ReactNode }) =>
-  React.createElement(
-    QueryClientProvider,
-    { client: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
-    children
-  );
+const update = (team_id: string): TeamUpdate => ({
+  team_id,
+  season_id: 's1',
+  division_name: 'Competitive',
+  playoff_rank: 1,
+});
 
-const update = { team_id: 't1', season_id: 's1', wins: 3, losses: 1 } as never;
+const save = async (updates: TeamUpdate[]) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const { result } = renderHook(() => useUpdateSeasonStats(), {
+    wrapper: ({ children }: { children: React.ReactNode }) =>
+      React.createElement(QueryClientProvider, { client }, children),
+  });
+  const outcome = await act(() => result.current.updateStats(updates));
+  expect(result.current.isUpdating).toBe(false);
+  return { outcome, invalidate };
+};
 
 describe('useUpdateSeasonStats', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    mockBatchUpdate.mockReset();
   });
 
-  it('saves and returns true', async () => {
-    mockBatchUpdate.mockImplementation(() => Promise.resolve());
-    const { result } = renderHook(() => useUpdateSeasonStats(), { wrapper });
+  it('saves, reads the season again and reports no failed team', async () => {
+    mockBatchUpdate.mockResolvedValue(undefined);
+    const { outcome, invalidate } = await save([update('t1'), update('t2')]);
 
-    let ok: boolean | undefined;
-    await act(async () => {
-      ok = await result.current.updateStats([update]);
-    });
-
-    expect(ok).toBe(true);
-    expect(result.current.error).toBeNull();
-    expect(mockToast).not.toHaveBeenCalled();
+    expect(outcome).toEqual({ failedTeamIds: [] });
+    expect(invalidate).toHaveBeenCalledExactlyOnceWith({ queryKey: ['season-data', 's1'] });
   });
 
   it('does nothing for an empty list', async () => {
-    const { result } = renderHook(() => useUpdateSeasonStats(), { wrapper });
+    const { outcome } = await save([]);
 
-    let ok: boolean | undefined;
-    await act(async () => {
-      ok = await result.current.updateStats([]);
-    });
-
-    expect(ok).toBe(true);
+    expect(outcome).toEqual({ failedTeamIds: [] });
     expect(mockBatchUpdate).not.toHaveBeenCalled();
   });
 
-  it('keeps the error, shows a toast and returns false when the save fails', async () => {
-    mockBatchUpdate.mockRejectedValue(new Error('db down'));
-    const { result } = renderHook(() => useUpdateSeasonStats(), { wrapper });
+  // Some teams are stored and some are not: the screen must show which.
+  it('names the teams that failed, and still reads the season again', async () => {
+    mockBatchUpdate.mockRejectedValue(new PartialSaveError(['t2'], new DatabaseError('db down')));
+    const { outcome, invalidate } = await save([update('t1'), update('t2')]);
 
-    let ok: boolean | undefined;
-    await act(async () => {
-      ok = await result.current.updateStats([update]);
-    });
+    expect(outcome.failedTeamIds).toEqual(['t2']);
+    expect(outcome.reason).toBeTruthy();
+    expect(invalidate).toHaveBeenCalledTimes(1);
+  });
 
-    expect(ok).toBe(false);
-    expect(result.current.error).toBeInstanceOf(Error);
-    expect(result.current.isUpdating).toBe(false);
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Couldn't update season stats", variant: 'destructive' })
-    );
+  it('counts every team as failed on an unknown error', async () => {
+    mockBatchUpdate.mockRejectedValue(new Error('boom'));
+    const { outcome } = await save([update('t1'), update('t2')]);
+
+    expect(outcome.failedTeamIds).toEqual(['t1', 't2']);
   });
 });

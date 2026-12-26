@@ -6,13 +6,14 @@
  *
  * Every part except the date is optional, so a page shows only what it knows.
  * `formatDateline`, `formatDatelineDay`, `formatLeagueDatelineStamp`,
- * `formatLeagueMonth` and `formatSpokenDay` read league time (America/New_York).
+ * `formatLastMeeting` and `formatSpokenDay` read league time (America/New_York).
  * `formatDatelineDate`, `formatDatelineStamp`, `formatDatelineMonth` and
  * `formatLocalDatelineDay` read local time, like the old display formats did.
  */
 
 import { format } from 'date-fns';
 
+import type { LastMeeting } from '@/types/headToHead';
 import { formatWithPattern } from '@/utils/formatDateSafe';
 
 const LEAGUE_TIME_ZONE = 'America/New_York';
@@ -118,13 +119,21 @@ const LEAGUE_MONTH = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
 });
 
-/**
- * "October 2026" in league time. For a "last played" date: a playoff match
- * stores the day its row was made, so its day would be wrong.
- */
-export const formatLeagueMonth = (value: Date | string): string | null => {
+/** "October 2026" in league time. */
+const formatLeagueMonth = (value: Date | string): string | null => {
   const date = toDate(value);
   return date && LEAGUE_MONTH.format(date);
+};
+
+/**
+ * "October 2026", or "Fall 2026 playoffs" when the teams last met in the
+ * playoffs: the league stores no played date for a playoff match.
+ */
+export const formatLastMeeting = (meeting: LastMeeting | null): string | null => {
+  if (!meeting) return null;
+  return meeting.playoffSeason === undefined
+    ? formatLeagueMonth(meeting.date)
+    : `${meeting.playoffSeason} playoffs`;
 };
 
 const SPOKEN_DAY = new Intl.DateTimeFormat('en-US', {

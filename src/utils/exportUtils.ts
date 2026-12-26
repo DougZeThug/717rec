@@ -1,6 +1,7 @@
 import { format } from 'date-fns';
 
-import { formatLeagueMonth } from '@/utils/dateline';
+import type { LastMeeting } from '@/types/headToHead';
+import { formatLastMeeting } from '@/utils/dateline';
 import { neutralizeFormula } from '@/utils/spreadsheetSafe';
 
 /**
@@ -57,7 +58,7 @@ export const exportHeadToHeadToCSV = (
     matches_played: number;
     game_wins: number;
     game_losses: number;
-    last_played_at: string | null;
+    last_met: LastMeeting | null;
   }>,
   teamName: string
 ): void => {
@@ -69,12 +70,12 @@ export const exportHeadToHeadToCSV = (
     { key: 'matches_played' as const, header: 'Matches Played' },
     { key: 'game_wins' as const, header: 'Game Wins' },
     { key: 'game_losses' as const, header: 'Game Losses' },
-    { key: 'last_played_at' as const, header: 'Last Played' },
+    { key: 'last_met' as const, header: 'Last Met' },
   ];
 
   const data = records.map((record) => ({
     ...record,
-    last_played_at: record.last_played_at && formatLeagueMonth(record.last_played_at),
+    last_met: formatLastMeeting(record.last_met),
   }));
 
   const csv = arrayToCSV(data, columns);

@@ -2,12 +2,15 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   HeadToHeadRecord,
   HeadToHeadResponse,
+  LastMeeting,
   OpponentHistory,
   PlayoffMatchInfo,
 } from '@/types/headToHead';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { matchLog, warnLog } from '@/utils/logger';
 import { withTiming } from '@/utils/performance';
+
+import { fetchLastMeetings } from './lastMeetings';
 
 type HistoryMatch = OpponentHistory['matches'][number];
 
@@ -23,7 +26,7 @@ const addPlayoffInfo = async (matches: HistoryMatch[]): Promise<HistoryMatch[]> 
     .from('playoff_matches')
     // Two foreign keys join playoff_matches to brackets, so the embed names one.
     .select(
-      'id, round, match_type, brackets!playoff_matches_bracket_id_fkey(seasons(name, start_date))'
+      'id, round, match_type, bracket_id, brackets!playoff_matches_bracket_id_fkey(wb_champion_id, seasons(id, name, start_date))'
     )
     .in(
       'id',
@@ -43,9 +46,12 @@ const addPlayoffInfo = async (matches: HistoryMatch[]): Promise<HistoryMatch[]> 
     }
     const season = row.brackets?.seasons;
     const info = {
+      seasonId: season?.id ?? null,
       seasonName: season?.name ?? null,
       matchType: row.match_type,
       round: row.round,
+      bracketId: row.bracket_id,
+      championId: row.brackets?.wb_champion_id ?? null,
     };
     playoffs.push({ start: season?.start_date ?? '', match, info });
   }
@@ -59,6 +65,16 @@ const addPlayoffInfo = async (matches: HistoryMatch[]): Promise<HistoryMatch[]> 
       b.info.round - a.info.round
   );
   return [...regular, ...playoffs.map(({ match, info }) => ({ ...match, playoff: info }))];
+};
+
+/** An extra: without it the records are still good, they only name no last meeting. */
+const readLastMeetings = async (teamId: string): Promise<Map<string, LastMeeting>> => {
+  try {
+    return await fetchLastMeetings(teamId);
+  } catch (error) {
+    warnLog('Could not read when the teams last met:', error);
+    return new Map();
+  }
 };
 
 export const HeadToHeadService = {
@@ -88,10 +104,10 @@ export const HeadToHeadService = {
           return [];
         }
 
-        const { data: teams, error: teamsError } = await supabase
-          .from('teams')
-          .select('id, name, image_url')
-          .in('id', opponentIds);
+        const [{ data: teams, error: teamsError }, lastMeetings] = await Promise.all([
+          supabase.from('teams').select('id, name, image_url').in('id', opponentIds),
+          readLastMeetings(teamId),
+        ]);
 
         if (teamsError) {
           handleDatabaseError(teamsError, 'Failed to fetch team information');
@@ -103,11 +119,12 @@ export const HeadToHeadService = {
         );
 
         // Step 4: Transform data
-        const result =
-          data?.map((record: HeadToHeadResponse): HeadToHeadRecord => {
+        const result: HeadToHeadRecord[] =
+          data?.map(({ last_played_at: _rowDate, ...record }: HeadToHeadResponse) => {
             const opponentInfo = teamMap.get(record.opponent_id);
             return {
               ...record,
+              last_met: lastMeetings.get(record.opponent_id) ?? null,
               opponent_name: opponentInfo?.name || 'Unknown Team',
               opponent_image_url: opponentInfo?.image_url ?? undefined,
             };

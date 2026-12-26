@@ -408,17 +408,51 @@ describe('useHistoryEditing', () => {
     expect(result.current.hasChanges).toBe(false);
   });
 
-  it('replaces local edits when fresh source data arrives', () => {
+  it('takes fresh source data for every team that has no edit', () => {
     const { result, rerender } = renderHook(
       ({ teams }) => useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' }),
       { initialProps: { teams: initialTeams } }
     );
-    act(() => result.current.moveTeam('a', 'Recreational', 0));
 
     const refreshed = [team('a', 'Competitive', 2), team('b', 'Competitive', 1)];
     rerender({ teams: refreshed });
 
     expect(result.current.teams).toEqual(refreshed);
     expect(result.current.hasChanges).toBe(false);
+  });
+
+  // The save stored "b" and not "a": only "a" is still a change.
+  it('keeps the edits a failed save did not store', () => {
+    const { result, rerender } = renderHook(
+      ({ teams }) => useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' }),
+      { initialProps: { teams: initialTeams } }
+    );
+    act(() => result.current.reorderTeamInDivision('Competitive', 0, 1));
+    expect(result.current.getChanges()).toHaveLength(2);
+
+    const halfSaved = [
+      team('a', 'Competitive', 1),
+      team('b', 'Competitive', 1),
+      team('c', 'Recreational', 1),
+    ];
+    rerender({ teams: halfSaved });
+
+    expect(result.current.getChanges()).toEqual([team('a', 'Competitive', 2)]);
+
+    // The next refresh keeps it too, until the league holds it.
+    rerender({ teams: [...halfSaved] });
+    expect(result.current.getChanges()).toEqual([team('a', 'Competitive', 2)]);
+    rerender({ teams: [team('a', 'Competitive', 2), ...halfSaved.slice(1)] });
+    expect(result.current.hasChanges).toBe(false);
+  });
+
+  it('keeps an added empty division over a refresh', () => {
+    const { result, rerender } = renderHook(
+      ({ teams }) => useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' }),
+      { initialProps: { teams: initialTeams } }
+    );
+    act(() => result.current.addDivision('Elite'));
+    rerender({ teams: [...initialTeams] });
+    expect(result.current.divisions).toContain('Elite');
   });
 });

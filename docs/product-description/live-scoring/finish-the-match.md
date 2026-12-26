@@ -244,7 +244,7 @@ routine the ordinary score path uses. Both teams' badges are recomputed. See
 - **A decided match counts for nothing** until an admin
   confirms it. The teams have played, the app knows who won, and the standings do
   not. The live screen and the admin **Live results to confirm** card say so, but
-  `/schedule` still shows the match as an upcoming 0-0 fixture.
+  `/schedule` still shows the match as an upcoming "vs" fixture, with no score.
 - **Saving twice is safe.** The second attempt reports that it was already done.
 - **"Already finalized" is not an error** and does not stop the screen moving on.
 - **Reopening reverses records but keeps the rounds**, so a match can be
@@ -271,7 +271,7 @@ routine the ordinary score path uses. Both teams' badges are recomputed. See
   treated as a bug ([B-04](../bug-triage.md#b-04-a-decided-live-match-that-is-never-saved-counts-for-nothing-and-nothing-surfaces-it))
   and the admin card now lists it. Since 2026-12-24 the scorers' screen also says
   that an admin must confirm. One part of that gap is still open: `/schedule`
-  still shows the match as an upcoming 0-0 fixture with a countdown.
+  still shows the match as an upcoming "vs" fixture to everyone who may not score it.
 - Resolved: **a match could disagree with its own rounds with nothing saying
   so.** The review still shows the recorded winner and game wins in the header
   and the rounds' totals below, and still does not reconcile them — but the state

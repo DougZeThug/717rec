@@ -23,7 +23,7 @@ const makeRecord = (overrides: Partial<HeadToHeadRecord> = {}): HeadToHeadRecord
   game_wins: 6,
   game_losses: 5,
   win_pct: 50,
-  last_played_at: null,
+  last_met: null,
   ...overrides,
 });
 
@@ -57,14 +57,14 @@ describe('H2HMobileCard', () => {
     expect(screen.getByText(/Games: 6-5/)).toBeInTheDocument();
   });
 
-  it('shows the month they last played, without a day', () => {
+  it('shows when they last met', () => {
     render(
       <H2HMobileCard
-        record={makeRecord({ last_played_at: '2026-03-14T17:00:00Z' })}
+        record={makeRecord({ last_met: { date: '2026-03-14T17:00:00Z' } })}
         onCardClick={onCardClick}
       />
     );
-    expect(screen.getByText(/Last: March 2026$/)).toBeInTheDocument();
+    expect(screen.getByText(/Last met March 2026$/)).toBeInTheDocument();
   });
 
   it('labels an even matchup with 3+ games as a Rival', () => {
