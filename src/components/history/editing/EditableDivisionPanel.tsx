@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import React, { useCallback, useMemo } from 'react';
 
 import { cn } from '@/lib/utils';
+import { findTiedPlaces } from '@/utils/career/playoffPlace';
 
 import { EditableTeam } from '../hooks/useHistoryEditing';
 import DraggableTeamRow from './DraggableTeamRow';
@@ -36,6 +37,7 @@ const EditableDivisionPanel: React.FC<EditableDivisionPanelProps> = ({
   });
 
   const teamIds = useMemo(() => teams.map((t) => t.team_id), [teams]);
+  const tiedPlaces = useMemo(() => findTiedPlaces(teams), [teams]);
 
   const isEmpty = teams.length === 0;
 
@@ -73,8 +75,12 @@ const EditableDivisionPanel: React.FC<EditableDivisionPanelProps> = ({
       <SortableContext items={teamIds} strategy={verticalListSortingStrategy}>
         <div className="space-y-2 mt-3">
           <AnimatePresence mode="popLayout">
-            {teams.map((team, index) => (
-              <DraggableTeamRow key={team.team_id} team={team} rank={index + 1} />
+            {teams.map((team) => (
+              <DraggableTeamRow
+                key={team.team_id}
+                team={team}
+                isTied={team.playoff_rank !== null && tiedPlaces.has(team.playoff_rank)}
+              />
             ))}
           </AnimatePresence>
 

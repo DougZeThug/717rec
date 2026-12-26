@@ -285,10 +285,29 @@ In edit mode the admin can drag a team to another division, drag it up or down
 within its division, rename a division in place, add an empty division, and
 remove a division that has no teams left in it.
 
-Every drop renumbers the ranks in both the division the team left and the
-division it joined, so ranks stay 1, 2, 3 with no gaps. Removing a division that
-still holds teams is refused with a red toast reading "Can't remove this division —
-Move all teams out of this division first."
+Each row shows the team's stored place: "#4", "T5" for a place that two or more
+teams share, or a dash for no place. A crown or a medal sits next to the place,
+not instead of it. The card under the finger shows the same.
+
+A drop gives new places in both the division the team left and the division it
+joined. A place is 1 plus the number of placed teams above it (1, 2, 3, 4, T5,
+T5, T7, T7):
+
+- **Teams that share a place keep sharing it.** Before 2026-12-26 any move
+  numbered the division 1, 2, 3 and split every shared place.
+- The moved team gets its own place. It never shares a place only because the
+  two numbers were equal. Dropped **between two teams that share a place**, it
+  joins them.
+- A drop on a team with the same place changes nothing.
+- **A team with no place never gets one from a drop.** It can change division,
+  but moving it up or down does nothing.
+- A drop into or inside a Hidden division keeps every stored place there. The
+  division the team left still closes the gap.
+- A gap in the stored places closes at the next drop that changes that division.
+- The champion and runner-up marks never change here.
+
+Removing a division that still holds teams is refused with a red toast reading
+"Can't remove this division — Move all teams out of this division first."
 
 A **Reset** button appears next to Cancel as soon as there is a change. It
 discards every local change at once and asks nothing.
@@ -554,3 +573,4 @@ The History edit toolbar then changed: below 1024 pixels wide the drag hint is h
 The League Record Book was added on 2026-12-19 (Summary and [The League Record Book](#the-league-record-book)). Its live values were checked against the league's real public data, not by hand on a phone.
 The season cards then changed on 2026-12-19: they sit under Now playing and Completed seasons, print the season's exact stored dates instead of months, and link to the season's playoff brackets under the champions (the simple case and Arrive).
 A link to one season then changed on 2026-12-24: that season's recap opens at once (leaving the page, while editing and URL state).
+The division editor then changed on 2026-12-26: a drop keeps shared places, and each row shows the stored place (while editing). It was checked with automated tests, not by hand.

@@ -3,15 +3,17 @@ import React from 'react';
 
 import { cn } from '@/lib/utils';
 
+import { formatEditorPlace } from '../historyPlaces';
 import { EditableTeam } from '../hooks/useHistoryEditing';
 
 interface TeamDragOverlayProps {
   team: EditableTeam;
-  rank: number;
+  /** Another team of this division has the same place: "T5". */
+  isTied: boolean;
 }
 
 /** Floating preview card rendered under the cursor while a team row is being dragged. */
-const TeamDragOverlay: React.FC<TeamDragOverlayProps> = ({ team, rank }) => {
+const TeamDragOverlay: React.FC<TeamDragOverlayProps> = ({ team, isTied }) => {
   const winPct =
     team.match_wins + team.match_losses > 0
       ? ((team.match_wins / (team.match_wins + team.match_losses)) * 100).toFixed(0)
@@ -32,10 +34,10 @@ const TeamDragOverlay: React.FC<TeamDragOverlayProps> = ({ team, rank }) => {
         <GripVertical className="size-4 text-primary" />
       </div>
 
-      {/* Rank Badge */}
+      {/* Stored place */}
       <div
         className={cn(
-          'flex items-center justify-center min-w-8 h-7 rounded-md text-sm font-bold',
+          'flex items-center justify-center gap-1 min-w-8 h-7 px-1.5 rounded-md text-sm font-bold',
           team.champion
             ? 'bg-yellow-500 text-gray-950'
             : team.runner_up
@@ -47,9 +49,8 @@ const TeamDragOverlay: React.FC<TeamDragOverlayProps> = ({ team, rank }) => {
           <Crown className="size-4" />
         ) : team.runner_up ? (
           <Medal className="size-4" />
-        ) : (
-          `#${rank}`
-        )}
+        ) : null}
+        <span className="tabular-nums">{formatEditorPlace(team.playoff_rank, isTied)}</span>
       </div>
 
       {/* Team Info */}

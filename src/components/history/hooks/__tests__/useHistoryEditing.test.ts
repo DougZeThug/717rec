@@ -6,7 +6,7 @@ import { EditableTeam, useHistoryEditing } from '../useHistoryEditing';
 const team = (
   team_id: string,
   division_name: string,
-  playoff_rank: number,
+  playoff_rank: number | null,
   match_wins = 0
 ): EditableTeam => ({
   team_id,
@@ -109,6 +109,279 @@ describe('useHistoryEditing', () => {
       'c',
     ]);
     expect(result.current.getTeamsByDivision('Competitive')[2].playoff_rank).toBe(3);
+  });
+
+  describe('shared places', () => {
+    // A real bracket shape: the two losers of a round share a place.
+    const tiedDivision = [
+      { ...team('c1', 'Competitive', 1), champion: true },
+      { ...team('c2', 'Competitive', 2), runner_up: true },
+      team('c3', 'Competitive', 3),
+      team('c4', 'Competitive', 4),
+      team('c5a', 'Competitive', 5),
+      team('c5b', 'Competitive', 5),
+      team('c7a', 'Competitive', 7),
+      team('c7b', 'Competitive', 7),
+    ];
+    const smallDivision = [
+      team('r1', 'Recreational', 1),
+      team('r2', 'Recreational', 2),
+      team('r3', 'Recreational', 3),
+      team('r4', 'Recreational', 4),
+      team('r5', 'Recreational', 5),
+    ];
+    const setup = (teams: EditableTeam[]) =>
+      renderHook(() => useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' })).result;
+    const places = (result: ReturnType<typeof setup>, division: string) =>
+      result.current
+        .getTeamsByDivision(division)
+        .map((item) => `${item.team_id}:${item.playoff_rank ?? '-'}`);
+
+    it('keeps the ties of the division when two other teams swap', () => {
+      const result = setup(tiedDivision);
+
+      act(() => result.current.reorderTeamInDivision('Competitive', 2, 3));
+
+      expect(places(result, 'Competitive')).toEqual([
+        'c1:1',
+        'c2:2',
+        'c4:3',
+        'c3:4',
+        'c5a:5',
+        'c5b:5',
+        'c7a:7',
+        'c7b:7',
+      ]);
+      // Only the two teams that swapped are saved.
+      expect(result.current.getChanges().map((item) => item.team_id)).toEqual(['c3', 'c4']);
+    });
+
+    it('keeps the ties of the division a team leaves', () => {
+      const result = setup([...tiedDivision, ...smallDivision]);
+
+      act(() => result.current.moveTeam('c4', 'Recreational', 0));
+
+      expect(places(result, 'Competitive')).toEqual([
+        'c1:1',
+        'c2:2',
+        'c3:3',
+        'c5a:4',
+        'c5b:4',
+        'c7a:6',
+        'c7b:6',
+      ]);
+    });
+
+    it('keeps the ties of the division a team joins', () => {
+      const result = setup([...tiedDivision, ...smallDivision]);
+
+      act(() => result.current.moveTeam('r1', 'Competitive', 4));
+
+      expect(places(result, 'Competitive')).toEqual([
+        'c1:1',
+        'c2:2',
+        'c3:3',
+        'c4:4',
+        'r1:5',
+        'c5a:6',
+        'c5b:6',
+        'c7a:8',
+        'c7b:8',
+      ]);
+    });
+
+    it.each([
+      { index: 4, expected: ['r4:4', 'c5a:5', 'r5:6'] },
+      { index: 5, expected: ['r4:4', 'r5:5', 'c5a:6'] },
+    ])('does not tie a moved #5 with the #5 already there (drop at $index)', (drop) => {
+      const result = setup([...tiedDivision, ...smallDivision]);
+
+      act(() => result.current.moveTeam('c5a', 'Recreational', drop.index));
+
+      expect(places(result, 'Recreational')).toEqual(['r1:1', 'r2:2', 'r3:3', ...drop.expected]);
+      // The other half of the old tie is alone now.
+      expect(places(result, 'Competitive').slice(4)).toEqual(['c5b:5', 'c7a:6', 'c7b:6']);
+    });
+
+    it('joins a team from another division dropped between two tied teams', () => {
+      const result = setup([...tiedDivision, ...smallDivision]);
+
+      act(() => result.current.moveTeam('r1', 'Competitive', 5));
+
+      expect(places(result, 'Competitive').sort()).toEqual([
+        'c1:1',
+        'c2:2',
+        'c3:3',
+        'c4:4',
+        'c5a:5',
+        'c5b:5',
+        'c7a:8',
+        'c7b:8',
+        'r1:5',
+      ]);
+    });
+
+    it('joins a team of the same division dropped between two tied teams', () => {
+      const result = setup(tiedDivision);
+
+      // Drop the last team on the second #5: it lands between the two.
+      act(() => result.current.reorderTeamInDivision('Competitive', 7, 5));
+
+      expect(places(result, 'Competitive').sort()).toEqual([
+        'c1:1',
+        'c2:2',
+        'c3:3',
+        'c4:4',
+        'c5a:5',
+        'c5b:5',
+        'c7a:8',
+        'c7b:5',
+      ]);
+    });
+
+    it.each([
+      [4, 5],
+      [5, 4],
+    ])('changes nothing when a team moves inside its own tie (%i to %i)', (from, to) => {
+      const result = setup(tiedDivision);
+
+      act(() => result.current.reorderTeamInDivision('Competitive', from, to));
+
+      expect(result.current.teams).toEqual(tiedDivision);
+      expect(result.current.hasChanges).toBe(false);
+    });
+
+    it('splits a tie when one of its teams is dropped on a better place', () => {
+      const result = setup(tiedDivision);
+
+      act(() => result.current.reorderTeamInDivision('Competitive', 5, 3));
+
+      expect(places(result, 'Competitive').slice(3)).toEqual([
+        'c5b:4',
+        'c4:5',
+        'c5a:6',
+        'c7a:7',
+        'c7b:7',
+      ]);
+    });
+
+    it('keeps the champion and runner-up flags on every move', () => {
+      const result = setup([...tiedDivision, ...smallDivision]);
+
+      act(() => result.current.moveTeam('c1', 'Recreational', 2));
+      act(() => result.current.reorderTeamInDivision('Competitive', 0, 2));
+
+      const flagged = result.current.teams.filter((item) => item.champion || item.runner_up);
+      expect(flagged).toEqual([
+        expect.objectContaining({ team_id: 'c1', champion: true, runner_up: false }),
+        expect.objectContaining({ team_id: 'c2', champion: false, runner_up: true }),
+      ]);
+    });
+  });
+
+  describe('teams with no place', () => {
+    const teams = [
+      team('a', 'Competitive', 1),
+      team('b', 'Competitive', 2),
+      team('none', 'Competitive', null, 9),
+      team('other', 'Competitive', null, 4),
+      team('c', 'Recreational', 1),
+    ];
+
+    it('gives a moved team without a place none, and changes no other place', () => {
+      const { result } = renderHook(() =>
+        useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' })
+      );
+
+      act(() => result.current.moveTeam('none', 'Recreational', 0));
+
+      expect(result.current.getChanges()).toEqual([
+        expect.objectContaining({
+          team_id: 'none',
+          division_name: 'Recreational',
+          playoff_rank: null,
+        }),
+      ]);
+    });
+
+    it('changes nothing when a team without a place is dropped on the first place', () => {
+      const { result } = renderHook(() =>
+        useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' })
+      );
+
+      act(() => result.current.reorderTeamInDivision('Competitive', 2, 0));
+
+      expect(result.current.teams).toEqual(teams);
+    });
+
+    it('leaves teams without a place alone when another team moves past them', () => {
+      const { result } = renderHook(() =>
+        useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' })
+      );
+
+      act(() => result.current.reorderTeamInDivision('Competitive', 0, 3));
+
+      expect(result.current.getTeamsByDivision('Competitive')).toEqual([
+        expect.objectContaining({ team_id: 'b', playoff_rank: 1 }),
+        expect.objectContaining({ team_id: 'a', playoff_rank: 2 }),
+        expect.objectContaining({ team_id: 'none', playoff_rank: null }),
+        expect.objectContaining({ team_id: 'other', playoff_rank: null }),
+      ]);
+    });
+  });
+
+  describe('Hidden divisions', () => {
+    const teams = [
+      team('a', 'Competitive', 1),
+      team('b', 'Competitive', 2),
+      team('c', 'Competitive', 3),
+      team('h4', 'Hidden', 4),
+      team('h7', 'Hidden', 7),
+    ];
+    const setup = () =>
+      renderHook(() => useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' })).result;
+
+    it('keeps the stored places on a move into Hidden', () => {
+      const result = setup();
+
+      act(() => result.current.moveTeam('b', 'Hidden', 0));
+
+      expect(result.current.getTeamsByDivision('Hidden')).toEqual([
+        expect.objectContaining({ team_id: 'b', playoff_rank: 2 }),
+        expect.objectContaining({ team_id: 'h4', playoff_rank: 4 }),
+        expect.objectContaining({ team_id: 'h7', playoff_rank: 7 }),
+      ]);
+      // The division it left closes up.
+      expect(result.current.getTeamsByDivision('Competitive')).toEqual([
+        expect.objectContaining({ team_id: 'a', playoff_rank: 1 }),
+        expect.objectContaining({ team_id: 'c', playoff_rank: 2 }),
+      ]);
+    });
+
+    it('keeps the stored places on a move within Hidden', () => {
+      const result = setup();
+
+      act(() => result.current.reorderTeamInDivision('Hidden', 0, 1));
+
+      expect(result.current.teams).toEqual(teams);
+    });
+
+    it('does not renumber Hidden when a team leaves it', () => {
+      const result = setup();
+
+      act(() => result.current.moveTeam('h4', 'Competitive', 3));
+
+      expect(result.current.getChanges()).toEqual([
+        expect.objectContaining({
+          team_id: 'h4',
+          division_name: 'Competitive',
+          playoff_rank: 4,
+        }),
+      ]);
+      expect(result.current.getTeamsByDivision('Hidden')).toEqual([
+        expect.objectContaining({ team_id: 'h7', playoff_rank: 7 }),
+      ]);
+    });
   });
 
   it('adds, renames, and removes only empty divisions', () => {
