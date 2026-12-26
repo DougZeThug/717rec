@@ -264,8 +264,9 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     );
 
     if (failedTeamIds.length > 0) {
+      const failed = new Set(failedTeamIds);
       const names = changes
-        .filter((t) => failedTeamIds.includes(t.team_id))
+        .filter((t) => failed.has(t.team_id))
         .map((t) => t.team_name)
         .join(', ');
       toast({
