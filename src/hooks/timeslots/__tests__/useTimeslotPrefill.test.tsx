@@ -1,9 +1,16 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter, useLocation, useSearchParams } from 'react-router';
+import {
+  type Location,
+  MemoryRouter,
+  type NavigateFunction,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import { useTimeslotPrefill } from '../useTimeslotPrefill';
+import { type TimeslotPrefill, useTimeslotPrefill } from '../useTimeslotPrefill';
 
 const TEAM_ID = '3f1b2c8e-5a41-4c9d-9f2a-77b0d6e8c123';
 const OTHER_TEAM_ID = '8c2d4a19-6b03-4f77-a1e5-902c4b7d3e81';
@@ -154,5 +161,114 @@ describe('useTimeslotPrefill', () => {
     const { result } = renderPrefill(`/admin/timeslots?team=${TEAM_ID}`);
 
     expect(result.current.prefill.dateKey).toBeNull();
+  });
+});
+
+// A move takes a moment to save. Its `clear` runs after that, and by then the
+// address can hold something else.
+describe('useTimeslotPrefill, clearing after the address has changed', () => {
+  const FIRST = `/admin/timeslots?date=2026-09-17&team=${TEAM_ID}&slot=7%3A00+PM`;
+
+  /** The section and the router apart, so either can change without the other. */
+  const renderSection = (entry: string) => {
+    const seen = {} as {
+      prefill: TimeslotPrefill;
+      location: Location;
+      navigate: NavigateFunction;
+    };
+    const Section = () => {
+      const prefill = useTimeslotPrefill();
+      React.useEffect(() => {
+        seen.prefill = prefill;
+      });
+      return null;
+    };
+    const RouterProbe = () => {
+      const location = useLocation();
+      const navigate = useNavigate();
+      React.useEffect(() => {
+        seen.location = location;
+        seen.navigate = navigate;
+      });
+      return null;
+    };
+    const page = (withSection: boolean) => (
+      <MemoryRouter initialEntries={[entry]}>
+        <RouterProbe />
+        {withSection && <Section />}
+      </MemoryRouter>
+    );
+
+    const { rerender } = render(page(true));
+    return {
+      seen,
+      goTo: (to: string, state?: unknown) =>
+        act(async () => {
+          await seen.navigate(to, { state });
+        }),
+      closeSection: () => rerender(page(false)),
+    };
+  };
+
+  it.each([
+    ['another night', `/admin/timeslots?date=2026-09-24&team=${TEAM_ID}&slot=7%3A00+PM`],
+    ['another team', `/admin/timeslots?date=2026-09-17&team=${OTHER_TEAM_ID}&slot=7%3A00+PM`],
+    ['another block', `/admin/timeslots?date=2026-09-17&team=${TEAM_ID}&slot=8%3A00+PM`],
+    ['other words', `${FIRST}&asked=7ish`],
+    // The raw text decides: an empty field is not the same as no field.
+    ['an empty field', `${FIRST}&asked=`],
+  ])('does not clear a newer instruction that names %s', async (_name, second) => {
+    const { seen, goTo } = renderSection(FIRST);
+    const clearFirst = seen.prefill.clear;
+
+    await goTo(second);
+    const { key } = seen.location;
+    act(() => clearFirst());
+
+    expect(seen.location.pathname + seen.location.search).toBe(second);
+    // The same key: it did not navigate at all, not even to the same address.
+    expect(seen.location.key).toBe(key);
+
+    act(() => seen.prefill.clear());
+    expect(seen.location.search).toBe('');
+  });
+
+  it('keeps the newest value of everything else in the address', async () => {
+    const { seen, goTo } = renderSection(`${FIRST}&keep=old#before`);
+    const clearFirst = seen.prefill.clear;
+
+    await goTo(`${FIRST}&keep=new&more=1#after`, { from: 'toast' });
+    act(() => clearFirst());
+
+    expect(seen.location.pathname).toBe('/admin/timeslots');
+    expect(seen.location.search).toBe('?keep=new&more=1');
+    expect(seen.location.hash).toBe('#after');
+    expect(seen.location.state).toEqual({ from: 'toast' });
+    expect(seen.prefill.hasPrefill).toBe(false);
+  });
+
+  it('does not navigate when the address is another page now', async () => {
+    const { seen, goTo } = renderSection(FIRST);
+    const clearFirst = seen.prefill.clear;
+
+    // The same four fields, on a page they do not instruct.
+    await goTo(FIRST.replace('/admin/timeslots', '/admin/requests'));
+    const { key } = seen.location;
+    act(() => clearFirst());
+
+    expect(seen.location.pathname).toBe('/admin/requests');
+    expect(seen.location.key).toBe(key);
+  });
+
+  it('does not navigate once the section has closed', () => {
+    const { seen, closeSection } = renderSection(FIRST);
+    const clearFirst = seen.prefill.clear;
+    const { key } = seen.location;
+
+    closeSection();
+    act(() => clearFirst());
+
+    expect(seen.location.pathname + seen.location.search).toBe(FIRST);
+    expect(seen.location.key).toBe(key);
   });
 });
