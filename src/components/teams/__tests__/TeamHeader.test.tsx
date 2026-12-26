@@ -12,6 +12,10 @@ vi.mock('@/components/badges/TeamBadgeCollection', () => ({
     <div data-testid="seals" className={className} />
   ),
 }));
+const mockBadges = vi.hoisted(() => ({ types: [] as string[] }));
+vi.mock('@/hooks/useTeamBadges', () => ({
+  useTeamBadges: () => ({ data: mockBadges.types.map((badge_type) => ({ badge_type })) }),
+}));
 vi.mock('@/components/teams/LastMatchHighlight', () => ({ default: () => null }));
 
 const team = (name: string) => ({ id: 't1', name, divisionName: 'Competitive' }) as Team;
@@ -25,6 +29,17 @@ describe('TeamHeader', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Supercalifragilisticexpialidocious123456' })
     ).toHaveClass('[overflow-wrap:anywhere]');
+  });
+
+  it.each([
+    [['competitive_champion', 'recreational_champion', 'competitive_runner_up'], '2 titles'],
+    [['competitive_champion', 'competitive_runner_up'], null],
+    [[], null],
+  ])('counts the titles, not every seal: %j', (types, text) => {
+    mockBadges.types = types;
+    render(<TeamHeader team={team('Cuzzo’s Clinic')} />);
+
+    expect(screen.queryByText(/titles?$/)?.textContent ?? null).toBe(text);
   });
 
   it('keeps the spelling of the name', () => {
