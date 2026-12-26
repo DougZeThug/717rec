@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { fetchTeamMatchesData } from '@/services/matches/MatchReadService';
 import { Match } from '@/types';
+import { liveRefetchInterval } from '@/utils/leagueNight';
 import { isMatchCompleted } from '@/utils/matchStatus';
 
 export const useTeamMatches = (teamId: string | undefined) => {
@@ -53,6 +54,11 @@ export const useTeamMatches = (teamId: string | undefined) => {
     },
     enabled: Boolean(teamId),
     staleTime: 0, // Always fresh - instant updates
+    refetchOnWindowFocus: true,
+    // Every minute on league night, like the Schedule: an admin confirms a score
+    // on another device, and an open Home or team page must follow. Wrapped:
+    // TanStack passes the query as the first argument.
+    refetchInterval: () => liveRefetchInterval(),
   });
 
   return {

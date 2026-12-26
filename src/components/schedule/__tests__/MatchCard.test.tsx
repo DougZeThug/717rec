@@ -483,8 +483,8 @@ describe('MatchCard', () => {
     ])('never shows the live score of a match %s to a non-scorer', (_state, progress) => {
       renderLive(progress, tonight, false);
 
-      expect(screen.getAllByText('0')).toHaveLength(2);
-      expect(screen.queryByText(/^[12]$/)).not.toBeInTheDocument();
+      expect(screen.getByText('vs')).toBeInTheDocument();
+      expect(screen.queryByText(/^[012]$/)).not.toBeInTheDocument();
       expect(screen.queryByText(/In play|Awaiting confirmation|View games/)).toBeNull();
       expect(screen.getByRole('link', { name: `Watch live, ${names}` })).toBeInTheDocument();
     });
@@ -500,12 +500,13 @@ describe('MatchCard', () => {
     });
 
     // Also what a failed live read gives: no entry for the match.
-    it('keeps the countdown, the prediction and 0–0 with no live progress', () => {
+    it('keeps the countdown, the prediction and "vs" with no live progress', () => {
       renderLive(undefined);
 
       expect(screen.getByTestId('countdown')).toBeInTheDocument();
       expect(screen.getByTestId('prediction')).toBeInTheDocument();
-      expect(screen.getAllByText('0')).toHaveLength(2);
+      expect(screen.getByText('vs')).toBeInTheDocument();
+      expect(screen.queryByText('0')).not.toBeInTheDocument();
       expect(screen.getByText('Live score this match')).toBeInTheDocument();
     });
 
@@ -517,7 +518,8 @@ describe('MatchCard', () => {
 
       expect(screen.getByTestId('prediction')).toBeInTheDocument();
       expect(screen.queryAllByTestId('countdown')).toHaveLength(date ? 1 : 0);
-      expect(screen.getAllByText('0')).toHaveLength(2);
+      expect(screen.getByText('vs')).toBeInTheDocument();
+      expect(screen.queryByText('0')).not.toBeInTheDocument();
       expect(screen.queryByText('View games')).not.toBeInTheDocument();
       expect(screen.getByText('1–2 · Awaiting confirmation')).toBeInTheDocument();
     });

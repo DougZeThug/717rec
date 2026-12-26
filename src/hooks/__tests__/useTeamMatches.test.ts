@@ -76,6 +76,27 @@ describe('useTeamMatches', () => {
     expect(result.current.isOffSeason).toBe(false);
   });
 
+  it('refreshes by itself, and on a return to the page, so a score confirmed elsewhere shows', async () => {
+    (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockResolvedValue([makeRow()]);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const { result } = renderHook(() => useTeamMatches('team-a'), {
+      wrapper: ({ children }: { children: React.ReactNode }) =>
+        React.createElement(QueryClientProvider, { client }, children),
+    });
+    await waitFor(() => expect(result.current.isLoadingMatches).toBe(false));
+
+    const query = client.getQueryCache().find({ queryKey: ['team-matches', 'team-a'] });
+    const options = query?.observers[0]?.options;
+    expect(options?.refetchOnWindowFocus).toBe(true);
+
+    // TanStack hands the query to this function; it must still return a delay.
+    const interval = options?.refetchInterval;
+    expect(typeof interval).toBe('function');
+    const wait = (interval as (q: unknown) => number | false)(query);
+    expect(wait).toBeGreaterThanOrEqual(60_000);
+    expect(wait).toBeLessThanOrEqual(60 * 60 * 1000);
+  });
+
   it('shows loading state while fetching', () => {
     (fetchTeamMatchesData as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(vi.fn()));
     const { result } = renderHook(() => useTeamMatches('team-a'), {
