@@ -40,6 +40,10 @@ interface UseHistoryEditingReturn {
   hasChanges: boolean;
   getChanges: () => EditableTeam[];
   resetChanges: () => void;
+  /** True while a team's last save failed: its two stored records may not agree. */
+  hasFailedSaves: boolean;
+  /** Keeps these teams in the changes until a save works for them. */
+  markFailedSaves: (teamIds: readonly string[]) => void;
 }
 
 // Case-insensitive division name comparison
@@ -82,6 +86,16 @@ export const useHistoryEditing = ({
 
   // Track custom divisions (ones that don't have any teams yet)
   const [customDivisions, setCustomDivisions] = useState<string[]>([]);
+
+  // Teams whose last save failed. The fresh data can already hold the edit of such
+  // a team (the write landed, its answer did not) while the archived record holds
+  // the old one, so a comparison alone would drop it. Reset keeps them too: a save
+  // then writes the stored values to both records.
+  const [failedSaveIds, setFailedSaveIds] = useState<ReadonlySet<string>>(new Set());
+  const markFailedSaves = useCallback(
+    (teamIds: readonly string[]) => setFailedSaveIds(new Set(teamIds)),
+    []
+  );
 
   // Sync editing state when the source data changes (e.g., after a save/refetch).
   // Edits that the fresh data does not hold stay: a save can fail for some teams,
@@ -233,26 +247,18 @@ export const useHistoryEditing = ({
     [teams]
   );
 
+  // All teams to save: changed ones, and ones whose last save failed. The editor's
+  // division_name and playoff_rank are stored verbatim — no Intermediate 1/2
+  // rewriting or rank offsets.
+  const changes = useMemo(() => {
+    const edited = new Set(getEditedTeams(teams, originalTeams));
+    return teams.filter((team) => edited.has(team) || failedSaveIds.has(team.team_id));
+  }, [teams, originalTeams, failedSaveIds]);
+  const getChanges = useCallback((): EditableTeam[] => changes, [changes]);
+
   // Check if there are any changes
-  const hasChanges = useMemo(() => {
-    if (teams.length !== originalTeams.length) return true;
-
-    for (const team of teams) {
-      const original = originalTeams.find((t) => t.team_id === team.team_id);
-      if (!original) return true;
-      if (team.division_name !== original.division_name) return true;
-      if (team.playoff_rank !== original.playoff_rank) return true;
-    }
-
-    return customDivisions.length > 0;
-  }, [teams, originalTeams, customDivisions]);
-
-  // Get all teams that have changed. The editor's division_name and playoff_rank
-  // are stored verbatim — no Intermediate 1/2 rewriting or rank offsets.
-  const getChanges = useCallback(
-    (): EditableTeam[] => getEditedTeams(teams, originalTeams),
-    [teams, originalTeams]
-  );
+  const hasChanges =
+    teams.length !== originalTeams.length || changes.length > 0 || customDivisions.length > 0;
 
   // Reset all changes
   const resetChanges = useCallback(() => {
@@ -277,5 +283,7 @@ export const useHistoryEditing = ({
     hasChanges,
     getChanges,
     resetChanges,
+    hasFailedSaves: failedSaveIds.size > 0,
+    markFailedSaves,
   };
 };

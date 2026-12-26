@@ -114,4 +114,44 @@ describe('History editor after a failed save', () => {
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
     expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument();
   });
+
+  it('keeps a failed team in the next save, also when the fresh data holds its edit', async () => {
+    const { user } = await editBothTeams();
+    // Beta's standings were written, but the answer got lost.
+    mockSave.mockRejectedValueOnce(new PartialSaveError(['Beta'], new DatabaseError('timeout')));
+    mockFetch.mockResolvedValue([row('Alpha', 1, 'Intermediate'), row('Beta', 2, 'Intermediate')]);
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument();
+
+    mockSave.mockResolvedValueOnce(undefined);
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(mockSave).toHaveBeenLastCalledWith([
+      { team_id: 'Beta', season_id: 's1', division_name: 'Intermediate', playoff_rank: 2 },
+    ]);
+    expect(await screen.findByText('Edit Divisions')).toBeInTheDocument();
+  });
+
+  it('warns on Cancel after a failed save, and Reset then Save writes the stored values', async () => {
+    const { user } = await editBothTeams();
+    mockSave.mockRejectedValueOnce(
+      new PartialSaveError(['Alpha', 'Beta'], new DatabaseError('timeout'))
+    );
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(mockToast).toHaveBeenCalled());
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('half saved'));
+
+    await user.click(screen.getByRole('button', { name: /reset/i }));
+    expect(screen.getByText(/2 unsaved changes/)).toBeInTheDocument();
+    mockSave.mockResolvedValueOnce(undefined);
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(mockSave).toHaveBeenLastCalledWith([
+      { team_id: 'Alpha', season_id: 's1', division_name: 'Competitive', playoff_rank: 1 },
+      { team_id: 'Beta', season_id: 's1', division_name: 'Competitive', playoff_rank: 2 },
+    ]);
+  });
 });

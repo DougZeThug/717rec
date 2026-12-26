@@ -336,7 +336,10 @@ The standings are fetched again, the board stays open, and only the teams that w
 saved are still unsaved changes. That holds when the connection drops and the fetch fails
 too: the board and its changes stay on the screen. A second save repairs a team that
 stopped halfway, and the archived division goes back to its old name in case the admin
-gives the change up (2026-12-26; before, one failure hid which teams were saved).
+gives the change up. That write can fail too. So a team that was not saved stays in the
+count, also after **Reset**, and **Cancel** then warns that some teams can be half saved.
+**Save Changes** repairs them, and **Reset** first drops the edits (2026-12-26; before, one failure hid which
+teams were saved).
 
 ## Modifiers
 
@@ -517,9 +520,10 @@ moves; power scores and records are untouched.
   to a windowed list that only draws the rows on screen. Browser find-in-page then
   misses the rest.
 - **A part-saved edit is possible.** Changes go in groups of ten and each team is
-  written separately. If the fourth group fails, the first three are already
-  saved. The toolbar still shows every change as unsaved and the toast reports one
-  failure.
+  written separately. If one team or group fails, the later groups are still tried.
+  The toast names the teams that were not saved, and they stay in the toolbar's
+  count until a save works for them. If the fetch after the save fails too, the
+  count also holds the teams that were saved; saving those again changes nothing.
 - **Adding an empty division and pressing Save reports "Nothing changed"**, because an
   empty division has no team to write. The division vanishes on the next load.
 - **Power score is shown as a number out of 100** here, converted from the stored

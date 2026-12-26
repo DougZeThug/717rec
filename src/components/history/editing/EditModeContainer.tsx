@@ -118,6 +118,8 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     hasChanges,
     getChanges,
     resetChanges,
+    hasFailedSaves,
+    markFailedSaves,
   } = useHistoryEditing({ initialTeams, seasonId });
 
   const { updateStats, isUpdating } = useUpdateSeasonStats();
@@ -263,6 +265,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       }))
     );
 
+    markFailedSaves(failedTeamIds);
     if (failedTeamIds.length > 0) {
       const failed = new Set(failedTeamIds);
       const names = changes
@@ -290,7 +293,9 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       // skipcq: JS-0052 -- same native unsaved-changes prompt the rest of the
       // admin uses (see useUnsavedChangesGuard); keep them consistent
       const confirmed = window.confirm(
-        'You have unsaved changes. Are you sure you want to cancel?'
+        hasFailedSaves
+          ? 'The last save did not finish, so some teams can be half saved. To repair them, stay here and press Save Changes. To drop your edits, press Reset first. Do you want to leave anyway?'
+          : 'You have unsaved changes. Are you sure you want to cancel?'
       );
       if (!confirmed) return;
     }

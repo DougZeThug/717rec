@@ -49,8 +49,10 @@ const updateSeasonStats = async (update: TeamUpdate): Promise<void> => {
 /**
  * Saves one team: the archive first, then team_season_stats. The History editor
  * reads team_season_stats, so a team whose save stopped halfway still shows as
- * not saved there, and saving it again repairs both tables. The archive's old
- * name goes back too, for an admin who gives the edit up instead.
+ * not saved there. The archive's old name goes back too, for an admin who gives
+ * the edit up instead. That can fail as well, or the stats can be written with
+ * their answer lost, so the editor keeps every failed team until a save works:
+ * saving it again repairs both tables.
  */
 const updateTeam = async (update: TeamUpdate): Promise<void> => {
   const { data: archived, error: readError } = await supabase
