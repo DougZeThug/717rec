@@ -18,6 +18,9 @@ const mockFetchOwnPendingReportMatchIds = vi.fn();
 
 vi.mock('@/contexts/auth-context', () => ({ useAuth: () => auth }));
 
+vi.mock('@/services/liveScoring/LiveScoredMatchesService', () => ({
+  LiveScoredMatchesService: { fetchLiveProgress: () => Promise.resolve(new Map()) },
+}));
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchOwnPendingReportMatchIds: (...args: unknown[]) => mockFetchOwnPendingReportMatchIds(...args),
   fetchPendingScoresMatches: (...args: unknown[]) => mockFetchPendingScoresMatches(...args),

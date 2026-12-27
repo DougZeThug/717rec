@@ -1,8 +1,9 @@
 import { Clock } from 'lucide-react';
 
+import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
+import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { type PendingMatch, usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { useReportsInReview } from '@/hooks/useReportsInReview';
 import { AWAITING_CONFIRMATION } from '@/utils/liveScoring/liveProgress';
@@ -58,10 +59,18 @@ interface PendingMatchRowProps {
   sent: boolean;
   /** Live scoring decided the match. Everyone sees this list, so it gives no score. */
   decided: boolean;
+  /** Live scoring gave no answer, so the match may be decided: ask for no report. */
+  unchecked: boolean;
   onFormOpenChange?: (open: boolean, matchId: string) => void;
 }
 
-const PendingMatchRow = ({ match, sent, decided, onFormOpenChange }: PendingMatchRowProps) => (
+const PendingMatchRow = ({
+  match,
+  sent,
+  decided,
+  unchecked,
+  onFormOpenChange,
+}: PendingMatchRowProps) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg border gap-3 transition-colors bg-card hover:bg-accent/50">
     <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
       {/* Team 1. Both team boxes share the row, so a long name on one side cannot
@@ -98,7 +107,7 @@ const PendingMatchRow = ({ match, sent, decided, onFormOpenChange }: PendingMatc
       <ReportScoreButton
         match={match}
         sent={sent}
-        hidden={decided}
+        hidden={decided || (unchecked && !sent)}
         label="Report"
         matchName={`${match.team1_name} vs ${match.team2_name}`}
         variant="outline"
@@ -131,7 +140,7 @@ const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCa
     ? pendingMatches.filter((match) => !hiddenMatchIds.has(match.id))
     : pendingMatches;
   const sentIds = useReportsInReview();
-  const liveProgress = useLiveProgress(matches.map((match) => match.id));
+  const { liveProgress, failedCheck } = useLiveProgressCheck(matches.map((match) => match.id));
   // A report this reader sent keeps its own words and its correction button.
   const isDecided = (match: PendingMatch) =>
     !sentIds.has(match.id) && Boolean(liveProgress.get(match.id)?.isDecided);
@@ -178,18 +187,26 @@ const PendingScoresCard = ({ hiddenMatchIds, onFormOpenChange }: PendingScoresCa
     <Card className={cardClasses}>
       <CardHeader>
         <PendingScoresTitle />
-        <CardDescription>
-          {countLine(matches.length - sentCount - decidedCount, sentCount, decidedCount)}
-        </CardDescription>
+        {!failedCheck && (
+          <CardDescription>
+            {countLine(matches.length - sentCount - decidedCount, sentCount, decidedCount)}
+          </CardDescription>
+        )}
       </CardHeader>
       <CardContent>
         <div className="space-y-3">
+          {failedCheck && (
+            <LiveCheckNotice check={failedCheck}>
+              A match here may already have its score.
+            </LiveCheckNotice>
+          )}
           {matches.map((match) => (
             <PendingMatchRow
               key={match.id}
               match={match}
               sent={sentIds.has(match.id)}
               decided={isDecided(match)}
+              unchecked={failedCheck !== null}
               onFormOpenChange={onFormOpenChange}
             />
           ))}

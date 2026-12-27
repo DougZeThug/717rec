@@ -1,5 +1,14 @@
 import { ArrowLeft, BarChart3, GraduationCap, Swords, TrendingUp } from 'lucide-react';
-import { lazy, type ReactNode, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
@@ -24,12 +33,15 @@ import { Button } from '@/components/ui/button';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
+import { type LiveCheck, useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useRecordFollowsResults } from '@/hooks/teams/useRecordFollowsResults';
 import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
+import { useEntryState, useIsReturnVisit } from '@/hooks/useEntryState';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
+import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
@@ -37,7 +49,7 @@ import { cn } from '@/lib/utils';
 import type { Match } from '@/types';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { getUIErrorMessage, isNotFoundError } from '@/utils/errorHandler';
-import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
+import { hasNightCome } from '@/utils/leagueNight';
 import { teamLog } from '@/utils/logger';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 import { isMatchOverdue } from '@/utils/myMatchNight';
@@ -110,27 +122,43 @@ const teamPast = (data: ReturnType<typeof useTeamSeasonResults>['data']): TeamPa
     : undefined;
 };
 
-/** The match is tonight, or its night has passed. False with no date. */
-const hasNightCome = (match: Match) => {
-  const nightKey = leagueNightKey(match.date);
-  return nightKey !== null && nightKey <= leagueTodayKey();
-};
-
 /**
  * The next match still to be played. The list comes back oldest first, and
  * postponed or canceled matches drop out. An unscored match 16+ hours old is
  * owed a score, not "next", so it does not hide tonight's match. Nor does a
- * match that live scoring decided: it only waits for an admin. A failed live
- * read has no entries, so then the first open match is next.
+ * match that live scoring decided: it only waits for an admin. When the live
+ * read gave no answer, the first open match is next only as a guess:
+ * `failedCheck` says so and lets the reader try again.
  */
-const useTeamNextMatch = (upcomingMatches: Match[]): Match | undefined => {
+const useTeamNextMatch = (
+  upcomingMatches: Match[]
+): { nextMatch: Match | undefined; failedCheck: LiveCheck | null } => {
   // Moves on when a match turns overdue.
   const now = useOverdueClock(upcomingMatches);
   const toPlay = upcomingMatches.filter(
     (match) => isMatchOpenForScoring(match) && !isMatchOverdue(match, now)
   );
-  const liveProgress = useLiveProgress(toPlay.filter(hasNightCome).map((match) => match.id));
-  return toPlay.find((match) => !(hasNightCome(match) && liveProgress.get(match.id)?.isDecided));
+  const { liveProgress, failedCheck } = useLiveProgressCheck(
+    toPlay.filter((match) => hasNightCome(match.date)).map((match) => match.id)
+  );
+  const nextMatch = toPlay.find(
+    (match) => !(hasNightCome(match.date) && liveProgress.get(match.id)?.isDecided)
+  );
+  // A match on a night still to come cannot be over.
+  return { nextMatch, failedCheck: hasNightCome(nextMatch?.date) ? failedCheck : null };
+};
+
+/**
+ * Whether a section starts open. What the reader left open or closed wins on
+ * Back and Forward: a closed section would also move everything under it, and
+ * hold no link to return focus to.
+ */
+const useSectionOpen = (section: string, teamId: string | undefined, defaultOpen = false) => {
+  const [left, onOpenChange] = useEntryState<boolean | null>(
+    `team-section:${section}:${teamId}`,
+    null
+  );
+  return { defaultOpen: left ?? defaultOpen, onOpenChange };
 };
 
 interface TeamStatsSectionProps {
@@ -166,7 +194,7 @@ const TeamStatsSection = ({
       title="Stats & Report Card"
       icon={BarChart3}
       iconColor="text-blue-500"
-      defaultOpen={defaultOpen}
+      {...useSectionOpen('stats', teamId, defaultOpen)}
       headingId="stats-heading"
       // No game this season: no "0-0" in the closed header.
       summaryValue={hasCurrentResults(team) ? `${team.wins}-${team.losses}` : undefined}
@@ -227,7 +255,7 @@ const TeamMatchupsSection = ({ teamId, teamName, defaultOpen }: TeamMatchupsSect
       title="Matchups & Rivalries"
       icon={Swords}
       iconColor="text-rose-500"
-      defaultOpen={defaultOpen}
+      {...useSectionOpen('h2h', teamId, defaultOpen)}
       headingId="h2h-heading"
     >
       {teamId && <RivalryHighlights teamId={teamId} standalone />}
@@ -237,6 +265,28 @@ const TeamMatchupsSection = ({ teamId, teamName, defaultOpen }: TeamMatchupsSect
         </div>
       )}
     </CollapsibleSection>
+  </section>
+);
+
+const TeamMatchHistorySection = ({
+  teamId = '',
+  defaultOpen,
+  ...listProps
+}: Pick<ComponentProps<typeof MatchList>, 'matches' | 'isLoading' | 'hasError' | 'past'> & {
+  teamId: string | undefined;
+  defaultOpen: boolean;
+}) => (
+  <section id="matches" className="scroll-mt-20" aria-labelledby="matches-heading">
+    <MatchList
+      title="Match History"
+      teamId={teamId}
+      isPast
+      highlightWinnerLoser
+      collapsible
+      headingId="matches-heading"
+      {...listProps}
+      {...useSectionOpen('matches', teamId, defaultOpen)}
+    />
   </section>
 );
 
@@ -251,7 +301,7 @@ const TeamCareerSection = ({
     <CollapsibleSection
       title="Career & Achievements"
       icon={TrendingUp}
-      defaultOpen={defaultOpen}
+      {...useSectionOpen('career', teamId, defaultOpen)}
       headingId="career-heading"
     >
       {teamId && <TeamTotals teamId={teamId} standalone />}
@@ -306,6 +356,7 @@ interface TeamFiguresColumnProps {
   team: TeamDetail;
   teamId: string | undefined;
   nextMatch: TeamMatches['upcomingMatches'][number] | undefined;
+  failedCheck: LiveCheck | null;
   matchesError: TeamMatches['matchesError'];
   refetchMatches: TeamMatches['refetchMatches'];
   seasonResults: ReturnType<typeof useTeamSeasonResults>;
@@ -317,6 +368,7 @@ const TeamFiguresColumn = ({
   team,
   teamId,
   nextMatch,
+  failedCheck,
   matchesError,
   refetchMatches,
   seasonResults,
@@ -334,7 +386,9 @@ const TeamFiguresColumn = ({
       />
     )}
 
-    {nextMatch && teamId && <NextMatchStrip match={nextMatch} teamId={teamId} />}
+    {nextMatch && teamId && (
+      <NextMatchStrip match={nextMatch} teamId={teamId} failedCheck={failedCheck} />
+    )}
 
     {/* 1. Performance Cards (always visible) */}
     <section id="performance" className="scroll-mt-20">
@@ -381,6 +435,10 @@ const TeamDetailsPage = () => {
     return LINKABLE_SECTIONS.includes(section) ? section : null;
   });
 
+  // Back and Forward land where the reader was, not at the section a link named.
+  const isReturnVisit = useIsReturnVisit(`team:${teamParam}`);
+  useScrollRestoration(undefined, isReturnVisit);
+
   const { team, isLoading, error: teamError, refetch: refetchTeam } = useTeamDetails(teamId);
   // Last season's figures for the top cards. Started beside the team read, not
   // after it: while the team is unknown it may have no result this season (the
@@ -398,7 +456,8 @@ const TeamDetailsPage = () => {
   // Only a read that left nothing to show counts as failed here. After a failed
   // refresh the page keeps the matches it has, and an empty answer stays empty.
   const matchesLoadError = isMatchesError ? matchesError : null;
-  const nextMatch = useTeamNextMatch(upcomingMatches);
+  const { nextMatch, failedCheck } = useTeamNextMatch(upcomingMatches);
+  useRecordFollowsResults(pastMatches, isLoadingMatches);
   const { rankings } = useTeamRankings();
   // The same options useResolveTeamSlug passes, deliberately: same cache key, so
   // arriving by the readable name costs nothing extra, and the same array in the
@@ -428,7 +487,7 @@ const TeamDetailsPage = () => {
   // drag the reader back up the page.
   const hasScrolledToLinkedSection = useRef(false);
   useEffect(() => {
-    if (!linkedSection || hasScrolledToLinkedSection.current) return;
+    if (!linkedSection || isReturnVisit || hasScrolledToLinkedSection.current) return;
     if (isLoading || isLoadingMatches || isResolving || !team) return;
 
     const element = document.getElementById(linkedSection);
@@ -437,7 +496,15 @@ const TeamDetailsPage = () => {
     hasScrolledToLinkedSection.current = true;
     // scroll-mt-20 on each section keeps the heading clear of the header.
     element.scrollIntoView({ behavior: scrollBehavior, block: 'start' });
-  }, [linkedSection, isLoading, isLoadingMatches, isResolving, team, scrollBehavior]);
+  }, [
+    linkedSection,
+    isReturnVisit,
+    isLoading,
+    isLoadingMatches,
+    isResolving,
+    team,
+    scrollBehavior,
+  ]);
 
   /**
    * Go back through history rather than pushing the previous route again.
@@ -580,6 +647,7 @@ const TeamDetailsPage = () => {
               team={team}
               teamId={teamId}
               nextMatch={nextMatch}
+              failedCheck={failedCheck}
               matchesError={matchesLoadError}
               refetchMatches={refetchMatches}
               seasonResults={seasonResults}
@@ -619,21 +687,14 @@ const TeamDetailsPage = () => {
         {/* 5. Match History - open by default: it is the section a player came
             for, and it used to cost a tap. UX audit T-03. Closed when the team
             has played no match this season, unless a link named it. */}
-        <section id="matches" className="scroll-mt-20" aria-labelledby="matches-heading">
-          <MatchList
-            title="Match History"
-            matches={pastMatches}
-            isLoading={isLoadingMatches || seasonResults.isLoading}
-            hasError={Boolean(matchesLoadError)}
-            past={past}
-            teamId={teamId || ''}
-            isPast
-            highlightWinnerLoser
-            collapsible
-            defaultOpen={matchesOpen}
-            headingId="matches-heading"
-          />
-        </section>
+        <TeamMatchHistorySection
+          matches={pastMatches}
+          isLoading={isLoadingMatches || seasonResults.isLoading}
+          hasError={Boolean(matchesLoadError)}
+          past={past}
+          teamId={teamId}
+          defaultOpen={matchesOpen}
+        />
 
         {/* 6. Career & Achievements - combined, default closed; open when the
             team has played no match this season and no link named a section. */}

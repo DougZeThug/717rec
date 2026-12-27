@@ -16,6 +16,9 @@ const services = vi.hoisted(() => ({
 }));
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
+vi.mock('@/services/liveScoring/LiveScoredMatchesService', () => ({
+  LiveScoredMatchesService: { fetchLiveProgress: () => Promise.resolve(new Map()) },
+}));
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchPendingScoresMatches: services.pendingScores,
   fetchOwnPendingReportMatchIds: services.ownPending,
