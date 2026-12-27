@@ -8,6 +8,7 @@ type Props = React.ComponentProps<typeof RoundStatusLine>;
 
 const base: Props = {
   saved: null,
+  refusedRound: null,
   isOnline: true,
   heldCount: 0,
   roundNumber: 5,
@@ -27,11 +28,12 @@ describe('RoundStatusLine', () => {
       { hasScores: true, hasFailed: true },
       'Round 5 did not save. Your scores are still here. Press Save Round again.',
     ],
+    ['held, then refused', { refusedRound: 5 }, 'Round 5 did not save. Enter it again.'],
     ['saved', { saved }, 'Round 4 saved to the league.'],
     [
       'no signal',
       { isOnline: false },
-      'No signal. Rounds send when it is back. Keep this page open.',
+      'No signal. Press Save Round anyway: it sends when the signal is back. Keep this page open.',
     ],
     [
       'held',

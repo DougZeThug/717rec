@@ -6,6 +6,8 @@ import type { SavedRound } from './RoundSavedNotice';
 /** What this phone knows about the rounds it filed. */
 export interface RoundDelivery {
   saved: SavedRound | null;
+  /** The number of a held round the league refused, until the next save. */
+  refusedRound: number | null;
   isOnline: boolean;
   /** Rounds already filed, waiting for the signal. */
   heldCount: number;
@@ -38,7 +40,7 @@ const HeldRounds: React.FC<Pick<RoundDelivery, 'isOnline' | 'heldCount'>> = ({
     <p className="flex gap-1.5 text-amber-800 dark:text-amber-400">
       <CloudOff className={iconClass} aria-hidden />
       {heldCount === 0
-        ? 'No signal. Rounds send when it is back. Keep this page open.'
+        ? 'No signal. Press Save Round anyway: it sends when the signal is back. Keep this page open.'
         : `No signal. ${rounds} held, not sent. Keep this page open.`}
     </p>
   );
@@ -46,6 +48,7 @@ const HeldRounds: React.FC<Pick<RoundDelivery, 'isOnline' | 'heldCount'>> = ({
 
 const CurrentRound: React.FC<Omit<RoundStatusLineProps, 'isOnline' | 'heldCount'>> = ({
   saved,
+  refusedRound,
   roundNumber,
   hasScores,
   isSubmitting,
@@ -72,6 +75,14 @@ const CurrentRound: React.FC<Omit<RoundStatusLineProps, 'isOnline' | 'heldCount'
       <p className="flex gap-1.5">
         <Smartphone className={iconClass} aria-hidden />
         Round {roundNumber} is on this phone only. Not saved yet.
+      </p>
+    );
+  }
+  if (refusedRound === roundNumber) {
+    return (
+      <p className="flex gap-1.5 text-destructive-text">
+        <TriangleAlert className={iconClass} aria-hidden />
+        Round {roundNumber} did not save. Enter it again.
       </p>
     );
   }

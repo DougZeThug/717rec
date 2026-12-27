@@ -293,7 +293,9 @@ What differs:
 - **One line under Save Round says where the round is**: on this phone only, being
   sent, not saved, saved to the league, or held with no signal. It replaces "Round
   4 saved" and the offline line, keeps its space when it is empty, and stays until
-  the next tap. "your scores still save" is left out of the header, where it could
+  the next tap or save. A round held with no signal ends as saved or not saved
+  there too; with several held, the line speaks for the last one and a toast for
+  any that is refused. "your scores still save" is left out of the header, where it could
   wrap and move the grids.
 - **The phone that confirms the official result** sees the final score pressed on
   once, like a stamp (160 ms), and "Official result saved." A refresh, a watcher

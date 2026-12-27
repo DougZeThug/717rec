@@ -96,6 +96,9 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   /** The last round this scorer filed, for the on-screen confirmation. */
   const [savedRound, setSavedRound] = useState<SavedRound | null>(null);
 
+  /** A round held for the signal that the league then refused. */
+  const [refusedRound, setRefusedRound] = useState<number | null>(null);
+
   const { soundEnabled, setSoundEnabled, playRoundSaved } = useRoundSavedSound();
 
   const isOnline = useOnlineStatus();
@@ -184,6 +187,13 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
       team2Bags: submission.team2Bags,
     };
 
+    // The test version keeps "Round 4 saved" on screen until the next save, so
+    // it goes now: round 4 can be undone and filed again, and not be saved yet.
+    if (steadyEntry) {
+      setSavedRound(null);
+      setRefusedRound(null);
+    }
+
     if (!isOnline) {
       // With no signal the save is parked, and its promise never settles until
       // the connection comes back — so awaiting it would leave the scorer stuck
@@ -191,7 +201,19 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
       // optimistic round is in the log, the round number moves on, and the
       // notice above explains where it went. No "Round N saved": it has not
       // been.
-      submitRound.mutate(input);
+      submitRound.mutate(
+        input,
+        // Later, when the signal is back. These run for the newest held round
+        // only, and a refused round also raises a toast.
+        steadyEntry
+          ? {
+              onSuccess: () => setSavedRound({ round: roundNumber, at: Date.now() }),
+              onError: (error) => {
+                if (!(error instanceof DuplicateRoundError)) setRefusedRound(roundNumber);
+              },
+            }
+          : undefined
+      );
       return Promise.resolve('queued');
     }
 
@@ -285,6 +307,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
               steadyEntry
                 ? {
                     saved: savedRound,
+                    refusedRound,
                     isOnline,
                     heldCount: pausedRounds,
                     totals: game.totals,

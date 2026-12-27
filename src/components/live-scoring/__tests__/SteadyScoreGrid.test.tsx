@@ -27,6 +27,7 @@ const Panel: React.FC = () => {
       isSubmitting={false}
       steady={{
         saved: round > 4 ? { round: 4, at: 1 } : null,
+        refusedRound: null,
         isOnline: true,
         heldCount: 0,
         totals: { team1: 12, team2: 9 },

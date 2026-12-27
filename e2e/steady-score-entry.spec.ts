@@ -373,8 +373,26 @@ test.describe('one round, start to finish', () => {
     await expect(page.getByText('Round 2', { exact: true })).toBeVisible();
     expect(league.rounds).toHaveLength(0);
     await context.setOffline(false);
-    await expect(status(page)).toHaveText('', { timeout: 15_000 });
+    await expect(status(page)).toHaveText('Round 1 saved to the league.', { timeout: 15_000 });
     expect(league.rounds).toHaveLength(1);
+
+    // Undone, corrected and held again: the old "saved" must not come back.
+    await page.getByRole('button', { name: 'Undo last round' }).click();
+    await page.getByRole('button', { name: 'Undo round' }).click();
+    await expect(page.getByText('Round 1', { exact: true })).toBeVisible();
+    await tap(page, HOME.name, 7);
+    await tap(page, AWAY.name, 0);
+    await context.setOffline(true);
+    await save(page).click();
+    await expect(status(page)).toHaveText(/^No signal\. 1 round held, not sent/);
+
+    // And refused when it is sent.
+    league.failNext = { code: '42501', status: 403 };
+    await context.setOffline(false);
+    await expect(status(page)).toHaveText('Round 1 did not save. Enter it again.', {
+      timeout: 15_000,
+    });
+    expect(league.rounds).toHaveLength(0);
   });
 
   test('another scorer saved the round first: the taps clear, nothing is written twice', async ({
