@@ -18,7 +18,12 @@ const source = {
     { id: 'now', isActive: false, playoffsActive: true },
   ],
 };
-const done = (data: unknown) => ({ data, isLoading: false, failureCount: 0 });
+const done = (data: unknown) => ({
+  data,
+  isLoading: false,
+  failureCount: 0,
+  errorUpdateCount: 0,
+});
 const edition = (seasonId: string) =>
   done({ facts: { seasonId }, version: { headline: 'Owls take it' } });
 const IDS = ['a', 'b'];
@@ -43,10 +48,13 @@ describe('useInsightsLead', () => {
   });
 
   it('holds the page for the first try only', () => {
-    const loading = { data: undefined, isLoading: true, failureCount: 0 };
+    const loading = { data: undefined, isLoading: true, failureCount: 0, errorUpdateCount: 0 };
     book.mockReturnValue(loading);
     expect(run()).toEqual({ split: null, isLoading: true });
     book.mockReturnValue({ ...loading, failureCount: 1 });
+    expect(run()).toEqual({ split: null, isLoading: false });
+    // It failed before, and the reader came back to the tab: a new first try.
+    book.mockReturnValue({ ...loading, errorUpdateCount: 1 });
     expect(run()).toEqual({ split: null, isLoading: false });
   });
 

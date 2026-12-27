@@ -96,6 +96,7 @@ describe('pickStakesSplit', () => {
     ['the playoffs are level', { regular: [6, 4], playoffs: [2, 2] }],
     ['the regular season is level', { regular: [5, 5], playoffs: [1, 3] }],
     ['only two playoff matches', { regular: [8, 4], playoffs: [0, 2] }],
+    ['only one regular-season match', { regular: [1, 0], playoffs: [2, 7] }],
     ['under ten matches', { regular: [4, 2], playoffs: [0, 3] }],
   ])('has no story when %s', (_name, wins) => {
     expect(pickStakesSplit(book({ ...HAWKS_OWLS, ...wins }), EVERYONE)).toBeNull();

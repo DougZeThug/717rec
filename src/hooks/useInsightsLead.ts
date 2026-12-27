@@ -30,6 +30,10 @@ export const useInsightsLead = (activeTeamIds: string[]): InsightsLead => {
 
   return {
     split,
-    isLoading: [book, recap].some((read) => read.isLoading && read.failureCount === 0),
+    // errorUpdateCount too: a read that failed starts again from zero failures
+    // when the reader comes back to the tab, and must not take the page away.
+    isLoading: [book, recap].some(
+      (read) => read.isLoading && read.failureCount === 0 && read.errorUpdateCount === 0
+    ),
   };
 };

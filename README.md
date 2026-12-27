@@ -105,7 +105,8 @@ GitHub Actions workflows live in `.github/workflows/` (the opt-in `factory-issue
   (2026-12-24: the five points of design audit 1921, ~4.3 KB), then to 1345 KB
   (2026-12-26: the points of design audit 1923, ~4.6 KB), then to 1350 KB
   (2026-12-26: the points of design audit 1932; the build was 83 bytes over),
-  then to 1360 KB (2026-12-27: the match-night ticket and the playoff card, ~4.3 KB).
+  then to 1355 KB (2026-12-27: the match-night ticket and the playoff card, ~4.3 KB),
+  then to 1360 KB (2026-12-27: the test score entry and the Insights lead, ~3 KB).
 - **Excel export chunk** — 290 KB gzipped. The lazy `vendor-exceljs-*` chunk
   that loads on demand when an admin clicks Export in the matchup exporter;
   budgeted on its own so the admin-only exceljs dependency does not count

@@ -30,8 +30,8 @@ export interface StakesSplit {
 
 /** The same floor as the rivalries of the offseason edition. */
 const MIN_MATCHES = 10;
-/** Under three playoff matches, one night decides it. */
-const MIN_PLAYOFF_MATCHES = 3;
+/** Under three matches in a part, one night decides who leads it. */
+const MIN_PART_MATCHES = 3;
 
 interface Series {
   ids: [string, string];
@@ -124,7 +124,8 @@ export const pickStakesSplit = (
     }));
     const matches = a.regular + b.regular + a.playoffs + b.playoffs;
     const flips = (a.regular - b.regular) * (a.playoffs - b.playoffs) < 0;
-    if (!flips || matches < MIN_MATCHES || a.playoffs + b.playoffs < MIN_PLAYOFF_MATCHES) return [];
+    const shorterPart = Math.min(a.regular + b.regular, a.playoffs + b.playoffs);
+    if (!flips || matches < MIN_MATCHES || shorterPart < MIN_PART_MATCHES) return [];
     const [regularLeader, playoffLeader] = a.regular > b.regular ? [a, b] : [b, a];
     const split = { regularLeader, playoffLeader, matches };
     return [

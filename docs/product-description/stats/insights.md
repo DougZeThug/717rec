@@ -109,8 +109,7 @@ one for the playoffs, then "See the 14 matches", which opens the pair on
 the story.
 
 **A pair counts when** both teams have a result this season and are not Hidden, one
-team leads the regular season and the other leads the playoffs, and they have at
-least 10 decided matches, 3 of them in the playoffs. All seasons count. A tie or a
+team leads the regular season and the other leads the playoffs, and they have at least 10 decided matches, with 3 or more in each part. All seasons count. A tie or a
 bye does not.
 
 **Which pair leads**, in order: a pair with a team that this season's latest
