@@ -70,6 +70,17 @@ const isBye = (match: RunMatch, teamId: string) =>
   match.winnerId === teamId && (match.team1Id === null || match.team2Id === null);
 
 /**
+ * The second final, which is played only when the losers side (always the second
+ * slot) wins the first. The bracket library fills in both teams either way, so an
+ * unneeded one looks like a match to come.
+ */
+const isUnneededFinal = (match: RunMatch, matches: readonly RunMatch[]): boolean => {
+  if (match.matchType !== 'finals' || match.round === 1 || match.winnerId !== null) return false;
+  const first = matches.find((m) => m.matchType === 'finals' && m.round === 1);
+  return !first || first.winnerId === null || first.winnerId !== first.team2Id;
+};
+
+/**
  * Reads a team's place in its bracket from the bracket alone. It guesses
  * nothing: with no match to play and no loss that ends a run, it is 'unknown'.
  */
@@ -77,7 +88,9 @@ export const readPlayoffRun = (bracket: RunBracket, teamId: string): PlayoffRun 
   if (bracket.state === BRACKET_STATES.COMPLETED && bracket.champion === teamId) {
     return { kind: 'champion' };
   }
-  const mine = bracket.matches.filter((match) => isIn(match, teamId)).sort(byLatest);
+  const mine = bracket.matches
+    .filter((match) => isIn(match, teamId) && !isUnneededFinal(match, bracket.matches))
+    .sort(byLatest);
   const last = mine[0];
   if (!last) return { kind: 'unknown' };
 

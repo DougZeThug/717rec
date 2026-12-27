@@ -140,6 +140,26 @@ describe('YourNight', () => {
     expect(screen.queryByText('Drop Shots')).not.toBeInTheDocument();
   });
 
+  it('colours the first match to score, and asks when two are in play', () => {
+    const matches = [game('m1', 'Bag Bandits', 7), game('m2', 'Air Mail', 9)];
+    const isMain = () =>
+      screen
+        .getAllByRole('link', { name: /^(Score|Resume)/ })
+        .map((link) => link.classList.contains('bg-paper-orange'));
+    const { rerender } = renderNight({ matches });
+    expect(isMain()).toEqual([true, false]);
+
+    const started = { isDecided: false, gameWins: {} };
+    liveProgress.byId = new Map([
+      ['m1', started],
+      ['m2', started],
+    ]);
+    rerender(tree({ matches: [...matches] }));
+    expect(isMain()).toEqual([false, false]);
+    expect(screen.getByText(/being scored: Bag Bandits and Air Mail/)).toBeInTheDocument();
+    liveProgress.byId = new Map();
+  });
+
   it('shows the result from the member side, and follows a corrected score', () => {
     const played = (mine: number, theirs: number) =>
       game('m1', 'Bag Bandits', 7, {

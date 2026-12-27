@@ -71,14 +71,14 @@ states that already exist. It never decides that a match is over or who may scor
 and it never changes the order of the rows. **Your night** on the Schedule uses the
 same rule.
 
-| What is known                                      | What the card does                                                                                                            |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| The night is still to come                         | No orange action. The time and the opponent lead                                                                              |
-| One match is being scored                          | Its row reads "In play" and **Resume** is orange, before the clock is looked at                                               |
-| Two or more matches are being scored               | One sentence names the opponents and asks which one to resume. Each of those rows reads "In play" with an outlined **Resume** |
-| It is the night (league time), and none is in play | The first match that needs a score reads "Up next" with an orange **Score match**                                             |
-| A match has its games and waits for an admin       | It keeps its row and its "2–0 Awaiting confirmation" box. The next match takes the orange action                              |
-| The live scores could not be read                  | Nothing is named "Up next". A match that the last good read showed in play keeps **Resume**. The notice has **Try again**     |
+| What is known                                      | What the card does                                                                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The night is still to come                         | No orange action. The time and the opponent lead                                                                                                           |
+| One match is being scored                          | Its row reads "In play" and **Resume** is orange, before the clock is looked at                                                                            |
+| Two or more matches are being scored               | One sentence names the opponents and asks which one to resume, on Home and on the Schedule. Each of those rows reads "In play" with an outlined **Resume** |
+| It is the night (league time), and none is in play | The first match that needs a score reads "Up next" with an orange **Score match**                                                                          |
+| A match has its games and waits for an admin       | It keeps its row and its "2–0 Awaiting confirmation" box. The next match takes the orange action                                                           |
+| The live scores could not be read                  | Nothing is named "Up next". A match that the last good read showed in play keeps **Resume**. The notice has **Try again**                                  |
 
 **No board number.** The "Court 1" that Auto Schedule saves is only a count inside
 one time slot, not a board that someone assigned, so the card prints none.
@@ -253,7 +253,7 @@ Each row shows (each row decides for itself whether it is completed):
 | ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Time stub    | the time ("7:00") over "PM"; "TBD" for a match with no date | the time over **Final**, printed at 65% strength                                                                                                                                                                |
 | Opponent     | logo, "vs" and name                                         | the same, printed at 65% strength                                                                                                                                                                               |
-| Right of row | an orange **Score** button, when the user may score it      | a result box: `W`, `L` or `T` from the recorded winner, then the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
+| Right of row | a **Score** button, when the user may score it              | a result box: `W`, `L` or `T` from the recorded winner, then the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
 
 Nothing is focused and nothing is recorded by the card being drawn.
 

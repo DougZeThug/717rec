@@ -28,12 +28,15 @@ const EMPTY = [
   match('finals', 2, null, null),
 ];
 
+const isSamePlace = (a: RunMatch, b: RunMatch) =>
+  a.matchType === b.matchType && a.round === b.round;
+
 const runOf = (played: RunMatch[], bracket: Partial<RunBracket> = {}) =>
   readPlayoffRun(
     {
       format: 'Double Elimination',
       state: 'in_progress',
-      matches: [...EMPTY, ...played],
+      matches: [...EMPTY.filter((empty) => !played.some((m) => isSamePlace(m, empty))), ...played],
       ...bracket,
     },
     ME
@@ -94,6 +97,15 @@ describe('readPlayoffRun', () => {
       kind: 'assigned',
       round: 'Grand Final - Round 2',
     });
+  });
+
+  it('leaves out a second final that is not needed, for both finalists', () => {
+    // The winners side (first slot) won, and the library still filled the reset.
+    const played = [match('finals', 1, 'b', ME, 'b'), match('finals', 2, 'b', ME)];
+    expect(runOf(played)).toEqual({ kind: 'eliminated' });
+    expect(runOf(played, { state: 'completed', champion: 'b' })).toEqual({ kind: 'eliminated' });
+    const won = [match('finals', 1, ME, 'b', ME), match('finals', 2, ME, 'b')];
+    expect(runOf(won)).toEqual({ kind: 'unknown' });
   });
 
   it('calls a team champion only when the finished bracket says so', () => {

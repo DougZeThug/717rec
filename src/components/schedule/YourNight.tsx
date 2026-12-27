@@ -4,6 +4,7 @@ import type { MatchWithOpponent, TeamInfo } from '@/components/home/myMatchesTyp
 import { MatchRow } from '@/components/home/MyMatchRow';
 import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
 import PaperSection from '@/components/home/PaperSection';
+import { ResumeQuestion } from '@/components/home/ResumeQuestion';
 import { useSeriesLines } from '@/components/home/useSeriesLines';
 import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
@@ -40,19 +41,22 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
     isLiveKnown: isKnown,
   });
   return (
-    <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
-      {rows.map((row) => (
-        <MatchRow
-          key={row.match.id}
-          matchInfo={row}
-          myTeam={team}
-          seriesLine={seriesLines.get(row.match.id)}
-          liveProgress={liveProgress.get(row.match.id)}
-          focus={focus}
-          linked={false}
-        />
-      ))}
-    </div>
+    <>
+      <ResumeQuestion rows={rows} focus={focus} />
+      <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
+        {rows.map((row) => (
+          <MatchRow
+            key={row.match.id}
+            matchInfo={row}
+            myTeam={team}
+            seriesLine={seriesLines.get(row.match.id)}
+            liveProgress={liveProgress.get(row.match.id)}
+            focus={focus}
+            linked={false}
+          />
+        ))}
+      </div>
+    </>
   );
 };
 

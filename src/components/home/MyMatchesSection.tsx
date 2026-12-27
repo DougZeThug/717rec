@@ -28,6 +28,7 @@ import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
 import PaperSection from './PaperSection';
 import { ReportScoreButton } from './ReportScoreButton';
+import { ResumeQuestion } from './ResumeQuestion';
 import { useSeriesLines } from './useSeriesLines';
 
 interface MyMatchesSectionProps {
@@ -256,9 +257,6 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
     liveProgress,
     isLiveKnown: isKnown,
   });
-  const inPlayNames = matches
-    .filter(({ match }) => focus.conflictIds.includes(match.id))
-    .map(({ opponent }) => opponent.name);
   // A final match scored here has its games on record: its result opens them.
   const { liveScoredIds } = useLiveScoredMatchIds(
     matches.filter(({ match }) => isMatchCompleted(match)).map(({ match }) => match.id)
@@ -289,12 +287,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       }
       action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
     >
-      {inPlayNames.length > 0 && (
-        <p className="border-t border-paper-ink px-3 py-2 text-sm dark:border-paper-cream/60">
-          {inPlayNames.length} matches are being scored: {inPlayNames.join(' and ')}. Which one do
-          you want to resume?
-        </p>
-      )}
+      <ResumeQuestion rows={matches} focus={focus} />
       {matches.length > 0 && (
         <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
           {matches.map((matchInfo) => (
