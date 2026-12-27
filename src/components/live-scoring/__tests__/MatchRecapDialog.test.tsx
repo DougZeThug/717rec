@@ -86,7 +86,7 @@ describe('MatchRecapDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: /open recap/i }));
 
     expect(await screen.findByText('Match Recap')).toBeInTheDocument();
-    // "Baggers won" appears in both the winner header and the Key Game line.
+    // "Baggers won" appears in both the winner header and the closest game line.
     expect(screen.getAllByText(/Baggers won/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('2–1')).toBeInTheDocument();
 
@@ -104,6 +104,28 @@ describe('MatchRecapDialog', () => {
     const score = await screen.findByText('2–1');
     expect(score).toHaveClass('text-3xl', 'font-archivo', 'font-black');
     expect(score).not.toHaveClass('font-display', 'font-bold');
+  });
+
+  it('puts the winning side first when team two won', async () => {
+    mockUseLiveMatch.mockReturnValue({
+      bundle: {
+        ...bundle,
+        match: {
+          ...bundle.match,
+          winner_id: bundle.match.team2_id,
+          team1_game_wins: 1,
+          team2_game_wins: 2,
+        },
+      },
+      derived,
+      isLoading: false,
+      error: null,
+    });
+    renderDialog();
+    await userEvent.click(screen.getByRole('button', { name: /open recap/i }));
+
+    expect(await screen.findByText('2–1')).toBeInTheDocument();
+    expect(screen.queryByText('1–2')).not.toBeInTheDocument();
   });
 
   it('shows a loading state while the bundle is fetching', async () => {

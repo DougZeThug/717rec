@@ -8,8 +8,8 @@ export type TeamSide = 1 | 2;
 
 /** Minimum rounds a player must have thrown to qualify as "Top Performer". */
 const TOP_PERFORMER_MIN_ROUNDS = 2;
-/** Minimum bag-tracked bags a player must have to qualify as "Most Consistent". */
-const MOST_CONSISTENT_MIN_BAGS = 4;
+/** Minimum bag-tracked bags a player must have to qualify for the lowest off-board rate. */
+const LOWEST_OFF_BOARD_MIN_BAGS = 4;
 
 export interface RecapPlayer {
   playerId: string;
@@ -32,11 +32,12 @@ interface RecapTeam {
   players: RecapPlayer[];
 }
 
-interface RecapKeyGame {
+interface RecapClosestGame {
   gameNumber: number;
   team1Score: number;
   team2Score: number;
-  winnerName: string | null;
+  /** Read from the stored winner id, never from a team name: two teams can share one. */
+  winnerSide: TeamSide | null;
   margin: number;
 }
 
@@ -47,7 +48,7 @@ interface RecapTopPerformer {
   holePct: number | null;
 }
 
-interface RecapMostConsistent {
+interface RecapLowestOffBoard {
   playerId: string;
   name: string;
   offPct: number;
@@ -55,12 +56,12 @@ interface RecapMostConsistent {
 
 export interface MatchRecap {
   topPerformer: RecapTopPerformer | null;
-  mostConsistent: RecapMostConsistent | null;
-  keyGame: RecapKeyGame | null;
+  lowestOffBoard: RecapLowestOffBoard | null;
+  closestGame: RecapClosestGame | null;
   teams: RecapTeam[];
 }
 
-/** Minimal shape needed to pick the "Key Game" — matches LiveGameDerived. */
+/** Minimal shape needed to pick the closest game — matches LiveGameDerived. */
 interface GameForRecap {
   game: { id: string; game_number: number; winner_team_id: string | null };
   totals: { team1: number; team2: number };
@@ -117,9 +118,9 @@ function pickTopPerformer(players: RecapPlayer[]): RecapTopPerformer | null {
 }
 
 /** Pick the eligible player with the lowest off-board percentage, or null if none qualify. */
-function pickMostConsistent(players: RecapPlayer[]): RecapMostConsistent | null {
+function pickLowestOffBoard(players: RecapPlayer[]): RecapLowestOffBoard | null {
   const eligible = players.filter(
-    (p) => p.totalBags >= MOST_CONSISTENT_MIN_BAGS && p.offPct !== null
+    (p) => p.totalBags >= LOWEST_OFF_BOARD_MIN_BAGS && p.offPct !== null
   );
   if (eligible.length === 0) return null;
   const best = [...eligible].sort((a, b) => (a.offPct ?? 100) - (b.offPct ?? 100))[0];
@@ -130,13 +131,23 @@ function pickMostConsistent(players: RecapPlayer[]): RecapMostConsistent | null 
   };
 }
 
-/** Pick the closest game of the match (ties go to the later game) as the "Key Game". */
-function pickKeyGame(
+/** Which side a stored winner id names, or null when it is missing or names neither team. */
+function sideOfWinner(
+  winnerId: string | null,
+  team1Id: string | null,
+  team2Id: string | null
+): TeamSide | null {
+  if (winnerId === null) return null;
+  if (winnerId === team1Id) return 1;
+  return winnerId === team2Id ? 2 : null;
+}
+
+/** Pick the game with the smallest margin (equal margins go to the later game). */
+function pickClosestGame(
   games: GameForRecap[],
   team1Id: string | null,
-  team1Name: string,
-  team2Name: string
-): RecapKeyGame | null {
+  team2Id: string | null
+): RecapClosestGame | null {
   if (games.length === 0) return null;
   // Closest margin wins; ties broken by later game number (more decisive spot).
   const sorted = [...games].sort((a, b) => {
@@ -145,20 +156,35 @@ function pickKeyGame(
     if (marginA !== marginB) return marginA - marginB;
     return b.game.game_number - a.game.game_number;
   });
-  const keyGame = sorted[0];
-  const winnerName =
-    keyGame.game.winner_team_id === null
-      ? null
-      : keyGame.game.winner_team_id === team1Id
-        ? team1Name
-        : team2Name;
+  const { game, totals } = sorted[0];
   return {
-    gameNumber: keyGame.game.game_number,
-    team1Score: keyGame.totals.team1,
-    team2Score: keyGame.totals.team2,
-    winnerName,
-    margin: Math.abs(keyGame.totals.team1 - keyGame.totals.team2),
+    gameNumber: game.game_number,
+    team1Score: totals.team1,
+    team2Score: totals.team2,
+    winnerSide: sideOfWinner(game.winner_team_id, team1Id, team2Id),
+    margin: Math.abs(totals.team1 - totals.team2),
   };
+}
+
+/**
+ * The game's result in words, the winning side's score first: "Tossers won
+ * 21–17". When the stored winner is missing, or does not have the higher score,
+ * each score stands beside its own team instead of naming a winner.
+ */
+export function closestGameResult(
+  game: RecapClosestGame,
+  team1Name: string,
+  team2Name: string
+): string {
+  const { team1Score, team2Score, winnerSide } = game;
+  if (winnerSide === 1 && team1Score > team2Score) {
+    return `${team1Name} won ${team1Score}–${team2Score}`;
+  }
+  if (winnerSide === 2 && team2Score > team1Score) {
+    return `${team2Name} won ${team2Score}–${team1Score}`;
+  }
+  if (winnerSide === null && team1Score === team2Score) return `tied ${team1Score}–${team2Score}`;
+  return `${team1Name} ${team1Score}, ${team2Name} ${team2Score}`;
 }
 
 /** Sum a team's in/on/off bag counts across all rounds, skipping rounds with untracked bags. */
@@ -181,18 +207,10 @@ function teamBagTotals(
   return { in: bagsIn, on: bagsOn, off: bagsOff, total: bagsIn + bagsOn + bagsOff };
 }
 
-/** Build the full post-match recap: per-team bag totals and rosters, key game, and award picks. */
+/** Build the full post-match recap: per-team bag totals and rosters, closest game, and player picks. */
 export function computeMatchRecap(input: ComputeMatchRecapInput): MatchRecap {
-  const {
-    rounds,
-    games,
-    playerNames,
-    playerTeamMap,
-    team1Id,
-    team2Id: _team2Id,
-    team1Name,
-    team2Name,
-  } = input;
+  const { rounds, games, playerNames, playerTeamMap, team1Id, team2Id, team1Name, team2Name } =
+    input;
 
   const lines = computePlayerStatLines(rounds).map((line) =>
     toRecapPlayer(line, playerNames[line.playerId] ?? 'Former player')
@@ -221,8 +239,8 @@ export function computeMatchRecap(input: ComputeMatchRecapInput): MatchRecap {
 
   return {
     topPerformer: pickTopPerformer(lines),
-    mostConsistent: pickMostConsistent(lines),
-    keyGame: pickKeyGame(games, team1Id, team1Name, team2Name),
+    lowestOffBoard: pickLowestOffBoard(lines),
+    closestGame: pickClosestGame(games, team1Id, team2Id),
     teams,
   };
 }

@@ -24,7 +24,7 @@ const PublishedRecapCard: React.FC<{ edition: RecapEditionWithVersion; dated?: b
     <PaperSection title={`Week ${facts.weekNumber} Recap`} meta={dated ? seasonName : 'Published'}>
       <div className="flex flex-col gap-3 p-4 md:p-6">
         {version.headline && (
-          <p className="paper-display text-balance text-[36px] text-paper-ink md:text-[52px] dark:text-paper-cream">
+          <p className="paper-display text-balance text-[36px] [overflow-wrap:anywhere] text-paper-ink md:text-[52px] dark:text-paper-cream">
             {version.headline}
           </p>
         )}

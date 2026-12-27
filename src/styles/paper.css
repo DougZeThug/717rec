@@ -222,9 +222,10 @@ body:has(.paper-ground) {
   -webkit-text-fill-color: currentColor;
 }
 /* Capped at 34vw so large text does not push a title off a phone screen.
-   Only short titles use this rule (TEAMS, and WEEK 12 on a recap, which can
-   wrap at its space); longer ones add paper-fit below. TEAMS at 34vw is about
-   290px wide, so it fits a 320px phone. At normal text this is still 4rem. */
+   Only short titles use this rule (TEAMS, and WEEK 12 on a recap with no
+   headline, which can wrap at its space); longer ones add paper-fit below.
+   TEAMS at 34vw is about 290px wide, so it fits a 320px phone. At normal text
+   this is still 4rem. */
 .paper-ground .paper-page-title h1 {
   font-size: min(4rem, 34vw);
   line-height: 0.82;
@@ -1537,9 +1538,19 @@ body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']
 }
 
 /* ------------------------------------------------------------------------
-   Recap edition (/recap/:season/week-N): poster section heads over the
-   ruled tables. The rest uses the shared panel, kicker and thead hooks.
+   Recap edition (/recap/:season/week-N): the published headline as the
+   title, and poster section heads over the ruled tables. The rest uses the
+   shared panel, kicker and thead hooks.
    ------------------------------------------------------------------------ */
+/* A headline is a sentence, not one word: smaller than WEEK 12, with room
+   between its lines, and a word too long for the page breaks. */
+.paper-ground .paper-page-title.paper-recap-headline h1 {
+  margin-top: 0.375rem;
+  font-size: clamp(min(2rem, 17vw), 7vw, 3.5rem);
+  line-height: 0.95;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
 .paper-ground .paper-recap-title.paper-recap-title {
   font-size: 1.75rem;
   margin-bottom: 0.5rem;

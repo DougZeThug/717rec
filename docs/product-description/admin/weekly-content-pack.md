@@ -158,6 +158,12 @@ Publishing again on a live edition is a **correction**: it takes a short note
 saying what changed, adds a new version, and keeps the one that was live. The
 public page then shows both dates.
 
+The public page opens with the **headline** as its title, as on the home page,
+with the season and week as a small line above it. An edition with no headline is
+titled by its week. In the power rankings each team that still has a page is a
+link to it; the printed name, rank and grade stay the frozen ones, and a deleted
+team is plain text. Browser Back returns to the same place on the page.
+
 **Unpublish** takes it back off the site. The home page returns to its live
 recap card and every version stays on file.
 

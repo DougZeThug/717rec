@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Tables } from '@/integrations/supabase/types';
 type MatchRoundRow = Tables<'match_rounds'>;
 
-import { buildPlayerTeamMap, computeMatchRecap } from '../matchRecap';
+import { buildPlayerTeamMap, closestGameResult, computeMatchRecap } from '../matchRecap';
 
 const round = (overrides: Partial<MatchRoundRow> = {}): MatchRoundRow => ({
   id: `r-${overrides.round_number ?? 1}-${overrides.team1_thrower_id ?? 'p1'}`,
@@ -66,7 +66,7 @@ describe('computeMatchRecap', () => {
     expect(recap.topPerformer?.ppr).toBe(7);
   });
 
-  it('picks most consistent by lowest off-board rate above min bags', () => {
+  it('picks the lowest off-board rate above min bags', () => {
     const recap = computeMatchRecap({
       ...baseInput,
       rounds: [
@@ -94,26 +94,26 @@ describe('computeMatchRecap', () => {
         }),
       ],
     });
-    // Doug: 0/8 off -> 0%. Alex: 5/8 off. Doug is most consistent.
-    expect(recap.mostConsistent?.name).toBe('Doug');
-    expect(recap.mostConsistent?.offPct).toBe(0);
+    // Doug: 0/8 off -> 0%. Alex: 5/8 off. Doug has the lowest rate.
+    expect(recap.lowestOffBoard?.name).toBe('Doug');
+    expect(recap.lowestOffBoard?.offPct).toBe(0);
   });
 
-  it('returns null most-consistent when nobody has bag data', () => {
+  it('returns no off-board rate when nobody has bag data', () => {
     const recap = computeMatchRecap({
       ...baseInput,
       rounds: [round({ round_number: 1 }), round({ round_number: 2 })],
     });
-    expect(recap.mostConsistent).toBeNull();
+    expect(recap.lowestOffBoard).toBeNull();
   });
 
-  it('picks the closest-margin game as the key game', () => {
+  it('picks the game with the smallest margin', () => {
     const recap = computeMatchRecap({ ...baseInput, rounds: [round()] });
-    // Game 3 has margin 2, game 2 has margin 1 -> game 2 is the key game.
-    expect(recap.keyGame?.gameNumber).toBe(2);
-    expect(recap.keyGame?.winnerName).toBe('Tossers');
-    expect(recap.keyGame?.team1Score).toBe(20);
-    expect(recap.keyGame?.team2Score).toBe(21);
+    // Game 3 has margin 2, game 2 has margin 1 -> game 2 is the closest.
+    expect(recap.closestGame?.gameNumber).toBe(2);
+    expect(recap.closestGame?.winnerSide).toBe(2);
+    expect(recap.closestGame?.team1Score).toBe(20);
+    expect(recap.closestGame?.team2Score).toBe(21);
   });
 
   it('sums per-team bag totals only from bag-tracked rounds', () => {
@@ -154,6 +154,52 @@ describe('computeMatchRecap', () => {
     const team2Names = team2.players.map((p) => p.name).sort();
     expect(team1Names).toEqual(['Dan', 'Doug']);
     expect(team2Names).toEqual(['Alex', 'Jordan']);
+  });
+});
+
+describe('closestGameResult', () => {
+  const result = (
+    team1: number,
+    team2: number,
+    winner_team_id: string | null,
+    names: [string, string] = ['Baggers', 'Tossers']
+  ) => {
+    const { closestGame } = computeMatchRecap({
+      ...baseInput,
+      rounds: [],
+      games: [{ game: { id: 'g1', game_number: 1, winner_team_id }, totals: { team1, team2 } }],
+    });
+    if (!closestGame) throw new Error('no closest game');
+    return closestGameResult(closestGame, ...names);
+  };
+
+  it('puts the winning side first when team two won', () => {
+    expect(result(17, 21, 'team2')).toBe('Tossers won 21–17');
+  });
+
+  it('puts the winning side first when team one won', () => {
+    expect(result(21, 17, 'team1')).toBe('Baggers won 21–17');
+  });
+
+  it('reads the winner from the id when both teams have the same name', () => {
+    expect(result(17, 21, 'team2', ['Bag Boys', 'Bag Boys'])).toBe('Bag Boys won 21–17');
+  });
+
+  it('says tied only for equal scores with no winner', () => {
+    expect(result(20, 20, null)).toBe('tied 20–20');
+  });
+
+  it('names no winner when the winner is missing or is neither team', () => {
+    expect(result(17, 21, null)).toBe('Baggers 17, Tossers 21');
+    expect(result(17, 21, 'someone-else')).toBe('Baggers 17, Tossers 21');
+  });
+
+  it('names no winner when the stored winner has the lower score', () => {
+    expect(result(17, 21, 'team1')).toBe('Baggers 17, Tossers 21');
+  });
+
+  it('has no closest game when no game was played', () => {
+    expect(computeMatchRecap({ ...baseInput, rounds: [], games: [] }).closestGame).toBeNull();
   });
 });
 

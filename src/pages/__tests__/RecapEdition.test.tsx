@@ -2,9 +2,16 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { mockUseRecapEditionBySlug } = vi.hoisted(() => ({
+const { mockUseRecapEditionBySlug, mockUseTeamsQuery, mockScrollRestoration } = vi.hoisted(() => ({
   mockUseRecapEditionBySlug: vi.fn(),
+  mockUseTeamsQuery: vi.fn(),
+  mockScrollRestoration: vi.fn(),
 }));
+
+vi.mock('@/hooks/teams', () => ({
+  useTeamsQuery: (...args: unknown[]) => mockUseTeamsQuery(...args),
+}));
+vi.mock('@/hooks/useScrollRestoration', () => ({ default: () => mockScrollRestoration() }));
 
 vi.mock('@/hooks/useRecapEditions', () => ({
   useRecapEditionBySlug: (...args: unknown[]) => mockUseRecapEditionBySlug(...args),
@@ -79,6 +86,7 @@ const renderAt = (path: string) =>
 describe('RecapEdition', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseTeamsQuery.mockReturnValue({ data: [{ id: 't-1', name: 'Corn Stars' }] });
     mockUseRecapEditionBySlug.mockReturnValue({
       data: { facts, edition: edition(), version: version() },
       isLoading: false,
@@ -89,9 +97,90 @@ describe('RecapEdition', () => {
   it('renders the edition at its public address', () => {
     renderAt('/recap/fall-2026/week-6');
 
-    expect(screen.getByText('Week 6')).toBeInTheDocument();
-    expect(screen.getByText('Corn Stars stay top')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Corn Stars stay top');
+    expect(screen.getByText('Fall 2026 · Week 6')).toBeInTheDocument();
     expect(screen.getByText('Week 6 is in the books.')).toBeInTheDocument();
+  });
+
+  it.each([null, '', '   '])(
+    'titles the page with the week when the headline is %j',
+    (headline) => {
+      mockUseRecapEditionBySlug.mockReturnValue({
+        data: { facts, edition: edition(), version: version({ headline }) },
+        isLoading: false,
+        isError: false,
+      });
+      renderAt('/recap/fall-2026/week-6');
+
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Week 6');
+      expect(screen.getByText('Fall 2026')).toBeInTheDocument();
+    }
+  );
+
+  describe('power rankings links', () => {
+    const ranked = (teamId: string, teamName: string, rank: number) => ({
+      rank,
+      previousRank: null,
+      teamId,
+      teamName,
+      logoUrl: null,
+      division: 'Competitive',
+      grade: 'A',
+      gpa: 3.8,
+      categories: [],
+      wins: 6,
+      losses: 2,
+      powerScore: 72.4,
+      delta: null,
+    });
+
+    beforeEach(() => {
+      mockUseRecapEditionBySlug.mockReturnValue({
+        data: {
+          facts: {
+            ...facts,
+            divisions: [],
+            powerRankings: [ranked('t-1', 'Old Corn Stars', 1), ranked('t-2', 'Gone Team', 2)],
+          },
+          edition: edition(),
+          version: version(),
+        },
+        isLoading: false,
+        isError: false,
+      });
+    });
+
+    it('links a team that has a page, by id, under the name it had that week', () => {
+      mockUseTeamsQuery.mockReturnValue({ data: [{ id: 't-1', name: 'New Name' }] });
+      renderAt('/recap/fall-2026/week-6');
+
+      expect(screen.getByRole('link', { name: 'Old Corn Stars' })).toHaveAttribute(
+        'href',
+        '/teams/t-1'
+      );
+      expect(screen.queryByText('New Name')).not.toBeInTheDocument();
+    });
+
+    it('prints a team with no page as plain text', () => {
+      renderAt('/recap/fall-2026/week-6');
+
+      expect(screen.getByText('Gone Team')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Gone Team' })).not.toBeInTheDocument();
+    });
+
+    it('still prints every name when the team list cannot be read', () => {
+      mockUseTeamsQuery.mockReturnValue({ data: undefined, isError: true });
+      renderAt('/recap/fall-2026/week-6');
+
+      expect(screen.getByText('Old Corn Stars')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Old Corn Stars' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('gives the reader back their place on Back', () => {
+    renderAt('/recap/fall-2026/week-6');
+
+    expect(mockScrollRestoration).toHaveBeenCalled();
   });
 
   // The route has to take a whole segment, so the page owns the `week-N` shape.
