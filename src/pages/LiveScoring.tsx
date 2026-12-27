@@ -1,6 +1,6 @@
 import { ArrowLeft, CalendarX, Construction, RefreshCw } from 'lucide-react';
 import React from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 
 import { LiveMatchView } from '@/components/live-scoring/LiveMatchView';
 import SeoHead from '@/components/seo/SeoHead';
@@ -13,6 +13,9 @@ import { NotFoundError } from '@/types/errors';
 
 const LiveScoring: React.FC = () => {
   const { matchId } = useParams<{ matchId: string }>();
+  // Opt-in by link only, for the two-phone test. The normal page is unchanged.
+  const [searchParams] = useSearchParams();
+  const steadyEntry = searchParams.get('entry') === 'steady';
   const { bundle, derived, isLoading, isFetching, error, isNotEnabled, refetch } =
     useLiveMatch(matchId);
   const { status: realtimeStatus } = useLiveMatchRealtime(matchId);
@@ -95,6 +98,7 @@ const LiveScoring: React.FC = () => {
         canScore={canScore}
         isAdmin={isAdmin}
         realtimeStatus={realtimeStatus}
+        steadyEntry={steadyEntry}
       />
     );
   }
@@ -115,6 +119,18 @@ const LiveScoring: React.FC = () => {
           <ArrowLeft className="size-4" aria-hidden />
           Schedule
         </Link>
+        {steadyEntry && (
+          <p className="mb-3 border border-dashed border-foreground px-3 py-1 text-xs">
+            Test version of score entry. Saved rounds are real.{' '}
+            <Link
+              to={`/matches/${matchId ?? ''}/live`}
+              replace
+              className="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4"
+            >
+              Use the normal version
+            </Link>
+          </p>
+        )}
         {content}
       </section>
     </div>

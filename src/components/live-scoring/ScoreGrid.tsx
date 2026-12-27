@@ -1,16 +1,10 @@
 import React from 'react';
 
-import { cn } from '@/lib/utils';
 import { getAmbiguousOptions, isAmbiguousScore } from '@/utils/liveScoring/bagBreakdown';
 
-// 11 is intentionally absent — it is unreachable with 4 bags.
-const GRID_LAYOUT = [
-  [0, 1, 2, 3],
-  [4, 5, 6, 7],
-  [8, 9, 10, 12],
-];
+import { ScoreButtons } from './ScoreButtons';
 
-interface ScoreGridProps {
+export interface ScoreGridProps {
   teamName: string;
   accent: 'blue' | 'red';
   selectedScore: number | null;
@@ -19,13 +13,6 @@ interface ScoreGridProps {
   onSelectBagsIn: (bagsIn: number) => void;
   disabled?: boolean;
 }
-
-const accentClasses = {
-  // -600, not -500: white on -500 was 3.8:1, under the 4.5:1 text needs.
-  // There is no dark: twin, so this is the same in every theme.
-  blue: 'border-blue-600 bg-blue-600 text-white',
-  red: 'border-red-600 bg-red-600 text-white',
-};
 
 /**
  * ScoreMagic-style entry: tap the team's round score; scores 3/4/6 can be
@@ -59,39 +46,14 @@ export const ScoreGrid: React.FC<ScoreGridProps> = ({
         )}
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={`${teamName} round score`}>
-        {GRID_LAYOUT.flat().map((score) => {
-          const isSelected = selectedScore === score;
-          const ambiguous = isAmbiguousScore(score);
-          return (
-            <button
-              key={score}
-              type="button"
-              disabled={disabled}
-              onClick={() => onSelectScore(score)}
-              aria-pressed={isSelected}
-              className={cn(
-                'paper-score-btn relative min-h-[52px] rounded-md border text-lg font-semibold tabular-nums transition-colors',
-                isSelected
-                  ? accentClasses[accent]
-                  : 'border-border bg-background hover:bg-muted active:scale-95',
-                disabled && 'opacity-60'
-              )}
-            >
-              {score}
-              {ambiguous && (
-                <span
-                  className={cn(
-                    'absolute right-1 top-1 size-1.5 rounded-full bg-amber-500',
-                    isSelected && selectedBagsIn === undefined && 'animate-pulse'
-                  )}
-                  aria-hidden
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      <ScoreButtons
+        teamName={teamName}
+        accent={accent}
+        selectedScore={selectedScore}
+        selectedBagsIn={selectedBagsIn}
+        onSelectScore={onSelectScore}
+        disabled={disabled}
+      />
 
       {needsDisambiguation && (
         <div className="mt-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">

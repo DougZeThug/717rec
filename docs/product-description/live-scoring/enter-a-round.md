@@ -266,6 +266,41 @@ though the grids being cleared _because the round moved on_ does raise a toast.
 **Side effects the user can notice.** None until the match is finalised. Rounds
 feed per-player statistics only once the result is saved.
 
+## Test version: nothing moves
+
+Added 2026-12-27 for a two-phone test. The normal page above stays the main one
+until the test says otherwise. **It opens only by adding `?entry=steady` to a
+match's live-scoring address.** No link in the app leads to it. A dashed note at
+the top names it, says that saved rounds are real, and links back to the normal
+page. What is saved, kept on the phone, held and sent is the same in both.
+
+What differs:
+
+- **The bag question replaces the grid.** After a 3, 4 or 6, that team's box
+  shows "_Team_: 6 points", "How many in the hole?", the two legal ways ("1 in /
+  3 on", "2 in / 0 on") and "Change points". The box keeps its size, so the other
+  grid and Save Round do not move. The chosen way turns orange with a tick and
+  stays on screen until the round is saved.
+- **"Change points" brings the numbers back** with the old score still marked.
+  Nothing is lost until another number is tapped.
+- **A double tap picks nothing.** A second tap within about half a second, in the
+  same spot, right after the box swaps, is ignored. A tap anywhere else counts at
+  once.
+- **The keyboard focus goes to the question**, not to an answer, so a held Enter
+  key cannot answer it.
+- **The game score is repeated beside "Round 7"**, because the scoreboard is off
+  the top of a small phone.
+- **One line under Save Round says where the round is**: on this phone only, being
+  sent, not saved, saved to the league, or held with no signal. It replaces "Round
+  4 saved" and the offline line, keeps its space when it is empty, and stays until
+  the next tap. "your scores still save" is left out of the header, where it could
+  wrap and move the grids.
+- **The phone that confirms the official result** sees the final score pressed on
+  once, like a stamp (160 ms), and "Official result saved." A refresh, a watcher
+  and a phone set to reduce motion do not see the movement.
+
+With very large text the box scrolls inside instead of growing.
+
 ## Edge cases
 
 - **A wash scores nothing** and is still recorded as a round, with its own row in
@@ -292,7 +327,8 @@ feed per-player statistics only once the result is saved.
 - **The "how many bags in the hole?" prompt moves the second grid down** about
   92 pixels when the first score is tapped (measured at 320 pixels). This is
   older than the 2026-11-10 change. Doug (2026-11-11) chose to keep it: the
-  prompt stays next to the score that was tapped, and the grid below moves.
+  prompt stays next to the score that was tapped, and the grid below moves. The
+  [test version](#test-version-nothing-moves) tries it without the move.
 - **A round that wins the game keeps the panel on screen until the save
   settles.** The win banner and the disabled grids overlap for the length of the
   request, so a failure that rolls the round back does not take the tapped

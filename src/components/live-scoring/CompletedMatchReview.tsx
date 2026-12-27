@@ -1,5 +1,5 @@
 import { RotateCcw, Trophy } from 'lucide-react';
-import React, { useId } from 'react';
+import React, { useId, useState } from 'react';
 
 import {
   AlertDialog,
@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import type { LiveGameDerived } from '@/hooks/live-scoring/useLiveMatch';
 import type { Tables } from '@/integrations/supabase/types';
 type MatchRoundRow = Tables<'match_rounds'>;
+import { cn } from '@/lib/utils';
 import { computePlayerStatLines } from '@/utils/liveScoring/matchPlayerStats';
 import {
   buildPlayerTeamMap,
@@ -45,6 +46,11 @@ interface CompletedMatchReviewProps {
   playerTeamMap?: Record<string, 1 | 2>;
   team1Id?: string | null;
   team2Id?: string | null;
+  /**
+   * This phone has just confirmed the result: press it onto the card once, like
+   * a stamp. Read when the review appears, so a refresh never replays it.
+   */
+  inksResult?: boolean;
 }
 
 interface PlayerStatsTableProps {
@@ -114,7 +120,9 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
   playerTeamMap,
   team1Id = null,
   team2Id = null,
+  inksResult = false,
 }) => {
+  const [isInked] = useState(inksResult);
   const playerStatsHeadingId = useId();
   // Keep every attributed line — a thrower may have left the roster since.
   const playerLines = computePlayerStatLines(rounds).sort(
@@ -152,12 +160,20 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
         <h2 className="text-lg font-bold">
           {winnerName ? `${winnerName} wins the match` : 'Final'}
         </h2>
-        <p className="paper-live-number text-4xl font-bold tabular-nums">
+        <p
+          className={cn(
+            'paper-live-number text-4xl font-bold tabular-nums',
+            isInked && 'paper-ink-press'
+          )}
+        >
           {winnerFirstScore(gameWins, winnerSide)}
         </p>
         <p className="text-xs text-muted-foreground">
           {winnerSide === 2 ? `${team2Name} vs ${team1Name}` : `${team1Name} vs ${team2Name}`}
         </p>
+        {isInked && (
+          <p className="mt-2 text-xs font-semibold text-success">Official result saved.</p>
+        )}
       </div>
 
       <MatchRecapSummary recap={recap} />

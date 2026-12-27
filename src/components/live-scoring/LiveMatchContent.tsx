@@ -36,6 +36,8 @@ interface LiveMatchContentProps {
   reopenGame: ReturnType<typeof useGameFlow>['reopenGame'];
   finalize: ReturnType<typeof useFinalizeMatch>['finalize'];
   reopen: ReturnType<typeof useFinalizeMatch>['reopen'];
+  /** The test version of score entry (`?entry=steady`). */
+  steadyEntry?: boolean;
 }
 
 /**
@@ -65,6 +67,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
   reopenGame,
   finalize,
   reopen,
+  steadyEntry = false,
 }) => {
   const { match } = bundle;
   const { matchState, currentGame, lastCompletedGame } = derived;
@@ -90,6 +93,8 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
         onReopen={() => reopen.mutate()}
         team1Id={match.team1_id}
         team2Id={match.team2_id}
+        // Pending too: the review can appear before the save reports itself done.
+        inksResult={steadyEntry && (finalize.isPending || finalize.isSuccess)}
       />
     );
   }
@@ -132,6 +137,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
         submitRound={submitRound}
         undoLastRound={undoLastRound}
         confirmGameComplete={confirmGameComplete}
+        steadyEntry={steadyEntry}
       />
     );
   }

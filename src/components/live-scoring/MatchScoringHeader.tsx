@@ -13,6 +13,12 @@ interface MatchScoringHeaderProps {
   gameWins: { team1: number; team2: number };
   canScore: boolean;
   realtimeStatus: string;
+  /**
+   * Leaves out "your scores still save". On a narrow phone it wraps, so the
+   * score buttons jumped a line each time the channel came or went. The test
+   * version of score entry says where each round is instead.
+   */
+  hidesSaveNote?: boolean;
 }
 
 /**
@@ -39,6 +45,7 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
   gameWins,
   canScore,
   realtimeStatus,
+  hidesSaveNote = false,
 }) => {
   const isLive = realtimeStatus === 'SUBSCRIBED';
 
@@ -89,7 +96,7 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
           <Radio className={cn('size-3.5', isLive && 'animate-pulse')} aria-hidden />
           {realtimeLabel(realtimeStatus)}
           {/* Only a scorer saves scores. A watcher was told this too. */}
-          {!isLive && canScore && <span>· your scores still save</span>}
+          {!isLive && canScore && !hidesSaveNote && <span>· your scores still save</span>}
         </span>
       </div>
     </div>

@@ -37,6 +37,8 @@ interface ActiveGamePanelProps {
   submitRound: ReturnType<typeof useRoundMutations>['submitRound'];
   undoLastRound: ReturnType<typeof useRoundMutations>['undoLastRound'];
   confirmGameComplete: ReturnType<typeof useGameFlow>['confirmGameComplete'];
+  /** The test version of score entry (`?entry=steady`). */
+  steadyEntry?: boolean;
 }
 
 /**
@@ -81,6 +83,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   submitRound,
   undoLastRound,
   confirmGameComplete,
+  steadyEntry = false,
 }) => {
   // Which thrower the scorer picked, if they overrode the automatic rotation.
   // Keyed by game and round so it clears itself when the round moves on.
@@ -156,6 +159,12 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
 
   const lastRound = game.rounds.length > 0 ? game.rounds[game.rounds.length - 1] : null;
   const gameWon = game.pendingWinnerSide !== null;
+  // The optimistic round can win the game while the save is still in flight.
+  // Stay mounted until it settles, so a failure that rolls the round back does
+  // not take the scorer's tapped scores with it.
+  const isEntering = canScore && (!gameWon || isSavingRound);
+  // The test version says all of this in one line inside the entry panel.
+  const showsNotices = !(steadyEntry && isEntering);
   const pendingWinnerName = game.pendingWinnerSide === 1 ? team1Name : team2Name;
 
   /**
@@ -245,12 +254,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         />
       )}
 
-      {/*
-        The optimistic round can win the game while the save is still in
-        flight. Stay mounted until it settles, so a failure that rolls the
-        round back does not take the scorer's tapped scores with it.
-      */}
-      {canScore && (!gameWon || isSavingRound) && (
+      {isEntering && (
         <>
           <ThrowerBar
             team1Label={team1Name}
@@ -277,6 +281,16 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
             onSelectionDiscarded={announceDiscardedSelection}
             isSubmitting={isSavingRound}
             disabled={undoLastRound.isPending}
+            steady={
+              steadyEntry
+                ? {
+                    saved: savedRound,
+                    isOnline,
+                    heldCount: pausedRounds,
+                    totals: game.totals,
+                  }
+                : undefined
+            }
           />
         </>
       )}
@@ -287,9 +301,11 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         Both lines are about this scorer's own rounds, so a watcher sees
         neither.
       */}
-      <RoundSavedNotice saved={savedRound} />
+      {showsNotices && <RoundSavedNotice saved={savedRound} />}
 
-      {canScore && <SyncStatusNotice isOnline={isOnline} pausedCount={pausedRounds} />}
+      {canScore && showsNotices && (
+        <SyncStatusNotice isOnline={isOnline} pausedCount={pausedRounds} />
+      )}
 
       {canScore && (
         <LiveScoringControls
