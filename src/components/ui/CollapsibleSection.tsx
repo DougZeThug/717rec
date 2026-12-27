@@ -9,6 +9,8 @@ interface CollapsibleSectionProps {
   iconColor?: string;
   children: ReactNode;
   defaultOpen?: boolean;
+  /** Told when the reader opens or closes the section. */
+  onOpenChange?: (open: boolean) => void;
   className?: string;
   contentClassName?: string;
   /** Optional ID for the heading element for accessibility */
@@ -68,6 +70,7 @@ export const CollapsibleSection = ({
   iconColor = 'text-blue-500',
   children,
   defaultOpen = false,
+  onOpenChange,
   className,
   contentClassName,
   headingId,
@@ -77,6 +80,7 @@ export const CollapsibleSection = ({
 
   const handleOpenChange = (open: boolean) => {
     setIsOpen(open);
+    onOpenChange?.(open);
   };
 
   return (

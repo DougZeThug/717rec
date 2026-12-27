@@ -30,6 +30,7 @@ interface MatchListProps {
   highlightWinnerLoser?: boolean;
   collapsible?: boolean;
   defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
   headingId?: string;
 }
 
@@ -161,13 +162,14 @@ const MatchListBody: React.FC<
 
 // Puts the list inside a collapsible section, or under a plain heading
 const MatchListFrame: React.FC<
-  Pick<MatchListProps, 'title' | 'collapsible' | 'defaultOpen' | 'headingId'> & {
+  Pick<MatchListProps, 'title' | 'collapsible' | 'defaultOpen' | 'onOpenChange' | 'headingId'> & {
     children: React.ReactNode;
   }
 > = ({
   title = 'Current Season Match History',
   collapsible = false,
   defaultOpen = true,
+  onOpenChange,
   headingId,
   children,
 }) => {
@@ -178,6 +180,7 @@ const MatchListFrame: React.FC<
         icon={History}
         iconColor="text-blue-500"
         defaultOpen={defaultOpen}
+        onOpenChange={onOpenChange}
         headingId={headingId}
       >
         {children}
@@ -203,6 +206,7 @@ const MatchList: React.FC<MatchListProps> = ({
   title,
   collapsible,
   defaultOpen,
+  onOpenChange,
   headingId,
   ...bodyProps
 }) => (
@@ -210,6 +214,7 @@ const MatchList: React.FC<MatchListProps> = ({
     title={title}
     collapsible={collapsible}
     defaultOpen={defaultOpen}
+    onOpenChange={onOpenChange}
     headingId={headingId}
   >
     <MatchListBody {...bodyProps} />

@@ -1,26 +1,22 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import type { HeadToHeadRecord } from '@/types/headToHead';
 
 import HeadToHeadRecords from '../HeadToHeadRecords';
 
 const mockUseHeadToHead = vi.fn();
 const exportHeadToHeadToCSV = vi.fn();
-const navigate = vi.fn();
 
 vi.mock('@/hooks/useHeadToHead', () => ({
   useHeadToHead: (teamId: string) => mockUseHeadToHead(teamId),
 }));
 let mockIsMobile = false;
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile }));
-vi.mock('react-router', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('react-router')>();
-  return { ...actual, useNavigate: () => navigate };
-});
 vi.mock('@/utils/exportUtils', () => ({
   exportHeadToHeadToCSV: (...args: unknown[]) => exportHeadToHeadToCSV(...args),
 }));
@@ -30,14 +26,16 @@ vi.mock('../OpponentHistoryModal', () => ({
     onClose,
     teamName,
     opponentName,
+    opener,
   }: {
     isOpen: boolean;
     onClose: () => void;
     teamName: string;
     opponentName: string;
+    opener?: HTMLElement | null;
   }) =>
     isOpen ? (
-      <div data-testid="history-modal">
+      <div data-testid="history-modal" data-opener={opener?.id}>
         {teamName} vs {opponentName}
         <button type="button" onClick={onClose}>
           Close history
@@ -81,8 +79,8 @@ const nameRecords = [
 /** The opponents in the order the table lists them. */
 const tableOrder = () =>
   screen
-    .getAllByRole('button', { name: /^View team details for / })
-    .map((button) => button.getAttribute('aria-label')?.replace('View team details for ', ''));
+    .getAllByRole('link', { name: /^View team details for / })
+    .map((link) => link.getAttribute('aria-label')?.replace('View team details for ', ''));
 
 const duplicateKeyWarnings = (spy: { mock: { calls: unknown[][] } }) =>
   spy.mock.calls.filter((args) => String(args[0]).includes('two children with the same key'));
@@ -90,12 +88,15 @@ const duplicateKeyWarnings = (spy: { mock: { calls: unknown[][] } }) =>
 describe('HeadToHeadRecords', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetEntryMemoryForTests();
     mockIsMobile = false;
     mockUseHeadToHead.mockReturnValue({ data: records, isLoading: false, error: null });
   });
 
   const renderRecords = () =>
-    render(<HeadToHeadRecords teamId="t1" teamName="My Team" standalone />);
+    render(<HeadToHeadRecords teamId="t1" teamName="My Team" standalone />, {
+      wrapper: MemoryRouter,
+    });
 
   it('renders a row per opponent, sorted by wins descending by default', () => {
     renderRecords();
@@ -121,6 +122,11 @@ describe('HeadToHeadRecords', () => {
     const rows = screen.getAllByRole('row').slice(1);
     await user.click(within(rows[0]).getByRole('button', { name: 'View Details' }));
     expect(screen.getByTestId('history-modal')).toHaveTextContent('My Team vs Bandits');
+    // Names its row, so focus can come back to it from a page the log opened.
+    expect(screen.getByTestId('history-modal')).toHaveAttribute(
+      'data-opener',
+      'h2h-opponent-opp-b'
+    );
   });
 
   it('exports the filtered records to CSV', async () => {
@@ -145,20 +151,58 @@ describe('HeadToHeadRecords', () => {
     expect(screen.getByText('No head-to-head records yet')).toBeInTheDocument();
   });
 
-  it('opens the opponent team page from a real button, not a div pretending to be one', async () => {
-    const user = userEvent.setup();
+  // A real link: it opens in a new tab too, and Back can find it again.
+  it('links to the opponent by id', () => {
     renderRecords();
-
-    // A real <button> is focusable and Enter-activated by the browser, so there
-    // is no tabIndex or onKeyDown to assert — which is the point of the change.
-    const opponentButton = screen.getByRole('button', {
-      name: 'View team details for Bandits',
-    });
-    await user.click(opponentButton);
 
     // By id, not by name: team names are not unique and toTeamSlug is lossy, so
     // a name-built address can resolve to a different team than the one pressed.
-    expect(navigate).toHaveBeenCalledWith('/teams/opp-b');
+    expect(screen.getByRole('link', { name: 'View team details for Bandits' })).toHaveAttribute(
+      'href',
+      '/teams/opp-b'
+    );
+  });
+
+  describe('the search and the sort', () => {
+    const renderPages = () => {
+      const router = createMemoryRouter(
+        [
+          {
+            path: '/teams/t1',
+            element: <HeadToHeadRecords teamId="t1" teamName="My Team" standalone />,
+          },
+          { path: '/teams/:id', element: <h1>Opponent page</h1> },
+        ],
+        { initialEntries: ['/teams/t1'] }
+      );
+      render(<RouterProvider router={router} />);
+      return router;
+    };
+    const search = () => screen.getByLabelText('Search opponents');
+
+    it('are still there on Back, and a fresh visit starts without them', async () => {
+      mockUseHeadToHead.mockReturnValue({ data: nameRecords, isLoading: false, error: null });
+      const user = userEvent.setup();
+      const router = renderPages();
+      await user.type(search(), 'a');
+      const byName = () => screen.getByRole('columnheader', { name: /Opponent/ });
+      await user.click(within(byName()).getByRole('button'));
+      const left = tableOrder();
+      expect(left).toEqual(['Cobras', 'Bandits', 'aces']);
+
+      await user.click(screen.getByRole('link', { name: 'View team details for Bandits' }));
+      expect(screen.getByRole('heading', { name: 'Opponent page' })).toBeInTheDocument();
+      await act(() => router.navigate(-1));
+
+      expect(search()).toHaveValue('a');
+      expect(byName()).toHaveAttribute('aria-sort', 'descending');
+      expect(tableOrder()).toEqual(left);
+
+      await act(() => router.navigate('/teams/opp-b'));
+      await act(() => router.navigate('/teams/t1'));
+      expect(search()).toHaveValue('');
+      expect(byName()).toHaveAttribute('aria-sort', 'none');
+    });
   });
 
   it('says which column it is sorted by, and only that one', async () => {
@@ -291,9 +335,9 @@ describe('HeadToHeadRecords', () => {
     });
     renderRecords();
 
-    const lions = screen.getByRole('button', { name: 'View team details for Lions' });
+    const lions = screen.getByRole('link', { name: 'View team details for Lions' });
     expect(lions.querySelector('img')).toHaveAttribute('src', 'https://example.test/lions.png');
-    const tigers = screen.getByRole('button', { name: 'View team details for tiger kings' });
+    const tigers = screen.getByRole('link', { name: 'View team details for tiger kings' });
     // The same initials as every other team picture, not one letter.
     expect(within(tigers).getByText('TK')).toBeInTheDocument();
     expect(tigers.querySelector('img')).toBeNull();
@@ -310,12 +354,12 @@ describe('HeadToHeadRecords', () => {
     });
     renderRecords();
 
-    const newish = screen.getByRole('button', { name: 'View team details for Newish' });
+    const newish = screen.getByRole('link', { name: 'View team details for Newish' });
     expect(
       within(newish).queryByText(/^(Rival|Dominated|Favorite|Nemesis|Tough Matchup)$/)
     ).not.toBeInTheDocument();
     expect(
-      within(screen.getByRole('button', { name: 'View team details for Oldies' })).getByText(
+      within(screen.getByRole('link', { name: 'View team details for Oldies' })).getByText(
         'Nemesis'
       )
     ).toBeInTheDocument();

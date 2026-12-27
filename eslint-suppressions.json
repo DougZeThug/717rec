@@ -360,9 +360,6 @@
     }
   },
   "src/components/stats/HeadToHeadRecords.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
     "no-nested-ternary": {
       "count": 1
     }

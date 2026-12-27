@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 
 import { LogoSquare } from '@/components/home/paperParts';
 import { DeferredForm } from '@/components/shared/DeferredForm';
@@ -25,15 +26,33 @@ const seriesHeading = (name1: string, name2: string, { team1Wins, team2Wins }: S
   return `${team1Wins > team2Wins ? name1 : name2} leads the series`;
 };
 
-/** A team's logo and name. Its wins are spoken here: the printed score reads as one odd number. */
+/** Back from a page opened in the match list returns focus to this button. */
+const MATCHES_BUTTON_ID = 'compare-matches';
+
+/**
+ * A team's logo and name, one link to its page. Its wins are spoken here: the
+ * printed score reads as one odd number.
+ */
 const Side: React.FC<{ team: TeamComparisonSide; wins?: number }> = ({ team, wins }) => (
-  <div className="flex min-w-0 flex-col items-center gap-2 text-center">
-    <LogoSquare
-      team={{ teamName: team.name, logoUrl: team.logoUrl }}
-      // As wide as its third of the row allows, so a long score never touches it.
-      className="w-full max-w-[min(5rem,25vw)] md:max-w-36"
-    />
-    <h3 className={cn(NAME, 'max-w-full text-[min(5vw,20px)] md:text-[32px]')}>{team.name}</h3>
+  <div className="min-w-0 text-center">
+    <Link
+      to={`/teams/${team.id}`}
+      className="group flex flex-col items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+    >
+      <LogoSquare
+        team={{ teamName: team.name, logoUrl: team.logoUrl }}
+        // As wide as its third of the row allows, so a long score never touches it.
+        className="w-full max-w-[min(5rem,25vw)] md:max-w-36"
+      />
+      <h3
+        className={cn(
+          NAME,
+          'max-w-full text-[min(5vw,20px)] underline-offset-4 group-hover:underline md:text-[32px]'
+        )}
+      >
+        {team.name}
+      </h3>
+    </Link>
     {wins !== undefined && <p className="sr-only">{count(wins, 'win', 'wins')}</p>}
   </div>
 );
@@ -46,6 +65,7 @@ const SeriesFacts: React.FC<{
   <p className={cn('paper-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs', INK)}>
     <button
       type="button"
+      id={MATCHES_BUTTON_ID}
       aria-haspopup="dialog"
       onClick={(event) => onShowMatches(event.currentTarget)}
       className="hit-area-44 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"

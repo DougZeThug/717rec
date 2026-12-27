@@ -108,10 +108,14 @@ describe('H2HMobileCard', () => {
     expect(screen.queryByText('Nemesis')).not.toBeInTheDocument();
   });
 
-  it('calls onCardClick with the opponent id and name', async () => {
+  it('calls onCardClick with the opponent and the card, for focus', async () => {
     render(<H2HMobileCard record={makeRecord()} onCardClick={onCardClick} />);
     await userEvent.click(screen.getByRole('button'));
-    expect(onCardClick).toHaveBeenCalledWith('opp-1', 'The Rivals');
+    expect(onCardClick).toHaveBeenCalledWith({
+      id: 'opp-1',
+      name: 'The Rivals',
+      opener: screen.getByRole('button'),
+    });
   });
 
   it('does not call onCardClick when the opponent id is missing', async () => {
