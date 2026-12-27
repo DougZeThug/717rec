@@ -11,6 +11,12 @@ interface PressedLink {
   href: string;
   /** Its place among the links with the same address (a logo and a name can share one). */
   index: number;
+  /**
+   * The id of the control to focus in its place: the link was in a dialog that
+   * is closed on Back, so the button that opened the dialog stands in for it
+   * (`data-return-to` on the dialog).
+   */
+  returnTo: string | null;
 }
 
 /** How long Back keeps looking for the pressed link while the page draws its data. */
@@ -44,6 +50,12 @@ const linksTo = (href: string) =>
   Array.from(document.querySelectorAll('a[href]')).filter(
     (link) => link.getAttribute('href') === href
   );
+
+const findPressed = ({ href, index, returnTo }: PressedLink) => {
+  if (returnTo) return document.getElementById(returnTo);
+  const matches = linksTo(href);
+  return matches[index] ?? matches[0];
+};
 
 /**
  * Moves keyboard/screen-reader focus to the page's main landmark after client
@@ -90,7 +102,11 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
       lastPress.current = {
         key: currentKey.current,
         entryKey: historyEntryKey() ?? currentKey.current,
-        link: { href, index: linksTo(href).indexOf(link) },
+        link: {
+          href,
+          index: linksTo(href).indexOf(link),
+          returnTo: link.closest('[data-return-to]')?.getAttribute('data-return-to') ?? null,
+        },
       };
     };
     document.addEventListener('click', onClick, true);
@@ -133,8 +149,7 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
       // The reader (or the page) has put focus somewhere: leave it there.
       const active = document.activeElement;
       if (active && active !== document.body && active !== mainRef.current) return;
-      const matches = linksTo(pressed.href);
-      const target = matches[pressed.index] ?? matches[0];
+      const target = findPressed(pressed);
       if (target instanceof HTMLElement) {
         target.focus({ preventScroll: true });
         return;

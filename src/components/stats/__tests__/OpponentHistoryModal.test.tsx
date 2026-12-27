@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { OpponentHistory, PlayoffMatchInfo } from '@/types/headToHead';
 
@@ -336,6 +336,32 @@ describe('OpponentHistoryModal', () => {
     expect(screen.getByText('1 match · Games 2–1')).toBeInTheDocument();
     // jsdom does no layout: the class pins the 44px tap height.
     expect(button(playoffs)).toHaveClass('min-h-11');
+  });
+
+  // jsdom does no layout, so the style is what this pins. The dialog is centred:
+  // a list that got shorter moved the filter away from the finger.
+  it('keeps the height of the whole list under every filter', async () => {
+    loaded(mixed);
+    const real = window.getComputedStyle.bind(window);
+    const spy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => {
+      const style = real(element, pseudo);
+      if (element.getAttribute('aria-label') === 'Matches') {
+        Object.defineProperty(style, 'height', { value: '312.5px' });
+      }
+      return style;
+    });
+    onTestFinished(() => spy.mockRestore());
+    renderModal();
+    const list = () => screen.getByRole('region', { name: 'Matches' });
+    const press = (name: RegExp) => userEvent.click(screen.getByRole('button', { name }));
+    expect(list().style.flexBasis).toBe('');
+
+    await press(/^Playoffs, /);
+    expect(list().style.flexBasis).toBe('312.5px');
+    await press(/^Regular, /);
+    expect(list().style.flexBasis).toBe('312.5px');
+    await press(/^All, /);
+    expect(list().style.flexBasis).toBe('');
   });
 
   // The database function returns at most 20 matches.
