@@ -179,6 +179,11 @@ after a reload while the report waits for review (see
 [Pending scores](../scores/pending-scores.md#edge-cases)). The line itself goes
 away when the match has a result.
 
+When the live scores cannot be checked, the card says "Live scores couldn’t be checked. A
+match here may already have its score." with **Try again**. The line then reads "Not
+checked" instead of "Score owed", and has no **Report final** until the check works
+(2026-12-27).
+
 The line shows only to a user who may score that match.
 A team whose only open match is overdue still gets the card, with just these
 lines. That card has no night in its label row, and its **Schedule** link opens
@@ -270,7 +275,8 @@ not say so.
 
 **Validation and error display.** There is nothing to validate. A failed load
 puts a small "Your matches couldn’t load." line with **Try again** where the
-card would be. A failed refresh keeps the matches already shown and says nothing.
+card would be. A failed refresh keeps the matches already shown and says nothing. A failed
+check of the live scores says so, with **Try again** (see **Score owed** above).
 Signed out, no approved team, or no matches still shows nothing.
 
 **Unsaved changes.** None exist.
