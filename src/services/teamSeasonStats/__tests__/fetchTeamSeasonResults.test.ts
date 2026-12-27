@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DROPOUT_DIVISIONS } from '@/constants/dropoutDivisions';
 import { DatabaseError, ValidationError } from '@/types/errors';
 
 const mockFrom = vi.fn();
@@ -48,6 +49,41 @@ const row = (overrides: Partial<SeasonStatRow> = {}): SeasonStatRow => ({
   division_name: 'Competitive',
   seasons: { id: 's-fall', name: 'Fall 2026', start_date: '2026-09-01' },
   ...overrides,
+});
+
+// The first row of Doug's list: Bag Assassins, Fall 2025.
+const [[dropoutKey, realDivision]] = Object.entries(DROPOUT_DIVISIONS);
+const [dropoutTeam, dropoutSeason] = dropoutKey.split('_');
+
+describe('a team stored as Hidden', () => {
+  it.each([
+    ['its real division when Doug’s list names it', dropoutTeam, dropoutSeason, realDivision],
+    ['Unknown when nothing names it', TEAM_ID, 's-fall', 'Unknown'],
+  ])('shows %s', async (_what, teamId, seasonId, expected) => {
+    serve({ data: [row({ season_id: seasonId, division_name: 'Hidden' })], error: null });
+
+    const [result] = await fetchTeamSeasonResults(teamId);
+
+    expect(result.divisionName).toBe(expected);
+  });
+
+  // The season table: the map is the lookup and Doug's list together.
+  it.each([
+    ['its real division when the lookup has it', 'Recreational', 'Recreational'],
+    ['Unknown when the lookup has Hidden too', 'Hidden', 'Unknown'],
+  ])('shows %s in the season table', (_what, looked, expected) => {
+    const empty = new Map<string, never>();
+    const season = buildSeasonBreakdown(
+      row({ division_name: 'Hidden' }),
+      TEAM_ID,
+      empty,
+      empty,
+      new Map([[`${TEAM_ID}_s-fall`, looked]]),
+      { isTiedPlace: false, bracketHref: null }
+    );
+
+    expect(season.divisionName).toBe(expected);
+  });
 });
 
 describe('fetchTeamSeasonResults', () => {

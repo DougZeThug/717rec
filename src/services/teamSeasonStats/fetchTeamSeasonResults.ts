@@ -1,6 +1,8 @@
+import { DROPOUT_DIVISIONS } from '@/constants/dropoutDivisions';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllPages } from '@/services/shared/pagination';
 import type { LeagueSeasonResult, TeamSeasonResult } from '@/types/teamAdvancedStats';
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { newestSeasonFirst } from '@/utils/teamDetailsUtils/lastSeason';
 import { assertValidUuid } from '@/utils/validation';
@@ -26,11 +28,16 @@ interface SeasonResultRow {
 /**
  * One stored row as the last-season cards read it. Each figure is mapped
  * exactly as buildSeasonBreakdown maps it, so the cards show the same values.
+ * A team that dropped out is stored as Hidden, a word for admins: its real
+ * division comes from Doug's list, with no extra read.
  */
-const toTeamSeasonResult = (row: SeasonResultRow): TeamSeasonResult => ({
+const toTeamSeasonResult = (teamId: string, row: SeasonResultRow): TeamSeasonResult => ({
   seasonId: row.season_id,
   seasonName: row.seasons?.name ?? 'Unknown',
-  divisionName: row.division_name || 'Unknown',
+  divisionName:
+    (isHiddenDivisionName(row.division_name)
+      ? DROPOUT_DIVISIONS[`${teamId}_${row.season_id}`]
+      : row.division_name) || 'Unknown',
   matchWins: row.match_wins || 0,
   matchLosses: row.match_losses || 0,
   gameWins: row.game_wins || 0,
@@ -64,7 +71,7 @@ export const fetchTeamSeasonResults = async (teamId: string): Promise<TeamSeason
 
   return (data ?? [])
     .map((row) => ({
-      ...toTeamSeasonResult(row),
+      ...toTeamSeasonResult(teamId, row),
       seasonStartDate: row.seasons?.start_date ?? null,
     }))
     .sort(newestSeasonFirst)
@@ -93,7 +100,7 @@ export const fetchAllTeamSeasonResults = async (): Promise<LeagueSeasonResult[]>
   );
 
   return rows.map((row) => ({
-    ...toTeamSeasonResult(row),
+    ...toTeamSeasonResult(row.team_id, row),
     teamId: row.team_id,
     seasonStartDate: row.seasons?.start_date ?? null,
   }));

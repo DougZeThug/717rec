@@ -1,16 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 
 import type { Team } from '@/types';
 
 /**
- * Resolve one side's incoming id against the loaded teams. A missing id, or one
- * that matches no visible team, means an empty side rather than "leave this one
- * alone": the address is what the page shows, so taking a team out of the
- * address has to take it off the page.
+ * The team an address names, or null. An id that matches no listed team is an
+ * empty side rather than "leave this one alone": the address is what the page
+ * shows, so taking a team out of the address has to take it off the page.
  */
-const findTeam = (teams: Team[], paramId: string | null): Team | null =>
-  paramId ? (teams.find((team) => team.id === paramId) ?? null) : null;
+const findTeam = (teams: Team[] | undefined, id: string | null): Team | null =>
+  id ? (teams?.find((team) => team.id === id) ?? null) : null;
+
+const withPair = (
+  current: URLSearchParams,
+  team1: Team | null,
+  team2: Team | null
+): URLSearchParams => {
+  const params = new URLSearchParams(current);
+  params.delete('team1');
+  params.delete('team2');
+  if (team1) params.set('team1', team1.id);
+  if (team2) params.set('team2', team2.id);
+  return params;
+};
 
 interface CompareUrlState {
   team1: Team | null;
@@ -21,63 +33,46 @@ interface CompareUrlState {
 }
 
 /**
- * Keeps the two compared teams and the address in step.
+ * The two compared teams, read straight from the address (`?team1=&team2=`).
  *
- * The teams list arrives after mount, so an incoming `?team1=&team2=` cannot be
- * applied on the first render. Until it has been, the address is left exactly as
- * it came in: writing the still-empty selection back would erase the very ids
- * the page is waiting to read, which is what made shared links open blank.
- * See UX audit CP-01.
+ * They used to live in state as well, with one effect to read the address and
+ * another to write it. When the teams were already loaded (Back to the page),
+ * the writer ran before the reader's picks had landed: it emptied the address,
+ * and the two then undid each other until React stopped the page. With one
+ * source there is nothing to keep in step.
+ *
+ * Every write replaces the history entry: the pair is a view, not a place.
  */
 export const useCompareUrlState = (teams: Team[] | undefined): CompareUrlState => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [team1, setTeam1] = useState<Team | null>(null);
-  const [team2, setTeam2] = useState<Team | null>(null);
-  const hasAppliedUrlParams = useRef(false);
+  const id1 = searchParams.get('team1');
+  const id2 = searchParams.get('team2');
 
-  // Apply the incoming link once the teams are available. This runs on every
-  // searchParams change, not only the first, so editing the address bar while
-  // the page is open is still picked up.
+  const team1 = findTeam(teams, id1);
+  // The dropdowns each leave out what the other has chosen, so only a
+  // hand-written address can name one team twice. It keeps the left side.
+  const team2 = id2 === id1 ? null : findTeam(teams, id2);
+
+  const writePair = useCallback(
+    (left: Team | null, right: Team | null) =>
+      setSearchParams((current) => withPair(current, left, right), { replace: true }),
+    [setSearchParams]
+  );
+
+  // Take an id the page cannot show out of the address, so a shared link says
+  // what the page says. Never before the teams are here: until then every id
+  // is unknown, and this would erase a good link (UX audit CP-01).
+  const hasTeams = Boolean(teams?.length);
+  const showsAddress = (team1?.id ?? null) === id1 && (team2?.id ?? null) === id2;
   useEffect(() => {
-    if (!teams || teams.length === 0) return;
+    if (hasTeams && !showsAddress) writePair(team1, team2);
+  }, [hasTeams, showsAddress, team1, team2, writePair]);
 
-    // The link has now had its chance. Mark it applied even when an id matches
-    // nothing (a hidden or deleted team), or the sync below stays blocked.
-    hasAppliedUrlParams.current = true;
-
-    const incoming1 = findTeam(teams, searchParams.get('team1'));
-    const resolved2 = findTeam(teams, searchParams.get('team2'));
-
-    // The dropdowns each leave out whatever the other has chosen, so the same
-    // team cannot be put on both sides through the UI. A hand-written address
-    // naming one team twice is the only way in, and it compares a team with
-    // itself: keep the left side, drop the right, and let the sync below
-    // rewrite the address to match.
-    const incoming2 = resolved2?.id === incoming1?.id ? null : resolved2;
-
-    // Comparing ids rather than setting unconditionally keeps this off the
-    // user's own dropdown picks: when the address is only catching up with a
-    // selection they just made, there is nothing left to apply.
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync state from incoming props/derived values
-    if (incoming1?.id !== team1?.id) setTeam1(incoming1);
-    if (incoming2?.id !== team2?.id) setTeam2(incoming2);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- applying the URL to state; team1/team2 deps would fight the user's own edits
-  }, [teams, searchParams]);
-
-  // Sync the selection back to the address, once the link has been read.
-  useEffect(() => {
-    if (!hasAppliedUrlParams.current) return;
-
-    const params = new URLSearchParams();
-    if (team1) params.set('team1', team1.id);
-    if (team2) params.set('team2', team2.id);
-    setSearchParams(params, { replace: true });
-  }, [team1, team2, setSearchParams]);
-
-  const swapTeams = () => {
-    setTeam1(team2);
-    setTeam2(team1);
+  return {
+    team1,
+    team2,
+    setTeam1: (team) => writePair(team, team2),
+    setTeam2: (team) => writePair(team1, team),
+    swapTeams: () => writePair(team2, team1),
   };
-
-  return { team1, team2, setTeam1, setTeam2, swapTeams };
 };

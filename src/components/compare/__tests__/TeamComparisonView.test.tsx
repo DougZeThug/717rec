@@ -1,11 +1,16 @@
-import { render, screen } from '@testing-library/react';
+import { render as renderPlain, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { TeamComparisonView } from '@/components/compare/TeamComparisonView';
 import type { TeamPercentiles } from '@/hooks/useLeaguePercentiles';
 import type { TeamComparisonSide } from '@/hooks/useTeamComparison';
 import type { PercentileResult } from '@/utils/percentileUtils';
+
+// Each team on the ticket is a link.
+const render = (ui: ReactElement) => renderPlain(ui, { wrapper: MemoryRouter });
 
 beforeAll(() => {
   HTMLElement.prototype.setPointerCapture = vi.fn();

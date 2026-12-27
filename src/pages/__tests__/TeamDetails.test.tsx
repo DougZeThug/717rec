@@ -5,6 +5,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import { NotFoundError } from '@/types/errors';
 
 import TeamDetails from '../TeamDetails';
@@ -16,7 +17,7 @@ const mockUseTeamMatches = vi.fn();
 const mockUseTeamRankings = vi.fn();
 const mockUseTeamsQuery = vi.fn();
 const mockUseTeamSeasonResults = vi.fn();
-const mockUseLiveProgress = vi.fn();
+const mockUseLiveProgressCheck = vi.fn();
 const mockStickyNav = vi.fn();
 const mockTeamHeader = vi.fn();
 const mockAdvancedStatsSection = vi.fn();
@@ -43,7 +44,7 @@ vi.mock('@/hooks/useTeamRankings', () => ({
   useTeamRankings: (...args: unknown[]) => mockUseTeamRankings(...args),
 }));
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgress: (...args: unknown[]) => mockUseLiveProgress(...args),
+  useLiveProgressCheck: (...args: unknown[]) => mockUseLiveProgressCheck(...args),
 }));
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (...args: unknown[]) => mockUseTeamsQuery(...args),
@@ -202,6 +203,7 @@ const renderPage = (
 describe('TeamDetails page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetEntryMemoryForTests();
     mockUseResolveTeamSlug.mockReturnValue({ teamId: 't-1', isResolving: false });
     mockUseTeamDetails.mockReturnValue({
       team: {
@@ -226,7 +228,7 @@ describe('TeamDetails page', () => {
       isLoadingMatches: false,
       isMatchesError: false,
     });
-    mockUseLiveProgress.mockReturnValue(new Map());
+    mockUseLiveProgressCheck.mockReturnValue({ liveProgress: new Map(), failedCheck: null });
     mockUseTeamRankings.mockReturnValue({ rankings: [{ teamId: 't-1', rankChange: 1 }] });
     // The canonical address is only the readable one when that address leads
     // back to this team, so the list has to hold it.
@@ -705,7 +707,10 @@ describe('TeamDetails page', () => {
         upcomingMatches: matches,
         isLoadingMatches: false,
       });
-      mockUseLiveProgress.mockReturnValue(new Map(progress as [string, unknown][]));
+      mockUseLiveProgressCheck.mockReturnValue({
+        liveProgress: new Map(progress as [string, unknown][]),
+        failedCheck: null,
+      });
       renderPage();
     };
     const strip = () => screen.queryByRole('region', { name: 'Next match' });
@@ -745,7 +750,7 @@ describe('TeamDetails page', () => {
 
     it("asks only for tonight's open matches, not the overdue or later ones", () => {
       renderNight([lastWeek, early, late, nextWeek], []);
-      expect(mockUseLiveProgress).toHaveBeenLastCalledWith(['m-early', 'm-late']);
+      expect(mockUseLiveProgressCheck).toHaveBeenLastCalledWith(['m-early', 'm-late']);
     });
   });
 

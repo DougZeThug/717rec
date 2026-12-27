@@ -1,6 +1,6 @@
 import { Calendar, Download, Search, Swords, Trophy, X } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useEntryState } from '@/hooks/useEntryState';
 import { useHeadToHead } from '@/hooks/useHeadToHead';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
@@ -45,6 +46,16 @@ interface HeadToHeadRecordsProps {
 
 type SortField = 'opponent_name' | 'win_pct' | 'matches_played' | 'wins' | 'game_wins';
 type SortDirection = 'asc' | 'desc';
+
+/** The opponent whose match log is open, and the control that opened it. */
+interface SelectedOpponent {
+  id: string;
+  name: string;
+  opener: HTMLElement;
+}
+
+/** Names a row's control, so Back from a page opened in its match log finds it. */
+const openerId = (opponentId: string) => `h2h-opponent-${opponentId}`;
 
 /**
  * The sortable columns, declared once so the header row is a map rather than
@@ -93,43 +104,48 @@ const H2HTableHeader: React.FC<{
   </TableHeader>
 );
 
-/** Opens the opponent's team page. A real button, so Enter and Tab are free. */
-const OpponentButton: React.FC<{ record: HeadToHeadRecord; onClick: () => void }> = ({
-  record,
-  onClick,
-}) => {
+/**
+ * Opens the opponent's team page. By id rather than by name: `toTeamSlug` is
+ * lossy (it strips apostrophes and ampersands) and team names are not unique,
+ * so a readable address could lead to a team that was not pressed.
+ */
+const OpponentLink: React.FC<{ record: HeadToHeadRecord }> = ({ record }) => {
   const rivalryType = getRivalryType(record);
   const badge = rivalryType ? rivalryBadgeConfig[rivalryType] : null;
 
   return (
     <Button
+      asChild
       variant="ghost"
-      aria-label={`View team details for ${record.opponent_name}`}
       className="flex h-auto min-h-6 w-full items-center justify-start space-x-3 rounded-md p-1 text-left font-normal hover:bg-muted/30"
-      onClick={onClick}
     >
-      <TeamLogo
-        imageUrl={record.opponent_image_url}
-        teamName={record.opponent_name}
-        size="sm"
-        decorative
-        className="shrink-0"
-      />
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="font-medium hover:text-primary transition-colors truncate">
-          {record.opponent_name}
-        </span>
-        {badge && (
-          <span
-            className={cn(
-              'text-xs font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap',
-              badge.className
-            )}
-          >
-            {badge.label}
+      <Link
+        to={`/teams/${record.opponent_id}`}
+        aria-label={`View team details for ${record.opponent_name}`}
+      >
+        <TeamLogo
+          imageUrl={record.opponent_image_url}
+          teamName={record.opponent_name}
+          size="sm"
+          decorative
+          className="shrink-0"
+        />
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-medium hover:text-primary transition-colors truncate">
+            {record.opponent_name}
           </span>
-        )}
-      </div>
+          {badge && (
+            <span
+              className={cn(
+                'text-xs font-semibold px-1.5 py-0.5 rounded border whitespace-nowrap',
+                badge.className
+              )}
+            >
+              {badge.label}
+            </span>
+          )}
+        </div>
+      </Link>
     </Button>
   );
 };
@@ -157,12 +173,11 @@ const LastMetCell: React.FC<{ lastMet: LastMeeting | null }> = ({ lastMet }) => 
 
 const H2HTableRow: React.FC<{
   record: HeadToHeadRecord;
-  onOpponentClick: (opponentId: string) => void;
-  onViewDetails: (opponent: { id: string; name: string }) => void;
-}> = ({ record, onOpponentClick, onViewDetails }) => (
+  onViewDetails: (opponent: SelectedOpponent) => void;
+}> = ({ record, onViewDetails }) => (
   <TableRow>
     <TableCell>
-      <OpponentButton record={record} onClick={() => onOpponentClick(record.opponent_id)} />
+      <OpponentLink record={record} />
     </TableCell>
     <TableCell className="text-center">
       <WinLossCell record={record} />
@@ -184,7 +199,14 @@ const H2HTableRow: React.FC<{
         <Button
           variant="outline"
           size="sm"
-          onClick={() => onViewDetails({ id: record.opponent_id, name: record.opponent_name })}
+          id={openerId(record.opponent_id)}
+          onClick={({ currentTarget }) =>
+            onViewDetails({
+              id: record.opponent_id,
+              name: record.opponent_name,
+              opener: currentTarget,
+            })
+          }
         >
           View Details
         </Button>
@@ -198,15 +220,16 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
   teamName = 'Team',
   standalone = false,
 }) => {
-  const navigate = useNavigate();
   const isMobile = useIsMobile();
   const { data: records, isLoading, error, refetch } = useHeadToHead(teamId);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [sortField, setSortField] = useState<SortField>('wins');
-  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
-  const [selectedOpponent, setSelectedOpponent] = useState<{ id: string; name: string } | null>(
-    null
+  // Kept for Back and Forward: the reader comes back to the list they left.
+  const [searchTerm, setSearchTerm] = useEntryState(`h2h-search:${teamId}`, '');
+  const [sort, setSort] = useEntryState<{ field: SortField; direction: SortDirection }>(
+    `h2h-sort:${teamId}`,
+    { field: 'wins', direction: 'desc' }
   );
+  const { field: sortField, direction: sortDirection } = sort;
+  const [selectedOpponent, setSelectedOpponent] = useState<SelectedOpponent | null>(null);
 
   const filteredRecords = useMemo(() => {
     const displayRecords = records || [];
@@ -233,21 +256,8 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
   const hasRecords = records && records.length > 0;
 
   const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortDirection('desc');
-    }
-  };
-
-  // Go by the opponent's id rather than their name. toTeamSlug is lossy — it
-  // strips apostrophes and ampersands — and teams.name carries no unique
-  // constraint, so two teams can reduce to the same address. useResolveTeamSlug
-  // then takes the first match from an alphabetically ordered list, which need
-  // not be the opponent that was pressed. The id is already in hand here.
-  const handleTeamClick = (opponentId: string) => {
-    navigate(`/teams/${opponentId}`);
+    // The same column again flips it. A new column starts high to low.
+    setSort({ field, direction: sortField === field && sortDirection === 'desc' ? 'asc' : 'desc' });
   };
 
   const content = (() => {
@@ -270,10 +280,6 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
         </div>
       );
     }
-
-    const handleCardClick = (opponentId: string, opponentName: string) => {
-      setSelectedOpponent({ id: opponentId, name: opponentName });
-    };
 
     return (
       <>
@@ -299,9 +305,8 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
               <Select
                 value={`${sortField}-${sortDirection}`}
                 onValueChange={(val) => {
-                  const [field, dir] = val.split('-') as [SortField, SortDirection];
-                  setSortField(field);
-                  setSortDirection(dir);
+                  const [field, direction] = val.split('-') as [SortField, SortDirection];
+                  setSort({ field, direction });
                 }}
               >
                 <SelectTrigger className="min-w-32 flex-1">
@@ -338,8 +343,9 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
             {filteredRecords.map((record) => (
               <H2HMobileCard
                 key={record.opponent_id}
+                id={openerId(record.opponent_id)}
                 record={record}
-                onCardClick={handleCardClick}
+                onCardClick={setSelectedOpponent}
               />
             ))}
           </div>
@@ -359,7 +365,6 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
                 <H2HTableRow
                   key={record.opponent_id}
                   record={record}
-                  onOpponentClick={handleTeamClick}
                   onViewDetails={setSelectedOpponent}
                 />
               ))}
@@ -382,6 +387,7 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
             teamName={teamName}
             opponentId={selectedOpponent.id}
             opponentName={selectedOpponent.name}
+            opener={selectedOpponent.opener}
           />
         )}
       </>
@@ -408,6 +414,7 @@ const HeadToHeadRecords: React.FC<HeadToHeadRecordsProps> = ({
           teamName={teamName}
           opponentId={selectedOpponent.id}
           opponentName={selectedOpponent.name}
+          opener={selectedOpponent.opener}
         />
       )}
     </>

@@ -142,7 +142,11 @@ is an explicit place to go: its scroll to that card wins over a position left by
 an earlier visit. Coming Back to that same entry, the reader's own position wins
 and the page does not scroll to the card again.
 
-Every other route — the home page, a team's page, the playoffs, the message
+A team's page saves and restores its position too, one place per visit and not per route, with its open sections (see
+[`teams/team-details.md`](../teams/team-details.md#leave-without-changing-anything);
+2026-12-27).
+
+Every other route — the home page, the playoffs, the message
 board, live scoring — does not save or restore its own scroll position. The
 schedule came back at the top in the 2026-11-05 test, before it had its own.
 

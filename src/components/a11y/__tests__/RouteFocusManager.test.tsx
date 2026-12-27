@@ -154,6 +154,38 @@ const RosterPage: React.FC = () => (
   </>
 );
 
+/** A button that opens a dialog with a team link in it. Back finds the dialog closed. */
+const DialogPage: React.FC = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <h1>Compare</h1>
+      <Link to="/teams/pin-pals">Pin Pals</Link>
+      <button type="button" id="open-matches" onClick={() => setIsOpen(true)}>
+        14 decided matches
+      </button>
+      {isOpen && (
+        <div role="dialog" data-return-to="open-matches">
+          <Link to="/teams/pin-pals">Pin Pals in the list</Link>
+        </div>
+      )}
+    </>
+  );
+};
+
+const DialogHarness: React.FC = () => {
+  const mainRef = useRef<HTMLElement>(null);
+  return (
+    <main ref={mainRef} id="main-content" tabIndex={-1} data-testid="main">
+      <Routes>
+        <Route path="/compare" element={<DialogPage />} />
+        <Route path="/teams/:slug" element={<TeamPage />} />
+      </Routes>
+      <RouteFocusManager mainRef={mainRef} />
+    </main>
+  );
+};
+
 describe('RouteFocusManager', () => {
   it('does not move focus on initial render', () => {
     render(
@@ -267,6 +299,25 @@ describe('RouteFocusManager', () => {
       await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus(), {
         timeout: 2000,
       });
+    });
+
+    it('focuses the button that opened the dialog the link was in', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/compare']}>
+          <DialogHarness />
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('button', { name: '14 decided matches' }));
+      await user.click(screen.getByRole('link', { name: 'Pin Pals in the list' }));
+      await screen.findByRole('heading', { name: 'Team' });
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      // Not the page's own link to the same team.
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: '14 decided matches' })).toHaveFocus()
+      );
     });
 
     it('finds the link when the page tidied its address just before the press', async () => {

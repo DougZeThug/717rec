@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { Match } from '@/types';
 
@@ -92,5 +93,39 @@ describe('NextMatchStrip link name', () => {
       /^Next match vs Baggin Rights Thursday, December 17, 2026/u
     );
     expect(screen.queryByRole('img', { name: 'Baggin Rights' })).not.toBeInTheDocument();
+  });
+});
+
+describe('NextMatchStrip when the live scores gave no answer', () => {
+  it('says the match is not confirmed, and lets the reader try again', async () => {
+    const retry = vi.fn();
+    const strip = (isRetrying: boolean) => (
+      <MemoryRouter>
+        <NextMatchStrip
+          match={makeMatch('2026-12-18T00:00:00.000Z')}
+          teamId="team-1"
+          failedCheck={{ retry, isRetrying }}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(strip(false));
+
+    expect(screen.getByText('Next match · not confirmed')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Live scores couldn’t be checked. This match may already be over.'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    rerender(strip(true));
+    // Still there, so the reader's focus stays on it.
+    expect(screen.getByRole('button', { name: 'Checking…' })).toHaveFocus();
+  });
+
+  it('says none of it when the scores were read', () => {
+    renderStrip('2026-12-18T00:00:00.000Z');
+
+    expect(screen.getByText('Next match')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 });

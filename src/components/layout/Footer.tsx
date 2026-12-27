@@ -2,6 +2,7 @@ import { Mail } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
+import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
 /** The two footer links share one style; it was written out twice. */
 const footerLinkClasses =
@@ -33,7 +34,7 @@ const FooterContact = () => (
         admin@717rec.com
       </a>
       <span aria-hidden="true">·</span>
-      <Link to="/contact" className={footerLinkClasses}>
+      <Link to="/contact" onClick={confirmLeavingClick} className={footerLinkClasses}>
         Contact us
       </Link>
     </p>

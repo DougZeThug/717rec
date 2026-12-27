@@ -41,7 +41,9 @@ Pressing **View Details** on a row opens a dialog headed "Head-to-Head vs
 ("7–7–1"). The opponent's name is a link to its team page; pressing it closes the
 dialog. Three buttons choose what is listed: **All**, **Regular** and **Playoffs**.
 Each prints its own record under its name ("Playoffs 1–8"). The score and the games
-follow the choice. Under them is one row per match. When All holds both kinds, each
+follow the choice. The buttons stay in place when the list gets shorter: the list keeps the
+height it had under All, with empty space below (2026-12-27; before, the dialog moved and
+the buttons with it). Under them is one row per match. When All holds both kinds, each
 kind stands under its own heading with its count: "Regular season · 10", then
 "Playoffs · 4". Only the rows scroll, so the teams, the buttons and the close button
 stay in view (changed 2026-12-26). Escape or the close button dismisses it.
@@ -93,11 +95,11 @@ Nothing is recorded by opening the section.
 
 ### Leave without changing anything
 
-Nothing happens. The search text and the sort order are held in the page and are
-gone the moment the user navigates away. So is the section's open state, unless
-the address holds `#h2h` (the Matchups button on the section bar writes it): then
-coming back with Back, or reloading, opens the section. Otherwise coming back gives
-a closed section again.
+Nothing is stored. The search text, the sort order and the open section come back with
+Back and Forward, with focus on the row that was pressed, also when the user left through
+a link in the match log (2026-12-27; before, they were lost). A new visit, or a reload,
+starts with an empty search, the default sort and a closed section, unless the address
+holds `#h2h`.
 
 ### Begin editing
 
@@ -177,18 +179,18 @@ Closing it discards nothing, because nothing was entered.
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                           | While editing or submitting                                                                                                                                 |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | No effect. There is no Cancel here.                                                                                                             | Escape closes the details dialog and returns focus to the button that opened it. It does nothing in the search box. Neither cancels a request.              |
-| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                | The search text and sort order are lost with no warning. There is nothing to save, so nothing is at risk. A request in flight is discarded.                 |
-| Browser back or forward                                     | Returns to the previous page. The section is closed again on return, unless the address holds `#h2h`, which opens it.                           | Same as navigating away. The dialog does not add a history entry, so Back from an open dialog leaves the team page entirely rather than closing the dialog. |
-| Reload, or the tab closed                                   | The section is closed (open, if the address holds `#h2h`) and everything is fetched again from scratch.                                         | The search, the sort, and the open dialog are all gone. Nothing was pending.                                                                                |
-| Network lost mid-request                                    | The section shows "Head-to-head records could not load", a reason and Try again.                                                                | The dialog shows "Match list could not load", that you are offline, and Try again.                                                                          |
-| The request fails or times out                              | Retried once, then the error with Try again. The rivalry cards above simply do not render, so the section looks half-broken rather than failed. | As above.                                                                                                                                                   |
-| The session expires                                         | No effect. Every read here is public.                                                                                                           | No effect.                                                                                                                                                  |
-| The same record changed in another tab, or by another user  | No effect. There is no realtime here. A match completed while the page is open does not change these numbers.                                   | No effect. The records are held for five minutes and are deliberately **not** refetched on returning to the tab or on remounting.                           |
-| Browser autofill or a password manager writes into the form | The search box is a plain search field and is not offered anything to fill.                                                                     | Same. If something did fill it, the list would filter with no other consequence.                                                                            |
-| The window loses focus                                      | No effect.                                                                                                                                      | No effect. This is one of the few places in the app that explicitly refuses to refetch on focus, so the numbers stay exactly as loaded.                     |
+| Event                                                       | Before the first edit                                                                                                                           | While editing or submitting                                                                                                                                                    |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Escape, or a Cancel button                                  | No effect. There is no Cancel here.                                                                                                             | Escape closes the details dialog and returns focus to the button that opened it. It does nothing in the search box. Neither cancels a request.                                 |
+| In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                | The search text and sort order come back with Back or Forward, and are gone on a new visit. There is nothing to save, so nothing is at risk. A request in flight is discarded. |
+| Browser back or forward                                     | Returns to the previous page. On return the section, the search, the sort and the focus are as they were left (2026-12-27).                     | Same as navigating away. The dialog does not add a history entry, so Back from an open dialog leaves the team page entirely rather than closing the dialog.                    |
+| Reload, or the tab closed                                   | The section is closed (open, if the address holds `#h2h`) and everything is fetched again from scratch.                                         | The search, the sort, and the open dialog are all gone. Nothing was pending.                                                                                                   |
+| Network lost mid-request                                    | The section shows "Head-to-head records could not load", a reason and Try again.                                                                | The dialog shows "Match list could not load", that you are offline, and Try again.                                                                                             |
+| The request fails or times out                              | Retried once, then the error with Try again. The rivalry cards above simply do not render, so the section looks half-broken rather than failed. | As above.                                                                                                                                                                      |
+| The session expires                                         | No effect. Every read here is public.                                                                                                           | No effect.                                                                                                                                                                     |
+| The same record changed in another tab, or by another user  | No effect. There is no realtime here. A match completed while the page is open does not change these numbers.                                   | No effect. The records are held for five minutes and are deliberately **not** refetched on returning to the tab or on remounting.                                              |
+| Browser autofill or a password manager writes into the form | The search box is a plain search field and is not offered anything to fill.                                                                     | Same. If something did fill it, the list would filter with no other consequence.                                                                                               |
+| The window loses focus                                      | No effect.                                                                                                                                      | No effect. This is one of the few places in the app that explicitly refuses to refetch on focus, so the numbers stay exactly as loaded.                                        |
 
 After any interrupt the user is left with whatever the page holds. Nothing here
 can be half-done, because nothing is ever written.
@@ -231,9 +233,9 @@ whole dialog scrolls too. Its three buttons are at least 44 pixels high. The sea
 line when it does not fit beside the sort and CSV controls, for example on a phone or
 with large text (2026-12-26).
 
-**Accessibility.** The opponent name is a container with a button role, a tab
-stop, and a label reading "View team details for {name}", so it works by
-keyboard. The details dialog is a real dialog: focus is trapped and returns to
+**Accessibility.** The opponent name is a link with a label reading "View team
+details for {name}", so it works by keyboard and opens in a new tab too (2026-12-27; before,
+a button). The details dialog is a real dialog: focus is trapped and returns to
 the button that opened it, except after the opponent's link, which opens a new page.
 The rows are a named region, "Matches", that the arrow keys can scroll. A screen reader hears the score as "7 wins, 7 losses
 against" between the two names, and each row as "Win, 2 to 1". The rivalry labels

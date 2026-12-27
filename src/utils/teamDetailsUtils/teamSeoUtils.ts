@@ -1,4 +1,5 @@
 import type { Team } from '@/types';
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { toTeamSlug } from '@/utils/teamSlug';
 
 const SITE_ORIGIN = 'https://717rec.app';
@@ -66,6 +67,8 @@ export interface TeamSeo {
 export const buildTeamSeo = (team: Team, teamPath: string): TeamSeo => {
   const url = `${SITE_ORIGIN}${teamPath}`;
   const logo = pickLogo(team);
+  // "Hidden" is a word for admins: it says nothing about the team to a visitor.
+  const divisionName = isHiddenDivisionName(team.divisionName) ? null : team.divisionName;
   const hasRoster = Boolean(team.players && team.players.length > 0);
 
   const jsonLd: Record<string, unknown> = {
@@ -84,7 +87,7 @@ export const buildTeamSeo = (team: Team, teamPath: string): TeamSeo => {
         name: '717REC',
         url: `${SITE_ORIGIN}/`,
       },
-      ...(team.divisionName ? [{ '@type': 'SportsOrganization', name: team.divisionName }] : []),
+      ...(divisionName ? [{ '@type': 'SportsOrganization', name: divisionName }] : []),
     ],
     ...(logo ? { logo } : {}),
     ...(hasRoster
@@ -94,7 +97,7 @@ export const buildTeamSeo = (team: Team, teamPath: string): TeamSeo => {
 
   const parts = [
     `${team.name} — 717REC cornhole team`,
-    team.divisionName ? `${team.divisionName} division` : null,
+    divisionName ? `${divisionName} division` : null,
     `${team.wins ?? 0}-${team.losses ?? 0} record`,
   ].filter(Boolean);
 

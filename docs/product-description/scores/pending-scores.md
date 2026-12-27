@@ -96,6 +96,11 @@ The top line counts these matches apart: "1 match awaiting score reports · 1
 awaiting confirmation". A report that the reader sent keeps "Sent for review" and
 **Send correction**.
 
+When that live check fails, the card cannot tell which matches are decided. It then says
+"Live scores couldn’t be checked. A match here may already have its score." with **Try
+again**, and leaves out the top line and every **Report** button until the check works
+(2026-12-27; before, it asked for a report that could be a second one).
+
 **The admin review list** asks for every submission whose status is still pending,
 newest first, across every season and every match, and re-fetches every time the
 section is opened. There is no filter, no search, and no grouping by match.

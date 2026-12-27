@@ -19,6 +19,7 @@ import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import React, { useCallback, useMemo, useState } from 'react';
 
 import { toast } from '@/hooks/useToast';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { cn } from '@/lib/utils';
 import { findTiedPlaces } from '@/utils/career/playoffPlace';
 import { sortHistoryDivisions } from '@/utils/historyDivisionUtils';
@@ -119,12 +120,18 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
     getChanges,
     resetChanges,
     hasFailedSaves,
-    markFailedSaves,
+    startSave,
+    finishSave,
   } = useHistoryEditing({ initialTeams, seasonId });
 
   const { updateStats, isUpdating } = useUpdateSeasonStats();
   // No edit while a save runs: the save would not hold it.
   const isLocked = isUpdating || isSaving;
+  // Asks before a link, Back or a closed tab throws the edits away.
+  useUnsavedChangesGuard(
+    hasChanges || isUpdating,
+    'You have unsaved changes to this season. Leave and lose them?'
+  );
 
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
@@ -256,6 +263,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       return;
     }
 
+    startSave();
     const { failedTeamIds, reason } = await updateStats(
       changes.map((t) => ({
         team_id: t.team_id,
@@ -265,7 +273,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       }))
     );
 
-    markFailedSaves(failedTeamIds);
+    finishSave(failedTeamIds.length > 0 ? changes.map((t) => t.team_id) : []);
     if (failedTeamIds.length > 0) {
       const failed = new Set(failedTeamIds);
       const names = changes
@@ -274,7 +282,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
         .join(', ');
       toast({
         title: `${failedTeamIds.length} of ${changes.length} teams not saved`,
-        description: `Not saved: ${names}. ${reason ?? ''} Your changes are still here. Press Save Changes to try again.`,
+        description: `Not saved: ${names}. ${reason ?? ''} Your changes are still here. Press Save Changes to try again. To undo them, press Reset, then Save Changes.`,
         variant: 'destructive',
       });
       return;
@@ -294,7 +302,7 @@ const EditModeContainer: React.FC<EditModeContainerProps> = ({
       // admin uses (see useUnsavedChangesGuard); keep them consistent
       const confirmed = window.confirm(
         hasFailedSaves
-          ? 'The last save did not finish, so some teams can be half saved. To repair them, stay here and press Save Changes. To drop your edits, press Reset first. Do you want to leave anyway?'
+          ? 'The last save did not finish, so some teams can be half saved. To repair them, stay here and press Save Changes. To go back to the order before that save, press Reset, then Save Changes. Do you want to leave anyway?'
           : 'You have unsaved changes. Are you sure you want to cancel?'
       );
       if (!confirmed) return;

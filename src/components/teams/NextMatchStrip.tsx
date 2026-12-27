@@ -3,9 +3,11 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { matchDateParts } from '@/components/home/matchRowStyles';
+import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Card, CardContent } from '@/components/ui/card';
 import { SpokenDate } from '@/components/ui/spoken-date';
+import type { LiveCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import { Match } from '@/types';
 
@@ -14,6 +16,8 @@ interface NextMatchStripProps {
   match: Match;
   /** The team whose page this is, so the opponent is the other side. */
   teamId: string;
+  /** The live scores gave no answer, so this match may already be over. */
+  failedCheck?: LiveCheck | null;
 }
 
 type Opponent = Match['team1Details'];
@@ -58,6 +62,7 @@ interface NextMatchLinkProps {
   opponentName: string;
   formattedDate: React.ReactNode;
   formattedTime?: string | null;
+  isConfirmed: boolean;
 }
 
 const NextMatchLink: React.FC<NextMatchLinkProps> = ({
@@ -66,6 +71,7 @@ const NextMatchLink: React.FC<NextMatchLinkProps> = ({
   opponentName,
   formattedDate,
   formattedTime,
+  isConfirmed,
 }) => (
   <Link
     to={href}
@@ -73,7 +79,7 @@ const NextMatchLink: React.FC<NextMatchLinkProps> = ({
   >
     <div className="min-w-0 space-y-1">
       <p className="paper-kicker text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-        Next match
+        {isConfirmed ? 'Next match' : 'Next match · not confirmed'}
       </p>
       <OpponentLine opponent={opponent} opponentName={opponentName} />
       <MatchWhen formattedDate={formattedDate} formattedTime={formattedTime} />
@@ -99,7 +105,7 @@ const NextMatchLink: React.FC<NextMatchLinkProps> = ({
  * Day and time are league time (America/New_York), so every viewer sees the
  * night and the start time the league plays, wherever their device is.
  */
-const NextMatchStrip: React.FC<NextMatchStripProps> = ({ match, teamId }) => {
+const NextMatchStrip: React.FC<NextMatchStripProps> = ({ match, teamId, failedCheck = null }) => {
   const isTeam1 = match.team1Id === teamId;
   const opponent = isTeam1 ? match.team2Details : match.team1Details;
   const opponentName = opponent?.name || 'To be decided';
@@ -120,7 +126,13 @@ const NextMatchStrip: React.FC<NextMatchStripProps> = ({ match, teamId }) => {
             opponentName={opponentName}
             formattedDate={formattedDate}
             formattedTime={formattedTime}
+            isConfirmed={!failedCheck}
           />
+          {failedCheck && (
+            <LiveCheckNotice check={failedCheck} className="border-t border-border px-4 py-2">
+              This match may already be over.
+            </LiveCheckNotice>
+          )}
         </CardContent>
       </Card>
     </section>

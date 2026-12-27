@@ -13,8 +13,9 @@ import {
 } from '@/utils/teamDetailsUtils/rivalryUtils';
 
 interface H2HMobileCardProps {
+  id?: string;
   record: HeadToHeadRecord;
-  onCardClick: (opponentId: string, opponentName: string) => void;
+  onCardClick: (opponent: { id: string; name: string; opener: HTMLElement }) => void;
 }
 
 const rivalryBorderColors: Record<RivalryType, string> = {
@@ -70,7 +71,7 @@ const H2HCardDetails: React.FC<H2HCardDetailsProps> = ({ record, badge }) => (
   </div>
 );
 
-const H2HMobileCard: React.FC<H2HMobileCardProps> = ({ record, onCardClick }) => {
+const H2HMobileCard: React.FC<H2HMobileCardProps> = ({ id, record, onCardClick }) => {
   const rivalryType = getRivalryType(record);
   const badge = rivalryType ? rivalryBadgeConfig[rivalryType] : null;
   const borderAccent = rivalryType ? rivalryBorderColors[rivalryType] : '';
@@ -78,7 +79,15 @@ const H2HMobileCard: React.FC<H2HMobileCardProps> = ({ record, onCardClick }) =>
   return (
     <button
       type="button"
-      onClick={() => record.opponent_id && onCardClick(record.opponent_id, record.opponent_name)}
+      id={id}
+      onClick={({ currentTarget }) =>
+        record.opponent_id &&
+        onCardClick({
+          id: record.opponent_id,
+          name: record.opponent_name,
+          opener: currentTarget,
+        })
+      }
       className={cn(
         'paper-rival-card flex items-center gap-3 p-3 rounded-lg border border-l-4 transition-colors text-left w-full',
         'hover:bg-muted/50',

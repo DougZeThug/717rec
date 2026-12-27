@@ -40,10 +40,12 @@ interface UseHistoryEditingReturn {
   hasChanges: boolean;
   getChanges: () => EditableTeam[];
   resetChanges: () => void;
-  /** True while a team's last save failed: its two stored records may not agree. */
+  /** True after a save that failed for some teams: the stored order can be half new, half old. */
   hasFailedSaves: boolean;
-  /** Keeps these teams in the changes until a save works for them. */
-  markFailedSaves: (teamIds: readonly string[]) => void;
+  /** Call before a save: remembers the stored values of its teams, for Reset if it fails. */
+  startSave: () => void;
+  /** Call after a save, with every team in it when any of them failed, else with none. */
+  finishSave: (unsettledTeamIds: readonly string[]) => void;
 }
 
 // Case-insensitive division name comparison
@@ -87,14 +89,16 @@ export const useHistoryEditing = ({
   // Track custom divisions (ones that don't have any teams yet)
   const [customDivisions, setCustomDivisions] = useState<string[]>([]);
 
-  // Teams whose last save failed. The fresh data can already hold the edit of such
-  // a team (the write landed, its answer did not) while the archived record holds
-  // the old one, so a comparison alone would drop it. Reset keeps them too: a save
-  // then writes the stored values to both records.
-  const [failedSaveIds, setFailedSaveIds] = useState<ReadonlySet<string>>(new Set());
-  const markFailedSaves = useCallback(
-    (teamIds: readonly string[]) => setFailedSaveIds(new Set(teamIds)),
-    []
+  // A swap is one write per team, so a save can store one half of it. Until a
+  // save works for every team, each team of the failed one is written again,
+  // also the ones that worked: what the database holds for them is not certain
+  // (an answer can get lost, and the read after the save can fail too).
+  const [unsettledIds, setUnsettledIds] = useState<ReadonlySet<string>>(new Set());
+  // The stored values of each team in a failed save, from before its first try.
+  // The data read after that save can hold two teams in one place, so Reset goes
+  // back to these. Only the teams in the save: the fresh data is right for the rest.
+  const [valuesBeforeSave, setValuesBeforeSave] = useState<ReadonlyMap<string, EditableTeam>>(
+    new Map()
   );
 
   // Sync editing state when the source data changes (e.g., after a save/refetch).
@@ -247,29 +251,43 @@ export const useHistoryEditing = ({
     [teams]
   );
 
-  // All teams to save: changed ones, and ones whose last save failed. The editor's
+  // All teams to save: changed ones, and ones from a save that failed. The editor's
   // division_name and playoff_rank are stored verbatim — no Intermediate 1/2
   // rewriting or rank offsets.
   const changes = useMemo(() => {
     const edited = new Set(getEditedTeams(teams, originalTeams));
-    return teams.filter((team) => edited.has(team) || failedSaveIds.has(team.team_id));
-  }, [teams, originalTeams, failedSaveIds]);
+    return teams.filter((team) => edited.has(team) || unsettledIds.has(team.team_id));
+  }, [teams, originalTeams, unsettledIds]);
   const getChanges = useCallback((): EditableTeam[] => changes, [changes]);
+
+  const startSave = () => {
+    const saved = new Set(changes.map((t) => t.team_id));
+    const stored = originalTeams.filter((t) => saved.has(t.team_id));
+    // A second try keeps the values from before the first one.
+    setValuesBeforeSave(
+      (before) => new Map([...stored.map((t) => [t.team_id, t] as const), ...before])
+    );
+  };
+  const finishSave = (teamIds: readonly string[]) => {
+    setUnsettledIds(new Set(teamIds));
+    if (teamIds.length === 0) setValuesBeforeSave(new Map());
+  };
 
   // Check if there are any changes
   const hasChanges =
     teams.length !== originalTeams.length || changes.length > 0 || customDivisions.length > 0;
 
-  // Reset all changes
+  // Reset all changes: back to the stored values, or for the teams of a save that
+  // failed halfway to the ones before it. A save then writes those back.
   const resetChanges = useCallback(() => {
     setTeams(
-      originalTeams.map((t) => ({
-        ...t,
-        division_name: t.division_name || 'Uncategorized',
-      }))
+      originalTeams.map((t) => {
+        const { division_name, playoff_rank } = valuesBeforeSave.get(t.team_id) ?? t;
+        return { ...t, division_name: division_name || 'Uncategorized', playoff_rank };
+      })
     );
     setCustomDivisions([]);
-  }, [originalTeams]);
+  }, [originalTeams, valuesBeforeSave]);
 
   return {
     teams,
@@ -283,7 +301,8 @@ export const useHistoryEditing = ({
     hasChanges,
     getChanges,
     resetChanges,
-    hasFailedSaves: failedSaveIds.size > 0,
-    markFailedSaves,
+    hasFailedSaves: unsettledIds.size > 0,
+    startSave,
+    finishSave,
   };
 };

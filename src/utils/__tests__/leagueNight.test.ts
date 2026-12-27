@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
+  hasNightCome,
   isLeagueNightNow,
   leagueDayDate,
   leagueNightKey,
@@ -156,6 +157,20 @@ describe('leagueNightKey', () => {
     expect(leagueNightKey()).toBeNull();
     expect(leagueNightKey('')).toBeNull();
     expect(leagueNightKey('not-a-date')).toBeNull();
+  });
+});
+
+describe('hasNightCome', () => {
+  // Thursday, 5 PM in the league.
+  const now = leagueTime(2026, 8, 6, 17);
+
+  it.each([
+    ['last week', '2026-07-30T23:30:00Z', true],
+    ['tonight, already Friday in UTC', '2026-08-07T00:30:00Z', true],
+    ['next week', '2026-08-13T23:30:00Z', false],
+    ['with no date', null, false],
+  ])('answers for a match %s', (_when, date, expected) => {
+    expect(hasNightCome(date, now)).toBe(expected);
   });
 });
 

@@ -1,4 +1,5 @@
 import { SeasonBreakdown } from '@/types/teamAdvancedStats';
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 
 import { processSeasonMatches } from './calculations';
 import type { MatchRecord, PlayoffMatchRecord, SeasonStatRow } from './types';
@@ -30,11 +31,16 @@ export const buildSeasonBreakdown = (
   const clutchFactor = totalCloseMatches > 0 ? closeWins / totalCloseMatches : null;
 
   const seasonInfo = stat.seasons;
+  // A team that dropped out is stored as Hidden, a word for admins: the map
+  // holds its real division, when one is known.
+  const division = isHiddenDivisionName(stat.division_name)
+    ? teamDivisionMap.get(`${teamId}_${seasonId}`)
+    : stat.division_name;
 
   return {
     seasonId,
     seasonName: seasonInfo?.name ?? 'Unknown',
-    divisionName: stat.division_name || 'Unknown',
+    divisionName: division && !isHiddenDivisionName(division) ? division : 'Unknown',
     matchWins: stat.match_wins || 0,
     matchLosses: stat.match_losses || 0,
     winPct,

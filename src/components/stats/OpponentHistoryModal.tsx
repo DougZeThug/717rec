@@ -32,7 +32,10 @@ interface OpponentHistoryModalProps {
   teamName: string;
   opponentId: string;
   opponentName: string;
-  /** The button that opened the dialog. Default: what has focus when the dialog mounts. */
+  /**
+   * The button that opened the dialog. Default: what has focus when the dialog
+   * mounts. Give it an id, and Back from a page opened here returns focus to it.
+   */
   opener?: HTMLElement | null;
 }
 
@@ -179,6 +182,19 @@ const OpponentHistoryBody: React.FC<{
   onOpponentClick: (event: React.MouseEvent) => void;
 }> = ({ history: { summary, matches }, teamId, teamName, opponentName, onOpponentClick }) => {
   const [filter, setFilter] = useState<MatchFilter>('all');
+  // The dialog is centred, so a shorter list would move the filter under the
+  // reader's finger. The rows keep the height that "All" had when they left it.
+  const rows = useRef<HTMLDivElement>(null);
+  const [allHeight, setAllHeight] = useState<string>();
+  const pickFilter = (next: MatchFilter) => {
+    if (rows.current) {
+      // Computed style: offsetHeight is a whole number, and that moved the dialog by 1px.
+      if (filter === 'all') setAllHeight(getComputedStyle(rows.current).height);
+      // A new filter starts at its first row.
+      rows.current.scrollTop = 0;
+    }
+    setFilter(next);
+  };
 
   // A full list can be cut short, so its own count can be too low.
   const mayBeCut = matches.length >= MATCH_LIMIT;
@@ -248,25 +264,26 @@ const OpponentHistoryBody: React.FC<{
               option('playoffs', 'Playoffs'),
             ]}
             value={filter}
-            onChange={setFilter}
+            onChange={pickFilter}
           />
         </div>
       )}
       {mayBeCut && <p className="shrink-0 text-center text-sm">The newest {MATCH_LIMIT} matches</p>}
 
-      {shown.length === 0 ? (
+      {matches.length === 0 ? (
         <p className="py-4 text-center text-muted-foreground">No matches found</p>
       ) : (
         // Only the rows scroll, so the teams, the filter and Close stay in view. The
         // least height is for very large text: then the whole dialog scrolls too.
         // `relative` keeps the rows' screen-reader text inside this scroll area.
         <div
-          // A new filter starts at its first row.
-          key={filter}
+          ref={rows}
           className={cn(
             'relative flex-auto overflow-y-auto rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-            shown.length > 3 ? 'min-h-40' : 'shrink-0'
+            matches.length > 3 ? 'min-h-40' : 'shrink-0'
           )}
+          // The basis, not the height: a screen turned on its side still shrinks it.
+          style={filter === 'all' ? undefined : { flexBasis: allHeight }}
           tabIndex={0}
           role="region"
           aria-label="Matches"
@@ -277,6 +294,9 @@ const OpponentHistoryBody: React.FC<{
                 <h3 className="border-b-2 border-foreground pb-1 text-sm font-bold">
                   {group.heading}
                 </h3>
+              )}
+              {group.matches.length === 0 && (
+                <p className="py-4 text-center text-muted-foreground">No matches found</p>
               )}
               <ul>
                 {group.matches.map((match) => (
@@ -355,6 +375,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
         className="flex max-h-[80vh] flex-col supports-[height:80dvh]:max-h-[80dvh]"
+        data-return-to={opener?.id || undefined}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (!isLeaving.current && opener instanceof HTMLElement) opener.focus();

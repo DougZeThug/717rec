@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { cn } from '@/lib/utils';
 import { toTeamSlug } from '@/utils/teamSlug';
+import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
 // The name the season stats service gives a team whose name join came back empty
 // (src/services/seasons/SeasonStatsService.ts, `item.teams?.name || 'Unknown Team'`).
@@ -46,7 +47,11 @@ const TeamNameLink: React.FC<TeamNameLinkProps> = ({ name, className, tapArea = 
   }
 
   return (
-    <Link to={`/teams/${slug}`} className={cn(LINK_BASE, TAP_AREA[tapArea])}>
+    <Link
+      to={`/teams/${slug}`}
+      onClick={confirmLeavingClick}
+      className={cn(LINK_BASE, TAP_AREA[tapArea])}
+    >
       <span className={className}>{name}</span>
     </Link>
   );

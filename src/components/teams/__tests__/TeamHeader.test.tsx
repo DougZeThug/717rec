@@ -42,6 +42,16 @@ describe('TeamHeader', () => {
     expect(screen.queryByText(/titles?$/)?.textContent ?? null).toBe(text);
   });
 
+  it.each([
+    ['Competitive', true],
+    ['Hidden', false],
+    ['Hidden2', false],
+  ])('prints the division %s as a tag: %s', (divisionName, isShown) => {
+    render(<TeamHeader team={{ ...team('Jager Bombers'), divisionName }} />);
+
+    expect(screen.queryAllByText(divisionName)).toHaveLength(isShown ? 1 : 0);
+  });
+
   it('keeps the spelling of the name', () => {
     render(<TeamHeader team={team('Burning Holes & Taking Souls')} />);
 

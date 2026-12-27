@@ -20,6 +20,15 @@ const makeTeam = (overrides: Partial<Team> = {}): Team =>
     ...overrides,
   }) as Team;
 
+describe('a team in the Hidden division', () => {
+  it('is described without that word', () => {
+    const seo = buildTeamSeo(makeTeam({ divisionName: 'Hidden' }), '/teams/bag-boys');
+
+    expect(JSON.stringify(seo)).not.toMatch(/hidden/i);
+    expect(JSON.stringify(seo)).toContain('Bag Boys');
+  });
+});
+
 describe('toPercent', () => {
   it('scales a fraction', () => {
     expect(toPercent(0.75)).toBe(75);

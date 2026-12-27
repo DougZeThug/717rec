@@ -107,6 +107,12 @@ export const isLeagueNightNow = (now: Date = new Date()): boolean => {
 /** Longest wait before checking again whether league night has started. */
 const MAX_IDLE_CHECK_MS = 60 * 60 * 1000;
 
+/** The league night of `date` is tonight, or it has passed. False with no date. */
+export const hasNightCome = (date: string | null | undefined, now: Date = new Date()): boolean => {
+  const nightKey = leagueNightKey(date);
+  return nightKey !== null && nightKey <= leagueTodayKey(now);
+};
+
 /** The next 4 PM on a Thursday in league time, as an instant. */
 const nextLeagueNightStart = (now: Date): Date => {
   const THURSDAY = 4;

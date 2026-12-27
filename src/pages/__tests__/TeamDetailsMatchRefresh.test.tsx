@@ -6,6 +6,8 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
+
 import TeamDetails from '../TeamDetails';
 
 // Unlike TeamDetails.test.tsx this file keeps the real useTeamMatches: the point
@@ -120,6 +122,7 @@ const career = () => screen.getByRole('region', { name: 'Career & Achievements' 
 
 describe('TeamDetails, when reading the matches fails', () => {
   beforeEach(() => {
+    __resetEntryMemoryForTests();
     mockFetchTeamMatchesData.mockReset();
   });
 
@@ -211,12 +214,32 @@ describe('TeamDetails, the next match and the live read', () => {
     expect(mockFetchLiveProgress).toHaveBeenCalledWith(['m-early', 'm-late']);
   });
 
-  it('shows the first open match, and no error, when the live read fails', async () => {
-    mockFetchLiveProgress.mockRejectedValue(new Error('offline'));
+  it('says the next match is not confirmed when the live read fails, until a new try works', async () => {
+    mockFetchLiveProgress.mockRejectedValueOnce(new Error('offline'));
+    const user = userEvent.setup({ advanceTimers: () => undefined });
     const { liveReadStatus } = renderPage();
 
     await waitFor(() => expect(liveReadStatus(['m-early', 'm-late'])).toBe('error'));
+    expect(await strip()).toHaveTextContent('not confirmed');
     expect(await strip()).toHaveTextContent('vs Hawks');
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(await strip()).toHaveTextContent('This match may already be over.');
+
+    mockFetchLiveProgress.mockResolvedValue(
+      new Map([['m-early', { isDecided: true, gameWins: { 't-1': 2 } }]])
+    );
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(async () => expect(await strip()).toHaveTextContent('vs Crows'));
+    expect(await strip()).not.toHaveTextContent('not confirmed');
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('gives no warning for a match on a night still to come', async () => {
+    vi.setSystemTime(new Date('2026-10-14T23:45:00.000Z'));
+    mockFetchLiveProgress.mockRejectedValue(new Error('offline'));
+    renderPage();
+
+    expect(await strip()).toHaveTextContent('vs Hawks');
+    expect(await strip()).not.toHaveTextContent('not confirmed');
   });
 });

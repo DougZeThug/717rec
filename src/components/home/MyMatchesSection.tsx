@@ -2,15 +2,16 @@ import { format, parseISO } from 'date-fns';
 import React from 'react';
 import { Link } from 'react-router';
 
+import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
-import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
+import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import type { PendingMatch } from '@/hooks/usePendingScoresMatches';
 import { useReportsInReview } from '@/hooks/useReportsInReview';
 import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
-import { leagueNightKey } from '@/utils/leagueNight';
+import { hasNightCome, leagueNightKey } from '@/utils/leagueNight';
 import {
   AWAITING_CONFIRMATION,
   formatGameWins,
@@ -151,10 +152,13 @@ const ScoreOwedLine = ({
   matchInfo,
   myTeam,
   liveProgress,
+  unchecked,
 }: {
   matchInfo: MatchWithOpponent;
   myTeam: TeamInfo;
   liveProgress?: LiveProgress;
+  /** Live scoring gave no answer, so the match may be decided: ask for no report. */
+  unchecked: boolean;
 }) => {
   const { match, opponent } = matchInfo;
   const { canScore } = useCanScoreMatch({
@@ -170,7 +174,8 @@ const ScoreOwedLine = ({
   const matchName = `${myTeam.name} vs ${opponent.name}, ${spokenDate ?? formattedDate}`;
   // A report this reader sent keeps its own words and its correction button.
   const isDecided = !sent && Boolean(liveProgress?.isDecided);
-  const owedText = sent ? 'Sent for review' : 'Score owed';
+  const unsentText = unchecked ? 'Not checked' : 'Score owed';
+  const owedText = sent ? 'Sent for review' : unsentText;
   const liveText = liveProgress ? 'Resume live' : 'Live scoring';
   const linkText = liveProgress?.isDecided ? 'View games' : liveText;
   return (
@@ -187,7 +192,7 @@ const ScoreOwedLine = ({
         <ReportScoreButton
           match={toReportMatch(matchInfo, myTeam)}
           sent={sent}
-          hidden={isDecided}
+          hidden={isDecided || (unchecked && !sent)}
           label="Report final"
           matchName={matchName}
           className="text-xs"
@@ -238,11 +243,14 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 }) => {
   // Before the early return: a hook runs on every render.
   const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
-  const liveProgress = useLiveProgress(
-    [...matches, ...overdueMatches]
-      .filter(({ match }) => isMatchOpenForScoring(match))
-      .map(({ match }) => match.id)
+  const openMatches = [...matches, ...overdueMatches].filter(({ match }) =>
+    isMatchOpenForScoring(match)
   );
+  const { liveProgress, failedCheck } = useLiveProgressCheck(
+    openMatches.map(({ match }) => match.id)
+  );
+  // A match on a night still to come cannot be over.
+  const mayBeOver = openMatches.some(({ match }) => hasNightCome(match.date));
 
   if (matches.length === 0 && overdueMatches.length === 0) return null;
   const hasSeriesLine = [...seriesLines.values()].some(Boolean);
@@ -290,12 +298,22 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 
       {isFinishedNight && <NextNightLine next={nextMatches} />}
 
+      {failedCheck && mayBeOver && (
+        <LiveCheckNotice
+          check={failedCheck}
+          className="border-t border-paper-ink px-3 py-2 dark:border-paper-cream/60"
+        >
+          A match here may already have its score.
+        </LiveCheckNotice>
+      )}
+
       {overdueMatches.map((matchInfo) => (
         <ScoreOwedLine
           key={matchInfo.match.id}
           matchInfo={matchInfo}
           myTeam={myTeam}
           liveProgress={liveProgress.get(matchInfo.match.id)}
+          unchecked={failedCheck !== null}
         />
       ))}
     </PaperSection>

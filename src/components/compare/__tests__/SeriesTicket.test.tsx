@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SeriesTicket } from '@/components/compare/SeriesTicket';
@@ -51,7 +52,9 @@ const series = (overrides: Partial<Series> = {}): Series => ({
 });
 
 const renderTicket = (value: Series | null, names: [string, string] = ['Alpha', 'Beta']) =>
-  render(<SeriesTicket team1={side(names[0])} team2={side(names[1])} series={value} />);
+  render(<SeriesTicket team1={side(names[0])} team2={side(names[1])} series={value} />, {
+    wrapper: MemoryRouter,
+  });
 
 const title = () => screen.getByRole('heading', { level: 2 }).textContent;
 
@@ -75,6 +78,13 @@ describe('SeriesTicket', () => {
     // No day: for a playoff match the stored day is the day its row was made.
     expect(screen.getByText('Last met October 2026')).toBeInTheDocument();
     expect(screen.getByText('Playoffs included.')).toBeInTheDocument();
+  });
+
+  it('links each side to its team page', () => {
+    renderTicket(series());
+
+    expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', '/teams/id-Alpha');
+    expect(screen.getByRole('link', { name: 'Beta' })).toHaveAttribute('href', '/teams/id-Beta');
   });
 
   it('opens the match list from the number of matches', async () => {
@@ -117,7 +127,7 @@ describe('SeriesTicket', () => {
   it('is spoken as team, wins, team, wins', () => {
     const { container } = renderTicket(series({ team1Wins: 7, team2Wins: 1 }));
 
-    const spoken = [...container.querySelectorAll('h2, h3, h3 ~ p, p[aria-hidden]')]
+    const spoken = [...container.querySelectorAll('h2, h3, a ~ p, p[aria-hidden]')]
       .filter((part) => !part.closest('[aria-hidden]'))
       .map((part) => part.textContent);
     expect(spoken).toEqual(['Alpha leads the series', 'Alpha', '7 wins', 'Beta', '1 win']);
@@ -156,7 +166,7 @@ describe('SeriesTicket', () => {
 
     const name = screen.getByRole('heading', { level: 3, name: long });
     expect(name).toHaveClass('[overflow-wrap:anywhere]', 'max-w-full');
-    expect(name.parentElement).toHaveClass('min-w-0');
+    expect(name.closest('.min-w-0')).not.toBeNull();
   });
 
   // The name is printed under the logo, so the initials stay silent.

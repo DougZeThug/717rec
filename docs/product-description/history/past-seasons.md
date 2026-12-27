@@ -317,7 +317,9 @@ its recap then opens (see
 [Leave without changing anything](#leave-without-changing-anything)); an opened
 division and edit mode cannot be linked to or bookmarked. What the tab
 left open is kept in this tab's memory, not in the address, so it cannot be shared.
-Edit mode is not remembered at all.
+Edit mode is not remembered at all. Closing the recap while editing only puts the board
+out of sight: open it again and every edit is still there (2026-12-27; before, closing it
+lost them with no warning).
 
 ### Submit
 
@@ -332,14 +334,18 @@ panels.
 
 Some teams can be saved when others are not. A red toast then says "2 of 5 teams not
 saved", names those teams, gives the reason, and says to press **Save Changes** again.
-The standings are fetched again, the board stays open, and only the teams that were not
-saved are still unsaved changes. That holds when the connection drops and the fetch fails
-too: the board and its changes stay on the screen. A second save repairs a team that
-stopped halfway, and the archived division goes back to its old name in case the admin
-gives the change up. That write can fail too. So a team that was not saved stays in the
-count, also after **Reset**, and **Cancel** then warns that some teams can be half saved.
-**Save Changes** repairs them, and **Reset** first drops the edits (2026-12-26; before, one failure hid which
-teams were saved).
+The standings are fetched again and the board stays open. **Every** team of that save stays
+in the count, also the ones that were saved: a swap is one write per team, so one half of
+it can be stored alone. That holds when the connection drops and the fetch fails too.
+There are two ways out, and both write all of those teams again:
+
+- **Save Changes** finishes the new order.
+- **Reset, then Save Changes** goes back to the order before the failed save (2026-12-27;
+  before, Reset went back to the half-saved order, with two teams in one place). A place
+  that two teams really share stays shared. A team outside that save keeps the place the
+  league has now, also when another admin moved it.
+
+Until one of them works, **Cancel** warns that some teams can be half saved.
 
 ## Modifiers
 
@@ -356,8 +362,8 @@ teams were saved).
 | Event                                                       | Before the first edit                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | While editing or submitting                                                                                                                                                                                                                             |
 | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Escape, or a Cancel button                                  | No effect. There is no Cancel on the read-only page and Escape does nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | Escape closes a division rename box. The toolbar's **Cancel** asks "You have unsaved changes. Are you sure you want to cancel?" through the browser's own confirmation box, and discards everything if confirmed. Neither can stop a save already sent. |
-| In-app navigation away, or switching tab within the page    | Nothing is lost. Which cards and panels were open is remembered for this tab. It comes back on Back, Forward or a reload, and is cleared by a return through an in-app link.                                                                                                                                                                                                                                                                                                                                                                                            | **Every unsaved change is lost with no warning.** The confirmation only guards the Cancel button, not leaving the page. A save already sent still lands, unseen.                                                                                        |
-| Browser back or forward                                     | Returns to the previous page. Coming back to this page with Back or Forward keeps the open seasons and divisions open. The page restores its scroll position too: in a script on 2026-11-06 (dev server, fake data, headless Chromium, 390 pixels wide; nobody by hand), Back from a team page brought it back within 1 pixel in 10 of 10 runs with the data cached and 10 of 10 after the team page was reloaded (see [Leave without changing anything](#leave-without-changing-anything) for the limits). A top-bar link to the page is not Back: it opens collapsed. | Same as navigating away, and the app cannot prevent it. Edit mode is not kept.                                                                                                                                                                          |
+| In-app navigation away, or switching tab within the page    | Nothing is lost. Which cards and panels were open is remembered for this tab. It comes back on Back, Forward or a reload, and is cleared by a return through an in-app link.                                                                                                                                                                                                                                                                                                                                                                                            | The app asks "You have unsaved changes to this season. Leave and lose them?" (2026-12-27; before, no warning). A save already sent still lands, unseen.                                                                                                 |
+| Browser back or forward                                     | Returns to the previous page. Coming back to this page with Back or Forward keeps the open seasons and divisions open. The page restores its scroll position too: in a script on 2026-11-06 (dev server, fake data, headless Chromium, 390 pixels wide; nobody by hand), Back from a team page brought it back within 1 pixel in 10 of 10 runs with the data cached and 10 of 10 after the team page was reloaded (see [Leave without changing anything](#leave-without-changing-anything) for the limits). A top-bar link to the page is not Back: it opens collapsed. | Same question as navigating away. Edit mode is not kept.                                                                                                                                                                                                |
 | Reload, or the tab closed                                   | The page rebuilds itself: every season fetched again. A reload keeps the open seasons and divisions open, in the same tab. Closing the tab forgets them, and a new tab has nothing remembered, so its season cards start closed.                                                                                                                                                                                                                                                                                                                                        | **Every unsaved change is lost.** A save already sent may have landed; after reloading the standings themselves are the only evidence.                                                                                                                  |
 | Network lost mid-request                                    | The season list fails and the whole page becomes "Failed to load season history". That happens only when the list never loaded: a later refresh that fails keeps the seasons on screen (changed 2026-12-19). A single card failing shows its own error inside the opened recap, with a **Try Again** button.                                                                                                                                                                                                                                                            | The save fails and the red "N of M teams not saved" toast gives the reason. Nothing is queued and nothing is retried.                                                                                                                                   |
 | The request fails or times out                              | The season list is retried once. A single season's standings are retried **twice**, a second apart, before the card gives up.                                                                                                                                                                                                                                                                                                                                                                                                                                           | The save is not retried. Changes stay on screen for the admin to press Save again.                                                                                                                                                                      |
@@ -367,7 +373,7 @@ teams were saved).
 | The window loses focus                                      | No effect. Nothing polls and nothing refetches on this page from focus alone.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | No effect. A save in flight continues.                                                                                                                                                                                                                  |
 
 After any interrupt the page is exactly what the database holds. Nothing about an
-unsaved drag survives leaving. Which cards and divisions are open does survive
+unsaved drag survives leaving, so the app asks first. Which cards and divisions are open does survive
 Back, Forward and a reload, in the same tab only.
 
 ## Interactions with other systems
@@ -386,9 +392,10 @@ season is included, which is surprising on a page called Season History.
 name cannot be empty and cannot repeat an existing name, compared without regard
 to capitals. Both show a red line under the input. Nothing validates a drag.
 
-**Unsaved changes.** Guarded in one place only — the toolbar's Cancel button, by
-the browser's own confirmation box. Navigating away, reloading, or closing the
-tab discards the work with no prompt.
+**Unsaved changes.** The toolbar's Cancel button, a link to another page (also a team name
+or **Playoff brackets** on any season card), Back and Forward all ask first,
+in the browser's own confirmation box. Reloading or closing the tab raises the browser's
+own warning (2026-12-27; before, only Cancel asked).
 
 **Optimistic updates and rollback.** Drags are applied to the board immediately,
 but that board is a working copy, not the saved record. A failed save leaves the
@@ -521,9 +528,9 @@ moves; power scores and records are untouched.
   misses the rest.
 - **A part-saved edit is possible.** Changes go in groups of ten and each team is
   written separately. If one team or group fails, the later groups are still tried.
-  The toast names the teams that were not saved, and they stay in the toolbar's
-  count until a save works for them. If the fetch after the save fails too, the
-  count also holds the teams that were saved; saving those again changes nothing.
+  The toast names the teams that were not saved. All teams of that save stay in the
+  toolbar's count until a save works for every one of them; saving a team again
+  changes nothing.
 - **Adding an empty division and pressing Save reports "Nothing changed"**, because an
   empty division has no team to write. The division vanishes on the next load.
 - **Power score is shown as a number out of 100** here, converted from the stored
@@ -581,3 +588,4 @@ The League Record Book was added on 2026-12-19 (Summary and [The League Record B
 The season cards then changed on 2026-12-19: they sit under Now playing and Completed seasons, print the season's exact stored dates instead of months, and link to the season's playoff brackets under the champions (the simple case and Arrive).
 A link to one season then changed on 2026-12-24: that season's recap opens at once (leaving the page, while editing and URL state).
 The division editor then changed on 2026-12-26: a drop keeps shared places, and each row shows the stored place (while editing). It was checked with automated tests, not by hand.
+The division editor then changed on 2026-12-27: it keeps its edits when the recap is closed, asks before the page is left, and Reset undoes a half-saved move (submit, cancel and interrupt, unsaved changes). It was checked with automated tests, not by a real admin save.
