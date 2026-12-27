@@ -19,7 +19,11 @@ vi.mock('@/hooks/useAdminAccess', () => ({
 const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgress: () => liveProgress.byId,
+  useLiveProgressCheck: () => ({
+    liveProgress: liveProgress.byId,
+    failedCheck: null,
+    isKnown: true,
+  }),
 }));
 
 vi.mock('@/hooks/useBatchHeadToHead', () => ({
@@ -129,8 +133,8 @@ describe('YourNight', () => {
     expect(section()).toBeInTheDocument();
     expect(screen.getByText('Rail Riders')).toBeInTheDocument();
     expect(scoreLinks().map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Score Rail Riders vs Bag Bandits live',
-      'Score Rail Riders vs Air Mail live',
+      'Score match, Rail Riders vs Bag Bandits',
+      'Score match, Rail Riders vs Air Mail',
     ]);
     expect(screen.queryByText('Corn Stars')).not.toBeInTheDocument();
     expect(screen.queryByText('Drop Shots')).not.toBeInTheDocument();

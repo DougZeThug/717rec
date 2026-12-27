@@ -16,6 +16,7 @@ const mockUseConfirmationSeason = vi.fn();
 const mockUseMyNextMatch = vi.fn();
 const mockUseIsMobile = vi.fn();
 const mockUseActiveSeason = vi.fn();
+const mockUsePlayoffActiveSeason = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useTeams', () => ({ useTeams: () => mockUseTeams() }));
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
@@ -33,7 +34,13 @@ vi.mock('@/hooks/useSeasonParticipation', () => ({
   useConfirmationSeason: () => mockUseConfirmationSeason(),
 }));
 vi.mock('@/hooks/useMyNextMatch', () => ({ useMyNextMatch: () => mockUseMyNextMatch() }));
-vi.mock('@/hooks/useSeasons', () => ({ useActiveSeason: () => mockUseActiveSeason() }));
+vi.mock('@/hooks/useSeasons', () => ({
+  useActiveSeason: () => mockUseActiveSeason(),
+  usePlayoffActiveSeason: () => mockUsePlayoffActiveSeason(),
+}));
+vi.mock('@/components/home/PlayoffRunCard', () => ({
+  default: ({ seasonId }: { seasonId: string }) => <p>Playoff run in {seasonId}</p>,
+}));
 vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
 vi.mock('@/components/seo/SeoHead', () => ({ default: () => null }));
@@ -497,7 +504,8 @@ describe('Index page', () => {
       expect(screen.queryByText('Your matches couldn’t load.')).not.toBeInTheDocument();
     });
 
-    it('shows one off-season line to the career when there is no active season', () => {
+    const renderNoActiveSeason = (playoffs: Record<string, unknown>) => {
+      mockUsePlayoffActiveSeason.mockReturnValue({ isLoadingError: false, ...playoffs });
       mockUseMyNextMatch.mockReturnValue({
         isLoading: false,
         hasTeamMembership: true,
@@ -510,9 +518,31 @@ describe('Index page', () => {
         refetch: vi.fn(),
       });
       renderPage();
+    };
+
+    it('shows one off-season line to the career when there is no active season', () => {
+      renderNoActiveSeason({ data: null });
 
       expect(screen.getByText('Off-season line for Rail Riders')).toBeInTheDocument();
       expect(screen.queryByText('My Matches')).not.toBeInTheDocument();
+    });
+
+    it('shows the playoff run, not the career, while the playoffs are on', async () => {
+      renderNoActiveSeason({ data: { id: 'season-9' } });
+
+      expect(await screen.findByText('Playoff run in season-9')).toBeInTheDocument();
+      expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
+    });
+
+    it('does not say off-season while it does not know about the playoffs', () => {
+      renderNoActiveSeason({ data: undefined });
+      expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
+    });
+
+    it('says a failed load when the playoffs could not be read', () => {
+      renderNoActiveSeason({ data: undefined, isLoadingError: true });
+      expect(screen.getByText('Your matches couldn’t load.')).toBeInTheDocument();
+      expect(screen.queryByText(/Off-season line/)).not.toBeInTheDocument();
     });
 
     it('says a failed load, not the off-season, when the read failed', () => {

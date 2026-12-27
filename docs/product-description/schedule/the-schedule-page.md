@@ -325,7 +325,9 @@ sits between the band and the tabs, with the team's name on the right.
 - Each row shows the time, the opponent, the record against that opponent when it
   has loaded, and the result or **Score**. A called-off match reads "Canceled" or
   "Postponed" and never offers Score. The rows are the ones Home uses, but here
-  the time and the opponent are not a link: the reader is already on the page.
+  the time and the opponent are not a link: the reader is already on the page. At
+  most one action is orange, by the rule in
+  [Which action stands out](../home/your-next-match.md#which-action-stands-out).
 - With no match row yet, on today or a later night, one line shows instead:
   "Your slots: 6:30 PM, 7:00 PM. Opponent not posted yet.", "Bye this week.", or
   "No match this night." when other teams play and theirs does not.

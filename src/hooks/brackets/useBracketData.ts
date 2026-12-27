@@ -7,6 +7,7 @@ import {
   fetchStageAndParticipants,
   fetchTeamsByIds,
 } from '@/services/brackets/BracketReadService';
+import { liveRefetchInterval } from '@/utils/leagueNight';
 import { bracketLog, debugLog, errorLog } from '@/utils/logger';
 
 import { type SimpleBracketData, transformBracketsManagerData } from './transformBracketData';
@@ -27,7 +28,15 @@ const LOADING_STEPS: Record<BracketLoadingStep, { label: string; percent: number
   done: { label: 'Complete', percent: 100 },
 };
 
-export const useBracketData = (bracketId: string | null) => {
+interface UseBracketDataOptions {
+  /** Read again on return to the page, and every minute on league night. For a page with no realtime. */
+  follow?: boolean;
+}
+
+export const useBracketData = (
+  bracketId: string | null,
+  { follow = false }: UseBracketDataOptions = {}
+) => {
   const [loadingProgress, setLoadingProgress] = useState<BracketLoadingProgress>({
     step: 'bracket',
     label: LOADING_STEPS.bracket.label,
@@ -159,7 +168,8 @@ export const useBracketData = (bracketId: string | null) => {
       });
       return failureCount < 2;
     },
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: follow,
+    refetchInterval: () => (follow ? liveRefetchInterval() : false),
   });
 
   return {

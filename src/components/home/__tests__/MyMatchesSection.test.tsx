@@ -12,11 +12,19 @@ vi.mock('../MyMatchRow', () => ({
   MatchRow: ({
     matchInfo,
     seriesLine,
+    focus,
+    hasGames,
   }: {
     matchInfo: MatchWithOpponent;
     seriesLine?: { printed: string } | null;
+    focus?: { primaryId: string | null };
+    hasGames?: boolean;
   }) => (
-    <div data-testid="match-row">
+    <div
+      data-testid="match-row"
+      data-primary={focus?.primaryId === matchInfo.match.id}
+      data-games={hasGames}
+    >
       {matchInfo.opponent.name}
       {seriesLine && <span data-testid="series">{seriesLine.printed}</span>}
     </div>
@@ -43,7 +51,16 @@ vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({
 const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgressCheck: () => ({ liveProgress: liveProgress.byId, failedCheck: null }),
+  useLiveProgressCheck: () => ({
+    liveProgress: liveProgress.byId,
+    failedCheck: null,
+    isKnown: true,
+  }),
+}));
+const mockLiveScoredIds = vi.hoisted(() => vi.fn((_ids: string[]) => new Set<string>()));
+
+vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
+  useLiveScoredMatchIds: (ids: string[]) => ({ liveScoredIds: mockLiveScoredIds(ids) }),
 }));
 
 const reportsInReview = vi.hoisted(() => ({ ids: new Set<string>() }));
@@ -556,5 +573,57 @@ describe('MyMatchesSection series line', () => {
     expect(screen.queryByTestId('series')).not.toBeInTheDocument();
     // No line on any ticket: no note either.
     expect(screen.queryByText(NOTE)).not.toBeInTheDocument();
+  });
+});
+
+describe('MyMatchesSection focus', () => {
+  const row = (id: string, name: string, match: Partial<Match> = {}): MatchWithOpponent => ({
+    match: { ...matchInfo.match, id, iscompleted: false, ...match } as Match,
+    opponent: { id: `team-${id}`, name, logoUrl: null },
+    weekNumber: 4,
+  });
+  const pair = [row('a', 'Bag Bandits'), row('b', 'Corn Stars')];
+  const started = { isDecided: false, gameWins: {} };
+  const primary = () =>
+    screen.getAllByTestId('match-row').map((element) => element.dataset.primary === 'true');
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(THURSDAY_NOON);
+  });
+  afterEach(() => {
+    liveProgress.byId = new Map();
+    vi.useRealTimers();
+  });
+
+  it('gives one row the main action, and moves it on when the first match is decided', () => {
+    const { unmount } = renderSection(pair);
+    expect(primary()).toEqual([true, false]);
+    unmount();
+
+    liveProgress.byId = new Map([['a', { isDecided: true, gameWins: {} }]]);
+    renderSection(pair);
+    expect(primary()).toEqual([false, true]);
+  });
+
+  it('asks which match to resume when two are being scored, and names both', () => {
+    liveProgress.byId = new Map([
+      ['a', started],
+      ['b', started],
+    ]);
+    renderSection(pair);
+    expect(
+      screen.getByText(/2 matches are being scored: Bag Bandits and Corn Stars. Which one/)
+    ).toBeInTheDocument();
+    expect(primary()).toEqual([false, false]);
+  });
+
+  it('asks for the games of final matches only, and hands them to their row', () => {
+    mockLiveScoredIds.mockReturnValue(new Set(['a']));
+    renderSection([row('a', 'Bag Bandits', { iscompleted: true }), pair[1]]);
+    expect(mockLiveScoredIds).toHaveBeenLastCalledWith(['a']);
+    const games = screen.getAllByTestId('match-row').map((element) => element.dataset.games);
+    expect(games).toEqual(['true', 'false']);
+    mockLiveScoredIds.mockReturnValue(new Set());
   });
 });

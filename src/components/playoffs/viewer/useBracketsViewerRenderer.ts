@@ -4,15 +4,10 @@ import { useEffect, useRef, useState } from 'react';
 import { BracketsViewerAdapter, ViewerDataWithMapping } from '@/services/brackets/viewer';
 import { PlayoffBracket } from '@/types/playoffTypes';
 import { bracketLog, errorLog, warnLog } from '@/utils/logger';
+import { bracketRoundName } from '@/utils/playoffs/roundName';
 
 import { isFinishedWithUnplayedMatches } from './bracketCompleteness';
 import { decorateBracketDom, hideParticipantImagesFromA11y } from './bracketDecorations';
-
-type BracketsViewerCustomRoundInfo = {
-  groupType?: 'final-group' | 'winner-bracket' | 'loser-bracket' | string;
-  roundNumber: number;
-  roundCount: number;
-};
 
 export type BracketsViewerMatchClick = Pick<Match, 'id'> & {
   stage_id?: number | null;
@@ -87,36 +82,6 @@ const countUntaggedOpponents = (matchRows: ViewerMatchRow[]): number =>
     const bad2 = match.opponent2 && Object.getOwnPropertySymbols(match.opponent2).length === 0;
     return (need1 && bad1) || (need2 && bad2);
   }).length;
-
-/** Custom round name formatter for brackets-viewer. */
-const customRoundName = (info: BracketsViewerCustomRoundInfo): string => {
-  const { groupType, roundNumber, roundCount } = info;
-
-  if (groupType === 'final-group') {
-    return roundNumber === 1 ? 'Grand Final' : 'Grand Final - Round 2';
-  }
-
-  if (groupType === 'winner-bracket') {
-    if (roundNumber === roundCount) return 'Winners Final';
-    if (roundNumber === roundCount - 1) return 'Winners Semi-Final';
-    return `Winners Round ${roundNumber}`;
-  }
-
-  if (groupType === 'loser-bracket') {
-    if (roundNumber === roundCount) return 'Losers Final';
-    if (roundNumber === roundCount - 1) return 'Losers Semi-Final';
-    return `Losers Round ${roundNumber}`;
-  }
-
-  // Without this branch a single-elimination final fell through to "Round N"
-  // and hid the library's own "Final Round" label.
-  if (groupType === 'single-bracket') {
-    if (roundNumber === roundCount) return 'Final Round';
-    return `Round ${roundNumber}`;
-  }
-
-  return `Round ${roundNumber}`;
-};
 
 /** Hide any UUID text nodes that brackets-viewer may render (bracket IDs). */
 const hideUuidNodes = (container: HTMLElement) => {
@@ -348,7 +313,7 @@ export const useBracketsViewerRenderer = ({
               showLowerBracketSlotsOrigin: true,
               highlightParticipantOnHover: true,
               onMatchClick: (match) => onMatchClickedRef.current(match),
-              customRoundName,
+              customRoundName: bracketRoundName,
             }
           );
 

@@ -1,3 +1,4 @@
+import { BRACKET_STATES } from '@/constants/brackets';
 import { supabase } from '@/integrations/supabase/client';
 import type { Team } from '@/types/playoffTypes';
 import { handleDatabaseError } from '@/utils/errorHandler';
@@ -34,6 +35,42 @@ export const fetchBracketParticipants = async (bracketId: string) => {
   }
 
   return data;
+};
+
+/**
+ * A team's bracket in one season. `hasBrackets` is false while the season has no
+ * bracket at all; a null `bracketId` then means "not posted yet", and otherwise
+ * "this team is in none of them". With more than one, an unfinished one wins.
+ * Used by usePlayoffRun hook
+ */
+export const fetchTeamBracket = async (
+  teamId: string,
+  seasonId: string
+): Promise<{ hasBrackets: boolean; bracketId: string | null }> => {
+  const { data: brackets, error } = await supabase
+    .from('brackets')
+    .select('id, state')
+    .eq('season_id', seasonId)
+    .order('created_at', { ascending: false });
+
+  if (error) handleDatabaseError(error, 'Failed to fetch season brackets');
+  if (!brackets?.length) return { hasBrackets: false, bracketId: null };
+
+  const { data: entries, error: entriesError } = await supabase
+    .from('participant')
+    .select('tournament_id')
+    .eq('team_id', teamId)
+    .in(
+      'tournament_id',
+      brackets.map((bracket) => bracket.id)
+    );
+
+  if (entriesError) handleDatabaseError(entriesError, 'Failed to fetch the bracket of a team');
+
+  const mine = new Set((entries ?? []).map((entry) => entry.tournament_id));
+  const played = brackets.filter((bracket) => mine.has(bracket.id));
+  const open = played.find((bracket) => bracket.state !== BRACKET_STATES.COMPLETED);
+  return { hasBrackets: true, bracketId: (open ?? played[0])?.id ?? null };
 };
 
 /**

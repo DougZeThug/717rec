@@ -18,6 +18,7 @@ import {
 } from '@/utils/matchResult';
 import { deriveMatchStatus, isMatchCompleted } from '@/utils/matchStatus';
 import type { SeriesLine } from '@/utils/teamDetailsUtils/seriesLine';
+import { NO_FOCUS, type TicketFocus } from '@/utils/ticketFocus';
 
 import { matchDateParts } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
@@ -33,6 +34,10 @@ interface MatchRowProps {
   seriesLine?: SeriesLine | null;
   /** How far live scoring is with the match. Missing: nobody started it. */
   liveProgress?: LiveProgress;
+  /** Which match of the night has the prominent action (pickTicketFocus). */
+  focus?: TicketFocus;
+  /** A final match with recorded games: its result opens them. */
+  hasGames?: boolean;
   /** The time and the opponent link to the match on the Schedule. Off on the Schedule itself. */
   linked?: boolean;
 }
@@ -73,17 +78,41 @@ const TimeStub = ({
 const BOX =
   'paper-mono flex h-9 min-w-[76px] items-center justify-center whitespace-nowrap border px-2 text-[13px] tabular-nums';
 
-const ResultBox = ({ result }: { result: TeamMatchResult }) => {
+const FOCUS_RING =
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream';
+
+const ResultBox = ({
+  result,
+  gamesLink,
+}: {
+  result: TeamMatchResult;
+  /** Where the match's recorded games are, and which match, for the spoken name. */
+  gamesLink: { to: string; matchName: string } | null;
+}) => {
   const { printed, spoken } = formatTeamMatchResult(result);
+  const color =
+    result.outcome === 'W'
+      ? 'border-paper-ink bg-paper-ink text-paper-cream dark:border-paper-cream dark:bg-paper-cream dark:text-paper-ink'
+      : 'border-paper-ink text-paper-ink dark:border-paper-cream dark:text-paper-cream';
+  if (gamesLink) {
+    return (
+      <Link
+        to={gamesLink.to}
+        className={cn(
+          BOX,
+          'h-11 w-[104px] flex-col gap-1 no-underline hover:underline',
+          color,
+          FOCUS_RING
+        )}
+        aria-label={`${spoken}. View games, ${gamesLink.matchName}`}
+      >
+        <span className="leading-none">{printed}</span>
+        <span className="text-[10px] leading-none">View games</span>
+      </Link>
+    );
+  }
   return (
-    <span
-      className={cn(
-        BOX,
-        result.outcome === 'W'
-          ? 'border-paper-ink bg-paper-ink text-paper-cream dark:border-paper-cream dark:bg-paper-cream dark:text-paper-ink'
-          : 'border-paper-ink text-paper-ink dark:border-paper-cream dark:text-paper-cream'
-      )}
-    >
+    <span className={cn(BOX, color)}>
       <span aria-hidden="true">{printed}</span>
       <span className="sr-only">{spoken}</span>
     </span>
@@ -103,15 +132,18 @@ const SeriesPrinted = ({ printed }: { printed: string }) => {
   );
 };
 
-// The opponent: logo, then "vs" over the name. A long name wraps to two lines.
+// The opponent: logo, then "vs" over the name. A long name wraps and is never cut.
+// "Up next" or "In play" stands before "vs" when the ticket marks the match.
 // Under the name, for a match still to play, the series line (when there is one).
 const OpponentCell = ({
   opponent,
   isCompleted,
   seriesLine,
+  tag,
 }: {
   opponent: MatchWithOpponent['opponent'];
   isCompleted: boolean;
+  tag: string | null;
   seriesLine?: SeriesLine | null;
 }) => (
   <div
@@ -127,10 +159,10 @@ const OpponentCell = ({
       />
     </div>
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="paper-mono text-[10px] leading-none">vs</span>
-      <span className="paper-display line-clamp-2 break-words text-[20px] leading-none">
-        {opponent.name}
+      <span className="paper-mono text-[10px] leading-none">
+        {tag && <strong className="font-bold">{tag} · </strong>}vs
       </span>
+      <span className="paper-display break-words text-[20px] leading-none">{opponent.name}</span>
       {/* A sentence: readable mixed case, full ink (no fade on a match to play). */}
       {seriesLine && (
         <span data-testid="series-line" className="text-[11px] leading-tight">
@@ -152,7 +184,11 @@ const RowEnd = ({
   matchInfo: { match, opponent },
   myTeam,
   liveProgress,
-}: Pick<MatchRowProps, 'matchInfo' | 'myTeam' | 'liveProgress'>) => {
+  isPrimary,
+  hasGames,
+}: Pick<MatchRowProps, 'matchInfo' | 'myTeam' | 'liveProgress' | 'hasGames'> & {
+  isPrimary: boolean;
+}) => {
   const { canScore } = useCanScoreMatch({
     team1_id: match.team1Id ?? null,
     team2_id: match.team2Id ?? null,
@@ -161,7 +197,9 @@ const RowEnd = ({
   });
   // The member's result. Null until the match is final.
   const result = readTeamMatchResult(match, myTeam.id);
-  if (result) return <ResultBox result={result} />;
+  const matchName = `${myTeam.name} vs ${opponent.name}`;
+  const to = `/matches/${match.id}/live`;
+  if (result) return <ResultBox result={result} gamesLink={hasGames ? { to, matchName } : null} />;
 
   const status = deriveMatchStatus(match);
   if (status !== 'scheduled') {
@@ -169,16 +207,15 @@ const RowEnd = ({
   }
   if (!canScore) return null;
 
-  const matchName = `${myTeam.name} vs ${opponent.name}`;
   if (liveProgress?.isDecided) {
     const games = formatGameWins(liveProgress, myTeam.id, opponent.id);
     return (
       <Link
-        to={`/matches/${match.id}/live`}
+        to={to}
         className={cn(
           'paper-mono flex min-h-11 w-[104px] flex-col items-center justify-center gap-1 border border-dashed border-current px-1 py-1.5 text-center no-underline',
           'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
-          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+          FOCUS_RING
         )}
         aria-label={`${games}, ${AWAITING_CONFIRMATION}. View games, ${matchName}`}
       >
@@ -188,18 +225,23 @@ const RowEnd = ({
     );
   }
 
+  const quietText = liveProgress ? 'Resume' : 'Score';
+  const primaryText = liveProgress ? 'Resume' : 'Score match';
   return (
     <Link
-      to={`/matches/${match.id}/live`}
+      to={to}
       className={cn(
-        'paper-mono flex min-h-11 min-w-[76px] items-center justify-center px-3 text-xs no-underline',
-        'border border-paper-ink bg-paper-orange text-paper-ink hover:bg-[#f07a1f]',
-        'shadow-[2px_2px_0_var(--color-paper-ink)] dark:shadow-[2px_2px_0_#000]',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
+        // One width for every label, so nothing moves when the live scores arrive.
+        'paper-mono flex min-h-11 min-w-[104px] items-center justify-center border border-paper-ink px-1.5 text-xs no-underline',
+        // One orange action a night. The others stay a full-size tap, as an outline.
+        isPrimary
+          ? 'flex-1 bg-paper-orange text-paper-ink shadow-[2px_2px_0_var(--color-paper-ink)] hover:bg-[#f07a1f] dark:shadow-[2px_2px_0_#000]'
+          : 'hover:bg-paper-ink/5 dark:border-paper-cream dark:hover:bg-paper-cream/10',
+        FOCUS_RING
       )}
-      aria-label={liveProgress ? `Resume live scoring, ${matchName}` : `Score ${matchName} live`}
+      aria-label={liveProgress ? `Resume live scoring, ${matchName}` : `Score match, ${matchName}`}
     >
-      {liveProgress ? 'Resume' : 'Score'}
+      {isPrimary ? primaryText : quietText}
     </Link>
   );
 };
@@ -212,6 +254,8 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   myTeam,
   seriesLine = null,
   liveProgress,
+  focus = NO_FOCUS,
+  hasGames = false,
   linked = true,
 }) => {
   const { match, opponent } = matchInfo;
@@ -219,6 +263,10 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   // Decided per row, not per card: tonight's card can hold a final match next
   // to one still to play, and the final one shows its result, not Score.
   const isCompleted = isMatchCompleted(match);
+
+  const isInPlay = focus.conflictIds.includes(match.id) || focus.primaryId === match.id;
+  const inPlayTag = isInPlay ? 'In play' : null;
+  const tag = focus.upNextId === match.id ? 'Up next' : inPlayTag;
 
   // The night the match is on, and the card itself. The row used to point at a
   // bare /schedule, which opens on whichever night the page guesses — for a
@@ -232,16 +280,19 @@ export const MatchRow: React.FC<MatchRowProps> = ({
       opponent={opponent}
       isCompleted={isCompleted}
       seriesLine={isCompleted ? null : seriesLine}
+      tag={tag}
     />
   );
 
   return (
-    <div className="flex min-h-16 border-t border-paper-ink text-paper-ink md:even:border-l dark:border-paper-cream/60 dark:text-paper-cream">
+    // The action goes under the opponent when the two do not fit side by side: on
+    // a narrow phone, or with larger text (the 16.5rem grows with it).
+    <div className="flex min-h-16 flex-wrap border-t border-paper-ink text-paper-ink md:even:border-l dark:border-paper-cream/60 dark:text-paper-cream">
       {linked ? (
         <Link
           to={scheduleHref}
           className={cn(
-            'flex min-w-0 flex-1 items-stretch no-underline',
+            'flex min-w-0 grow-999 basis-[16.5rem] items-stretch no-underline',
             'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
             'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
           )}
@@ -250,13 +301,19 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           {cell}
         </Link>
       ) : (
-        <div className="flex min-w-0 flex-1 items-stretch">
+        <div className="flex min-w-0 grow-999 basis-[16.5rem] items-stretch">
           {stub}
           {cell}
         </div>
       )}
-      <div className="flex shrink-0 items-center pr-2.5 empty:hidden">
-        <RowEnd matchInfo={matchInfo} myTeam={myTeam} liveProgress={liveProgress} />
+      <div className="flex grow items-center justify-end px-2.5 py-2 empty:hidden">
+        <RowEnd
+          matchInfo={matchInfo}
+          myTeam={myTeam}
+          liveProgress={liveProgress}
+          isPrimary={focus.primaryId === match.id}
+          hasGames={hasGames}
+        />
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { MatchRow } from '@/components/home/MyMatchRow';
 import type { Match } from '@/types';
 import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
+import { NO_FOCUS, type TicketFocus } from '@/utils/ticketFocus';
 
 import type { MatchWithOpponent, TeamInfo } from '../myMatchesTypes';
 
@@ -79,7 +80,7 @@ describe('MyMatchRow and live scoring', () => {
 const scheduleLink = () =>
   screen.getAllByRole('link').find((link) => link.getAttribute('href')?.startsWith('/schedule'));
 
-const scoreLink = () => screen.queryByRole('link', { name: /score .* live/i });
+const scoreLink = () => screen.queryByRole('link', { name: /^Score match, / });
 
 beforeEach(() => {
   mockUseCanScoreMatch.mockReturnValue({ canScore: false });
@@ -189,14 +190,15 @@ describe('MyMatchRow fixture', () => {
     expect(screen.queryByText('Three Amigos')).not.toBeInTheDocument();
   });
 
-  // jsdom does no layout, so this pins the classes: a long name wraps to two
-  // lines instead of being cut to one.
-  it('lets a long opponent name take two lines', () => {
+  // jsdom does no layout, so this pins the classes: a long name wraps, and no
+  // word of it is cut.
+  it('never cuts a long opponent name', () => {
     renderRow();
 
     const name = screen.getByText('Baggin Rights');
-    expect(name).toHaveClass('paper-display', 'line-clamp-2', 'break-words');
+    expect(name).toHaveClass('paper-display', 'break-words');
     expect(name).not.toHaveClass('truncate');
+    expect(name).not.toHaveClass('line-clamp-2');
   });
 
   it('draws no icons', () => {
@@ -212,11 +214,12 @@ describe('MyMatchRow Score button', () => {
     renderRow(makeMatchInfo({ iscompleted: null }));
 
     const link = scoreLink();
-    expect(link).toHaveAccessibleName('Score Three Amigos vs Baggin Rights live');
+    expect(link).toHaveAccessibleName('Score match, Three Amigos vs Baggin Rights');
     expect(link).toHaveTextContent('Score');
     expect(link).toHaveAttribute('href', '/matches/match-9/live');
-    // jsdom does no layout, so this pins the class: a 44px tap target.
-    expect(link).toHaveClass('min-h-11', 'bg-paper-orange', 'text-paper-ink');
+    // A 44px tap target, and no colour until the card makes it the main action.
+    expect(link).toHaveClass('min-h-11');
+    expect(link).not.toHaveClass('bg-paper-orange');
   });
 
   it('leaves the action cell empty for someone who may not score it', () => {
@@ -443,5 +446,76 @@ describe('MyMatchRow series line', () => {
   it('has no line by default', () => {
     renderRow();
     expect(screen.queryByTestId('series-line')).not.toBeInTheDocument();
+  });
+});
+
+describe('MyMatchRow focus', () => {
+  const renderFocus = (focus: Partial<TicketFocus>, liveProgress?: LiveProgress) => {
+    mockUseCanScoreMatch.mockReturnValue({ canScore: true });
+    return render(
+      <MemoryRouter>
+        <MatchRow
+          matchInfo={makeMatchInfo()}
+          myTeam={myTeam}
+          liveProgress={liveProgress}
+          focus={{ ...NO_FOCUS, ...focus }}
+        />
+      </MemoryRouter>
+    );
+  };
+  const started = { isDecided: false, gameWins: {} };
+
+  it('colours the action of the next match and marks it "Up next"', () => {
+    renderFocus({ primaryId: 'match-9', upNextId: 'match-9' });
+    expect(scoreLink()).toHaveTextContent('Score match');
+    expect(scoreLink()).toHaveClass('bg-paper-orange');
+    expect(scheduleLink()).toHaveTextContent('Up next · vsBaggin Rights');
+  });
+
+  it('colours Resume on the match being scored, and marks it "In play"', () => {
+    renderFocus({ primaryId: 'match-9' }, started);
+    expect(screen.getByRole('link', { name: /^Resume/ })).toHaveClass('bg-paper-orange');
+    expect(scheduleLink()).toHaveTextContent('In play · vsBaggin Rights');
+  });
+
+  it('colours neither of two matches in play, and keeps Resume on each', () => {
+    renderFocus({ conflictIds: ['match-9', 'match-10'] }, started);
+    expect(screen.getByRole('link', { name: /^Resume/ })).not.toHaveClass('bg-paper-orange');
+    expect(scheduleLink()).toHaveTextContent('In play · vs');
+  });
+
+  it('keeps the action of another match, without the colour', () => {
+    renderFocus({ primaryId: 'match-10', upNextId: 'match-10' });
+    expect(scoreLink()).toHaveAttribute('href', '/matches/match-9/live');
+    expect(scoreLink()).not.toHaveClass('bg-paper-orange');
+    expect(scheduleLink()).not.toHaveTextContent('Up next');
+  });
+});
+
+describe('MyMatchRow result link', () => {
+  const final = makeMatchInfo({
+    iscompleted: true,
+    winnerId: 'team-1',
+    team1_game_wins: 2,
+    team2_game_wins: 0,
+  });
+  const renderFinal = (hasGames: boolean) =>
+    render(
+      <MemoryRouter>
+        <MatchRow matchInfo={final} myTeam={myTeam} hasGames={hasGames} />
+      </MemoryRouter>
+    );
+
+  it('opens the games of its own match', () => {
+    renderFinal(true);
+    const link = screen.getByRole('link', { name: /View games, Three Amigos vs Baggin Rights$/ });
+    expect(link).toHaveTextContent('W 2–0');
+    expect(link).toHaveAttribute('href', '/matches/match-9/live');
+  });
+
+  it('is plain text when no games were recorded', () => {
+    renderFinal(false);
+    expect(screen.getByText('W 2–0')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /View games/ })).not.toBeInTheDocument();
   });
 });

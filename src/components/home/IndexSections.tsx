@@ -3,6 +3,7 @@ import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
 import { pickHomeRecapEdition } from '@/components/home/homeRecapEdition';
 import MyMatchesSection, { OffSeasonCareerLine } from '@/components/home/MyMatchesSection';
+import type { TeamInfo } from '@/components/home/myMatchesTypes';
 import MyNextMatchSkeleton from '@/components/home/MyNextMatchSkeleton';
 import { ownScoreActionIds } from '@/components/home/ownScoreActions';
 import PendingScoresCard from '@/components/home/PendingScoresCard';
@@ -21,7 +22,7 @@ import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { usePendingScoresMatches } from '@/hooks/usePendingScoresMatches';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
 import { useConfirmationSeason } from '@/hooks/useSeasonParticipation';
-import { useActiveSeason } from '@/hooks/useSeasons';
+import { useActiveSeason, usePlayoffActiveSeason } from '@/hooks/useSeasons';
 import { useTeams } from '@/hooks/useTeams';
 import { useWeeklyPowerScoreTrends } from '@/hooks/useWeeklyPowerScoreTrends';
 import { useWeeklyRecap } from '@/hooks/useWeeklyRecap';
@@ -42,6 +43,8 @@ import { teamHasNoGames } from '@/utils/standings/noGamesYet';
 // Lazy load components that use framer-motion to defer vendor-motion chunk and improve TTI
 const HeroCard = lazy(() => import('@/components/hero/HeroCard'));
 const ParticipationHeroCard = lazy(() => import('@/components/hero/ParticipationHeroCard'));
+// Lazy: it brings the bracket reader, and shows only during the playoffs.
+const PlayoffRunCard = lazy(() => import('@/components/home/PlayoffRunCard'));
 const ContactCard = lazy(() => import('@/components/home/ContactCard'));
 const TopTeams = lazy(() => import('@/components/home/TopTeams'));
 
@@ -154,6 +157,33 @@ export const HeroCardsSection: React.FC = () => {
   );
 };
 
+/**
+ * The Your matches slot with no active season. Starting the playoffs makes the
+ * season inactive, so this is the playoffs or the off-season: the team's place
+ * in its bracket, or one quiet line to its career.
+ */
+const NoActiveSeasonSlot: React.FC<{ team: TeamInfo }> = ({ team }) => {
+  const { data: playoffSeason, isLoadingError, refetch } = usePlayoffActiveSeason();
+  if (isLoadingError) {
+    return (
+      <SectionError
+        compact
+        title="Your matches"
+        onRetry={() => {
+          refetch().catch(() => undefined);
+        }}
+      />
+    );
+  }
+  if (playoffSeason === undefined) return <MyNextMatchSkeleton />;
+  if (playoffSeason === null) return <OffSeasonCareerLine team={team} />;
+  return (
+    <Suspense fallback={<MyNextMatchSkeleton />}>
+      <PlayoffRunCard team={team} seasonId={playoffSeason.id} />
+    </Suspense>
+  );
+};
+
 /** My Next Match(es) - shown for authenticated users with a team. */
 export const MyNextMatchSection: React.FC = () => {
   const myNextMatch = useMyNextMatch();
@@ -168,10 +198,9 @@ export const MyNextMatchSection: React.FC = () => {
     if (myNextMatch.isError) {
       return <SectionError compact title="Your matches" onRetry={myNextMatch.refetch} />;
     }
-    // Off-season (no active season): one quiet line to the team's career, not
-    // an empty block. A team with no matches in a live season still shows nothing.
+    // A team with no matches in a live season still shows nothing.
     if (myNextMatch.isOffSeason && myNextMatch.myTeam) {
-      return <OffSeasonCareerLine team={myNextMatch.myTeam} />;
+      return <NoActiveSeasonSlot team={myNextMatch.myTeam} />;
     }
     return null;
   }
