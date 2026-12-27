@@ -88,7 +88,8 @@ vi.mock('../hooks/useHistoryEditing', () => ({
     ]),
     resetChanges: mockResetChanges,
     hasFailedSaves: false,
-    markFailedSaves: vi.fn(),
+    startSave: vi.fn(),
+    finishSave: vi.fn(),
   }),
 }));
 

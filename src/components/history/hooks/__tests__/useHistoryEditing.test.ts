@@ -455,4 +455,95 @@ describe('useHistoryEditing', () => {
     rerender({ teams: [...initialTeams] });
     expect(result.current.divisions).toContain('Elite');
   });
+
+  describe('a save that stored one half of a swap', () => {
+    const setup = () => {
+      const view = renderHook(
+        ({ teams }) => useHistoryEditing({ initialTeams: teams, seasonId: 'season-1' }),
+        { initialProps: { teams: initialTeams } }
+      );
+      act(() => view.result.current.reorderTeamInDivision('Competitive', 0, 1));
+      // "b" is stored in place 1. The write of "a" fails.
+      act(() => view.result.current.startSave());
+      act(() => view.result.current.finishSave(['a', 'b']));
+      return view;
+    };
+    const halfSaved = [
+      team('a', 'Competitive', 1),
+      team('b', 'Competitive', 1),
+      team('c', 'Recreational', 1),
+    ];
+    const places = (teams: EditableTeam[]) =>
+      teams.map((item) => `${item.team_id}:${item.playoff_rank}`);
+
+    it('sends both teams again', () => {
+      const { result, rerender } = setup();
+      rerender({ teams: halfSaved });
+
+      expect(result.current.hasFailedSaves).toBe(true);
+      expect(places(result.current.getChanges())).toEqual(['a:2', 'b:1']);
+    });
+
+    // Without the refresh too: the read after the save can fail with it.
+    it.each([
+      ['after the refresh', true],
+      ['when the refresh failed', false],
+    ])('goes back to the order before it with Reset, %s', (_when, isRefreshed) => {
+      const { result, rerender } = setup();
+      if (isRefreshed) rerender({ teams: halfSaved });
+
+      act(() => result.current.resetChanges());
+
+      // Not the half-saved 1 and 1, and still there to save.
+      expect(places(result.current.getChanges())).toEqual(['a:1', 'b:2']);
+      expect(result.current.hasChanges).toBe(true);
+    });
+
+    it('goes back to the first order when a second try fails too', () => {
+      const { result, rerender } = setup();
+      rerender({ teams: halfSaved });
+      act(() => result.current.startSave());
+      act(() => result.current.finishSave(['a', 'b']));
+
+      act(() => result.current.resetChanges());
+
+      expect(places(result.current.getChanges())).toEqual(['a:1', 'b:2']);
+    });
+
+    it('is settled by a save that works', () => {
+      const { result, rerender } = setup();
+      act(() => result.current.startSave());
+      act(() => result.current.finishSave([]));
+      rerender({
+        teams: [
+          team('a', 'Competitive', 2),
+          team('b', 'Competitive', 1),
+          team('c', 'Recreational', 1),
+        ],
+      });
+
+      expect(result.current.hasFailedSaves).toBe(false);
+      expect(result.current.hasChanges).toBe(false);
+      act(() => result.current.resetChanges());
+      expect(places(result.current.teams)).toEqual(['a:2', 'b:1', 'c:1']);
+    });
+  });
+
+  // Two real #5 places are not damage: Reset and Save must not split them.
+  it('keeps a real shared place through a failed save and Reset', () => {
+    const tied = [
+      team('a', 'Competitive', 5),
+      team('b', 'Competitive', 5),
+      team('d', 'Competitive', 7),
+    ];
+    const { result } = renderHook(() =>
+      useHistoryEditing({ initialTeams: tied, seasonId: 'season-1' })
+    );
+    act(() => result.current.moveTeam('d', 'Recreational', 0));
+    act(() => result.current.startSave());
+    act(() => result.current.finishSave(['d']));
+    act(() => result.current.resetChanges());
+
+    expect(result.current.teams).toEqual(tied);
+  });
 });

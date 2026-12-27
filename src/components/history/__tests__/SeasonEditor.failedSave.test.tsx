@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DatabaseError, PartialSaveError } from '@/types/errors';
+import { findUnsavedWork } from '@/utils/unsavedChanges';
 
 import SeasonAccordion from '../SeasonAccordion';
 
@@ -112,21 +113,24 @@ describe('History editor after a failed save', () => {
 
     await waitFor(() => expect(mockToast).toHaveBeenCalled());
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
-    expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument();
+    // Alpha stays in the changes too, for one save or one Reset of the whole move.
+    expect(screen.getByText(/2 unsaved changes/)).toBeInTheDocument();
   });
 
-  it('keeps a failed team in the next save, also when the fresh data holds its edit', async () => {
+  it('writes every team of a failed save again, also when the fresh data holds its edit', async () => {
     const { user } = await editBothTeams();
     // Beta's standings were written, but the answer got lost.
     mockSave.mockRejectedValueOnce(new PartialSaveError(['Beta'], new DatabaseError('timeout')));
     mockFetch.mockResolvedValue([row('Alpha', 1, 'Intermediate'), row('Beta', 2, 'Intermediate')]);
     await user.click(screen.getByRole('button', { name: /save changes/i }));
-    expect(await screen.findByText(/1 unsaved change/)).toBeInTheDocument();
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(/2 unsaved changes/)).toBeInTheDocument();
 
     mockSave.mockResolvedValueOnce(undefined);
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     expect(mockSave).toHaveBeenLastCalledWith([
+      { team_id: 'Alpha', season_id: 's1', division_name: 'Intermediate', playoff_rank: 1 },
       { team_id: 'Beta', season_id: 's1', division_name: 'Intermediate', playoff_rank: 2 },
     ]);
     expect(await screen.findByText('Edit Divisions')).toBeInTheDocument();
@@ -153,5 +157,50 @@ describe('History editor after a failed save', () => {
       { team_id: 'Alpha', season_id: 's1', division_name: 'Competitive', playoff_rank: 1 },
       { team_id: 'Beta', season_id: 's1', division_name: 'Competitive', playoff_rank: 2 },
     ]);
+  });
+
+  it('goes back to the order before a half saved move with Reset, then Save', async () => {
+    const { user } = await editBothTeams();
+    // Alpha's half is stored, Beta's is not. The fresh data holds one of each.
+    mockSave.mockRejectedValueOnce(new PartialSaveError(['Beta'], new DatabaseError('timeout')));
+    mockFetch.mockResolvedValue([row('Alpha', 1, 'Intermediate'), row('Beta', 2)]);
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(mockToast).toHaveBeenCalled());
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+
+    await user.click(screen.getByRole('button', { name: /reset/i }));
+    mockSave.mockResolvedValueOnce(undefined);
+    await user.click(screen.getByRole('button', { name: /save changes/i }));
+
+    expect(mockSave).toHaveBeenLastCalledWith([
+      { team_id: 'Alpha', season_id: 's1', division_name: 'Competitive', playoff_rank: 1 },
+      { team_id: 'Beta', season_id: 's1', division_name: 'Competitive', playoff_rank: 2 },
+    ]);
+  });
+});
+
+describe('History editor and a closed season', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.resetAllMocks();
+  });
+
+  it('keeps the edits while the season is closed', async () => {
+    const { user } = await editBothTeams();
+    const recap = screen.getByRole('button', { name: /full season recap/i });
+
+    await user.click(recap);
+    expect(recap).toHaveAttribute('aria-expanded', 'false');
+    // Out of sight and out of the tab order, but not thrown away.
+    expect(screen.queryByRole('button', { name: /save changes/i })).not.toBeInTheDocument();
+
+    await user.click(recap);
+    expect(screen.getByRole('button', { name: /save changes/i })).toBeInTheDocument();
+    expect(screen.getByText(/2 unsaved changes/)).toBeVisible();
+  });
+
+  it('asks before a link throws the edits away', async () => {
+    await editBothTeams();
+    expect(findUnsavedWork()?.message).toMatch(/unsaved changes to this season/);
   });
 });

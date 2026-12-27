@@ -106,8 +106,11 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
       </button>
       {/* initial={false}: a season left open appears at full height, with no grow-in. */}
       <AnimatePresence initial={false}>
-        {isExpanded && (
+        {/* An open editor stays in the page while the recap is closed, only out of
+            sight: unmounted, it would lose the unsaved edits without a word. */}
+        {(isExpanded || isEditMode) && (
           <m.div
+            hidden={!isExpanded}
             initial={animatedStart({ height: 0, opacity: 0 })}
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
