@@ -6,6 +6,7 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
+import { useInsightsLead } from '@/hooks/useInsightsLead';
 import {
   type DivisionStrength,
   type ParityMetrics,
@@ -16,6 +17,7 @@ import type { SeasonPhase } from '@/utils/schedule/nightOutlook';
 import DivisionMatchupsCard from './DivisionMatchupsCard';
 import LeagueOverviewCards from './LeagueOverviewCards';
 import LeagueParityCard from './LeagueParityCard';
+import StakesSplitLead from './StakesSplitLead';
 import TopPerformersSection from './TopPerformersSection';
 
 const DivisionStrengthChart = lazy(() => import('./DivisionStrengthChart'));
@@ -60,12 +62,23 @@ const Edition: React.FC<PhaseProps> = (props) => (
   </Suspense>
 );
 
-/** Loads league insights and lays out overview cards, charts, matchups, and top performers. */
+/** One checked story first, when there is one; then the charts, the records and the totals. */
 const LiveInsights: React.FC<PhaseProps> = (props) => {
-  const { overview, divisionStrength, parity, topPerformers, isLoading, error, refetch } =
-    useLeagueInsights();
+  const {
+    overview,
+    divisionStrength,
+    parity,
+    topPerformers,
+    activeTeamIds,
+    isLoading,
+    error,
+    refetch,
+  } = useLeagueInsights();
+  const lead = useInsightsLead(activeTeamIds);
 
-  if (isLoading) return LOADING;
+  // The lead sits on top, so the page waits for it: arriving later, it would
+  // push the chart someone is reading. It waits for one try, never for a retry.
+  if (isLoading || (lead.isLoading && !error)) return LOADING;
 
   if (error) {
     return (
@@ -94,8 +107,7 @@ const LiveInsights: React.FC<PhaseProps> = (props) => {
       />
 
       <div className="space-y-6">
-        {/* Overview stat cards */}
-        <LeagueOverviewCards overview={overview} />
+        {lead.split && <StakesSplitLead split={lead.split} />}
 
         {/* Charts row */}
         <ChartsRow
@@ -109,6 +121,9 @@ const LiveInsights: React.FC<PhaseProps> = (props) => {
 
         {/* Top performers */}
         <TopPerformersSection performers={topPerformers} />
+
+        {/* The league's totals: true, but no story, so they come last. */}
+        <LeagueOverviewCards overview={overview} />
       </div>
     </div>
   );
