@@ -140,7 +140,7 @@ reports the failure. Pressing Confirm again is safe (see the note below).
 Once the result is saved, the whole screen becomes read-only for everyone,
 scorers included. It shows:
 
-- The winner, and the game wins in large figures.
+- The winner, and the game wins in large figures, the winner's first.
 - A **recap**, worked out from the rounds: the **top performer** (points per
   round), the **lowest off-board rate** (the smallest share of bags off the
   board) and the **closest game** (the smallest margin). The closest game names
@@ -148,7 +148,7 @@ scorers included. It shows:
   winner on record, or one that does not have the higher score, each score stands
   beside its own team. Until 2026-12-27 the last two were called "Most
   Consistent" and "Key Game", and the score was always first team, then second.
-- Every game with its final score.
+- Every game with its final score, in fixed team columns named above the list.
 - A **player statistics table**: rounds thrown, points, points per round, bags in
   the hole, bags on the board, and four-baggers, per player.
 - The **round-by-round history**, grouped by game when there was more than one.

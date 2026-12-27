@@ -17,7 +17,12 @@ import type { LiveGameDerived } from '@/hooks/live-scoring/useLiveMatch';
 import type { Tables } from '@/integrations/supabase/types';
 type MatchRoundRow = Tables<'match_rounds'>;
 import { computePlayerStatLines } from '@/utils/liveScoring/matchPlayerStats';
-import { buildPlayerTeamMap, computeMatchRecap } from '@/utils/liveScoring/matchRecap';
+import {
+  buildPlayerTeamMap,
+  computeMatchRecap,
+  type TeamSide,
+  winnerFirstScore,
+} from '@/utils/liveScoring/matchRecap';
 import { formatPercent, formatRatio, percentage } from '@/utils/liveScoring/pprCalc';
 
 import { MatchRecapSummary } from './MatchRecapSummary';
@@ -27,6 +32,8 @@ interface CompletedMatchReviewProps {
   team1Name: string;
   team2Name: string;
   winnerName: string | null;
+  /** The side that won, by id: two teams can have the same name. */
+  winnerSide?: TeamSide | null;
   gameWins: { team1: number; team2: number };
   games: LiveGameDerived[];
   rounds: MatchRoundRow[];
@@ -96,6 +103,7 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
   team1Name,
   team2Name,
   winnerName,
+  winnerSide = null,
   gameWins,
   games,
   rounds,
@@ -145,10 +153,10 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
           {winnerName ? `${winnerName} wins the match` : 'Final'}
         </h2>
         <p className="paper-live-number text-4xl font-bold tabular-nums">
-          {gameWins.team1}–{gameWins.team2}
+          {winnerFirstScore(gameWins, winnerSide)}
         </p>
         <p className="text-xs text-muted-foreground">
-          {team1Name} vs {team2Name}
+          {winnerSide === 2 ? `${team2Name} vs ${team1Name}` : `${team1Name} vs ${team2Name}`}
         </p>
       </div>
 
@@ -156,7 +164,11 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
 
       {games.length > 0 && (
         <div className="rounded-lg border bg-card p-4">
-          <h3 className="mb-2 text-sm font-semibold">Games</h3>
+          <h3 className="text-sm font-semibold">Games</h3>
+          {/* These scores keep fixed columns, whoever won. */}
+          <p className="mb-2 text-right text-xs text-muted-foreground">
+            {team1Name} – {team2Name}
+          </p>
           <ul className="space-y-1 text-sm">
             {games.map((g) => (
               <li key={g.game.id} className="flex justify-between tabular-nums">

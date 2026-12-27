@@ -146,6 +146,9 @@ A team's page saves and restores its position too, one place per visit and not p
 [`teams/team-details.md`](../teams/team-details.md#leave-without-changing-anything);
 2026-12-27).
 
+A weekly recap (`/recap/<season>/week-<n>`) does the same, one place per visit, so
+Back from a team in its power rankings returns to that row (2026-12-27).
+
 Every other route — the home page, the playoffs, the message
 board, live scoring — does not save or restore its own scroll position. The
 schedule came back at the top in the 2026-11-05 test, before it had its own.
@@ -163,7 +166,7 @@ still fetches its page at once on touch, hover or focus.
 ### Leave without changing anything
 
 Nothing is recorded beyond the pageview that already happened on arrival, except
-that the five routes that restore their scroll position keep that position in the
+that the routes that restore their scroll position keep that position in the
 tab so Back can return to it. No page in the app keeps a draft of anything on
 leaving.
 
@@ -175,7 +178,7 @@ Not applicable to navigation itself. Individual pages own this.
 
 Most page state is held in the page and lost on navigation: most sort orders and
 tabs, which panels are expanded, and the scroll position are not in the URL and
-cannot be linked to or bookmarked. (Five routes do keep the scroll position for
+cannot be linked to or bookmarked. (Some routes do keep the scroll position for
 Back, in the tab's session storage; see _Arrive_.) Several pages do write some state to the
 address, so that a view can be linked to, bookmarked or reloaded:
 
@@ -294,7 +297,7 @@ app.
 
 **URL state.** See _While editing_ above for what each page writes to the address.
 Most sort orders and tabs, expanded panels and the scroll position are not in the
-address and cannot be linked to. Five routes keep the scroll position for Back in
+address and cannot be linked to. Some routes keep the scroll position for Back in
 the tab's session storage.
 
 **On a phone.** The navigation bar becomes a menu. Everything else is the same.

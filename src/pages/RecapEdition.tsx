@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import React, { useMemo } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 
 import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
@@ -65,8 +65,10 @@ const RecapEdition: React.FC = () => {
 
   const { data, isLoading, isError } = useRecapEditionBySlug(seasonSlug, weekNumber ?? undefined);
   const teamPageIds = useTeamPageIds();
-  // Back from a team page lands on the row the reader left.
-  useScrollRestoration();
+  // Back from a team page lands on the row the reader left. One spot for each
+  // visit, so a later visit to the same recap does not take an older spot.
+  const { pathname, key } = useLocation();
+  useScrollRestoration(`${pathname}:${key}`);
 
   if (weekNumber === null) return <NotFound />;
 

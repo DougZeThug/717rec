@@ -13,7 +13,12 @@ import {
 import { Skeleton } from '@/components/ui/skeleton';
 import { useLiveMatch } from '@/hooks/live-scoring/useLiveMatch';
 import { useTeamPlayers } from '@/hooks/live-scoring/useTeamPlayers';
-import { buildPlayerTeamMap, computeMatchRecap } from '@/utils/liveScoring/matchRecap';
+import {
+  buildPlayerTeamMap,
+  computeMatchRecap,
+  sideOfWinner,
+  winnerFirstScore,
+} from '@/utils/liveScoring/matchRecap';
 
 import { MatchRecapSummary } from './MatchRecapSummary';
 
@@ -67,10 +72,9 @@ const RecapBody: React.FC<{ matchId: string }> = ({ matchId }) => {
     team2: bundle.match.team2_game_wins ?? 0,
   };
   const { winner_id: winnerId, team1_id: team1Id, team2_id: team2Id } = bundle.match;
-  const team1Won = winnerId !== null && winnerId === team1Id;
-  const team2Won = winnerId !== null && winnerId === team2Id;
-  const winnerName =
-    (team1Won && bundle.match.team1?.name) || (team2Won && bundle.match.team2?.name) || null;
+  const winnerSide = sideOfWinner(winnerId, team1Id, team2Id);
+  const winner = winnerSide === 2 ? bundle.match.team2 : bundle.match.team1;
+  const winnerName = winnerSide === null ? null : winner?.name;
 
   return (
     <div className="space-y-4">
@@ -78,8 +82,7 @@ const RecapBody: React.FC<{ matchId: string }> = ({ matchId }) => {
         <p className="text-sm font-semibold">{winnerName ? `${winnerName} won` : 'Final'}</p>
         {/* The dialog sits outside the paper page, so it sets the poster type itself. */}
         <p className="text-3xl tabular-nums font-archivo font-black">
-          {/* Under "X won", so the winner's games come first. */}
-          {team2Won ? `${gameWins.team2}–${gameWins.team1}` : `${gameWins.team1}–${gameWins.team2}`}
+          {winnerFirstScore(gameWins, winnerSide)}
         </p>
       </div>
       {recap && <MatchRecapSummary recap={recap} />}

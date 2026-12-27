@@ -63,6 +63,27 @@ beforeEach(() => {
 });
 
 describe('CompletedMatchReview', () => {
+  it('puts the winning side first when team two won, even with equal names', () => {
+    render(
+      <CompletedMatchReview
+        team1Name="Bag Boys"
+        team2Name="Bag Boys"
+        winnerName="Bag Boys"
+        winnerSide={2}
+        gameWins={{ team1: 1, team2: 2 }}
+        games={[]}
+        rounds={[]}
+        playerNames={{}}
+        isAdmin={false}
+        isReopening={false}
+        onReopen={onReopen}
+      />
+    );
+
+    expect(screen.getByText('2–1')).toBeInTheDocument();
+    expect(screen.queryByText('1–2')).not.toBeInTheDocument();
+  });
+
   // The final score prints in poster type on the paper live page
   // (paper.css .paper-live-number). font-display was never a real class.
   it('marks the final score for the paper poster type', () => {

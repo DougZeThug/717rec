@@ -937,9 +937,9 @@ describe('match decided (not yet official)', () => {
 
     // The score sits in its own no-break span, so read the whole heading, not just its own text.
     const decided = screen.getByRole('heading', { name: /tossers wins the match/iu });
-    expect(decided).toHaveTextContent(/tossers wins the match 0–2/iu);
+    expect(decided).toHaveTextContent(/tossers wins the match 2–0/iu);
     // jsdom does no layout, so this pins the class that keeps "0–2" from splitting ("0–" then "2").
-    expect(within(decided).getByText('0–2')).toHaveClass('whitespace-nowrap');
+    expect(within(decided).getByText('2–0')).toHaveClass('whitespace-nowrap');
 
     await userEvent.click(screen.getByRole('button', { name: /confirm official result/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Confirm result' }));

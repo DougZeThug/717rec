@@ -132,7 +132,7 @@ function pickLowestOffBoard(players: RecapPlayer[]): RecapLowestOffBoard | null 
 }
 
 /** Which side a stored winner id names, or null when it is missing or names neither team. */
-function sideOfWinner(
+export function sideOfWinner(
   winnerId: string | null,
   team1Id: string | null,
   team2Id: string | null
@@ -164,6 +164,14 @@ function pickClosestGame(
     winnerSide: sideOfWinner(game.winner_team_id, team1Id, team2Id),
     margin: Math.abs(totals.team1 - totals.team2),
   };
+}
+
+/** A result printed beside the winner's name: that side's number first, "2–1". */
+export function winnerFirstScore(
+  score: { team1: number; team2: number },
+  winnerSide: TeamSide | null
+): string {
+  return winnerSide === 2 ? `${score.team2}–${score.team1}` : `${score.team1}–${score.team2}`;
 }
 
 /**

@@ -6,6 +6,7 @@ import type { LiveMatchDerived } from '@/hooks/live-scoring/useLiveMatch';
 import type { useRoundMutations } from '@/hooks/live-scoring/useRoundMutations';
 import type { useTeamPlayers } from '@/hooks/live-scoring/useTeamPlayers';
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
+import { sideOfWinner } from '@/utils/liveScoring/matchRecap';
 
 import { ActiveGamePanel } from './ActiveGamePanel';
 import { CompletedMatchReview } from './CompletedMatchReview';
@@ -74,6 +75,9 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
         team1Name={team1Name}
         team2Name={team2Name}
         winnerName={officialWinnerName}
+        winnerSide={
+          sideOfWinner(match.winner_id, match.team1_id, match.team2_id) ?? matchState.matchWinner
+        }
         gameWins={{
           team1: match.team1_game_wins ?? matchState.gameWins.team1,
           team2: match.team2_game_wins ?? matchState.gameWins.team2,
@@ -96,6 +100,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
         team1Name={team1Name}
         team2Name={team2Name}
         winnerName={winnerName}
+        winnerSide={matchState.matchWinner}
         gameWins={matchState.gameWins}
         gameLines={gameLines}
         rounds={bundle.rounds}

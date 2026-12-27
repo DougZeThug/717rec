@@ -11,7 +11,9 @@ const { mockUseRecapEditionBySlug, mockUseTeamsQuery, mockScrollRestoration } = 
 vi.mock('@/hooks/teams', () => ({
   useTeamsQuery: (...args: unknown[]) => mockUseTeamsQuery(...args),
 }));
-vi.mock('@/hooks/useScrollRestoration', () => ({ default: () => mockScrollRestoration() }));
+vi.mock('@/hooks/useScrollRestoration', () => ({
+  default: (key: string) => mockScrollRestoration(key),
+}));
 
 vi.mock('@/hooks/useRecapEditions', () => ({
   useRecapEditionBySlug: (...args: unknown[]) => mockUseRecapEditionBySlug(...args),
@@ -177,10 +179,12 @@ describe('RecapEdition', () => {
     });
   });
 
-  it('gives the reader back their place on Back', () => {
+  it("keeps the reader's place for this visit, not for the address alone", () => {
     renderAt('/recap/fall-2026/week-6');
 
-    expect(mockScrollRestoration).toHaveBeenCalled();
+    expect(mockScrollRestoration).toHaveBeenCalledWith(
+      expect.stringMatching(/^\/recap\/fall-2026\/week-6:.+/u)
+    );
   });
 
   // The route has to take a whole segment, so the page owns the `week-N` shape.

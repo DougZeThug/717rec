@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { LiveGameDerived } from '@/hooks/live-scoring/useLiveMatch';
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
+import { type TeamSide, winnerFirstScore } from '@/utils/liveScoring/matchRecap';
 
 import { CompleteMatchDialog, type GameLine } from './CompleteMatchDialog';
 import { ReopenGameButton } from './ReopenGameButton';
@@ -11,6 +12,7 @@ interface MatchDecidedPanelProps {
   team1Name: string;
   team2Name: string;
   winnerName: string | null;
+  winnerSide: TeamSide | null;
   gameWins: { team1: number; team2: number };
   gameLines: GameLine[];
   rounds: LiveMatchBundle['rounds'];
@@ -34,6 +36,7 @@ export const MatchDecidedPanel: React.FC<MatchDecidedPanelProps> = ({
   team1Name,
   team2Name,
   winnerName,
+  winnerSide,
   gameWins,
   gameLines,
   rounds,
@@ -51,9 +54,7 @@ export const MatchDecidedPanel: React.FC<MatchDecidedPanelProps> = ({
     <div className="rounded-lg border border-primary/50 bg-primary/10 p-4 text-center">
       <h2 className="text-base font-semibold">
         {winnerName} wins the match{' '}
-        <span className="whitespace-nowrap">
-          {gameWins.team1}–{gameWins.team2}
-        </span>
+        <span className="whitespace-nowrap">{winnerFirstScore(gameWins, winnerSide)}</span>
       </h2>
       <p className="text-xs text-muted-foreground">
         {isAdmin
@@ -66,7 +67,7 @@ export const MatchDecidedPanel: React.FC<MatchDecidedPanelProps> = ({
         team1Name={team1Name}
         team2Name={team2Name}
         winnerName={winnerName ?? ''}
-        gameWins={gameWins}
+        score={winnerFirstScore(gameWins, winnerSide)}
         gameLines={gameLines}
         isFinalizing={isFinalizing}
         finalizeError={finalizeError}
