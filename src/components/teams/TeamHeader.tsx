@@ -6,6 +6,7 @@ import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { blueAmberHeading } from '@/styles/design-system/blueAmber';
 import { Match, Team } from '@/types';
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 
 interface TeamHeaderProps {
   team: Team;
@@ -53,7 +54,9 @@ const TeamHeader = ({
         </h1>
 
         <div className="flex flex-wrap justify-center items-center gap-2 mb-1 md:mb-3 @5xl:justify-start">
-          {team.divisionName && (
+          {/* No tag for a team that left: "Hidden" is a word for admins. Its last
+              season is named beside it. */}
+          {team.divisionName && !isHiddenDivisionName(team.divisionName) && (
             <Badge
               variant="outline"
               className="paper-tag font-inter uppercase font-medium tracking-widest text-xs py-0.5 px-2 md:py-1 md:px-3"
