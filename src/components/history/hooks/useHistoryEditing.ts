@@ -42,7 +42,7 @@ interface UseHistoryEditingReturn {
   resetChanges: () => void;
   /** True after a save that failed for some teams: the stored order can be half new, half old. */
   hasFailedSaves: boolean;
-  /** Call before a save: remembers the stored order, for Reset if the save fails. */
+  /** Call before a save: remembers the stored values of its teams, for Reset if it fails. */
   startSave: () => void;
   /** Call after a save, with every team in it when any of them failed, else with none. */
   finishSave: (unsettledTeamIds: readonly string[]) => void;
@@ -94,14 +94,12 @@ export const useHistoryEditing = ({
   // also the ones that worked: what the database holds for them is not certain
   // (an answer can get lost, and the read after the save can fail too).
   const [unsettledIds, setUnsettledIds] = useState<ReadonlySet<string>>(new Set());
-  // The stored order before the first failed save. The data read after that
-  // save can hold two teams in one place, so Reset goes back to this one.
-  const [orderBeforeSave, setOrderBeforeSave] = useState<EditableTeam[] | null>(null);
-  const startSave = () => setOrderBeforeSave((before) => before ?? originalTeams);
-  const finishSave = (teamIds: readonly string[]) => {
-    setUnsettledIds(new Set(teamIds));
-    if (teamIds.length === 0) setOrderBeforeSave(null);
-  };
+  // The stored values of each team in a failed save, from before its first try.
+  // The data read after that save can hold two teams in one place, so Reset goes
+  // back to these. Only the teams in the save: the fresh data is right for the rest.
+  const [valuesBeforeSave, setValuesBeforeSave] = useState<ReadonlyMap<string, EditableTeam>>(
+    new Map()
+  );
 
   // Sync editing state when the source data changes (e.g., after a save/refetch).
   // Edits that the fresh data does not hold stay: a save can fail for some teams,
@@ -262,22 +260,34 @@ export const useHistoryEditing = ({
   }, [teams, originalTeams, unsettledIds]);
   const getChanges = useCallback((): EditableTeam[] => changes, [changes]);
 
+  const startSave = () => {
+    const saved = new Set(changes.map((t) => t.team_id));
+    const stored = originalTeams.filter((t) => saved.has(t.team_id));
+    // A second try keeps the values from before the first one.
+    setValuesBeforeSave(
+      (before) => new Map([...stored.map((t) => [t.team_id, t] as const), ...before])
+    );
+  };
+  const finishSave = (teamIds: readonly string[]) => {
+    setUnsettledIds(new Set(teamIds));
+    if (teamIds.length === 0) setValuesBeforeSave(new Map());
+  };
+
   // Check if there are any changes
   const hasChanges =
     teams.length !== originalTeams.length || changes.length > 0 || customDivisions.length > 0;
 
-  // Reset all changes: back to the stored order, or to the one before a save that
-  // failed halfway. A save then writes that order back.
+  // Reset all changes: back to the stored values, or for the teams of a save that
+  // failed halfway to the ones before it. A save then writes those back.
   const resetChanges = useCallback(() => {
-    const before = new Map(orderBeforeSave?.map((t) => [t.team_id, t]));
     setTeams(
       originalTeams.map((t) => {
-        const { division_name, playoff_rank } = before.get(t.team_id) ?? t;
+        const { division_name, playoff_rank } = valuesBeforeSave.get(t.team_id) ?? t;
         return { ...t, division_name: division_name || 'Uncategorized', playoff_rank };
       })
     );
     setCustomDivisions([]);
-  }, [originalTeams, orderBeforeSave]);
+  }, [originalTeams, valuesBeforeSave]);
 
   return {
     teams,

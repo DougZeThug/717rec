@@ -17,6 +17,7 @@ import type {
   TitlesHolder,
 } from '@/utils/history/recordBook';
 import { historySeasonHref } from '@/utils/historyLinks';
+import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
 /**
  * The open League Record Book. Loaded lazily (React.lazy in
@@ -57,7 +58,7 @@ const HolderName: React.FC<{ teamId: string; teamName: string; hasPage: boolean 
   hasPage,
 }) =>
   hasPage ? (
-    <Link to={`/teams/${teamId}`} className={LINK_CLASS}>
+    <Link to={`/teams/${teamId}`} onClick={confirmLeavingClick} className={LINK_CLASS}>
       {teamName}
     </Link>
   ) : (
@@ -74,7 +75,13 @@ const EvidenceLink: React.FC<{ to: string; label: string; text: string }> = ({
   label,
   text,
 }) => (
-  <Link to={to} className={LINK_CLASS} aria-label={label}>
+  <Link
+    to={to}
+    // A season on this same page loses no unsaved edit, so it does not ask.
+    onClick={to.startsWith('/history') ? undefined : confirmLeavingClick}
+    className={LINK_CLASS}
+    aria-label={label}
+  >
     {text} <span aria-hidden="true">→</span>
   </Link>
 );

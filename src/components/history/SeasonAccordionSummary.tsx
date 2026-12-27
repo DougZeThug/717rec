@@ -7,6 +7,7 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { PaperStamp } from '@/components/ui/PaperStamp';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
+import { confirmLeavingClick } from '@/utils/unsavedChanges';
 
 import { Highlights } from './seasonAccordionTypes';
 import TeamNameLink from './TeamNameLink';
@@ -31,6 +32,7 @@ const SeasonBracketsLink: React.FC<{ seasonId: string; seasonName: string }> = (
   <p className="mt-3.5 text-xs leading-tight">
     <Link
       to={`/playoffs?season=${seasonId}`}
+      onClick={confirmLeavingClick}
       aria-label={`${seasonName} playoff brackets`}
       className="hit-area-44 rounded-sm font-semibold text-foreground underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >

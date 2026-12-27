@@ -2,11 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DatabaseError, PartialSaveError } from '@/types/errors';
-import { findUnsavedWork } from '@/utils/unsavedChanges';
 
 import SeasonAccordion from '../SeasonAccordion';
 
@@ -53,12 +52,15 @@ const row = (team_id: string, playoff_rank: number, division_name = 'Competitive
 });
 
 /** Opens the editor and renames the one division, which changes both teams. */
-const editBothTeams = async () => {
-  mockFetch.mockResolvedValue([row('Alpha', 1), row('Beta', 2)]);
+const editBothTeams = async (champion = false) => {
+  mockFetch.mockResolvedValue([{ ...row('Alpha', 1), champion }, row('Beta', 2)]);
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
-      <SeasonAccordion season={season} />
+      <Routes>
+        <Route path="/" element={<SeasonAccordion season={season} />} />
+        <Route path="*" element={<p>Another page</p>} />
+      </Routes>
     </QueryClientProvider>,
     { wrapper: MemoryRouter }
   );
@@ -199,8 +201,24 @@ describe('History editor and a closed season', () => {
     expect(screen.getByText(/2 unsaved changes/)).toBeVisible();
   });
 
-  it('asks before a link throws the edits away', async () => {
-    await editBothTeams();
-    expect(findUnsavedWork()?.message).toMatch(/unsaved changes to this season/);
-  });
+  it.each(['Alpha', 'Spring playoff brackets'])(
+    'asks before the summary link %s throws the edits away',
+    async (name) => {
+      const { user } = await editBothTeams(true);
+      // The summary stays on the page while the editor is out of sight.
+      await user.click(screen.getByRole('button', { name: /full season recap/i }));
+      const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+      await user.click(screen.getByRole('link', { name }));
+      expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/unsaved changes to this season/));
+      expect(screen.queryByText('Another page')).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /full season recap/i }));
+      expect(screen.getByText(/2 unsaved changes/)).toBeVisible();
+
+      confirm.mockReturnValue(true);
+      await user.click(screen.getByRole('link', { name }));
+      expect(await screen.findByText('Another page')).toBeInTheDocument();
+      expect(confirm).toHaveBeenCalledTimes(2);
+    }
+  );
 });

@@ -342,7 +342,8 @@ There are two ways out, and both write all of those teams again:
 - **Save Changes** finishes the new order.
 - **Reset, then Save Changes** goes back to the order before the failed save (2026-12-27;
   before, Reset went back to the half-saved order, with two teams in one place). A place
-  that two teams really share stays shared.
+  that two teams really share stays shared. A team outside that save keeps the place the
+  league has now, also when another admin moved it.
 
 Until one of them works, **Cancel** warns that some teams can be half saved.
 
@@ -391,7 +392,8 @@ season is included, which is surprising on a page called Season History.
 name cannot be empty and cannot repeat an existing name, compared without regard
 to capitals. Both show a red line under the input. Nothing validates a drag.
 
-**Unsaved changes.** The toolbar's Cancel button, a link, Back and Forward all ask first,
+**Unsaved changes.** The toolbar's Cancel button, a link to another page (also a team name
+or **Playoff brackets** on any season card), Back and Forward all ask first,
 in the browser's own confirmation box. Reloading or closing the tab raises the browser's
 own warning (2026-12-27; before, only Cancel asked).
 

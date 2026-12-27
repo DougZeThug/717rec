@@ -510,6 +510,30 @@ describe('useHistoryEditing', () => {
       expect(places(result.current.getChanges())).toEqual(['a:1', 'b:2']);
     });
 
+    it('leaves a team outside the save as the fresh data has it, with Reset', () => {
+      const { result, rerender } = setup();
+      // Another admin moved "c" while the save ran.
+      rerender({ teams: [...halfSaved.slice(0, 2), team('c', 'Recreational', 3)] });
+
+      act(() => result.current.resetChanges());
+
+      expect(places(result.current.teams)).toEqual(['a:1', 'b:2', 'c:3']);
+      expect(places(result.current.getChanges())).toEqual(['a:1', 'b:2']);
+    });
+
+    it('goes back to the fresh value of a team that joined the second try', () => {
+      const { result, rerender } = setup();
+      rerender({ teams: [...halfSaved.slice(0, 2), team('c', 'Recreational', 3)] });
+      act(() => result.current.renameDivision('Recreational', 'Social'));
+      act(() => result.current.startSave());
+      act(() => result.current.finishSave(['a', 'b', 'c']));
+
+      act(() => result.current.resetChanges());
+
+      expect(places(result.current.teams)).toEqual(['a:1', 'b:2', 'c:3']);
+      expect(result.current.teams[2].division_name).toBe('Recreational');
+    });
+
     it('is settled by a save that works', () => {
       const { result, rerender } = setup();
       act(() => result.current.startSave());
