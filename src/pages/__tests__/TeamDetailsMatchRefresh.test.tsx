@@ -6,6 +6,8 @@ import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
+
 import TeamDetails from '../TeamDetails';
 
 // Unlike TeamDetails.test.tsx this file keeps the real useTeamMatches: the point
@@ -120,6 +122,7 @@ const career = () => screen.getByRole('region', { name: 'Career & Achievements' 
 
 describe('TeamDetails, when reading the matches fails', () => {
   beforeEach(() => {
+    __resetEntryMemoryForTests();
     mockFetchTeamMatchesData.mockReset();
   });
 

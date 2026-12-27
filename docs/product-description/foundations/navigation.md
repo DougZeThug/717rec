@@ -142,7 +142,7 @@ is an explicit place to go: its scroll to that card wins over a position left by
 an earlier visit. Coming Back to that same entry, the reader's own position wins
 and the page does not scroll to the card again.
 
-A team's page saves and restores its position too, with its open sections (see
+A team's page saves and restores its position too, one place per visit and not per route, with its open sections (see
 [`teams/team-details.md`](../teams/team-details.md#leave-without-changing-anything);
 2026-12-27).
 

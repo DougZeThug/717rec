@@ -149,16 +149,14 @@ const useTeamNextMatch = (
 };
 
 /**
- * Whether a section starts open. What the reader left open or closed wins on
- * Back and Forward: a closed section would also move everything under it, and
- * hold no link to return focus to.
+ * Whether a section starts open. How the reader left it wins on Back and
+ * Forward, also when they never touched it: the section bar changes the address
+ * that opened it. A closed section would also move everything under it, and hold
+ * no link to return focus to.
  */
 const useSectionOpen = (section: string, teamId: string | undefined, defaultOpen = false) => {
-  const [left, onOpenChange] = useEntryState<boolean | null>(
-    `team-section:${section}:${teamId}`,
-    null
-  );
-  return { defaultOpen: left ?? defaultOpen, onOpenChange };
+  const [isOpen, onOpenChange] = useEntryState(`team-section:${section}:${teamId}`, defaultOpen);
+  return { defaultOpen: isOpen, onOpenChange };
 };
 
 interface TeamStatsSectionProps {
@@ -437,7 +435,8 @@ const TeamDetailsPage = () => {
 
   // Back and Forward land where the reader was, not at the section a link named.
   const isReturnVisit = useIsReturnVisit(`team:${teamParam}`);
-  useScrollRestoration(undefined, isReturnVisit);
+  // One spot for each visit, as the sections: two visits can differ in height.
+  useScrollRestoration(`/teams/${teamParam}:${locationKey}`, isReturnVisit);
 
   const { team, isLoading, error: teamError, refetch: refetchTeam } = useTeamDetails(teamId);
   // Last season's figures for the top cards. Started beside the team read, not

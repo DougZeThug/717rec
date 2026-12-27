@@ -1,12 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { HelmetProvider } from 'react-helmet-async';
-import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { createMemoryRouter, Link, Outlet, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
+import useScrollRestoration from '@/hooks/useScrollRestoration';
+
 import TeamDetails from '../TeamDetails';
+
+vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
 
 // Unlike TeamDetails.test.tsx this file leaves react-router alone: the whole
 // point is to move between two team pages through a real in-app link.
@@ -98,26 +103,38 @@ const team = (id: string, name: string) => ({
 
 const careerSection = () => screen.getByRole('region', { name: 'Career & Achievements' });
 
-const renderAtCareerDeepLink = () =>
+const renderAtCareerDeepLink = () => {
+  const router = createMemoryRouter(
+    [
+      {
+        element: (
+          <>
+            {/* Stands in for the opponent links the page itself renders. */}
+            <Link to="/teams/eagles">Go to Eagles</Link>
+            <Outlet />
+          </>
+        ),
+        children: [{ path: '/teams/:teamId', element: <TeamDetails /> }],
+      },
+    ],
+    { initialEntries: ['/teams/falcons#career'] }
+  );
   render(
     <HelmetProvider>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <MemoryRouter initialEntries={['/teams/falcons#career']}>
-          {/* Stands in for the opponent links the page itself renders. */}
-          <Link to="/teams/eagles">Go to Eagles</Link>
-          <Routes>
-            <Route path="/teams/:teamId" element={<TeamDetails />} />
-          </Routes>
-        </MemoryRouter>
+        <RouterProvider router={router} />
       </QueryClientProvider>
     </HelmetProvider>
   );
+  return router;
+};
 
 describe('TeamDetails team-to-team in-app navigation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    __resetEntryMemoryForTests();
     mockUseResolveTeamSlug.mockImplementation((param: string) =>
       param === 'eagles'
         ? { teamId: 't-2', isResolving: false }
@@ -157,5 +174,30 @@ describe('TeamDetails team-to-team in-app navigation', () => {
     // rather than inheriting what the reader left open on Falcons.
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Eagles');
     expect(careerSection()).toHaveAttribute('data-open', 'false');
+  });
+
+  it('keeps an untouched section open on Back, also when the address names another one', async () => {
+    const router = renderAtCareerDeepLink();
+    expect(careerSection()).toHaveAttribute('data-open', 'true');
+    // A press on the section bar puts that section in the address.
+    await act(() => router.navigate('#performance', { replace: true }));
+    await act(() => router.navigate('/teams/eagles'));
+    expect(careerSection()).toHaveAttribute('data-open', 'false');
+
+    await act(() => router.navigate(-1));
+
+    expect(careerSection()).toHaveAttribute('data-open', 'true');
+  });
+
+  it('keeps one scroll spot for each visit to the same team', async () => {
+    const router = renderAtCareerDeepLink();
+    const spot = () => vi.mocked(useScrollRestoration).mock.lastCall?.[0];
+    const first = spot();
+    await act(() => router.navigate('/teams/eagles'));
+    await act(() => router.navigate('/teams/falcons'));
+    expect(spot()).not.toBe(first);
+
+    await act(() => router.navigate(-2));
+    expect(spot()).toBe(first);
   });
 });
