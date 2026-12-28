@@ -68,6 +68,22 @@ describe('useGraphicExport', () => {
     expect(mockAwaitImagesDecoded).toHaveBeenCalled();
   });
 
+  it('handles an image that cannot be drawn, so it does not cost the whole picture', async () => {
+    // html-to-image 2 rejects the capture when nothing handles a bad image.
+    const { result } = renderHook(() => useGraphicExport());
+
+    await act(async () => {
+      await result.current.capture(node());
+    });
+
+    const { onImageErrorHandler } = mockToPng.mock.calls[0][1];
+    const badLogo = document.createElement('img');
+    onImageErrorHandler.call(badLogo, new Event('error'));
+
+    // A gap, not the browser's broken-image icon.
+    expect(badLogo.src).toMatch(/^data:image\/png;base64,/);
+  });
+
   it('names each download after its request', () => {
     const { result } = renderHook(() => useGraphicExport());
     const link = document.createElement('a');

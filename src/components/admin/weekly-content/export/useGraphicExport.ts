@@ -4,14 +4,20 @@ import {
   RECAP_GRAPHIC_HEIGHT,
   RECAP_GRAPHIC_WIDTH,
 } from '@/components/recap/graphics/recapGraphicTokens';
-import { errorLog } from '@/utils/logger';
+import { errorLog, warnLog } from '@/utils/logger';
 
 import { getFontEmbedCss } from './embedFonts';
 import { awaitImagesDecoded } from './inlineImages';
 
 /** A 1x1 transparent PNG, so a failed image leaves a gap rather than an icon. */
 const TRANSPARENT_PIXEL =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mNgAAIAAAUAAen63NgAAAAASUVORK5CYII=';
+
+/** html-to-image calls this with the copy of the bad image as `this`. */
+function leaveGap(this: unknown): void {
+  warnLog('Recap export: an image could not be drawn');
+  if (this instanceof HTMLImageElement) this.src = TRANSPARENT_PIXEL;
+}
 
 export interface ExportRequest {
   node: HTMLElement;
@@ -51,6 +57,10 @@ export const useGraphicExport = () => {
       // is the step that silently drops self-hosted fonts.
       fontEmbedCSS,
       imagePlaceholder: TRANSPARENT_PIXEL,
+      // Since version 2, one image that cannot be drawn rejects the whole
+      // picture unless this handles it. The placeholder above covers only an
+      // image that cannot be fetched. With this, a bad logo leaves a gap.
+      onImageErrorHandler: leaveGap,
       skipAutoScale: true,
     });
   }, []);
