@@ -3,8 +3,17 @@ import { useCallback, useRef, useState } from 'react';
 import { buildLogoResolver } from '@/components/admin/weekly-content/export/inlineImages';
 import { useGraphicExport } from '@/components/admin/weekly-content/export/useGraphicExport';
 import { errorLog } from '@/utils/logger';
+import type { SeasonCard, SeasonCardOption } from '@/utils/seasonCard/buildSeasonCard';
+
+/** What one picture shows, kept from the press on: the reader may pick other words. */
+interface Picture {
+  card: SeasonCard;
+  option: SeasonCardOption;
+  asOf: string;
+}
 
 interface ShareInput {
+  picture: Picture;
   /** The words of the card, without the address. */
   message: string;
   url: string;
@@ -15,7 +24,15 @@ interface ShareInput {
 
 /** What to tell the reader after a press. */
 export type ShareStatus =
-  'idle' | 'working' | 'ready' | 'saved' | 'copied' | 'no-picture' | 'no-share' | 'no-copy';
+  | 'idle'
+  | 'working'
+  | 'ready'
+  | 'saved'
+  | 'words-only'
+  | 'copied'
+  | 'no-picture'
+  | 'no-share'
+  | 'no-copy';
 
 const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
 
@@ -31,38 +48,42 @@ const toFile = async (dataUrl: string, fileName: string): Promise<File> => {
  * the system's share sheet asks who gets it. The picture is made on the first
  * press that needs it, and the words and the link work without it.
  */
-export const useSeasonCardShare = ({ message, url, fileName, logoUrl }: ShareInput) => {
+export const useSeasonCardShare = ({ picture, message, url, fileName, logoUrl }: ShareInput) => {
   const { capture, download } = useGraphicExport();
   const nodeRef = useRef<HTMLDivElement | null>(null);
-  /** The last picture, with the words and the art it was made for. */
-  const picture = useRef<{ key: string; dataUrl: string } | null>(null);
-  const key = `${message}|${logoUrl ?? ''}`;
+  /** The last picture, with everything it was made from. */
+  const made = useRef<{ key: string; dataUrl: string } | null>(null);
+  // The whole card: a correction can swap two results and keep the record.
+  const key = JSON.stringify([picture, logoUrl]);
   const [said, setSaid] = useState<{ key: string; status: ShareStatus }>({ key, status: 'idle' });
   // Other words or a corrected record: what was said about the old card is over.
-  const status = said.key === key ? said.status : 'idle';
+  const saidHere = said.key === key ? said.status : 'idle';
   const setStatus = useCallback((next: ShareStatus) => setSaid({ key, status: next }), [key]);
   /** Set while the full-size copy is mounted for the capture. */
-  const [drawing, setDrawing] = useState<{ logoSrc: string | null } | null>(null);
+  const [drawing, setDrawing] = useState<(Picture & { logoSrc: string | null }) | null>(null);
+  /** One picture at a time: a second one would take the first one's copy away. */
+  const [isWorking, setIsWorking] = useState(false);
 
   const makePicture = useCallback(async (): Promise<string | null> => {
-    if (picture.current?.key === key) return picture.current.dataUrl;
-    setStatus('working');
+    if (made.current?.key === key) return made.current.dataUrl;
+    setIsWorking(true);
     try {
       const resolveLogo = await buildLogoResolver([logoUrl]);
-      setDrawing({ logoSrc: resolveLogo(logoUrl) });
+      setDrawing({ ...picture, logoSrc: resolveLogo(logoUrl) });
       await nextFrame();
       await nextFrame();
       if (!nodeRef.current) return null;
       const dataUrl = await capture(nodeRef.current);
-      picture.current = { key, dataUrl };
+      made.current = { key, dataUrl };
       return dataUrl;
     } catch (error) {
       errorLog('Season card: the picture could not be made', error);
       return null;
     } finally {
       setDrawing(null);
+      setIsWorking(false);
     }
-  }, [capture, key, logoUrl, setStatus]);
+  }, [capture, key, logoUrl, picture]);
 
   const save = useCallback(async () => {
     const dataUrl = await makePicture();
@@ -85,9 +106,9 @@ export const useSeasonCardShare = ({ message, url, fileName, logoUrl }: ShareInp
     try {
       const files = dataUrl ? [await toFile(dataUrl, fileName)] : [];
       const withPicture = { ...words, files };
-      const canSendPicture = files.length > 0 && navigator.canShare?.(withPicture);
+      const canSendPicture = files.length > 0 && Boolean(navigator.canShare?.(withPicture));
       await navigator.share(canSendPicture ? withPicture : words);
-      setStatus('idle');
+      setStatus(canSendPicture ? 'idle' : 'words-only');
     } catch (error) {
       // Closed by the reader: nothing went wrong, and nothing was sent.
       if (errorName(error) === 'AbortError') setStatus('idle');
@@ -101,7 +122,8 @@ export const useSeasonCardShare = ({ message, url, fileName, logoUrl }: ShareInp
   return {
     nodeRef,
     drawing,
-    status,
+    isWorking,
+    status: isWorking ? ('working' as const) : saidHere,
     canShare: typeof navigator.share === 'function',
     save,
     copy,

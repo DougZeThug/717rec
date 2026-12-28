@@ -54,33 +54,46 @@ const TIER_NAMES = {
 const tierOf = (divisionName: string | null): keyof typeof TIER_NAMES | null =>
   isHiddenDivisionName(divisionName) ? null : categorizeDivision(divisionName);
 
-const titleName = (divisionName: string | null): string => {
+/** The tier, when that season had one champion in it: two brackets can share a tier. */
+const soleTier = (source: SeasonCardSource, divisionName: string | null): string | null => {
   const tier = tierOf(divisionName);
-  return tier ? `the ${TIER_NAMES[tier]} title` : 'their division';
+  const champions = Object.values(source.champions).filter((name) => tierOf(name) === tier);
+  return tier && champions.length < 2 ? TIER_NAMES[tier] : null;
+};
+
+const titleName = (source: SeasonCardSource, divisionName: string | null): string => {
+  const tier = soleTier(source, divisionName);
+  return tier ? `the ${tier} title` : 'a division title';
 };
 
 /** The title, counted up to that season: later titles never change an old card. */
 const findTitle = ({ source, season, teamName, matches }: MomentInput): SeasonCardOption[] => {
   const tier = tierOf(season.divisionName);
-  if (!season.isChampion || !tier || !season.startDate) return [];
-  const upToThen = source.seasons.filter(
+  // A stored place other than first says the flag may be wrong: claim nothing.
+  const isConfirmed = season.isChampion && (season.playoffRank ?? 1) === 1;
+  if (!isConfirmed || !tier || !season.startDate) return [];
+  const titles = source.seasons.filter(
     (other) =>
       other.isChampion &&
-      tierOf(other.divisionName) === tier &&
       (other.id === season.id || (other.startDate ?? '') < (season.startDate as string))
-  ).length;
-  const finals = matches.filter((match) => match.playoff?.isFinal).filter(canTell);
+  );
+  const count = titles.filter((other) => tierOf(other.divisionName) === tier).length;
+  // An earlier title in a division nobody stored may belong to the count.
+  const canCount = titles.every((other) => tierOf(other.divisionName) !== null);
+  const place = count === 1 ? 'First' : formatOrdinal(count);
+  const played = matches.filter((match) => match.playoff?.isFinal);
+  const finals = played.filter(canTell);
   const [first] = finals;
-  const wonThemAll = first && finals.every((match) => match.result === 'W');
-  const place = upToThen === 1 ? 'first' : formatOrdinal(upToThen);
+  const wonThemAll =
+    first && finals.length === played.length && finals.every((match) => match.result === 'W');
   return [
     {
       key: 'title',
       label: 'The title',
-      headline: `${capital(place)} ${TIER_NAMES[tier]} title.`,
+      headline: canCount ? `${place} ${TIER_NAMES[tier]} title.` : `${TIER_NAMES[tier]} champions.`,
       text: wonThemAll
         ? `${teamName} beat ${first.opponentName} ${list(finals.map(score))} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
-        : `${teamName} won ${titleName(season.divisionName)} in ${season.name}.`,
+        : `${teamName} won ${titleName(source, season.divisionName)} in ${season.name}.`,
       treatment: 'title',
       matchIds: finals.map((match) => match.id),
       link: null,
@@ -113,8 +126,17 @@ const findGameThrees = ({ teamName, matches }: MomentInput): SeasonCardOption[] 
 /** "X went on to win the Recreational title.", or nothing. */
 const laterTitle = (source: SeasonCardSource, match: Shown): string =>
   match.opponentId in source.champions
-    ? ` ${match.opponentName} went on to win ${titleName(source.champions[match.opponentId])}.`
+    ? ` ${match.opponentName} went on to win ${titleName(source, source.champions[match.opponentId])}.`
     : '';
+
+/**
+ * True when the stored times say which regular-season match this one was. A
+ * match with no date, or two at one time, leave the order open.
+ */
+export const hasKnownPlace = (matches: readonly NamedMatch[], match: NamedMatch): boolean => {
+  const dates = matches.filter((other) => !other.playoff).map((other) => other.date);
+  return !dates.includes(null) && dates.filter((date) => date === match.date).length === 1;
+};
 
 /** The first win, when it came after a run of losses at the start. */
 const findFirstWin = ({
@@ -126,9 +148,7 @@ const findFirstWin = ({
   const index = matches.findIndex((match) => match.result !== 'L');
   const match = matches[index];
   if (index < MIN_LOSSES_BEFORE_WIN || match.result !== 'W' || match.playoff) return [];
-  // Two matches stored at one time: nobody can say which came first.
-  const sharesTime = matches.some((other) => other !== match && other.date === match.date);
-  if (!canTell(match) || !match.date || sharesTime) return [];
+  if (!canTell(match) || !hasKnownPlace(matches, match)) return [];
 
   const beatChampions = match.opponentId in source.champions;
   const shared = {
@@ -176,7 +196,7 @@ const findWinOverChampions = ({
     .filter(({ result, opponentId }) => result === 'W' && opponentId in source.champions)
     .sort((a, b) => Number(isSweep(b)) - Number(isSweep(a)))[0];
   if (!match || match.playoff?.isFinal) return [];
-  const tier = tierOf(source.champions[match.opponentId]);
+  const tier = soleTier(source, source.champions[match.opponentId]);
   const verb = isSweep(match) ? 'swept' : 'beat';
   const shared = {
     text: `${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
@@ -189,7 +209,9 @@ const findWinOverChampions = ({
       ...shared,
       key: 'champions',
       label: 'Win over the champions',
-      headline: `${teamName} ${verb} the ${tier ? `${TIER_NAMES[tier]} ` : ''}champions.`,
+      headline: tier
+        ? `${teamName} ${verb} the ${tier} champions.`
+        : `${teamName} ${verb} a division champion.`,
     },
     {
       ...shared,
@@ -245,20 +267,31 @@ const findPlainFacts = ({
   compareLink,
 }: MomentInput): SeasonCardOption[] => {
   const facts: SeasonCardOption[] = [];
-  const told = matches.filter(canTell);
-  const regular = told.filter((match) => match.date !== null);
 
-  const startOf = new Map(source.seasons.map(({ id, startDate }) => [id, startDate]));
-  const hadMet = (opponentId: string) =>
-    source.matches.some(
-      (match) =>
-        match.opponentId === opponentId &&
-        match.seasonId !== season.id &&
-        // A season we cannot place may have been earlier.
-        (startOf.get(match.seasonId ?? '') ?? '') < (season.startDate ?? '')
-    );
-  const first = regular.find((match) => !hadMet(match.opponentId));
-  if (first) {
+  // "No earlier match on record" needs the whole record: each earlier season's
+  // matches must add up to its stored totals, and every match needs a date.
+  const earlier = source.seasons.filter(
+    ({ startDate }) => (startDate ?? '') < (season.startDate ?? '')
+  );
+  const isOnRecord = earlier.every(({ id, matchWins, matchLosses }) => {
+    const results = source.matches.filter((match) => match.seasonId === id);
+    const count = (result: string) => results.filter((match) => match.result === result).length;
+    return count('W') === matchWins && count('L') === matchLosses;
+  });
+  const earlierIds = new Set(earlier.map(({ id }) => id));
+  const metBefore = new Set(
+    source.matches
+      .filter(({ seasonId }) => !seasonId || earlierIds.has(seasonId))
+      .map(({ opponentId }) => opponentId)
+  );
+  const first = matches.find(
+    (match, index): match is Shown =>
+      canTell(match) &&
+      !metBefore.has(match.opponentId) &&
+      hasKnownPlace(matches, match) &&
+      !matches.slice(0, index).some(({ opponentId }) => opponentId === match.opponentId)
+  );
+  if (first && isOnRecord) {
     const isTie = first.result === 'T';
     const winner = first.result === 'W' ? teamName : first.opponentName;
     const games = `${Math.max(...first.games)}–${Math.min(...first.games)}`;
@@ -273,12 +306,15 @@ const findPlainFacts = ({
     });
   }
 
-  const meetings = new Map<string, Shown[]>();
-  for (const match of told) {
+  const meetings = new Map<string | null, NamedMatch[]>();
+  for (const match of matches) {
     meetings.set(match.opponentId, [...(meetings.get(match.opponentId) ?? []), match]);
   }
-  const [repeat] = [...meetings.values()].sort((a, b) => b.length - a.length);
-  if (repeat && repeat.length > 1) {
+  const [repeat] = [...meetings.values()]
+    // One meeting that cannot be told would make the count wrong.
+    .filter((met): met is Shown[] => met.length > 1 && met.every(canTell))
+    .sort((a, b) => b.length - a.length);
+  if (repeat) {
     const [{ opponentId, opponentName }] = repeat;
     facts.push({
       key: 'repeat',
@@ -291,8 +327,8 @@ const findPlainFacts = ({
     });
   }
 
-  const opening = byNight(matches)[0]?.filter(canTell) ?? [];
-  if (opening.length > 0) {
+  const [opening] = byNight(matches);
+  if (opening?.every(canTell)) {
     facts.push({
       key: 'opening-night',
       label: 'The first night',

@@ -87,11 +87,17 @@ const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}â
 const printedName = (editions: readonly CardEdition[], teamId: string): string | null =>
   editions.find((edition) => edition.names[teamId])?.names[teamId] ?? null;
 
-const recordText = (teamName: string, total: string, parts: SeasonCard['parts']): string => {
+const recordText = (
+  teamName: string,
+  total: string,
+  parts: SeasonCard['parts'],
+  ties: number
+): string => {
   if (!parts) return `${teamName} finished ${total}, playoffs included.`;
+  const tied = ties > 0 ? ` Ties, not in the record: ${ties}.` : '';
   return parts.playoffs
-    ? `${teamName} finished ${total}: ${parts.regular} in the regular season and ${parts.playoffs} in the playoffs.`
-    : `${teamName} finished ${total} in the regular season.`;
+    ? `${teamName} finished ${total}: ${parts.regular} in the regular season and ${parts.playoffs} in the playoffs.${tied}`
+    : `${teamName} finished ${total} in the regular season.${tied}`;
 };
 
 export const buildSeasonCard = (
@@ -140,7 +146,12 @@ export const buildSeasonCard = (
     key: 'record',
     label: 'Plain record',
     headline: `${total} in ${season.name}.`,
-    text: recordText(teamName, total, parts),
+    text: recordText(
+      teamName,
+      total,
+      parts,
+      matches.filter((match) => match.result === 'T').length
+    ),
     treatment: 'strip',
     matchIds: [],
     link: null,

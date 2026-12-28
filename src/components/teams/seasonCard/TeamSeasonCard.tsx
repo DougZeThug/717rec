@@ -23,6 +23,7 @@ const STATUS_TEXT: Record<ShareStatus, string> = {
   working: 'Making the picture…',
   ready: 'The picture is ready. Press Share again.',
   saved: 'Picture saved. Look in your downloads.',
+  'words-only': 'Shared without the picture: this browser could not make or send it.',
   copied: 'Text and link copied.',
   'no-picture': 'The picture could not be made. You can still copy the text and link.',
   'no-share': 'Sharing did not open. Copy the text and link instead.',
@@ -102,13 +103,13 @@ const CardFace: React.FC<PartProps> = ({ card, option }) => {
 const CardActions: React.FC<PartProps & { team: Team }> = ({ card, option, team }) => {
   const logoUrl = team.imageUrl || team.logoUrl || null;
   const url = `${window.location.origin}${cardPath(team.id, card, option)}`;
-  const { nodeRef, drawing, status, canShare, save, copy, share } = useSeasonCardShare({
+  const { nodeRef, drawing, isWorking, status, canShare, save, copy, share } = useSeasonCardShare({
+    picture: { card, option, asOf: asOf() },
     message: cardMessage(card, option),
     url,
     fileName: `${toTeamSlug(card.teamName)}-${toTeamSlug(card.seasonName)}`,
     logoUrl,
   });
-  const isWorking = status === 'working';
   const press = (action: () => Promise<void>) => () => {
     if (!isWorking) action().catch(() => undefined);
   };
@@ -128,7 +129,12 @@ const CardActions: React.FC<PartProps & { team: Team }> = ({ card, option, team 
         >
           Save picture
         </Button>
-        <Button className="min-h-11" variant="outline" onClick={press(copy)}>
+        <Button
+          className="min-h-11"
+          variant="outline"
+          aria-disabled={isWorking}
+          onClick={press(copy)}
+        >
           Copy text and link
         </Button>
       </div>
@@ -142,7 +148,7 @@ const CardActions: React.FC<PartProps & { team: Team }> = ({ card, option, team 
       </p>
       {drawing && (
         <OffscreenGraphic innerRef={nodeRef}>
-          <SeasonCardGraphic card={card} option={option} logoSrc={drawing.logoSrc} asOf={asOf()} />
+          <SeasonCardGraphic {...drawing} />
         </OffscreenGraphic>
       )}
     </div>

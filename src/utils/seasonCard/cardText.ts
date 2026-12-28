@@ -1,4 +1,5 @@
 import type { NamedMatch, SeasonCard, SeasonCardOption } from './buildSeasonCard';
+import { hasKnownPlace } from './moments';
 
 const RESULT_WORDS = { W: 'win', L: 'loss', T: 'tie' } as const;
 
@@ -33,11 +34,7 @@ export const matchNumber = (card: SeasonCard, option: SeasonCardOption): string 
   if (option.treatment !== 'strip' || option.matchIds.length !== 1) return null;
   const regular = card.matches.filter((match) => !match.playoff);
   const index = regular.findIndex((match) => match.id === option.matchIds[0]);
-  // Two matches stored at one time have no known order, so no number either.
-  const sharesTime = regular.some(
-    (match, other) => other !== index && match.date === regular[index]?.date
-  );
-  return index < 0 || sharesTime
+  return index < 0 || !hasKnownPlace(regular, regular[index])
     ? null
     : `Match ${index + 1} of ${regular.length} · regular season`;
 };

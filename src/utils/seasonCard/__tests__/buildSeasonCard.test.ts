@@ -271,6 +271,9 @@ describe('other seasons need other words', () => {
       expect(build(lostOne).options[0].text).toBe(
         'Corn Kitties won the Recreational title in Fall 2026.'
       );
+      const unscored = source([final('L 0-2 t1', 1), final('W 2-1 t1', 2)], {}, champion);
+      unscored.matches[0].games = null;
+      expect(build(unscored).options[0].text).not.toContain('beat');
     });
   });
 
@@ -282,7 +285,7 @@ describe('other seasons need other words', () => {
       match('L 1-2 t3', 1, late(1)),
       match('L 0-2 t2', 8),
     ]);
-    const spring = { ...FALL, id: 'spring', startDate: '2026-04-23' };
+    const spring = { ...FALL, id: 'spring', startDate: '2026-04-23', matchLosses: 1 };
     const card = build({ ...input, seasons: [...input.seasons, spring] });
     expect(card.options.map(({ headline }) => headline)).toEqual([
       '0–3 in Fall 2026.',
@@ -290,6 +293,65 @@ describe('other seasons need other words', () => {
       'Two matches with Sha-Bags.',
       'First night: October 1.',
     ]);
+  });
+});
+
+describe('what the stored rows cannot prove is not said', () => {
+  const winless = () => [match('L 0-2 t2', 1), match('L 1-2 t3', 8), match('L 0-2 t2', 15)];
+  const withSeason = (input: SeasonCardSource, extra: Partial<CardSeason>) => ({
+    ...input,
+    seasons: [...input.seasons, { ...FALL, id: 'spring', startDate: '2026-04-23', ...extra }],
+  });
+
+  it('says "first time" only when every earlier season is fully on record', () => {
+    expect(keys(build(source(winless())))).toContain('first-meeting');
+    // Totals with no match rows: they may have met then.
+    expect(keys(build(withSeason(source(winless()), { matchLosses: 4 })))).not.toContain(
+      'first-meeting'
+    );
+  });
+
+  it('skips a team it met before with no stored score, and does not miscount it', () => {
+    const matches = winless();
+    matches[0].games = null;
+    const card = build(source(matches));
+    expect(option(card, 'first-meeting').headline).toBe('First time against Double Trouble.');
+    expect(keys(card)).not.toContain('repeat');
+  });
+
+  it('gives no place in the season when one match has no date', () => {
+    const matches = kittiesRegular();
+    matches[5].date = null;
+    const card = build(source(matches, REC_CHAMPION));
+    expect(keys(card)).not.toContain('first-win');
+    expect(matchNumber(card, card.options[0])).toBeNull();
+  });
+
+  it('calls nobody "the" champions when two brackets share a tier', () => {
+    const champions = { [DOGS]: 'Intermediate 1', other: 'Intermediate 2' };
+    const matches = [match('L 0-2 t2', 1), match('W 2-0 t1', 8)];
+    expect(build(source(matches, { champions })).options[0]).toMatchObject({
+      headline: 'Corn Kitties swept a division champion.',
+      text: 'Corn Kitties beat Hole Enchilada Dogs 2–0 on October 8. Hole Enchilada Dogs went on to win a division title.',
+    });
+  });
+
+  it('claims no title when the stored place is not first', () => {
+    const input = source(kittiesRegular(), {}, { isChampion: true, playoffRank: 3 });
+    expect(keys(build(input))).not.toContain('title');
+  });
+
+  it('counts no titles when an earlier one has no known division', () => {
+    const input = source(kittiesRegular(), {}, { isChampion: true, playoffRank: 1 });
+    const card = build(withSeason(input, { isChampion: true, divisionName: null }));
+    expect(card.options[0].headline).toBe('Recreational champions.');
+  });
+
+  it('tells a tie apart from the record', () => {
+    const card = build(source([match('L 0-2 t2', 1), match('T 1-1 t3', 8)]));
+    expect(option(card, 'record').text).toBe(
+      'Corn Kitties finished 0–1 in the regular season. Ties, not in the record: 1.'
+    );
   });
 });
 

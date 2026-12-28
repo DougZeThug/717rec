@@ -160,6 +160,46 @@ describe('what leaves the page', () => {
     await waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
   });
 
+  it('draws the words of the press, also when the reader picks others meanwhile', async () => {
+    const drawn: string[] = [];
+    let finish: (dataUrl: string) => void = () => undefined;
+    capture.mockImplementation((node: HTMLElement) => {
+      drawn.push(node.textContent ?? '');
+      return new Promise<string>((resolve) => {
+        finish = resolve;
+      });
+    });
+    showCard();
+    await press('Save picture');
+    await userEvent.selectOptions(screen.getByLabelText('What the card says'), 'record');
+    await waitFor(() => expect(capture).toHaveBeenCalledTimes(1));
+    expect(drawn[0]).toContain('The first win was a sweep.');
+    expect(screen.getByText('Making the picture…')).toBeInTheDocument();
+    // A second press waits for the first picture.
+    await press('Save picture');
+    expect(capture).toHaveBeenCalledTimes(1);
+    await act(async () => finish(PNG));
+    await press('Save picture');
+    await waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
+    expect(drawn[1]).toContain('1–1 in Fall 2026.');
+    await act(async () => finish(PNG));
+  });
+
+  it('makes a new picture when a correction swaps two results', async () => {
+    const { rerender } = showCard();
+    await press('Save picture');
+    await screen.findByText('Picture saved. Look in your downloads.');
+    const swapped = { ...CARD, matches: [match('1', 'W'), match('2', 'L')] };
+    useSeasonCard.mockReturnValue({ result: { kind: 'card', card: swapped }, error: null });
+    rerender(
+      <MemoryRouter>
+        <TeamSeasonCard team={TEAM} season="last" linkedMoment={null} />
+      </MemoryRouter>
+    );
+    await press('Save picture');
+    await waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
+  });
+
   it('copies the words and an address with the team id', async () => {
     showCard();
     const user = userEvent.setup();
@@ -183,6 +223,7 @@ describe('what leaves the page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Share' }));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0][0]).not.toHaveProperty('files');
+    expect(await screen.findByText(/Shared without the picture/)).toBeInTheDocument();
   });
 
   it('has no Share button where the browser cannot share', () => {

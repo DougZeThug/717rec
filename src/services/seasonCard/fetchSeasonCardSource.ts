@@ -181,7 +181,7 @@ export const fetchSeasonCardSource = async (
   const [field, editions] = await Promise.all([
     supabase
       .from('team_season_stats')
-      .select('team_id, champion, division_name')
+      .select('team_id, champion, playoff_rank, division_name')
       .eq('season_id', chosen.id),
     fetchEditions(chosen.id, teamId),
   ]);
@@ -191,7 +191,10 @@ export const fetchSeasonCardSource = async (
   return {
     ...base,
     champions: Object.fromEntries(
-      teams.filter((row) => row.champion === true).map((row) => [row.team_id, row.division_name])
+      teams
+        // A flag beside another stored place is not a confirmed title.
+        .filter((row) => row.champion === true && (row.playoff_rank ?? 1) === 1)
+        .map((row) => [row.team_id, row.division_name])
     ),
     droppedOut: teams
       .filter((row) => isHiddenDivisionName(row.division_name))
