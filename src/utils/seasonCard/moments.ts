@@ -42,8 +42,11 @@ const isSweep = ({ games }: Shown): boolean => games[1] === 0;
 const nightOf = (match: NamedMatch): string => leagueNightKey(match.date) ?? '';
 /** "October 15", the league night. */
 const day = (match: NamedMatch): string => format(leagueDayDate(nightOf(match)), 'MMMM d');
-const when = (match: NamedMatch): string =>
-  match.playoff ? 'in the playoffs' : `on ${day(match)}`;
+/** A match row may have no date: then the sentence names no day. */
+const when = (match: NamedMatch): string => {
+  if (match.playoff) return 'in the playoffs';
+  return nightOf(match) ? `on ${day(match)}` : 'in the regular season';
+};
 
 const TIER_NAMES = {
   competitive: 'Competitive',

@@ -101,6 +101,7 @@ A team that dropped out that season is never named, and its match still counts. 
 with no stored score is never told. When the match rows do not add up to the stored
 record, the card shows the stored record only, with no pattern. Two matches stored at
 one time, or one match with no date, leave the order open, so none is "the first win". A
+match with no date can still be told; the text then says "in the regular season", not a day. A
 title is confirmed only when no other place is stored beside it. When two brackets of one
 division each had a champion that season, the words are "a division champion". "First time
 against" is offered only when every earlier season's matches are fully stored. Names are the ones in

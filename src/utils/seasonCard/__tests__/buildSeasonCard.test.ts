@@ -388,3 +388,21 @@ it('links to no series when either team is not listed on Compare', () => {
   const teams = TEAMS.map((team) => ({ ...team, isListed: team.id !== DOGS }));
   expect(build(source(kittiesRegular(), REC_CHAMPION), teams).options[0].link).toBeNull();
 });
+
+describe('a regular-season match with no stored date', () => {
+  const noDate = { date: null };
+
+  it('still tells the win over the champions, without a day', () => {
+    const matches = [match('W 2-0 t1', 1, noDate), match('L 0-2 t2', 8), match('L 1-2 t3', 15)];
+    expect(option(build(source(matches, REC_CHAMPION)), 'champions').text).toBe(
+      'Corn Kitties beat Hole Enchilada Dogs 2–0 in the regular season. Hole Enchilada Dogs went on to win the Recreational title.'
+    );
+  });
+
+  it('still tells a repeat opponent, with a day only where one is stored', () => {
+    const matches = [match('L 0-2 t1', 1, noDate), match('L 1-2 t1', 8)];
+    expect(option(build(source(matches)), 'repeat').text).toBe(
+      'Corn Kitties met Hole Enchilada Dogs two times in Fall 2026: 0–2 in the regular season and 1–2 on October 8.'
+    );
+  });
+});
