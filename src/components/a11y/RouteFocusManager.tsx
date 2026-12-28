@@ -147,8 +147,14 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
     const restore = () => {
       work.timer = undefined;
       // The reader (or the page) has put focus somewhere: leave it there.
+      // `data-holds-focus`: a dialog that opened with the page keeps it for the link.
       const active = document.activeElement;
-      if (active && active !== document.body && active !== mainRef.current) return;
+      const isUnclaimed =
+        !active ||
+        active === document.body ||
+        active === mainRef.current ||
+        active.hasAttribute('data-holds-focus');
+      if (!isUnclaimed) return;
       const target = findPressed(pressed);
       if (target instanceof HTMLElement) {
         target.focus({ preventScroll: true });

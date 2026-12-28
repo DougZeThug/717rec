@@ -171,6 +171,14 @@ a comparison can be linked to. Selections replace rather than push, so the
 history does not fill up. Nothing is written to the address until the incoming
 link has been read, so a shared link survives both the first load and a reload.
 
+A link can also open the list of matches: `&matches=all` (2026-12-28). The lead story
+on [Insights](../stats/insights.md#the-lead-story) uses it. While that list is open it
+is part of the address: a press on the other team's name, then Back, finds the list
+open again with the same filter, the same totals and the focus on that name. Closing
+the list takes `matches` out of the address, and the page is ordinary Compare. So does
+another choice of teams. The number of decided matches opens the list as before, and
+that list is not in the address.
+
 **On a phone.** The dropdowns stack. On the ticket each team keeps its own side
 of the score: a long name wraps to more lines there, and one long word breaks. No
 name is cut. The facts under the tear line wrap too. Each comparison row

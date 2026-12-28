@@ -105,16 +105,30 @@ happened. This block says what is behind it: **two teams whose regular season sa
 one thing and whose playoffs say the other.** For example "7 wins each. Quarry
 Owls won 3 of the 4 playoff matches." Under it, one bar for the regular season and
 one for the playoffs, then "See the 14 matches", which opens the pair on
-[Compare](../teams/compare-teams.md). Nothing is stored: a corrected score changes
-the story.
+[Compare](../teams/compare-teams.md) with the list of those matches open (one tap
+since 2026-12-28; before, the reader had to find the list on Compare). Nothing is
+stored: a corrected score changes the story.
 
 **A pair counts when** both teams have a result this season and are not Hidden, one
 team leads the regular season and the other leads the playoffs, and they have at least 10 decided matches, with 3 or more in each part. All seasons count. A tie or a
 bye does not.
 
-**Which pair leads**, in order: a pair with a team that this season's latest
-published recap names in its headline (the editor's choice wins), the pair that met
-last, the closest series, the longest series, then the names.
+**Which pair leads**, in order: a pair that met in the newest finished week of this
+season, a pair with a team that this season's latest published recap names in its
+headline, the pair that met last, the closest series, the longest series, then the
+names. Until 2026-12-28 the headline came first, so an old series of one team in the
+news could hide the pair that had just met. The week is the league week of the newest
+night before today: tonight counts from tomorrow. In the playoffs, once they have a
+result, it is every pair that met in this season's brackets, because the league stores
+no day for a playoff match.
+
+**The line above the headline says how old the story is** (2026-12-28). A pair from
+that week: "Week 8 · Head to head, all seasons". In the playoffs: "These playoffs ·
+Head to head, all seasons". Any other pair: "From the archive · Last met October 22,
+2026", or "Last met Fall 2026 playoffs". With no known last meeting it says only "From
+the archive". A pair whose match tonight is already final can lead too, when no pair
+from the week before has a story: "Tonight · Head to head, all seasons". A tie counts as
+a meeting, and it is in the number of matches on the link, but nobody won it.
 
 **No pair, no block.** The page then starts with the charts. It says nothing about
 comebacks, close games or single throws, because the league does not record them.

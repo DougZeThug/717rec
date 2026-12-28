@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { RecordBookSource } from '../recordBook';
-import { pickStakesSplit } from '../stakesSplit';
+import { type LatestPlay, pickStakesSplit } from '../stakesSplit';
 
 const TEAMS = { a: 'Harbor Hawks', b: 'Quarry Owls', c: 'Air', d: 'Fair Play' };
 type Id = keyof typeof TEAMS;
@@ -125,6 +125,122 @@ describe('pickStakesSplit', () => {
     expect(leader('Quarry Owls take the night')).toBe('Harbor Hawks');
     // Neither team: the usual order again.
     expect(leader('A quiet week')).toBe('Air');
+  });
+
+  describe('the newest finished part of the season', () => {
+    const WEEK: LatestPlay = {
+      kind: 'week',
+      seasonId: 'now',
+      week: 5,
+      weekStart: new Date('2021-02-01T05:00:00Z'),
+      weekEnd: new Date('2021-02-08T05:00:00Z'),
+    };
+    const AIR_FAIR: Series = {
+      pair: ['c', 'd'],
+      regular: [7, 4],
+      playoffs: [0, 3],
+      season: 'now',
+      date: '2021-02-05T00:00:00Z',
+    };
+    const NAMED = 'Quarry Owls take the night';
+    const pick = (source: RecordBookSource, latest: LatestPlay | null) => {
+      const split = pickStakesSplit(source, EVERYONE, NAMED, latest);
+      return [split?.regularLeader.team.teamName, split?.meeting];
+    };
+
+    it('leads with a pair that met in it, before an older series of a team in the headline', () => {
+      const source = book(HAWKS_OWLS, AIR_FAIR);
+      expect(pick(source, WEEK)).toEqual(['Air', { kind: 'week', week: 5 }]);
+      // Nobody met in that week: the older series, and it says that it is old.
+      const later = {
+        ...WEEK,
+        week: 6,
+        weekStart: WEEK.weekEnd,
+        weekEnd: new Date('2021-02-15T05:00:00Z'),
+      };
+      expect(pick(source, later)).toEqual([
+        'Harbor Hawks',
+        { kind: 'archive', lastMet: { playoffSeason: 'old' } },
+      ]);
+    });
+
+    it('lets the headline choose between two pairs that both met in it', () => {
+      const both = book({ ...HAWKS_OWLS, season: 'now', date: '2021-02-04T00:00:00Z' }, AIR_FAIR);
+      expect(pick(both, WEEK)[0]).toBe('Harbor Hawks');
+    });
+
+    it('counts a tie as a meeting, but not the same days of another season', () => {
+      const source = book(HAWKS_OWLS, { ...AIR_FAIR, season: 'old' });
+      expect(pick(source, WEEK)[0]).toBe('Harbor Hawks');
+      source.regularMatches.push({
+        id: 'tie',
+        seasonId: 'now',
+        date: '2021-02-05T01:00:00Z',
+        team1Id: 'd',
+        team2Id: 'c',
+        winnerId: null,
+      });
+      expect(pick(source, WEEK)).toEqual(['Air', { kind: 'week', week: 5 }]);
+    });
+
+    it('dates the last meeting by a tie too, and counts it as a match to see', () => {
+      const source = book(AIR_FAIR);
+      const [last] = source.regularMatches;
+      source.regularMatches.push({
+        ...last,
+        id: 'tie',
+        date: '2021-03-05T00:00:00Z',
+        winnerId: null,
+      });
+      expect(pickStakesSplit(source, EVERYONE)).toMatchObject({
+        headline: '7 wins each. Fair Play won all 3 playoff matches.',
+        matches: 14,
+        meetings: 15,
+        meeting: { kind: 'archive', lastMet: { date: '2021-03-05T00:00:00Z' } },
+      });
+    });
+
+    it("reads this season's bracket while the playoffs run", () => {
+      const source = book(HAWKS_OWLS, { ...AIR_FAIR, season: 'old' });
+      const playoffs: LatestPlay = { kind: 'playoffs', seasonId: 'now' };
+      expect(pick(source, playoffs)[0]).toBe('Harbor Hawks');
+      source.playoffMatches.push({
+        ...source.playoffMatches[0],
+        id: 'now',
+        bracketId: 'now-bracket',
+        team1Id: 'd',
+        team2Id: 'c',
+        winnerId: 'd',
+      });
+      expect(pick(source, playoffs)).toEqual(['Air', { kind: 'playoffs' }]);
+    });
+
+    it('dates an older story by its last regular match, or by the later playoffs', () => {
+      expect(pick(book(AIR_FAIR), null)[1]).toEqual({
+        kind: 'archive',
+        lastMet: { date: '2021-02-05T00:00:00Z' },
+      });
+      expect(pick(book({ ...AIR_FAIR, season: 'old' }), null)[1]).toEqual({
+        kind: 'archive',
+        lastMet: { playoffSeason: 'old' },
+      });
+    });
+
+    const DAY = '2021-02-05T00:00:00Z';
+    it.each([
+      ['the playoffs, when no regular match has a date', null, null, 'old', 'old playoffs'],
+      ['the day, when it is after the playoffs', null, DAY, 'old', DAY],
+      ['nothing, when a playoff match has no season', 'now', DAY, null, undefined],
+    ])('names %s', (_name, seasonId, date, bracketSeason, named) => {
+      const source = book(AIR_FAIR);
+      source.regularMatches = source.regularMatches.map((row) => ({ ...row, seasonId, date }));
+      source.brackets = [{ id: 'old-bracket', seasonId: bracketSeason }];
+      const meeting = pickStakesSplit(source, EVERYONE)?.meeting;
+      const lastMet = meeting?.kind === 'archive' ? meeting.lastMet : null;
+      expect(lastMet?.playoffSeason ? `${lastMet.playoffSeason} playoffs` : lastMet?.date).toBe(
+        named
+      );
+    });
   });
 
   it('matches whole names in the headline, not pieces of words', () => {

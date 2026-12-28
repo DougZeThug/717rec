@@ -102,6 +102,15 @@ describe('useCompareUrlState', () => {
     expect(writes.filter((action) => action === 'REPLACE').length).toBe(1);
   });
 
+  it('opens the match list for the pair of the link only', async () => {
+    const user = userEvent.setup();
+    const { address } = open(['/compare?team1=a&team2=b&matches=all']);
+    expect(address()).toBe('/compare?team1=a&team2=b&matches=all');
+
+    await user.click(screen.getByRole('button', { name: 'Cuzzos on the left' }));
+    await waitFor(() => expect(address()).toBe('/compare?team1=c&team2=b'));
+  });
+
   it('leaves the address alone until there are teams to check it against', () => {
     const { address } = open(['/compare?team1=a&team2=b'], []);
 

@@ -2,13 +2,42 @@ import { useMemo } from 'react';
 
 import { useRecordBookSource } from '@/hooks/history/useRecordBookSource';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
-import { pickStakesSplit, type StakesSplit } from '@/utils/history/stakesSplit';
+import { deriveWeekNumber, getWeekWindow } from '@/services/weeklyRecap/weekWindow';
+import type { RecordBookSource, RecordSeason } from '@/utils/history/recordBook';
+import { type LatestPlay, pickStakesSplit, type StakesSplit } from '@/utils/history/stakesSplit';
+import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 
 interface InsightsLead {
   split: StakesSplit | null;
   /** True during the first try only: a failed read must not hold the page. */
   isLoading: boolean;
 }
+
+/**
+ * The newest finished part of this season: its open bracket once that has a
+ * result, else the league week of the newest night before today. Tonight does
+ * not count until it is over.
+ */
+const findLatestPlay = (
+  { regularMatches, playoffMatches, brackets }: RecordBookSource,
+  { id: seasonId, startDate, playoffsActive }: RecordSeason,
+  today: string
+): LatestPlay | null => {
+  const mine = new Set(brackets.filter((row) => row.seasonId === seasonId).map(({ id }) => id));
+  if (
+    playoffsActive &&
+    playoffMatches.some((match) => match.winnerId && mine.has(match.bracketId ?? ''))
+  ) {
+    return { kind: 'playoffs', seasonId };
+  }
+  if (!startDate) return null;
+  const last = regularMatches
+    .filter((match) => match.seasonId === seasonId && (leagueNightKey(match.date) ?? today) < today)
+    .reduce((newest, { date }) => (date && date > newest ? date : newest), '');
+  if (!last) return null;
+  const week = deriveWeekNumber(startDate, new Date(last));
+  return { kind: 'week', seasonId, week, ...getWeekWindow(startDate, week) };
+};
 
 /**
  * The lead story of Insights while a season runs. Two reads, both shared with
@@ -18,6 +47,7 @@ interface InsightsLead {
 export const useInsightsLead = (activeTeamIds: string[]): InsightsLead => {
   const book = useRecordBookSource(true);
   const recap = usePublishedRecapEdition();
+  const today = leagueTodayKey();
 
   const split = useMemo(() => {
     if (!book.data) return null;
@@ -25,8 +55,9 @@ export const useInsightsLead = (activeTeamIds: string[]): InsightsLead => {
     // Last season's headline says nothing about this one.
     const isCurrent = active !== undefined && recap.data?.facts.seasonId === active.id;
     const headline = isCurrent ? recap.data?.version.headline : null;
-    return pickStakesSplit(book.data, new Set(activeTeamIds), headline);
-  }, [book.data, recap.data, activeTeamIds]);
+    const latest = active ? findLatestPlay(book.data, active, today) : null;
+    return pickStakesSplit(book.data, new Set(activeTeamIds), headline, latest);
+  }, [book.data, recap.data, activeTeamIds, today]);
 
   return {
     split,

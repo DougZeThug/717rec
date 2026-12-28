@@ -11,6 +11,7 @@ import {
 import { LoadingState } from '@/components/ui/loading-state';
 import { SectionError } from '@/components/ui/SectionError';
 import { ToggleButtonGroup } from '@/components/ui/ToggleButtonGroup';
+import { useEntryState, useIsReturnVisit } from '@/hooks/useEntryState';
 import { useOpponentHistory } from '@/hooks/useHeadToHead';
 import { cn } from '@/lib/utils';
 import type { OpponentHistory, PlayoffMatchInfo } from '@/types/headToHead';
@@ -37,6 +38,11 @@ interface OpponentHistoryModalProps {
    * mounts. Give it an id, and Back from a page opened here returns focus to it.
    */
   opener?: HTMLElement | null;
+  /**
+   * The open list is in the address. Back from a page opened here finds the list
+   * open again, as it was left, so a link does not close it and the filter is kept.
+   */
+  hasOwnAddress?: boolean;
 }
 
 type HistoryMatch = OpponentHistory['matches'][number];
@@ -93,6 +99,12 @@ const describeMatch = (
   };
 };
 
+/**
+ * For a link in a list that is open again on Back: focus returns to the link
+ * itself, and not to another link with the same address behind the dialog.
+ */
+const returnHere = (id: string) => ({ id, 'data-return-to': id });
+
 const LINK =
   'hit-area-44 rounded-sm underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
@@ -109,7 +121,8 @@ const MatchRow: React.FC<{
   match: HistoryMatch;
   teamId: string;
   story: PlayoffStory | undefined;
-}> = ({ match, teamId, story }) => {
+  hasOwnAddress: boolean;
+}> = ({ match, teamId, story, hasOwnAddress }) => {
   const result = readTeamMatchResult(asResult(match), teamId);
   if (!result) return null;
   const { score, spoken } = formatTeamMatchResult(result);
@@ -128,7 +141,11 @@ const MatchRow: React.FC<{
         {title && <p className="font-medium">{title}</p>}
         {detail && <p className="text-muted-foreground">{detail}</p>}
         {story === 'unclear' && seasonId && (
-          <Link to={historySeasonHref(seasonId)} className={LINK}>
+          <Link
+            to={historySeasonHref(seasonId)}
+            className={LINK}
+            {...(hasOwnAddress && returnHere(`match-log-${match.id}`))}
+          >
             See the season in History
           </Link>
         )}
@@ -174,26 +191,41 @@ const groupMatches = (shown: HistoryMatch[], mayBeCut: boolean) => {
   ];
 };
 
+/** What the reader set in the list. The rows keep the height "All" had. */
+interface ListView {
+  filter: MatchFilter;
+  allHeight?: string;
+}
+const ALL_SHOWN: ListView = { filter: 'all' };
+
 const OpponentHistoryBody: React.FC<{
   history: OpponentHistory;
   teamId: string;
   teamName: string;
   opponentName: string;
   onOpponentClick: (event: React.MouseEvent) => void;
-}> = ({ history: { summary, matches }, teamId, teamName, opponentName, onOpponentClick }) => {
-  const [filter, setFilter] = useState<MatchFilter>('all');
+  hasOwnAddress: boolean;
+}> = ({
+  history: { summary, matches },
+  teamId,
+  teamName,
+  opponentName,
+  onOpponentClick,
+  hasOwnAddress,
+}) => {
+  const kept = useEntryState(`match-log:${teamId}:${summary.opponent_id}`, ALL_SHOWN);
+  const fresh = useState(ALL_SHOWN);
+  const [{ filter, allHeight }, setView] = hasOwnAddress ? kept : fresh;
   // The dialog is centred, so a shorter list would move the filter under the
   // reader's finger. The rows keep the height that "All" had when they left it.
   const rows = useRef<HTMLDivElement>(null);
-  const [allHeight, setAllHeight] = useState<string>();
   const pickFilter = (next: MatchFilter) => {
-    if (rows.current) {
-      // Computed style: offsetHeight is a whole number, and that moved the dialog by 1px.
-      if (filter === 'all') setAllHeight(getComputedStyle(rows.current).height);
-      // A new filter starts at its first row.
-      rows.current.scrollTop = 0;
-    }
-    setFilter(next);
+    const list = rows.current;
+    // Computed style: offsetHeight is a whole number, and that moved the dialog by 1px.
+    const height = list && filter === 'all' ? getComputedStyle(list).height : allHeight;
+    // A new filter starts at its first row.
+    if (list) list.scrollTop = 0;
+    setView({ filter: next, allHeight: height });
   };
 
   // A full list can be cut short, so its own count can be too low.
@@ -244,7 +276,12 @@ const OpponentHistoryBody: React.FC<{
             {ties > 0 && `, ${count(ties, 'tie', 'ties')}`} against
           </span>
           <span>
-            <Link to={`/teams/${summary.opponent_id}`} onClick={onOpponentClick} className={LINK}>
+            <Link
+              to={`/teams/${summary.opponent_id}`}
+              onClick={onOpponentClick}
+              className={LINK}
+              {...(hasOwnAddress && returnHere('match-log-opponent'))}
+            >
               {opponentName}
             </Link>
           </span>
@@ -305,6 +342,7 @@ const OpponentHistoryBody: React.FC<{
                     match={match}
                     teamId={teamId}
                     story={stories.get(match.id)}
+                    hasOwnAddress={hasOwnAddress}
                   />
                 ))}
               </ul>
@@ -325,6 +363,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
   opponentId,
   opponentName,
   opener: givenOpener,
+  hasOwnAddress = false,
 }) => {
   const {
     data: history,
@@ -341,8 +380,12 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
     // A new tab or window: this page stays, and so does the dialog.
     if (event.metaKey || event.ctrlKey || event.shiftKey) return;
     isLeaving.current = true;
-    onClose();
+    // With its own address the open list is a page to come Back to: closing it
+    // would take it out of that address.
+    if (!hasOwnAddress) onClose();
   };
+  const isReturn = useIsReturnVisit(`match-log-open:${teamId}:${opponentId}`);
+  const holdsFocus = hasOwnAddress && isReturn;
 
   const body = () => {
     if (history) {
@@ -353,6 +396,7 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
           teamName={teamName}
           opponentName={opponentName}
           onOpponentClick={leaveToOpponent}
+          hasOwnAddress={hasOwnAddress}
         />
       );
     }
@@ -375,7 +419,15 @@ export const OpponentHistoryModal: React.FC<OpponentHistoryModalProps> = ({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent
         className="flex max-h-[80vh] flex-col supports-[height:80dvh]:max-h-[80dvh]"
-        data-return-to={opener?.id || undefined}
+        data-return-to={(!hasOwnAddress && opener?.id) || undefined}
+        // Back to the open list: hold the focus on the dialog, so that
+        // RouteFocusManager can give it to the link the reader pressed.
+        data-holds-focus={holdsFocus || undefined}
+        onOpenAutoFocus={(event) => {
+          if (!holdsFocus) return;
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (!isLeaving.current && opener instanceof HTMLElement) opener.focus();

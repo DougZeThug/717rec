@@ -173,12 +173,30 @@ const DialogPage: React.FC = () => {
   );
 };
 
+/** A page that opens with its dialog. `holds`: it keeps the focus for the link. */
+const OpenDialogPage: React.FC<{ holds: boolean }> = ({ holds }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => dialogRef.current?.focus(), []);
+  return (
+    <>
+      <Link to="/teams/pin-pals">Pin Pals</Link>
+      <div role="dialog" ref={dialogRef} tabIndex={-1} data-holds-focus={holds || undefined}>
+        <Link to="/teams/pin-pals" id="in-list" data-return-to="in-list">
+          Pin Pals in the list
+        </Link>
+      </div>
+    </>
+  );
+};
+
 const DialogHarness: React.FC = () => {
   const mainRef = useRef<HTMLElement>(null);
   return (
     <main ref={mainRef} id="main-content" tabIndex={-1} data-testid="main">
       <Routes>
         <Route path="/compare" element={<DialogPage />} />
+        <Route path="/compare/matches" element={<OpenDialogPage holds />} />
+        <Route path="/compare/other" element={<OpenDialogPage holds={false} />} />
         <Route path="/teams/:slug" element={<TeamPage />} />
       </Routes>
       <RouteFocusManager mainRef={mainRef} />
@@ -318,6 +336,39 @@ describe('RouteFocusManager', () => {
       await waitFor(() =>
         expect(screen.getByRole('button', { name: '14 decided matches' })).toHaveFocus()
       );
+    });
+
+    it('focuses the link itself when Back finds its dialog open', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/compare/matches']}>
+          <DialogHarness />
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('link', { name: 'Pin Pals in the list' }));
+      await screen.findByRole('heading', { name: 'Team' });
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      await waitFor(() =>
+        expect(screen.getByRole('link', { name: 'Pin Pals in the list' })).toHaveFocus()
+      );
+    });
+
+    it('leaves the focus on any other dialog, such as an open pop-up', async () => {
+      const user = userEvent.setup();
+      render(
+        <MemoryRouter initialEntries={['/compare/other']}>
+          <DialogHarness />
+        </MemoryRouter>
+      );
+
+      await user.click(screen.getByRole('link', { name: 'Pin Pals in the list' }));
+      await screen.findByRole('heading', { name: 'Team' });
+      await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+      expect(await screen.findByRole('dialog')).toHaveFocus();
+      expect(screen.getByRole('link', { name: 'Pin Pals in the list' })).not.toHaveFocus();
     });
 
     it('finds the link when the page tidied its address just before the press', async () => {

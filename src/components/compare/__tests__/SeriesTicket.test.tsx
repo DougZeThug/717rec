@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SeriesTicket } from '@/components/compare/SeriesTicket';
@@ -10,10 +10,12 @@ vi.mock('@/components/stats/OpponentHistoryModal', () => ({
   OpponentHistoryModal: ({
     onClose,
     opener,
+    hasOwnAddress,
     ...props
   }: {
     onClose: () => void;
     opener?: HTMLElement | null;
+    hasOwnAddress?: boolean;
     teamId: string;
     teamName: string;
     opponentId: string;
@@ -22,6 +24,7 @@ vi.mock('@/components/stats/OpponentHistoryModal', () => ({
     <div role="dialog">
       {[props.teamId, props.teamName, props.opponentId, props.opponentName].join(' ')}
       <p>Opened by {opener?.textContent}</p>
+      {hasOwnAddress && <p>In the address</p>}
       <button type="button" onClick={onClose}>
         Close
       </button>
@@ -97,9 +100,56 @@ describe('SeriesTicket', () => {
     expect(await screen.findByRole('dialog')).toHaveTextContent('id-Alpha Alpha id-Beta Beta');
     // The list gives focus back to this button on close.
     expect(screen.getByText('Opened by 14 decided matches')).toBeInTheDocument();
+    expect(screen.queryByText('In the address')).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('opens the match list at once from a link to the matches, and closes to plain Compare', async () => {
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/compare',
+          element: <SeriesTicket team1={side('Alpha')} team2={side('Beta')} series={series()} />,
+        },
+      ],
+      { initialEntries: ['/insights', '/compare?team1=a&team2=b&matches=all'] }
+    );
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent('id-Alpha Alpha id-Beta Beta');
+    expect(screen.getByText('Opened by 14 decided matches')).toBeInTheDocument();
+    expect(screen.getByText('In the address')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // The pair stays, and Back still leaves for Insights: no extra history entry.
+    expect(router.state.location.search).toBe('?team1=a&team2=b');
+    expect(router.state.historyAction).toBe('REPLACE');
+
+    // The button works as it always did.
+    await userEvent.click(screen.getByRole('button', { name: '14 decided matches' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('In the address')).not.toBeInTheDocument();
+    expect(router.state.location.search).toBe('?team1=a&team2=b');
+  });
+
+  // The list has its own message and Try again; the ticket has none.
+  it.each([
+    ['opens the list when the series could not be read', null, 1],
+    [
+      'opens no list for two teams that never met',
+      series({ team1Wins: 0, team2Wins: 0, lastMet: null }),
+      0,
+    ],
+  ])('%s, from such a link', async (_name, value, dialogs) => {
+    render(
+      <MemoryRouter initialEntries={['/compare?team1=a&team2=b&matches=all']}>
+        <SeriesTicket team1={side('Alpha')} team2={side('Beta')} series={value} />
+      </MemoryRouter>
+    );
+    await vi.waitFor(() => expect(screen.queryAllByRole('dialog')).toHaveLength(dialogs));
   });
 
   // 8:30 PM on October 31 in the league is already November in UTC.

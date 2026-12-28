@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 
 import { LogoSquare } from '@/components/home/paperParts';
 import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
+import { ALL_MATCHES, MATCHES_PARAM } from '@/utils/compareLinks';
 import { formatLastMeeting } from '@/utils/dateline';
 
 // Loaded on the first press, so the page itself stays small.
@@ -60,14 +61,16 @@ const Side: React.FC<{ team: TeamComparisonSide; wins?: number }> = ({ team, win
 const SeriesFacts: React.FC<{
   series: Series;
   decided: number;
-  onShowMatches: (opener: HTMLElement) => void;
-}> = ({ series, decided, onShowMatches }) => (
+  buttonRef: React.Ref<HTMLButtonElement>;
+  onShowMatches: () => void;
+}> = ({ series, decided, buttonRef, onShowMatches }) => (
   <p className={cn('paper-mono flex flex-wrap justify-between gap-x-4 gap-y-1 text-xs', INK)}>
     <button
+      ref={buttonRef}
       type="button"
       id={MATCHES_BUTTON_ID}
       aria-haspopup="dialog"
-      onClick={(event) => onShowMatches(event.currentTarget)}
+      onClick={onShowMatches}
       className="hit-area-44 underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
     >
       {count(decided, 'decided match', 'decided matches')}
@@ -92,10 +95,26 @@ interface SeriesTicketProps {
 
 /** The record between the two teams, printed like the rivalry tickets on Insights. */
 export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series }) => {
-  // The button that opened the match list, null while it is closed. Kept here,
-  // because focus can move while the list's code downloads.
-  const [opener, setOpener] = useState<HTMLElement | null>(null);
-  const closeMatches = () => setOpener(null);
+  // The button of the match list takes the focus back when the list closes. Kept
+  // here, because focus can move while the list's code downloads.
+  const [button, setButton] = useState<HTMLButtonElement | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  // A link to the matches themselves ("See the 14 matches" on Insights): the
+  // open list is part of the address until the reader closes it.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const isLinked = searchParams.get(MATCHES_PARAM) === ALL_MATCHES;
+  const closeMatches = () => {
+    setIsOpen(false);
+    if (!isLinked) return;
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        params.delete(MATCHES_PARAM);
+        return params;
+      },
+      { replace: true, preventScrollReset: true }
+    );
+  };
   const decided = series ? series.team1Wins + series.team2Wins : 0;
   const played = decided > 0 ? series : null;
   const heading = series ? 'No series yet' : 'Series not loaded';
@@ -121,7 +140,12 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
         </div>
         <span className="paper-tear" />
         {played ? (
-          <SeriesFacts series={played} decided={decided} onShowMatches={setOpener} />
+          <SeriesFacts
+            series={played}
+            decided={decided}
+            buttonRef={setButton}
+            onShowMatches={() => setIsOpen(true)}
+          />
         ) : (
           <p className="text-center text-sm text-foreground">
             {series
@@ -130,13 +154,15 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
           </p>
         )}
       </div>
-      {opener && (
+      {/* A link to a series that could not be read: the list says so, with Try again. */}
+      {(button ? isOpen || isLinked : isLinked && !series) && (
         <DeferredForm loader={matchList} name="match list" onDismiss={closeMatches}>
           {(OpponentHistoryModal) => (
             <OpponentHistoryModal
               isOpen
               onClose={closeMatches}
-              opener={opener}
+              opener={button}
+              hasOwnAddress={isLinked}
               teamId={team1.id}
               teamName={team1.name}
               opponentId={team2.id}
