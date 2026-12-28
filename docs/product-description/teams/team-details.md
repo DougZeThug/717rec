@@ -108,11 +108,17 @@ The team picks what the card says, from a list. The first one is chosen on arriv
 
 **What the bracket proves (2026-12-28).** A playoff result carries the round as the bracket
 page names it, for example "Winners Final". It has no round when two of the team's stored
-matches share one. "Forced the reset" and "Won the title" are printed only when the
-bracket itself proves them: it holds exactly two rounds of finals, the team won both
-against one opponent, and it lost once before that, on the winners' side. Two finals with
-the same score prove nothing alone: then the card shows the simple title. **See the
-bracket** opens that exact bracket. When the last final and the stored place disagree, the
+matches share one. A final gets a label in two stories only:
+
+- **A title through a bracket reset.** "Forced the reset" stands on the first final and
+  "Won the title" on the second. The bracket itself must prove it: it holds exactly two
+  rounds of finals, the team won both against one opponent, and it lost once before that,
+  on the winners' side. Two finals with the same score prove nothing alone.
+- **The answer.** "Won the title" stands on the one final the team played. It needs no
+  second final and no loss: the team won every playoff match (see the table above).
+
+Any other title is the simple one, with no label on its final. **See the bracket** opens
+that exact bracket. When the last final and the stored place disagree, the
 bracket is right: a stored champion that lost it reads "Runner-up" on the card, and a team
 that won it with another stored place gets no place there. Two old brackets store both
 finals in one round: the position in the round then says which one was the last.

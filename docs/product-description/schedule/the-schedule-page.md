@@ -328,15 +328,17 @@ sits between the band and the tabs, with the team's name on the right.
   the time and the opponent are not a link: the reader is already on the page. At
   most one action is orange, by the rule in
   [Which action stands out](../home/your-next-match.md#which-action-stands-out).
-- Both pages read live scoring through one shared piece of code
-  (`useTicketLive`), so the same match says and opens the same thing on both. A
-  final match with recorded games has "View games" in its result box here too, and
-  one without games is plain text. Back returns to the same night. (Until
-  2026-12-28 the box here was always plain text.)
-- When the live scores cannot be checked, the section says "Live scores couldn’t
-  be checked. A match here may already have its score." with **Try again**, and no
-  match is named "Up next" until the check works. It says nothing on a night still
-  to come. (Until 2026-12-28 this page said nothing at all.)
+- The same match says and opens the same thing here and on Home. A final match
+  with recorded games has "View games" in its result box here too, and one without
+  games is plain text. Back returns to the same night. (Until 2026-12-28 the box
+  here was always plain text.)
+- When the page cannot check whether a match without a result is being scored or is
+  already over, the section says "Live scores couldn’t be checked. A match here may
+  already have its score." with **Try again**, and no match is named "Up next" until
+  the check works. It says nothing on a night still to come. (Until 2026-12-28 this
+  page said nothing at all.)
+- When only the recorded games of a final match cannot be read, there is no notice:
+  the result is right, but its box is plain text, without "View games".
 - With no match row yet, on today or a later night, one line shows instead:
   "Your slots: 6:30 PM, 7:00 PM. Opponent not posted yet.", "Bye this week.", or
   "No match this night." when other teams play and theirs does not.
