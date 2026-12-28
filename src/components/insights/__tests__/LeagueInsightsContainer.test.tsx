@@ -10,6 +10,9 @@ const mockUseSeasonPhase = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useLeagueInsights', () => ({
   useLeagueInsights: () => mockUseLeagueInsights(),
 }));
+vi.mock('@/hooks/useInsightsLead', () => ({
+  useInsightsLead: () => ({ split: null, isLoading: false }),
+}));
 vi.mock('@/hooks/scheduling/useSeasonPhase', () => ({
   useSeasonPhase: () => mockUseSeasonPhase(),
 }));
@@ -29,6 +32,7 @@ const base: LeagueInsightsData = {
   divisionStrength: [],
   parity: null,
   topPerformers: [],
+  activeTeamIds: [],
   isLoading: false,
   error: null,
   refetch: vi.fn(),

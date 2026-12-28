@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LeagueInsightsData } from '@/hooks/useLeagueInsights';
@@ -7,6 +8,10 @@ const mockUseLeagueInsights = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useLeagueInsights', () => ({
   useLeagueInsights: () => mockUseLeagueInsights(),
+}));
+const mockUseInsightsLead = vi.fn();
+vi.mock('@/hooks/useInsightsLead', () => ({
+  useInsightsLead: (ids: string[]) => mockUseInsightsLead(ids),
 }));
 vi.mock('@/hooks/scheduling/useSeasonPhase', () => ({
   useSeasonPhase: () => ({ phase: 'season', nextStart: null, isLoading: false }),
@@ -46,6 +51,7 @@ const data: LeagueInsightsData = {
     competitiveTeams: 6,
   },
   topPerformers: [],
+  activeTeamIds: ['t1', 't2'],
   isLoading: false,
   error: null,
   refetch: vi.fn(),
@@ -54,6 +60,7 @@ const data: LeagueInsightsData = {
 describe('LeagueInsightsContainer content', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseInsightsLead.mockReturnValue({ split: null, isLoading: false });
   });
 
   it('lays out the heading, overview, charts row, matchups and top performers', async () => {
@@ -66,6 +73,53 @@ describe('LeagueInsightsContainer content', () => {
     expect(screen.getByText('parity card for 12 teams')).toBeInTheDocument();
     expect(screen.getByText('division matchups')).toBeInTheDocument();
     expect(screen.getByText('top performers')).toBeInTheDocument();
+  });
+
+  it('starts with one story and its link, and puts the totals last', () => {
+    mockUseLeagueInsights.mockReturnValue(data);
+    const side = (teamId: string, teamName: string, regular: number, playoffs: number) => ({
+      team: { teamId, teamName, hasPage: true, logoUrl: null },
+      regular,
+      playoffs,
+    });
+    mockUseInsightsLead.mockReturnValue({
+      split: {
+        headline: '7 wins each. Quarry Owls won 3 of the 4 playoff matches.',
+        matches: 14,
+        regularLeader: side('t1', 'Harbor Hawks', 6, 1),
+        playoffLeader: side('t2', 'Quarry Owls', 4, 3),
+      },
+      isLoading: false,
+    });
+    render(
+      <MemoryRouter>
+        <LeagueInsightsContainer />
+      </MemoryRouter>
+    );
+    expect(mockUseInsightsLead).toHaveBeenCalledWith(['t1', 't2']);
+
+    const lead = screen.getByRole('region', { name: /7 wins each/ });
+    expect(within(lead).getByText(/^Regular season: Harbor Hawks 6, Quarry Owls 4/)).toBeVisible();
+    expect(within(lead).getByText(/^Playoffs: Harbor Hawks 1, Quarry Owls 3/)).toBeVisible();
+    expect(within(lead).getAllByRole('link')).toHaveLength(1);
+    expect(within(lead).getByRole('link', { name: /See the 14 matches/ })).toHaveAttribute(
+      'href',
+      '/compare?team1=t1&team2=t2'
+    );
+    const totals = screen.getByText('overview cards');
+    for (const earlier of [lead, screen.getByText('top performers')]) {
+      expect(
+        earlier.compareDocumentPosition(totals) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+  });
+
+  it('waits for the story, so it never pushes a chart down', () => {
+    mockUseLeagueInsights.mockReturnValue(data);
+    mockUseInsightsLead.mockReturnValue({ split: null, isLoading: true });
+    render(<LeagueInsightsContainer />);
+    expect(screen.getByText('Crunching the numbers...')).toBeInTheDocument();
+    expect(screen.queryByText('overview cards')).not.toBeInTheDocument();
   });
 
   it('leaves the parity card out when there are no parity numbers yet', async () => {

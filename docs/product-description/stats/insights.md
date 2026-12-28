@@ -2,7 +2,8 @@
 
 ## Summary
 
-`/insights` is a single page of league-wide numbers: how big the league is, how
+`/insights` is a single page about the whole league. While a season runs it leads
+with one checked story, then gives the numbers: how big the league is, how
 strong each division is, how even the competition is, how the divisions do
 against each other, and which teams lead in six categories. It is the only page
 in the app that describes the league rather than a team, a match, or a season's
@@ -13,9 +14,11 @@ table.
 league's finished seasons** (2026-12-23; it used to say "No data yet"). The rest
 of this document is the page while a season runs.
 
-It is entirely read-only and entirely derived. It fetches nothing of its own
-beyond what `/stats` already fetches, plus one extra query for the
-division-against-division records. Everything else is arithmetic done in the
+It is entirely read-only and entirely derived. Besides
+what `/stats` already fetches it reads the division-against-division records, and,
+for [the lead story](#the-lead-story), the same stored results as the
+[League Record Book](../history/past-seasons.md#the-league-record-book) and the
+latest published recap. Those last two are shared with other pages. Everything else is arithmetic done in the
 browser over the standings.
 
 The page is reached from an "Insights" button (on a phone under the rows, in "More stats", under the message when there are no rows, or, between seasons, also a link beside the last final standings) on
@@ -26,10 +29,10 @@ the **Between seasons** block on [Home](../home/the-home-page.md#arrive).
 
 A player presses "Insights" on the standings. A spinner reads "Crunching the
 numbers...". A second later the page shows a heading, "League Insights", and
-five blocks down the page:
+these blocks down the page:
 
-1. **Four stat cards**: Teams, Matches Played, Avg Power Score with the median
-   underneath, and Avg Win Rate.
+1. **[The lead story](#the-lead-story)**, when there is one: a navy block with one
+   sentence, two bars and one link to the matches.
 2. **Division Strength**: a horizontal bar chart, one bar per division, showing
    each division's average power score on a 0–100 axis. Hovering a bar shows its
    average power score, average win rate, and team count.
@@ -43,6 +46,9 @@ five blocks down the page:
 5. **Top Performers**: up to six cards — Top Power Score, Best Win Rate, Toughest
    Schedule, Longest Win Streak, Most Improved, Biggest Drop — each naming a team
    and linking to it.
+6. **Four stat cards**: Teams, Matches Played, Avg Power Score with the median
+   underneath, and Avg Win Rate. They were the first thing on the page until
+   2026-12-27.
 
 ## The interaction, event by event
 
@@ -58,8 +64,10 @@ stateDiagram-v2
 
 ### Arrive
 
-Three things load: the standings, this week's biggest risers, and this week's
-biggest fallers. The whole page waits for all three — there is one spinner for
+Three things load for the numbers: the standings, this week's biggest risers, and
+this week's biggest fallers. Two more load for the lead story, which is on top: a
+story that came later would push the charts down. The page waits for the first try
+of those two, never for a retry, and works without them. The whole page waits — there is one spinner for
 everything, not a skeleton per card.
 
 A fourth query, for Division Matchups, runs independently and fills that one card
@@ -79,8 +87,8 @@ Nothing is recorded and nothing is kept.
 
 ### Begin editing
 
-There is nothing to edit. The page has no controls at all beyond the links inside
-the Top Performers cards. It is the most inert page in the app.
+There is nothing to edit. The page has no controls at all beyond the link in the
+lead story and the links inside the Top Performers cards. It is the most inert page in the app.
 
 ### While editing
 
@@ -89,6 +97,27 @@ Not applicable. Nothing on this page responds to anything except new data.
 ### Submit
 
 Not applicable.
+
+## The lead story
+
+Added 2026-12-27, for the time a season or its playoffs run. Home says what
+happened. This block says what is behind it: **two teams whose regular season says
+one thing and whose playoffs say the other.** For example "7 wins each. Quarry
+Owls won 3 of the 4 playoff matches." Under it, one bar for the regular season and
+one for the playoffs, then "See the 14 matches", which opens the pair on
+[Compare](../teams/compare-teams.md). Nothing is stored: a corrected score changes
+the story.
+
+**A pair counts when** both teams have a result this season and are not Hidden, one
+team leads the regular season and the other leads the playoffs, and they have at least 10 decided matches, with 3 or more in each part. All seasons count. A tie or a
+bye does not.
+
+**Which pair leads**, in order: a pair with a team that this season's latest
+published recap names in its headline (the editor's choice wins), the pair that met
+last, the closest series, the longest series, then the names.
+
+**No pair, no block.** The page then starts with the charts. It says nothing about
+comebacks, close games or single throws, because the league does not record them.
 
 ## The offseason edition
 
@@ -228,8 +257,8 @@ The six top performers, in order:
 | The user's role       | No effect. A visitor, a player, and an admin see an identical page. Nothing here is gated and nothing is highlighted for the signed-in user's team.                                                                                                                                                | No effect.                                                                                                                    |
 | The record's state    | With no team having played, [the offseason edition](#the-offseason-edition) takes the page ("No data yet" only when no season is finished). A card whose input is missing is absent rather than empty: no divisions means no Division Strength chart, no performers means no Top Performers block. | A first result being completed elsewhere turns the empty page into a full one on the next refetch.                            |
 | The season's state    | Everything except Division Matchups is the active season, and nothing says so — there is no season badge on this page. Division Matchups is every season ever.                                                                                                                                     | A season activated elsewhere turns the page back to [the offseason edition](#the-offseason-edition) until matches are played. |
-| Viewport              | The stat cards are two across on a phone and four on a wide screen. The two charts sit side by side above a large screen and stack below it. Top Performers is one, two, or three columns.                                                                                                         | No effect beyond re-flowing.                                                                                                  |
-| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches each Top Performer card in turn; nothing else on the page is focusable.                                                                                                                                                      | No shortcuts.                                                                                                                 |
+| Viewport              | The lead story is one column, and two on a wide screen. The stat cards are two across on a phone and four on a wide screen. The two charts sit side by side above a large screen and stack below it. Top Performers is one, two, or three columns.                                                 | No effect beyond re-flowing.                                                                                                  |
+| Keys the page honours | Nothing is focused on arrival and there are no shortcuts. Tab reaches the lead story's link, then each Top Performer card; nothing else on the page is focusable.                                                                                                                                  | No shortcuts.                                                                                                                 |
 
 ## Cancel and interrupt
 

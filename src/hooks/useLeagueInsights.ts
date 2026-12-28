@@ -40,6 +40,8 @@ export interface LeagueInsightsData {
   divisionStrength: DivisionStrength[];
   parity: ParityMetrics | null;
   topPerformers: TopPerformer[];
+  /** The teams with a result this season. */
+  activeTeamIds: string[];
   isLoading: boolean;
   error: Error | null;
   refetch: () => void;
@@ -96,6 +98,7 @@ export function useLeagueInsights(): LeagueInsightsData {
         divisionStrength: [],
         parity: null,
         topPerformers: [],
+        activeTeamIds: [],
       };
     }
 
@@ -105,7 +108,13 @@ export function useLeagueInsights(): LeagueInsightsData {
       (r): r is typeof r & { powerScore: number } => r.wins + r.losses > 0 && r.powerScore !== null
     );
     if (activeTeams.length === 0) {
-      return { overview: null, divisionStrength: [], parity: null, topPerformers: [] };
+      return {
+        overview: null,
+        divisionStrength: [],
+        parity: null,
+        topPerformers: [],
+        activeTeamIds: [],
+      };
     }
 
     const powerScores = activeTeams.map((r) => r.powerScore);
@@ -252,7 +261,13 @@ export function useLeagueInsights(): LeagueInsightsData {
       });
     }
 
-    return { overview, divisionStrength, parity, topPerformers };
+    return {
+      overview,
+      divisionStrength,
+      parity,
+      topPerformers,
+      activeTeamIds: activeTeams.map((team) => team.teamId),
+    };
   }, [rankings, risersData, fallersData]);
 
   return {
