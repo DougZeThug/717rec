@@ -27,7 +27,9 @@ const ThrowerSide: React.FC<ThrowerSideProps> = ({
     <div className="mb-1 truncate text-xs uppercase tracking-wide text-muted-foreground">
       {label}
     </div>
-    <div className="flex flex-wrap gap-1.5">
+    {/* One name to a row on a phone, whatever its length: names load after the
+        page ("Player" until then), and must not move the score grids below. */}
+    <div className="grid gap-1.5 min-[480px]:grid-cols-2">
       {options.length === 0 ? (
         <span className="text-xs text-muted-foreground">No players selected</span>
       ) : (
@@ -41,7 +43,7 @@ const ThrowerSide: React.FC<ThrowerSideProps> = ({
             className={cn(
               // paper-chip: a square ink-outlined chip on paper; the active
               // thrower keeps its fill (src/styles/paper.css).
-              'paper-chip min-h-[44px] rounded-full border px-3 text-xs font-medium transition-colors',
+              'paper-chip min-h-[44px] truncate rounded-full border px-3 text-xs font-medium transition-colors',
               option.id === activeId
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'border-border bg-background text-muted-foreground hover:bg-muted',

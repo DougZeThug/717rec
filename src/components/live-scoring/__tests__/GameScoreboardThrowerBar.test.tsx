@@ -79,6 +79,11 @@ describe('ThrowerBar', () => {
 
     // Mobile-critical touch targets use the component's current min-height contract.
     expect(screen.getByRole('button', { name: 'Bill' })).toHaveClass('min-h-[44px]');
+    // One name to a row on a phone, cut if long, so a name that loads late
+    // cannot change the height and move the score grids.
+    expect(screen.getByRole('button', { name: 'Bill' })).toHaveClass('truncate');
+    expect(screen.getByRole('button', { name: 'Bill' }).parentElement).toHaveClass('grid');
+    expect(screen.getByRole('button', { name: 'Bill' }).parentElement).not.toHaveClass('flex-wrap');
     // On paper each name is a square ink chip; paper.css reads aria-pressed to
     // keep the active thrower's fill.
     expect(screen.getByRole('button', { name: 'Doug' })).toHaveClass('paper-chip', 'rounded-full');

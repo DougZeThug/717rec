@@ -283,6 +283,12 @@ feed per-player statistics only once the result is saved.
   name**, so the grids moved down 20 pixels when both scores were tapped. It now
   stays on one line, and the grids do not move on the second tap (measured with
   fake data at 320 pixels).
+- Fixed 2026-12-28: **player names that loaded late moved the grids.** Until they
+  load, each thrower button says "Player", and two of those wrapped to two rows;
+  short names then fitted in one row, so everything below jumped up 50 pixels. A
+  team's two throwers now sit one above the other on a phone, side by side from
+  480 pixels wide, and a long name is cut with "…" (measured with fake data at
+  320, 360, 390 and 1280 pixels).
 - **The "how many bags in the hole?" prompt moves the second grid down** about
   92 pixels when the first score is tapped (measured at 320 pixels). This is
   older than the 2026-11-10 change. Doug (2026-11-11) chose to keep it: the
