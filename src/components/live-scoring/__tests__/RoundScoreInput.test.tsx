@@ -113,21 +113,45 @@ describe('RoundScoreInput', () => {
     expect(screen.getByTestId('net-preview')).toHaveTextContent('Baggers +3');
   });
 
-  // A long name wrapped the preview onto two lines and pushed the score grids
-  // down 20 px. The name now truncates and "+N" never shrinks.
-  it('keeps the preview on one line: the name truncates, +N stays whole', async () => {
+  // The scorer looks at Save Round before the press, so the result sits there.
+  it('puts the result right above Save Round, with the points never cut', async () => {
     renderInput();
 
     await tapScore('Baggers', 8);
     await tapScore('Tossers', 5);
 
     const preview = screen.getByTestId('net-preview');
-    expect(preview).toHaveClass('flex', 'min-w-0');
-    expect(
-      screen.getByText('Baggers', { selector: '[data-testid="net-preview"] span' })
-    ).toHaveClass('truncate');
+    const save = screen.getByRole('button', { name: /save round/i });
+    expect(save.previousElementSibling).toContainElement(preview);
     expect(screen.getByText('+3')).toHaveClass('shrink-0');
-    expect(screen.getByText(/^Round \d+$/)).toHaveClass('shrink-0');
+  });
+
+  it('gives no result until both teams have a full answer', async () => {
+    renderInput();
+
+    await tapScore('Baggers', 6);
+    await tapScore('Tossers', 2);
+    expect(screen.queryByTestId('net-preview')).not.toBeInTheDocument();
+    expect(screen.getByText('Finish both teams to see the result.')).toBeInTheDocument();
+
+    answerBags('2 in / 0 on');
+    expect(screen.getByTestId('net-preview')).toHaveTextContent('Baggers +4');
+  });
+
+  it('speaks the full result once, apart from where the round is saved', async () => {
+    renderInput();
+
+    await tapScore('Baggers', 8);
+    await tapScore('Tossers', 5);
+
+    const spoken = screen
+      .getAllByRole('status')
+      .filter((region) => /plus 3|\+3/.test(region.textContent));
+    expect(spoken).toHaveLength(1);
+    expect(spoken[0]).toHaveTextContent(/^Baggers plus 3$/);
+    // The visible copy is for eyes only.
+    expect(screen.getByTestId('net-preview').closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByTestId('round-status')).not.toHaveTextContent(/Baggers/);
   });
 
   it('previews a wash for tied scores', async () => {
@@ -136,7 +160,8 @@ describe('RoundScoreInput', () => {
     await tapScore('Baggers', 5);
     await tapScore('Tossers', 5);
 
-    expect(screen.getByTestId('net-preview')).toHaveTextContent(/wash/i);
+    expect(screen.getByTestId('net-preview')).toHaveTextContent(/^Wash$/);
+    expect(screen.getByText('Wash, no points')).toHaveAttribute('role', 'status');
   });
 
   it('clears the selection after submitting', async () => {

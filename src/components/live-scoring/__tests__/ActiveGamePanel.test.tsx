@@ -122,6 +122,36 @@ describe('ending a won game', () => {
       seenUpdatedAt: '2026-11-20T01:23:45.123456+00:00',
     });
   });
+
+  it('prints the winner first, and still files the totals in team order', async () => {
+    mockPausedCount.value = 0;
+    mockUnsettledCount.value = 0;
+    const wonGame = {
+      ...game,
+      totals: { team1: 17, team2: 21 },
+      pendingWinnerSide: 2,
+    } as unknown as LiveGameDerived;
+    renderPanel(wonGame, true);
+    expect(screen.getByText('Game 1: Tossers won 21–17.')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'End Game 1' }));
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleName(
+      'End Game 1? Tossers won 21–17.'
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'End game' }));
+
+    expect(mutation.mutate).toHaveBeenCalledTimes(1);
+    expect(mutation.mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ winnerTeamId: 'team-2', finalTotals: { team1: 17, team2: 21 } })
+    );
+  });
+
+  // No round on record: there is nothing to undo, so the advice would be wrong.
+  it('gives no undo advice without a round to undo', () => {
+    const wonGame = { ...game, pendingWinnerSide: 1 } as unknown as LiveGameDerived;
+    renderPanel(wonGame, true);
+    expect(screen.queryByText(/undo the last round instead/i)).not.toBeInTheDocument();
+  });
 });
 
 // ─── Notices ──────────────────────────────────────────────────────────────────

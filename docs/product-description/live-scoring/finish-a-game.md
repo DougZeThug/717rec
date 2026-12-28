@@ -15,12 +15,17 @@ to confuse a scorer in a hurry.
 
 The scorer saves a round that takes their side from 19 to 23 against 15. The
 round input disappears. In its place, a bordered panel with a trophy reads
-"_Team name_ wins Game 1, 23–15", and under it in small grey text: "Wrong score?
+"Game 1: _Team name_ won 23–15.", and under it in small grey text: "Wrong score?
 Undo the last round instead of ending the game."
 
-A full-width button reads "End Game 1". Pressing it opens a dialog: "End Game 1 —
-_Team name_ wins?" with "Final score 23–15. The next game (or the match result)
-comes after this." and two choices, "Keep scoring" and "End game".
+A full-width button reads "End Game 1". Pressing it opens a dialog: "End Game 1?
+_Team name_ won 23–15." with "The next game (or the match result) comes after
+this." and two choices, "Keep scoring" and "End game".
+
+**The winner's points always come first, with the winner's name**, in the banner
+and in the dialog. The saved score keeps the teams in match order. (Until
+2026-12-28 the dialog printed the two totals in match order with no names, so a
+win by the second team read "Final score 15–23".)
 
 They press "End game". The banner disappears and the setup panel for Game 2
 appears, with both teams' players already chosen from Game 1.
@@ -52,7 +57,9 @@ Three things change when the banner appears:
 - The round input is **removed**. No further round can be entered in this game
   until it is either ended or the winning round is undone.
 - The thrower bar is removed with it.
-- The undo button **stays**, and the banner points at it.
+- The undo button **stays**, and the banner points at it. If the last round
+  cannot be undone right now, because a save or an undo is still on its way, that
+  advice is hidden.
 
 A spectator sees the banner and its score, but no button. Their screen simply
 says the game is won and waits.

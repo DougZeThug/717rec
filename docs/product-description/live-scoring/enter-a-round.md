@@ -25,8 +25,8 @@ blue and red.
 
 The scorer taps 6 on the blue grid. The numbers give way, in the same box, to
 "How many in the hole?" and the two ways to make 6. They tap "2 in / 0 on". They
-tap 0 on the red grid. A line at the
-top right of the panel reads "_Blue team_ +6". They press "Save Round".
+tap 0 on the red grid. Large type right
+above Save Round reads "_Blue team_ +6". They press "Save Round".
 
 The totals move, the round appears at the top of the round history, the grids
 clear, and the thrower bar advances to the other player on each side. Round 8 is
@@ -96,10 +96,17 @@ still marked; nothing is lost until another number is tapped. (Until 2026-12-28
 the question opened under the grid and pushed the second grid down about 92
 pixels. Doug kept that on 2026-11-11 and replaced it on 2026-12-28.)
 
-**A double tap picks nothing.** A second tap within about half a second, in the
-same spot, right after the box swaps, is ignored. A tap anywhere else counts at
-once. With a keyboard the focus goes to the question, not to an answer, so a held
-Enter key cannot answer it.
+**A double tap picks nothing.** A second tap in the same spot (24 pixels, about
+half a finger) within 0.6 seconds of the box swapping is ignored. A tap anywhere
+else counts at once. With a keyboard the focus goes to the question, not to an
+answer, so a held Enter key cannot answer it.
+
+**This can drop a tap the scorer meant.** "2 in / 0 on" opens over the 6, and
+"0 in / 4 on" opens over the 4. A scorer who taps the number and then that answer
+in the same spot, inside 0.6 seconds, must tap the answer once more. No wrong
+answer is stored: the box still asks, and Save Round stays dead. A tap on the
+middle of the answer is more than 24 pixels from the 6 and counts at once. The
+same 0.6 seconds protect the number under "Change points".
 
 Nothing is written to the league by tapping. The selection is kept on the phone
 until it is saved, and a line under Save Round says so: "Round 7 is on this phone
@@ -107,12 +114,16 @@ only. Not saved yet."
 
 ### While editing
 
-As soon as both sides have a number, a preview appears at the top right of the
-panel: either "_Team name_ +N" or "**Wash — no points**" when the two are equal.
-This is the only place the cancellation rule is shown, and it updates on every
-tap. The game score is repeated beside "Round 7", because the scoreboard is off
-the top of a small phone. The preview stays on one line: a long team name ends in "…" and "+N" stays
-whole (changed 2026-11-10).
+Once both sides have a full answer, the round's result shows in large type right
+above Save Round: "_Team name_ +N", or "**Wash**" when the two are equal. This is
+the only place the cancellation rule is shown. Until then the same space says
+"Finish both teams to see the result." The result waits for the bags too: a 6 with no
+bag answer is not a finished round. The space is always there, two lines high, so
+a long team name wraps in it and nothing moves. (Until 2026-12-28 this was small
+grey text at the top right of the panel, away from the button.)
+
+The game score is repeated beside "Round 7", because the scoreboard is off the top
+of a small phone.
 
 The thrower bar can be overridden. Tapping a different name changes who is
 recorded for the coming round. **The override applies to that round only** — once
@@ -281,9 +292,10 @@ and long-name rows ran past the list. The thrower headings are 12 pixels. The
 selected score button is blue-600 or red-600 with white text, about 5.3:1 and
 4.8:1 in every theme (it was 3.8:1).
 
-**Accessibility.** Every number is a real button. The net preview is text and is
-readable, but it is not announced when it changes, so a screen reader user must
-seek it out. The grids clearing on a successful save is not announced either —
+**Accessibility.** Every number is a real button. The round's result is announced
+once, in full, when both sides have an answer ("_Team name_ plus 2", or "Wash, no
+points"). It is a separate message from the line that says where the round is
+saved. The grids clearing on a successful save is not announced either —
 though the grids being cleared _because the round moved on_ does raise a toast.
 
 **Side effects the user can notice.** None until the match is finalised. Rounds
@@ -315,8 +327,13 @@ feed per-player statistics only once the result is saved.
 - Fixed 2026-12-28: **the header line moved the grids** 22 pixels at 360 pixels
   wide, when "Live updates: connecting · your scores still save" wrapped to two
   rows. The second half is gone; the line under Save Round says it better.
+- Fixed 2026-12-28: **losing the signal moved the grids.** The site's own
+  "You are offline" bar opens at the top of every page and pushed the score
+  buttons down 97 pixels at 320 pixels wide. While a round is being entered that
+  bar stays hidden: the line under Save Round says the same in its own space.
 - **With very large text** the bag question scrolls inside its box instead of
-  growing.
+  growing. A long team name in the round's result is cut after two lines; the
+  points stay whole.
 - **A round that wins the game keeps the panel on screen until the save
   settles.** The win banner and the disabled grids overlap for the length of the
   request, so a failure that rolls the round back does not take the tapped
@@ -347,8 +364,10 @@ feed per-player statistics only once the result is saved.
   See ROUND-27 in [`verification/live-scoring.md`](../verification/live-scoring.md).
 - Not confirmed by hand: how fast the loop actually is on a phone, and whether
   the disable-while-saving is noticeable between rounds.
-- Not confirmed by hand: whether the net preview is easy to see, given it sits in
-  small grey text at the top right.
+- Not confirmed by hand: whether the round's result above Save Round is easy to
+  read at arm's length at the venue.
+- Not confirmed by hand: how often a fast scorer loses a meant tap to the
+  double-tap rule.
 - Not confirmed by hand: score entry on two real phones at a real match (ROUND-38).
 - Not confirmed by hand: whether the bags question is understood by scorers, or
   whether it is answered at random to get past it.
@@ -368,4 +387,6 @@ the same way at 320 pixels and pinned by a test.
 The bag question in the same box, the double-tap guard and the line under Save
 Round came on 2026-12-28. Doug chose to give them to everyone at once, without a
 test version first. They were measured in headless Chromium with fake data at 320,
-360, 390 and 1280 pixels and are pinned by `e2e/score-entry.spec.ts`.
+360, 390 and 1280 pixels and are pinned by `e2e/score-entry.spec.ts`. The result
+beside Save Round and the exact edges of the double-tap rule (0.6 seconds, 24
+pixels) were added to the same test later that day.
