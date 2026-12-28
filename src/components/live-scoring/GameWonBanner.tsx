@@ -1,5 +1,5 @@
 import { Trophy } from 'lucide-react';
-import React from 'react';
+import React, { useState } from 'react';
 
 import {
   AlertDialog,
@@ -13,12 +13,18 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { type TeamSide, wonGameSentence } from '@/utils/liveScoring/matchRecap';
 
 interface GameWonBannerProps {
   gameNumber: number;
-  winnerName: string;
+  team1Name: string;
+  team2Name: string;
+  winnerSide: TeamSide;
+  /** In team order, as they are saved. Only the words put the winner first. */
   totals: { team1: number; team2: number };
   canScore: boolean;
+  /** The last round can be undone now, so the advice to undo it is true. */
+  canUndo: boolean;
   /** Why the game cannot be ended yet, or null when it can. */
   blockedReason: string | null;
   isConfirming: boolean;
@@ -31,69 +37,86 @@ interface GameWonBannerProps {
  */
 export const GameWonBanner: React.FC<GameWonBannerProps> = ({
   gameNumber,
-  winnerName,
+  team1Name,
+  team2Name,
+  winnerSide,
   totals,
   canScore,
+  canUndo,
   blockedReason,
   isConfirming,
   onConfirm,
-}) => (
-  <div className="rounded-lg border border-primary/50 bg-primary/10 p-4 text-center">
-    <div className="mb-1 flex items-center justify-center gap-2 font-semibold">
-      <Trophy className="size-4 text-primary" aria-hidden />
-      {winnerName} wins Game {gameNumber}, {Math.max(totals.team1, totals.team2)}–
-      {Math.min(totals.team1, totals.team2)}
+}) => {
+  const [isAsking, setIsAsking] = useState(false);
+  // The banner and the question say the same words. The question once printed
+  // the points in team order, with no names, under a winner-first banner.
+  const result = wonGameSentence({ team1: team1Name, team2: team2Name }, totals, winnerSide);
+
+  return (
+    <div className="rounded-lg border border-primary/50 bg-primary/10 p-4 text-center">
+      <div className="mb-3 flex items-center justify-center gap-2 font-semibold">
+        <Trophy className="size-4 shrink-0 text-primary" aria-hidden />
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          Game {gameNumber}: {result}.
+        </span>
+      </div>
+      {canScore && canUndo && (
+        <p className="mb-3 text-xs text-muted-foreground">
+          Wrong score? Undo the last round instead of ending the game.
+        </p>
+      )}
+      {canScore && blockedReason && (
+        <p className="mb-3 text-xs font-medium text-muted-foreground" role="status">
+          {blockedReason}
+        </p>
+      )}
+      {canScore && (
+        <AlertDialog open={isAsking} onOpenChange={setIsAsking}>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              className="min-h-[48px] w-full"
+              disabled={isConfirming || blockedReason !== null}
+            >
+              {isConfirming ? 'Ending game…' : `End Game ${gameNumber}`}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle className="[overflow-wrap:anywhere]">
+                End Game {gameNumber}? {result}.
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                The next game (or the match result) comes after this.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {/*
+              The dialog stays open across a change in blockedReason — the
+              signal drops, or a parked round starts sending, after it was
+              opened. The trigger being disabled does not help then: Radix
+              closes the dialog on this action whatever the caller does with
+              the click, so an ungated confirm looked exactly like ending the
+              game and did nothing at all. Say why instead.
+            */}
+            {blockedReason && (
+              <p className="text-xs font-medium text-muted-foreground" role="status">
+                {blockedReason}
+              </p>
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel>Keep scoring</AlertDialogCancel>
+              <AlertDialogAction
+                // The first press closes the dialog, and the button fades out
+                // for a moment: the second half of a double tap ends nothing.
+                onClick={() => isAsking && onConfirm()}
+                disabled={blockedReason !== null}
+              >
+                End game
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
-    <p className="mb-3 text-xs text-muted-foreground">
-      Wrong score? Undo the last round instead of ending the game.
-    </p>
-    {canScore && blockedReason && (
-      <p className="mb-3 text-xs font-medium text-muted-foreground" role="status">
-        {blockedReason}
-      </p>
-    )}
-    {canScore && (
-      <AlertDialog>
-        <AlertDialogTrigger asChild>
-          <Button
-            type="button"
-            className="min-h-[48px] w-full"
-            disabled={isConfirming || blockedReason !== null}
-          >
-            {isConfirming ? 'Ending game…' : `End Game ${gameNumber}`}
-          </Button>
-        </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              End Game {gameNumber} — {winnerName} wins?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              Final score {totals.team1}–{totals.team2}. The next game (or the match result) comes
-              after this.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {/*
-            The dialog is uncontrolled, so it stays open across a change in
-            blockedReason — the signal drops, or a parked round starts sending,
-            after it was opened. The trigger being disabled does not help then:
-            Radix closes the dialog on this action whatever the caller does with
-            the click, so an ungated confirm looked exactly like ending the
-            game and did nothing at all. Say why instead.
-          */}
-          {blockedReason && (
-            <p className="text-xs font-medium text-muted-foreground" role="status">
-              {blockedReason}
-            </p>
-          )}
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep scoring</AlertDialogCancel>
-            <AlertDialogAction onClick={onConfirm} disabled={blockedReason !== null}>
-              End game
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    )}
-  </div>
-);
+  );
+};

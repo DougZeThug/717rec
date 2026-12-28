@@ -231,7 +231,9 @@ Home, most of it in a lazy chunk that loads only during the playoffs. It then we
 1360 kB (2026-12-28) for the Insights lead story. It then went to 1370 kB (2026-12-28)
 for the team season card: about 10 kB, in chunks that load only with the card's own
 link. It then went to 1450 kB (2026-12-28) for `html-to-image` 2: its chunk grew from about
-5 kB to 93 kB, and it loads only when someone makes a picture.
+5 kB to 93 kB, and it loads only when someone makes a picture. It then went to 1455 kB
+(2026-12-28) for the four points of design audit 1941. They add 4.6 kB, and 2.7 kB of
+that is the season card, in its own lazy chunk.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 

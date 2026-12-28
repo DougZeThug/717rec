@@ -50,6 +50,8 @@ const useScrollRestoration = (routeKey?: string, restore = true) => {
   const navigationType = useNavigationType();
   const key = routeKey || location.pathname;
   const isRestoring = useRef(false);
+  // The page and the key of the last entry, to notice an entry that was replaced.
+  const lastEntry = useRef({ path: location.pathname, key });
   // The address the restore below last looked at while this page stayed open.
   const lastLookedAt = useRef<string | null>(null);
 
@@ -90,6 +92,23 @@ const useScrollRestoration = (routeKey?: string, restore = true) => {
     window.addEventListener('scroll', throttledScroll, { passive: true });
     return () => window.removeEventListener('scroll', throttledScroll);
   }, [key, location.pathname]);
+
+  // A choice written to the address gives this open page a new entry, and no
+  // scroll event follows it. Note where the reader stands, so Back finds it.
+  useEffect(() => {
+    const before = lastEntry.current;
+    lastEntry.current = { path: location.pathname, key };
+    const isReplaced =
+      navigationType === 'REPLACE' && before.path === location.pathname && before.key !== key;
+    if (!isReplaced) return;
+    try {
+      const positions = JSON.parse(sessionStorage.getItem(SCROLL_POSITIONS_KEY) || '{}');
+      positions[key] = window.scrollY;
+      sessionStorage.setItem(SCROLL_POSITIONS_KEY, JSON.stringify(positions));
+    } catch (_e) {
+      // Ignore storage errors
+    }
+  }, [key, location.pathname, navigationType]);
 
   // Restore scroll position on mount (only when navigating back)
   // Using useLayoutEffect to run synchronously after DOM mutations but before paint

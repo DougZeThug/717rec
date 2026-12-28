@@ -85,7 +85,7 @@ one time slot, not a board that someone assigned, so the card prints none.
 
 **A final match opens its own games.** When a final match was scored in the app, its
 result box is a link with "View games" (`/matches/<id>/live`). With no recorded
-games the box is plain text.
+games the box is plain text. **Your night** on the Schedule does the same.
 
 ## The playoffs
 
@@ -216,7 +216,9 @@ sentence, side by side; with room they are at the end of the line.
 
 - **Report final**, the orange button, opens the score report form of
   [Submit a score](../scores/submit-a-score.md) for that match. A finished match
-  needs a final score, not live scoring.
+  needs a final score, not live scoring. While a match of the night is being
+  scored it is an outline of the same size, so **Resume** is the only orange
+  button (2026-12-28).
 - **Live scoring** goes to its live scoring screen (`/matches/<id>/live`). It
   reads the same when somebody already started to score the match.
 

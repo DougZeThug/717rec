@@ -356,6 +356,18 @@ describe('MyMatchesSection Score owed line', () => {
     expect(screen.getByRole('button', { name: /^Report final score, / })).toBeInTheDocument();
   });
 
+  // One filled button at a time: Resume, while a match of the night is live.
+  it('makes the old report an outline only while a match of the night is being scored', () => {
+    const report = () => screen.getByRole('button', { name: /^Report final score, / });
+    const { unmount } = renderSection([matchInfo], false, [owedMatch]);
+    expect(report()).toHaveClass('bg-paper-orange');
+    unmount();
+
+    liveProgress.byId = new Map([[matchInfo.match.id, { isDecided: false, gameWins: {} }]]);
+    renderSection([matchInfo], false, [owedMatch]);
+    expect(report()).not.toHaveClass('bg-paper-orange');
+  });
+
   it('keeps "Sent for review" and the correction when the reader also sent a report', () => {
     liveProgress.byId = new Map([['match-owed', decided]]);
     reportsInReview.ids = new Set(['match-owed']);

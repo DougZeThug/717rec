@@ -86,8 +86,10 @@ describe('LeagueInsightsContainer content', () => {
       split: {
         headline: '7 wins each. Quarry Owls won 3 of the 4 playoff matches.',
         matches: 14,
+        meetings: 14,
         regularLeader: side('t1', 'Harbor Hawks', 6, 1),
         playoffLeader: side('t2', 'Quarry Owls', 4, 3),
+        meeting: { kind: 'week', week: 8 },
       },
       isLoading: false,
     });
@@ -104,7 +106,8 @@ describe('LeagueInsightsContainer content', () => {
     expect(within(lead).getAllByRole('link')).toHaveLength(1);
     expect(within(lead).getByRole('link', { name: /See the 14 matches/ })).toHaveAttribute(
       'href',
-      '/compare?team1=t1&team2=t2'
+      // Compare with the match list open: one tap to the evidence.
+      '/compare?team1=t1&team2=t2&matches=all'
     );
     const totals = screen.getByText('overview cards');
     for (const earlier of [lead, screen.getByText('top performers')]) {

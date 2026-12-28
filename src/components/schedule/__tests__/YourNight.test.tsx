@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,14 +16,22 @@ vi.mock('@/hooks/useTeamMembership', () => ({ useTeamMembership: () => mockMembe
 vi.mock('@/hooks/useAdminAccess', () => ({
   useAdminAccess: () => ({ isAdminAccessGranted: false, isLoading: false }),
 }));
-const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
+const liveProgress = vi.hoisted(() => ({
+  byId: new Map<string, unknown>(),
+  failed: false,
+  retry: vi.fn(),
+}));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
   useLiveProgressCheck: () => ({
     liveProgress: liveProgress.byId,
-    failedCheck: null,
-    isKnown: true,
+    failedCheck: liveProgress.failed ? { retry: liveProgress.retry, isRetrying: false } : null,
+    isKnown: !liveProgress.failed,
   }),
+}));
+const withGames = vi.hoisted(() => ({ ids: new Set<string>() }));
+vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
+  useLiveScoredMatchIds: () => ({ liveScoredIds: withGames.ids, isLoading: false }),
 }));
 
 vi.mock('@/hooks/useBatchHeadToHead', () => ({
@@ -101,6 +109,8 @@ beforeEach(() => {
   mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
   mockMembership.mockReturnValue(member());
   mockHeadToHead.mockReturnValue(null);
+  liveProgress.failed = false;
+  withGames.ids = new Set();
 });
 afterEach(() => {
   localStorage.clear();
@@ -177,6 +187,35 @@ describe('YourNight', () => {
 
     rerender(tree({ matches: [played(0, 2)] }));
     expect(screen.getByText('L 0–2')).toBeInTheDocument();
+  });
+
+  it('opens the games of a final match that has them, as Home does', () => {
+    const final = { iscompleted: true, team1_game_wins: 1, team2_game_wins: 2, winnerId: MINE };
+    withGames.ids = new Set(['m1']);
+    renderNight({
+      matches: [game('m1', 'Bag Bandits', 7, final), game('m2', 'Air Mail', 8, final)],
+    });
+
+    expect(screen.getAllByText('W 2–1')).toHaveLength(2);
+    const games = screen.getAllByRole('link', { name: /View games/ });
+    expect(games).toHaveLength(1);
+    expect(games[0]).toHaveAccessibleName(/View games, Rail Riders vs Bag Bandits$/);
+    expect(games[0]).toHaveAttribute('href', '/matches/m1/live');
+  });
+
+  it('says live scores could not be checked, and names no next match', () => {
+    liveProgress.failed = true;
+    const matches = [game('m1', 'Bag Bandits', 7), game('m2', 'Air Mail', 9)];
+    const { rerender } = renderNight({ matches });
+
+    expect(screen.getByText(/Live scores couldn’t be checked/)).toBeInTheDocument();
+    expect(screen.queryByText('Up next')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(liveProgress.retry).toHaveBeenCalledTimes(1);
+
+    // A night still to come cannot hide a finished match.
+    rerender(tree({ nightKey: NEXT_WEEK, matches: [game('m3', 'Drop Shots', 7, {}, NEXT_WEEK)] }));
+    expect(screen.queryByText(/couldn’t be checked/)).not.toBeInTheDocument();
   });
 
   it('says a match is called off, and never offers to score it', () => {

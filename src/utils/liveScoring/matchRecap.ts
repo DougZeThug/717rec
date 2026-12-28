@@ -174,6 +174,16 @@ export function winnerFirstScore(
   return winnerSide === 2 ? `${score.team2}–${score.team1}` : `${score.team1}–${score.team2}`;
 }
 
+/** "Tossers won 21–17": one sentence for a game that was just won, wherever it is said. */
+export function wonGameSentence(
+  names: { team1: string; team2: string },
+  totals: { team1: number; team2: number },
+  winnerSide: TeamSide
+): string {
+  const name = winnerSide === 1 ? names.team1 : names.team2;
+  return `${name} won ${winnerFirstScore(totals, winnerSide)}`;
+}
+
 /**
  * The game's result in words, the winning side's score first: "Tossers won
  * 21–17". When the stored winner is missing, or does not have the higher score,

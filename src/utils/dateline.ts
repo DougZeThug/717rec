@@ -6,7 +6,8 @@
  *
  * Every part except the date is optional, so a page shows only what it knows.
  * `formatDateline`, `formatDatelineDay`, `formatLeagueDatelineStamp`,
- * `formatLastMeeting` and `formatSpokenDay` read league time (America/New_York).
+ * `formatLeagueDate`, `formatLastMeeting` and `formatSpokenDay` read league time
+ * (America/New_York).
  * `formatDatelineDate`, `formatDatelineStamp`, `formatDatelineMonth` and
  * `formatLocalDatelineDay` read local time, like the old display formats did.
  */
@@ -123,6 +124,17 @@ const LEAGUE_MONTH = new Intl.DateTimeFormat('en-US', {
 const formatLeagueMonth = (value: Date | string): string | null => {
   const date = toDate(value);
   return date && LEAGUE_MONTH.format(date);
+};
+
+const LEAGUE_DATE = new Intl.DateTimeFormat('en-US', {
+  timeZone: LEAGUE_TIME_ZONE,
+  dateStyle: 'long',
+});
+
+/** "October 22, 2026" in league time. */
+export const formatLeagueDate = (value: Date | string): string | null => {
+  const date = toDate(value);
+  return date && LEAGUE_DATE.format(date);
 };
 
 /**

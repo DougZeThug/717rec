@@ -1,7 +1,13 @@
 import { BRACKET_FORMATS } from '@/constants/brackets';
 import { supabase } from '@/integrations/supabase/client';
 import type { RecapFactsV1 } from '@/types/recapEdition';
-import type { CardEdition, CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
+import type {
+  CardBracket,
+  CardEdition,
+  CardMatch,
+  CardSeason,
+  SeasonCardSource,
+} from '@/types/seasonCard';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
 import { newestSeasonFirst } from '@/utils/teamDetailsUtils/lastSeason';
@@ -17,6 +23,20 @@ interface Sides {
   winner_id: string | null;
 }
 
+/**
+ * The games, or null when they are not stored or do not agree with the result:
+ * a corrected winner can stand beside the old count ("won 1–2"). The same rule
+ * as src/utils/matchResult.ts.
+ */
+const readGames = (
+  result: CardMatch['result'],
+  [us, them]: [number | null, number | null]
+): CardMatch['games'] => {
+  if (us === null || them === null || us + them === 0) return null;
+  const agrees = { W: us > them, L: us < them, T: us === them }[result];
+  return agrees ? [us, them] : null;
+};
+
 /** A result from the team's side. A bye has no opponent and is no match. */
 const toCardMatch = (
   teamId: string,
@@ -25,13 +45,13 @@ const toCardMatch = (
   rest: Pick<CardMatch, 'seasonId' | 'date' | 'playoff'>
 ): CardMatch => {
   const isTeam1 = row.team1_id === teamId;
-  const [us, them] = isTeam1 ? games : [games[1], games[0]];
   const lost = row.winner_id === null ? 'T' : 'L';
+  const result = row.winner_id === teamId ? 'W' : lost;
   return {
     id: row.id,
     opponentId: isTeam1 ? row.team2_id : row.team1_id,
-    result: row.winner_id === teamId ? 'W' : lost,
-    games: us === null || them === null || us + them === 0 ? null : [us, them],
+    result,
+    games: readGames(result, isTeam1 ? games : [games[1], games[0]]),
     ...rest,
   };
 };
@@ -82,6 +102,32 @@ const fetchEditions = async (seasonId: string, teamId: string): Promise<CardEdit
 };
 
 /**
+ * Every round of these brackets, so a card can name a round as the bracket page
+ * does. The team's own matches do not say how many rounds came after them.
+ */
+const fetchRounds = async (brackets: Map<string, { isDouble: boolean; drawable: boolean }>) => {
+  if (brackets.size === 0) return {};
+  const { data, error } = await supabase
+    .from('playoff_matches')
+    .select('bracket_id, match_type, round')
+    .in('bracket_id', [...brackets.keys()]);
+  if (error) handleDatabaseError(error, 'Failed to fetch the rounds of the bracket');
+
+  const found: Record<string, CardBracket> = {};
+  for (const [id, { isDouble, drawable }] of brackets) {
+    const rounds: Record<string, number[]> = {};
+    for (const row of data ?? []) {
+      if (!isDouble || row.bracket_id !== id || row.round === null) continue;
+      rounds[row.match_type] = [...new Set([...(rounds[row.match_type] ?? []), row.round])].sort(
+        (a, b) => a - b
+      );
+    }
+    found[id] = { drawable, rounds };
+  }
+  return found;
+};
+
+/**
  * Everything one team's season card is worked out from: the team's stored
  * seasons, its completed matches (a season can sit in both match tables while it
  * is being archived), the season's champions and its published recaps. Public
@@ -112,7 +158,7 @@ export const fetchSeasonCardSource = async (
       .from('playoff_matches')
       // Two foreign keys join playoff_matches to brackets, so the embed names one.
       .select(
-        'id, round, match_type, team1_id, team2_id, winner_id, team1_score, team2_score, brackets!playoff_matches_bracket_id_fkey(season_id, format)'
+        'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score, brackets!playoff_matches_bracket_id_fkey(season_id, format, uses_brackets_manager)'
       )
       .or(isTeam)
       .not('winner_id', 'is', null),
@@ -159,8 +205,10 @@ export const fetchSeasonCardSource = async (
       playoff: {
         group: row.match_type,
         round: row.round,
+        position: row.position,
         // In single elimination that half of the bracket is the third-place match.
         isFinal: row.match_type === 'finals' && row.brackets?.format === BRACKET_FORMATS.DOUBLE,
+        bracketId: row.bracket_id,
       },
     })
   );
@@ -176,20 +224,39 @@ export const fetchSeasonCardSource = async (
     // A bye has no opponent: nobody was beaten.
     matches: [...regular.values(), ...inPlayoffs.filter((match) => match.opponentId !== null)],
   };
-  if (!chosen?.isOver) return { ...base, champions: {}, droppedOut: [], editions: [] };
+  if (!chosen?.isOver) {
+    return { ...base, brackets: {}, champions: {}, droppedOut: [], editions: [] };
+  }
 
-  const [field, editions] = await Promise.all([
+  const ofSeason = new Map(
+    (playoffs.data ?? []).flatMap((row) =>
+      row.bracket_id && row.brackets?.season_id === chosen.id
+        ? [
+            [
+              row.bracket_id,
+              {
+                isDouble: row.brackets.format === BRACKET_FORMATS.DOUBLE,
+                drawable: row.brackets.uses_brackets_manager !== false,
+              },
+            ] as const,
+          ]
+        : []
+    )
+  );
+  const [field, editions, brackets] = await Promise.all([
     supabase
       .from('team_season_stats')
       .select('team_id, champion, playoff_rank, division_name')
       .eq('season_id', chosen.id),
     fetchEditions(chosen.id, teamId),
+    fetchRounds(ofSeason),
   ]);
   if (field.error) handleDatabaseError(field.error, 'Failed to fetch the champions of the season');
 
   const teams = field.data ?? [];
   return {
     ...base,
+    brackets,
     champions: Object.fromEntries(
       teams
         // A flag beside another stored place is not a confirmed title.

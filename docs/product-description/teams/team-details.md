@@ -78,23 +78,50 @@ Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
 
 **The season card, a test version (2026-12-28).** It is not on the normal page. The
-address with `?card=last` puts it under the team name, before the figures. It is for
+address with `?card=last` opens the team page with the card at the top. It is for
 the three teams that try it first. It covers one **finished** season (the season and its
 playoffs are both closed): the season, the division, the playoff finish, the regular
 season, playoff and full records, and one headline with the results that prove it.
 
+**The card is the top of that page (changed 2026-12-28).** The team's art and name stand
+on it once, and the record stands on it once. The story and its results come first. The
+list of choices and the buttons follow under the card on a phone, and stand beside it on
+a wide screen. Under them come the next match, this season's figures when the team has
+played this season, and the rest of the team page. Last season's figures are not shown a
+second time. While the card loads, its place is held empty. When there is no card (the
+season is still open, no season is finished, or the read failed) the normal top of the
+page shows, with the reason under the name.
+
 The team picks what the card says, from a list. The first one is chosen on arrival:
 
-| Choice                   | Offered when                                                                                                                                                             |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The title                | The team won its division. The count holds the titles up to that season, never later ones.                                                                               |
-| Game 3 record            | Three or more regular-season matches went to Game 3 and the team won all of them.                                                                                        |
-| First win                | The season began with three or more losses and then a win. "In our words" is added only when the beaten team has a confirmed title that season.                          |
-| Win over the champions   | The team beat a team that has a confirmed title that season.                                                                                                             |
-| The night of …           | The team won every match of a night with two or more matches.                                                                                                            |
-| The league on week …     | A published recap has an approved line about the team. The card links to that recap.                                                                                     |
-| A first matchup and more | Only when no moment above fits, such as a season with no win: a first matchup, a repeat opponent, the first night. These come after the plain record and hold no praise. |
-| Plain record             | Always.                                                                                                                                                                  |
+| Choice                   | Offered when                                                                                                                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The answer               | Every playoff opponent (two or more) had won every regular-season match with the team 2–0, each on a stored date, and the team won all its playoff matches and the title. "In our words" comes first: "They both swept us. We beat both for the title." |
+| The title                | The team won its division. The count holds the titles up to that season, never later ones. A title won through a bracket reset says so (see below).                                                                                                     |
+| Game 3 record            | Three or more regular-season matches went to Game 3 and the team won all of them.                                                                                                                                                                       |
+| First win                | The season began with three or more losses and then a win. "In our words" is added only when the beaten team has a confirmed title that season.                                                                                                         |
+| Win over the champions   | The team beat a team that has a confirmed title that season.                                                                                                                                                                                            |
+| The night of …           | The team won every match of a night with two or more matches.                                                                                                                                                                                           |
+| The league on week …     | A published recap has an approved line about the team. The card links to that recap.                                                                                                                                                                    |
+| A first matchup and more | Only when no moment above fits, such as a season with no win: a first matchup, a repeat opponent, the first night. These come after the plain record and hold no praise.                                                                                |
+| Plain record             | Always.                                                                                                                                                                                                                                                 |
+
+**What the bracket proves (2026-12-28).** A playoff result carries the round as the bracket
+page names it, for example "Winners Final". It has no round when two of the team's stored
+matches share one. A final gets a label in two stories only:
+
+- **A title through a bracket reset.** "Forced the reset" stands on the first final and
+  "Won the title" on the second. The bracket itself must prove it: it holds exactly two
+  rounds of finals, the team won both against one opponent, and it lost once before that,
+  on the winners' side. Two finals with the same score prove nothing alone.
+- **The answer.** "Won the title" stands on the one final the team played. It needs no
+  second final and no loss: the team won every playoff match (see the table above).
+
+Any other title is the simple one, with no label on its final. **See the bracket** opens
+that exact bracket. When the last final and the stored place disagree, the
+bracket is right: a stored champion that lost it reads "Runner-up" on the card, and a team
+that won it with another stored place gets no place there. Two old brackets store both
+finals in one round: the position in the round then says which one was the last.
 
 Each choice comes from the stored results, so a corrected score changes it or removes it.
 A team that dropped out that season is never named, and its match still counts. A match
@@ -111,10 +138,23 @@ rename); without a recap they are today's names.
 **Save picture** makes a 1080 × 1350 picture. **Share** opens the phone's own share
 sheet with the picture, the words and the link; it is there only when the browser can
 share. **Copy text and link** works without a picture. Nothing is posted for the team.
-The link holds the team's id, the season and the choice, so it works after a rename and
-for a reader who is not signed in. If the choice is no longer true, the page says so and
-shows the plain record. A picture that is already saved cannot change, so it carries
-the date of its results. No player is ever on the card.
+The page, the words for a screen reader, the copied text and the picture hold the same
+facts. After **Save picture** the page says that the download started, because a browser
+does not tell a page that a file was kept.
+
+**The link (changed 2026-12-28).** When the user picks a choice, the address takes the
+season, the choice and, for a choice about one match, opponent or night, a short code for
+it (`event`). It replaces the address, so Back still leads to the page before. Other parts
+of the address, the scroll position and the focus stay. A reload, a new tab and the copied
+link show the same card, also after a rename and for a reader who is not signed in.
+
+If the choice is no longer true, the page names the moment, says what changed and shows the
+plain record. This is also so when **another** match took its place: a link to a first win
+that was corrected to a loss never shows the new first win as if it were the old one, and
+a link to "The answer" does not follow to a title won against other teams. A
+link from before this change has no `event` and follows the choice. A picture that is
+already saved cannot change, so it carries the date of its results. No player is ever on
+the card.
 
 Once the user scrolls past the header, a bar drops in at the top of the window
 with five buttons: Overview, Stats, Matchups, Matches, Career. Tapping one

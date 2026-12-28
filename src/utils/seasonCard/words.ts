@@ -1,0 +1,64 @@
+/** The words and small facts that every season-card sentence is made of. */
+import { format } from 'date-fns';
+
+import type { SeasonCardSource } from '@/types/seasonCard';
+import { categorizeDivision } from '@/utils/career/calculateDivisionRecords';
+import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
+import { leagueDayDate, leagueNightKey } from '@/utils/leagueNight';
+
+import type { NamedMatch } from './buildSeasonCard';
+
+export type Shown = NamedMatch & {
+  opponentId: string;
+  opponentName: string;
+  games: [number, number];
+};
+
+/** A match a sentence can be written about: a known opponent and a known score. */
+export const canTell = (match: NamedMatch): match is Shown =>
+  match.opponentId !== null && match.opponentName !== null && match.games !== null;
+
+const NUMBERS = 'no one two three four five six seven eight nine ten'.split(' ');
+export const inWords = (count: number): string => NUMBERS[count] ?? String(count);
+export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+export const list = (parts: string[]): string =>
+  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
+
+export const score = ({ games }: Shown): string => `${games[0]}–${games[1]}`;
+export const wentThree = (match: NamedMatch): boolean =>
+  match.games !== null && Math.min(...match.games) === 1 && Math.max(...match.games) === 2;
+/** 2–0, as the sweep rate counts it. */
+export const isSweep = ({ games }: Shown): boolean => games[0] === 2 && games[1] === 0;
+
+export const nightOf = (match: NamedMatch): string => leagueNightKey(match.date) ?? '';
+/** "October 15", the league night. */
+export const day = (match: NamedMatch): string => format(leagueDayDate(nightOf(match)), 'MMMM d');
+/** A match row may have no date: then the sentence names no day. */
+export const when = (match: NamedMatch): string => {
+  if (match.playoff) return 'in the playoffs';
+  return nightOf(match) ? `on ${day(match)}` : 'in the regular season';
+};
+
+export const TIER_NAMES = {
+  competitive: 'Competitive',
+  intermediate: 'Intermediate',
+  recreational: 'Recreational',
+} as const;
+
+export const tierOf = (divisionName: string | null): keyof typeof TIER_NAMES | null =>
+  isHiddenDivisionName(divisionName) ? null : categorizeDivision(divisionName);
+
+/** The tier, when that season had one champion in it: two brackets can share a tier. */
+export const soleTier = (source: SeasonCardSource, divisionName: string | null): string | null => {
+  const tier = tierOf(divisionName);
+  const champions = Object.values(source.champions).filter((name) => tierOf(name) === tier);
+  return tier && champions.length < 2 ? TIER_NAMES[tier] : null;
+};
+
+export const titleName = (source: SeasonCardSource, divisionName: string | null): string => {
+  const tier = soleTier(source, divisionName);
+  return tier ? `the ${tier} title` : 'a division title';
+};
+
+/** Enough of a match or team id for an address to name it again later. */
+export const shortId = (id: string): string => id.slice(0, 8);

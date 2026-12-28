@@ -5,23 +5,20 @@ import { Link } from 'react-router';
 import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
-import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
-import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchIds';
+import { useTicketLive } from '@/hooks/live-scoring/useTicketLive';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import type { PendingMatch } from '@/hooks/usePendingScoresMatches';
 import { useReportsInReview } from '@/hooks/useReportsInReview';
 import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
-import { hasNightCome, leagueNightKey } from '@/utils/leagueNight';
+import { leagueNightKey } from '@/utils/leagueNight';
 import {
   AWAITING_CONFIRMATION,
   formatGameWins,
   type LiveProgress,
 } from '@/utils/liveScoring/liveProgress';
 import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
-import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 import { toTeamSlug } from '@/utils/teamSlug';
-import { pickTicketFocus } from '@/utils/ticketFocus';
 
 import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
@@ -156,12 +153,15 @@ const ScoreOwedLine = ({
   myTeam,
   liveProgress,
   unchecked,
+  isQuiet,
 }: {
   matchInfo: MatchWithOpponent;
   myTeam: TeamInfo;
   liveProgress?: LiveProgress;
   /** Live scoring gave no answer, so the match may be decided: ask for no report. */
   unchecked: boolean;
+  /** A match is being scored now: the report stays, as an outline beside Resume. */
+  isQuiet: boolean;
 }) => {
   const { match, opponent } = matchInfo;
   const { canScore } = useCanScoreMatch({
@@ -198,6 +198,7 @@ const ScoreOwedLine = ({
           hidden={isDecided || (unchecked && !sent)}
           label="Report final"
           matchName={matchName}
+          variant={isQuiet ? 'outline' : 'default'}
           className="text-xs"
         />
         <Link
@@ -246,23 +247,10 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 }) => {
   // Before the early return: a hook runs on every render.
   const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
-  const openMatches = [...matches, ...overdueMatches].filter(({ match }) =>
-    isMatchOpenForScoring(match)
+  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck } = useTicketLive(
+    matches.map(({ match }) => match),
+    overdueMatches.map(({ match }) => match)
   );
-  const { liveProgress, failedCheck, isKnown } = useLiveProgressCheck(
-    openMatches.map(({ match }) => match.id)
-  );
-  const focus = pickTicketFocus({
-    matches: matches.map(({ match }) => match),
-    liveProgress,
-    isLiveKnown: isKnown,
-  });
-  // A final match scored here has its games on record: its result opens them.
-  const { liveScoredIds } = useLiveScoredMatchIds(
-    matches.filter(({ match }) => isMatchCompleted(match)).map(({ match }) => match.id)
-  );
-  // A match on a night still to come cannot be over.
-  const mayBeOver = openMatches.some(({ match }) => hasNightCome(match.date));
 
   if (matches.length === 0 && overdueMatches.length === 0) return null;
   const hasSeriesLine = [...seriesLines.values()].some(Boolean);
@@ -313,7 +301,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 
       {isFinishedNight && <NextNightLine next={nextMatches} />}
 
-      {failedCheck && mayBeOver && (
+      {failedCheck && (
         <LiveCheckNotice
           check={failedCheck}
           className="border-t border-paper-ink px-3 py-2 dark:border-paper-cream/60"
@@ -329,6 +317,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
           myTeam={myTeam}
           liveProgress={liveProgress.get(matchInfo.match.id)}
           unchecked={failedCheck !== null}
+          isQuiet={isInPlay}
         />
       ))}
     </PaperSection>

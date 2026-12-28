@@ -1,0 +1,114 @@
+import { renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { Match } from '@/types';
+
+const mocks = vi.hoisted(() => ({
+  progress: new Map<string, unknown>(),
+  failed: false,
+  isKnown: true,
+  progressIds: [] as string[],
+  finalIds: [] as string[],
+}));
+
+vi.mock('../useLiveProgress', () => ({
+  useLiveProgressCheck: (ids: string[]) => {
+    mocks.progressIds = ids;
+    return {
+      liveProgress: mocks.progress,
+      failedCheck: mocks.failed ? { retry: vi.fn(), isRetrying: false } : null,
+      isKnown: mocks.isKnown && !mocks.failed,
+    };
+  },
+}));
+vi.mock('../useLiveScoredMatchIds', () => ({
+  useLiveScoredMatchIds: (ids: string[]) => {
+    mocks.finalIds = ids;
+    return { liveScoredIds: new Set(ids), isLoading: false };
+  },
+}));
+
+import { useTicketLive } from '../useTicketLive';
+
+const TONIGHT = '2026-12-18T00:00:00.000Z'; // Thursday 7 PM in the league's zone.
+const NEXT_WEEK = '2026-12-25T00:00:00.000Z';
+
+const match = (id: string, overrides: Partial<Match> = {}) =>
+  ({ id, team1Id: 'a', team2Id: 'b', date: TONIGHT, iscompleted: false, ...overrides }) as Match;
+const started = { isDecided: false, gameWins: {} };
+const read = (matches: Match[], overdue?: Match[]) =>
+  renderHook(() => useTicketLive(matches, overdue)).result.current;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-18T00:45:00.000Z'));
+  mocks.progress = new Map();
+  mocks.failed = false;
+  mocks.isKnown = true;
+});
+afterEach(() => vi.useRealTimers());
+
+describe('useTicketLive', () => {
+  it('asks for nothing and marks nothing on an empty night', () => {
+    const night = read([]);
+    expect(mocks.progressIds).toEqual([]);
+    expect(night).toMatchObject({
+      failedCheck: null,
+      isInPlay: false,
+      focus: { primaryId: null, upNextId: null, conflictIds: [] },
+    });
+  });
+
+  it('names the first match to play tonight, which is not in play yet', () => {
+    const night = read([match('m1'), match('m2')]);
+    expect(night.focus).toMatchObject({ primaryId: 'm1', upNextId: 'm1' });
+    expect(night.isInPlay).toBe(false);
+  });
+
+  it('puts a live match first, whatever its time', () => {
+    mocks.progress = new Map([['m2', started]]);
+    const night = read([match('m1'), match('m2')]);
+    expect(night.focus).toMatchObject({ primaryId: 'm2', upNextId: null });
+    expect(night.isInPlay).toBe(true);
+  });
+
+  it('asks which one when two are live', () => {
+    mocks.progress = new Map([
+      ['m1', started],
+      ['m2', started],
+    ]);
+    const night = read([match('m1'), match('m2')]);
+    expect(night.focus).toMatchObject({ primaryId: null, conflictIds: ['m1', 'm2'] });
+    expect(night.isInPlay).toBe(true);
+  });
+
+  it('promotes nothing on a night to come, and does not worry about a failed check', () => {
+    expect(read([match('m1', { date: NEXT_WEEK })]).focus.primaryId).toBeNull();
+    mocks.failed = true;
+    expect(read([match('m1', { date: NEXT_WEEK })]).failedCheck).toBeNull();
+  });
+
+  it('withholds the next match while live scores are unknown, and says the check failed', () => {
+    mocks.failed = true;
+    const night = read([match('m1'), match('m2')]);
+    expect(night.focus).toMatchObject({ primaryId: null, upNextId: null });
+    expect(night.failedCheck).not.toBeNull();
+  });
+
+  it('keeps a failed check quiet when every match is final', () => {
+    mocks.failed = true;
+    expect(read([match('m1', { iscompleted: true })]).failedCheck).toBeNull();
+  });
+
+  it('looks for recorded games of final matches only, and reads overdue matches too', () => {
+    const night = read(
+      [match('done', { iscompleted: true }), match('open')],
+      [match('old', { date: '2026-12-11T00:00:00.000Z' })]
+    );
+    expect(mocks.finalIds).toEqual(['done']);
+    expect(mocks.progressIds).toEqual(['open', 'old']);
+    expect([...night.liveScoredIds]).toEqual(['done']);
+    // An overdue match is never the night's next match.
+    expect(night.focus.upNextId).toBe('open');
+  });
+});

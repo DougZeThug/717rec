@@ -1706,6 +1706,12 @@ body .paper-offline.paper-offline {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+/* A round is being entered: the bar would push the score buttons down under the
+   scorer's finger. The line under Save Round says the same in its own space. */
+body:has([data-score-entry]) .paper-offline.paper-offline {
+  display: none;
+}
+
 body .paper-offline.paper-offline[data-state='offline'] {
   background-color: var(--color-paper-ink);
   color: var(--color-paper-cream);

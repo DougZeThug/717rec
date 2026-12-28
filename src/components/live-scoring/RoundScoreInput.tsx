@@ -10,6 +10,7 @@ import {
 import { cancellationNet } from '@/utils/liveScoring/scoring';
 import type { BagBreakdown, SideSelection } from '@/utils/liveScoring/types';
 
+import { RoundResult } from './RoundResult';
 import { type RoundDelivery, RoundStatusLine } from './RoundStatusLine';
 import { ScoreGrid } from './ScoreGrid';
 
@@ -167,22 +168,11 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
   }, [roundKey, isSubmitting, team1.score, team2.score, onSelectionDiscarded, gameId, roundNumber]);
 
   const ready = isResolved(team1) && isResolved(team2);
+  // Not before the bags are picked too: until then the round is not settled.
   const net =
-    team1.score !== null && team2.score !== null
+    ready && team1.score !== null && team2.score !== null
       ? cancellationNet({ team1: team1.score, team2: team2.score })
       : null;
-
-  // One line, always: a long team name ends in "..." and "+N" stays whole, so
-  // the score grids below do not move when the preview appears.
-  const netPreview =
-    net === null ? null : net.winner === null ? (
-      'Wash — no points'
-    ) : (
-      <>
-        <span className="truncate">{net.winner === 1 ? team1Name : team2Name}</span>{' '}
-        <span className="shrink-0">+{net.net}</span>
-      </>
-    );
 
   const handleSubmit = async () => {
     if (!ready || team1.score === null || team2.score === null) return;
@@ -217,25 +207,17 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
   };
 
   return (
-    <div className="rounded-lg border bg-card p-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="flex shrink-0 gap-2 text-sm font-semibold">
-          <span className="shrink-0">Round {roundNumber}</span>
-          {/* The scoreboard is off the top of a small phone while tapping,
-              so the running score is repeated here. */}
-          <span className="tabular-nums text-muted-foreground">
-            <span className="sr-only">Game score </span>
-            {totals.team1}–{totals.team2}
-          </span>
+    // data-score-entry: paper.css hides the site's offline bar while this is on
+    // screen. The line under Save Round says the same and moves nothing.
+    <div className="rounded-lg border bg-card p-3" data-score-entry>
+      <div className="mb-2 flex gap-2 text-sm font-semibold">
+        <span className="shrink-0">Round {roundNumber}</span>
+        {/* The scoreboard is off the top of a small phone while tapping, so the
+            running score is repeated here. */}
+        <span className="tabular-nums text-muted-foreground">
+          <span className="sr-only">Game score </span>
+          {totals.team1}–{totals.team2}
         </span>
-        {netPreview && (
-          <span
-            className="flex min-w-0 gap-1 text-xs font-medium text-muted-foreground"
-            data-testid="net-preview"
-          >
-            {netPreview}
-          </span>
-        )}
       </div>
 
       <div className="space-y-3">
@@ -259,9 +241,11 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
         />
       </div>
 
+      <RoundResult net={net} team1Name={team1Name} team2Name={team2Name} />
+
       <Button
         type="button"
-        className="mt-3 min-h-[48px] w-full text-base"
+        className="min-h-[48px] w-full text-base"
         onClick={handleSubmit}
         disabled={!ready || isSubmitting || disabled}
       >

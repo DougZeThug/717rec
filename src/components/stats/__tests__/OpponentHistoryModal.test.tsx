@@ -1,9 +1,10 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React, { useState } from 'react';
-import { MemoryRouter, useLocation } from 'react-router';
+import { createMemoryRouter, MemoryRouter, RouterProvider, useLocation } from 'react-router';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import type { OpponentHistory, PlayoffMatchInfo } from '@/types/headToHead';
 
 import { OpponentHistoryModal } from '../OpponentHistoryModal';
@@ -88,9 +89,10 @@ const loaded = (matches: HistoryMatch[], state = {}) =>
     ...state,
   });
 
-const modal = (onClose = vi.fn()) => (
+const modal = (onClose = vi.fn(), hasOwnAddress = false) => (
   <OpponentHistoryModal
     isOpen
+    hasOwnAddress={hasOwnAddress}
     onClose={onClose}
     teamId="t1"
     teamName="My Team"
@@ -104,6 +106,7 @@ const rows = () => screen.queryAllByRole('listitem').map((row) => row.textConten
 
 describe('OpponentHistoryModal', () => {
   beforeEach(() => {
+    __resetEntryMemoryForTests();
     mockUseOpponentHistory.mockReset();
   });
 
@@ -277,6 +280,55 @@ describe('OpponentHistoryModal', () => {
     await userEvent.click(screen.getByRole('link', { name: 'Rivals' }));
     expect(screen.getByText('at /teams/opp-1')).toBeInTheDocument();
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  describe('with its own address', () => {
+    const onClose = vi.fn();
+    const visit = () => {
+      const router = createMemoryRouter(
+        [
+          { path: '/compare', element: modal(onClose, true) },
+          { path: '/teams/:id', element: <p>The opponent’s page</p> },
+        ],
+        { initialEntries: ['/compare'] }
+      );
+      render(<RouterProvider router={router} />);
+      return router;
+    };
+    const pressed = () =>
+      screen.getAllByRole('button', { pressed: true }).map((button) => button.textContent);
+
+    it('stays open for Back, with the filter, the score and the list as they were', async () => {
+      loaded(mixed);
+      const router = visit();
+      // First visit: focus goes to the first control, as in every dialog.
+      expect(screen.getByRole('button', { name: /^All/ })).toHaveFocus();
+      await userEvent.click(screen.getByRole('button', { name: /^Playoffs/ }));
+      const before = screen.getByRole('dialog').textContent;
+      const height = screen.getByRole('region', { name: 'Matches' }).style.flexBasis;
+
+      await userEvent.click(screen.getByRole('link', { name: 'Rivals' }));
+      expect(screen.getByText('The opponent’s page')).toBeInTheDocument();
+      expect(onClose).not.toHaveBeenCalled();
+
+      await act(() => router.navigate(-1));
+      expect(pressed()).toEqual([expect.stringMatching(/^Playoffs/)]);
+      expect(screen.getByRole('dialog').textContent).toBe(before);
+      expect(screen.getByRole('region', { name: 'Matches' }).style.flexBasis).toBe(height);
+      // RouteFocusManager gives the focus to the link: it takes it from the dialog only.
+      expect(screen.getByRole('dialog')).toHaveFocus();
+      const link = screen.getByRole('link', { name: 'Rivals' });
+      expect(link).toHaveAttribute('id', link.dataset.returnTo);
+    });
+
+    it('starts at All again on a new visit', async () => {
+      loaded(mixed);
+      const router = visit();
+      await userEvent.click(screen.getByRole('button', { name: /^Playoffs/ }));
+      await act(() => router.navigate('/teams/opp-1'));
+      await act(() => router.navigate('/compare'));
+      expect(pressed()).toEqual([expect.stringMatching(/^All/)]);
+    });
   });
 
   it('gives a regular match its date and a playoff match its season and round, never a date', () => {

@@ -163,7 +163,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   // Stay mounted until it settles, so a failure that rolls the round back does
   // not take the scorer's tapped scores with it.
   const isEntering = canScore && (!gameWon || isSavingRound);
-  const pendingWinnerName = game.pendingWinnerSide === 1 ? team1Name : team2Name;
+  const canUndo = lastRound !== null && !undoBlocked;
 
   /**
    * Saves the next round using the currently selected throwers. Rejecting
@@ -239,12 +239,15 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         rulesLabel={rulesLabel}
       />
 
-      {gameWon && (
+      {game.pendingWinnerSide !== null && (
         <GameWonBanner
           gameNumber={game.game.game_number}
-          winnerName={pendingWinnerName}
+          team1Name={team1Name}
+          team2Name={team2Name}
+          winnerSide={game.pendingWinnerSide}
           totals={game.totals}
           canScore={canScore}
+          canUndo={canUndo}
           blockedReason={endGameBlockedReason}
           isConfirming={confirmGameComplete.isPending}
           onConfirm={() => {
@@ -311,7 +314,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
 
       {canScore && (
         <LiveScoringControls
-          canUndo={lastRound !== null && !undoBlocked}
+          canUndo={canUndo}
           isUndoing={undoLastRound.isPending}
           lastRoundLabel={undoLabel}
           onUndo={() =>

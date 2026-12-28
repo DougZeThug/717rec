@@ -1,9 +1,8 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import type { Team } from '@/types';
 import type { SeasonCard, SeasonCardResult } from '@/utils/seasonCard/buildSeasonCard';
 
@@ -22,6 +21,7 @@ vi.mock('@/components/admin/weekly-content/export/inlineImages', () => ({
 
 import TeamSeasonCard from '../TeamSeasonCard';
 
+const SAVED = 'Picture made. The download started: look in your downloads.';
 const PNG = 'data:image/png;base64,iVBORw0KGgo=';
 const TEAM = { id: 'us', name: 'Corn Kitties' } as Team;
 const match = (id: string, result: 'W' | 'L') => ({
@@ -30,6 +30,7 @@ const match = (id: string, result: 'W' | 'L') => ({
   opponentId: 'dogs',
   opponentName: 'Hole Enchilada Dogs',
   opponentLogoUrl: null,
+  roundName: null,
   result,
   games: [result === 'W' ? 2 : 0, result === 'W' ? 0 : 2] as [number, number],
   date: `2026-10-0${id}T00:30:00+00:00`,
@@ -53,6 +54,7 @@ const CARD: SeasonCard = {
       text: 'Corn Kitties beat Hole Enchilada Dogs 2–0.',
       treatment: 'strip',
       matchIds: ['2'],
+      event: '2',
       link: { label: 'Open the series', to: '/compare?team1=us&team2=dogs' },
     },
     {
@@ -67,19 +69,28 @@ const CARD: SeasonCard = {
   ],
 };
 
+const Address = () => <p data-testid="address">{useLocation().search}</p>;
+const page = (search: string) => (
+  <MemoryRouter initialEntries={[`/teams/us${search}`]}>
+    <TeamSeasonCard
+      team={TEAM}
+      season="last"
+      header={<h1>Page header</h1>}
+      figures={(isUnderCard) => <p>{isUnderCard ? 'Figures under a card' : 'All figures'}</p>}
+    />
+    <Address />
+  </MemoryRouter>
+);
 const show = (
   result: SeasonCardResult | null,
-  linkedMoment: string | null = null,
-  error = null
+  search = '?card=last',
+  error: Error | null = null
 ) => {
   useSeasonCard.mockReturnValue({ result, error, refetch: vi.fn().mockResolvedValue([]) });
-  return render(
-    <MemoryRouter>
-      <TeamSeasonCard team={TEAM} season="last" linkedMoment={linkedMoment} />
-    </MemoryRouter>
-  );
+  return render(page(search));
 };
-const showCard = (moment: string | null = null) => show({ kind: 'card', card: CARD }, moment);
+const showCard = (search?: string) => show({ kind: 'card', card: CARD }, search);
+const address = () => screen.getByTestId('address').textContent;
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 const stubShare = (share: unknown, canShare = () => true) => {
@@ -88,7 +99,6 @@ const stubShare = (share: unknown, canShare = () => true) => {
 };
 
 beforeEach(() => {
-  __resetEntryMemoryForTests();
   capture.mockReset().mockResolvedValue(PNG);
   download.mockReset();
 });
@@ -116,23 +126,50 @@ describe('TeamSeasonCard', () => {
     );
   });
 
-  it('lets the team pick the plain record', async () => {
+  it('is the header of the page: one name, one record, the figures below', () => {
     showCard();
-    await userEvent.selectOptions(screen.getByLabelText('What the card says'), 'Plain record');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { name: 'Corn Kitties' })).toBeInTheDocument();
+    expect(screen.getAllByText('All')).toHaveLength(1);
+    expect(screen.getByText('Figures under a card')).toBeInTheDocument();
+  });
+
+  it('lets the team pick the plain record, and pins the season and the words in the address', async () => {
+    showCard('?card=last&from=group-chat&event=old');
+    // Reading the card changes nothing: only a choice does.
+    expect(address()).toBe('?card=last&from=group-chat&event=old');
+    const picker = screen.getByLabelText('What the card says');
+    await userEvent.selectOptions(picker, 'Plain record');
+    expect(address()).toBe('?card=fall&from=group-chat&moment=record');
+    await userEvent.selectOptions(picker, 'First win');
+    expect(address()).toBe('?card=fall&from=group-chat&moment=first-win&event=2');
+    await userEvent.selectOptions(picker, 'Plain record');
     expect(screen.getByText('1–1 in Fall 2026.')).toBeInTheDocument();
     expect(screen.queryByText('The first win was a sweep.')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Open the series' })).not.toBeInTheDocument();
   });
 
   it('opens a shared link on its moment, or says that the moment is gone', () => {
-    const { unmount } = showCard('record');
+    const { unmount } = showCard('?card=fall&moment=record');
     expect(screen.getByText('1–1 in Fall 2026.')).toBeInTheDocument();
-    expect(screen.queryByText(/no longer on record/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/does not have it now/)).not.toBeInTheDocument();
     unmount();
-    __resetEntryMemoryForTests();
-    showCard('week-3');
-    expect(screen.getByText(/no longer on record/)).toBeInTheDocument();
+    showCard('?card=fall&moment=week-3');
+    expect(screen.getByText(/does not have it now/)).toHaveTextContent('The league on week 3');
     expect(screen.getByText('1–1 in Fall 2026.')).toBeInTheDocument();
+  });
+
+  it('shows the record, not another win, when the linked win was corrected away', async () => {
+    showCard('?card=fall&moment=first-win&event=1');
+    expect(screen.queryByText('The first win was a sweep.')).not.toBeInTheDocument();
+    expect(screen.getByText('1–1 in Fall 2026.')).toBeInTheDocument();
+    expect(screen.getByText(/^This link showed “First win”/)).toHaveTextContent(
+      'the match against Hole Enchilada Dogs. That match now counts as a loss.'
+    );
+    // The new first win is still there to pick, and picking it ends the note.
+    await userEvent.selectOptions(screen.getByLabelText('What the card says'), 'First win');
+    expect(screen.getByText('The first win was a sweep.')).toBeInTheDocument();
+    expect(screen.queryByText(/^This link showed/)).not.toBeInTheDocument();
   });
 
   it.each<[SeasonCardResult, RegExp]>([
@@ -142,6 +179,15 @@ describe('TeamSeasonCard', () => {
     show(result);
     expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    // The normal top of the page stays, so the page still names its team.
+    expect(screen.getByRole('heading', { name: 'Page header' })).toBeInTheDocument();
+    expect(screen.getByText('All figures')).toBeInTheDocument();
+  });
+
+  it('keeps the page and offers another try when the read fails', () => {
+    show(null, '?card=last', new Error('down'));
+    expect(screen.getByRole('heading', { name: 'Page header' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
   });
 });
 
@@ -149,13 +195,13 @@ describe('what leaves the page', () => {
   it('saves the picture under the team and the season', async () => {
     showCard();
     await press('Save picture');
-    expect(await screen.findByText('Picture saved. Look in your downloads.')).toBeInTheDocument();
+    expect(await screen.findByText(SAVED)).toBeInTheDocument();
     expect(download).toHaveBeenCalledWith(PNG, 'corn-kitties-fall-2026');
     // The same words again need no second capture; other words do.
     await press('Save picture');
     expect(capture).toHaveBeenCalledTimes(1);
     await userEvent.selectOptions(screen.getByLabelText('What the card says'), 'record');
-    expect(screen.queryByText('Picture saved. Look in your downloads.')).not.toBeInTheDocument();
+    expect(screen.queryByText(SAVED)).not.toBeInTheDocument();
     await press('Save picture');
     await waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
   });
@@ -188,14 +234,10 @@ describe('what leaves the page', () => {
   it('makes a new picture when a correction swaps two results', async () => {
     const { rerender } = showCard();
     await press('Save picture');
-    await screen.findByText('Picture saved. Look in your downloads.');
+    await screen.findByText(SAVED);
     const swapped = { ...CARD, matches: [match('1', 'W'), match('2', 'L')] };
     useSeasonCard.mockReturnValue({ result: { kind: 'card', card: swapped }, error: null });
-    rerender(
-      <MemoryRouter>
-        <TeamSeasonCard team={TEAM} season="last" linkedMoment={null} />
-      </MemoryRouter>
-    );
+    rerender(page('?card=last'));
     await press('Save picture');
     await waitFor(() => expect(capture).toHaveBeenCalledTimes(2));
   });
@@ -207,7 +249,7 @@ describe('what leaves the page', () => {
     expect(await screen.findByText('Text and link copied.')).toBeInTheDocument();
     const text = await navigator.clipboard.readText();
     expect(text).toContain('Record: Regular 1–1, All 1–1.');
-    expect(text).toContain('/teams/us?card=fall&moment=first-win');
+    expect(text).toContain('/teams/us?card=fall&moment=first-win&event=2');
   });
 
   it('still works in words when the picture fails', async () => {
@@ -223,7 +265,7 @@ describe('what leaves the page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Share' }));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     expect(share.mock.calls[0][0]).not.toHaveProperty('files');
-    expect(await screen.findByText(/Shared without the picture/)).toBeInTheDocument();
+    expect(await screen.findByText(/^Sent as text and a link\./)).toBeInTheDocument();
   });
 
   it('has no Share button where the browser cannot share', () => {
@@ -242,7 +284,7 @@ describe('what leaves the page', () => {
     const [sent] = share.mock.calls[0];
     expect(sent.files[0]).toMatchObject({ name: 'corn-kitties-fall-2026.png', type: 'image/png' });
     expect(sent.text).toContain('The first win was a sweep.');
-    expect(sent.url).toContain('/teams/us?card=fall&moment=first-win');
+    expect(sent.url).toContain('/teams/us?card=fall&moment=first-win&event=2');
   });
 
   it.each<[string, string, string]>([

@@ -43,18 +43,22 @@ const source: SeasonCardSource = {
   champions: {},
   droppedOut: [],
   editions: [],
+  brackets: {},
 };
 const teams = [
   { id: 'us', name: 'Corn Kitties', divisionName: 'Recreational' },
   { id: 'dogs', name: 'Hole Enchilada Dogs', divisionName: 'Hidden', logoUrl: 'dogs.webp' },
 ];
 
-const run = () => {
+const run = (first = 'last') => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
-  return renderHook(() => useSeasonCard('us', 'last'), { wrapper });
+  return renderHook(({ name }) => useSeasonCard('us', name), {
+    wrapper,
+    initialProps: { name: first },
+  });
 };
 
 it('builds the card from the stored season and today’s team list', async () => {
@@ -77,5 +81,18 @@ it('gives the error only when there is no card to show', async () => {
   useTeamsQuery.mockReturnValue({ data: teams, error: null });
   const { result } = run();
   await waitFor(() => expect(result.current.error).toEqual(new Error('down')));
+  expect(result.current.result).toBeNull();
+});
+
+it('keeps the card when the address changes from the last season to its id', async () => {
+  fetchSeasonCardSource.mockReset().mockResolvedValueOnce(source);
+  useTeamsQuery.mockReturnValue({ data: teams, error: null });
+  const { result, rerender } = run();
+  await waitFor(() => expect(result.current.result?.kind).toBe('card'));
+  fetchSeasonCardSource.mockReturnValue(new Promise(() => undefined));
+  rerender({ name: 'fall' });
+  expect(result.current.result?.kind).toBe('card');
+  // Another season is another card: nothing of this one stands in for it.
+  rerender({ name: 'spring' });
   expect(result.current.result).toBeNull();
 });

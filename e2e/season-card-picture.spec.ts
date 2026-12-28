@@ -102,7 +102,9 @@ for (const [name, logo] of [
 
     const downloading = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save picture' }).click();
-    await expect(page.getByText('Picture saved. Look in your downloads.')).toBeVisible();
+    await expect(
+      page.getByText('Picture made. The download started: look in your downloads.')
+    ).toBeVisible();
 
     const png = readFileSync(await (await downloading).path());
     expect(png.subarray(1, 4).toString()).toBe('PNG');

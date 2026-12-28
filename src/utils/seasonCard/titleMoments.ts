@@ -1,0 +1,216 @@
+/** What a season card can say about a title. Rules over the rows, for any team. */
+import type { CardSeason } from '@/types/seasonCard';
+import { playoffBracketHref } from '@/utils/history/bracketLinks';
+import { formatOrdinal } from '@/utils/percentileUtils';
+
+import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
+import type { MomentInput } from './moments';
+import {
+  canTell,
+  capital,
+  day,
+  inWords,
+  list,
+  nightOf,
+  score,
+  shortId,
+  type Shown,
+  TIER_NAMES,
+  tierOf,
+  titleName,
+} from './words';
+
+const FORCED_RESET = 'Forced the reset';
+const WON_TITLE = 'Won the title';
+
+/** A stored place other than first says the flag may be wrong. */
+const isConfirmed = ({ isChampion, playoffRank }: CardSeason): boolean =>
+  isChampion && (playoffRank ?? 1) === 1;
+
+const bracketLink = (
+  { source, season }: MomentInput,
+  match: NamedMatch | undefined
+): SeasonCardOption['link'] => {
+  const id = match?.playoff?.bracketId;
+  return id && source.brackets[id]?.drawable
+    ? { label: 'See the bracket', to: playoffBracketHref(season.id, id) }
+    : null;
+};
+
+/** The titles up to that season: later ones never change an old card. */
+const countTitles = ({ source, season }: MomentInput) => {
+  const tier = tierOf(season.divisionName);
+  const titles = source.seasons.filter(
+    (other) =>
+      other.isChampion &&
+      (other.id === season.id || (other.startDate ?? '') < (season.startDate ?? ''))
+  );
+  const inTier = titles.filter((other) => tierOf(other.divisionName) === tier).length;
+  return {
+    inTier,
+    isOnlyTier: inTier === titles.length,
+    // An earlier title in a division nobody stored may belong to the count, and
+    // one beside another stored place may be no title.
+    canCount: titles.every((other) => tierOf(other.divisionName) !== null && isConfirmed(other)),
+  };
+};
+
+/**
+ * The two finals of a team that came through the losers' side, or null. Two
+ * finals with the same score prove nothing alone. The bracket must have exactly
+ * two rounds of finals, these matches must be the first and the last of them,
+ * and the team must have lost once in that bracket, on the winners' side.
+ */
+const readReset = ({ source, matches }: MomentInput) => {
+  const finals = matches.filter((match) => match.playoff?.isFinal);
+  const [first, last] = finals;
+  if (finals.length !== 2 || !canTell(first) || !canTell(last)) return null;
+
+  const bracketId = first.playoff?.bracketId;
+  const rounds = bracketId ? (source.brackets[bracketId]?.rounds.finals ?? []) : [];
+  const areBothFinals =
+    rounds.length === 2 &&
+    last.playoff?.bracketId === bracketId &&
+    first.playoff?.round === rounds[0] &&
+    last.playoff?.round === rounds[1];
+  const wonBoth =
+    first.result === 'W' && last.result === 'W' && first.opponentId === last.opponentId;
+  if (!areBothFinals || !wonBoth) return null;
+
+  const notWon = matches.filter(
+    (match) => match.playoff?.bracketId === bracketId && match.result !== 'W'
+  );
+  const [loss] = notWon;
+  if (notWon.length !== 1 || loss.result !== 'L' || loss.playoff?.group !== 'winners') return null;
+  return { first, last, wasSentByThem: loss.opponentId === first.opponentId };
+};
+
+/** The title itself, with the finals that won it. */
+const findTitle = (input: MomentInput): SeasonCardOption[] => {
+  const { source, season, teamName, matches } = input;
+  const tier = tierOf(season.divisionName);
+  if (!tier) return [];
+  const { inTier, isOnlyTier, canCount } = countTitles(input);
+  const title = titleName(source, season.divisionName);
+  const shared = { key: 'title', label: 'The title', treatment: 'title' as const };
+
+  const reset = readReset(input);
+  if (reset) {
+    const { first, last, wasSentByThem } = reset;
+    const scope = isOnlyTier ? '' : `${TIER_NAMES[tier]} `;
+    const counted =
+      inTier === 1
+        ? `A first ${scope}title, in two finals.`
+        : `${capital(inWords(inTier))} ${scope}titles. This one took two finals.`;
+    const before = wasSentByThem
+      ? `${first.opponentName} sent ${teamName} to the losers’ bracket. `
+      : '';
+    return [
+      {
+        ...shared,
+        headline: canCount ? counted : 'This title took two finals.',
+        text: `${before}${teamName} beat ${first.opponentName} ${score(first)} to force the reset, then ${score(last)} to win ${title}.`,
+        matchIds: [first.id, last.id],
+        roles: { [first.id]: FORCED_RESET, [last.id]: WON_TITLE },
+        link: bracketLink(input, first),
+      },
+    ];
+  }
+
+  const played = matches.filter((match) => match.playoff?.isFinal);
+  const finals = played.filter(canTell);
+  const [first] = finals;
+  const wonThemAll =
+    first &&
+    finals.length === played.length &&
+    finals.every(
+      (match) =>
+        match.result === 'W' &&
+        match.opponentId === first.opponentId &&
+        match.playoff?.bracketId === first.playoff?.bracketId
+    );
+  const place = inTier === 1 ? 'First' : formatOrdinal(inTier);
+  return [
+    {
+      ...shared,
+      headline: canCount ? `${place} ${TIER_NAMES[tier]} title.` : `${TIER_NAMES[tier]} champions.`,
+      text: wonThemAll
+        ? `${teamName} beat ${first.opponentName} ${list(finals.map(score))} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
+        : `${teamName} won ${title} in ${season.name}.`,
+      matchIds: finals.map((match) => match.id),
+      link: bracketLink(input, first),
+    },
+  ];
+};
+
+/**
+ * A title won against the very teams that swept this one before. Every playoff
+ * opponent (two or more) must have won every regular-season match with the team
+ * 2–0, each on a stored date, and the team must have won every playoff match.
+ */
+const findAnswer = (input: MomentInput): SeasonCardOption[] => {
+  const { source, season, teamName, matches } = input;
+  const playoffs = matches.filter((match) => match.playoff);
+  const told = playoffs.filter(canTell);
+  const bracketId = told[0]?.playoff?.bracketId;
+  const wonBracket =
+    Boolean(bracketId) &&
+    told.length === playoffs.length &&
+    told.every((match) => match.result === 'W' && match.playoff?.bracketId === bracketId) &&
+    told.filter((match) => match.playoff?.isFinal).length === 1;
+  if (!wonBracket) return [];
+
+  const beaten = new Map(told.map((match) => [match.opponentId, match.opponentName]));
+  const before = matches.filter(
+    (match) => !match.playoff && match.opponentId !== null && beaten.has(match.opponentId)
+  );
+  const sweptUs = (match: NamedMatch): match is Shown =>
+    canTell(match) &&
+    match.date !== null &&
+    match.result === 'L' &&
+    match.games[0] === 0 &&
+    match.games[1] === 2;
+  const metThemAll = [...beaten.keys()].every((id) =>
+    before.some((match) => match.opponentId === id)
+  );
+  if (beaten.size < 2 || !metThemAll || !before.every(sweptUs)) return [];
+
+  const isBoth = beaten.size === 2;
+  const all = isBoth ? 'both' : 'all';
+  const count = isBoth ? 'both' : `all ${inWords(beaten.size)}`;
+  const isOneNight = new Set(before.map(nightOf)).size === 1;
+  const final = told.at(-1) as Shown;
+  // More than two names are a list, and the scores below name them all.
+  const they = isBoth
+    ? `${list([...beaten.values()])} both`
+    : `All ${inWords(beaten.size)} playoff opponents`;
+  const shared = {
+    text: `${they} swept ${teamName} ${isOneNight ? `on ${day(before[0])}` : 'in the regular season'}. In the playoffs, ${teamName} beat them ${all} to win ${titleName(source, season.divisionName)}.`,
+    treatment: 'title' as const,
+    matchIds: told.map((match) => match.id),
+    roles: { [final.id]: WON_TITLE },
+    // The teams it was won against: with another one, it is another story.
+    event: [...beaten.keys()].map(shortId).sort().join('-'),
+    link: bracketLink(input, final),
+  };
+  return [
+    {
+      ...shared,
+      key: 'title-answer-ours',
+      label: 'The answer, in our words',
+      headline: `They ${all} swept us. We beat ${count} for the title.`,
+    },
+    {
+      ...shared,
+      key: 'title-answer',
+      label: 'The answer',
+      headline: `Swept by ${count}. Beat ${count} for the title.`,
+    },
+  ];
+};
+
+/** The title moments of a season with a confirmed title, the most telling one first. */
+export const findTitleMoments = (input: MomentInput): SeasonCardOption[] =>
+  isConfirmed(input.season) && input.season.startDate
+    ? [...findAnswer(input), ...findTitle(input)]
+    : [];

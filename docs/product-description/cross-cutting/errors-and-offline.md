@@ -131,9 +131,11 @@ the exception — it is held, and its taps are kept on the phone.
 
 ## Offline
 
-**A bar under the header says so**, on every page, within a moment of the
-connection dropping, and it says the opposite for a few seconds when the
-connection comes back. It sits in normal flow rather than pinned, because the
+**A bar under the header says so**, on every page except the score page, within a
+moment of the connection dropping, and it says the opposite for a few seconds when
+the connection comes back. (On the score page the bar moved the score buttons, and
+that page has its own words for a round that waits, so there the bar is hidden while a
+game is scored; changed 2026-12-28.) It sits in normal flow rather than pinned, because the
 site header is already pinned and a second pinned bar would slide underneath it.
 
 That is the whole of what the app knows. There is still no badge, no

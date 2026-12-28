@@ -1,19 +1,30 @@
-import { format } from 'date-fns';
-
 import type { CardSeason, SeasonCardSource } from '@/types/seasonCard';
-import { categorizeDivision } from '@/utils/career/calculateDivisionRecords';
-import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
-import { leagueDayDate, leagueNightKey } from '@/utils/leagueNight';
-import { formatOrdinal } from '@/utils/percentileUtils';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
+import { findTitleMoments } from './titleMoments';
+import {
+  canTell,
+  capital,
+  day,
+  inWords,
+  isSweep,
+  list,
+  nightOf,
+  score,
+  shortId,
+  type Shown,
+  soleTier,
+  titleName,
+  wentThree,
+  when,
+} from './words';
 
 /** Fewer losses than this before a first win is an ordinary start. */
 const MIN_LOSSES_BEFORE_WIN = 3;
 /** Fewer matches than this that went to Game 3 is one night's luck. */
 const MIN_GAME_THREES = 3;
 
-interface MomentInput {
+export interface MomentInput {
   source: SeasonCardSource;
   season: CardSeason;
   teamName: string;
@@ -21,88 +32,6 @@ interface MomentInput {
   matches: readonly NamedMatch[];
   compareLink: (opponentId: string) => SeasonCardOption['link'];
 }
-
-type Shown = NamedMatch & { opponentId: string; opponentName: string; games: [number, number] };
-
-/** A match a sentence can be written about: a known opponent and a known score. */
-const canTell = (match: NamedMatch): match is Shown =>
-  match.opponentId !== null && match.opponentName !== null && match.games !== null;
-
-const NUMBERS = 'no one two three four five six seven eight nine ten'.split(' ');
-const inWords = (count: number): string => NUMBERS[count] ?? String(count);
-const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-const list = (parts: string[]): string =>
-  parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
-
-const score = ({ games }: Shown): string => `${games[0]}–${games[1]}`;
-const wentThree = (match: NamedMatch): boolean =>
-  match.games !== null && Math.min(...match.games) === 1 && Math.max(...match.games) === 2;
-const isSweep = ({ games }: Shown): boolean => games[1] === 0;
-
-const nightOf = (match: NamedMatch): string => leagueNightKey(match.date) ?? '';
-/** "October 15", the league night. */
-const day = (match: NamedMatch): string => format(leagueDayDate(nightOf(match)), 'MMMM d');
-/** A match row may have no date: then the sentence names no day. */
-const when = (match: NamedMatch): string => {
-  if (match.playoff) return 'in the playoffs';
-  return nightOf(match) ? `on ${day(match)}` : 'in the regular season';
-};
-
-const TIER_NAMES = {
-  competitive: 'Competitive',
-  intermediate: 'Intermediate',
-  recreational: 'Recreational',
-} as const;
-
-const tierOf = (divisionName: string | null): keyof typeof TIER_NAMES | null =>
-  isHiddenDivisionName(divisionName) ? null : categorizeDivision(divisionName);
-
-/** The tier, when that season had one champion in it: two brackets can share a tier. */
-const soleTier = (source: SeasonCardSource, divisionName: string | null): string | null => {
-  const tier = tierOf(divisionName);
-  const champions = Object.values(source.champions).filter((name) => tierOf(name) === tier);
-  return tier && champions.length < 2 ? TIER_NAMES[tier] : null;
-};
-
-const titleName = (source: SeasonCardSource, divisionName: string | null): string => {
-  const tier = soleTier(source, divisionName);
-  return tier ? `the ${tier} title` : 'a division title';
-};
-
-/** The title, counted up to that season: later titles never change an old card. */
-const findTitle = ({ source, season, teamName, matches }: MomentInput): SeasonCardOption[] => {
-  const tier = tierOf(season.divisionName);
-  // A stored place other than first says the flag may be wrong: claim nothing.
-  const isConfirmed = season.isChampion && (season.playoffRank ?? 1) === 1;
-  if (!isConfirmed || !tier || !season.startDate) return [];
-  const titles = source.seasons.filter(
-    (other) =>
-      other.isChampion &&
-      (other.id === season.id || (other.startDate ?? '') < (season.startDate as string))
-  );
-  const count = titles.filter((other) => tierOf(other.divisionName) === tier).length;
-  // An earlier title in a division nobody stored may belong to the count.
-  const canCount = titles.every((other) => tierOf(other.divisionName) !== null);
-  const place = count === 1 ? 'First' : formatOrdinal(count);
-  const played = matches.filter((match) => match.playoff?.isFinal);
-  const finals = played.filter(canTell);
-  const [first] = finals;
-  const wonThemAll =
-    first && finals.length === played.length && finals.every((match) => match.result === 'W');
-  return [
-    {
-      key: 'title',
-      label: 'The title',
-      headline: canCount ? `${place} ${TIER_NAMES[tier]} title.` : `${TIER_NAMES[tier]} champions.`,
-      text: wonThemAll
-        ? `${teamName} beat ${first.opponentName} ${list(finals.map(score))} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
-        : `${teamName} won ${titleName(source, season.divisionName)} in ${season.name}.`,
-      treatment: 'title',
-      matchIds: finals.map((match) => match.id),
-      link: null,
-    },
-  ];
-};
 
 /** Every regular-season match that went to Game 3, won. */
 const findGameThrees = ({ teamName, matches }: MomentInput): SeasonCardOption[] => {
@@ -158,6 +87,7 @@ const findFirstWin = ({
     text: `After ${inWords(index)} losses, ${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
     treatment: 'strip',
     matchIds: [match.id],
+    event: shortId(match.id),
     link: compareLink(match.opponentId),
   } as const;
   const moment = (key: string, label: string, headline: string): SeasonCardOption => ({
@@ -205,6 +135,7 @@ const findWinOverChampions = ({
     text: `${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
     treatment: 'strip' as const,
     matchIds: [match.id],
+    event: shortId(match.id),
     link: compareLink(match.opponentId),
   };
   return [
@@ -305,6 +236,7 @@ const findPlainFacts = ({
       text: `The two teams had no earlier match on record. They met ${when(first)}, and ${isTie ? 'tied' : `${winner} won`} ${games}.`,
       treatment: 'ledger',
       matchIds: [first.id],
+      event: shortId(first.id),
       link: compareLink(first.opponentId),
     });
   }
@@ -326,6 +258,7 @@ const findPlainFacts = ({
       text: `${teamName} met ${opponentName} ${inWords(repeat.length)} times in ${season.name}: ${list(repeat.map((match) => `${score(match)} ${when(match)}`))}.`,
       treatment: 'ledger',
       matchIds: repeat.map((match) => match.id),
+      event: shortId(opponentId),
       link: compareLink(opponentId),
     });
   }
@@ -339,6 +272,7 @@ const findPlainFacts = ({
       text: `${teamName} started ${season.name} against ${list(opening.map((match) => match.opponentName))}.`,
       treatment: 'ledger',
       matchIds: opening.map((match) => match.id),
+      event: nightOf(opening[0]),
       link: null,
     });
   }
@@ -357,7 +291,7 @@ export const findMoments = (
   const overChampions = findWinOverChampions(input);
   const isSameMatch = firstWin[0]?.matchIds[0] === overChampions[0]?.matchIds[0];
   const moments = [
-    ...findTitle(input),
+    ...findTitleMoments(input),
     ...findGameThrees(input),
     ...firstWin,
     ...(isSameMatch ? [] : overChampions),
