@@ -6,11 +6,10 @@ import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
 import PaperSection from '@/components/home/PaperSection';
 import { ResumeQuestion } from '@/components/home/ResumeQuestion';
 import { useSeriesLines } from '@/components/home/useSeriesLines';
-import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
+import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
+import { useTicketLive } from '@/hooks/live-scoring/useTicketLive';
 import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
 import { cn } from '@/lib/utils';
-import { isMatchOpenForScoring } from '@/utils/matchStatus';
-import { pickTicketFocus } from '@/utils/ticketFocus';
 
 // The rows keep one height, so a series line that arrives later moves nothing.
 const ROWS = 'grid grid-cols-1 [&>*]:min-h-[4.25rem]';
@@ -31,15 +30,10 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
 
 const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
   const seriesLines = useSeriesLines(rows, team, true);
-  const { liveProgress, isKnown } = useLiveProgressCheck(
-    rows.filter(({ match }) => isMatchOpenForScoring(match)).map(({ match }) => match.id)
+  // The same reading as Home's card, so both pages say the same about a match.
+  const { liveProgress, focus, liveScoredIds, failedCheck } = useTicketLive(
+    rows.map(({ match }) => match)
   );
-  // The same rule as Home's card, so both pages name the same next match.
-  const focus = pickTicketFocus({
-    matches: rows.map(({ match }) => match),
-    liveProgress,
-    isLiveKnown: isKnown,
-  });
   return (
     <>
       <ResumeQuestion rows={rows} focus={focus} />
@@ -52,10 +46,19 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
             seriesLine={seriesLines.get(row.match.id)}
             liveProgress={liveProgress.get(row.match.id)}
             focus={focus}
+            hasGames={liveScoredIds.has(row.match.id)}
             linked={false}
           />
         ))}
       </div>
+      {failedCheck && (
+        <LiveCheckNotice
+          check={failedCheck}
+          className="border-t border-paper-ink px-3 py-2 dark:border-paper-cream/60"
+        >
+          A match here may already have its score.
+        </LiveCheckNotice>
+      )}
     </>
   );
 };
