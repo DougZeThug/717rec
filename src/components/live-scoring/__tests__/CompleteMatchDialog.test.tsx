@@ -22,7 +22,7 @@ const renderDialog = (
       team1Name="Baggers"
       team2Name="Tossers"
       winnerName="Baggers"
-      gameWins={{ team1: 2, team2: 1 }}
+      score="2–1"
       gameLines={[
         { gameNumber: 1, team1Total: 21, team2Total: 18, winnerName: 'Baggers' },
         { gameNumber: 2, team1Total: 15, team2Total: 21, winnerName: 'Tossers' },
@@ -97,7 +97,7 @@ describe('CompleteMatchDialog', () => {
         team1Name="Baggers"
         team2Name="Tossers"
         winnerName="Baggers"
-        gameWins={{ team1: 2, team2: 1 }}
+        score="2–1"
         gameLines={[
           { gameNumber: 1, team1Total: 21, team2Total: 18, winnerName: 'Baggers' },
           { gameNumber: 2, team1Total: 15, team2Total: 21, winnerName: 'Tossers' },
@@ -119,7 +119,7 @@ describe('CompleteMatchDialog', () => {
         team1Name="Baggers"
         team2Name="Tossers"
         winnerName="Baggers"
-        gameWins={{ team1: 2, team2: 1 }}
+        score="2–1"
         gameLines={[
           { gameNumber: 1, team1Total: 21, team2Total: 18, winnerName: 'Baggers' },
           { gameNumber: 2, team1Total: 15, team2Total: 21, winnerName: 'Tossers' },
@@ -146,7 +146,7 @@ describe('CompleteMatchDialog', () => {
         team1Name="Baggers"
         team2Name="Tossers"
         winnerName="Baggers"
-        gameWins={{ team1: 2, team2: 0 }}
+        score="2–0"
         gameLines={[
           { gameNumber: 1, team1Total: 21, team2Total: 18, winnerName: 'Baggers' },
           { gameNumber: 2, team1Total: 0, team2Total: 0, winnerName: null },

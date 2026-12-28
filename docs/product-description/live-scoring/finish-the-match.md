@@ -140,10 +140,15 @@ reports the failure. Pressing Confirm again is safe (see the note below).
 Once the result is saved, the whole screen becomes read-only for everyone,
 scorers included. It shows:
 
-- The winner, and the game wins in large figures.
-- A **recap**: the key game, the top performer, and the most consistent player,
-  worked out from the rounds.
-- Every game with its final score.
+- The winner, and the game wins in large figures, the winner's first.
+- A **recap**, worked out from the rounds: the **top performer** (points per
+  round), the **lowest off-board rate** (the smallest share of bags off the
+  board) and the **closest game** (the smallest margin). The closest game names
+  the winner and puts the winner's score first ("Tossers won 21–17"). With no
+  winner on record, or one that does not have the higher score, each score stands
+  beside its own team. Until 2026-12-27 the last two were called "Most
+  Consistent" and "Key Game", and the score was always first team, then second.
+- Every game with its final score, in fixed team columns named above the list.
 - A **player statistics table**: rounds thrown, points, points per round, bags in
   the hole, bags on the board, and four-baggers, per player.
 - The **round-by-round history**, grouped by game when there was more than one.
@@ -285,9 +290,8 @@ routine the ordinary score path uses. Both teams' badges are recomputed. See
   been fixed, so the original draft now describes the product again. Not
   confirmed by hand: how long standings take to reflect a saved result, and
   whether power scores visibly lag.
-- Not confirmed by hand: what the recap actually names as key game, top
-  performer, and most consistent, and whether those read sensibly for a short
-  match.
+- Not confirmed by hand: whether the recap's three picks read sensibly for a
+  short match.
 - Not confirmed by hand: whether the player statistics table is usable on a phone.
 - Not confirmed by hand: whether reopening a match that was resulted by an admin
   tool, rather than by live scoring, behaves the same way.

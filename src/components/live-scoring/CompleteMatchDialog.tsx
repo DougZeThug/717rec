@@ -27,7 +27,8 @@ interface CompleteMatchDialogProps {
   team1Name: string;
   team2Name: string;
   winnerName: string;
-  gameWins: { team1: number; team2: number };
+  /** The games won, the winner's first: "2–1". */
+  score: string;
   gameLines: GameLine[];
   isFinalizing: boolean;
   finalizeError?: unknown;
@@ -70,7 +71,8 @@ const CompleteMatchDescription: React.FC<CompleteMatchDescriptionProps> = ({
 
 interface CompleteMatchDialogContentProps extends CompleteMatchDescriptionProps {
   winnerName: string;
-  gameWins: { team1: number; team2: number };
+  /** The games won, the winner's first: "2–1". */
+  score: string;
   onConfirm: () => void;
 }
 
@@ -79,14 +81,14 @@ const CompleteMatchDialogContent: React.FC<CompleteMatchDialogContentProps> = ({
   team1Name,
   team2Name,
   winnerName,
-  gameWins,
+  score,
   gameLines,
   onConfirm,
 }) => (
   <AlertDialogContent>
     <AlertDialogHeader>
       <AlertDialogTitle>
-        {winnerName} wins {gameWins.team1}–{gameWins.team2}
+        {winnerName} wins {score}
       </AlertDialogTitle>
       <CompleteMatchDescription team1Name={team1Name} team2Name={team2Name} gameLines={gameLines} />
     </AlertDialogHeader>
@@ -105,7 +107,7 @@ export const CompleteMatchDialog: React.FC<CompleteMatchDialogProps> = ({
   team1Name,
   team2Name,
   winnerName,
-  gameWins,
+  score,
   gameLines,
   isFinalizing,
   finalizeError,
@@ -122,7 +124,7 @@ export const CompleteMatchDialog: React.FC<CompleteMatchDialogProps> = ({
         team1Name={team1Name}
         team2Name={team2Name}
         winnerName={winnerName}
-        gameWins={gameWins}
+        score={score}
         gameLines={gameLines}
         onConfirm={onConfirm}
       />

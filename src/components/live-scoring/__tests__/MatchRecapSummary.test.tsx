@@ -8,12 +8,12 @@ import { MatchRecapSummary } from '../MatchRecapSummary';
 
 const baseRecap: MatchRecap = {
   topPerformer: { playerId: 'p1', name: 'Doug', ppr: 7.6, holePct: 38 },
-  mostConsistent: { playerId: 'p2', name: 'Dave', offPct: 12 },
-  keyGame: {
+  lowestOffBoard: { playerId: 'p2', name: 'Dave', offPct: 12 },
+  closestGame: {
     gameNumber: 3,
     team1Score: 22,
     team2Score: 20,
-    winnerName: 'Baggers',
+    winnerSide: 1,
     margin: 2,
   },
   teams: [
@@ -47,16 +47,16 @@ const baseRecap: MatchRecap = {
 };
 
 describe('MatchRecapSummary', () => {
-  it('renders top performer, most consistent, key game, and round stats', () => {
+  it('renders top performer, lowest off-board rate, closest game, and round stats', () => {
     render(<MatchRecapSummary recap={baseRecap} />);
 
     expect(screen.getByText('Top Performer')).toBeInTheDocument();
     expect(screen.getByText(/7\.60 PPR, 38% hole rate/u)).toBeInTheDocument();
 
-    expect(screen.getByText('Most Consistent')).toBeInTheDocument();
-    expect(screen.getByText(/12% off-board rate/u)).toBeInTheDocument();
+    expect(screen.getByText('Lowest off-board rate')).toBeInTheDocument();
+    expect(screen.getByText(/12% off the board/u)).toBeInTheDocument();
 
-    expect(screen.getByText('Key Game')).toBeInTheDocument();
+    expect(screen.getByText('Closest game')).toBeInTheDocument();
     expect(screen.getByText(/Baggers won 22–20/u)).toBeInTheDocument();
 
     expect(screen.getByText('Round Stats')).toBeInTheDocument();
@@ -66,9 +66,9 @@ describe('MatchRecapSummary', () => {
     expect(screen.getByText(/7\.60 PPR · 38% in · 50% on/u)).toBeInTheDocument();
   });
 
-  it('hides Most Consistent when null', () => {
-    render(<MatchRecapSummary recap={{ ...baseRecap, mostConsistent: null }} />);
-    expect(screen.queryByText('Most Consistent')).not.toBeInTheDocument();
+  it('hides the lowest off-board rate when null', () => {
+    render(<MatchRecapSummary recap={{ ...baseRecap, lowestOffBoard: null }} />);
+    expect(screen.queryByText('Lowest off-board rate')).not.toBeInTheDocument();
   });
 
   it('renders nothing when every section is empty', () => {
@@ -76,8 +76,8 @@ describe('MatchRecapSummary', () => {
       <MatchRecapSummary
         recap={{
           topPerformer: null,
-          mostConsistent: null,
-          keyGame: null,
+          lowestOffBoard: null,
+          closestGame: null,
           teams: [
             { side: 1, name: 'A', bagTotals: { in: 0, on: 0, off: 0, total: 0 }, players: [] },
             { side: 2, name: 'B', bagTotals: { in: 0, on: 0, off: 0, total: 0 }, players: [] },

@@ -1,6 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
-import React from 'react';
-import { Link, useParams } from 'react-router';
+import React, { useMemo } from 'react';
+import { Link, useLocation, useParams } from 'react-router';
 
 import { PAGE_FRAME_READING } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
@@ -9,7 +9,10 @@ import PowerRankingsTable from '@/components/recap/PowerRankingsTable';
 import SeoHead from '@/components/seo/SeoHead';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTeamsQuery } from '@/hooks/teams';
+import { FULL_TEAM_LIST } from '@/hooks/teams/fullTeamListQuery';
 import { useRecapEditionBySlug } from '@/hooks/useRecapEditions';
+import useScrollRestoration from '@/hooks/useScrollRestoration';
 import { cn } from '@/lib/utils';
 import { typeScale } from '@/styles/design-system';
 import { formatDatelineDay } from '@/utils/dateline';
@@ -19,9 +22,11 @@ import NotFound from './NotFound';
 /**
  * One published recap edition at its permanent address.
  *
- * Everything on this page comes from the frozen `facts` stored with the
- * version. It never re-queries matches, teams or snapshots, which is what makes
- * an old recap still describe the week it was written about.
+ * Everything this page prints comes from the frozen `facts` stored with the
+ * version. It never re-queries matches or snapshots, which is what makes an old
+ * recap still describe the week it was written about. The one live read is the
+ * shared team list, and only to know which teams still have a page to link to:
+ * no name, rank or grade is taken from it.
  */
 
 /**
@@ -48,11 +53,22 @@ const NO_BLURBS: Record<string, string> = {};
 const readBlurbs = (blurbs: unknown): Record<string, string> =>
   (blurbs as Record<string, string> | null) ?? NO_BLURBS;
 
+/** The teams that have a page now. Empty while the list loads or after a failed read. */
+const useTeamPageIds = (): ReadonlySet<string> => {
+  const { data: teams } = useTeamsQuery(FULL_TEAM_LIST);
+  return useMemo(() => new Set(teams?.map((team) => team.id)), [teams]);
+};
+
 const RecapEdition: React.FC = () => {
   const { seasonSlug, week } = useParams<{ seasonSlug: string; week: string }>();
   const weekNumber = parseWeekSegment(week);
 
   const { data, isLoading, isError } = useRecapEditionBySlug(seasonSlug, weekNumber ?? undefined);
+  const teamPageIds = useTeamPageIds();
+  // Back from a team page lands on the row the reader left. One spot for each
+  // visit, so a later visit to the same recap does not take an older spot.
+  const { pathname, key } = useLocation();
+  useScrollRestoration(`${pathname}:${key}`);
 
   if (weekNumber === null) return <NotFound />;
 
@@ -70,6 +86,7 @@ const RecapEdition: React.FC = () => {
   if (isError || !data) return <NotFound />;
 
   const { facts, version, edition } = data;
+  const headline = version.headline?.trim();
   const wasCorrected =
     edition.first_published_at !== null &&
     edition.published_at !== null &&
@@ -87,7 +104,7 @@ const RecapEdition: React.FC = () => {
           jsonLd={{
             '@context': 'https://schema.org',
             '@type': 'Article',
-            headline: version.headline || `Week ${facts.weekNumber} Recap`,
+            headline: headline || `Week ${facts.weekNumber} Recap`,
             datePublished: edition.first_published_at,
             dateModified: edition.published_at,
           }}
@@ -102,12 +119,16 @@ const RecapEdition: React.FC = () => {
           Home
         </Link>
 
-        <header className="paper-page-title mb-6">
+        {/* The headline is the title, as it was on Home. Season and week are its
+            dateline; without a headline the week is the title. */}
+        <header className={cn('paper-page-title mb-6', headline && 'paper-recap-headline')}>
           <p className="paper-kicker text-sm uppercase tracking-wider text-muted-foreground">
             {facts.seasonName}
+            {headline && ` · Week ${facts.weekNumber}`}
           </p>
-          <h1 className={cn(typeScale.h1, 'text-foreground')}>Week {facts.weekNumber}</h1>
-          {version.headline && <p className="text-lg mt-2">{version.headline}</p>}
+          <h1 className={cn(typeScale.h1, 'text-foreground')}>
+            {headline || `Week ${facts.weekNumber}`}
+          </h1>
           <p className="text-xs text-muted-foreground mt-3">
             Published {formatDate(edition.first_published_at)}
             {wasCorrected && ` · Corrected ${formatDate(edition.published_at)}`}
@@ -127,7 +148,11 @@ const RecapEdition: React.FC = () => {
         finds theirs here whichever division it is in. Editions published before
         power rankings existed simply have no powerRankings and show nothing.
       */}
-        <PowerRankingsTable teams={facts.powerRankings ?? []} blurbs={readBlurbs(version.blurbs)} />
+        <PowerRankingsTable
+          teams={facts.powerRankings ?? []}
+          blurbs={readBlurbs(version.blurbs)}
+          teamPageIds={teamPageIds}
+        />
 
         {facts.divisions.map((division) => (
           <DivisionStandingsTable key={division.divisionId} division={division} />

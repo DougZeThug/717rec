@@ -1,16 +1,20 @@
 import React from 'react';
 
+import { TeamPageLink } from '@/components/home/paperParts';
 import { Card, CardContent } from '@/components/ui/card';
 import type { RecapTeamGrade } from '@/types/recapEdition';
 import { getGradeColor } from '@/utils/reportCardUtils';
 
 /** Hoisted so the default is one object, not a new one every render. */
 const NO_BLURBS: Record<string, string> = {};
+const NO_PAGES: ReadonlySet<string> = new Set();
 
 interface PowerRankingsTableProps {
   teams: RecapTeamGrade[];
   /** One line per team, keyed by team id, as written for the edition. */
   blurbs?: Record<string, string>;
+  /** Teams that have a page now. A name outside this set is plain text. */
+  teamPageIds?: ReadonlySet<string>;
 }
 
 /** Places gained or lost, or a dash when there was no week to compare with. */
@@ -52,7 +56,11 @@ const Movement: React.FC<{ team: RecapTeamGrade }> = ({ team }) => {
 };
 
 /** One team's row. Extracted so the table markup stays readable. */
-const PowerRankingRow: React.FC<{ team: RecapTeamGrade; blurb?: string }> = ({ team, blurb }) => {
+const PowerRankingRow: React.FC<{ team: RecapTeamGrade; blurb?: string; hasPage: boolean }> = ({
+  team,
+  blurb,
+  hasPage,
+}) => {
   const line = blurb?.trim() ?? '';
 
   return (
@@ -66,7 +74,10 @@ const PowerRankingRow: React.FC<{ team: RecapTeamGrade; blurb?: string }> = ({ t
           letters. Only the name may break inside a word, for one word too long
           for the column. */}
       <td className="py-2 min-w-28">
-        <div className="font-medium [overflow-wrap:anywhere]">{team.teamName}</div>
+        <div className="font-medium [overflow-wrap:anywhere]">
+          {/* By id: the printed name is the one the team had that week. */}
+          <TeamPageLink team={{ teamId: team.teamId, teamName: team.teamName, hasPage }} />
+        </div>
         <div className="text-xs text-muted-foreground">{team.division}</div>
         {line !== '' && <p className="text-xs mt-1 max-w-prose">{line}</p>}
       </td>
@@ -89,7 +100,11 @@ const PowerRankingRow: React.FC<{ team: RecapTeamGrade; blurb?: string }> = ({ t
 };
 
 /** The table itself, so the card wrapping it does not deepen its markup. */
-const RankingsGrid: React.FC<PowerRankingsTableProps> = ({ teams, blurbs = NO_BLURBS }) => (
+const RankingsGrid: React.FC<Required<PowerRankingsTableProps>> = ({
+  teams,
+  blurbs,
+  teamPageIds,
+}) => (
   <table className="w-full text-sm">
     <caption className="sr-only">
       Every team in the league, ranked across all divisions for this week
@@ -108,7 +123,12 @@ const RankingsGrid: React.FC<PowerRankingsTableProps> = ({ teams, blurbs = NO_BL
     </thead>
     <tbody>
       {teams.map((team) => (
-        <PowerRankingRow key={team.teamId} team={team} blurb={blurbs[team.teamId]} />
+        <PowerRankingRow
+          key={team.teamId}
+          team={team}
+          blurb={blurbs[team.teamId]}
+          hasPage={teamPageIds.has(team.teamId)}
+        />
       ))}
     </tbody>
   </table>
@@ -124,7 +144,11 @@ const RankingsGrid: React.FC<PowerRankingsTableProps> = ({ teams, blurbs = NO_BL
  * Unlike the graphic, there is no row limit and no one-line clamp here: the
  * full blurb is shown.
  */
-const PowerRankingsTable: React.FC<PowerRankingsTableProps> = ({ teams, blurbs = NO_BLURBS }) => {
+const PowerRankingsTable: React.FC<PowerRankingsTableProps> = ({
+  teams,
+  blurbs = NO_BLURBS,
+  teamPageIds = NO_PAGES,
+}) => {
   if (teams.length === 0) return null;
 
   return (
@@ -141,7 +165,7 @@ const PowerRankingsTable: React.FC<PowerRankingsTableProps> = ({ teams, blurbs =
             role="region"
             aria-label="Power rankings table"
           >
-            <RankingsGrid teams={teams} blurbs={blurbs} />
+            <RankingsGrid teams={teams} blurbs={blurbs} teamPageIds={teamPageIds} />
           </div>
         </CardContent>
       </Card>

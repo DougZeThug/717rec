@@ -1,7 +1,11 @@
 import { Star, Target, Trophy, Users } from 'lucide-react';
 import React from 'react';
 
-import type { MatchRecap, RecapPlayer } from '@/utils/liveScoring/matchRecap';
+import {
+  closestGameResult,
+  type MatchRecap,
+  type RecapPlayer,
+} from '@/utils/liveScoring/matchRecap';
 import { formatPercent, formatRatio } from '@/utils/liveScoring/pprCalc';
 
 interface MatchRecapSummaryProps {
@@ -14,12 +18,12 @@ const bagPercents = (p: RecapPlayer): string | null => {
 };
 
 export const MatchRecapSummary: React.FC<MatchRecapSummaryProps> = ({ recap }) => {
-  const { topPerformer, mostConsistent, keyGame, teams } = recap;
+  const { topPerformer, lowestOffBoard, closestGame, teams } = recap;
 
   const hasAny =
     topPerformer !== null ||
-    mostConsistent !== null ||
-    keyGame !== null ||
+    lowestOffBoard !== null ||
+    closestGame !== null ||
     teams.some((t) => t.bagTotals.total > 0 || t.players.length > 0);
 
   if (!hasAny) return null;
@@ -45,34 +49,33 @@ export const MatchRecapSummary: React.FC<MatchRecapSummaryProps> = ({ recap }) =
         </div>
       )}
 
-      {mostConsistent && (
+      {lowestOffBoard && (
         <div className="rounded-lg border bg-card p-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <Target className="size-3.5 text-primary" aria-hidden />
-            Most Consistent
+            Lowest off-board rate
           </div>
           <p className="mt-1 text-sm">
-            <span className="font-semibold">{mostConsistent.name}</span>
+            <span className="font-semibold">{lowestOffBoard.name}</span>
             <span className="text-muted-foreground">
               {' '}
-              — {formatPercent(mostConsistent.offPct)} off-board rate
+              — {formatPercent(lowestOffBoard.offPct)} off the board
             </span>
           </p>
         </div>
       )}
 
-      {keyGame && (
+      {closestGame && (
         <div className="rounded-lg border bg-card p-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             <Trophy className="size-3.5 text-primary" aria-hidden />
-            Key Game
+            Closest game
           </div>
           <p className="mt-1 text-sm tabular-nums">
-            <span className="font-semibold">Game {keyGame.gameNumber}</span>
+            <span className="font-semibold">Game {closestGame.gameNumber}</span>
             <span className="text-muted-foreground">
               {', '}
-              {keyGame.winnerName ? `${keyGame.winnerName} won ` : 'tied '}
-              {keyGame.team1Score}–{keyGame.team2Score}
+              {closestGameResult(closestGame, teams[0].name, teams[1].name)}
             </span>
           </p>
         </div>
