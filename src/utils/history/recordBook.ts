@@ -278,7 +278,7 @@ const PLAYOFF_GROUP_ORDER: Record<string, number> = {
   finals: 4,
 };
 
-const playoffGroup = (matchType: string | null): number =>
+export const playoffGroup = (matchType: string | null): number =>
   PLAYOFF_GROUP_ORDER[matchType ?? ''] ?? PLAYOFF_GROUP_ORDER.losers;
 
 /** One decided match, from one team's side. */

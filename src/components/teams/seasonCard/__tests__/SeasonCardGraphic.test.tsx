@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import type { NamedMatch, SeasonCard, SeasonCardOption } from '@/utils/seasonCard/buildSeasonCard';
+
+import SeasonCardGraphic from '../SeasonCardGraphic';
+
+const matches = Array.from({ length: 7 }, (_, index): NamedMatch => ({
+  id: `m${index}`,
+  seasonId: 'fall',
+  opponentId: `t${index}`,
+  opponentName: `Team ${index}`,
+  opponentLogoUrl: null,
+  result: 'W',
+  games: [2, 1],
+  date: null,
+  playoff: null,
+}));
+const card: SeasonCard = {
+  teamName: 'Burning Holes & Taking Souls Lancaster',
+  nameToday: null,
+  seasonId: 'fall',
+  seasonName: 'Fall 2026',
+  divisionName: null,
+  finish: null,
+  parts: { regular: '7–0', playoffs: null },
+  total: '7–0',
+  matches,
+  options: [],
+};
+const show = (count: number, option: Partial<SeasonCardOption> = {}) =>
+  render(
+    <SeasonCardGraphic
+      card={card}
+      option={{
+        key: 'game-3',
+        label: '',
+        headline: 'Headline.',
+        text: 'Text.',
+        treatment: 'ledger',
+        matchIds: matches.slice(0, count).map(({ id }) => id),
+        link: null,
+        ...option,
+      }}
+      logoSrc={null}
+      asOf="December 28, 2026"
+    />
+  );
+
+describe('SeasonCardGraphic', () => {
+  it('draws the initials without art, the record, and the day of its results', () => {
+    show(0, { treatment: 'strip' });
+    expect(screen.getByText('BH')).toBeInTheDocument();
+    expect(screen.getAllByText('7–0')).toHaveLength(2);
+    expect(screen.getAllByText('W')).toHaveLength(7);
+    expect(screen.getByText('Results as of December 28, 2026')).toBeInTheDocument();
+  });
+
+  it('makes a long team name smaller, so it takes no room from the results', () => {
+    show(1);
+    expect(screen.getByText(card.teamName)).toHaveStyle({ fontSize: '60px' });
+  });
+
+  it.each([
+    [5, 5, null],
+    [7, 4, 'and 3 more'],
+  ])('draws %i results as %i rows, and says how many it left out', (count, rows, more) => {
+    show(count);
+    expect(screen.getAllByText('2–1')).toHaveLength(rows);
+    expect(screen.queryByText(/more$/)?.textContent ?? null).toBe(more);
+  });
+});

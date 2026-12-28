@@ -77,6 +77,45 @@ starts on **Career**, because there are no season grades yet (2026-12-23). Caree
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
 
+**The season card, a test version (2026-12-28).** It is not on the normal page. The
+address with `?card=last` puts it under the team name, before the figures. It is for
+the three teams that try it first. It covers one **finished** season (the season and its
+playoffs are both closed): the season, the division, the playoff finish, the regular
+season, playoff and full records, and one headline with the results that prove it.
+
+The team picks what the card says, from a list. The first one is chosen on arrival:
+
+| Choice                   | Offered when                                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The title                | The team won its division. The count holds the titles up to that season, never later ones.                                                                               |
+| Game 3 record            | Three or more regular-season matches went to Game 3 and the team won all of them.                                                                                        |
+| First win                | The season began with three or more losses and then a win. "In our words" is added only when the beaten team has a confirmed title that season.                          |
+| Win over the champions   | The team beat a team that has a confirmed title that season.                                                                                                             |
+| The night of …           | The team won every match of a night with two or more matches.                                                                                                            |
+| The league on week …     | A published recap has an approved line about the team. The card links to that recap.                                                                                     |
+| A first matchup and more | Only when no moment above fits, such as a season with no win: a first matchup, a repeat opponent, the first night. These come after the plain record and hold no praise. |
+| Plain record             | Always.                                                                                                                                                                  |
+
+Each choice comes from the stored results, so a corrected score changes it or removes it.
+A team that dropped out that season is never named, and its match still counts. A match
+with no stored score is never told. When the match rows do not add up to the stored
+record, the card shows the stored record only, with no pattern. Two matches stored at
+one time, or one match with no date, leave the order open, so none is "the first win". A
+match with no date can still be told; the text then says "in the regular season", not a day. A
+title is confirmed only when no other place is stored beside it. When two brackets of one
+division each had a champion that season, the words are "a division champion". "First time
+against" is offered only when every earlier season's matches are fully stored. Names are the ones in
+that season's newest published recap when there is one ("Now called …" follows after a
+rename); without a recap they are today's names.
+
+**Save picture** makes a 1080 × 1350 picture. **Share** opens the phone's own share
+sheet with the picture, the words and the link; it is there only when the browser can
+share. **Copy text and link** works without a picture. Nothing is posted for the team.
+The link holds the team's id, the season and the choice, so it works after a rename and
+for a reader who is not signed in. If the choice is no longer true, the page says so and
+shows the plain record. A picture that is already saved cannot change, so it carries
+the date of its results. No player is ever on the card.
+
 Once the user scrolls past the header, a bar drops in at the top of the window
 with five buttons: Overview, Stats, Matchups, Matches, Career. Tapping one
 scrolls to that section.

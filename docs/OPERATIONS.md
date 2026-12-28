@@ -228,7 +228,9 @@ Schedule and History. It then went to 1350 kB (2026-12-26) for the points of des
 audit 1932, because the build was 83 bytes over the old limit. It then went to
 1355 kB (2026-12-27) for the match-night ticket and the playoff card: about 4.3 kB on
 Home, most of it in a lazy chunk that loads only during the playoffs. It then went to
-1360 kB (2026-12-28) for the Insights lead story.
+1360 kB (2026-12-28) for the Insights lead story. It then went to 1370 kB (2026-12-28)
+for the team season card: about 10 kB, in chunks that load only with the card's own
+link.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
 
