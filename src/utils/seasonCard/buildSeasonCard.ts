@@ -82,7 +82,8 @@ const inOrder = (a: CardMatch, b: CardMatch): number => {
   }
   return (
     playoffGroup(a.playoff.group) - playoffGroup(b.playoff.group) ||
-    (a.playoff.round ?? 0) - (b.playoff.round ?? 0)
+    (a.playoff.round ?? 0) - (b.playoff.round ?? 0) ||
+    a.playoff.position - b.playoff.position
   );
 };
 
@@ -124,18 +125,21 @@ const recordOf = (matches: readonly CardMatch[]) => ({
 });
 
 /**
- * The stored titles, without the ones the bracket denies: a final corrected after
- * the season closed leaves the old champion's flag. When a season record and its
- * bracket disagree, the bracket is right (docs/agents/LEAGUE_CONTEXT.md).
+ * The stored titles and place, without the ones the bracket denies: a final
+ * corrected after the season closed leaves the old champion's flag. When a season
+ * record and its bracket disagree, the bracket is right (docs/agents/LEAGUE_CONTEXT.md).
+ * The loser of the last final is second. A winner of it that is not stored as
+ * champion gets no place: the card claims no title that the record does not hold.
  */
 const trustBracket = (source: SeasonCardSource, season: CardSeason, mine: readonly CardMatch[]) => {
   const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
   const champions = { ...source.champions };
   if (lastFinal?.result === 'W' && lastFinal.opponentId) delete champions[lastFinal.opponentId];
-  return {
-    source: { ...source, champions },
-    season: { ...season, isChampion: season.isChampion && lastFinal?.result !== 'L' },
-  };
+  const isChampion = lastSeasonFinish(season) === 'Champion';
+  const lostIt = lastFinal?.result === 'L';
+  const isDenied = isChampion ? lostIt : lastFinal?.result === 'W';
+  const place = { isChampion: false, isRunnerUp: lostIt, playoffRank: lostIt ? 2 : null };
+  return { source: { ...source, champions }, season: isDenied ? { ...season, ...place } : season };
 };
 
 const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}–${losses}`;
@@ -198,8 +202,9 @@ export const buildSeasonCard = (
     today.get(teamId)?.isListed && today.get(opponentId)?.isListed
       ? { label: 'Open the series', to: `/compare?team1=${teamId}&team2=${opponentId}` }
       : null;
+  const trusted = trustBracket(source, season, matches);
   const { moments, plain } = findMoments({
-    ...trustBracket(source, season, matches),
+    ...trusted,
     teamName,
     matches,
     compareLink,
@@ -250,7 +255,7 @@ export const buildSeasonCard = (
       seasonId: season.id,
       seasonName: season.name,
       divisionName: season.divisionName,
-      finish: lastSeasonFinish(season),
+      finish: lastSeasonFinish(trusted.season),
       parts,
       total,
       matches,

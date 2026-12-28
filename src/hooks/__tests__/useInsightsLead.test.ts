@@ -41,6 +41,7 @@ const WEEK_2 = {
   week: 2,
   weekStart: new Date('2027-01-14T05:00:00Z'),
   weekEnd: new Date('2027-01-21T05:00:00Z'),
+  today: '2027-01-21',
 };
 const done = (data: unknown) => ({
   data,

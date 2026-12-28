@@ -88,8 +88,9 @@ on it once, and the record stands on it once. The story and its results come fir
 list of choices and the buttons follow under the card on a phone, and stand beside it on
 a wide screen. Under them come the next match, this season's figures when the team has
 played this season, and the rest of the team page. Last season's figures are not shown a
-second time. When there is no card (the season is still open, no season is finished, or
-the read failed) the normal top of the page stays, with the reason under the name.
+second time. While the card loads, its place is held empty. When there is no card (the
+season is still open, no season is finished, or the read failed) the normal top of the
+page shows, with the reason under the name.
 
 The team picks what the card says, from a list. The first one is chosen on arrival:
 
@@ -111,7 +112,10 @@ matches share one. "Forced the reset" and "Won the title" are printed only when 
 bracket itself proves them: it holds exactly two rounds of finals, the team won both
 against one opponent, and it lost once before that, on the winners' side. Two finals with
 the same score prove nothing alone: then the card shows the simple title. **See the
-bracket** opens that exact bracket.
+bracket** opens that exact bracket. When the last final and the stored place disagree, the
+bracket is right: a stored champion that lost it reads "Runner-up" on the card, and a team
+that won it with another stored place gets no place there. Two old brackets store both
+finals in one round: the position in the round then says which one was the last.
 
 Each choice comes from the stored results, so a corrected score changes it or removes it.
 A team that dropped out that season is never named, and its match still counts. A match
@@ -140,7 +144,8 @@ link show the same card, also after a rename and for a reader who is not signed 
 
 If the choice is no longer true, the page names the moment, says what changed and shows the
 plain record. This is also so when **another** match took its place: a link to a first win
-that was corrected to a loss never shows the new first win as if it were the old one. A
+that was corrected to a loss never shows the new first win as if it were the old one, and
+a link to "The answer" does not follow to a title won against other teams. A
 link from before this change has no `event` and follows the choice. A picture that is
 already saved cannot change, so it carries the date of its results. No player is ever on
 the card.

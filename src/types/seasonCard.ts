@@ -32,6 +32,8 @@ export interface CardMatch {
   playoff: {
     group: string | null;
     round: number | null;
+    /** The place in its round. Two old brackets store both finals in one round. */
+    position: number;
     isFinal: boolean;
     bracketId: string | null;
   } | null;

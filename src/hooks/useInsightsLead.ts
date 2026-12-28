@@ -36,7 +36,7 @@ const findLatestPlay = (
     .reduce((newest, { date }) => (date && date > newest ? date : newest), '');
   if (!last) return null;
   const week = deriveWeekNumber(startDate, new Date(last));
-  return { kind: 'week', seasonId, week, ...getWeekWindow(startDate, week) };
+  return { kind: 'week', seasonId, week, ...getWeekWindow(startDate, week), today };
 };
 
 /**

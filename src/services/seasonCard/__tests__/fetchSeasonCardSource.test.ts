@@ -61,6 +61,7 @@ const regular = (id: string, row = {}) => ({
 const playoff = (id: string, row = {}) => ({
   id,
   round: 1,
+  position: 1,
   match_type: 'finals',
   team1_id: US,
   team2_id: THEM,
@@ -120,7 +121,7 @@ describe('fetchSeasonCardSource', () => {
       regular('m2', { winner_id: null, team1_game_wins: 1, team2_game_wins: 1 }),
     ];
     tables.playoff_matches = [
-      playoff('p1'),
+      playoff('p1', { position: 2 }),
       playoff('p2', { brackets: { season_id: 'fall', format: 'Single Elimination' } }),
       playoff('bye', { team2_id: null, winner_id: US }),
     ];
@@ -139,6 +140,13 @@ describe('fetchSeasonCardSource', () => {
       undefined,
       true,
       false,
+    ]);
+    // Two finals of one round are told apart by it.
+    expect(matches.map(({ playoff: part }) => part?.position)).toEqual([
+      undefined,
+      undefined,
+      2,
+      1,
     ]);
   });
 

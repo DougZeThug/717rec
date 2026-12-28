@@ -245,9 +245,10 @@ interface TeamSeasonCardProps {
 
 /**
  * The top of a team page that was opened for one season's card. The card is the
- * header: the team's art and name stand on it once. Without a card (still
- * loading, still being played, or a failed read) the normal top of the page
- * stays, with the reason under the name.
+ * header: the team's art and name stand on it once. While it loads, its place
+ * is held empty, so no second header shows first and then jumps away. Without a
+ * card (a season still being played, or a failed read) the normal top of the
+ * page stands, with the reason under the name.
  */
 const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({ team, season, header, figures }) => {
   const { result, error, refetch } = useSeasonCard(team.id, season);

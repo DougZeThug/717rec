@@ -13,6 +13,7 @@ import {
   list,
   nightOf,
   score,
+  shortId,
   type Shown,
   TIER_NAMES,
   tierOf,
@@ -188,6 +189,8 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
     treatment: 'title' as const,
     matchIds: told.map((match) => match.id),
     roles: { [final.id]: WON_TITLE },
+    // The teams it was won against: with another one, it is another story.
+    event: [...beaten.keys()].map(shortId).sort().join('-'),
     link: bracketLink(input, final),
   };
   return [

@@ -5,6 +5,7 @@
  * Compare. Nothing here is written down: a corrected score changes the story.
  */
 import type { LastMeeting } from '@/types/headToHead';
+import { leagueNightKey } from '@/utils/leagueNight';
 
 import {
   isDecided,
@@ -24,7 +25,15 @@ interface SplitSide {
 
 /** The newest finished part of the running season. */
 export type LatestPlay =
-  | { kind: 'week'; seasonId: string; week: number; weekStart: Date; weekEnd: Date }
+  | {
+      kind: 'week';
+      seasonId: string;
+      week: number;
+      weekStart: Date;
+      weekEnd: Date;
+      /** The league day it is now: a night of this week that is not over does not count. */
+      today: string;
+    }
   /** A playoff match has no stored day, so the whole bracket is the newest part. */
   | { kind: 'playoffs'; seasonId: string };
 
@@ -142,7 +151,8 @@ const readLatestPairs = (source: RecordBookSource, latest: LatestPlay | null): S
           return (
             match.seasonId === seasonId &&
             time >= latest.weekStart.getTime() &&
-            time < latest.weekEnd.getTime()
+            time < latest.weekEnd.getTime() &&
+            (leagueNightKey(match.date) ?? '') < latest.today
           );
         });
   return new Set(

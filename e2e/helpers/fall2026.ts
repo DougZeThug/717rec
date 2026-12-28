@@ -207,6 +207,7 @@ const playoffs = Object.entries(PLAYOFFS).flatMap(([bracketId, rows]) =>
         bracket_id: bracketId,
         match_type: head[1],
         round: Number(head[2]),
+        position: 1,
         team1_score: games[0],
         team2_score: games[1],
         brackets: {

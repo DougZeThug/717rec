@@ -49,7 +49,9 @@ const match = (text: string, night: number | null, extra: Partial<CardMatch> = {
     games: [us, them],
     date: night === null ? null : `2026-10-${String(night + 1).padStart(2, '0')}T00:30:00+00:00`,
     playoff:
-      night === null ? { group: 'winners', round: 1, isFinal: false, bracketId: null } : null,
+      night === null
+        ? { group: 'winners', round: 1, position: 1, isFinal: false, bracketId: null }
+        : null,
     ...extra,
   };
 };
@@ -247,9 +249,9 @@ describe('other seasons need other words', () => {
   });
 
   describe('a title', () => {
-    const final = (text: string, round: number) =>
+    const final = (text: string, round: number, position = 1) =>
       match(text, null, {
-        playoff: { group: 'finals', round, isFinal: true, bracketId: null },
+        playoff: { group: 'finals', round, position, isFinal: true, bracketId: null },
       });
     const champion = { isChampion: true, playoffRank: 1 };
     const title = (id: string, startDate: string, divisionName: string): CardSeason => ({
@@ -273,6 +275,17 @@ describe('other seasons need other words', () => {
         text: 'Corn Kitties beat Hole Enchilada Dogs 2–0 and 2–0 in the Fall 2026 finals.',
         treatment: 'title',
       });
+    });
+
+    it('keeps the title when the bracket stores both finals in one round', () => {
+      // Intermediate, Spring 2025. The rows come in no fixed order.
+      const stored = [final('W 2-1 t1', 1, 2), final('L 1-2 t1', 1, 1)];
+      for (const matches of [stored, [...stored].reverse()]) {
+        const card = build(source(matches, {}, champion));
+        expect(card.finish).toBe('Champion');
+        expect(card.options[0].treatment).toBe('title');
+        expect(card.matches.map(({ result }) => result)).toEqual(['L', 'W']);
+      }
     });
 
     it('names no final it cannot prove', () => {
@@ -420,7 +433,13 @@ describe('a regular-season match with no stored date', () => {
 const inBracket = (text: string, place: string, extra: Partial<CardMatch> = {}): CardMatch => {
   const [group, round] = place.split(' ');
   return match(text, null, {
-    playoff: { group, round: Number(round), isFinal: group === 'finals', bracketId: 'main' },
+    playoff: {
+      group,
+      round: Number(round),
+      position: 1,
+      isFinal: group === 'finals',
+      bracketId: 'main',
+    },
     ...extra,
   });
 };
@@ -531,6 +550,12 @@ describe('a title won through a bracket reset', () => {
     Object.assign(matches[5], { result: 'L', games: [1, 2] });
     const card = buildTitle(matches, { champions: { us: 'Recreational' } });
     expect(JSON.stringify(card.options)).not.toMatch(/title|champ/i);
+    expect(card.finish).toBe('Runner-up');
+  });
+
+  it('prints no place when the record says second and the bracket says first', () => {
+    const second = { isRunnerUp: true, playoffRank: 2 };
+    expect(build(source(comeback(), BRACKET, second)).finish).toBeNull();
   });
 
   it('calls no team champion that this one beat in the last final', () => {
@@ -677,6 +702,22 @@ describe('a link to one moment', () => {
     });
     // An older link names no match, so it follows the moment.
     expect(readMoment(after, { key: 'first-win', event: null }).change).toBeNull();
+  });
+
+  it('knows a title won against two other teams for another story', () => {
+    const matches = answer();
+    const build2 = () => build(source(matches, BRACKET, CHAMPION));
+    const linked = linkTo(build2(), 'title-answer-ours');
+    expect(readMoment(build2(), linked).change).toBeNull();
+    // One sweep and one playoff win turn out to be against t3, not t2.
+    Object.assign(matches[0], { result: 'L', games: [0, 2] });
+    matches[3].opponentId = 't3';
+    const after = build2();
+    expect(option(after, 'title-answer-ours').text).toContain('Double Trouble');
+    expect(readMoment(after, linked)).toMatchObject({
+      option: { key: 'record' },
+      change: expect.stringContaining('Results changed since then'),
+    });
   });
 
   it('says so when an earlier match became the first win', () => {

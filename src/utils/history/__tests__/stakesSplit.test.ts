@@ -134,6 +134,7 @@ describe('pickStakesSplit', () => {
       week: 5,
       weekStart: new Date('2021-02-01T05:00:00Z'),
       weekEnd: new Date('2021-02-08T05:00:00Z'),
+      today: '2021-02-08',
     };
     const AIR_FAIR: Series = {
       pair: ['c', 'd'],
@@ -157,11 +158,20 @@ describe('pickStakesSplit', () => {
         week: 6,
         weekStart: WEEK.weekEnd,
         weekEnd: new Date('2021-02-15T05:00:00Z'),
+        today: '2021-02-15',
       };
       expect(pick(source, later)).toEqual([
         'Harbor Hawks',
         { kind: 'archive', lastMet: { playoffSeason: 'old' } },
       ]);
+    });
+
+    // A second night in one week: 7 PM on February 4 in the league is that night.
+    it('does not count tonight, also when an earlier night of the week is over', () => {
+      const tonight = pick(book(AIR_FAIR), { ...WEEK, today: '2021-02-04' });
+      expect(tonight[1]).toEqual({ kind: 'archive', lastMet: { date: AIR_FAIR.date } });
+      const tomorrow = pick(book(AIR_FAIR), { ...WEEK, today: '2021-02-05' });
+      expect(tomorrow[1]).toEqual({ kind: 'week', week: 5 });
     });
 
     it('lets the headline choose between two pairs that both met in it', () => {

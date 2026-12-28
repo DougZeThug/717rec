@@ -158,7 +158,7 @@ export const fetchSeasonCardSource = async (
       .from('playoff_matches')
       // Two foreign keys join playoff_matches to brackets, so the embed names one.
       .select(
-        'id, bracket_id, round, match_type, team1_id, team2_id, winner_id, team1_score, team2_score, brackets!playoff_matches_bracket_id_fkey(season_id, format, uses_brackets_manager)'
+        'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score, brackets!playoff_matches_bracket_id_fkey(season_id, format, uses_brackets_manager)'
       )
       .or(isTeam)
       .not('winner_id', 'is', null),
@@ -205,6 +205,7 @@ export const fetchSeasonCardSource = async (
       playoff: {
         group: row.match_type,
         round: row.round,
+        position: row.position,
         // In single elimination that half of the bracket is the third-place match.
         isFinal: row.match_type === 'finals' && row.brackets?.format === BRACKET_FORMATS.DOUBLE,
         bracketId: row.bracket_id,
