@@ -366,6 +366,10 @@ interface TeamFiguresColumnProps {
   refetchMatches: TeamMatches['refetchMatches'];
   seasonResults: ReturnType<typeof useTeamSeasonResults>;
   currentCards: ReactNode;
+  /** On a season card's page: the whole top is the Overview section, not this part. */
+  isOnCardPage?: boolean;
+  /** A season card stands above, with its record: last season is not told twice. */
+  isUnderCard?: boolean;
 }
 
 /** The right-hand column at the top of the page: the next match and the figures. */
@@ -378,6 +382,8 @@ const TeamFiguresColumn = ({
   refetchMatches,
   seasonResults,
   currentCards,
+  isOnCardPage = false,
+  isUnderCard = false,
 }: TeamFiguresColumnProps) => (
   <div className="space-y-2 md:space-y-4">
     {/* Match data failed to load: without this the page reads as "no matches". */}
@@ -396,21 +402,26 @@ const TeamFiguresColumn = ({
     )}
 
     {/* 1. Performance Cards (always visible) */}
-    <section id="performance" className="scroll-mt-20">
-      {hasCurrentResults(team) || !teamId ? (
-        currentCards
-      ) : (
-        <LastSeasonCards
-          seasons={seasonResults.data}
-          isLoading={seasonResults.isLoading}
-          error={seasonResults.error}
-          onRetry={() => {
-            seasonResults.refetch().catch(() => undefined);
-          }}
-          fallback={currentCards}
-        />
-      )}
-    </section>
+    {(!isUnderCard || hasCurrentResults(team)) && (
+      <section id={isOnCardPage ? undefined : 'performance'} className="scroll-mt-20">
+        {isUnderCard && (
+          <p className="paper-kicker mb-1.5 text-xs text-muted-foreground">This season</p>
+        )}
+        {hasCurrentResults(team) || !teamId ? (
+          currentCards
+        ) : (
+          <LastSeasonCards
+            seasons={seasonResults.data}
+            isLoading={seasonResults.isLoading}
+            error={seasonResults.error}
+            onRetry={() => {
+              seasonResults.refetch().catch(() => undefined);
+            }}
+            fallback={currentCards}
+          />
+        )}
+      </section>
+    )}
 
     {/* Compare lists no Hidden team, so its link would open an empty side. */}
     {!isHiddenDivisionName(team.divisionName) && (
@@ -530,8 +541,9 @@ const TeamDetailsPage = () => {
   const handleBack = () => {
     // A team address typed by hand or opened from outside the app has the key
     // 'default'. A reload keeps the key the entry already had. Back goes to /teams
-    // for those visitors too. That is intended.
-    if (locationKey === 'default') {
+    // for those visitors too. That is intended. Picking other words on a season
+    // card gives the entry a new key, but it stays number 0 of this visit.
+    if (locationKey === 'default' || window.history.state?.idx === 0) {
       navigate('/teams');
       return;
     }
@@ -627,6 +639,20 @@ const TeamDetailsPage = () => {
     />
   );
 
+  const figures = (card: Pick<TeamFiguresColumnProps, 'isOnCardPage' | 'isUnderCard'> = {}) => (
+    <TeamFiguresColumn
+      team={team}
+      teamId={teamId}
+      nextMatch={nextMatch}
+      failedCheck={failedCheck}
+      matchesError={matchesLoadError}
+      refetchMatches={refetchMatches}
+      seasonResults={seasonResults}
+      currentCards={currentCards}
+      {...card}
+    />
+  );
+
   return (
     <>
       <SeoHead
@@ -650,40 +676,25 @@ const TeamDetailsPage = () => {
             right, so the record is in the first screen on a desktop. The page
             order does not change, so neither do the reading and Tab order. */}
         <div className="@container">
-          <div
-            className={cn(
-              'space-y-2 md:space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:gap-x-8 @5xl:space-y-0',
-              cardSeason ? '@5xl:items-start' : '@5xl:items-center'
-            )}
-          >
-            {/* Hero Section */}
-            {cardSeason ? (
-              <div className="min-w-0 space-y-4">
-                {header}
-                <Suspense fallback={<Skeleton className="h-96 w-full" />}>
-                  <TeamSeasonCard
-                    key={cardSeason}
-                    team={team}
-                    season={cardSeason}
-                    linkedMoment={searchParams.get('moment')}
-                  />
-                </Suspense>
-              </div>
-            ) : (
-              header
-            )}
-
-            <TeamFiguresColumn
-              team={team}
-              teamId={teamId}
-              nextMatch={nextMatch}
-              failedCheck={failedCheck}
-              matchesError={matchesLoadError}
-              refetchMatches={refetchMatches}
-              seasonResults={seasonResults}
-              currentCards={currentCards}
-            />
-          </div>
+          {cardSeason ? (
+            // The card is lazy, so the section the bar looks for stands around it.
+            <section id="performance" className="scroll-mt-20">
+              <Suspense fallback={<Skeleton className="h-[36rem] w-full" />}>
+                <TeamSeasonCard
+                  team={team}
+                  season={cardSeason}
+                  header={header}
+                  figures={(isUnderCard) => figures({ isOnCardPage: true, isUnderCard })}
+                />
+              </Suspense>
+            </section>
+          ) : (
+            <div className="space-y-2 md:space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:items-center @5xl:gap-x-8 @5xl:space-y-0">
+              {/* Hero Section */}
+              {header}
+              {figures()}
+            </div>
+          )}
         </div>
 
         {/* 2. Roster - always open, no toggle */}

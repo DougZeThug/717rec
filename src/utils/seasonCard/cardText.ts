@@ -38,18 +38,3 @@ export const matchNumber = (card: SeasonCard, option: SeasonCardOption): string 
     ? null
     : `Match ${index + 1} of ${regular.length} · regular season`;
 };
-
-/** The address that opens this season and this moment, whatever the team is called later. */
-export const cardPath = (teamId: string, card: SeasonCard, option: SeasonCardOption): string =>
-  `/teams/${teamId}?${new URLSearchParams({ card: card.seasonId, moment: option.key })}`;
-
-/** Everything the picture says, as text to paste. */
-export const cardMessage = (card: SeasonCard, option: SeasonCardOption): string =>
-  [
-    `${card.teamName} · ${card.seasonName}`,
-    option.headline,
-    option.text,
-    `Record: ${recordParts(card)
-      .map(([label, value]) => `${label} ${value}`)
-      .join(', ')}.`,
-  ].join('\n');

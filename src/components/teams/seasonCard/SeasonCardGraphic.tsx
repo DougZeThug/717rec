@@ -3,12 +3,13 @@ import React from 'react';
 import GraphicTeamMark from '@/components/recap/graphics/GraphicTeamMark';
 import RecapGraphicFrame from '@/components/recap/graphics/RecapGraphicFrame';
 import { recapColors, recapFonts } from '@/components/recap/graphics/recapGraphicTokens';
-import type { NamedMatch, SeasonCard, SeasonCardOption } from '@/utils/seasonCard/buildSeasonCard';
-import { recordParts } from '@/utils/seasonCard/cardText';
+import type { NamedMatch } from '@/utils/seasonCard/buildSeasonCard';
+import type { CardPresentation, ResultRow } from '@/utils/seasonCard/presentCard';
+
+import ScoreText from './ScoreText';
 
 interface SeasonCardGraphicProps {
-  card: SeasonCard;
-  option: SeasonCardOption;
+  shown: CardPresentation;
   /** The team's art, already a data URL. Null draws the initials. */
   logoSrc: string | null;
   /** "December 28, 2026": a saved picture cannot follow a correction. */
@@ -56,10 +57,14 @@ const Mark: React.FC<{ match: NamedMatch; isMarked: boolean; size: number }> = (
   );
 };
 
-const Strip: React.FC<{ card: SeasonCard; marked: string[] }> = ({ card, marked }) => {
+const Strip: React.FC<{
+  strip: NonNullable<CardPresentation['strip']>;
+  number: string | null;
+}> = ({ strip: { regular, playoffs, marked }, number }) => {
   const parts = [
-    { label: 'Regular season', matches: card.matches.filter((match) => !match.playoff) },
-    { label: 'Playoffs', matches: card.matches.filter((match) => match.playoff) },
+    // "Match 5 of 10 · regular season": a line of its own would crowd the picture.
+    { label: number ?? 'Regular season', matches: regular },
+    { label: 'Playoffs', matches: playoffs },
   ].filter(({ matches }) => matches.length > 0);
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -80,31 +85,46 @@ const Strip: React.FC<{ card: SeasonCard; marked: string[] }> = ({ card, marked 
 /** More rows than this would run off the picture. */
 const MAX_ROWS = 5;
 
-const Ledger: React.FC<{ matches: NamedMatch[]; color: string }> = ({ matches, color }) => (
+const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = ({
+  rows,
+  color,
+  isFull,
+}) => (
   <div>
-    {matches.slice(0, matches.length > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS).map((match) => (
+    {rows.slice(0, rows.length > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS).map((row) => (
       <div
-        key={match.id}
+        key={row.id}
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: 32,
           borderTop: `2px solid ${color}`,
-          padding: '9px 0',
+          padding: isFull ? '6px 0' : '9px 0',
         }}
       >
-        <span style={{ fontSize: 28, fontWeight: 600, lineHeight: 1.15, minWidth: 0 }}>
-          {match.opponentName ?? 'Another team'}
+        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          {(row.round || row.role) && (
+            <span
+              style={{ ...mono, display: 'block', fontSize: isFull ? 18 : 20, lineHeight: 1.25 }}
+            >
+              {[row.round, row.role].filter(Boolean).join(' · ')}
+            </span>
+          )}
+          <span style={{ display: 'block', fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>
+            {row.opponentName}
+          </span>
         </span>
-        <span style={{ fontFamily: recapFonts.display, fontSize: 46, lineHeight: 1 }}>
-          {match.games ? `${match.games[0]}–${match.games[1]}` : match.result}
+        <span
+          style={{ fontFamily: recapFonts.display, fontSize: 46, lineHeight: 1, flexShrink: 0 }}
+        >
+          {row.score}
         </span>
       </div>
     ))}
-    {matches.length > MAX_ROWS && (
+    {rows.length > MAX_ROWS && (
       <div style={{ fontSize: 26, borderTop: `2px solid ${color}`, paddingTop: 9 }}>
-        and {matches.length - MAX_ROWS + 1} more
+        and {rows.length - MAX_ROWS + 1} more
       </div>
     )}
   </div>
@@ -115,17 +135,18 @@ const Ledger: React.FC<{ matches: NamedMatch[]; color: string }> = ({ matches, c
  * recap pictures. A title is drawn on a navy block, scores as a ledger, and the
  * rest as the season's results in order.
  */
-const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ card, option, logoSrc, asOf }) => {
-  const isTitle = option.treatment === 'title';
-  const told = card.matches.filter((match) => option.matchIds.includes(match.id));
-  const color = isTitle ? recapColors.cream : recapColors.ink;
+const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, asOf }) => {
+  // Four rounds, or three under long names, need room from the art and the record.
+  const rounds = shown.rows.filter(({ round }) => round).length;
+  const isFull = rounds > 3 || (rounds > 2 && shown.text.length > 190);
+  const color = shown.isTitle ? recapColors.cream : recapColors.ink;
   return (
     <RecapGraphicFrame
-      seasonName={card.seasonName}
-      kicker={[card.divisionName, card.finish].filter(Boolean).join(' · ') || 'Season record'}
-      weekLabel={card.teamName}
+      seasonName={shown.seasonName}
+      kicker={[shown.divisionName, shown.finish].filter(Boolean).join(' · ') || 'Season record'}
+      weekLabel={shown.teamName}
       titleSize={fit(
-        card.teamName,
+        shown.teamName,
         [
           [14, 110],
           [28, 84],
@@ -134,12 +155,18 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ card, option, log
       )}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-        <GraphicTeamMark teamName={card.teamName} logoSrc={logoSrc} size={180} />
+        <GraphicTeamMark teamName={shown.teamName} logoSrc={logoSrc} size={isFull ? 120 : 180} />
         <div style={{ display: 'flex', gap: 44 }}>
-          {recordParts(card).map(([label, value]) => (
+          {shown.record.map(([label, value]) => (
             <div key={label}>
               <div style={{ ...mono, fontSize: 22, color: recapColors.muted }}>{label}</div>
-              <div style={{ fontFamily: recapFonts.display, fontSize: 76, lineHeight: 1.1 }}>
+              <div
+                style={{
+                  fontFamily: recapFonts.display,
+                  fontSize: isFull ? 60 : 76,
+                  lineHeight: 1.1,
+                }}
+              >
                 {value}
               </div>
             </div>
@@ -152,18 +179,18 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ card, option, log
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          gap: 20,
+          gap: isFull ? 14 : 20,
           borderTop: `4px solid ${recapColors.ink}`,
           paddingTop: 28,
           color,
-          ...(isTitle && { backgroundColor: recapColors.navy, padding: 36 }),
+          ...(shown.isTitle && { backgroundColor: recapColors.navy, padding: isFull ? 28 : 36 }),
         }}
       >
         <div
           style={{
             fontFamily: recapFonts.display,
             fontSize: fit(
-              option.headline,
+              shown.headline,
               [
                 [28, 84],
                 [44, 68],
@@ -172,19 +199,17 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ card, option, log
             ),
             lineHeight: 1,
             textTransform: 'uppercase',
+            textWrap: 'balance',
             overflowWrap: 'anywhere',
           }}
         >
-          {option.headline}
+          {shown.headline}
         </div>
-        <div style={{ fontSize: fit(option.text, [[150, 32]], 27), lineHeight: 1.4 }}>
-          {option.text}
+        <div style={{ fontSize: fit(shown.text, [[150, 32]], isFull ? 25 : 27), lineHeight: 1.4 }}>
+          <ScoreText>{shown.text}</ScoreText>
         </div>
-        {option.treatment === 'strip' ? (
-          <Strip card={card} marked={option.matchIds} />
-        ) : (
-          <Ledger matches={told} color={color} />
-        )}
+        {shown.strip && <Strip strip={shown.strip} number={shown.number} />}
+        {shown.rows.length > 0 && <Ledger rows={shown.rows} color={color} isFull={isFull} />}
       </div>
       <div style={{ ...mono, fontSize: 20, fontWeight: 400, color: recapColors.muted }}>
         Results as of {asOf}

@@ -1,19 +1,21 @@
 import React from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import OffscreenGraphic from '@/components/admin/weekly-content/export/OffscreenGraphic';
+import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSeasonCard } from '@/hooks/teams/useSeasonCard';
-import { useEntryState } from '@/hooks/useEntryState';
 import { cn } from '@/lib/utils';
 import type { Team } from '@/types';
 import { historySeasonHref } from '@/utils/historyLinks';
-import type { SeasonCard, SeasonCardOption } from '@/utils/seasonCard/buildSeasonCard';
-import { cardMessage, cardPath, matchNumber, recordParts } from '@/utils/seasonCard/cardText';
+import type { SeasonCard } from '@/utils/seasonCard/buildSeasonCard';
+import { cardParams, cardPath, readLinkedMoment, readMoment } from '@/utils/seasonCard/momentLink';
+import { cardMessage, type CardPresentation, presentCard } from '@/utils/seasonCard/presentCard';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import ScoreText from './ScoreText';
 import SeasonCardGraphic from './SeasonCardGraphic';
 import SeasonCardResults from './SeasonCardResults';
 import { type ShareStatus, useSeasonCardShare } from './useSeasonCardShare';
@@ -22,8 +24,9 @@ const STATUS_TEXT: Record<ShareStatus, string> = {
   idle: '',
   working: 'Making the picture…',
   ready: 'The picture is ready. Press Share again.',
-  saved: 'Picture saved. Look in your downloads.',
-  'words-only': 'Shared without the picture: this browser could not make or send it.',
+  // The browser tells a page that a download began, never that it was kept.
+  saved: 'Picture made. The download started: look in your downloads.',
+  'words-only': 'Sent as text and a link. This browser could not make or send the picture.',
   copied: 'Text and link copied.',
   'no-picture': 'The picture could not be made. You can still copy the text and link.',
   'no-share': 'Sharing did not open. Copy the text and link instead.',
@@ -38,76 +41,87 @@ const asOf = () =>
     new Date()
   );
 
-interface PartProps {
-  card: SeasonCard;
-  option: SeasonCardOption;
-}
-
-/** The card itself: the season, the full record, then the words the team chose. */
-const CardFace: React.FC<PartProps> = ({ card, option }) => {
-  const number = matchNumber(card, option);
-  const isTitle = option.treatment === 'title';
-  return (
-    <article
-      aria-labelledby="season-card-title"
-      className="border border-paper-ink bg-paper-cream p-4 text-paper-ink shadow-[6px_6px_0_var(--color-paper-navy)] sm:p-5"
-    >
-      <p className="paper-mono text-xs">
-        {[card.seasonName, card.divisionName].filter(Boolean).join(' / ')}
-      </p>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-        <h2
+/** The card itself: whose season, the story, its results, then the full record. */
+const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: string | null }> = ({
+  card,
+  shown,
+  logoUrl,
+}) => (
+  <article
+    aria-labelledby="season-card-title"
+    className="border border-paper-ink bg-paper-cream p-4 text-paper-ink shadow-[6px_6px_0_var(--color-paper-navy)] sm:p-6"
+  >
+    {/* With very large text the name goes under the art, and keeps whole words. */}
+    <div className="flex flex-wrap items-center gap-4">
+      <div className="size-20 shrink-0 border border-paper-ink sm:size-28">
+        <TeamLogo imageUrl={logoUrl} teamName={shown.teamName} size="fill" decorative />
+      </div>
+      <div className="min-w-[min(100%,9rem)] flex-1">
+        <p className="paper-mono text-xs">{shown.seasonLine}</p>
+        <h1
           id="season-card-title"
-          className="paper-display min-w-0 text-[32px] [overflow-wrap:anywhere] sm:text-[40px]"
+          className="paper-display mt-1 text-[30px] [overflow-wrap:anywhere] sm:text-[40px]"
         >
-          {card.teamName}
-        </h2>
-        {card.finish && (
-          <span className="paper-mono -rotate-3 border-2 border-double border-paper-navy px-2 py-1.5 text-xs text-paper-navy">
-            {card.finish}
-          </span>
+          {shown.teamName}
+        </h1>
+        {shown.finish && (
+          <p className="paper-mono mt-2 inline-block border-2 border-double border-paper-navy px-2 py-1 text-xs text-paper-navy">
+            {shown.finish}
+          </p>
         )}
       </div>
-      {card.nameToday && <p className="mt-2 text-sm">Now called {card.nameToday}.</p>}
-      <dl className="paper-mono mt-4 flex flex-wrap gap-x-6 gap-y-1 border-b-2 border-paper-ink pb-3 text-sm">
-        {recordParts(card).map(([label, value]) => (
-          <div key={label} className="flex gap-2">
-            <dt>{label}</dt>
-            <dd className="tabular-nums">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className={cn('space-y-4 pt-4', isTitle && 'mt-4 bg-paper-navy p-4 text-paper-cream')}>
-        <p className="paper-display text-balance text-[28px] [overflow-wrap:anywhere]">
-          {option.headline}
-        </p>
-        <p className="text-base leading-snug [overflow-wrap:anywhere]">{option.text}</p>
-        <SeasonCardResults card={card} option={option} />
-        {number && <p className="paper-mono text-xs">{number}</p>}
-      </div>
-      <p className="mt-4 flex flex-wrap gap-x-6 border-t border-dashed border-paper-ink pt-1">
-        {option.link && (
-          <Link to={option.link.to} className={LINK}>
-            {option.link.label}
-          </Link>
-        )}
-        <Link to={historySeasonHref(card.seasonId)} className={LINK}>
-          Season standings
-        </Link>
+    </div>
+    {shown.nameToday && <p className="mt-2 text-sm">Now called {shown.nameToday}.</p>}
+    <div
+      className={cn(
+        'mt-4 space-y-4',
+        shown.isTitle
+          ? 'bg-paper-navy p-4 text-paper-cream sm:p-5'
+          : 'border-t-2 border-paper-ink pt-4'
+      )}
+    >
+      <p className="paper-display text-balance text-[32px] [overflow-wrap:anywhere] sm:text-[44px]">
+        {shown.headline}
       </p>
-    </article>
-  );
-};
+      <p className="text-base leading-snug [overflow-wrap:anywhere]">
+        <ScoreText>{shown.text}</ScoreText>
+      </p>
+      <SeasonCardResults shown={shown} />
+      {shown.number && <p className="paper-mono text-xs">{shown.number}</p>}
+    </div>
+    <dl className="paper-mono mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t-2 border-paper-ink pt-3 text-sm">
+      {shown.record.map(([label, value]) => (
+        <div key={label} className="flex gap-2">
+          <dt>{label}</dt>
+          <dd className="font-bold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+    <p className="mt-2 flex flex-wrap gap-x-6 border-t border-dashed border-paper-ink pt-1">
+      {shown.link && (
+        <Link to={shown.link.to} className={LINK}>
+          {shown.link.label}
+        </Link>
+      )}
+      <Link to={historySeasonHref(card.seasonId)} className={LINK}>
+        Season standings
+      </Link>
+    </p>
+  </article>
+);
 
 /** What the team does with the card. Each press is the reader's own; nothing is posted. */
-const CardActions: React.FC<PartProps & { team: Team }> = ({ card, option, team }) => {
-  const logoUrl = team.imageUrl || team.logoUrl || null;
-  const url = `${window.location.origin}${cardPath(team.id, card, option)}`;
+const CardActions: React.FC<{
+  shown: CardPresentation;
+  url: string;
+  fileName: string;
+  logoUrl: string | null;
+}> = ({ shown, url, fileName, logoUrl }) => {
   const { nodeRef, drawing, isWorking, status, canShare, save, copy, share } = useSeasonCardShare({
-    picture: { card, option, asOf: asOf() },
-    message: cardMessage(card, option),
+    picture: { shown, asOf: asOf() },
+    message: cardMessage(shown),
     url,
-    fileName: `${toTeamSlug(card.teamName)}-${toTeamSlug(card.seasonName)}`,
+    fileName,
     logoUrl,
   });
   const press = (action: () => Promise<void>) => () => {
@@ -155,46 +169,66 @@ const CardActions: React.FC<PartProps & { team: Team }> = ({ card, option, team 
   );
 };
 
-const LoadedCard: React.FC<{ card: SeasonCard; team: Team; linkedMoment: string | null }> = ({
-  card,
-  team,
-  linkedMoment,
-}) => {
-  const [chosen, setChosen] = useEntryState(
-    `season-card:${team.id}:${card.seasonId}`,
-    linkedMoment
-  );
-  const found = card.options.find((option) => option.key === chosen);
-  // A corrected score or a recap taken back removes a moment. Say so, and show
-  // the plain record: never the old words, and never other words in their place.
-  const record = card.options.find((option) => option.key === 'record') ?? card.options[0];
-  const option = found ?? (chosen ? record : card.options[0]);
+/**
+ * One composition: the story first, then what the reader can do with it. The
+ * address holds the choice, so a reload and a shared link show the same card.
+ * It changes only when the reader picks, and takes the place of the entry they
+ * are on: Back still leads to the page they came from.
+ */
+const LoadedCard: React.FC<{ card: SeasonCard; team: Team }> = ({ card, team }) => {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { option, change } = readMoment(card, readLinkedMoment(searchParams));
+  const shown = presentCard(card, option);
+  const logoUrl = team.imageUrl || team.logoUrl || null;
+  const choose = (key: string) => {
+    const next = card.options.find((entry) => entry.key === key);
+    if (!next) return;
+    const search = new URLSearchParams(searchParams);
+    for (const [name, value] of Object.entries(cardParams(card, next))) {
+      if (value === null) search.delete(name);
+      else search.set(name, value);
+    }
+    // The section bar writes the section past the router, so read it there.
+    void navigate(
+      { search: `?${search}`, hash: window.location.hash },
+      { replace: true, preventScrollReset: true }
+    );
+  };
   return (
-    <div className="space-y-3">
-      {chosen && !found && (
-        <p role="status" className="text-sm font-medium">
-          The moment in this link is no longer on record. A result or a recap changed. This is the
-          full record.
+    <div className="space-y-4">
+      {change && (
+        <p role="status" className="border-l-4 border-paper-orange pl-3 text-sm font-medium">
+          {change}
         </p>
       )}
-      <CardFace card={card} option={option} />
-      {card.options.length > 1 && (
-        <label className="block pt-1 text-sm font-medium">
-          What the card says
-          <select
-            className="mt-1 block min-h-11 w-full border border-input bg-background px-3 text-base text-foreground"
-            value={option.key}
-            onChange={(event) => setChosen(event.target.value)}
-          >
-            {card.options.map(({ key, label }) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <CardActions card={card} option={option} team={team} />
+      <div className="space-y-5 @5xl:grid @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @5xl:items-start @5xl:gap-x-10 @5xl:space-y-0">
+        <CardFace card={card} shown={shown} logoUrl={logoUrl} />
+        <div className="space-y-4">
+          {card.options.length > 1 && (
+            <label className="block text-sm font-medium">
+              What the card says
+              <select
+                className="mt-1 block min-h-11 w-full border border-input bg-background px-3 text-base text-foreground"
+                value={option.key}
+                onChange={(event) => choose(event.target.value)}
+              >
+                {card.options.map(({ key, label }) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <CardActions
+            shown={shown}
+            url={`${window.location.origin}${cardPath(team.id, card, option)}`}
+            fileName={`${toTeamSlug(card.teamName)}-${toTeamSlug(card.seasonName)}`}
+            logoUrl={logoUrl}
+          />
+        </div>
+      </div>
     </div>
   );
 };
@@ -203,37 +237,51 @@ interface TeamSeasonCardProps {
   team: Team;
   /** A season id, or 'last' for the newest finished season. */
   season: string;
-  /** The moment a shared link names, or null. */
-  linkedMoment: string | null;
+  /** The page's own team header, for when there is no card to lead with. */
+  header: React.ReactNode;
+  /** The page's next match and figures. `isUnderCard`: a record stands above them. */
+  figures: (isUnderCard: boolean) => React.ReactNode;
 }
 
 /**
- * One finished season of a team, in the words the team picks from what its own
- * results prove. It stands under the team name, before the career numbers.
+ * The top of a team page that was opened for one season's card. The card is the
+ * header: the team's art and name stand on it once. Without a card (still
+ * loading, still being played, or a failed read) the normal top of the page
+ * stays, with the reason under the name.
  */
-const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({ team, season, linkedMoment }) => {
+const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({ team, season, header, figures }) => {
   const { result, error, refetch } = useSeasonCard(team.id, season);
-  if (error) {
+  if (result?.kind === 'card') {
     return (
-      <SectionError
-        title="Season card"
-        error={error}
-        onRetry={() => {
-          refetch().catch(() => undefined);
-        }}
-      />
+      <div className="space-y-5">
+        <LoadedCard card={result.card} team={team} />
+        {figures(true)}
+      </div>
     );
   }
-  if (!result) return <Skeleton className="h-96 w-full" />;
-  if (result.kind === 'card') {
-    return <LoadedCard card={result.card} team={team} linkedMoment={linkedMoment} />;
-  }
+  if (!result && !error) return <Skeleton className="h-[36rem] w-full" />;
   return (
-    <p className="border border-border p-3 text-sm">
-      {result.kind === 'open'
-        ? `${result.seasonName} is still being played. Its season card comes after the playoffs.`
-        : 'There is no finished season to make a card from yet.'}
-    </p>
+    <div className="space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:items-start @5xl:gap-x-8 @5xl:space-y-0">
+      <div className="min-w-0 space-y-4">
+        {header}
+        {result ? (
+          <p className="border border-border p-3 text-sm">
+            {result.kind === 'open'
+              ? `${result.seasonName} is still being played. Its season card comes after the playoffs.`
+              : 'There is no finished season to make a card from yet.'}
+          </p>
+        ) : (
+          <SectionError
+            title="Season card"
+            error={error}
+            onRetry={() => {
+              refetch().catch(() => undefined);
+            }}
+          />
+        )}
+      </div>
+      {figures(false)}
+    </div>
   );
 };
 

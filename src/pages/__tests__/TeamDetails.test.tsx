@@ -110,10 +110,19 @@ vi.mock('@/components/teams/LastSeasonCards', () => ({
   ),
 }));
 vi.mock('@/components/teams/seasonCard/TeamSeasonCard', () => ({
-  default: ({ season, linkedMoment }: { season: string; linkedMoment: string | null }) => (
-    <p>
-      Season card {season} {linkedMoment}
-    </p>
+  default: ({
+    season,
+    header,
+    figures,
+  }: {
+    season: string;
+    header: React.ReactNode;
+    figures: (isUnderCard: boolean) => React.ReactNode;
+  }) => (
+    <div>
+      <p>Season card {season}</p>
+      {season === 'last' ? figures(true) : [header, figures(false)]}
+    </div>
   ),
 }));
 vi.mock('@/components/teams/PlayerList', () => ({ default: () => <p>Roster Section</p> }));
@@ -250,7 +259,7 @@ describe('TeamDetails page', () => {
   it('shows the season card only on its own link', async () => {
     const id = '02572002-9c31-467c-99db-bd3bbf2cdf7c';
     const { unmount } = renderPage(`/teams/falcons?card=${id}&moment=first-win`);
-    expect(await screen.findByText(`Season card ${id} first-win`)).toBeInTheDocument();
+    expect(await screen.findByText(`Season card ${id}`)).toBeInTheDocument();
     unmount();
     const last = renderPage('/teams/falcons?card=last');
     expect(await screen.findByText('Season card last')).toBeInTheDocument();
@@ -262,6 +271,38 @@ describe('TeamDetails page', () => {
       expect(screen.queryByText(/^Season card/)).not.toBeInTheDocument();
       page.unmount();
     }
+  });
+
+  it('gives the section bar one Overview on every kind of top', async () => {
+    const id = '02572002-9c31-467c-99db-bd3bbf2cdf7c';
+    for (const address of ['', '?card=last', `?card=${id}`]) {
+      const page = renderPage(`/teams/falcons${address}`);
+      // There before the lazy card is: the bar looks for its sections once.
+      expect(page.container.querySelectorAll('#performance')).toHaveLength(1);
+      if (address) await screen.findByText(/^Season card/);
+      expect(page.container.querySelectorAll('#performance')).toHaveLength(1);
+      page.unmount();
+    }
+  });
+
+  it('shows this season’s figures under a card, and never last season’s a second time', async () => {
+    const page = renderPage('/teams/falcons?card=last');
+    expect(await screen.findByText('This season')).toBeInTheDocument();
+    expect(screen.getByText('Performance Cards')).toBeInTheDocument();
+    page.unmount();
+
+    mockUseTeamDetails.mockReturnValue({
+      team: { id: 't-1', name: 'Falcons', wins: 0, losses: 0, power_score: null, players: [] },
+      isLoading: false,
+    });
+    const offSeason = renderPage('/teams/falcons?card=last');
+    expect(await screen.findByText('Season card last')).toBeInTheDocument();
+    expect(screen.queryByText(/^Last Season Cards/)).not.toBeInTheDocument();
+    expect(screen.queryByText('This season')).not.toBeInTheDocument();
+    offSeason.unmount();
+    // With no card to show, the normal figures are back.
+    renderPage('/teams/falcons?card=02572002-9c31-467c-99db-bd3bbf2cdf7c');
+    expect(await screen.findByText(/^Last Season Cards/)).toBeInTheDocument();
   });
 
   it('passes route param into slug resolver and renders success module wiring', () => {
@@ -863,6 +904,15 @@ describe('TeamDetails page', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith('/teams');
     expect(mockNavigate).not.toHaveBeenCalledWith(-1);
+  });
+
+  it('still goes to the teams list when a choice gave the first entry a new key', () => {
+    window.history.replaceState({ idx: 0 }, '');
+    renderPage({ pathname: '/teams/falcons', key: 'other-words' });
+    fireEvent.click(screen.getAllByRole('button', { name: /back/i })[0]);
+    window.history.replaceState(null, '');
+
+    expect(mockNavigate).toHaveBeenCalledWith('/teams');
   });
 
   it('pops history rather than pushing the origin route again', () => {

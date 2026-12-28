@@ -3,8 +3,9 @@
  * its own results can prove. The team picks what the card says. Pure functions
  * over the stored rows; the reads live in services/seasonCard.
  */
-import type { CardEdition, CardMatch, SeasonCardSource } from '@/types/seasonCard';
+import type { CardEdition, CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
 import { playoffGroup } from '@/utils/history/recordBook';
+import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
 
 import { findMoments } from './moments';
@@ -23,6 +24,8 @@ export interface NamedMatch extends CardMatch {
   opponentName: string | null;
   /** The opponent's art as it is today. */
   opponentLogoUrl: string | null;
+  /** What the bracket page calls this round, or null when that is not certain. */
+  roundName: string | null;
 }
 
 export interface SeasonCardOption {
@@ -36,6 +39,13 @@ export interface SeasonCardOption {
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */
   matchIds: string[];
+  /** What a match did for the title, by match id: "Forced the reset". */
+  roles?: Record<string, string>;
+  /**
+   * Which match, opponent or night the words are about, when the key alone does
+   * not say: after a correction the "first win" can be another match.
+   */
+  event?: string;
   /** The page that shows the evidence, when there is one beside the season. */
   link: { label: string; to: string } | null;
 }
@@ -76,10 +86,57 @@ const inOrder = (a: CardMatch, b: CardMatch): number => {
   );
 };
 
+/** The halves of a bracket, by the names the drawing uses for them. */
+const HALVES: Record<string, string> = { winners: 'winner-bracket', losers: 'loser-bracket' };
+
+/** The round as the bracket page names it. Null when two of the team's matches share it. */
+const roundNameOf = (
+  { playoff }: CardMatch,
+  mine: readonly CardMatch[],
+  brackets: SeasonCardSource['brackets']
+): string | null => {
+  if (!playoff?.bracketId || playoff.group === null || playoff.round === null) return null;
+  const halves = brackets[playoff.bracketId]?.rounds;
+  // A bracket with no finals half keeps its last match among the winners' rounds
+  // (Winter 1 2026), and every name there would be one round off.
+  if (!halves?.finals) return null;
+  const rounds = halves[playoff.group] ?? [];
+  const index = rounds.indexOf(playoff.round);
+  const isShared =
+    mine.filter(
+      ({ playoff: other }) =>
+        other?.bracketId === playoff.bracketId &&
+        other.group === playoff.group &&
+        other.round === playoff.round
+    ).length > 1;
+  if (index < 0 || isShared) return null;
+  if (playoff.isFinal) return index === 0 ? 'Grand Final' : 'Bracket reset';
+  return bracketRoundName({
+    groupType: HALVES[playoff.group],
+    roundNumber: index + 1,
+    roundCount: rounds.length,
+  });
+};
+
 const recordOf = (matches: readonly CardMatch[]) => ({
   wins: matches.filter((match) => match.result === 'W').length,
   losses: matches.filter((match) => match.result === 'L').length,
 });
+
+/**
+ * The stored titles, without the ones the bracket denies: a final corrected after
+ * the season closed leaves the old champion's flag. When a season record and its
+ * bracket disagree, the bracket is right (docs/agents/LEAGUE_CONTEXT.md).
+ */
+const trustBracket = (source: SeasonCardSource, season: CardSeason, mine: readonly CardMatch[]) => {
+  const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
+  const champions = { ...source.champions };
+  if (lastFinal?.result === 'W' && lastFinal.opponentId) delete champions[lastFinal.opponentId];
+  return {
+    source: { ...source, champions },
+    season: { ...season, isChampion: season.isChampion && lastFinal?.result !== 'L' },
+  };
+};
 
 const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}–${losses}`;
 
@@ -125,7 +182,8 @@ export const buildSeasonCard = (
     const id = match.opponentId;
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
     const opponentLogoUrl = opponentName ? (today.get(id ?? '')?.logoUrl ?? null) : null;
-    return { ...match, opponentName, opponentLogoUrl };
+    const roundName = roundNameOf(match, mine, source.brackets);
+    return { ...match, opponentName, opponentLogoUrl, roundName };
   });
   const playoffs = matches.filter((match) => match.playoff);
   const parts = addsUp
@@ -140,7 +198,12 @@ export const buildSeasonCard = (
     today.get(teamId)?.isListed && today.get(opponentId)?.isListed
       ? { label: 'Open the series', to: `/compare?team1=${teamId}&team2=${opponentId}` }
       : null;
-  const { moments, plain } = findMoments({ source, season, teamName, matches, compareLink });
+  const { moments, plain } = findMoments({
+    ...trustBracket(source, season, matches),
+    teamName,
+    matches,
+    compareLink,
+  });
 
   const record: SeasonCardOption = {
     key: 'record',

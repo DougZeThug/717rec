@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router';
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router';
 import type { Mock, MockInstance } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -721,6 +721,28 @@ describe('useScrollRestoration', () => {
 
       expect(saved()['/family']).toBe(450);
     });
+  });
+
+  it('notes the spot when a choice on the page replaces the entry, with no scroll after it', () => {
+    const Probe = () => {
+      useScrollRestoration(`/teams/one:${useLocation().search}`);
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate({ search: '?pick=2' }, { replace: true })}>
+          pick
+        </button>
+      );
+    };
+    render(
+      <MemoryRouter initialEntries={['/teams/one']}>
+        <Probe />
+      </MemoryRouter>
+    );
+    scrollTheReaderTo(300);
+    fireEvent.click(screen.getByText('pick'));
+
+    expect(saved()['/teams/one:?pick=2']).toBe(300);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   describe('storage that throws', () => {

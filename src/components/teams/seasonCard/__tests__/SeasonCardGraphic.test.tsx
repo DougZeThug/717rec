@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { NamedMatch, SeasonCard, SeasonCardOption } from '@/utils/seasonCard/buildSeasonCard';
+import { presentCard } from '@/utils/seasonCard/presentCard';
 
 import SeasonCardGraphic from '../SeasonCardGraphic';
 
@@ -11,6 +12,7 @@ const matches = Array.from({ length: 7 }, (_, index): NamedMatch => ({
   opponentId: `t${index}`,
   opponentName: `Team ${index}`,
   opponentLogoUrl: null,
+  roundName: null,
   result: 'W',
   games: [2, 1],
   date: null,
@@ -28,11 +30,10 @@ const card: SeasonCard = {
   matches,
   options: [],
 };
-const show = (count: number, option: Partial<SeasonCardOption> = {}) =>
+const show = (count: number, option: Partial<SeasonCardOption> = {}, shownCard = card) =>
   render(
     <SeasonCardGraphic
-      card={card}
-      option={{
+      shown={presentCard(shownCard, {
         key: 'game-3',
         label: '',
         headline: 'Headline.',
@@ -41,7 +42,7 @@ const show = (count: number, option: Partial<SeasonCardOption> = {}) =>
         matchIds: matches.slice(0, count).map(({ id }) => id),
         link: null,
         ...option,
-      }}
+      })}
       logoSrc={null}
       asOf="December 28, 2026"
     />
@@ -68,5 +69,12 @@ describe('SeasonCardGraphic', () => {
     show(count);
     expect(screen.getAllByText('2–1')).toHaveLength(rows);
     expect(screen.queryByText(/more$/)?.textContent ?? null).toBe(more);
+  });
+
+  it('prints the round and what the match did beside the opponent', () => {
+    const finals = matches.map((match) => ({ ...match, roundName: 'Grand Final' }));
+    show(1, { treatment: 'title', roles: { m0: 'Won the title' } }, { ...card, matches: finals });
+    expect(screen.getByText('Grand Final · Won the title')).toBeInTheDocument();
+    expect(screen.getByText('Team 0')).toBeInTheDocument();
   });
 });

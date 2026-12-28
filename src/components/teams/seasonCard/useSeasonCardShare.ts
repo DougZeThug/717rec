@@ -3,12 +3,11 @@ import { useCallback, useRef, useState } from 'react';
 import { buildLogoResolver } from '@/components/admin/weekly-content/export/inlineImages';
 import { useGraphicExport } from '@/components/admin/weekly-content/export/useGraphicExport';
 import { errorLog } from '@/utils/logger';
-import type { SeasonCard, SeasonCardOption } from '@/utils/seasonCard/buildSeasonCard';
+import type { CardPresentation } from '@/utils/seasonCard/presentCard';
 
 /** What one picture shows, kept from the press on: the reader may pick other words. */
 interface Picture {
-  card: SeasonCard;
-  option: SeasonCardOption;
+  shown: CardPresentation;
   asOf: string;
 }
 

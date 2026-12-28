@@ -142,6 +142,47 @@ describe('fetchSeasonCardSource', () => {
     ]);
   });
 
+  it('reads every round of the brackets this team played in that season', async () => {
+    const legacy = {
+      season_id: 'fall',
+      format: 'Double Elimination',
+      uses_brackets_manager: false,
+    };
+    tables.playoff_matches = [
+      playoff('p1', { bracket_id: 'main', brackets: { ...legacy, uses_brackets_manager: true } }),
+      playoff('p2', { bracket_id: 'old', brackets: legacy }),
+      playoff('p3', { bracket_id: 'spring', brackets: { ...legacy, season_id: 'spring' } }),
+    ];
+    const rounds = [
+      ['main', 'finals', 2],
+      ['main', 'winners', 1],
+      ['main', 'finals', 1],
+      ['main', 'winners', 1],
+      ['old', 'finals', null],
+    ].map(([bracket_id, match_type, round]) => ({ bracket_id, match_type, round }));
+    const works = answer;
+    const isRounds = ({ calls }: Read) => calls.some(([name]) => name === 'in');
+    answer = (read) =>
+      read.table === 'playoff_matches' && isRounds(read) ? { data: rounds } : works(read);
+
+    const { brackets, matches } = await fetchSeasonCardSource(US, 'fall');
+    expect(brackets).toEqual({
+      main: { drawable: true, rounds: { finals: [1, 2], winners: [1] } },
+      // The bracket page cannot draw a bracket from before brackets-manager.
+      old: { drawable: false, rounds: {} },
+    });
+    expect(matches.find(({ id }) => id === 'p1')?.playoff?.bracketId).toBe('main');
+    expect(
+      reads.find((read) => read.table === 'playoff_matches' && isRounds(read))?.calls
+    ).toContainEqual(['in', ['bracket_id', ['main', 'old']]]);
+
+    answer = (read) =>
+      read.table === 'playoff_matches' && isRounds(read)
+        ? { data: null, error: { message: 'down' } }
+        : works(read);
+    await expect(fetchSeasonCardSource(US, 'fall')).rejects.toBeInstanceOf(DatabaseError);
+  });
+
   it('asks only for completed matches, and for no player', async () => {
     await fetchSeasonCardSource(US, 'fall');
     for (const table of ['matches', 'matches_archive']) {
@@ -160,6 +201,29 @@ describe('fetchSeasonCardSource', () => {
     ];
     const { matches } = await fetchSeasonCardSource(US, 'fall');
     expect(matches.map(({ games }) => games)).toEqual([null, null]);
+  });
+
+  it('takes no score that disagrees with the stored winner', async () => {
+    const count = (team1_game_wins: number, team2_game_wins: number, winner_id: string | null) => ({
+      team1_game_wins,
+      team2_game_wins,
+      winner_id,
+    });
+    tables.matches_archive = [
+      regular('won', count(1, 2, US)),
+      regular('won 1-2', count(2, 1, US)),
+      regular('lost 2-0', count(0, 2, THEM)),
+      regular('tied 2-1', count(1, 2, null)),
+      regular('tied', count(1, 1, null)),
+    ];
+    const { matches } = await fetchSeasonCardSource(US, 'fall');
+    expect(Object.fromEntries(matches.map(({ id, games }) => [id, games]))).toEqual({
+      won: [2, 1],
+      'won 1-2': null,
+      'lost 2-0': null,
+      'tied 2-1': null,
+      tied: [1, 1],
+    });
   });
 
   it('quotes published recaps only, each at its published version', async () => {
