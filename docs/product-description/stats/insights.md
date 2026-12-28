@@ -119,8 +119,8 @@ headline, the pair that met last, the closest series, the longest series, then t
 names. Until 2026-12-28 the headline came first, so an old series of one team in the
 news could hide the pair that had just met. The week is the league week of the newest
 night before today: tonight counts from tomorrow. In the playoffs, once they have a
-result, it is every pair that met in this season's brackets, because the league stores
-no day for a playoff match.
+result (a bye is not one), it is every pair that met in this season's brackets, because
+the league stores no day for a playoff match.
 
 **The line above the headline says how old the story is** (2026-12-28). A pair from
 that week: "Week 8 · Head to head, all seasons". In the playoffs: "These playoffs ·

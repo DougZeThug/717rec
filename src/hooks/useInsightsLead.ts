@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { useRecordBookSource } from '@/hooks/history/useRecordBookSource';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
 import { deriveWeekNumber, getWeekWindow } from '@/services/weeklyRecap/weekWindow';
-import type { RecordBookSource, RecordSeason } from '@/utils/history/recordBook';
+import { isDecided, type RecordBookSource, type RecordSeason } from '@/utils/history/recordBook';
 import { type LatestPlay, pickStakesSplit, type StakesSplit } from '@/utils/history/stakesSplit';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 
@@ -15,8 +15,8 @@ interface InsightsLead {
 
 /**
  * The newest finished part of this season: its open bracket once that has a
- * result, else the league week of the newest night before today. Tonight does
- * not count until it is over.
+ * result (a bye is not one), else the league week of the newest night before
+ * today. Tonight does not count until it is over.
  */
 const findLatestPlay = (
   { regularMatches, playoffMatches, brackets }: RecordBookSource,
@@ -26,7 +26,7 @@ const findLatestPlay = (
   const mine = new Set(brackets.filter((row) => row.seasonId === seasonId).map(({ id }) => id));
   if (
     playoffsActive &&
-    playoffMatches.some((match) => match.winnerId && mine.has(match.bracketId ?? ''))
+    playoffMatches.some((match) => isDecided(match) && mine.has(match.bracketId ?? ''))
   ) {
     return { kind: 'playoffs', seasonId };
   }

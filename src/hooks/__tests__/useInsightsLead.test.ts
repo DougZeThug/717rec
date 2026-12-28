@@ -78,10 +78,17 @@ describe('useInsightsLead', () => {
   });
 
   it('reads the open playoffs once they have a result', () => {
-    const played = { bracketId: 'now-bracket', winnerId: 'b' };
+    const played = { bracketId: 'now-bracket', team1Id: 'a', team2Id: 'b', winnerId: 'b' };
     book.mockReturnValue(done({ ...source, playoffMatches: [...source.playoffMatches, played] }));
     run();
     expect(pick.mock.lastCall?.[3]).toEqual({ kind: 'playoffs', seasonId: 'now' });
+  });
+
+  it('keeps the last week while the open bracket has only byes', () => {
+    const bye = { bracketId: 'now-bracket', team1Id: 'a', team2Id: null, winnerId: 'a' };
+    book.mockReturnValue(done({ ...source, playoffMatches: [...source.playoffMatches, bye] }));
+    run();
+    expect(pick.mock.lastCall?.[3]).toEqual(WEEK_2);
   });
 
   it('has no newest week before the first result, or with no season running', () => {
