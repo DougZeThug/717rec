@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 
 import TeamBadgeCollection from '@/components/badges/TeamBadgeCollection';
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
@@ -62,6 +62,7 @@ import {
   toTeamCanonicalPath,
 } from '@/utils/teamDetailsUtils/teamSeoUtils';
 import { teamSectionsOpen } from '@/utils/teamSectionsOpen';
+import { isUUID } from '@/utils/teamSlug';
 
 // Recharts-backed components — lazy-loaded so the recharts vendor chunk
 // only downloads when the user opens these collapsible sections.
@@ -69,6 +70,8 @@ const TeamReportCard = lazy(() => import('@/components/teams/TeamReportCard'));
 const TeamCareerPowerScoreChart = lazy(
   () => import('@/components/teams/TeamCareerPowerScoreChart')
 );
+// Behind its own link until three teams have tried it (`?card=last`).
+const TeamSeasonCard = lazy(() => import('@/components/teams/seasonCard/TeamSeasonCard'));
 const ChartFallback = () => <Skeleton className="h-48 w-full" />;
 
 type TeamDetail = NonNullable<ReturnType<typeof useTeamDetails>['team']>;
@@ -330,6 +333,10 @@ const TeamCareerSection = ({
   </section>
 );
 
+/** The season a link asks a card for: 'last', a season id, or null for no card. */
+const readCardSeason = (value: string | null): string | null =>
+  value === 'last' || isUUID(value ?? '') ? value : null;
+
 /** Sections a link may name, matching the ids on the page. */
 const LINKABLE_SECTIONS = ['performance', 'stats', 'h2h', 'matches', 'career'];
 
@@ -422,6 +429,7 @@ const TeamDetailsPage = () => {
   const { teamId: teamParam } = useParams<{ teamId: string }>();
   const { teamId, isResolving } = useResolveTeamSlug(teamParam);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const scrollBehavior = useScrollBehavior();
 
   // The section a link named, read once at arrival. The sticky nav writes the
@@ -604,6 +612,10 @@ const TeamDetailsPage = () => {
   const canonicalPath = toTeamCanonicalPath(team, allTeams);
   const seo = buildTeamSeo(team, canonicalPath);
 
+  const cardSeason = readCardSeason(searchParams.get('card'));
+  const header = (
+    <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
+  );
   const currentCards = (
     <TeamPerformanceCards
       powerScore={team.power_score ?? null}
@@ -638,9 +650,28 @@ const TeamDetailsPage = () => {
             right, so the record is in the first screen on a desktop. The page
             order does not change, so neither do the reading and Tab order. */}
         <div className="@container">
-          <div className="space-y-2 md:space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:items-center @5xl:gap-x-8 @5xl:space-y-0">
+          <div
+            className={cn(
+              'space-y-2 md:space-y-4 @5xl:grid @5xl:grid-cols-2 @5xl:gap-x-8 @5xl:space-y-0',
+              cardSeason ? '@5xl:items-start' : '@5xl:items-center'
+            )}
+          >
             {/* Hero Section */}
-            <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
+            {cardSeason ? (
+              <div className="min-w-0 space-y-4">
+                {header}
+                <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+                  <TeamSeasonCard
+                    key={cardSeason}
+                    team={team}
+                    season={cardSeason}
+                    linkedMoment={searchParams.get('moment')}
+                  />
+                </Suspense>
+              </div>
+            ) : (
+              header
+            )}
 
             <TeamFiguresColumn
               team={team}

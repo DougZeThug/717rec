@@ -109,6 +109,13 @@ vi.mock('@/components/teams/LastSeasonCards', () => ({
     </div>
   ),
 }));
+vi.mock('@/components/teams/seasonCard/TeamSeasonCard', () => ({
+  default: ({ season, linkedMoment }: { season: string; linkedMoment: string | null }) => (
+    <p>
+      Season card {season} {linkedMoment}
+    </p>
+  ),
+}));
 vi.mock('@/components/teams/PlayerList', () => ({ default: () => <p>Roster Section</p> }));
 vi.mock('@/components/ui/CollapsibleSection', () => ({
   CollapsibleSection: ({
@@ -238,6 +245,23 @@ describe('TeamDetails page', () => {
       isLoading: false,
       error: null,
     });
+  });
+
+  it('shows the season card only on its own link', async () => {
+    const id = '02572002-9c31-467c-99db-bd3bbf2cdf7c';
+    const { unmount } = renderPage(`/teams/falcons?card=${id}&moment=first-win`);
+    expect(await screen.findByText(`Season card ${id} first-win`)).toBeInTheDocument();
+    unmount();
+    const last = renderPage('/teams/falcons?card=last');
+    expect(await screen.findByText('Season card last')).toBeInTheDocument();
+    last.unmount();
+    // The normal page, and a link that names no season.
+    for (const address of ['/teams/falcons', '/teams/falcons?card=nonsense']) {
+      const page = renderPage(address);
+      expect(await screen.findByText('Roster Section')).toBeInTheDocument();
+      expect(screen.queryByText(/^Season card/)).not.toBeInTheDocument();
+      page.unmount();
+    }
   });
 
   it('passes route param into slug resolver and renders success module wiring', () => {

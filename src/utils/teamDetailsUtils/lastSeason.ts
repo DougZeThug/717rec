@@ -69,7 +69,9 @@ export const lastSeasonByTeam = (
  * stored: champion and runner-up flags, then the playoff place. There is no
  * stored regular-season standing, so none is made up.
  */
-export const lastSeasonFinish = (season: TeamSeasonResult): string | null => {
+export const lastSeasonFinish = (
+  season: Pick<TeamSeasonResult, 'isChampion' | 'isRunnerUp' | 'playoffRank'>
+): string | null => {
   if (season.isChampion) return 'Champion';
   if (season.isRunnerUp) return 'Runner-up';
   if (season.playoffRank === null) return null;

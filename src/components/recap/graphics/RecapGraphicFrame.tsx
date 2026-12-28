@@ -9,12 +9,14 @@ import {
 } from './recapGraphicTokens';
 
 interface RecapGraphicFrameProps {
-  /** e.g. "Week 6" */
+  /** e.g. "Week 6", or a team name */
   weekLabel: string;
   /** e.g. "Fall 2026" */
   seasonName: string;
   /** e.g. "Division Standings" */
   kicker: string;
+  /** The size of the big line, for one longer than a week number. */
+  titleSize?: number;
   children: React.ReactNode;
 }
 
@@ -30,6 +32,7 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
   weekLabel,
   seasonName,
   kicker,
+  titleSize = 110,
   children,
 }) => (
   <div
@@ -105,11 +108,12 @@ const RecapGraphicFrame: React.FC<RecapGraphicFrameProps> = ({
         <div
           style={{
             fontFamily: recapFonts.display,
-            fontSize: 110,
+            fontSize: titleSize,
             lineHeight: 0.95,
             letterSpacing: 0,
             textTransform: 'uppercase',
             marginTop: 6,
+            overflowWrap: 'anywhere',
           }}
         >
           {weekLabel}
