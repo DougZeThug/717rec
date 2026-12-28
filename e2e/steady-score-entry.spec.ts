@@ -47,7 +47,11 @@ interface League {
 const preflight = (route: Route) =>
   route.request().method() === 'OPTIONS' ? route.fulfill(jsonResponse(null, 204)) : null;
 
-const openMatch = async (page: Page, query = '?entry=steady'): Promise<League> => {
+const openMatch = async (
+  page: Page,
+  query = '?entry=steady',
+  names: Promise<void> = Promise.resolve()
+): Promise<League> => {
   const league: League = { rounds: [], failNext: null };
   await stubSupabase(page);
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
@@ -85,15 +89,17 @@ const openMatch = async (page: Page, query = '?entry=steady'): Promise<League> =
     is_active: true,
     created_at: '2026-01-01T00:00:00Z',
   }));
-  await page.route(
-    /\/rest\/v1\/team_players/,
-    (route) =>
+  await page.route(/\/rest\/v1\/team_players/, async (route) => {
+    const url = route.request().url();
+    await names;
+    return (
       preflight(route) ??
       fulfillRows(
         route,
-        players.filter((player) => route.request().url().includes(player.team_id))
+        players.filter((player) => url.includes(player.team_id))
       )
-  );
+    );
+  });
   await page.route(
     /\/rest\/v1\/game_players/,
     (route) =>
@@ -220,6 +226,29 @@ for (const size of SIZES) {
       expect(await overflow()).toBeLessThanOrEqual(0);
     });
   }
+}
+
+for (const [name, query] of [
+  ['test page', '?entry=steady'],
+  ['normal page', ''],
+]) {
+  test(`player names that load late move nothing: ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    let sendNames: () => void = () => undefined;
+    const names = new Promise<void>((resolve) => {
+      sendNames = resolve;
+    });
+    await openMatch(page, query, names);
+    await expect(page.getByRole('button', { name: 'Player' })).toHaveCount(4);
+    // The connection line above settles first; only the names are tested here.
+    await expect(page.getByText(/Live updates: off/)).toBeVisible();
+    const saveTop = () =>
+      save(page).evaluate((button) => button.getBoundingClientRect().y + window.scrollY);
+    const before = await saveTop();
+    sendNames();
+    await expect(page.getByRole('button', { name: 'Alex' })).toBeVisible();
+    expect(await saveTop()).toBe(before);
+  });
 }
 
 test('text at 200% scrolls inside the box; the buttons keep their size', async ({ page }) => {
