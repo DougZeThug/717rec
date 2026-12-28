@@ -22,7 +22,6 @@ describe('MatchScoringHeader', () => {
     renderHeader('SUBSCRIBED');
 
     expect(screen.getByTestId('realtime-status')).toHaveTextContent('Live updates: on');
-    expect(screen.getByTestId('realtime-status')).not.toHaveTextContent('still save');
     // Live is the theme green; any other state is grey.
     expect(screen.getByTestId('realtime-status')).toHaveClass('text-success');
   });
@@ -35,26 +34,17 @@ describe('MatchScoringHeader', () => {
     expect(screen.getByTestId('realtime-status')).not.toHaveClass('text-success');
   });
 
-  // "Connecting…" for a whole match read as "my scores are not saving". Saving
-  // is an ordinary request and does not use this channel.
-  it.each(['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'])(
-    'says updates are off but scores still save (%s)',
-    (status) => {
-      renderHeader(status);
+  // One short line and no more: a longer one wrapped on a narrow phone and
+  // moved every score button. Where a round is, the line under Save Round says.
+  it.each([
+    ['CHANNEL_ERROR', true],
+    ['TIMED_OUT', true],
+    ['CLOSED', true],
+    ['CHANNEL_ERROR', false],
+  ])('says only that updates are off (%s, scorer: %s)', (status, canScore) => {
+    renderHeader(status, canScore);
 
-      const pill = screen.getByTestId('realtime-status');
-      expect(pill).toHaveTextContent('Live updates: off');
-      expect(pill).toHaveTextContent('your scores still save');
-    }
-  );
-
-  // Only a scorer saves scores, so a watcher is not told theirs still save.
-  it('tells a watcher only that updates are off', () => {
-    renderHeader('CHANNEL_ERROR', false);
-
-    const pill = screen.getByTestId('realtime-status');
-    expect(pill).toHaveTextContent('Live updates: off');
-    expect(pill).not.toHaveTextContent('still save');
+    expect(screen.getByTestId('realtime-status')).toHaveTextContent(/^Live updates: off$/);
   });
 
   it('puts the channel note below the score, not above it', () => {

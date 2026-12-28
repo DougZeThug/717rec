@@ -12,7 +12,6 @@ import type { BagBreakdown, SideSelection } from '@/utils/liveScoring/types';
 
 import { type RoundDelivery, RoundStatusLine } from './RoundStatusLine';
 import { ScoreGrid } from './ScoreGrid';
-import { SteadyScoreGrid } from './SteadyScoreGrid';
 
 export interface RoundSubmission {
   team1Score: number;
@@ -55,12 +54,10 @@ interface RoundScoreInputProps {
   onSelectionDiscarded?: () => void;
   isSubmitting: boolean;
   disabled?: boolean;
-  /**
-   * Turns on the test version (`?entry=steady`): the bag question replaces the
-   * grid instead of opening under it, and one line says where the round is.
-   * What is saved, kept and sent is the same in both.
-   */
-  steady?: RoundDelivery & { totals: { team1: number; team2: number } };
+  /** The game score so far, repeated beside the round number. */
+  totals: { team1: number; team2: number };
+  /** Where this scorer's rounds are, for the line under Save Round. */
+  delivery: RoundDelivery;
 }
 
 const EMPTY: SideSelection = { score: null, bagsIn: undefined };
@@ -78,7 +75,8 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
   onSelectionDiscarded,
   isSubmitting,
   disabled = false,
-  steady,
+  totals,
+  delivery,
 }) => {
   // Seeded from the copy kept on the phone, so a reload — or the browser
   // reclaiming the tab while the screen was locked — hands the taps back
@@ -218,8 +216,6 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
     }
   };
 
-  const Grid = steady ? SteadyScoreGrid : ScoreGrid;
-
   return (
     <div className="rounded-lg border bg-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -227,12 +223,10 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
           <span className="shrink-0">Round {roundNumber}</span>
           {/* The scoreboard is off the top of a small phone while tapping,
               so the running score is repeated here. */}
-          {steady && (
-            <span className="tabular-nums text-muted-foreground">
-              <span className="sr-only">Game score </span>
-              {steady.totals.team1}–{steady.totals.team2}
-            </span>
-          )}
+          <span className="tabular-nums text-muted-foreground">
+            <span className="sr-only">Game score </span>
+            {totals.team1}–{totals.team2}
+          </span>
         </span>
         {netPreview && (
           <span
@@ -245,7 +239,7 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       </div>
 
       <div className="space-y-3">
-        <Grid
+        <ScoreGrid
           teamName={team1Name}
           accent="blue"
           selectedScore={team1.score}
@@ -254,7 +248,7 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
           onSelectBagsIn={(bagsIn) => chooseTeam1((prev) => ({ ...prev, bagsIn }))}
           disabled={disabled || isSubmitting}
         />
-        <Grid
+        <ScoreGrid
           teamName={team2Name}
           accent="red"
           selectedScore={team2.score}
@@ -274,15 +268,13 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
         {isSubmitting ? 'Saving…' : 'Save Round'}
       </Button>
 
-      {steady && (
-        <RoundStatusLine
-          {...steady}
-          roundNumber={roundNumber}
-          hasScores={team1.score !== null || team2.score !== null}
-          isSubmitting={isSubmitting}
-          hasFailed={hasFailed}
-        />
-      )}
+      <RoundStatusLine
+        {...delivery}
+        roundNumber={roundNumber}
+        hasScores={team1.score !== null || team2.score !== null}
+        isSubmitting={isSubmitting}
+        hasFailed={hasFailed}
+      />
     </div>
   );
 };

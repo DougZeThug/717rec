@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -20,6 +20,8 @@ const inputElement = (props: Partial<React.ComponentProps<typeof RoundScoreInput
     roundKey="game-1:3"
     onSelectionDiscarded={onSelectionDiscarded}
     isSubmitting={false}
+    totals={{ team1: 0, team2: 0 }}
+    delivery={{ saved: null, refusedRound: null, isOnline: true, heldCount: 0 }}
     {...props}
   />
 );
@@ -35,6 +37,10 @@ const tapScore = async (teamName: string, score: number) => {
   }));
   await userEvent.click(getByRole('button', { name: String(score) }));
 };
+
+/** Answers the bag question away from the tap that opened it (see useSameSpotGuard). */
+const answerBags = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }), { clientX: 200, clientY: 200, detail: 1 });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,9 +90,9 @@ describe('RoundScoreInput', () => {
 
     const save = screen.getByRole('button', { name: /save round/i });
     expect(save).toBeDisabled();
-    expect(screen.getByText(/how many bags in the hole/i)).toBeInTheDocument();
+    expect(screen.getByText(/how many in the hole/i)).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '2 in the hole' }));
+    answerBags('2 in / 0 on');
     expect(save).toBeEnabled();
 
     await userEvent.click(save);
@@ -163,7 +169,7 @@ describe('RoundScoreInput', () => {
 
     await tapScore('Baggers', 6);
     await tapScore('Tossers', 0);
-    await userEvent.click(screen.getByRole('button', { name: '2 in the hole' }));
+    answerBags('2 in / 0 on');
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled());
@@ -171,7 +177,10 @@ describe('RoundScoreInput', () => {
     // answer, so an enabled button proves both survived the failure.
     expect(screen.getByRole('button', { name: /save round/i })).toBeEnabled();
     expect(screen.getByTestId('net-preview')).toHaveTextContent('Baggers +6');
-    expect(screen.queryByText(/how many bags in the hole/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2 in / 0 on' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
   });
 
   it('drops kept scores and reports it when the round moves on', async () => {

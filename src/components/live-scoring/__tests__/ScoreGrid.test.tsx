@@ -25,12 +25,12 @@ const Panel: React.FC = () => {
       onSubmit={submit}
       roundKey={`game-1:${round}`}
       isSubmitting={false}
-      steady={{
+      totals={{ team1: 12, team2: 9 }}
+      delivery={{
         saved: round > 4 ? { round: 4, at: 1 } : null,
         refusedRound: null,
         isOnline: true,
         heldCount: 0,
-        totals: { team1: 12, team2: 9 },
       }}
     />
   );
@@ -56,7 +56,7 @@ beforeEach(() => {
   onSubmit.mockResolvedValue('saved');
 });
 
-describe('score entry where nothing moves (test version)', () => {
+describe('score entry where nothing moves', () => {
   it.each([
     [3, ['0 in / 3 on', '1 in / 0 on']],
     [4, ['0 in / 4 on', '1 in / 1 on']],

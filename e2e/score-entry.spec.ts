@@ -17,14 +17,14 @@ import {
 import { jsonResponse, stubSupabase } from './helpers/supabaseMocks';
 
 /**
- * The test version of score entry (`?entry=steady`) in a real browser, against
- * a made-up match kept in memory here. Nothing reaches a real backend.
+ * Score entry in a real browser, against a made-up match kept in memory here.
+ * Nothing reaches a real backend.
  *
  * jsdom has no layout, so this is where "nothing moves" is proved: the second
  * grid and Save Round are measured before and after every tap.
  */
 
-const SHOTS_DIR = process.env.STEADY_SHOTS ?? '/tmp/shots/steady';
+const SHOTS_DIR = process.env.SCORE_SHOTS ?? '/tmp/shots/score-entry';
 mkdirSync(SHOTS_DIR, { recursive: true });
 
 const HOME = teamNamed('Rail Riders');
@@ -47,11 +47,7 @@ interface League {
 const preflight = (route: Route) =>
   route.request().method() === 'OPTIONS' ? route.fulfill(jsonResponse(null, 204)) : null;
 
-const openMatch = async (
-  page: Page,
-  query = '?entry=steady',
-  names: Promise<void> = Promise.resolve()
-): Promise<League> => {
+const openMatch = async (page: Page, names: Promise<void> = Promise.resolve()): Promise<League> => {
   const league: League = { rounds: [], failNext: null };
   await stubSupabase(page);
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
@@ -141,7 +137,7 @@ const openMatch = async (
     if (method === 'DELETE') return fulfillRows(route, league.rounds.splice(-1));
     return preflight(route) ?? fulfillRows(route, league.rounds);
   });
-  await page.goto(`/matches/${match.id}/live${query}`);
+  await page.goto(`/matches/${match.id}/live`);
   await expect(page.getByRole('button', { name: 'Save Round' })).toBeVisible({ timeout: 20_000 });
   return league;
 };
@@ -228,28 +224,23 @@ for (const size of SIZES) {
   }
 }
 
-for (const [name, query] of [
-  ['test page', '?entry=steady'],
-  ['normal page', ''],
-]) {
-  test(`player names that load late move nothing: ${name}`, async ({ page }) => {
-    await page.setViewportSize({ width: 360, height: 740 });
-    let sendNames: () => void = () => undefined;
-    const names = new Promise<void>((resolve) => {
-      sendNames = resolve;
-    });
-    await openMatch(page, query, names);
-    await expect(page.getByRole('button', { name: 'Player' })).toHaveCount(4);
-    // The connection line above settles first; only the names are tested here.
-    await expect(page.getByText(/Live updates: off/)).toBeVisible();
-    const saveTop = () =>
-      save(page).evaluate((button) => button.getBoundingClientRect().y + window.scrollY);
-    const before = await saveTop();
-    sendNames();
-    await expect(page.getByRole('button', { name: 'Alex' })).toBeVisible();
-    expect(await saveTop()).toBe(before);
+test('player names that load late move nothing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  let sendNames: () => void = () => undefined;
+  const names = new Promise<void>((resolve) => {
+    sendNames = resolve;
   });
-}
+  await openMatch(page, names);
+  await expect(page.getByRole('button', { name: 'Player' })).toHaveCount(4);
+  // The connection line above settles first; only the names are tested here.
+  await expect(page.getByText(/Live updates: off/)).toBeVisible();
+  const saveTop = () =>
+    save(page).evaluate((button) => button.getBoundingClientRect().y + window.scrollY);
+  const before = await saveTop();
+  sendNames();
+  await expect(page.getByRole('button', { name: 'Alex' })).toBeVisible();
+  expect(await saveTop()).toBe(before);
+});
 
 test('text at 200% scrolls inside the box; the buttons keep their size', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
@@ -447,15 +438,5 @@ test.describe('one round, start to finish', () => {
     await expect(page.locator('[aria-pressed="true"].paper-score-btn')).toHaveCount(0);
     await expect(status(page)).toHaveText('');
     expect(league.rounds).toHaveLength(1);
-  });
-
-  test('the normal page is unchanged: the question opens under the grid', async ({ page }) => {
-    await openMatch(page, '');
-    await tap(page, HOME.name, 6);
-    await expect(page.getByRole('button', { name: '2 in the hole' })).toBeVisible();
-    await expect(grid(page, HOME.name)).toBeVisible();
-    await expect(status(page)).toHaveCount(0);
-    await save(page).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: join(SHOTS_DIR, 'normal-390.png') });
   });
 });

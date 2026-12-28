@@ -25,8 +25,6 @@ interface LiveMatchViewProps {
   canScore: boolean;
   isAdmin: boolean;
   realtimeStatus: string;
-  /** The test version of score entry (`?entry=steady`). */
-  steadyEntry?: boolean;
 }
 
 const RULES_LABEL = `First to ${DEFAULT_GAME_RULES.targetScore}, win by ${DEFAULT_GAME_RULES.winBy}`;
@@ -39,7 +37,6 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
   canScore,
   isAdmin,
   realtimeStatus,
-  steadyEntry,
 }) => {
   const { match } = bundle;
   const team1Name = match.team1?.name ?? 'Team 1';
@@ -96,7 +93,6 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
         }
         canScore={canScore}
         realtimeStatus={realtimeStatus}
-        hidesSaveNote={steadyEntry}
       />
       <LiveMatchContent
         bundle={bundle}
@@ -120,7 +116,6 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
         reopenGame={reopenGame}
         finalize={finalize}
         reopen={reopen}
-        steadyEntry={steadyEntry}
       />
     </div>
   );

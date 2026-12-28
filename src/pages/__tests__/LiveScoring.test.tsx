@@ -24,11 +24,10 @@ vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({
 vi.mock('@/components/live-scoring/LiveMatchView', () => ({
   // The real view renders its own sr-only h1; the stand-in keeps one so the
   // "every branch has an h1" check below reads the page, not the stub.
-  LiveMatchView: ({ canScore, steadyEntry }: { canScore: boolean; steadyEntry?: boolean }) => (
+  LiveMatchView: ({ canScore }: { canScore: boolean }) => (
     <div data-testid="live-match-view">
       <h1 className="sr-only">Live scoring: Team 1 vs Team 2</h1>
       canScore:{String(canScore)}
-      {steadyEntry && <p>steady entry</p>}
     </div>
   ),
 }));
@@ -50,9 +49,9 @@ const bundleFor = (team1_id: string | null = 'team-1', team2_id: string | null =
   gamePlayers: [],
 });
 
-const renderPage = (query = '') =>
+const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={[`/matches/match-1/live${query}`]}>
+    <MemoryRouter initialEntries={['/matches/match-1/live']}>
       <Routes>
         <Route path="/matches/:matchId/live" element={<LiveScoring />} />
       </Routes>
@@ -65,20 +64,6 @@ beforeEach(() => {
 });
 
 describe('LiveScoring page', () => {
-  it('opens the test version of score entry only by its own link, with a way out', async () => {
-    mockUseLiveMatch.mockReturnValue({ ...baseHookResult, bundle: bundleFor(), derived: {} });
-    const { unmount } = renderPage();
-    expect(screen.queryByText('steady entry')).not.toBeInTheDocument();
-    expect(screen.queryByText(/test version/i)).not.toBeInTheDocument();
-    unmount();
-
-    renderPage('?entry=steady');
-    expect(screen.getByText('steady entry')).toBeInTheDocument();
-    expect(screen.getByText(/saved rounds are real/i)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('link', { name: 'Use the normal version' }));
-    expect(screen.queryByText('steady entry')).not.toBeInTheDocument();
-  });
-
   it('shows a loading state while the bundle loads', () => {
     mockUseLiveMatch.mockReturnValue({ ...baseHookResult, isLoading: true });
     renderPage();

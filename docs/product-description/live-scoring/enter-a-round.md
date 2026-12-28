@@ -23,8 +23,9 @@ Under it, the thrower bar names who is up for each side, already chosen. Under
 that, a panel headed "Round 7" holds two grids of numbers, one per team, coloured
 blue and red.
 
-The scorer taps 6 on the blue grid. A second row appears asking how many bags
-went in the hole: 1 or 2. They tap 2. They tap 0 on the red grid. A line at the
+The scorer taps 6 on the blue grid. The numbers give way, in the same box, to
+"How many in the hole?" and the two ways to make 6. They tap "2 in / 0 on". They
+tap 0 on the red grid. A line at the
 top right of the panel reads "_Blue team_ +6". They press "Save Round".
 
 The totals move, the round appears at the top of the round history, the grids
@@ -74,8 +75,9 @@ Eleven is missing on purpose: four bags are thrown, a bag in the hole is worth
 three and a bag on the board is worth one, so 11 cannot happen.
 
 **Three scores are ambiguous — 3, 4, and 6** — because each can be reached two
-ways. Tapping one of them opens a second row asking how many bags went in the
-hole:
+ways. Tapping one of them swaps that team's numbers for a question in the same
+box: "_Team_: 6 points", "How many in the hole?", the two legal ways ("1 in / 3
+on", "2 in / 0 on") and "Change points":
 
 | Score | The two ways to get it                      |
 | ----- | ------------------------------------------- |
@@ -87,15 +89,29 @@ Every other score has exactly one answer and no second question is asked.
 Changing the score after answering clears the answer, so the question is asked
 again.
 
-Nothing is written by tapping. The whole selection lives in the panel until it is
-saved.
+**Nothing moves.** The box keeps its size, so the other grid and Save Round stay
+where they are. The chosen way turns orange with a tick and stays on screen until
+the round is saved. "Change points" brings the numbers back with the old score
+still marked; nothing is lost until another number is tapped. (Until 2026-12-28
+the question opened under the grid and pushed the second grid down about 92
+pixels. Doug kept that on 2026-11-11 and replaced it on 2026-12-28.)
+
+**A double tap picks nothing.** A second tap within about half a second, in the
+same spot, right after the box swaps, is ignored. A tap anywhere else counts at
+once. With a keyboard the focus goes to the question, not to an answer, so a held
+Enter key cannot answer it.
+
+Nothing is written to the league by tapping. The selection is kept on the phone
+until it is saved, and a line under Save Round says so: "Round 7 is on this phone
+only. Not saved yet."
 
 ### While editing
 
 As soon as both sides have a number, a preview appears at the top right of the
 panel: either "_Team name_ +N" or "**Wash — no points**" when the two are equal.
 This is the only place the cancellation rule is shown, and it updates on every
-tap. The preview stays on one line: a long team name ends in "…" and "+N" stays
+tap. The game score is repeated beside "Round 7", because the scoreboard is off
+the top of a small phone. The preview stays on one line: a long team name ends in "…" and "+N" stays
 whole (changed 2026-11-10).
 
 The thrower bar can be overridden. Tapping a different name changes who is
@@ -120,15 +136,20 @@ disabled while the save is in flight and cleared only once it succeeds.
 
 On success the round is confirmed, the grids clear, the whole match is
 re-fetched, and the other scorer's screen receives the round over the realtime
-connection. A green **"Round 4 saved"** confirmation appears under the round
-input, above Undo, and clears itself after about three seconds. It sat above the
-grids until the 2026-11-09 phone polish; coming and going there, it moved every
-score button 44 pixels while the scorer was tapping. Now the grids stay put, and
-what moves is the row below: Undo and the sound switch drop about 44 pixels while
-the line shows, for about three seconds after each save, and come back up when it
-clears. It is a plain statement
-that the round reached the league, and it does not depend on the realtime
-channel — it shows the same whether live updates are on or off.
+connection.
+
+**One line under Save Round says where the round is**: on this phone only, being
+sent, not saved, held with no signal, or **"Round 4 saved to the league."** It is
+the last thing in the panel and keeps its space when it is empty, so the buttons
+above it never move. "Saved to the league" stays until the next tap, save or undo.
+It does not depend on the realtime channel: it shows the same whether live updates
+are on or off. (Until 2026-12-28 a green "Round 4 saved" came and went under the
+panel for about three seconds.)
+
+**The round that wins the game takes the panel away**, and the line with it. Then
+a green "Round 9 saved" shows under the win banner for about three seconds, and a
+round still held shows there as "Offline — 1 round waiting to sync. Keep this page
+open."
 
 On failure the optimistic round is removed, the totals go back, and a toast
 explains. **The scorer's tapped numbers stay on screen**, still selected, so the
@@ -138,12 +159,14 @@ scorer's to make.
 
 **A round pressed with no connection is different.** It is not a failure and
 raises no toast: the round is held, shown in the log, and sent by itself when
-the signal returns. The grids clear so the next round can be entered, and a line
-under the round input reads **"Offline — 1 round waiting to sync. Keep this page
-open."** (It sat above the grids until the 2026-11-09 phone polish and pushed
-them down 64 pixels when the signal dropped.) No "Round N saved" appears, because it has not been. Before the first
-round is held, the line reads **"Offline — keep this page open. Rounds send when
-the signal is back."** A spectator, who has no rounds to send, sees neither line.
+the signal returns. The grids clear so the next round can be entered, and the line
+under Save Round reads **"No signal. 1 round held, not sent. Keep this page
+open."** It does not say saved, because it has not been. Before the first round is
+held, the line reads **"No signal. Press Save Round anyway: it sends when the
+signal is back. Keep this page open."** When the signal returns the line ends as
+saved or not saved. With several rounds held, it speaks for the last one, and a
+toast tells of any that is refused. A spectator, who has no rounds to send, does
+not see the line.
 The held round is in memory, so while any round waits or
 is still sending, reloading or closing the tab on the live-scoring screen raises
 the browser's own leave warning. Links and Back inside the app are not blocked: they do not lose a
@@ -154,8 +177,8 @@ on iPhone Safari.
 **If a held round is refused when it is finally sent**, the round drops out of
 the log and the round number comes back to it. The grids are empty — they were
 cleared when it was held — but **the taps are still on the phone**, so a reload
-hands them back for one more press. Nothing is announced: the round coming back
-is the scorer's own save settling, not somebody taking it from them. If it was
+hands them back for one more press. A red toast gives the reason, and the line
+under Save Round reads "Round 4 did not save. Enter it again." If it was
 refused because the other scorer had already filed that round, the round number
 moves on again as the scoreboard catches up, and the taps on the phone are let
 go of at that point — they are stale.
@@ -201,7 +224,7 @@ applies to the coming round only.
 | Browser back or forward                                     | Nothing lost.                                                                       | As above.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Reload, or the tab closed                                   | The round input returns at the right round number, with any taps kept on the phone. | **The tapped scores come back** if the round number has not moved. A sent save may have landed; the round history after reloading says which. A round that was only _held_ for a missing signal is not resent — its taps come back instead, for one more press. While a round is held or still sending, the browser first raises its own leave warning (not reliable on iPhone Safari).                                                                                                                                                                                 |
 | Network lost mid-request                                    | The match will not load.                                                            | The save fails, the optimistic round rolls back, and a red toast gives the reason. **The tapped numbers stay selected.** The scorer presses Save Round again once the signal returns.                                                                                                                                                                                                                                                                                                                                                                                   |
-| Network already lost when Save Round is pressed             | The match will not load.                                                            | The round is **held, not failed**: it shows in the log, the grids clear, and a line reads "Offline — 1 round waiting to sync. Keep this page open." It is sent on reconnect with nothing pressed.                                                                                                                                                                                                                                                                                                                                                                       |
+| Network already lost when Save Round is pressed             | The match will not load.                                                            | The round is **held, not failed**: it shows in the log, the grids clear, and a line reads "No signal. 1 round held, not sent. Keep this page open." It is sent on reconnect with nothing pressed.                                                                                                                                                                                                                                                                                                                                                                       |
 | The request fails or times out                              | Not applicable.                                                                     | As above. The scorer retries rather than re-entering the round.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | The session expires                                         | Watching still works.                                                               | The save fails with the league's refusal as the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | The same record changed in another tab, or by another user  | The round number and thrower advance as the other scorer's rounds arrive.           | **The expected case.** The other scorer's round arrives and the totals move. The round number under the scorer's fingers advances, so any scores already tapped are dropped and a toast says so — **"The round number moved — Round 6 is now next, so your tapped scores were cleared."** This stops a kept score being filed under the wrong round. The message is only for a round taken by somebody else: the scorer's own save moves the round number too, and that never announces anything. If both save the same number, one wins and the other is told plainly. |
@@ -266,43 +289,6 @@ though the grids being cleared _because the round moved on_ does raise a toast.
 **Side effects the user can notice.** None until the match is finalised. Rounds
 feed per-player statistics only once the result is saved.
 
-## Test version: nothing moves
-
-Added 2026-12-27 for a two-phone test. The normal page above stays the main one
-until the test says otherwise. **It opens only by adding `?entry=steady` to a
-match's live-scoring address.** No link in the app leads to it. A dashed note at
-the top names it, says that saved rounds are real, and links back to the normal
-page. What is saved, kept on the phone, held and sent is the same in both.
-
-What differs:
-
-- **The bag question replaces the grid.** After a 3, 4 or 6, that team's box
-  shows "_Team_: 6 points", "How many in the hole?", the two legal ways ("1 in /
-  3 on", "2 in / 0 on") and "Change points". The box keeps its size, so the other
-  grid and Save Round do not move. The chosen way turns orange with a tick and
-  stays on screen until the round is saved.
-- **"Change points" brings the numbers back** with the old score still marked.
-  Nothing is lost until another number is tapped.
-- **A double tap picks nothing.** A second tap within about half a second, in the
-  same spot, right after the box swaps, is ignored. A tap anywhere else counts at
-  once.
-- **The keyboard focus goes to the question**, not to an answer, so a held Enter
-  key cannot answer it.
-- **The game score is repeated beside "Round 7"**, because the scoreboard is off
-  the top of a small phone.
-- **One line under Save Round says where the round is**: on this phone only, being
-  sent, not saved, saved to the league, or held with no signal. It replaces "Round
-  4 saved" and the offline line, keeps its space when it is empty, and stays until
-  the next tap or save. A round held with no signal ends as saved or not saved
-  there too; with several held, the line speaks for the last one and a toast for
-  any that is refused. "your scores still save" is left out of the header, where it could
-  wrap and move the grids.
-- **The phone that confirms the official result** sees the final score pressed on
-  once, like a stamp (160 ms), and "Official result saved." A refresh, a watcher
-  and a phone set to reduce motion do not see the movement.
-
-With very large text the box scrolls inside instead of growing.
-
 ## Edge cases
 
 - **A wash scores nothing** and is still recorded as a round, with its own row in
@@ -326,11 +312,11 @@ With very large text the box scrolls inside instead of growing.
   team's two throwers now sit one above the other on a phone, side by side from
   480 pixels wide, and a long name is cut with "…" (measured with fake data at
   320, 360, 390 and 1280 pixels).
-- **The "how many bags in the hole?" prompt moves the second grid down** about
-  92 pixels when the first score is tapped (measured at 320 pixels). This is
-  older than the 2026-11-10 change. Doug (2026-11-11) chose to keep it: the
-  prompt stays next to the score that was tapped, and the grid below moves. The
-  [test version](#test-version-nothing-moves) tries it without the move.
+- Fixed 2026-12-28: **the header line moved the grids** 22 pixels at 360 pixels
+  wide, when "Live updates: connecting · your scores still save" wrapped to two
+  rows. The second half is gone; the line under Save Round says it better.
+- **With very large text** the bag question scrolls inside its box instead of
+  growing.
 - **A round that wins the game keeps the panel on screen until the save
   settles.** The win banner and the disabled grids overlap for the length of the
   request, so a failure that rolls the round back does not take the tapped
@@ -363,6 +349,7 @@ With very large text the box scrolls inside instead of growing.
   the disable-while-saving is noticeable between rounds.
 - Not confirmed by hand: whether the net preview is easy to see, given it sits in
   small grey text at the top right.
+- Not confirmed by hand: score entry on two real phones at a real match (ROUND-38).
 - Not confirmed by hand: whether the bags question is understood by scorers, or
   whether it is answered at random to get past it.
 - Not confirmed by hand: what the round history shows for a round with no
@@ -378,3 +365,7 @@ phone polish (2026-11-09). They were measured in headless Chromium with fake dat
 at 320, 390 and 1280 pixels and are pinned by tests.
 The one-line net preview came in the Wave 5 phone polish (2026-11-10), measured
 the same way at 320 pixels and pinned by a test.
+The bag question in the same box, the double-tap guard and the line under Save
+Round came on 2026-12-28. Doug chose to give them to everyone at once, without a
+test version first. They were measured in headless Chromium with fake data at 320,
+360, 390 and 1280 pixels and are pinned by `e2e/score-entry.spec.ts`.

@@ -37,8 +37,6 @@ interface ActiveGamePanelProps {
   submitRound: ReturnType<typeof useRoundMutations>['submitRound'];
   undoLastRound: ReturnType<typeof useRoundMutations>['undoLastRound'];
   confirmGameComplete: ReturnType<typeof useGameFlow>['confirmGameComplete'];
-  /** The test version of score entry (`?entry=steady`). */
-  steadyEntry?: boolean;
 }
 
 /**
@@ -83,7 +81,6 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   submitRound,
   undoLastRound,
   confirmGameComplete,
-  steadyEntry = false,
 }) => {
   // Which thrower the scorer picked, if they overrode the automatic rotation.
   // Keyed by game and round so it clears itself when the round moves on.
@@ -166,8 +163,6 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   // Stay mounted until it settles, so a failure that rolls the round back does
   // not take the scorer's tapped scores with it.
   const isEntering = canScore && (!gameWon || isSavingRound);
-  // The test version says all of this in one line inside the entry panel.
-  const showsNotices = !(steadyEntry && isEntering);
   const pendingWinnerName = game.pendingWinnerSide === 1 ? team1Name : team2Name;
 
   /**
@@ -187,33 +182,26 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
       team2Bags: submission.team2Bags,
     };
 
-    // The test version keeps "Round 4 saved" on screen until the next save, so
-    // it goes now: round 4 can be undone and filed again, and not be saved yet.
-    if (steadyEntry) {
-      setSavedRound(null);
-      setRefusedRound(null);
-    }
+    // "Round 4 saved" stays on screen until the next save, so it goes now:
+    // round 4 can be undone and filed again, and not be saved yet.
+    setSavedRound(null);
+    setRefusedRound(null);
 
     if (!isOnline) {
       // With no signal the save is parked, and its promise never settles until
       // the connection comes back — so awaiting it would leave the scorer stuck
       // on a round they have already filed. Fire it and say it is queued: the
       // optimistic round is in the log, the round number moves on, and the
-      // notice above explains where it went. No "Round N saved": it has not
-      // been.
-      submitRound.mutate(
-        input,
+      // line under Save Round explains where it went. No "Round N saved": it
+      // has not been.
+      submitRound.mutate(input, {
         // Later, when the signal is back. These run for the newest held round
         // only, and a refused round also raises a toast.
-        steadyEntry
-          ? {
-              onSuccess: () => setSavedRound({ round: roundNumber, at: Date.now() }),
-              onError: (error) => {
-                if (!(error instanceof DuplicateRoundError)) setRefusedRound(roundNumber);
-              },
-            }
-          : undefined
-      );
+        onSuccess: () => setSavedRound({ round: roundNumber, at: Date.now() }),
+        onError: (error) => {
+          if (!(error instanceof DuplicateRoundError)) setRefusedRound(roundNumber);
+        },
+      });
       return Promise.resolve('queued');
     }
 
@@ -303,31 +291,22 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
             onSelectionDiscarded={announceDiscardedSelection}
             isSubmitting={isSavingRound}
             disabled={undoLastRound.isPending}
-            steady={
-              steadyEntry
-                ? {
-                    saved: savedRound,
-                    refusedRound,
-                    isOnline,
-                    heldCount: pausedRounds,
-                    totals: game.totals,
-                  }
-                : undefined
-            }
+            totals={game.totals}
+            delivery={{ saved: savedRound, refusedRound, isOnline, heldCount: pausedRounds }}
           />
         </>
       )}
 
       {/*
-        Below the score grids, not above them: a line that comes and goes
-        above the grids moved every score button while the scorer was tapping.
-        Both lines are about this scorer's own rounds, so a watcher sees
-        neither.
+        Only once the game is won: while a round can be entered, the entry
+        panel says all of this in one line that never moves the buttons. Both
+        lines are about this scorer's own rounds, so a watcher sees neither.
       */}
-      {showsNotices && <RoundSavedNotice saved={savedRound} />}
-
-      {canScore && showsNotices && (
-        <SyncStatusNotice isOnline={isOnline} pausedCount={pausedRounds} />
+      {canScore && !isEntering && (
+        <>
+          <RoundSavedNotice saved={savedRound} />
+          <SyncStatusNotice isOnline={isOnline} pausedCount={pausedRounds} />
+        </>
       )}
 
       {canScore && (
