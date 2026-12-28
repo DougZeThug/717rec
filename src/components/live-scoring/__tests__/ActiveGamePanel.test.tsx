@@ -123,3 +123,20 @@ describe('ending a won game', () => {
     });
   });
 });
+
+// ─── Notices ──────────────────────────────────────────────────────────────────
+
+describe('held rounds once the game is won', () => {
+  // The entry panel is gone, and its status line with it.
+  it('tells the scorer that a round is still held, and a watcher nothing', () => {
+    mockPausedCount.value = 1;
+    mockUnsettledCount.value = 1;
+    const wonGame = { ...game, pendingWinnerSide: 1 } as unknown as LiveGameDerived;
+    const { unmount } = renderPanel(wonGame, true);
+    expect(screen.getByTestId('round-sync-status')).toHaveTextContent('Sending 1 round');
+    unmount();
+
+    renderPanel(wonGame, false);
+    expect(screen.queryByTestId('round-sync-status')).not.toBeInTheDocument();
+  });
+});

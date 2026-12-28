@@ -1481,6 +1481,18 @@ body .paper-overlay.paper-overlay :is(button, input, textarea, [role='combobox']
   font-weight: 900;
   letter-spacing: 0;
 }
+/* The official result, pressed on once by the phone that confirmed it. */
+@media (prefers-reduced-motion: no-preference) {
+  .paper-ink-press {
+    animation: paper-ink-press 160ms ease-out;
+  }
+}
+@keyframes paper-ink-press {
+  from {
+    opacity: 0;
+    transform: scale(1.18) rotate(-2deg);
+  }
+}
 .paper-ground .paper-score-btn.paper-score-btn {
   border-radius: 0;
   font-family: var(--font-archivo);

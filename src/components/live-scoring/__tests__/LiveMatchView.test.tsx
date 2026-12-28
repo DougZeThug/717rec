@@ -335,30 +335,37 @@ describe('in-game state', () => {
   // Saving is an ordinary request and works whether or not the realtime channel
   // is up, but nothing on screen used to say so.
   it('confirms the round it just saved', async () => {
-    renderView(inGameBundle());
+    const { rerender } = renderView(inGameBundle());
 
     const grids = screen.getAllByRole('group');
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('Round 2 saved');
+    // The saved round is in the log, so the screen is on round 3.
+    rerender(
+      viewElement(
+        makeBundle({
+          games: [game()],
+          rounds: [
+            round(),
+            round({ round_number: 2, team1_score: 9, net_points: 9, winner_team: 1 }),
+          ],
+          gamePlayers: gamePlayers('game-1'),
+        })
+      )
+    );
+    expect(await screen.findByText('Round 2 saved to the league.')).toBeInTheDocument();
   });
 
   // A line that came and went above the grids moved every score button while
-  // the scorer was tapping. It now sits below the score input.
-  it('shows the saved line below the score input, so the grids do not move', async () => {
+  // the scorer was tapping. It sits under Save Round, and is there from the start.
+  it('keeps the status line below the score input, so the grids do not move', () => {
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
-    await userEvent.click(gridButton(grids[0], '9'));
-    await userEvent.click(gridButton(grids[1], '0'));
-    await userEvent.click(screen.getByRole('button', { name: /save round/i }));
-
-    const saved = await screen.findByRole('status');
     const position = screen
       .getByRole('button', { name: /save round/i })
-      .compareDocumentPosition(saved);
+      .compareDocumentPosition(screen.getByRole('status'));
     expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -395,18 +402,16 @@ describe('in-game state', () => {
       await userEvent.click(screen.getByRole('button', { name: /save round/i }));
 
       await waitFor(() => expect(mockSubmitRound.mutate).toHaveBeenCalled());
-      expect(screen.getByTestId('round-sync-status')).toHaveTextContent(/offline/i);
+      expect(screen.getByTestId('round-status')).toHaveTextContent(/no signal/i);
       expect(screen.queryByText(/round 2 saved/i)).not.toBeInTheDocument();
     });
 
-    it('puts the offline line below the score input', () => {
+    it('says it once, in the entry panel and not again below it', () => {
       onlineManager.setOnline(false);
       renderView(inGameBundle());
 
-      const position = screen
-        .getByRole('button', { name: /save round/i })
-        .compareDocumentPosition(screen.getByTestId('round-sync-status'));
-      expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByTestId('round-status')).toHaveTextContent(/press save round anyway/i);
+      expect(screen.queryByTestId('round-sync-status')).not.toBeInTheDocument();
     });
 
     // A watcher has no rounds to send, so "Rounds send when the signal is
@@ -415,6 +420,7 @@ describe('in-game state', () => {
       onlineManager.setOnline(false);
       renderView(inGameBundle(), { canScore: false });
 
+      expect(screen.queryByTestId('round-status')).not.toBeInTheDocument();
       expect(screen.queryByTestId('round-sync-status')).not.toBeInTheDocument();
       expect(screen.queryByText(/signal is back/i)).not.toBeInTheDocument();
     });

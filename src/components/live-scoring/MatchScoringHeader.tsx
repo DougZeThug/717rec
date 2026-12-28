@@ -24,6 +24,10 @@ interface MatchScoringHeaderProps {
  * CHANNEL_ERROR, TIMED_OUT and CLOSED all retry in the background, and all of
  * them mean the same thing to a scorer: rounds saved on the other phone are not
  * arriving here yet.
+ *
+ * Keep it to one short line. "· your scores still save" stood here and wrapped
+ * on a narrow phone, so the score buttons jumped a line each time the channel
+ * came or went. The line under Save Round says where each round is instead.
  */
 const realtimeLabel = (status: string): string => {
   if (status === 'SUBSCRIBED') return 'Live updates: on';
@@ -88,8 +92,6 @@ export const MatchScoringHeader: React.FC<MatchScoringHeaderProps> = ({
         >
           <Radio className={cn('size-3.5', isLive && 'animate-pulse')} aria-hidden />
           {realtimeLabel(realtimeStatus)}
-          {/* Only a scorer saves scores. A watcher was told this too. */}
-          {!isLive && canScore && <span>· your scores still save</span>}
         </span>
       </div>
     </div>

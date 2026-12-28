@@ -58,12 +58,13 @@ worked out at the same time, and the screen waits for both.
 Two subscriptions open. One watches games and rounds for this match and pushes
 changes in as they happen. Its state is shown in the header, so a scorer can see
 whether the screen is live: **"Live updates: on"**, **"Live updates:
-connecting"** before the first answer, or **"Live updates: off · your scores
-still save"** while the channel is down and retrying. A spectator reads only
-"Live updates: off": they have no scores to save. The note sits under the
-score, not above it, because it is a footnote about the channel and not about
-the match. Saving a round is an ordinary request and does not use this channel,
-so the words never claim otherwise.
+connecting"** before the first answer, or **"Live updates: off"** while the
+channel is down and retrying. A scorer and a spectator read the same words. The
+note sits under the score, not above it, because it is a footnote about the
+channel and not about the match. Saving a round is an ordinary request and does
+not use this channel. The line under Save Round tells a scorer where each round
+is (until 2026-12-28 "· your scores still save" stood in this note, and it wrapped
+on a narrow phone and moved the score buttons).
 
 **Nothing is written by arriving.** Opening a match does not start it, claim it,
 or tell anyone else that somebody is looking.
@@ -115,10 +116,8 @@ Everyone else is a spectator. Spectators see the scoreboard, the round history,
 and the header. They do not see the score grids, the thrower bar, the undo
 button, the setup panel, or the confirm-game banner. (Only an admin sees the
 confirm-result dialog.) Nor
-do they see the two lines meant for a scorer: "your scores still save" in the
-header, and the offline line "Rounds send when the signal is back" (see
-[`enter-a-round.md`](enter-a-round.md)). Before the 2026-11-09 phone polish a
-spectator saw both.
+do they see the line that tells a scorer where a round is, on the phone, held or
+saved (see [`enter-a-round.md`](enter-a-round.md)).
 
 > **Technical note:** the browser applies this rule to decide what to draw, and
 > the database applies the same rule independently to decide what to accept. They

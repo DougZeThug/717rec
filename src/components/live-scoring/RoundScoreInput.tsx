@@ -10,6 +10,7 @@ import {
 import { cancellationNet } from '@/utils/liveScoring/scoring';
 import type { BagBreakdown, SideSelection } from '@/utils/liveScoring/types';
 
+import { type RoundDelivery, RoundStatusLine } from './RoundStatusLine';
 import { ScoreGrid } from './ScoreGrid';
 
 export interface RoundSubmission {
@@ -53,6 +54,10 @@ interface RoundScoreInputProps {
   onSelectionDiscarded?: () => void;
   isSubmitting: boolean;
   disabled?: boolean;
+  /** The game score so far, repeated beside the round number. */
+  totals: { team1: number; team2: number };
+  /** Where this scorer's rounds are, for the line under Save Round. */
+  delivery: RoundDelivery;
 }
 
 const EMPTY: SideSelection = { score: null, bagsIn: undefined };
@@ -70,6 +75,8 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
   onSelectionDiscarded,
   isSubmitting,
   disabled = false,
+  totals,
+  delivery,
 }) => {
   // Seeded from the copy kept on the phone, so a reload — or the browser
   // reclaiming the tab while the screen was locked — hands the taps back
@@ -79,6 +86,7 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
   const [restored] = useState(() => loadRoundDraft(gameId, roundNumber));
   const [team1, setTeam1] = useState<SideSelection>(() => restored?.team1 ?? EMPTY);
   const [team2, setTeam2] = useState<SideSelection>(() => restored?.team2 ?? EMPTY);
+  const [hasFailed, setHasFailed] = useState(false);
 
   /** Keeps the copy in step with the grids. Cleared only once a round lands. */
   const remember = (next1: SideSelection, next2: SideSelection) => {
@@ -146,6 +154,7 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
     const hadSelection = team1.score !== null || team2.score !== null;
     setTeam1(EMPTY);
     setTeam2(EMPTY);
+    setHasFailed(false);
     // A round that moved on because somebody *else* recorded it makes the kept
     // copy stale, so it goes. One the scorer filed themselves does not: an
     // offline save advances the round number the moment it is queued, and that
@@ -179,6 +188,7 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
     if (!ready || team1.score === null || team2.score === null) return;
     selfSaved.current = true;
     heldSaveKey.current = null;
+    setHasFailed(false);
     try {
       const outcome = await onSubmit({
         team1Score: team1.score,
@@ -202,13 +212,22 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       // already raised by useRoundMutations. Nothing was filed, so a round
       // change from here on is somebody else's and must still be announced.
       selfSaved.current = false;
+      setHasFailed(true);
     }
   };
 
   return (
     <div className="rounded-lg border bg-card p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="shrink-0 text-sm font-semibold">Round {roundNumber}</span>
+        <span className="flex shrink-0 gap-2 text-sm font-semibold">
+          <span className="shrink-0">Round {roundNumber}</span>
+          {/* The scoreboard is off the top of a small phone while tapping,
+              so the running score is repeated here. */}
+          <span className="tabular-nums text-muted-foreground">
+            <span className="sr-only">Game score </span>
+            {totals.team1}–{totals.team2}
+          </span>
+        </span>
         {netPreview && (
           <span
             className="flex min-w-0 gap-1 text-xs font-medium text-muted-foreground"
@@ -248,6 +267,14 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       >
         {isSubmitting ? 'Saving…' : 'Save Round'}
       </Button>
+
+      <RoundStatusLine
+        {...delivery}
+        roundNumber={roundNumber}
+        hasScores={team1.score !== null || team2.score !== null}
+        isSubmitting={isSubmitting}
+        hasFailed={hasFailed}
+      />
     </div>
   );
 };

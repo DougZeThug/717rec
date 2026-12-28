@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 
 import type { useFinalizeMatch } from '@/hooks/live-scoring/useFinalizeMatch';
 import type { useGameFlow } from '@/hooks/live-scoring/useGameFlow';
@@ -69,6 +69,14 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
   const { match } = bundle;
   const { matchState, currentGame, lastCompletedGame } = derived;
 
+  // Reopened on another phone: this phone's own confirmation is spent, so the
+  // next result is not pressed on here as if it were this one's.
+  const isConfirmationSpent = finalize.isSuccess && !isOfficiallyCompleted;
+  const { reset: resetFinalize } = finalize;
+  useEffect(() => {
+    if (isConfirmationSpent) resetFinalize();
+  }, [isConfirmationSpent, resetFinalize]);
+
   if (isOfficiallyCompleted) {
     return (
       <CompletedMatchReview
@@ -90,6 +98,8 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
         onReopen={() => reopen.mutate()}
         team1Id={match.team1_id}
         team2Id={match.team2_id}
+        // Pending too: the review can appear before the save reports itself done.
+        inksResult={finalize.isPending || finalize.isSuccess}
       />
     );
   }

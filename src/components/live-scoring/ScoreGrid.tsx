@@ -1,14 +1,15 @@
-import React from 'react';
+import { Check } from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 
+import { useSameSpotGuard } from '@/hooks/live-scoring/useSameSpotGuard';
 import { cn } from '@/lib/utils';
-import { getAmbiguousOptions, isAmbiguousScore } from '@/utils/liveScoring/bagBreakdown';
+import {
+  getAmbiguousOptions,
+  getBagBreakdown,
+  isAmbiguousScore,
+} from '@/utils/liveScoring/bagBreakdown';
 
-// 11 is intentionally absent — it is unreachable with 4 bags.
-const GRID_LAYOUT = [
-  [0, 1, 2, 3],
-  [4, 5, 6, 7],
-  [8, 9, 10, 12],
-];
+import { ScoreButtons } from './ScoreButtons';
 
 interface ScoreGridProps {
   teamName: string;
@@ -20,16 +21,92 @@ interface ScoreGridProps {
   disabled?: boolean;
 }
 
-const accentClasses = {
-  // -600, not -500: white on -500 was 3.8:1, under the 4.5:1 text needs.
-  // There is no dark: twin, so this is the same in every theme.
-  blue: 'border-blue-600 bg-blue-600 text-white',
-  red: 'border-red-600 bg-red-600 text-white',
+interface BagChoiceProps {
+  teamName: string;
+  score: number;
+  selectedBagsIn: number | undefined;
+  disabled: boolean;
+  onSelectBagsIn: (bagsIn: number, event: React.MouseEvent) => void;
+  onChangePoints: (event: React.MouseEvent) => void;
+  ref: React.Ref<HTMLDivElement>;
+}
+
+/** The two ways to reach a 3, 4 or 6, in the space the number grid held. */
+const BagChoice: React.FC<BagChoiceProps> = ({
+  teamName,
+  score,
+  selectedBagsIn,
+  disabled,
+  onSelectBagsIn,
+  onChangePoints,
+  ref,
+}) => {
+  const questionId = useId();
+  return (
+    // absolute, over the grid it covers: the grid keeps the space, so nothing
+    // below can move. Very large text scrolls in here instead.
+    <div
+      ref={ref}
+      tabIndex={-1}
+      role="group"
+      aria-labelledby={questionId}
+      className="absolute inset-0 flex flex-col gap-1.5 overflow-y-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <p id={questionId} className="shrink-0 text-sm font-semibold leading-5">
+        <span className="block truncate">
+          {teamName}: {score} points
+        </span>
+        <span className="block">How many in the hole?</span>
+      </p>
+      <div className="grid flex-1 grid-cols-2 gap-1.5">
+        {getAmbiguousOptions(score).map((bagsIn) => {
+          const isChosen = selectedBagsIn === bagsIn;
+          return (
+            <button
+              key={bagsIn}
+              type="button"
+              disabled={disabled}
+              aria-pressed={isChosen}
+              onClick={(event) => onSelectBagsIn(bagsIn, event)}
+              className={cn(
+                'flex min-h-[52px] items-center justify-center gap-1 border border-foreground text-base font-bold tabular-nums',
+                // No hover fill: a phone keeps it under the finger that just
+                // tapped the 6, and an answer nobody gave looks half chosen.
+                isChosen ? 'bg-paper-orange text-paper-ink' : 'bg-background text-foreground',
+                disabled && 'opacity-60'
+              )}
+            >
+              {isChosen && <Check className="size-4 shrink-0" aria-hidden />}
+              {bagsIn} in / {getBagBreakdown(score, bagsIn)?.bagsOn} on
+            </button>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onChangePoints}
+        className="min-h-[44px] shrink-0 text-sm font-semibold underline underline-offset-4"
+      >
+        Change points
+      </button>
+    </div>
+  );
+};
+
+/** What the right side of the team line says about the score so far. */
+const scoreNote = (score: number, bagsIn: number | undefined): string => {
+  if (!isAmbiguousScore(score)) return `${score} pts`;
+  return bagsIn === undefined ? `${score} pts · pick bags` : `${score} pts · ${bagsIn} in`;
 };
 
 /**
- * ScoreMagic-style entry: tap the team's round score; scores 3/4/6 can be
- * reached two ways, so an inline "bags in the hole?" prompt disambiguates.
+ * One team's round score, entered where nothing moves.
+ *
+ * A 3, 4 or 6 can be reached two ways, so it swaps this team's number grid for
+ * its two bag choices, in the same box. The other grid and Save Round stay
+ * where they are. A question that opened under the grid pushed them down while
+ * the scorer was tapping.
  */
 export const ScoreGrid: React.FC<ScoreGridProps> = ({
   teamName,
@@ -40,79 +117,83 @@ export const ScoreGrid: React.FC<ScoreGridProps> = ({
   onSelectBagsIn,
   disabled = false,
 }) => {
-  const needsDisambiguation =
-    selectedScore !== null && isAmbiguousScore(selectedScore) && selectedBagsIn === undefined;
+  const [isChangingPoints, setIsChangingPoints] = useState(false);
+  const { markSwap, isRepeat } = useSameSpotGuard();
+  const choiceRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  // Only a tap moves the focus. A round brought back after a reload must not.
+  const swappedByTap = useRef(false);
+
+  const ambiguousScore =
+    selectedScore !== null && isAmbiguousScore(selectedScore) ? selectedScore : null;
+  const showsChoice = ambiguousScore !== null && !isChangingPoints;
+
+  useEffect(() => {
+    if (!swappedByTap.current) return;
+    swappedByTap.current = false;
+    // The pressed button is gone. The group itself takes the focus, not one of
+    // its buttons: a held Enter key would press that button at once.
+    (showsChoice ? choiceRef : gridRef).current?.focus({ preventScroll: true });
+  }, [showsChoice]);
+
+  const selectScore = (score: number, event: React.MouseEvent) => {
+    if (isRepeat(event)) return;
+    if (isAmbiguousScore(score)) {
+      markSwap(event);
+      swappedByTap.current = true;
+    }
+    setIsChangingPoints(false);
+    onSelectScore(score);
+  };
+
+  const selectBagsIn = (bagsIn: number, event: React.MouseEvent) => {
+    if (!isRepeat(event)) onSelectBagsIn(bagsIn);
+  };
+
+  const changePoints = (event: React.MouseEvent) => {
+    if (isRepeat(event)) return;
+    markSwap(event);
+    swappedByTap.current = true;
+    setIsChangingPoints(true);
+  };
 
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <span className="truncate text-xs font-semibold">{teamName}</span>
         {selectedScore !== null && (
-          // shrink-0 and nowrap: beside a long team name at 320 px this wrapped
-          // to two lines, so the grids dropped 16 px on the first tap.
           <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-            {selectedScore} pts
-            {isAmbiguousScore(selectedScore) && selectedBagsIn !== undefined
-              ? ` · ${selectedBagsIn} in`
-              : ''}
+            {scoreNote(selectedScore, selectedBagsIn)}
           </span>
         )}
       </div>
 
-      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={`${teamName} round score`}>
-        {GRID_LAYOUT.flat().map((score) => {
-          const isSelected = selectedScore === score;
-          const ambiguous = isAmbiguousScore(score);
-          return (
-            <button
-              key={score}
-              type="button"
-              disabled={disabled}
-              onClick={() => onSelectScore(score)}
-              aria-pressed={isSelected}
-              className={cn(
-                'paper-score-btn relative min-h-[52px] rounded-md border text-lg font-semibold tabular-nums transition-colors',
-                isSelected
-                  ? accentClasses[accent]
-                  : 'border-border bg-background hover:bg-muted active:scale-95',
-                disabled && 'opacity-60'
-              )}
-            >
-              {score}
-              {ambiguous && (
-                <span
-                  className={cn(
-                    'absolute right-1 top-1 size-1.5 rounded-full bg-amber-500',
-                    isSelected && selectedBagsIn === undefined && 'animate-pulse'
-                  )}
-                  aria-hidden
-                />
-              )}
-            </button>
-          );
-        })}
+      <div className="relative">
+        <ScoreButtons
+          ref={gridRef}
+          tabIndex={-1}
+          aria-hidden={showsChoice}
+          // invisible, not removed: it holds the space open.
+          className={cn('focus:outline-hidden', showsChoice && 'invisible')}
+          teamName={teamName}
+          accent={accent}
+          selectedScore={selectedScore}
+          selectedBagsIn={selectedBagsIn}
+          onSelectScore={selectScore}
+          disabled={disabled}
+        />
+        {showsChoice && (
+          <BagChoice
+            ref={choiceRef}
+            teamName={teamName}
+            score={ambiguousScore}
+            selectedBagsIn={selectedBagsIn}
+            disabled={disabled}
+            onSelectBagsIn={selectBagsIn}
+            onChangePoints={changePoints}
+          />
+        )}
       </div>
-
-      {needsDisambiguation && (
-        <div className="mt-2 rounded-md border border-amber-500/50 bg-amber-500/10 p-2">
-          <div className="mb-1.5 text-xs font-medium">
-            {selectedScore} points — how many bags in the hole?
-          </div>
-          <div className="flex gap-1.5">
-            {getAmbiguousOptions(selectedScore).map((bagsIn) => (
-              <button
-                key={bagsIn}
-                type="button"
-                disabled={disabled}
-                onClick={() => onSelectBagsIn(bagsIn)}
-                className="min-h-[44px] flex-1 rounded-md border border-amber-500 bg-background text-sm font-semibold hover:bg-amber-500/20"
-              >
-                {bagsIn} in the hole
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

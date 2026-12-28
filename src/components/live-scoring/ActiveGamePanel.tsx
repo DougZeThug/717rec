@@ -93,6 +93,9 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   /** The last round this scorer filed, for the on-screen confirmation. */
   const [savedRound, setSavedRound] = useState<SavedRound | null>(null);
 
+  /** A round held for the signal that the league then refused. */
+  const [refusedRound, setRefusedRound] = useState<number | null>(null);
+
   const { soundEnabled, setSoundEnabled, playRoundSaved } = useRoundSavedSound();
 
   const isOnline = useOnlineStatus();
@@ -156,6 +159,10 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
 
   const lastRound = game.rounds.length > 0 ? game.rounds[game.rounds.length - 1] : null;
   const gameWon = game.pendingWinnerSide !== null;
+  // The optimistic round can win the game while the save is still in flight.
+  // Stay mounted until it settles, so a failure that rolls the round back does
+  // not take the scorer's tapped scores with it.
+  const isEntering = canScore && (!gameWon || isSavingRound);
   const pendingWinnerName = game.pendingWinnerSide === 1 ? team1Name : team2Name;
 
   /**
@@ -175,14 +182,26 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
       team2Bags: submission.team2Bags,
     };
 
+    // "Round 4 saved" stays on screen until the next save, so it goes now:
+    // round 4 can be undone and filed again, and not be saved yet.
+    setSavedRound(null);
+    setRefusedRound(null);
+
     if (!isOnline) {
       // With no signal the save is parked, and its promise never settles until
       // the connection comes back — so awaiting it would leave the scorer stuck
       // on a round they have already filed. Fire it and say it is queued: the
       // optimistic round is in the log, the round number moves on, and the
-      // notice above explains where it went. No "Round N saved": it has not
-      // been.
-      submitRound.mutate(input);
+      // line under Save Round explains where it went. No "Round N saved": it
+      // has not been.
+      submitRound.mutate(input, {
+        // Later, when the signal is back. These run for the newest held round
+        // only, and a refused round also raises a toast.
+        onSuccess: () => setSavedRound({ round: roundNumber, at: Date.now() }),
+        onError: (error) => {
+          if (!(error instanceof DuplicateRoundError)) setRefusedRound(roundNumber);
+        },
+      });
       return Promise.resolve('queued');
     }
 
@@ -245,12 +264,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         />
       )}
 
-      {/*
-        The optimistic round can win the game while the save is still in
-        flight. Stay mounted until it settles, so a failure that rolls the
-        round back does not take the scorer's tapped scores with it.
-      */}
-      {canScore && (!gameWon || isSavingRound) && (
+      {isEntering && (
         <>
           <ThrowerBar
             team1Label={team1Name}
@@ -277,19 +291,23 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
             onSelectionDiscarded={announceDiscardedSelection}
             isSubmitting={isSavingRound}
             disabled={undoLastRound.isPending}
+            totals={game.totals}
+            delivery={{ saved: savedRound, refusedRound, isOnline, heldCount: pausedRounds }}
           />
         </>
       )}
 
       {/*
-        Below the score grids, not above them: a line that comes and goes
-        above the grids moved every score button while the scorer was tapping.
-        Both lines are about this scorer's own rounds, so a watcher sees
-        neither.
+        Only once the game is won: while a round can be entered, the entry
+        panel says all of this in one line that never moves the buttons. Both
+        lines are about this scorer's own rounds, so a watcher sees neither.
       */}
-      <RoundSavedNotice saved={savedRound} />
-
-      {canScore && <SyncStatusNotice isOnline={isOnline} pausedCount={pausedRounds} />}
+      {canScore && !isEntering && (
+        <>
+          <RoundSavedNotice saved={savedRound} />
+          <SyncStatusNotice isOnline={isOnline} pausedCount={pausedRounds} />
+        </>
+      )}
 
       {canScore && (
         <LiveScoringControls

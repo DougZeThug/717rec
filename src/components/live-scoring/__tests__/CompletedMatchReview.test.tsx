@@ -63,6 +63,35 @@ beforeEach(() => {
 });
 
 describe('CompletedMatchReview', () => {
+  it('presses the result on only for the phone that just confirmed it', () => {
+    const review = (inksResult: boolean) => (
+      <CompletedMatchReview
+        team1Name="Baggers"
+        team2Name="Tossers"
+        winnerName="Baggers"
+        winnerSide={1}
+        gameWins={{ team1: 2, team2: 0 }}
+        games={[]}
+        rounds={[]}
+        playerNames={{}}
+        isAdmin={false}
+        isReopening={false}
+        onReopen={onReopen}
+        inksResult={inksResult}
+      />
+    );
+    const { unmount } = render(review(true));
+    expect(screen.getByText('2–0')).toHaveClass('paper-ink-press');
+    expect(screen.getByText('Official result saved.')).toBeInTheDocument();
+    unmount();
+
+    // A refresh, a watcher, or a review that was already on the screen.
+    const { rerender } = render(review(false));
+    rerender(review(true));
+    expect(screen.getByText('2–0')).not.toHaveClass('paper-ink-press');
+    expect(screen.queryByText('Official result saved.')).not.toBeInTheDocument();
+  });
+
   it('puts the winning side first when team two won, even with equal names', () => {
     render(
       <CompletedMatchReview
