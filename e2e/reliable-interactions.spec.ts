@@ -170,7 +170,7 @@ test.describe('Schedule on a phone: the first screen', () => {
     const mine = page.locator('section', {
       has: page.getByRole('heading', { name: 'Your night' }),
     });
-    const firstRow = mine.getByRole('link', { name: /^Score Rail Riders/ }).first();
+    const firstRow = mine.getByRole('link', { name: /^Score match, Rail Riders vs / }).first();
     await expect(firstRow).toBeVisible();
 
     await expect.poll(() => topOf(firstRow)).toBeLessThanOrEqual(240);
