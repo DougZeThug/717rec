@@ -349,7 +349,7 @@ const yourMatches = (page: Page) =>
     .filter({ has: page.getByRole('heading', { name: 'Your matches' }) });
 
 const scoreLinks = (page: Page) =>
-  yourMatches(page).getByRole('link', { name: /^Score Rail Riders vs / });
+  yourMatches(page).getByRole('link', { name: /^Score match, Rail Riders vs / });
 
 test.describe('2. Member night on a phone', () => {
   test.beforeEach(async ({ page }) => {
@@ -372,10 +372,10 @@ test.describe('2. Member night on a phone', () => {
     await expect(card.getByText('Corn Stars', { exact: true })).toBeVisible();
     await expect(scoreLinks(page)).toHaveCount(2);
     await expect(
-      card.getByRole('link', { name: 'Score Rail Riders vs Bag Bandits live' })
+      card.getByRole('link', { name: 'Score match, Rail Riders vs Bag Bandits' })
     ).toBeVisible();
     await expect(
-      card.getByRole('link', { name: 'Score Rail Riders vs Corn Stars live' })
+      card.getByRole('link', { name: 'Score match, Rail Riders vs Corn Stars' })
     ).toBeVisible();
     // Next week is not on tonight's card.
     await expect(card.getByText('Hole Hunters')).toHaveCount(0);
@@ -386,7 +386,7 @@ test.describe('2. Member night on a phone', () => {
     await openHomeAt(page, leagueTime(NIGHT, 20, 15));
     await expect(card.getByText('W 2–1')).toBeVisible();
     await expect(scoreLinks(page)).toHaveCount(1);
-    await expect(scoreLinks(page)).toHaveAccessibleName('Score Rail Riders vs Corn Stars live');
+    await expect(scoreLinks(page)).toHaveAccessibleName('Score match, Rail Riders vs Corn Stars');
     await shot(page, 'j2-first-final');
 
     // 10:30 PM: both final. The label prints the night's record; the next
@@ -422,7 +422,7 @@ test.describe('2. Member night on a phone', () => {
     // 15 h 59 min after 7:00 PM: still Thursday's card, with its Score action.
     await openHomeAt(page, leagueTime('2026-12-18', 10, 59));
     await expect(
-      card.getByRole('link', { name: 'Score Rail Riders vs Bag Bandits live' })
+      card.getByRole('link', { name: 'Score match, Rail Riders vs Bag Bandits' })
     ).toBeVisible();
     await expect(card.getByText('L 0–2')).toBeVisible();
     await expect(owed).toHaveCount(0);
@@ -439,7 +439,7 @@ test.describe('2. Member night on a phone', () => {
       card.getByRole('link', { name: /^Live scoring, Rail Riders vs Bag Bandits, / })
     ).toHaveAttribute('href', `/matches/${EARLY.id}/live`);
     await expect(
-      card.getByRole('link', { name: 'Score Rail Riders vs Hole Hunters live' })
+      card.getByRole('link', { name: 'Score match, Rail Riders vs Hole Hunters' })
     ).toBeVisible();
     await shot(page, 'j2-score-owed');
   });

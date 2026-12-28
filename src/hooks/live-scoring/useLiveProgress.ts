@@ -26,9 +26,23 @@ export interface LiveCheck {
  */
 export const useLiveProgressCheck = (
   matchIds: string[]
-): { liveProgress: ReadonlyMap<string, LiveProgress>; failedCheck: LiveCheck | null } => {
+): {
+  liveProgress: ReadonlyMap<string, LiveProgress>;
+  failedCheck: LiveCheck | null;
+  /** The last read answered for these matches. False too while the first one is still out. */
+  isKnown: boolean;
+} => {
   const sortedIds = [...matchIds].sort();
-  const { data, isError, isPaused, isPending, isFetching, errorUpdateCount, refetch } = useQuery({
+  const {
+    data,
+    isError,
+    isPaused,
+    isPending,
+    isPlaceholderData,
+    isFetching,
+    errorUpdateCount,
+    refetch,
+  } = useQuery({
     queryKey: ['live-progress', sortedIds],
     queryFn: () => LiveScoredMatchesService.fetchLiveProgress(sortedIds),
     enabled: sortedIds.length > 0,
@@ -45,6 +59,7 @@ export const useLiveProgressCheck = (
   const isUnknown = isError || isPaused || (isPending && errorUpdateCount > 0);
   return {
     liveProgress: data ?? NO_PROGRESS,
+    isKnown: data !== undefined && !isPlaceholderData && !isUnknown,
     failedCheck: isUnknown
       ? {
           retry: () => {

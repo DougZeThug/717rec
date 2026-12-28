@@ -19,7 +19,11 @@ vi.mock('@/hooks/useAdminAccess', () => ({
 const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgress: () => liveProgress.byId,
+  useLiveProgressCheck: () => ({
+    liveProgress: liveProgress.byId,
+    failedCheck: null,
+    isKnown: true,
+  }),
 }));
 
 vi.mock('@/hooks/useBatchHeadToHead', () => ({
@@ -129,11 +133,31 @@ describe('YourNight', () => {
     expect(section()).toBeInTheDocument();
     expect(screen.getByText('Rail Riders')).toBeInTheDocument();
     expect(scoreLinks().map((link) => link.getAttribute('aria-label'))).toEqual([
-      'Score Rail Riders vs Bag Bandits live',
-      'Score Rail Riders vs Air Mail live',
+      'Score match, Rail Riders vs Bag Bandits',
+      'Score match, Rail Riders vs Air Mail',
     ]);
     expect(screen.queryByText('Corn Stars')).not.toBeInTheDocument();
     expect(screen.queryByText('Drop Shots')).not.toBeInTheDocument();
+  });
+
+  it('colours the first match to score, and asks when two are in play', () => {
+    const matches = [game('m1', 'Bag Bandits', 7), game('m2', 'Air Mail', 9)];
+    const isMain = () =>
+      screen
+        .getAllByRole('link', { name: /^(Score|Resume)/ })
+        .map((link) => link.classList.contains('bg-paper-orange'));
+    const { rerender } = renderNight({ matches });
+    expect(isMain()).toEqual([true, false]);
+
+    const started = { isDecided: false, gameWins: {} };
+    liveProgress.byId = new Map([
+      ['m1', started],
+      ['m2', started],
+    ]);
+    rerender(tree({ matches: [...matches] }));
+    expect(isMain()).toEqual([false, false]);
+    expect(screen.getByText(/being scored: Bag Bandits and Air Mail/)).toBeInTheDocument();
+    liveProgress.byId = new Map();
   });
 
   it('shows the result from the member side, and follows a corrected score', () => {

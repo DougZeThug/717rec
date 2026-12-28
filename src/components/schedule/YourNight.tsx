@@ -4,11 +4,13 @@ import type { MatchWithOpponent, TeamInfo } from '@/components/home/myMatchesTyp
 import { MatchRow } from '@/components/home/MyMatchRow';
 import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
 import PaperSection from '@/components/home/PaperSection';
+import { ResumeQuestion } from '@/components/home/ResumeQuestion';
 import { useSeriesLines } from '@/components/home/useSeriesLines';
-import { useLiveProgress } from '@/hooks/live-scoring/useLiveProgress';
+import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
 import { cn } from '@/lib/utils';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
+import { pickTicketFocus } from '@/utils/ticketFocus';
 
 // The rows keep one height, so a series line that arrives later moves nothing.
 const ROWS = 'grid grid-cols-1 [&>*]:min-h-[4.25rem]';
@@ -29,22 +31,32 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
 
 const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
   const seriesLines = useSeriesLines(rows, team, true);
-  const liveProgress = useLiveProgress(
+  const { liveProgress, isKnown } = useLiveProgressCheck(
     rows.filter(({ match }) => isMatchOpenForScoring(match)).map(({ match }) => match.id)
   );
+  // The same rule as Home's card, so both pages name the same next match.
+  const focus = pickTicketFocus({
+    matches: rows.map(({ match }) => match),
+    liveProgress,
+    isLiveKnown: isKnown,
+  });
   return (
-    <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
-      {rows.map((row) => (
-        <MatchRow
-          key={row.match.id}
-          matchInfo={row}
-          myTeam={team}
-          seriesLine={seriesLines.get(row.match.id)}
-          liveProgress={liveProgress.get(row.match.id)}
-          linked={false}
-        />
-      ))}
-    </div>
+    <>
+      <ResumeQuestion rows={rows} focus={focus} />
+      <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
+        {rows.map((row) => (
+          <MatchRow
+            key={row.match.id}
+            matchInfo={row}
+            myTeam={team}
+            seriesLine={seriesLines.get(row.match.id)}
+            liveProgress={liveProgress.get(row.match.id)}
+            focus={focus}
+            linked={false}
+          />
+        ))}
+      </div>
+    </>
   );
 };
 

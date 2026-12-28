@@ -49,8 +49,9 @@ Under the label row, each match is one ruled row printed like a fixture:
   with the rows and never awaited by them: the rows show first and the line
   appears when the read returns; if it fails, there is simply no line. Deeper
   history (Game 3s, last meeting) stays on the team and compare pages;
-- an action on the right: an orange **Score** button for an open match the
-  player may score, a result box for a final match, or nothing.
+- an action on the right: **Score** for an open match the player may score, a
+  result box for a final match, or nothing. One action a night is orange; see
+  [Which action stands out](#which-action-stands-out).
 
 The stub and the opponent are one link. Tapping it opens the schedule **on the
 night that match is on, scrolled to that match's card** —
@@ -60,6 +61,53 @@ the plain `/schedule`.
 The **Score** button is a separate link beside the row link, so links never
 nest. It opens the match at
 [`live-scoring/start-a-live-match.md`](../live-scoring/start-a-live-match.md).
+
+## Which action stands out
+
+Since 2026-12-27 at most one action on the card is orange. The others stay as an
+outline of the same size, so every match can still be scored. The rule is one pure
+function, `pickTicketFocus` in `src/utils/ticketFocus.ts`. It reads the match
+states that already exist. It never decides that a match is over or who may score,
+and it never changes the order of the rows. **Your night** on the Schedule uses the
+same rule.
+
+| What is known                                      | What the card does                                                                                                                                         |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The night is still to come                         | No orange action. The time and the opponent lead                                                                                                           |
+| One match is being scored                          | Its row reads "In play" and **Resume** is orange, before the clock is looked at                                                                            |
+| Two or more matches are being scored               | One sentence names the opponents and asks which one to resume, on Home and on the Schedule. Each of those rows reads "In play" with an outlined **Resume** |
+| It is the night (league time), and none is in play | The first match that needs a score reads "Up next" with an orange **Score match**                                                                          |
+| A match has its games and waits for an admin       | It keeps its row and its "2–0 Awaiting confirmation" box. The next match takes the orange action                                                           |
+| The live scores could not be read                  | Nothing is named "Up next". A match that the last good read showed in play keeps **Resume**. The notice has **Try again**                                  |
+
+**No board number.** The "Court 1" that Auto Schedule saves is only a count inside
+one time slot, not a board that someone assigned, so the card prints none.
+
+**A final match opens its own games.** When a final match was scored in the app, its
+result box is a link with "View games" (`/matches/<id>/live`). With no recorded
+games the box is plain text.
+
+## The playoffs
+
+Starting the playoffs makes the season inactive, so the league-night card has no
+matches then. Until 2026-12-27 the slot said "Career record →" during the playoffs,
+as in the off-season. Now it is **Your playoffs**, read from the bracket
+(`readPlayoffRun` in `src/utils/playoffs/playoffRun.ts`):
+
+| The bracket says                        | The card says                                                                                               |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| A match with a known opponent           | The round and the opponent, with an orange **See your bracket**. "You had a bye before this match." when so |
+| A match with an open slot               | The round, then "Your next opponent is not decided yet.", or "You have a bye. ..."                          |
+| A loss that ends the run                | "Your playoff run is over.", and "You finished 5th." once the bracket is complete and the place is stored   |
+| The finished bracket names this team    | "You won the bracket."                                                                                      |
+| None of these                           | "The bracket does not show a next match for your team yet."                                                 |
+| The season has no bracket               | "The bracket is not posted yet."                                                                            |
+| The team is in no bracket of the season | "Your team is not in a posted bracket."                                                                     |
+
+One loss on the winners side of a double elimination bracket does not end a run. The
+bracket stores **no start time and no board**, so the card prints none and says so;
+its **Schedule** link is where the slots are. A failed read shows "Your playoffs
+couldn’t load." with **Try again**, never the career line.
 
 ## What shows first, moment by moment
 
@@ -86,7 +134,7 @@ depend on the date (`useCanScoreMatch`).
 | An older overdue match (a 12.10 match never scored)        | the current night, as above                                                                   | the current night's rows                                                           | "Score owed · Thu 12.10 vs _opponent_" with **Report final** and **Live scoring**; Pending Scores below leaves it out | `pickMyMatchNight` `overdue`; `ownScoreActionIds` in `ownScoreActions.ts`                |
 | The only open match is overdue, no later night posted      | "Last played · 12.03": the last night with a final match (no night at all when none is final) | that night's final rows                                                            | the "Score owed" line                                                                                                 | `pickMyMatchNight` fallback, with `overdue`                                              |
 | Season over, nothing more posted, after the results window | "Last played · 12.17"                                                                         | the last night's final rows                                                        | nothing                                                                                                               | `pickMyMatchNight` fallback (`isPrevious`); within the window it reads "Thu 12.17 · 1-1" |
-| Off-season (no active season)                              | no card                                                                                       | none                                                                               | one line: "Career record →" to `/teams/<slug>#career`                                                                 | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
+| Off-season (no active season, no playoffs)                 | no card                                                                                       | none                                                                               | one line: "Career record →" to `/teams/<slug>#career`                                                                 | `MyNextMatchSection`; `isOffSeason` from `useTeamMatches`                                |
 | Loading                                                    | a skeleton of the card                                                                        | none                                                                               | nothing                                                                                                               | `MyNextMatchSkeleton`                                                                    |
 | The read failed (after one retry)                          | "Your matches couldn’t load." with **Try again**                                              | none (rows from an earlier load stay)                                              | nothing                                                                                                               | `SectionError` in `MyNextMatchSection`                                                   |
 
@@ -117,7 +165,7 @@ The card needs three things, in order: a signed-in user, an **approved**
 membership of a team, and at least one match for that team in the active season.
 Missing any one of them removes the card completely — there is no empty state,
 no "you are not on a team yet", and nothing to explain the absence. One
-exception: in the off-season (no active season at all) an approved member gets
+exception: in the off-season (no active season and no playoffs) an approved member gets
 one quiet line instead, "Career record →" (see Modifiers).
 
 An unapproved membership counts as no membership. A player who has asked to join
@@ -205,7 +253,7 @@ Each row shows (each row decides for itself whether it is completed):
 | ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Time stub    | the time ("7:00") over "PM"; "TBD" for a match with no date | the time over **Final**, printed at 65% strength                                                                                                                                                                |
 | Opponent     | logo, "vs" and name                                         | the same, printed at 65% strength                                                                                                                                                                               |
-| Right of row | an orange **Score** button, when the user may score it      | a result box: `W`, `L` or `T` from the recorded winner, then the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
+| Right of row | a **Score** button, when the user may score it              | a result box: `W`, `L` or `T` from the recorded winner, then the **game wins** from the player's side: `W 2–1`, `L 1–2` or `T 1–1`. A win is filled with ink; a loss or a tie is an ink outline. Full strength. |
 
 Nothing is focused and nothing is recorded by the card being drawn.
 
@@ -236,13 +284,13 @@ Every other action on it is a navigation.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                   | Changed while editing                                                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score** button appears on every open match the card shows, because an admin may score any open match.    | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
-| The record's state   | Whether any match is unplayed decides which of the two cards is drawn.                                                                                                                                                                                                                                           | A match completed elsewhere flips the card from next to last on the next refetch.                                                          |
-| The season's state   | Only the active season is read. With no active season (the off-season) the card is replaced by one quiet line, "Career record →", which opens the team page at its Career section (`/teams/<slug>#career`). A team with no matches in a live season still shows nothing.                                         | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
-| Viewport             | Below 768 pixels the rows stack in one column. From 768 pixels two or more rows sit side by side in two columns; a single row keeps the full width.                                                                                                                                                              | Re-flows on rotation.                                                                                                                      |
-| Keys the app honours | Tab reaches the label row's **Schedule** link, then each row link followed by its **Score** button if it is there, then each **Score owed** line's **Report final** button and **Live scoring** link. Enter follows the focused link or opens the form. When the form closes, the focus goes back to its button. | No shortcuts.                                                                                                                              |
+| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                                                           | Changed while editing                                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| The user's role      | A visitor never sees the card. A player sees it only for the team they are approved on. An admin sees the same card as a player — being an admin does not show anyone else's matches — but an admin's **Score** button appears on every open match the card shows, because an admin may score any open match.                                            | Approval granted elsewhere does not reach an open page. The card appears the next time the membership refetches, up to five minutes later. |
+| The record's state   | Whether any match is unplayed decides which of the two cards is drawn.                                                                                                                                                                                                                                                                                   | A match completed elsewhere flips the card from next to last on the next refetch.                                                          |
+| The season's state   | Only the active season is read. During the playoffs the slot is [Your playoffs](#the-playoffs). With no active season and no playoffs (the off-season) the card is replaced by one quiet line, "Career record →", which opens the team page at its Career section (`/teams/<slug>#career`). A team with no matches in a live season still shows nothing. | A season changeover empties the card for up to ten minutes before refilling it.                                                            |
+| Viewport             | Below 768 pixels the rows stack in one column. From 768 pixels two or more rows sit side by side in two columns; a single row keeps the full width.                                                                                                                                                                                                      | Re-flows on rotation.                                                                                                                      |
+| Keys the app honours | Tab reaches the label row's **Schedule** link, then each row link followed by its **Score** button if it is there, then each **Score owed** line's **Report final** button and **Live scoring** link. Enter follows the focused link or opens the form. When the form closes, the focus goes back to its button.                                         | No shortcuts.                                                                                                                              |
 
 ## Cancel and interrupt
 
@@ -299,14 +347,16 @@ match in the hash, which the schedule reads to scroll to the card.
 
 **On a phone.** Each row is at least 64 pixels tall: a 68-pixel time stub, a
 40-pixel logo (48 from 768 pixels), then the name. A long opponent name wraps
-to two lines and a long word breaks, instead of being cut to one line with
-"…". The **Score** button is at least 44 pixels tall and 76 wide. The label
+and a long word breaks; no part of it is cut. The **Score** button is at least 44
+pixels tall and 104 wide, with the same width for every label, so nothing moves
+when the live scores arrive. On a phone narrower than about 380 pixels, or with
+larger text, the action goes on its own line under the opponent. The label
 row's **Schedule** link and both actions of each **Score owed** line are 44
 pixels tall, and the two actions fit side by side on a 320-pixel phone.
 
 **Accessibility.** The section heading is a real heading ("Your matches"). The
-**Score** button carries a spoken name naming both teams: "Score Three Amigos vs
-Baggin Rights live". The row link's name is read from its text — the time,
+**Score** button carries a spoken name naming both teams: "Score match, Three
+Amigos vs Baggin Rights". The row link's name is read from its text — the time,
 "PM" or "Final", "vs" and the opponent; the logo is hidden from screen readers.
 The result box is read as words ("Win, 2 to 1"), not as "W 2–1". Printed dates
 such as "Thu 12.17" are read as a spoken day. A final row prints at 65%
@@ -322,7 +372,8 @@ load" card is an alert, so a screen reader reads it out.
   in a live season and a signed-out visitor produce exactly the same page. The
   off-season is told apart (2026-12-19): the services answer "no active season"
   (`fetchTeamMatchesData` returns null, `useTeamMatches` reports `isOffSeason`),
-  and the slot becomes the off-season career line.
+  and the slot becomes the off-season career line, or [Your playoffs](#the-playoffs)
+  while a season is in its playoffs.
 - **An unapproved membership shows nothing.** A player waiting for approval gets
   no acknowledgement here that they have asked; that lives on
   [`my-team`](../teams/my-team.md).

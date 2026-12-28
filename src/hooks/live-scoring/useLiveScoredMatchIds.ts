@@ -19,6 +19,9 @@ export function useLiveScoredMatchIds(matchIds: string[]): {
     queryKey: ['live-scored-match-ids', sortedIds],
     queryFn: () => LiveScoredMatchesService.fetchLiveScoredMatchIds(sortedIds),
     enabled: sortedIds.length > 0,
+    // An extra link: without it nothing is missing from the page, so Home's outage
+    // notice (useHomeLoadFailures) does not count it.
+    meta: { silentFailure: true },
   });
 
   return {

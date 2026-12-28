@@ -6,6 +6,7 @@ import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { SpokenDate } from '@/components/ui/spoken-date';
 import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
+import { useLiveScoredMatchIds } from '@/hooks/live-scoring/useLiveScoredMatchIds';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import type { PendingMatch } from '@/hooks/usePendingScoresMatches';
 import { useReportsInReview } from '@/hooks/useReportsInReview';
@@ -18,14 +19,16 @@ import {
   type LiveProgress,
 } from '@/utils/liveScoring/liveProgress';
 import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
-import { isMatchOpenForScoring } from '@/utils/matchStatus';
+import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 import { toTeamSlug } from '@/utils/teamSlug';
+import { pickTicketFocus } from '@/utils/ticketFocus';
 
 import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
 import PaperSection from './PaperSection';
 import { ReportScoreButton } from './ReportScoreButton';
+import { ResumeQuestion } from './ResumeQuestion';
 import { useSeriesLines } from './useSeriesLines';
 
 interface MyMatchesSectionProps {
@@ -246,8 +249,17 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
   const openMatches = [...matches, ...overdueMatches].filter(({ match }) =>
     isMatchOpenForScoring(match)
   );
-  const { liveProgress, failedCheck } = useLiveProgressCheck(
+  const { liveProgress, failedCheck, isKnown } = useLiveProgressCheck(
     openMatches.map(({ match }) => match.id)
+  );
+  const focus = pickTicketFocus({
+    matches: matches.map(({ match }) => match),
+    liveProgress,
+    isLiveKnown: isKnown,
+  });
+  // A final match scored here has its games on record: its result opens them.
+  const { liveScoredIds } = useLiveScoredMatchIds(
+    matches.filter(({ match }) => isMatchCompleted(match)).map(({ match }) => match.id)
   );
   // A match on a night still to come cannot be over.
   const mayBeOver = openMatches.some(({ match }) => hasNightCome(match.date));
@@ -275,6 +287,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       }
       action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
     >
+      <ResumeQuestion rows={matches} focus={focus} />
       {matches.length > 0 && (
         <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
           {matches.map((matchInfo) => (
@@ -284,6 +297,8 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
               myTeam={myTeam}
               seriesLine={seriesLines.get(matchInfo.match.id) ?? null}
               liveProgress={liveProgress.get(matchInfo.match.id)}
+              focus={focus}
+              hasGames={liveScoredIds.has(matchInfo.match.id)}
             />
           ))}
         </div>

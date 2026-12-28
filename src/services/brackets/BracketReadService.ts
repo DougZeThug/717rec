@@ -21,6 +21,7 @@ export { fetchBracketsManagerMatchData } from './read/BracketMatchReadService';
 export {
   fetchBracketParticipants,
   fetchPlayoffTeams,
+  fetchTeamBracket,
   fetchTeamsByIds,
   validateSeeds,
 } from './read/BracketParticipantService';

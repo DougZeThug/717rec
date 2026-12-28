@@ -16,12 +16,13 @@ const decided = new Map([['m-1', { isDecided: true } as LiveProgress]]);
 
 const setup = (ids = ['m-1']) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  const { result } = renderHook(() => useLiveProgressCheck(ids), {
+  const { result, rerender } = renderHook((shown: string[]) => useLiveProgressCheck(shown), {
+    initialProps: ids,
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
   });
-  return { result, refresh: () => act(() => client.refetchQueries()) };
+  return { result, rerender, refresh: () => act(() => client.refetchQueries()) };
 };
 
 describe('useLiveProgressCheck', () => {
@@ -31,8 +32,10 @@ describe('useLiveProgressCheck', () => {
     mockFetch.mockResolvedValue(decided);
     const { result } = setup();
     expect(result.current.failedCheck).toBeNull();
+    expect(result.current.isKnown).toBe(false);
     await waitFor(() => expect(result.current.liveProgress).toBe(decided));
     expect(result.current.failedCheck).toBeNull();
+    expect(result.current.isKnown).toBe(true);
 
     expect(setup([]).result.current.failedCheck).toBeNull();
   });
@@ -67,5 +70,17 @@ describe('useLiveProgressCheck', () => {
 
     await waitFor(() => expect(result.current.failedCheck).not.toBeNull());
     expect(result.current.liveProgress).toBe(decided);
+    expect(result.current.isKnown).toBe(false);
+  });
+
+  it('does not know about other matches until they are read', async () => {
+    mockFetch.mockResolvedValueOnce(decided);
+    const { result, rerender } = setup();
+    await waitFor(() => expect(result.current.isKnown).toBe(true));
+
+    mockFetch.mockResolvedValueOnce(new Map());
+    rerender(['m-2']);
+    expect(result.current.isKnown).toBe(false);
+    await waitFor(() => expect(result.current.isKnown).toBe(true));
   });
 });
