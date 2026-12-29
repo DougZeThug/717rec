@@ -151,13 +151,17 @@ The rest of that page holds the same place back (2026-12-29). The career totals,
 playoff history, the chart, the seals and the season table show "Place under review" or no
 place for that season, and the Championships number does not count it. Older titles stay.
 Another team's card does not call that team a champion either: it reads the last final of
-each double elimination bracket of the season. The team page without `?card=`, the History
-page and the career rankings still show the stored place until the season record is
-corrected.
+each double elimination bracket of the season. [History](../history/past-seasons.md), Home
+and [Insights](../stats/insights.md) use the same rule. The team page without `?card=` and
+the career rankings still show the stored place until the season record is corrected: they
+do not read the playoff results that show the doubt. An older title in doubt is not counted
+in "title No. 8" either: the card then says "the title".
 
 Each choice comes from the stored results, so a corrected score changes it or removes it.
 A team that dropped out that season is never named, and its match still counts. A match
-with no stored score is never told. When the match rows do not add up to the stored
+with no stored score is never told. While one regular-season match has no stored date, the
+card offers no "first night" and no perfect night, because that match can belong to either
+(2026-12-29). When the match rows do not add up to the stored
 record, the card shows the stored record only, with no pattern. Two matches stored at
 one time, or one match with no date, leave the order open, so none is "the first win". A
 match with no date can still be told; the text then says "in the regular season", not a day. A

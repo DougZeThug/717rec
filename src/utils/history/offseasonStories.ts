@@ -11,10 +11,12 @@ import {
   championsHeadline,
   competitiveChampion,
   divisionLabel,
+  isCompetitive,
   isFinishedSeason,
   pickChampions,
   type SeasonChampion,
   type SeasonTeamRow,
+  underReviewLabel,
 } from './champions';
 import {
   buildRecordBook,
@@ -27,10 +29,14 @@ import {
   type TeamLookup,
   type TeamRef,
 } from './recordBook';
+import { verifiedStats } from './verifiedTitles';
 
 /** One finished season with its team rows. */
 interface Season extends Pick<RecordSeason, 'id' | 'name'> {
+  /** The champion flag only where the results hold it. */
   rows: RecordSeasonStat[];
+  /** The rows whose title the results deny. */
+  doubted: RecordSeasonStat[];
 }
 
 /** What every story reads. `seasons` is oldest first and never empty. */
@@ -42,10 +48,15 @@ interface Shelf {
   previous: Season | undefined;
 }
 
+/** Titles that some results deny: a team and a season. */
+type DoubtedTitles = readonly Pick<RecordSeasonStat, 'teamId' | 'seasonId'>[];
+
 interface ChampionsStory {
   seasonId: string;
   headline: string;
   champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string }> & { note: string })[];
+  /** "Competitive result under review", one for each title the results deny. */
+  underReview: string[];
 }
 
 interface TitleRaceStory {
@@ -53,7 +64,8 @@ interface TitleRaceStory {
   summary: string;
   /** Who won the titles the leader did not. */
   breakers: string | null;
-  titles: { seasonId: string; seasonName: string; team: TeamRef; broke: boolean }[];
+  /** `team` is null for a season whose Competitive result is under review. */
+  titles: { seasonId: string; seasonName: string; team: TeamRef | null; broke: boolean }[];
 }
 
 export interface Rivalry {
@@ -89,6 +101,8 @@ interface ThirdGamesStory {
 export interface OffseasonStories {
   seasonName: string;
   coverage: string;
+  /** Every title that the results deny, in any finished season. */
+  doubted: DoubtedTitles;
   champions: ChampionsStory | null;
   titleRace: TitleRaceStory | null;
   rivalries: { headline: string; pairs: Rivalry[] } | null;
@@ -106,13 +120,19 @@ const recordOf = (row: RecordSeasonStat): string => `${row.matchWins}–${row.ma
 const matchesOf = (row: RecordSeasonStat): number => row.matchWins + row.matchLosses;
 const byName = (a: TeamRef, b: TeamRef): number => a.teamName.localeCompare(b.teamName);
 
-const readShelf = (source: RecordBookSource, todayKey: string): Shelf | null => {
+const readShelf = (
+  source: RecordBookSource,
+  todayKey: string,
+  alsoDoubted: DoubtedTitles
+): Shelf | null => {
+  const { stats, doubted } = verifiedStats(source, alsoDoubted);
   const seasons = sortSeasons(source.seasons)
     .filter((season) => isFinishedSeason(season, todayKey))
     .map(({ id, name }) => ({
       id,
       name,
-      rows: source.seasonStats.filter((row) => row.seasonId === id),
+      rows: stats.filter((row) => row.seasonId === id),
+      doubted: doubted.filter((row) => row.seasonId === id),
     }))
     .filter((season) => season.rows.length > 0);
   const last = seasons.at(-1);
@@ -129,7 +149,8 @@ const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStor
     record: recordOf(row),
   }));
   const picked = pickChampions(rows, previous?.rows ?? []);
-  if (picked.length === 0) return null;
+  const underReview = last.doubted.map((row) => underReviewLabel(divisionLabel(row.divisionName)));
+  if (picked.length + underReview.length === 0) return null;
   const champions = picked.map((champion) => {
     const titles = seasons.filter((season) =>
       season.rows.some((row) => row.champion && row.teamId === champion.teamId)
@@ -143,7 +164,7 @@ const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStor
     champions.length > 1
       ? `${capital(inWords(champions.length))} ways to win it.`
       : championsHeadline(last.name, picked);
-  return { seasonId: last.id, headline, champions };
+  return { seasonId: last.id, headline, champions, underReview };
 };
 
 /** The one team with the most titles, or null when two share the lead. */
@@ -160,44 +181,66 @@ const joinNames = (names: string[]): string =>
 const breakersLine = (titles: TitleRaceStory['titles']): string | null => {
   const wonBy = new Map<string, string[]>();
   for (const { team, seasonName, broke } of titles) {
-    if (broke) wonBy.set(team.teamName, [...(wonBy.get(team.teamName) ?? []), seasonName]);
+    if (team && broke) wonBy.set(team.teamName, [...(wonBy.get(team.teamName) ?? []), seasonName]);
   }
   if (wonBy.size === 0) return null;
   const names = [...wonBy].map(([name, seasonNames]) => `${name} (${seasonNames.join(', ')})`);
   return `${joinNames(names)} broke the run.`;
 };
 
-const tellTitleRace = ({ seasons, teams, last }: Shelf): TitleRaceStory | null => {
-  const all = seasons.flatMap((season) => {
-    const winner = competitiveChampion(season.rows);
-    return winner ? [{ season, team: makeTeamRef(teams, winner.teamId) }] : [];
-  });
-  // One title is not a race: the champions story already tells it.
-  if (all.length < 2) return null;
-  const shown = all.slice(-SHOWN_TITLES);
-  const counts = new Map<string, number>();
-  for (const { team } of shown) counts.set(team.teamId, (counts.get(team.teamId) ?? 0) + 1);
+/** " One result is under review.", so a gap in the strip is never a surprise. */
+const gapNote = (gaps: number): string => {
+  if (gaps === 0) return '';
+  return gaps === 1
+    ? ' One result is under review.'
+    : ` ${capital(inWords(gaps))} results are under review.`;
+};
 
-  const newest = shown[shown.length - 1];
+/**
+ * The Competitive champions, season by season. A season whose title the results
+ * deny keeps its place in the strip with nobody in it: it counts for no team and
+ * in no total.
+ */
+const tellTitleRace = ({ seasons, teams, last }: Shelf): TitleRaceStory | null => {
+  const all = seasons.flatMap((season): { season: Season; team: TeamRef | null }[] => {
+    const winner = competitiveChampion(season.rows);
+    if (winner) return [{ season, team: makeTeamRef(teams, winner.teamId) }];
+    const isGap =
+      season.doubted.some((row) => isCompetitive(row.divisionName)) &&
+      !season.rows.some((row) => row.champion && isCompetitive(row.divisionName));
+    return isGap ? [{ season, team: null }] : [];
+  });
+  const shown = all.slice(-SHOWN_TITLES);
+  const won = shown.flatMap(({ season, team }) => (team ? [{ season, team }] : []));
+  // One title is not a race: the champions story already tells it.
+  if (shown.length < 2 || won.length === 0) return null;
+  const counts = new Map<string, number>();
+  for (const { team } of won) counts.set(team.teamId, (counts.get(team.teamId) ?? 0) + 1);
+
+  const newest = won[won.length - 1];
   const wins = counts.get(newest.team.teamId) ?? 0;
   const isRunaway =
+    won.length > 1 &&
     newest.season.id === last.id &&
-    wins * 2 >= shown.length &&
+    wins * 2 >= won.length &&
     soleLeader(counts) === newest.team.teamId;
   const titles = shown.map(({ season, team }) => ({
     seasonId: season.id,
     seasonName: season.name,
     team,
-    broke: isRunaway && team.teamId !== newest.team.teamId,
+    broke: isRunaway && team !== null && team.teamId !== newest.team.teamId,
   }));
+  const gaps = gapNote(shown.length - won.length);
   if (!isRunaway) {
-    const summary = `The last ${shown.length} Competitive titles, season by season.`;
+    const summary = gaps
+      ? `The last ${shown.length} Competitive seasons.${gaps}`
+      : `The last ${shown.length} Competitive titles, season by season.`;
     return { headline: 'The race for the top title', summary, breakers: null, titles };
   }
-  const total = `${all.length > shown.length ? 'the last ' : ''}${shown.length}`;
+  const total = `${all.length > shown.length ? 'the last ' : ''}${won.length}`;
   return {
     headline: `Who can stop ${newest.team.teamName}?`,
-    summary: `${wins} of ${total} Competitive titles.`,
+    summary: `${wins} of ${total} Competitive titles.${gaps}`,
     breakers: breakersLine(titles),
     titles,
   };
@@ -396,16 +439,22 @@ const coverageLine = (seasons: readonly Season[]): string =>
     ? `From 1 completed season: ${seasons[0].name}.`
     : `From ${seasons.length} completed seasons: ${seasons[0].name} to ${seasons[seasons.length - 1].name}.`;
 
-/** Every story the finished seasons can tell. Null when no season is finished. */
+/**
+ * Every story the finished seasons can tell. Null when no season is finished.
+ *
+ * @param alsoDoubted titles that the page's newer read of the results denies
+ */
 export const buildOffseasonStories = (
   source: RecordBookSource,
-  todayKey: string
+  todayKey: string,
+  alsoDoubted: DoubtedTitles = []
 ): OffseasonStories | null => {
-  const shelf = readShelf(source, todayKey);
+  const shelf = readShelf(source, todayKey, alsoDoubted);
   if (!shelf) return null;
   return {
     seasonName: shelf.last.name,
     coverage: coverageLine(shelf.seasons),
+    doubted: shelf.seasons.flatMap((season) => season.doubted),
     champions: tellChampions(shelf),
     titleRace: tellTitleRace(shelf),
     rivalries: tellRivalries(shelf),

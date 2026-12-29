@@ -42,15 +42,14 @@ type Champion = NonNullable<OffseasonStories['champions']>['champions'][number];
 type TitleLines = Record<string, TitleLine>;
 
 /**
- * How the title was won. A title in doubt gets no words: only the record stands.
- * While the results are read the line keeps its place, so nothing moves.
+ * How the title was won. A title in doubt is not in this list at all. While the
+ * results are read the line keeps its place, so nothing moves.
  */
 const HowItWasWon: React.FC<{ champion: Champion; lines: TitleLines | undefined }> = ({
   champion,
   lines,
 }) => {
   const line = lines?.[champion.teamId];
-  if (line?.kind === 'doubt') return null;
   const text = line?.kind === 'story' ? line.text : champion.note;
   return (
     <p className="mt-1.5 min-h-[2lh] text-pretty text-sm leading-snug md:min-h-0 md:text-lg">
@@ -93,6 +92,11 @@ const ChampionsStory: React.FC<{
           </p>
         </li>
       ))}
+      {story.underReview.map((label) => (
+        <li key={label} className={cn('border-t py-4 first:border-t-0 md:px-6', ROWS, INNER_RULE)}>
+          <p className="text-sm md:text-lg">{label}</p>
+        </li>
+      ))}
     </ul>
   </Story>
 );
@@ -110,11 +114,25 @@ const TitleRaceStory: React.FC<{ story: NonNullable<OffseasonStories['titleRace'
           <div
             className={cn('border-b-[6px]', broke ? 'border-paper-orange' : 'border-transparent')}
           >
-            <LogoSquare team={team} />
+            {team ? (
+              <LogoSquare team={team} />
+            ) : (
+              // Nobody is credited: an empty frame holds the season's place.
+              <div
+                aria-hidden="true"
+                className={cn('aspect-square border-2 border-dashed', RULE)}
+              />
+            )}
           </div>
           <p className="paper-mono pt-1 text-[10px] leading-tight">
             {seasonName}
-            <span className="sr-only">: {team.teamName}</span>
+            {team ? (
+              <span className="sr-only">: {team.teamName}</span>
+            ) : (
+              <span className="block">
+                <span className="sr-only">: </span>Under review
+              </span>
+            )}
           </p>
         </li>
       ))}

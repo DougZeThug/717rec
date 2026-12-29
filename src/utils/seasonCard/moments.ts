@@ -173,8 +173,13 @@ const byNight = (matches: readonly NamedMatch[]): NamedMatch[][] => {
 
 const countThrees = (night: readonly NamedMatch[]) => night.filter(wentThree).length;
 
+/** False with a match of no date: it can have been on any night, also the first one. */
+const knowsEveryNight = (matches: readonly NamedMatch[]): boolean =>
+  matches.every((match) => match.playoff || match.date);
+
 /** The best night with two or more matches, all won: the most wins, then the closest ones. */
 const findBestNight = ({ teamName, matches }: MomentInput): SeasonCardOption[] => {
+  if (!knowsEveryNight(matches)) return [];
   const [night] = byNight(matches)
     .filter((played) => played.length > 1 && played.every((match) => match.result === 'W'))
     // One opponent or score that cannot be told, and the night is not told.
@@ -271,7 +276,7 @@ const findPlainFacts = ({
     });
   }
 
-  const [opening] = byNight(matches);
+  const [opening] = knowsEveryNight(matches) ? byNight(matches) : [];
   if (opening?.every(canTell)) {
     const opponents = list(opening.map((match) => match.opponentName));
     facts.push({

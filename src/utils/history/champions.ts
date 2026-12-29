@@ -44,7 +44,11 @@ export const isFinishedSeason = (
 export const divisionLabel = (name: string | null): string | null =>
   !name?.trim() || isHiddenDivisionName(name) ? null : getHistoryDivisionDisplayName(name.trim());
 
-const isCompetitive = (name: string | null): boolean =>
+/** What a list says where a title was, while the results and the record disagree. */
+export const underReviewLabel = (division: string | null): string =>
+  `${division ?? 'Division'} result under review`;
+
+export const isCompetitive = (name: string | null): boolean =>
   name?.trim().toLowerCase() === 'competitive';
 
 /** The season's one Competitive champion. Null when there is none, or more than one. */

@@ -10,6 +10,8 @@
  */
 import { playoffGroup } from '@/utils/playoffs/playoffGroup';
 
+import { verifiedStats } from './verifiedTitles';
+
 export interface RecordSeason {
   id: string;
   name: string;
@@ -75,6 +77,8 @@ export interface RecordPlayoffMatch {
 interface RecordBracket {
   id: string;
   seasonId: string | null;
+  /** As stored. Only a double elimination bracket can deny a stored title. */
+  format?: string | null;
 }
 
 /** What the Record Book service reads. */
@@ -203,7 +207,8 @@ const byTeamName = (a: TeamRef, b: TeamRef): number =>
  * Most titles: the count of seasons a team's stored row has the champion
  * flag (team_season_stats.champion), the same count as the Championships
  * number on a team's page. Every season counts, including one with only
- * totals and no match rows.
+ * totals and no match rows. A title that the season's own bracket denies is
+ * left out before this (verifiedStats).
  */
 export const computeMostTitles = (
   seasonStats: readonly RecordSeasonStat[],
@@ -527,7 +532,7 @@ export const buildRecordBook = (
   const firstWithResults = seasons.find((season) => seasonsWithResults.has(season.id));
 
   return {
-    titles: computeMostTitles(source.seasonStats, seasons, teams),
+    titles: computeMostTitles(verifiedStats(source).stats, seasons, teams),
     careerWins: careers ? computeMostCareerWins(careers, teams) : null,
     streak,
     powerScore: computeHighestSeasonPowerScore(source.seasonStats, seasons, teams),

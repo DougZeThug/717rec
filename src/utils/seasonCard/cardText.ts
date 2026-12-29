@@ -14,8 +14,10 @@ export const patternInWords = (
       .join(', ');
   const regular = matches.filter((match) => !match.playoff);
   const playoffs = matches.filter((match) => match.playoff);
+  // A match with no date has no place in the order.
+  const order = regular.every((match) => match.date) ? ' by date' : ', some dates unknown';
   return [
-    regular.length > 0 ? `Regular season by date: ${say(regular)}.` : '',
+    regular.length > 0 ? `Regular season${order}: ${say(regular)}.` : '',
     playoffs.length > 0 ? `Playoffs: ${say(playoffs)}.` : '',
   ]
     .filter(Boolean)

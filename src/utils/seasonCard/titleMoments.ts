@@ -5,6 +5,7 @@ import { formatOrdinal } from '@/utils/percentileUtils';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import type { MomentInput } from './moments';
+import { bracketDenies, seasonMatches } from './trustBracket';
 import {
   canTell,
   capital,
@@ -53,8 +54,15 @@ const countTitles = ({ source, season }: MomentInput) => {
     inTier,
     isOnlyTier: inTier === titles.length,
     // An earlier title in a division nobody stored may belong to the count, and
-    // one beside another stored place may be no title.
-    canCount: titles.every((other) => tierOf(other.divisionName) !== null && isConfirmed(other)),
+    // one beside another stored place, or one that its own results deny, may be
+    // no title.
+    canCount: titles.every(
+      (other) =>
+        tierOf(other.divisionName) !== null &&
+        isConfirmed(other) &&
+        !other.isTitleInDoubt &&
+        !bracketDenies(other, seasonMatches(source, other.id))
+    ),
   };
 };
 

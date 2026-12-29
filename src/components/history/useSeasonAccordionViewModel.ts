@@ -1,6 +1,7 @@
 import React from 'react';
 
 import type { PlayoffRecord } from '@/utils/career/playoffPlace';
+import { divisionLabel, underReviewLabel } from '@/utils/history/champions';
 import { formatSeasonDates } from '@/utils/history/seasonDates';
 import { getHistoryDivisionDisplayName } from '@/utils/historyDivisionUtils';
 
@@ -28,10 +29,34 @@ export interface SeasonData {
   playoff_rank: number | null;
   /** Playoff wins and losses of a team with no stored place in a closed season; else null. */
   unplaced_playoff_record?: PlayoffRecord | null;
+  /**
+   * Playoff wins and losses of a team whose stored place its own results deny;
+   * else null. The stored place is still in the row, for the editor alone.
+   */
+  denied_place_record?: PlayoffRecord | null;
   team_name: string;
   team_logo_url: string | null;
   team_image_url: string | null;
 }
+
+/** The row as History prints it: a place that the results deny is "under review". */
+export const withoutDeniedPlace = <
+  T extends Pick<
+    SeasonData,
+    'champion' | 'runner_up' | 'playoff_rank' | 'unplaced_playoff_record' | 'denied_place_record'
+  >,
+>(
+  row: T
+): T =>
+  row.denied_place_record
+    ? {
+        ...row,
+        champion: false,
+        runner_up: false,
+        playoff_rank: null,
+        unplaced_playoff_record: row.denied_place_record,
+      }
+    : row;
 
 /** The team alone at the top of match wins, game wins and Power Score, or null. */
 const findSoleLeader = (teams: SeasonData[]) =>
@@ -46,10 +71,12 @@ const findSoleLeader = (teams: SeasonData[]) =>
 export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonData[]) => {
   const visibleTeams = React.useMemo(
     () =>
-      seasonData?.filter((team) => {
-        const displayDivision = getHistoryDivisionDisplayName(team.division_name);
-        return !displayDivision.toLowerCase().startsWith('hidden');
-      }) ?? [],
+      seasonData
+        ?.filter((team) => {
+          const displayDivision = getHistoryDivisionDisplayName(team.division_name);
+          return !displayDivision.toLowerCase().startsWith('hidden');
+        })
+        .map(withoutDeniedPlace) ?? [],
     [seasonData]
   );
 
@@ -67,7 +94,11 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     );
   }, [visibleTeams]);
 
-  const championTeams = seasonData?.filter((team) => team.champion) || [];
+  const championTeams =
+    seasonData?.filter((team) => team.champion && !team.denied_place_record) || [];
+  const titlesUnderReview = (seasonData ?? [])
+    .filter((team) => team.champion && team.denied_place_record)
+    .map((team) => underReviewLabel(divisionLabel(team.division_name)));
 
   const teamCount = visibleTeams.length;
   const totalMatches =
@@ -104,6 +135,7 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
     teamCount,
     matchCount,
     championTeams,
+    titlesUnderReview,
     highlights,
     formatDateRange,
   };

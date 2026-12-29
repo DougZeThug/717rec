@@ -31,6 +31,21 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
 });
 
 /**
+ * Both match tables as one list, each match once. While a season is archived a
+ * match can be in both, and then the current row counts: it holds the last
+ * correction, also one from a win to a tie. The same rule as toCardMatches in
+ * src/services/seasonCard/cardRows.ts. Matches are told apart by id alone, so
+ * two teams that met twice in one night keep both.
+ */
+const mergeMatches = (
+  current: readonly MatchRow[],
+  archived: readonly MatchRow[]
+): RecordRegularMatch[] => {
+  const byId = new Map([...archived, ...current].map((row) => [row.id, row]));
+  return [...byId.values()].map(toRegularMatch);
+};
+
+/**
  * Everything the League Record Book and the offseason edition of the Insights
  * page are worked out from, in one parallel round of reads. The many-row tables are paged (PostgREST stops one
  * response at 1,000 rows; matches_archive alone holds more), each in a
@@ -47,7 +62,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       supabase.from('seasons').select('id, name, start_date, end_date, is_active, playoffs_active'),
       // Every team, Hidden included: a record holder may have dropped out since.
       supabase.from('teams').select('id, name, logo_url, image_url'),
-      supabase.from('brackets').select('id, season_id'),
+      supabase.from('brackets').select('id, season_id, format'),
       fetchAllPages(
         (from, to) =>
           supabase
@@ -120,7 +135,11 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       name: row.name,
       logoUrl: row.logo_url || row.image_url || null,
     })),
-    brackets: (bracketsResult.data ?? []).map((row) => ({ id: row.id, seasonId: row.season_id })),
+    brackets: (bracketsResult.data ?? []).map((row) => ({
+      id: row.id,
+      seasonId: row.season_id,
+      format: row.format,
+    })),
     seasonStats: seasonStats.map((row): RecordSeasonStat => ({
       teamId: row.team_id,
       seasonId: row.season_id,
@@ -132,7 +151,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       gameWins: row.game_wins,
       gameLosses: row.game_losses,
     })),
-    regularMatches: [...current, ...archived].map(toRegularMatch),
+    regularMatches: mergeMatches(current, archived),
     playoffMatches: playoffs.map((row): RecordPlayoffMatch => ({
       id: row.id,
       bracketId: row.bracket_id,

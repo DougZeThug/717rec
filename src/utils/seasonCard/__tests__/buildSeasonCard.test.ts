@@ -429,6 +429,43 @@ describe('a regular-season match with no stored date', () => {
     );
   });
 
+  it('names no first night until the order is known, on the card and in what is shared', () => {
+    const undated = [match('L 0-2 t2', 1, noDate), match('L 1-2 t3', 11)];
+    const card = build(source(undated));
+    expect(keys(card)).not.toContain('opening-night');
+    const everything = card.options.map((entry) => {
+      const shown = presentCard(card, entry);
+      return [shown.headline, shown.text, shown.share, cardMessage(shown)].join(' ');
+    });
+    expect(everything.join(' ')).not.toMatch(/first night|started/iu);
+    // An old link to it says so, and shows the record.
+    expect(readMoment(card, { key: 'opening-night', event: '2026-10-11' })).toMatchObject({
+      option: { key: 'record' },
+      change: expect.stringContaining('“The first night”'),
+    });
+    expect(patternInWords(card.matches, [])).toContain('Regular season, some dates unknown:');
+
+    // The date is stored later: an earlier night, and that one is the first.
+    const corrected = [match('L 0-2 t2', 4), match('L 1-2 t3', 11)];
+    expect(option(build(source(corrected)), 'opening-night').headline).toBe(
+      'First night: October 4.'
+    );
+  });
+
+  it('knows the first night of two matches at one time', () => {
+    const tied = [match('L 0-2 t2', 1), match('L 1-2 t3', 1)];
+    expect(option(build(source(tied)), 'opening-night').share).toBe(
+      'Against Sha-Bags and Double Trouble.'
+    );
+  });
+
+  it('calls no night perfect while another match can belong to it', () => {
+    const night = [match('W 2-1 t2', 8), match('W 2-1 t3', 8, late(8))];
+    expect(keys(build(source(night)))).toContain('night-2026-10-08');
+    const card = build(source([...night, match('L 0-2 t4', 1, noDate)]));
+    expect(keys(card)).not.toContain('night-2026-10-08');
+  });
+
   it('still tells a repeat opponent, with a day only where one is stored', () => {
     const matches = [match('L 0-2 t1', 1, noDate), match('L 1-2 t1', 8)];
     expect(option(build(source(matches)), 'repeat').text).toBe(

@@ -103,6 +103,8 @@ win-loss record. Each name opens its team page; the name of a team whose row is
 gone is plain text. The label row names the season ("Fall 2026 champions"). One
 link, **Rivalries, records and the title race**, opens `/insights`. It holds its
 height while it loads. After a failed read, or with no champion, it draws nothing.
+A title that the playoff results deny is not in it (2026-12-29): the block names nobody for
+it and says "Competitive result under review".
 
 The Weekly Recap block prefers a **published edition** when the league has made
 one. A published edition is frozen: it shows what was true at the end of that

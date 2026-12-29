@@ -70,6 +70,20 @@ describe('OffseasonSection', () => {
     expect(mocks.data).not.toHaveBeenCalled();
   });
 
+  it('leaves out a title that the results deny, and says that it is under review', () => {
+    const [foxes, hawks, ...others] = FALL;
+    const denied = { ...hawks, denied_place_record: { wins: 4, losses: 2 } };
+    seasonRows({
+      fall: loaded([foxes, denied, ...others]),
+      summer: loaded([row('Harbor Hawks', 'Competitive')]),
+    });
+    renderSection();
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Fall 2026 champions');
+    expect(screen.queryByText('Harbor Hawks')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('Competitive result under review')).toBeInTheDocument();
+  });
+
   it("shows last season's champions, the top division first, with no record", () => {
     renderSection();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Between seasons');

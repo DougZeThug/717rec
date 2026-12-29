@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { stubFall2026History } from './helpers/fall2026';
+import { correctedFinal, stubFall2026History } from './helpers/fall2026';
 import { jsonResponse } from './helpers/supabaseMocks';
 
 /**
@@ -40,6 +40,55 @@ test('gives every champion one line, after the ten seasons', async ({ page }) =>
     );
     expect(scrolls).toBe(false);
   }
+});
+
+test.describe('after the last Competitive final is corrected, with the season record as it was', () => {
+  const REVIEW = 'Competitive result under review';
+
+  test('Insights claims that title nowhere, and keeps the seven before it', async ({ page }) => {
+    await stubFall2026History(page, { playoffRows: correctedFinal() });
+    for (const size of [{ width: 320, height: 568 }, PHONE, WIDE]) {
+      await page.setViewportSize(size);
+      await page.goto('/insights');
+      const story = champions(page);
+      const rows = story.getByRole('listitem');
+      await expect(rows).toHaveCount(3);
+      await expect(story.getByRole('heading', { level: 3 })).toHaveText('Two ways to win it.');
+      await expect(rows.nth(2)).toHaveText(REVIEW);
+      await expect(story.getByText(/Cuzzo|Baggers/u)).toHaveCount(0);
+
+      const race = page.locator('section', {
+        has: page.getByRole('heading', { level: 2, name: 'The top title' }),
+      });
+      await expect(race.getByText(/One result is under review\./u)).toBeVisible();
+      await expect(race.getByRole('listitem')).toHaveCount(10);
+      await expect(race.getByRole('listitem').last()).toHaveText('Fall 2026: Under review');
+      await expect(page.getByText(/Who can stop|8 of 10|"T" Baggers took/u)).toHaveCount(0);
+      const scrolls = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      );
+      expect(scrolls).toBe(false);
+    }
+  });
+
+  test('Home and History do not claim it either, and it comes back by itself', async ({ page }) => {
+    await stubFall2026History(page, { playoffRows: correctedFinal() });
+    await page.setViewportSize(PHONE);
+    await page.goto('/');
+    await expect(page.getByText(REVIEW)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText("Cuzzo's Clinic did it again.")).toHaveCount(0);
+
+    await page.goto('/history');
+    await expect(page.getByText(REVIEW)).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Full Season Recap, Fall 2026' }).click();
+    await page.getByRole('button', { name: 'Toggle Competitive teams' }).click();
+    await expect(page.getByText('5-2 in the playoffs · Place under review')).toBeVisible();
+
+    await stubFall2026History(page);
+    await page.goto('/');
+    await expect(page.getByText("Cuzzo's Clinic did it again.")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByText(REVIEW)).toHaveCount(0);
+  });
 });
 
 test('says only what the record holds when the results cannot be read', async ({ page }) => {

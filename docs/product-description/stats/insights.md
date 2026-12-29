@@ -179,6 +179,13 @@ its team page. A team whose row is gone is plain text.
    "The race for the top title". Fewer than two titles: no story, and the
    champions lead. It comes first since 2026-12-24, because Home already leads
    with the champions' headline.
+
+   **A result under review** (2026-12-29). A season whose Competitive title is in doubt
+   (see below) keeps its place in the strip: an empty dashed frame and "Under review".
+   It counts for no team and in no total, nobody else is named as the winner, and the
+   text says "One result is under review." When it is the last season, no team "won the
+   last one", so the headline is "The race for the top title".
+
 2. **Champions.** Last season's champions, the top division first: logo, name,
    division, season record, and "First title on record" or "8th title on
    record". "Kept the title" shows only when the same team won the same
@@ -194,13 +201,23 @@ its team page. A team whose row is gone is plain text.
    title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by both.
    Beat both for the title.", or "Beat <team> for title No. 2." It stands in place of
    "8th on record". With no such story in the results the row keeps its count: "First
-   title on record", or "Kept the title · 8th on record". When the playoff results do not hold the title that the season record
-   names, the row shows the record only. The lines need one more round of reads. While
+   title on record", or "Kept the title · 8th on record". The lines need one more round of reads. While
    it runs, the line's place is held; if it fails, the row says what it said before.
+
+   **A title in doubt** (2026-12-29). A final corrected after the season closed leaves the
+   old champion in the season record. The stories then ask the results, by the same rule as
+   the [season card](../teams/team-details.md#the-simple-case): when a champion's own matches
+   deny the title, that team leaves the list, with its record, its count and its link. In
+   its place the list says "Competitive result under review". Fewer champions are counted in
+   "Two ways to win it.", "8th title on record" and "Kept the title". It works for every
+   finished season, not only the last one, and in both directions: when the results and the
+   record agree again, the title is back by itself. A result that is only missing proves
+   nothing, and the title stays. The stored record is never changed here.
 
 3. **Rivalries.** The three closest all-time records between two teams that both
    had a division (not Hidden) last season. Every decided match counts, playoffs
-   too; a tie or a bye does not. At least 10 matches. Order: smallest difference,
+   too; a tie or a bye does not. A match that is in the season and in the archive at the
+   same time counts once, as the season has it (2026-12-29). At least 10 matches. Order: smallest difference,
    then most matches, then the newest season they met in, then name. The headline
    is "Dead even" at no difference, "Too close to call" at one, else "The closest
    rivalries". Each ticket opens the two teams on
@@ -252,19 +269,20 @@ own, "28 not rated yet", which is not there when every team is rated. (Until 202
 the figure was called "Competitive Teams" and read "4 / 32". "Competitive" is the name of
 a division, so the end of the parity bar now reads "Even".)
 
-**Decided Matches** is worked out by adding up every active team's wins and
-losses and halving the result, on the assumption that both sides of every match
-are in the population. A match played against a team that has no power score —
-one that has only ever tied, say — is counted once and then halved, so the figure
-can come out half a match wrong and is rounded. A tie is in no team's wins or losses, so
-it is not counted; until 2026-12-29 the card was called "Matches Played".
+**Decided Matches** counts the matches of this season with a winner, each one once, from the
+same match list as the standings: the regular season and its playoffs. A tie, a bye and an
+open match are not in it. A match against a team that dropped out counts too, and that team
+is not named (2026-12-29; before, the card added the wins and losses of the teams in the list
+and halved them, so such a match was half a match). When the match list holds fewer results
+than the standings, the card shows "—" and "Some results missing". Until 2026-12-29 the card
+was called "Matches Played".
 
 ## What each number means
 
 | Number                | How it is worked out                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Teams**             | Every team in the standings, played or not.                                                                                                                                                                                                                                                                                                                                                                              |
-| **Decided Matches**   | Active teams' wins plus losses, divided by two, rounded. Ties are not in it.                                                                                                                                                                                                                                                                                                                                             |
+| **Decided Matches**   | Matches of this season with a winner, each counted once. No ties, byes or open matches.                                                                                                                                                                                                                                                                                                                                  |
 | **Avg Power Score**   | The mean power score of active teams, one decimal.                                                                                                                                                                                                                                                                                                                                                                       |
 | **Median**            | The middle power score of active teams. Shown under the average so the two can be compared.                                                                                                                                                                                                                                                                                                                              |
 | **Avg Win Rate**      | The mean win percentage of active teams, one decimal.                                                                                                                                                                                                                                                                                                                                                                    |
@@ -358,8 +376,8 @@ here directly is not.
 
 ## Edge cases
 
-- **Decided Matches can be wrong by one.** Halving a total that includes a
-  one-sided match rounds to the nearest whole match.
+- **Decided Matches shows "—"** when a team in the standings has more results than
+  the match list holds. It never shows a part of the total as the whole.
 - **"Biggest Drop" can show a rise.** It takes the first of the week's fallers
   without checking that the change is negative, so in a week when nobody fell it
   shows the smallest riser as a drop. "Most Improved" does check.

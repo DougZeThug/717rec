@@ -29,7 +29,7 @@ const row = (overrides: Partial<SeasonData> = {}): SeasonData => ({
   ...overrides,
 });
 
-const renderSummary = (championTeams: SeasonData[]) =>
+const renderSummary = (championTeams: SeasonData[], titlesUnderReview?: string[]) =>
   render(
     <SeasonAccordionSummary
       seasonId="s1"
@@ -37,12 +37,21 @@ const renderSummary = (championTeams: SeasonData[]) =>
       isLoading={false}
       seasonData={[row()]}
       championTeams={championTeams}
+      titlesUnderReview={titlesUnderReview}
       highlights={null}
     />,
     { wrapper: MemoryRouter }
   );
 
 describe('SeasonAccordionSummary champions card', () => {
+  it('says that a title is under review, and never "No champion"', () => {
+    renderSummary([], ['Competitive result under review']);
+    expect(screen.getByText('Competitive result under review')).toBeInTheDocument();
+    expect(screen.queryByText('No champion')).not.toBeInTheDocument();
+    // The brackets show what is known.
+    expect(screen.getByRole('link', { name: 'Fall 2026 playoff brackets' })).toBeInTheDocument();
+  });
+
   it('links each champion name to its team page', () => {
     renderSummary([
       row(),

@@ -8,6 +8,8 @@ import { readTitleLine, type TitleLine } from '@/utils/seasonCard/titleLine';
 /** As long as the record book, which names the champions. */
 const STALE_TIME = 30 * 60 * 1000;
 
+const NONE: readonly never[] = [];
+
 /**
  * How each champion of one season won its title, by team id. Undefined while it
  * is read, and an empty list after a failed read: the page then says what it
@@ -16,7 +18,9 @@ const STALE_TIME = 30 * 60 * 1000;
 export const useTitleLines = (
   seasonId: string | undefined,
   championIds: readonly string[],
-  teams: RecordBookSource['teams'] | undefined
+  teams: RecordBookSource['teams'] | undefined,
+  /** Older titles that the record book denies: no line counts one of them. */
+  doubted: readonly { teamId: string; seasonId: string }[] = NONE
 ): Record<string, TitleLine> | undefined => {
   const { data, isError, fetchStatus } = useQuery({
     // Under the root of the record book: a saved score marks both stale.
@@ -35,7 +39,15 @@ export const useTitleLines = (
       isListed: false,
     }));
     return Object.fromEntries(
-      Object.entries(data).map(([id, source]) => [id, readTitleLine(source, id, today)])
+      Object.entries(data).map(([id, source]) => {
+        const isDoubted = (seasonId: string) =>
+          doubted.some((title) => title.teamId === id && title.seasonId === seasonId);
+        // This read has one season's matches only, so it cannot see an older doubt.
+        const seasons = source.seasons.map((season) =>
+          isDoubted(season.id) ? { ...season, isTitleInDoubt: true } : season
+        );
+        return [id, readTitleLine({ ...source, seasons }, id, today)];
+      })
     );
-  }, [data, teams, isError, fetchStatus]);
+  }, [data, teams, doubted, isError, fetchStatus]);
 };

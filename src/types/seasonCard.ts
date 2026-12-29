@@ -15,6 +15,8 @@ export interface CardSeason {
   playoffRank: number | null;
   isChampion: boolean;
   isRunnerUp: boolean;
+  /** Another read found that the results deny this title: it is not counted. */
+  isTitleInDoubt?: boolean;
 }
 
 /** One completed match of the team, from its own side. */

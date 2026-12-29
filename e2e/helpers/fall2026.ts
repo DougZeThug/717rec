@@ -546,6 +546,14 @@ const keep = (url: URL, rows: Record<string, unknown>[]) =>
       })
   );
 
+/** The playoffs with the second Competitive final corrected: Cuzzo's Clinic lost it. */
+export const correctedFinal = () =>
+  playoffs.map((row) =>
+    row.id === matchId('caa82185')
+      ? { ...row, team1_score: 2, team2_score: 1, winner_id: idOf('"T" Baggers') }
+      : row
+  );
+
 /** The league's whole stored history, for the offseason edition of Insights. */
 export const stubFall2026History = async (
   page: Page,
@@ -578,9 +586,14 @@ export const stubFall2026History = async (
   const tables: Record<string, Record<string, unknown>[]> = {
     seasons: [...seasons.values()],
     teams,
-    brackets: Object.keys(PLAYOFFS).map((id) => ({ id, season_id: FALL_2026 })),
+    brackets: Object.keys(PLAYOFFS).map((id) => ({
+      id,
+      season_id: FALL_2026,
+      format: 'Double Elimination',
+    })),
     team_season_stats: stats.map((row) => ({
       ...row,
+      teams: { name: teams.find(({ id }) => id === row.team_id)?.name, logo_url: null },
       power_score: null,
       game_wins: 0,
       game_losses: 0,

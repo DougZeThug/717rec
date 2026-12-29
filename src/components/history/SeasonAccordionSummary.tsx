@@ -17,6 +17,8 @@ interface ChampionsSummaryCardProps {
   seasonId: string;
   seasonName: string;
   championTeams: SeasonData[];
+  /** "Competitive result under review", for a title that the results deny. */
+  titlesUnderReview: string[];
 }
 
 /**
@@ -45,6 +47,7 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
   seasonId,
   seasonName,
   championTeams,
+  titlesUnderReview,
 }) => (
   <div className="paper-panel rounded-lg p-2.5 md:p-3 bg-muted/50 border border-border">
     {/* Plain ink. A small trophy stamp marks the champions (paper look). */}
@@ -90,9 +93,18 @@ const ChampionsSummaryCard: React.FC<ChampionsSummaryCardProps> = ({
         ))}
       </div>
     ) : (
-      <p className="text-xs italic text-muted-foreground">No champion</p>
+      titlesUnderReview.length === 0 && (
+        <p className="text-xs italic text-muted-foreground">No champion</p>
+      )
     )}
-    {championTeams.length > 0 && <SeasonBracketsLink seasonId={seasonId} seasonName={seasonName} />}
+    {titlesUnderReview.map((label) => (
+      <p key={label} className="mt-2 text-xs text-muted-foreground">
+        {label}
+      </p>
+    ))}
+    {championTeams.length + titlesUnderReview.length > 0 && (
+      <SeasonBracketsLink seasonId={seasonId} seasonName={seasonName} />
+    )}
   </div>
 );
 
@@ -192,6 +204,7 @@ interface SeasonAccordionSummaryProps {
   isLoading: boolean;
   seasonData?: SeasonData[];
   championTeams: SeasonData[];
+  titlesUnderReview?: string[];
   highlights: Highlights | null;
 }
 
@@ -201,6 +214,7 @@ const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
   isLoading,
   seasonData,
   championTeams,
+  titlesUnderReview = [],
   highlights,
 }) =>
   isLoading ? (
@@ -217,6 +231,7 @@ const SeasonAccordionSummary: React.FC<SeasonAccordionSummaryProps> = ({
           seasonId={seasonId}
           seasonName={seasonName}
           championTeams={championTeams}
+          titlesUnderReview={titlesUnderReview}
         />
         <HighlightsSummaryCard highlights={highlights} seasonName={seasonName} />
       </div>

@@ -29,12 +29,24 @@ const OffseasonEdition: React.FC<{ phase: SeasonPhase; nextStart: string | null 
   nextStart,
 }) => {
   const { data, isLoading, refetch } = useRecordBookSource(true);
-  const stories = useMemo(() => data && buildOffseasonStories(data, leagueTodayKey()), [data]);
+  const fromBook = useMemo(() => data && buildOffseasonStories(data, leagueTodayKey()), [data]);
+  const lastSeasonId = fromBook?.champions?.seasonId;
   const championIds = useMemo(
-    () => (stories?.champions?.champions ?? []).map(({ teamId }) => teamId),
-    [stories]
+    () => (fromBook?.champions?.champions ?? []).map(({ teamId }) => teamId),
+    [fromBook]
   );
-  const titleLines = useTitleLines(stories?.champions?.seasonId, championIds, data?.teams);
+  const titleLines = useTitleLines(lastSeasonId, championIds, data?.teams, fromBook?.doubted);
+  // The lines come from a read of their own, which can be newer than the book: a
+  // title they deny leaves every story, not only its own line.
+  const stories = useMemo(() => {
+    const denied = championIds.filter((teamId) => titleLines?.[teamId]?.kind === 'doubt');
+    if (!data || !lastSeasonId || denied.length === 0) return fromBook;
+    return buildOffseasonStories(
+      data,
+      leagueTodayKey(),
+      denied.map((teamId) => ({ teamId, seasonId: lastSeasonId }))
+    );
+  }, [data, fromBook, lastSeasonId, championIds, titleLines]);
   const title = phase === 'between' ? 'The Offseason' : 'League Insights';
 
   if (isLoading) {

@@ -170,7 +170,7 @@ describe('OffseasonEdition', () => {
         owls: { kind: 'plain' },
       });
       renderEdition();
-      expect(mockTitleLines).toHaveBeenCalledWith('s2', ['hawks', 'owls'], SOURCE.teams);
+      expect(mockTitleLines).toHaveBeenCalledWith('s2', ['hawks', 'owls'], SOURCE.teams, []);
       expect(
         sectionOf('Champions').getByRole('heading', { level: 3, name: 'Two ways to win it.' })
       ).toBeInTheDocument();
@@ -183,10 +183,32 @@ describe('OffseasonEdition', () => {
       expect(within(owl).getByRole('link')).toHaveAttribute('href', '/teams/owls');
     });
 
-    it('says nothing about a title that the playoff results do not hold', () => {
+    it('takes a title that the playoff results do not hold out of every story', () => {
       mockTitleLines.mockReturnValue({ hawks: { kind: 'doubt' }, owls: { kind: 'plain' } });
       renderEdition();
-      expect(rows()[0]).toHaveTextContent(/^HHCompetitiveHarbor Hawks9–3$/u);
+      const champions = sectionOf('Champions');
+      expect(champions.getByRole('heading', { level: 3 })).toHaveTextContent('Fall 2026 champions');
+      expect(rows().map((item) => item.textContent)).toEqual([
+        expect.stringContaining('Quarry Owls'),
+        'Competitive result under review',
+      ]);
+      expect(champions.queryByRole('link', { name: /Harbor Hawks/u })).not.toBeInTheDocument();
+      expect(champions.queryByText('9–3')).not.toBeInTheDocument();
+
+      const race = sectionOf('The top title');
+      expect(race.getByRole('heading', { level: 3 })).toHaveTextContent(
+        'The race for the top title'
+      );
+      expect(race.getByText(/One result is under review/u)).toBeInTheDocument();
+      // The verified title stays; the other season keeps its place with nobody in it.
+      expect(race.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+        expect.stringContaining('Spring 2026: Harbor Hawks'),
+        'Fall 2026: Under review',
+      ]);
+      expect(screen.queryByText(/Who can stop/u)).not.toBeInTheDocument();
+      expect(screen.queryByText(/2 of 2/u)).not.toBeInTheDocument();
+      // The rows of the read stay the same, so it is not asked twice.
+      expect(mockTitleLines).toHaveBeenLastCalledWith('s2', ['hawks', 'owls'], SOURCE.teams, []);
     });
 
     it('keeps the place of the line while the results are read', () => {
