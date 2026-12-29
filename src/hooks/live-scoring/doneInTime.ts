@@ -4,7 +4,7 @@
  * offline, a slow server), and "Starting…" or locked score buttons must not
  * stay on screen for it.
  */
-export const CHECK_LIMIT_MS = 5000;
+const CHECK_LIMIT_MS = 5000;
 
 /** True when `work` succeeds within CHECK_LIMIT_MS; false when it fails or takes longer. */
 export const doneInTime = (work: Promise<unknown>): Promise<boolean> => {

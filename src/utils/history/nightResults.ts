@@ -13,7 +13,7 @@ export interface NightMatch {
 }
 
 /** "Offdogs beat Cuzzo's Clinic 2–1", the winner first. */
-export interface NightLine {
+interface NightLine {
   id: string;
   first: string;
   verb: 'beat' | 'tied' | 'played';
