@@ -6,6 +6,7 @@ import { recapColors, recapFonts } from '@/components/recap/graphics/recapGraphi
 import type { NamedMatch } from '@/utils/seasonCard/buildSeasonCard';
 import type { CardPresentation, ResultRow } from '@/utils/seasonCard/presentCard';
 
+import HeadlineText from './HeadlineText';
 import ScoreText from './ScoreText';
 
 interface SeasonCardGraphicProps {
@@ -231,7 +232,7 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
             overflowWrap: 'anywhere',
           }}
         >
-          {shown.headline}
+          <HeadlineText>{shown.headline}</HeadlineText>
         </div>
         <div style={{ fontSize: fit(shown.text, [[150, 32]], isFull ? 25 : 27), lineHeight: 1.4 }}>
           <ScoreText>{shown.text}</ScoreText>
