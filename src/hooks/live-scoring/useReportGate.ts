@@ -1,4 +1,4 @@
-import { onlineManager, useQuery } from '@tanstack/react-query';
+import { onlineManager, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, useState } from 'react';
 
 import type { PendingMatch } from '@/hooks/usePendingScoresMatches';
@@ -34,8 +34,10 @@ const untilOnline = (): Promise<void> =>
  * when the form opens, while it is open, and once more before anything is sent.
  */
 export const useReportGate = ({ match, isCorrection, asMember }: ReportGateInput) => {
+  const queryClient = useQueryClient();
+  const queryKey = ['live-progress', 'to-report', match.id];
   const { data, refetch } = useQuery({
-    queryKey: ['live-progress', 'to-report', match.id],
+    queryKey,
     queryFn: () => LiveScoredMatchesService.fetchMatchToReport(match.id),
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -66,11 +68,14 @@ export const useReportGate = ({ match, isCorrection, asMember }: ReportGateInput
     setIsUnchecked(false);
     let isClear: boolean | null = null;
     await untilOnline();
-    await doneInTime(
-      refetch({ throwOnError: true }).then(({ data: now }) => {
-        isClear = readReportBlock(now, latest.current) === null;
-      })
-    );
+    const readAgain = async () => {
+      // The read from when the form opened can still be out. `refetch` would
+      // join it, and it may be older than the result.
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      const { data: now } = await refetch({ throwOnError: true });
+      isClear = readReportBlock(now, latest.current) === null;
+    };
+    await doneInTime(readAgain());
     if (isClear === null) setIsUnchecked(true);
     return isClear === true;
   };

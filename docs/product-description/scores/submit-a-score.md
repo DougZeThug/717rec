@@ -296,8 +296,9 @@ review" beside it.
   over 2000 characters. The toast gives the reason for the first ("Too many
   requests. Please try again later."); for the second it does not mention length,
   and nothing in the dialog counts characters.
-- **A report can be filed against a match that is already completed**, because the
-  dialog does not re-check the match's state before sending it.
+- **A result that lands in the moment between the last check and the send** still gets
+  a report beside it. In every other case the form sends nothing
+  ([A result arrives first](#a-result-arrives-first)).
 - **The dialog cannot be dismissed while the request is in flight.** Cancel, Escape
   and a press outside do nothing until the answer comes.
 - **"Your Team" is free text**, not a choice between the two teams playing, so a
