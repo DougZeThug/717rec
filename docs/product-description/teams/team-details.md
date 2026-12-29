@@ -149,7 +149,10 @@ team of the card: "Won 2–1", and under it what the win was worth. Before, "No.
 the title" stood under the opponent's name, as if the opponent had won. A screen reader
 hears the team first: "Sweat Bandits beat No. 4 seed Wrong Hole 2–1 for the title."
 
-**Where the links go (2026-12-29).** **Every match with <team>** opens
+**Where the links go (2026-12-29).** Each match with its score is a link: it opens
+[Compare](compare-teams.md) with the two teams, their match list open and that one match
+marked. Back returns to the same card, on the same line. A match against a hidden team, or
+one that the card cannot name, has no link. **Every match with <team>** opens
 [Compare](compare-teams.md) with the whole match log open. **See the bracket** opens that
 exact bracket with this team's own matches in order above the full drawing (see
 [Reading a bracket](../playoffs/read-a-bracket.md#one-teams-path)).

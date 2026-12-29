@@ -27,6 +27,8 @@ export interface ResultRow {
   score: string | null;
   /** The whole row as one sentence. */
   spoken: string;
+  /** The match itself on Compare, or null. */
+  href: string | null;
 }
 
 export interface CardPresentation {
@@ -82,6 +84,7 @@ const toRow = (teamName: string, match: NamedMatch, option: SeasonCardOption): R
     isDecider: option.deciderId === match.id,
     score,
     spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence.filter(Boolean).join(' ')}.`,
+    href: match.matchHref,
   };
 };
 

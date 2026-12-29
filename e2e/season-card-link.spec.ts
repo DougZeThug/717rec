@@ -9,6 +9,7 @@ import {
   RECREATIONAL,
   stubFall2026,
   stubFall2026Bracket,
+  stubFall2026Series,
   teamId,
 } from './helpers/fall2026';
 
@@ -281,6 +282,24 @@ test.describe('the address', () => {
     await expect(page.getByText('The first win was a sweep.')).toBeVisible();
     await expect(picker(page)).toHaveValue('first-win');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(spot);
+  });
+
+  test('each score opens its own match, also two finals against one team', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, CUZZO);
+    await stubFall2026Series(page);
+    const card = await openCard(page, CUZZO);
+    const address = page.url();
+    for (const [index, final] of ['Grand final', 'Bracket reset'].entries()) {
+      const link = card.getByRole('listitem').nth(index).getByRole('link');
+      await link.press('Enter');
+      const row = page.locator('[data-linked-match]');
+      await expect(row).toContainText(final);
+      await expect(row).toBeFocused();
+      await page.goBack();
+      await expect(link).toBeFocused();
+      expect(page.url()).toBe(address);
+    }
   });
 
   test('opens the team’s path in the bracket, and Back finds the card again', async ({ page }) => {

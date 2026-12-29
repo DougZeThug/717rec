@@ -6,6 +6,7 @@ const teams = new Map([
   ['a', 'Offdogs'],
   ['b', "Cuzzo's Clinic"],
 ]);
+const listed = new Set(['a', 'b']);
 
 const match = (over: Partial<NightMatch> = {}): NightMatch => ({
   id: 'm1',
@@ -17,11 +18,12 @@ const match = (over: Partial<NightMatch> = {}): NightMatch => ({
   team2_game_wins: 2,
   ...over,
 });
-const lineOf = (over: Partial<NightMatch>) => readNightResults([match(over)], teams)[0]?.lines[0];
+const lineOf = (over: Partial<NightMatch>) =>
+  readNightResults([match(over)], teams, listed)[0]?.lines[0];
 
 describe('readNightResults', () => {
   it('puts the winner and its games first, under the league start time', () => {
-    expect(readNightResults([match()], teams)).toEqual([
+    expect(readNightResults([match()], teams, listed)).toEqual([
       {
         time: '7:30',
         lines: [
@@ -31,6 +33,7 @@ describe('readNightResults', () => {
             verb: 'beat',
             second: "Cuzzo's Clinic",
             score: '2–1',
+            href: '/compare?team1=a&team2=b&matches=all&match=m1',
           },
         ],
       },
@@ -45,7 +48,8 @@ describe('readNightResults', () => {
   it('groups by start time, in the order of the matches', () => {
     const slots = readNightResults(
       [match(), match({ id: 'm2' }), match({ id: 'm3', date: '2026-10-16T01:00:00+00:00' })],
-      teams
+      teams,
+      listed
     );
     expect(slots.map(({ time, lines }) => [time, lines.length])).toEqual([
       ['7:30', 2],
@@ -75,6 +79,26 @@ describe('readNightResults', () => {
       first: 'Another team',
       second: "Cuzzo's Clinic",
     });
-    expect(readNightResults([match({ team1_id: 'h1', team2_id: null })], teams)).toEqual([]);
+    expect(readNightResults([match({ team1_id: 'h1', team2_id: null })], teams, listed)).toEqual(
+      []
+    );
+  });
+
+  it('links each match of a doubleheader to itself, the winner first', () => {
+    const [slot] = readNightResults(
+      [match({ id: 'aaaaaaaa-1' }), match({ id: 'bbbbbbbb-2', winner_id: 'b' })],
+      teams,
+      listed
+    );
+    expect(slot.lines.map(({ href }) => href)).toEqual([
+      '/compare?team1=a&team2=b&matches=all&match=aaaaaaaa',
+      '/compare?team1=b&team2=a&matches=all&match=bbbbbbbb',
+    ]);
+  });
+
+  it('has no link when Compare cannot show both teams', () => {
+    expect(lineOf({ team1_id: 'hidden' })?.href).toBeNull();
+    // The season shows both, but one team is Hidden today.
+    expect(readNightResults([match()], teams, new Set(['a']))[0].lines[0].href).toBeNull();
   });
 });

@@ -33,6 +33,7 @@ describe('useLinkedMatch', () => {
       linkedNight: null,
       linkedTab: null,
       isReturning: false,
+      entryKey: expect.any(String),
       restoresScroll: true,
     });
   });
@@ -43,6 +44,7 @@ describe('useLinkedMatch', () => {
       linkedNight: NIGHT,
       linkedTab: 'upcoming',
       isReturning: false,
+      entryKey: expect.any(String),
       restoresScroll: false,
     });
   });
@@ -82,6 +84,7 @@ describe('useLinkedMatch', () => {
       linkedNight: null,
       linkedTab: null,
       isReturning: true,
+      entryKey: expect.any(String),
       restoresScroll: true,
     });
   });

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { format } from 'date-fns';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import type { Match } from '@/types';
 import { leagueDayDate } from '@/utils/leagueNight';
@@ -40,6 +40,8 @@ interface SeasonRow {
 }
 const history = vi.hoisted(() => ({ read: vi.fn((): { data?: unknown } => ({})) }));
 vi.mock('@/hooks/useSeasons', () => ({ useHistoricalSeasons: history.read }));
+const seasonNight = vi.hoisted(() => ({ read: vi.fn((): { data?: unknown[] } => ({})) }));
+vi.mock('@/hooks/history/useSeasonNight', () => ({ useSeasonNight: seasonNight.read }));
 
 interface ListProps {
   matches: Match[];
@@ -416,6 +418,20 @@ describe('ScheduleContent', () => {
           expect(setActiveTab).toHaveBeenCalledWith('timeslots');
         }
       );
+
+      it('names the night when that night has results, and keeps the address', () => {
+        history.read.mockReturnValue({ data: seasons });
+        seasonNight.read.mockReturnValue({ data: [{ id: 'm1' }] });
+        onTestFinished(() => void seasonNight.read.mockReset().mockReturnValue({}));
+        renderPastNight('completed');
+
+        expect(seasonNight.read).toHaveBeenCalledWith('s2', '2026-11-19');
+        expect(screen.getByRole('link', { name: 'View November 19 results' })).toHaveAttribute(
+          'href',
+          '/history?night=2026-11-19#season-s2'
+        );
+        expect(screen.queryByRole('link', { name: /recap/ })).not.toBeInTheDocument();
+      });
 
       it('counts the first night of a season as part of it', () => {
         history.read.mockReturnValue({ data: seasons });

@@ -19,6 +19,10 @@ vi.mock('@/services/seasons/SeasonStatsService', () => ({
   SeasonStatsService: { fetchSeasonStatsForAccordion },
 }));
 vi.mock('@/services/history/SeasonNightService', () => ({ fetchSeasonNight }));
+// Compare can show these teams today. The hidden one is not in this list.
+vi.mock('@/hooks/teams', () => ({
+  useTeamsQuery: () => ({ data: [{ id: 'a' }, { id: 'b' }] }),
+}));
 vi.mock('../SeasonMetaBar', () => ({ default: () => null }));
 
 const season = {
@@ -91,6 +95,12 @@ describe('the night a link names on a season', () => {
       "Cuzzo's Clinic beat another team 2–1"
     );
     expect(screen.queryByText(/Zoo Pals/)).not.toBeInTheDocument();
+    // The line of two listed teams opens that match. The hidden team's has no link.
+    const links = within(night).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/compare?team1=a&team2=b&matches=all&match=m1',
+    ]);
+    expect(links[0]).toHaveAccessibleName("Offdogs beat Cuzzo's Clinic 2–1");
   });
 
   it.each([

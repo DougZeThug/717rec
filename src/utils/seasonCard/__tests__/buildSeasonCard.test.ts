@@ -343,7 +343,13 @@ describe('published recaps', () => {
 
 it('links to no series when either team is not listed on Compare', () => {
   const teams = TEAMS.map((team) => ({ ...team, isListed: team.id !== DOGS }));
-  expect(build(source(kittiesRegular(), REC_CHAMPION), teams).options[0].link).toBeNull();
+  const card = build(source(kittiesRegular(), REC_CHAMPION), teams);
+  expect(card.options[0].link).toBeNull();
+  for (const { id, opponentId, matchHref } of card.matches) {
+    expect(matchHref).toBe(
+      opponentId === DOGS ? null : `/compare?team1=us&team2=${opponentId}&matches=all&match=${id}`
+    );
+  }
 });
 
 describe('a regular-season match with no stored date', () => {

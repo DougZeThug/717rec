@@ -6,7 +6,7 @@ import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
-import { ALL_MATCHES, MATCHES_PARAM } from '@/utils/compareLinks';
+import { ALL_MATCHES, dropMatchesParams, MATCH_PARAM, MATCHES_PARAM } from '@/utils/compareLinks';
 import { formatLastMeeting } from '@/utils/dateline';
 
 // Loaded on the first press, so the page itself stays small.
@@ -109,7 +109,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
     setSearchParams(
       (current) => {
         const params = new URLSearchParams(current);
-        params.delete(MATCHES_PARAM);
+        dropMatchesParams(params);
         return params;
       },
       { replace: true, preventScrollReset: true }
@@ -163,6 +163,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
               onClose={closeMatches}
               opener={button}
               hasOwnAddress={isLinked}
+              linkedMatch={isLinked ? searchParams.get(MATCH_PARAM) : null}
               teamId={team1.id}
               teamName={team1.name}
               opponentId={team2.id}

@@ -234,10 +234,8 @@ const Schedule = () => {
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
-  const { linkedMatchId, linkedNight, linkedTab, isReturning, restoresScroll } = useLinkedMatch(
-    matchesData,
-    nightKey
-  );
+  const { linkedMatchId, linkedNight, linkedTab, isReturning, entryKey, restoresScroll } =
+    useLinkedMatch(matchesData, nightKey);
   useScrollRestoration('/schedule', restoresScroll);
 
   // The upcoming Thursday is only a guess while the data loads. Once it is there,
@@ -286,6 +284,7 @@ const Schedule = () => {
     pickedByHand: handPicked === `${visit} ${nightKey}`,
     linkedTab,
     isReturning,
+    entryKey,
   });
 
   // After useScheduleTabs: the card may only appear once the night and the tab

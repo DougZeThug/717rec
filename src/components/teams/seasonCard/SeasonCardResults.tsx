@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { cn } from '@/lib/utils';
@@ -42,49 +43,69 @@ const ResultStrip: React.FC<{ strip: NonNullable<CardPresentation['strip']> }> =
   </div>
 );
 
-/** Only the matches of the headline: the round, the opponent, the score and what it did. */
+const RowBody: React.FC<{ row: ResultRow }> = ({ row }) => (
+  <>
+    <span className="sr-only">{row.spoken}</span>
+    <span aria-hidden="true" className="flex min-h-11 flex-wrap items-center gap-x-3">
+      {row.isNamed && (
+        <TeamLogo
+          imageUrl={row.opponentLogoUrl}
+          teamName={row.opponentName}
+          size="sm"
+          decorative
+          // The card is cream or navy in both themes: the initials take its ink.
+          className="bg-current/15 text-inherit"
+        />
+      )}
+      {/* With very large text the parts stack, so a name keeps whole words. */}
+      <span className="min-w-[min(100%,6rem)] flex-1 space-y-0.5">
+        {row.round && <span className="paper-mono block text-xs">{row.round}</span>}
+        <span className="block text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
+          {row.seed && <span className="font-normal">{row.seed} </span>}
+          <span className={cn(row.href && 'underline underline-offset-2')}>{row.opponentName}</span>
+        </span>
+      </span>
+      {/* The side of the card's own team: what it did, never the opponent. */}
+      <span className="shrink-0 text-right">
+        <span className="flex items-center justify-end gap-x-2">
+          <span className="text-sm">{row.verb}</span>
+          {row.score && (
+            <span
+              className={cn(
+                'paper-display text-[32px] tabular-nums',
+                row.isDecider && 'paper-ink bg-paper-orange px-2 py-0.5 text-paper-ink'
+              )}
+            >
+              {row.score}
+            </span>
+          )}
+        </span>
+        {row.prize && <span className="block text-xs leading-tight">{row.prize}</span>}
+      </span>
+    </span>
+  </>
+);
+
+/**
+ * Only the matches of the headline: the round, the opponent, the score and what
+ * it did. A line links to that match in the list of the two teams.
+ */
 const ScoreLedger: React.FC<{ rows: ResultRow[] }> = ({ rows }) => (
   <ul className="divide-y divide-current/30 border-y border-current/30">
     {rows.map((row) => (
-      <li key={row.id} className="py-2">
-        <p className="sr-only">{row.spoken}</p>
-        <div aria-hidden="true" className="flex min-h-11 flex-wrap items-center gap-x-3">
-          {row.isNamed && (
-            <TeamLogo
-              imageUrl={row.opponentLogoUrl}
-              teamName={row.opponentName}
-              size="sm"
-              decorative
-              // The card is cream or navy in both themes: the initials take its ink.
-              className="bg-current/15 text-inherit"
-            />
-          )}
-          {/* With very large text the parts stack, so a name keeps whole words. */}
-          <div className="min-w-[min(100%,6rem)] flex-1 space-y-0.5">
-            {row.round && <p className="paper-mono text-xs">{row.round}</p>}
-            <p className="text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
-              {row.seed && <span className="font-normal">{row.seed} </span>}
-              {row.opponentName}
-            </p>
+      <li key={row.id}>
+        {row.href ? (
+          <Link
+            to={row.href}
+            className="block py-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-current"
+          >
+            <RowBody row={row} />
+          </Link>
+        ) : (
+          <div className="py-2">
+            <RowBody row={row} />
           </div>
-          {/* The side of the card's own team: what it did, never the opponent. */}
-          <div className="shrink-0 text-right">
-            <p className="flex items-center justify-end gap-x-2">
-              <span className="text-sm">{row.verb}</span>
-              {row.score && (
-                <span
-                  className={cn(
-                    'paper-display text-[32px] tabular-nums',
-                    row.isDecider && 'paper-ink bg-paper-orange px-2 py-0.5 text-paper-ink'
-                  )}
-                >
-                  {row.score}
-                </span>
-              )}
-            </p>
-            {row.prize && <p className="text-xs leading-tight">{row.prize}</p>}
-          </div>
-        </div>
+        )}
       </li>
     ))}
   </ul>

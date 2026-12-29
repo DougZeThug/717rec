@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import type { Match } from '@/types';
 import { isMatchCompleted } from '@/utils/matchStatus';
+import { readLeftTab } from '@/utils/schedule/leftTab';
 
 interface LinkedMatch {
   /** The match the address names, also before the matches have loaded. */
@@ -13,6 +15,8 @@ interface LinkedMatch {
   linkedTab: 'upcoming' | 'completed' | null;
   /** The reader is coming back to a place they left, so what they left there wins. */
   isReturning: boolean;
+  /** The router's key for the entry of the browser history on screen. */
+  entryKey: string;
   /** False when the link's own scroll to the card must win over the saved position. */
   restoresScroll: boolean;
 }
@@ -27,8 +31,10 @@ export const useLinkedMatch = (matches: Match[] | undefined, nightKey: string): 
   // router gives an entry it never pushed the key 'default' (a link opened
   // from outside, or typed): that is a fresh arrival, and a link naming one
   // match is an explicit place to go, so its scroll to the card wins instead.
+  // Unless the reader chose a tab there: then it is a place they left, too.
   const navigationType = useNavigationType();
-  const isReturning = navigationType === 'POP' && locationKey !== 'default';
+  const [hasLeftTab] = useState(() => readLeftTab() !== null);
+  const isReturning = navigationType === 'POP' && (locationKey !== 'default' || hasLeftTab);
 
   const linkedMatch =
     linkedMatchId && !isReturning
@@ -42,6 +48,7 @@ export const useLinkedMatch = (matches: Match[] | undefined, nightKey: string): 
     linkedNight,
     linkedTab: linkedNight === nightKey ? tab : null,
     isReturning,
+    entryKey: locationKey,
     restoresScroll: isReturning || !linkedMatchId,
   };
 };

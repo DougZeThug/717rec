@@ -31,6 +31,7 @@ const match = (id: string, result: 'W' | 'L') => ({
   opponentName: 'Hole Enchilada Dogs',
   opponentLogoUrl: null,
   roundName: null,
+  matchHref: null,
   result,
   games: [result === 'W' ? 2 : 0, result === 'W' ? 0 : 2] as [number, number],
   date: `2026-10-0${id}T00:30:00+00:00`,

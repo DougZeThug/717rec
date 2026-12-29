@@ -524,6 +524,61 @@ describe('RouteFocusManager', () => {
         window.removeEventListener('error', onError);
       });
 
+      it('leaves the focus in a dialog that opened with the page', async () => {
+        window.history.replaceState(null, '', '/');
+        const user = userEvent.setup();
+        const DialogPage = () => (
+          <div role="dialog" data-state="open">
+            <button type="button" ref={(button) => button?.focus()}>
+              In the dialog
+            </button>
+          </div>
+        );
+        const Harness = () => {
+          const mainRef = useRef<HTMLElement>(null);
+          return (
+            <main ref={mainRef} tabIndex={-1}>
+              <Routes>
+                <Route path="/schedule" element={<Link to="/compare">Compare</Link>} />
+                <Route path="/compare" element={<DialogPage />} />
+              </Routes>
+              <RouteFocusManager mainRef={mainRef} />
+            </main>
+          );
+        };
+        render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <Harness />
+          </MemoryRouter>
+        );
+        await user.click(screen.getByRole('link', { name: 'Compare' }));
+        await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+        expect(screen.getByRole('button', { name: 'In the dialog' })).toHaveFocus();
+      });
+
+      it('finds the link again after a reload on the next page', async () => {
+        window.history.replaceState(null, '', '/');
+        const user = userEvent.setup();
+        const first = render(
+          <MemoryRouter initialEntries={['/schedule']}>
+            <ListHarness />
+          </MemoryRouter>
+        );
+        await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        await screen.findByRole('heading', { name: 'Team' });
+        // The reload empties the app's memory. The entry keeps its own note.
+        first.unmount();
+        render(
+          <MemoryRouter initialEntries={['/schedule', '/teams/pin-pals']} initialIndex={1}>
+            <ListHarness />
+          </MemoryRouter>
+        );
+        await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
+      });
+
       it('does not file a press that only changed the page address', async () => {
         window.history.replaceState(null, '', '/');
         const user = userEvent.setup();

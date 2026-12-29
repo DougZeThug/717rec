@@ -13,6 +13,7 @@ const matches = Array.from({ length: 7 }, (_, index): NamedMatch => ({
   opponentName: `Team ${index}`,
   opponentLogoUrl: null,
   roundName: null,
+  matchHref: null,
   result: 'W',
   games: [2, 1],
   date: null,

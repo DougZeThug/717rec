@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
 
+import { readEntryNote, writeEntryNote } from '@/utils/historyEntry';
+
 interface RouteFocusManagerProps {
   /** Ref to the page's `<main>` element that should receive focus on navigation. */
   mainRef: React.RefObject<HTMLElement | null>;
@@ -18,6 +20,15 @@ interface PressedLink {
    */
   returnTo: string | null;
 }
+
+/** The press is also noted on its own history entry, so Back finds it after a reload. */
+const PRESSED_NOTE = 'pressedLink';
+
+const readPressedNote = (): PressedLink | undefined => {
+  const note = readEntryNote(PRESSED_NOTE);
+  // Only this file writes it.
+  return note ? (note as PressedLink) : undefined;
+};
 
 /** How long Back keeps looking for the pressed link while the page draws its data. */
 const RESTORE_TRY_MS = 100;
@@ -41,9 +52,8 @@ const cancelPendingFocus = (work: PendingFocus) => {
  * Undefined in a memory router, which never touches the browser history.
  */
 const historyEntryKey = (): string | undefined => {
-  const state: unknown = window.history.state;
-  if (typeof state !== 'object' || state === null || !('key' in state)) return undefined;
-  return typeof state.key === 'string' ? state.key : undefined;
+  const key = readEntryNote('key');
+  return typeof key === 'string' ? key : undefined;
 };
 
 const linksTo = (href: string) =>
@@ -99,15 +109,19 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
       const href = link?.getAttribute('href');
       if (!link || !href || link.getAttribute('target') === '_blank') return;
+      const pressed: PressedLink = {
+        href,
+        index: linksTo(href).indexOf(link),
+        returnTo: link.closest('[data-return-to]')?.getAttribute('data-return-to') ?? null,
+      };
       lastPress.current = {
         key: currentKey.current,
         entryKey: historyEntryKey() ?? currentKey.current,
-        link: {
-          href,
-          index: linksTo(href).indexOf(link),
-          returnTo: link.closest('[data-return-to]')?.getAttribute('data-return-to') ?? null,
-        },
+        link: pressed,
       };
+      // Not for a link that only changes this page's address: no Back gives focus to it.
+      const isLeaving = new URL(href, window.location.href).pathname !== lastFocusedPath.current;
+      if (isLeaving) writeEntryNote(PRESSED_NOTE, pressed);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
@@ -136,12 +150,14 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
 
     if (navigationType !== 'POP') {
       work.frame = window.requestAnimationFrame(() => {
+        // The page opened with a dialog on top, and the focus is in it already.
+        if (document.activeElement?.closest('[role="dialog"][data-state="open"]')) return;
         mainRef.current?.focus({ preventScroll: true });
       });
       return;
     }
 
-    const pressed = pressedLinks.current.get(key);
+    const pressed = pressedLinks.current.get(key) ?? readPressedNote();
     if (!pressed) return;
     let tries = 0;
     const restore = () => {
@@ -153,12 +169,15 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
         !active ||
         active === document.body ||
         active === mainRef.current ||
+        // The browser's own move: Back to an address that names a part of the
+        // page gives focus to that part, after this has run once.
+        `#${active.id}` === window.location.hash ||
         active.hasAttribute('data-holds-focus');
       if (!isUnclaimed) return;
       const target = findPressed(pressed);
       if (target instanceof HTMLElement) {
         target.focus({ preventScroll: true });
-        return;
+        if (!window.location.hash) return;
       }
       tries += 1;
       if (tries < RESTORE_MAX_TRIES) work.timer = window.setTimeout(restore, RESTORE_TRY_MS);

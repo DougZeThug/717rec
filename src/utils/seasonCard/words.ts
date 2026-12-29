@@ -100,5 +100,4 @@ export const openingLosses = (matches: readonly NamedMatch[]): number => {
   return next && !next.playoff && hasKnownPlace(matches, next) ? count : 0;
 };
 
-/** Enough of a match or team id for an address to name it again later. */
-export const shortId = (id: string): string => id.slice(0, 8);
+export { shortId } from '@/utils/compareLinks';

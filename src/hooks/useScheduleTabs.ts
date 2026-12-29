@@ -1,9 +1,13 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { leagueTodayKey } from '@/utils/leagueNight';
 import type { NightCounts } from '@/utils/schedule/leagueNights';
+import { noteLeftTab, readLeftTab } from '@/utils/schedule/leftTab';
 
 const SCHEDULE_TAB_KEY = 'scheduleActiveTab';
+
+/** The router's key for an entry it did not make: a typed address, or a link from outside. */
+const DIRECT_ENTRY = 'default';
 
 interface UseScheduleTabsOptions {
   /** Changes when the reader opens the page anew while it is on screen: pick again. */
@@ -30,6 +34,8 @@ interface UseScheduleTabsOptions {
    * choosing one for the night again.
    */
   isReturning?: boolean;
+  /** The router's key for the entry of the browser history on screen. */
+  entryKey?: string;
 }
 
 interface UseScheduleTabsResult {
@@ -50,7 +56,10 @@ const tabForNight = (nightKey: string, { completed, upcoming, open }: NightCount
 /**
  * Manages the active tab state for the Schedule page.
  *
- * - Persists the selected tab across navigation via sessionStorage.
+ * - Persists the selected tab across navigation via sessionStorage, and on the
+ *   entry of the browser history itself. The entry wins: Back finds its own tab,
+ *   not the one of a later visit, also on a page that a direct link opened.
+ *   There, only a tab the reader tapped counts: a reload of a link picks anew.
  * - Picks a tab once per night of a visit, when the matches are there. Data that changes
  *   while the reader stays on a night never moves the tab.
  * - A night the page opened on: the linked match's tab, else tabForNight. The
@@ -75,37 +84,59 @@ export const useScheduleTabs = ({
   pickedByHand,
   linkedTab,
   isReturning = false,
+  entryKey = DIRECT_ENTRY,
 }: UseScheduleTabsOptions): UseScheduleTabsResult => {
-  const [activeTab, setActiveTab] = useState<string>(
-    () => sessionStorage.getItem(SCHEDULE_TAB_KEY) || 'timeslots'
-  );
   // Read once, at mount: only a tab this tab of the browser stored can be kept.
-  const [keepStoredTab] = useState(
-    () => isReturning && sessionStorage.getItem(SCHEDULE_TAB_KEY) !== null
+  const [leftTab] = useState(
+    () => readLeftTab() ?? (isReturning ? sessionStorage.getItem(SCHEDULE_TAB_KEY) : null)
+  );
+  const [activeTab, setActiveTab] = useState<string>(
+    () => leftTab || sessionStorage.getItem(SCHEDULE_TAB_KEY) || 'timeslots'
   );
   // The visit and night a tab was last picked for. It guards the effect below,
   // so the effect runs its pick once per night and can never loop.
   const pickedFor = useRef<string | null>(null);
+  const shownEntry = useRef(entryKey);
+  // Back moved between two entries of this open page: the night that follows
+  // already has its tab.
+  const hasLeftTab = useRef(false);
 
   const thisNight = `${visit} ${nightKey}`;
   const waitsForSlots = ready && pickedByHand && slotsLoading && activeTab === 'timeslots';
 
-  const showTab = (tabId: string) => {
-    setActiveTab(tabId);
-    sessionStorage.setItem(SCHEDULE_TAB_KEY, tabId);
-  };
+  const showTab = useCallback(
+    (tabId: string, isTapped = false) => {
+      setActiveTab(tabId);
+      sessionStorage.setItem(SCHEDULE_TAB_KEY, tabId);
+      if (isTapped || entryKey !== DIRECT_ENTRY) noteLeftTab(tabId);
+    },
+    [entryKey]
+  );
 
   const handleTabChange = (tabId: string) => {
     // The reader's own answer, so the pick that waits is not made any more.
     if (waitsForSlots) pickedFor.current = thisNight;
-    showTab(tabId);
+    showTab(tabId, true);
   };
+
+  // The page stayed open and its entry changed. Back brings the tab noted on that
+  // entry. A tidied address made a new entry with no note, so it is noted again.
+  useLayoutEffect(() => {
+    if (shownEntry.current === entryKey) return;
+    shownEntry.current = entryKey;
+    const tab = readLeftTab();
+    hasLeftTab.current = tab !== null;
+    if (tab ?? pickedFor.current) showTab(tab ?? activeTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new entry counts
+  }, [entryKey]);
 
   // A layout effect, so the wrong tab is never painted first.
   useLayoutEffect(() => {
     if (!ready || waitsForSlots || pickedFor.current === thisNight) return;
     const isFirstPick = pickedFor.current === null;
     pickedFor.current = thisNight;
+    const isRestored = hasLeftTab.current;
+    hasLeftTab.current = false;
 
     if (pickedByHand) {
       const tabHasSomething =
@@ -113,7 +144,7 @@ export const useScheduleTabs = ({
         (activeTab === 'upcoming' && night.upcoming > 0) ||
         (activeTab === 'completed' && night.completed > 0);
       if (tabHasSomething) return;
-    } else if (isFirstPick && keepStoredTab) {
+    } else if (isRestored || (isFirstPick && leftTab)) {
       return;
     }
 
@@ -128,8 +159,9 @@ export const useScheduleTabs = ({
     slotsFailed,
     pickedByHand,
     linkedTab,
-    keepStoredTab,
+    leftTab,
     activeTab,
+    showTab,
   ]);
 
   return { activeTab, handleTabChange };

@@ -28,6 +28,8 @@ export interface NamedMatch extends CardMatch {
   opponentLogoUrl: string | null;
   /** What the bracket page calls this round, or null when that is not certain. */
   roundName: string | null;
+  /** This match in the list of the two teams, or null when Compare cannot show both. */
+  matchHref: string | null;
 }
 
 export interface SeasonCardOption {
@@ -164,6 +166,9 @@ export const buildSeasonCard = (
   const teamName = nameOf(teamId);
   if (!teamName) return { kind: 'none' };
 
+  const hasCompare = (opponentId: string) =>
+    Boolean(today.get(teamId)?.isListed && today.get(opponentId)?.isListed);
+
   const mine = seasonMatches(source, season.id);
   // A row that is missing, or stored twice, would print a false pattern.
   const { addsUp, isDisputed, ...trusted } = trustBracket(source, season, mine);
@@ -172,7 +177,9 @@ export const buildSeasonCard = (
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
     const opponentLogoUrl = opponentName ? (today.get(id ?? '')?.logoUrl ?? null) : null;
     const roundName = roundNameOf(match, mine, source.brackets);
-    return { ...match, opponentName, opponentLogoUrl, roundName };
+    const matchHref =
+      id && opponentName && hasCompare(id) ? compareMatchesHref(teamId, id, match.id) : null;
+    return { ...match, opponentName, opponentLogoUrl, roundName, matchHref };
   });
   const playoffs = matches.filter((match) => match.playoff);
   const parts = addsUp
@@ -184,7 +191,7 @@ export const buildSeasonCard = (
   const total = asText({ wins: season.matchWins, losses: season.matchLosses });
 
   const compareLink = (opponentId: string) =>
-    today.get(teamId)?.isListed && today.get(opponentId)?.isListed
+    hasCompare(opponentId)
       ? {
           label: `Every match with ${nameOf(opponentId)}`,
           to: compareMatchesHref(teamId, opponentId),

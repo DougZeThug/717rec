@@ -240,10 +240,16 @@ reader closed stays closed on Back and a reload; pressing the link again opens i
 season also names the night (`/history?night=2026-10-15#season-<id>`). Then that night's
 results stand right under the season's name: "Thursday, October 15", "26 results", and one
 line for each match by start time, the winner first ("Offdogs beat Cuzzo's Clinic 2–1"). A
-press on the date closes the list. Back returns to that night on the Schedule.
+press on the date closes the list. Back returns to that night on the Schedule, on the same
+tab, with the same search and chips, at the same place, and with the focus on the link.
+
+Each line is a link to that match: it opens [Compare](../teams/compare-teams.md) with the
+two teams, the winner first, their match list open, and that one match marked. Back returns
+to the line.
 
 - A match against a team in a hidden division, or a team the season does not hold, keeps its
-  line as "another team". With two such teams it has no line.
+  line as "another team". With two such teams it has no line. Such a line has no link. Nor
+  has a line with a team that is hidden today: Compare cannot show it.
 - A result with no stored games, or with games that do not agree with the winner, reads
   "FINAL".
 - A playoff match has no stored day. A playoff night reads "No regular-season results are
