@@ -51,7 +51,11 @@ type PanelProps = React.ComponentProps<typeof ActiveGamePanel>;
 
 const mutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, isPaused: false };
 
-const renderPanel = (panelGame: LiveGameDerived = game, canScore = false) =>
+const renderPanel = (
+  panelGame: LiveGameDerived = game,
+  canScore = false,
+  undo: Partial<typeof mutation> = {}
+) =>
   render(
     <ActiveGamePanel
       game={panelGame}
@@ -65,7 +69,7 @@ const renderPanel = (panelGame: LiveGameDerived = game, canScore = false) =>
       canScore={canScore}
       rulesLabel="First to 21"
       submitRound={mutation as unknown as PanelProps['submitRound']}
-      undoLastRound={mutation as unknown as PanelProps['undoLastRound']}
+      undoLastRound={{ ...mutation, ...undo } as unknown as PanelProps['undoLastRound']}
       confirmGameComplete={mutation as unknown as PanelProps['confirmGameComplete']}
     />
   );
@@ -148,6 +152,20 @@ describe('ending a won game', () => {
   });
 
   // No round on record: there is nothing to undo, so the advice would be wrong.
+  // The undo can still fail and put its round back into the totals.
+  it('waits for an undo that is on its way', () => {
+    mockPausedCount.value = 0;
+    mockUnsettledCount.value = 0;
+    const wonGame = {
+      ...game,
+      totals: { team1: 21, team2: 5 },
+      pendingWinnerSide: 1,
+    } as unknown as LiveGameDerived;
+    renderPanel(wonGame, true, { isPending: true });
+    expect(screen.getByRole('button', { name: 'End Game 1' })).toBeDisabled();
+    expect(screen.getByText(/A round is being removed/)).toBeInTheDocument();
+  });
+
   it('gives no undo advice without a round to undo', () => {
     const wonGame = { ...game, pendingWinnerSide: 1 } as unknown as LiveGameDerived;
     renderPanel(wonGame, true);

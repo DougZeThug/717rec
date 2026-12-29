@@ -213,6 +213,9 @@ round still held for the same missing signal. Held for later and sent on
 reconnect, they could file a finished game — and a match winner — that the
 rounds actually recorded do not agree with.
 
+An undo that is on its way holds the button too, under "A round is being removed —
+the game cannot be ended until that is done": a failed undo puts its round back.
+
 **Every unfiled round counts, not just the last one.** More than one save can be
 in flight at a time — a round parked offline resumes while a later one has
 already been filed — and the button waits for all of them. It used to read only

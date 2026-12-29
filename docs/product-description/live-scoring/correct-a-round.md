@@ -123,8 +123,8 @@ a toast headed "The rounds changed" says what happened and asks for a new press.
 On failure the round comes back exactly where it was and a red toast says "Could
 not undo round" with the reason. A round that another phone removed first does
 not come back. If the answer is lost and the league cannot be reached again, the
-toast says "We could not confirm the undo. Check the round log before the next
-round."
+toast says "We could not confirm the undo. When the signal is back, check the round
+log before the next round." No request of an undo waits longer than five seconds.
 
 **Reopening a game is not optimistic.** The screen waits. On success the ended
 game becomes the current game, its rounds return to the round input's view, and

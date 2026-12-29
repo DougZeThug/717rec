@@ -89,11 +89,21 @@ interface Reply {
  * after a delete that removed nothing. Records what each one asked for.
  */
 const undoRequests = (...replies: Reply[]) => {
-  const sent: { verb: string; filters: Record<string, unknown>; retries: boolean }[] = [];
+  const sent: {
+    verb: string;
+    filters: Record<string, unknown>;
+    retries: boolean;
+    isLimited: boolean;
+  }[] = [];
   mockFrom.mockImplementation(() => {
     const reply = replies[sent.length];
     if (!reply) throw new Error('One request too many');
-    const request = { verb: 'read', filters: {} as Record<string, unknown>, retries: true };
+    const request = {
+      verb: 'read',
+      filters: {} as Record<string, unknown>,
+      retries: true,
+      isLimited: false,
+    };
     sent.push(request);
     const chain = {
       select: () => chain,
@@ -107,7 +117,10 @@ const undoRequests = (...replies: Reply[]) => {
       },
       order: () => chain,
       limit: () => chain,
-      abortSignal: () => chain,
+      abortSignal: (signal: AbortSignal) => {
+        request.isLimited = signal instanceof AbortSignal;
+        return chain;
+      },
       retry: (on: boolean) => {
         request.retries = on;
         return chain;
@@ -233,7 +246,7 @@ describe('undoRound', () => {
 
     expect(sent).toEqual([
       // A retried read is an old read, and the delete trusts it.
-      { verb: 'read', filters: { game_id: 'game-1' }, retries: false },
+      { verb: 'read', filters: { game_id: 'game-1' }, retries: false, isLimited: true },
       {
         verb: 'delete',
         filters: {
@@ -244,6 +257,7 @@ describe('undoRound', () => {
           team2_score: 3,
         },
         retries: true,
+        isLimited: true,
       },
     ]);
   });
@@ -315,8 +329,14 @@ describe('undoRound', () => {
   );
 
   it('counts a delete with a lost answer as done when the round is gone', async () => {
-    undoRequests(latest(), failed, found(null));
+    const sent = undoRequests(latest(), failed, found(null));
     await expect(RoundService.undoRound(target)).resolves.toBeUndefined();
+    // No request may hang: a delete that lands late can follow a newer round.
+    expect(sent.map(({ verb, isLimited }) => [verb, isLimited])).toEqual([
+      ['read', true],
+      ['delete', true],
+      ['read', true],
+    ]);
   });
 
   it('reports the failure when the round is still there', async () => {
@@ -328,7 +348,8 @@ describe('undoRound', () => {
     undoRequests(latest(), failed, failed);
     await expect(RoundService.undoRound(target)).rejects.toMatchObject({
       name: 'BusinessLogicError',
-      message: 'We could not confirm the undo. Check the round log before the next round.',
+      message:
+        'We could not confirm the undo. When the signal is back, check the round log before the next round.',
     });
   });
 });

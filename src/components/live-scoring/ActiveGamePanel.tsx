@@ -52,8 +52,13 @@ interface ActiveGamePanelProps {
  * in that gap would file a score — and a winner — that the recorded rounds go
  * on to disagree with.
  */
-const endGameBlocker = (isOnline: boolean, roundSaveUnsettled: boolean): string | null => {
+const endGameBlocker = (
+  isOnline: boolean,
+  roundSaveUnsettled: boolean,
+  isUndoing: boolean
+): string | null => {
   if (!isOnline) return 'Waiting for a signal — the game cannot be ended until it comes back.';
+  if (isUndoing) return 'A round is being removed — the game cannot be ended until that is done.';
   if (roundSaveUnsettled) {
     return 'Waiting for the last round to be filed — the game cannot be ended until it is.';
   }
@@ -154,7 +159,11 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   // a round parked offline and now resuming is in neither `isPending` nor
   // `pausedRounds`, and that is the gap the game could be ended through.
   const roundSaveUnsettled = submitRound.isPending || unsettledRounds > 0;
-  const endGameBlockedReason = endGameBlocker(isOnline, roundSaveUnsettled);
+  const endGameBlockedReason = endGameBlocker(
+    isOnline,
+    roundSaveUnsettled,
+    undoLastRound.isPending
+  );
 
   /**
    * Why Undo is unavailable. The same two conditions that block ending a game:

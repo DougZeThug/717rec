@@ -27,8 +27,11 @@ export interface InsertRoundInput {
   enteredByUserId: string;
 }
 
-/** How long an undo waits for a read, so the score buttons are never locked by it. */
-const READ_LIMIT_MS = 5000;
+/**
+ * How long an undo waits for one answer, so the score buttons are never locked by
+ * it, and a delete that hangs is dropped instead of landing after a later round.
+ */
+const UNDO_LIMIT_MS = 5000;
 
 const refuseStale = (target: UndoTarget, latest: RoundIdentity | null): void => {
   const stale = readStaleUndo(target, latest);
@@ -107,7 +110,7 @@ export const RoundService = {
       .limit(1)
       // A late answer is an old answer: the delete must follow a fresh read.
       .retry(false)
-      .abortSignal(AbortSignal.timeout(READ_LIMIT_MS))
+      .abortSignal(AbortSignal.timeout(UNDO_LIMIT_MS))
       .maybeSingle();
     if (readError) handleLiveScoringError(readError, 'Failed to check the round');
     refuseStale(target, latest);
@@ -123,7 +126,8 @@ export const RoundService = {
       .eq('round_number', round.round_number)
       .eq('team1_score', round.team1_score)
       .eq('team2_score', round.team2_score)
-      .select('id');
+      .select('id')
+      .abortSignal(AbortSignal.timeout(UNDO_LIMIT_MS));
     if (!error && removed.length > 0) return;
 
     // No row, or no answer. Read the round again to tell the cases apart.
@@ -131,11 +135,11 @@ export const RoundService = {
       .from('match_rounds')
       .select('id, round_number, team1_score, team2_score')
       .eq('id', round.id)
-      .abortSignal(AbortSignal.timeout(READ_LIMIT_MS))
+      .abortSignal(AbortSignal.timeout(UNDO_LIMIT_MS))
       .maybeSingle();
     if (checkError) {
       throw new BusinessLogicError(
-        'We could not confirm the undo. Check the round log before the next round.'
+        'We could not confirm the undo. When the signal is back, check the round log before the next round.'
       );
     }
     // The answer to the delete was lost, and the round is gone: it worked.
