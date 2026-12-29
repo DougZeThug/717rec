@@ -178,7 +178,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       }
       action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
     >
-      <ResumeQuestion rows={matches} focus={focus} />
+      <ResumeQuestion rows={[...overdueMatches, ...matches]} focus={focus} />
       {matches.length > 0 && (
         <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
           {matches.map((matchInfo) => (

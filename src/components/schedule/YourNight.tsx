@@ -45,7 +45,7 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
   );
   return (
     <>
-      <ResumeQuestion rows={tickets} focus={focus} />
+      <ResumeQuestion rows={rows} focus={focus} />
       <div className={cn(ROWS, tickets.length > 1 && 'md:grid-cols-2')}>
         {tickets.map((row) => (
           <MatchRow

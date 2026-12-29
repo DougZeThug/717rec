@@ -186,7 +186,8 @@ match (`src/utils/myMatchNight.ts`):
   longer becomes "next" and no longer hides tonight's matches. Each match
   leaves the rows at its own 16 hours: at 11:00 AM on Friday the unscored 7:00
   match becomes a **Score owed** line, and the 8:30 one is "Up next" until
-  12:30 PM. (Until 2026-12-29 the whole night stayed, so a match that was owed
+  12:30 PM. While somebody is still scoring the 7:00 match, that match comes
+  first: the 8:30 one is not "Up next" yet. (Until 2026-12-29 the whole night stayed, so a match that was owed
   a score could still read "Up next".) A page
   left open moves a match to overdue when it passes 16 hours, with no refetch
   and no reload (`src/hooks/useOverdueClock.ts`).

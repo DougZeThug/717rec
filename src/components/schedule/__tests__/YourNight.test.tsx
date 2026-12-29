@@ -298,6 +298,22 @@ describe('YourNight', () => {
       expect(screen.queryByText('Up next', { exact: false })).not.toBeInTheDocument();
     });
 
+    it('puts a live match of the night before one that nobody started', () => {
+      at('2026-12-18T16:00:00.000Z');
+      const started = { isDecided: false, gameWins: {} };
+      liveProgress.byId = new Map([['early', started]]);
+      const { rerender } = renderNight({ matches: night() });
+      expect(screen.queryByText('Up next', { exact: false })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /^Score match/ })).not.toHaveClass('bg-paper-orange');
+
+      liveProgress.byId = new Map([
+        ['early', started],
+        ['late', started],
+      ]);
+      rerender(tree({ matches: night() }));
+      expect(screen.getByText(/being scored: Bag Bandits and Air Mail/)).toBeInTheDocument();
+    });
+
     it('asks for no report while the live scores could not be read', () => {
       at('2026-12-24T17:00:00.000Z');
       liveProgress.failed = true;
