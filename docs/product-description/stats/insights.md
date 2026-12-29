@@ -193,8 +193,8 @@ its team page. A team whose row is gone is plain text.
    as the [season card](../teams/team-details.md#the-simple-case): "Two finals for
    title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by both.
    Beat both for the title.", or "Beat <team> for title No. 2." It stands in place of
-   "8th on record". With no such story in the results the row keeps "First title on
-   record". When the playoff results do not hold the title that the season record
+   "8th on record". With no such story in the results the row keeps its count: "First
+   title on record", or "Kept the title · 8th on record". When the playoff results do not hold the title that the season record
    names, the row shows the record only. The lines need one more round of reads. While
    it runs, the line's place is held; if it fails, the row says what it said before.
 
