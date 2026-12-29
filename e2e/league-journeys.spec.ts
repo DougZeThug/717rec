@@ -430,7 +430,7 @@ const RECORD_READS = [
   /\/rest\/v1\/matches_archive/,
   /\/rest\/v1\/playoff_matches/,
   /\/rest\/v1\/teams\?/,
-  /\/rest\/v1\/brackets\?select=id,season_id(&|$)/,
+  /\/rest\/v1\/brackets\?select=id,season_id,format,uses_brackets_manager(,|&|$)/,
   /\/rest\/v1\/team_season_stats\?select=team_id,season_id,champion,power_score/,
 ];
 

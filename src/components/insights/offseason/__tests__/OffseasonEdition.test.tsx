@@ -146,7 +146,7 @@ describe('OffseasonEdition', () => {
     );
   });
 
-  it('lists the other champions under the top one, each with its division and record', () => {
+  it('gives each division a row with its champion and record', () => {
     const owls = stat('owls', 's2', 'Intermediate', [0.5, 3, 9, 8], true);
     mockUseSource.mockReturnValue({
       data: { ...SOURCE, seasonStats: [...SOURCE.seasonStats.slice(0, 3), owls] },
@@ -158,11 +158,35 @@ describe('OffseasonEdition', () => {
     expect(
       champions.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)
     ).toEqual(['Harbor Hawks', 'Quarry Owls']);
-    const [other, ...rest] = champions.getAllByRole('listitem');
+    const [top, other, ...rest] = champions.getAllByRole('listitem');
+    expect(top).toHaveTextContent('Competitive');
     expect(rest).toEqual([]);
     expect(other).toHaveTextContent('Intermediate');
     expect(other).toHaveTextContent('3–9');
     expect(within(other).getByRole('link')).toHaveAttribute('href', '/teams/owls');
+  });
+
+  it('gives three champions equal billing under one headline and keeps ordinary profile links', () => {
+    const teams = [...SOURCE.teams, { id: 'foxes', name: 'Field Foxes' }];
+    const seasonStats = [
+      ...SOURCE.seasonStats.slice(0, 3),
+      stat('owls', 's2', 'Intermediate', [0.5, 3, 9, 8], true),
+      stat('foxes', 's2', 'Recreational', [0.6, 6, 6, 15], true),
+    ];
+    mockUseSource.mockReturnValue({
+      data: { ...SOURCE, teams, seasonStats },
+      isLoading: false,
+      refetch,
+    });
+    renderEdition();
+    const section = sectionOf('Champions');
+    expect(section.getByRole('heading', { level: 3, name: 'Three ways to win it.' })).toBeVisible();
+    expect(section.getAllByRole('listitem')).toHaveLength(3);
+    expect(section.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/teams/hawks',
+      '/teams/owls',
+      '/teams/foxes',
+    ]);
   });
 
   it('names the champion of every season in the title strip for a screen reader', () => {
@@ -178,7 +202,7 @@ describe('OffseasonEdition', () => {
     renderEdition();
     expect(
       sectionOf('Rivalries').getByRole('link', {
-        name: 'Harbor Hawks 5–5 Quarry Owls 10 matches Compare',
+        name: 'Harbor Hawks 5–5 Quarry Owls 10 decided matches Compare',
       })
     ).toHaveAttribute('href', '/compare?team1=hawks&team2=owls');
   });

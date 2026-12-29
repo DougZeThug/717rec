@@ -37,6 +37,8 @@ export interface RecordSeasonStat {
   teamId: string;
   seasonId: string;
   champion: boolean;
+  playoffRank?: number | null;
+  runnerUp?: boolean;
   /** Stored 0-1 scale. Null: the team had no rated match that season. */
   powerScore: number | null;
   matchWins: number;
@@ -49,6 +51,7 @@ export interface RecordSeasonStat {
 
 /** A completed regular-season match (matches or matches_archive). */
 export interface RecordRegularMatch {
+  games?: [number | null, number | null];
   id: string;
   seasonId: string | null;
   date: string | null;
@@ -60,6 +63,7 @@ export interface RecordRegularMatch {
 
 /** A playoff_matches row. Its season comes from its bracket. */
 export interface RecordPlayoffMatch {
+  games?: [number | null, number | null];
   id: string;
   bracketId: string | null;
   round: number | null;
@@ -72,6 +76,9 @@ export interface RecordPlayoffMatch {
 }
 
 interface RecordBracket {
+  isDouble?: boolean;
+  drawable?: boolean;
+  seeds?: Record<string, number>;
   id: string;
   seasonId: string | null;
 }

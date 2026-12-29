@@ -66,14 +66,20 @@ describe('fetchRecordBookSource', () => {
 
     expect(selectOf('seasons')).toBe('id, name, start_date, end_date, is_active, playoffs_active');
     expect(selectOf('teams')).toBe('id, name, logo_url, image_url');
-    expect(selectOf('brackets')).toBe('id, season_id');
-    expect(selectOf('team_season_stats')).toBe(
-      'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
+    expect(selectOf('brackets')).toBe(
+      'id, season_id, format, uses_brackets_manager, participant!participant_tournament_id_fkey(team_id, position)'
     );
-    expect(selectOf('matches')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
-    expect(selectOf('matches_archive')).toBe('id, season_id, date, team1_id, team2_id, winner_id');
+    expect(selectOf('team_season_stats')).toBe(
+      'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses, playoff_rank, runner_up'
+    );
+    expect(selectOf('matches')).toBe(
+      'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins'
+    );
+    expect(selectOf('matches_archive')).toBe(
+      'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins'
+    );
     expect(selectOf('playoff_matches')).toBe(
-      'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id'
+      'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score'
     );
     for (const table of calls.keys()) {
       expect(selectOf(table)).not.toMatch(/metadata|players|published_by|created_by|note|\*/);
@@ -93,6 +99,22 @@ describe('fetchRecordBookSource', () => {
     expect(calls.get('playoff_matches')).toContainEqual(['not', ['winner_id', 'is', null]]);
   });
 
+  it('counts a tie once while the same match is also in the archive', async () => {
+    const played = {
+      id: 'm',
+      season_id: 's',
+      team1_id: 'a',
+      team2_id: 'b',
+      winner_id: null,
+      team1_game_wins: 1,
+      team2_game_wins: 1,
+    };
+    pages = { matches: [ok([played])], matches_archive: [ok([{ ...played, winner_id: 'a' }])] };
+    const { regularMatches } = await fetchRecordBookSource();
+    expect(regularMatches).toHaveLength(1);
+    expect(regularMatches[0]).toMatchObject({ id: 'm', winnerId: null, games: [1, 1] });
+  });
+
   it('reads past 1,000 archived matches and maps every row', async () => {
     const full = Array.from({ length: 1000 }, (_, index) => ({
       id: `m${String(index).padStart(4, '0')}`,
@@ -105,7 +127,7 @@ describe('fetchRecordBookSource', () => {
     pages = {
       matches_archive: [
         ok(full),
-        ok([{ ...full[0], id: 'm1000', winner_id: null }]), // a tie is kept: the maths skips it
+        ok([{ ...full[0], id: 'm1000', winner_id: null, team1_game_wins: 1, team2_game_wins: 1 }]), // a tie is kept: the maths skips it
       ],
       seasons: [
         ok([
@@ -146,6 +168,7 @@ describe('fetchRecordBookSource', () => {
       team1Id: 'a',
       team2Id: 'b',
       winnerId: null,
+      games: [1, 1],
     });
     expect(calls.get('matches_archive')).toContainEqual(['range', [1000, 1999]]);
     // A null flag reads as "no": not active, not champion.
@@ -155,6 +178,7 @@ describe('fetchRecordBookSource', () => {
       teamId: 'a',
       seasonId: 's1',
       champion: false,
+      runnerUp: false,
       powerScore: 0.5,
       matchWins: 3,
       matchLosses: 1,
@@ -187,7 +211,16 @@ describe('fetchRecordBookSource', () => {
           { id: 'c', name: 'No Mark', logo_url: '', image_url: null },
         ]),
       ],
-      brackets: [ok([{ id: 'b1', season_id: 's1' }])],
+      brackets: [
+        ok([
+          {
+            id: 'b1',
+            season_id: 's1',
+            format: 'Double Elimination',
+            participant: [{ team_id: 'a', position: 7 }],
+          },
+        ]),
+      ],
       playoff_matches: [
         ok([
           {
@@ -199,6 +232,8 @@ describe('fetchRecordBookSource', () => {
             team1_id: 'a',
             team2_id: 'c',
             winner_id: 'a',
+            team1_score: 2,
+            team2_score: 1,
           },
         ]),
       ],
@@ -212,7 +247,9 @@ describe('fetchRecordBookSource', () => {
       { id: 'b', name: 'Bag Moms', logoUrl: 'b-logo.png' },
       { id: 'c', name: 'No Mark', logoUrl: null },
     ]);
-    expect(source.brackets).toEqual([{ id: 'b1', seasonId: 's1' }]);
+    expect(source.brackets).toEqual([
+      { id: 'b1', seasonId: 's1', isDouble: true, drawable: true, seeds: { a: 7 } },
+    ]);
     expect(source.playoffMatches).toEqual([
       {
         id: 'p1',
@@ -223,9 +260,27 @@ describe('fetchRecordBookSource', () => {
         team1Id: 'a',
         team2Id: 'c',
         winnerId: 'a',
+        games: [2, 1],
       },
     ]);
   });
+
+  it.each(['PGRST200', 'PGRST201', '42501'])(
+    'keeps legacy brackets without guessing a seed when the relation fails with %s',
+    async (code) => {
+      pages = {
+        brackets: [
+          { data: null, error: { message: 'Seed unavailable', code } },
+          ok([{ id: 'legacy', season_id: 's1', uses_brackets_manager: false }]),
+        ],
+      };
+      const source = await fetchRecordBookSource();
+      expect(source.brackets).toEqual([
+        { id: 'legacy', seasonId: 's1', drawable: false, isDouble: false, seeds: {} },
+      ]);
+      expect(calls.get('brackets')).toHaveLength(2);
+    }
+  );
 
   it('reads a null list from seasons, teams or brackets as no rows', async () => {
     pages = {

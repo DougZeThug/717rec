@@ -18,8 +18,8 @@ It is entirely read-only and entirely derived. Besides
 what `/stats` already fetches it reads the division-against-division records, and,
 for [the lead story](#the-lead-story), the same stored results as the
 [League Record Book](../history/past-seasons.md#the-league-record-book) and the
-latest published recap. Those last two are shared with other pages. Everything else is arithmetic done in the
-browser over the standings.
+latest published recap. The Record Book also supplies the match count.
+Both reads are shared with other pages.
 
 The page is reached from an "Insights" button (on a phone under the rows, in "More stats", under the message when there are no rows, or, between seasons, also a link beside the last final standings) on
 [`standings-and-rankings.md`](standings-and-rankings.md), and, between seasons, from
@@ -39,7 +39,7 @@ these blocks down the page:
 3. **League Parity**: a 0–100 parity index with a word for it — Very High down to
    Very Low — a coloured bar, and three numbers: standard deviation of power
    score, the gap between the best and worst team, and how many teams sit within
-   ten points of the average.
+   ten points of the average among rated teams. Unrated teams are listed separately.
 4. **Division Matchups**: the combined head-to-head record between each pair of
    _different_ divisions, three rows, each ending in the share of games the
    leading division won.
@@ -131,6 +131,10 @@ Head to head, all seasons". Any other pair: "From the archive · Last met Octobe
 the archive". A pair whose match tonight is already final can lead too, when no pair
 from the week before has a story: "Tonight · Head to head, all seasons". A tie counts as
 a meeting, and it is in the number of matches on the link, but nobody won it.
+When the series includes ties the headline qualifies its totals as decided matches.
+The regular-season bar labels the wins and states the tie count, including in
+the description for a screen reader. Three regular wins, a tie and seven playoff
+wins give ten decisions and eleven matches on the link.
 
 **No pair, no block.** The page then starts with the charts. It says nothing about
 comebacks, close games or single throws, because the league does not record them.
@@ -172,13 +176,17 @@ its team page. A team whose row is gone is plain text.
    "The race for the top title". Fewer than two titles: no story, and the
    champions lead. It comes first since 2026-12-24, because Home already leads
    with the champions' headline.
-2. **Champions.** Last season's champions, the top division first: logo, name,
-   division, season record, and "First title on record" or "8th title on
-   record". "Kept the title" shows only when the same team won the same
-   division the season before, and only for plain Competitive, Intermediate or
-   Recreational. A Hidden or missing division gets no tag. The headline is
-   "<team> did it again.", "<team> took the top title.", or "<season>
-   champions" when there is no single Competitive champion.
+2. **Champions.** Three distinct divisions get the headline “Three ways to win
+   it.” Each champion gets one row with its logo, division, linked team name,
+   record and one short fact. The same rules as the season cards check the score,
+   finish and opponents for a reset, rematch or unbeaten run. Only a unique
+   position in that bracket can establish a seed. These checks use the public
+   scores, finish and bracket participants in the shared Record Book read.
+   There are no card links. A confirmed contradiction removes a disputed
+   champion from this list. With too little evidence for a special story, the
+   row gives the title count and whether the same team kept that division's
+   title. A Hidden or missing division gets no tag. When the field differs from
+   three distinct divisions the heading follows the usual Home rule.
 3. **Rivalries.** The three closest all-time records between two teams that both
    had a division (not Hidden) last season. Every decided match counts, playoffs
    too; a tie or a bye does not. At least 10 matches. Order: smallest difference,
@@ -217,32 +225,25 @@ Compare". With large text on a phone the rows wrap; no value leaves the screen.
 
 ## What is counted, and what is not
 
-The page divides teams into two populations and mixes them in one place.
+**Active or rated teams** have a Power Score and at least one win or loss.
+The averages, median, division strength and parity figures all use this group.
+If four teams have a rating and all four fall within ten points of the mean,
+the parity card says “4 of 4 rated teams within 10 points of average.”
 
-**Active teams** are teams that have played at least one match **and** have a
-power score. Everything on this page is computed over active teams: the averages,
-the median, the division strength bars, the parity numbers, and every top
-performer.
+**Teams** counts everyone in the standings. With 32 registered and only four
+rated, the parity card separately reports “28 unrated.”
 
-**All teams** is every team in the standings, including teams that have not
-played. Only one number uses it: the **Teams** card.
-
-The "Competitive Teams" figure on the parity card is therefore shown as
-"_n_ / _total_" where the numerator counts active teams and the denominator
-counts all teams. In a season that has just started, that reads badly.
-
-**Matches Played** is worked out by adding up every active team's wins and
-losses and halving the result, on the assumption that both sides of every match
-are in the population. A match played against a team that has no power score —
-one that has only ever tied, say — is counted once and then halved, so the figure
-can come out half a match wrong and is rounded.
+**Matches Played** counts completed regular-season matches between two teams
+once per match ID, including ties, plus decided playoff matches in that season.
+Byes are excluded. If the Record Book or current season is unavailable the
+tile shows a dash and “Unavailable.”
 
 ## What each number means
 
 | Number                | How it is worked out                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Teams**             | Every team in the standings, played or not.                                                                                                                                                                                                                                                                                                                                                                              |
-| **Matches Played**    | Active teams' wins plus losses, divided by two, rounded.                                                                                                                                                                                                                                                                                                                                                                 |
+| **Matches Played**    | Completed regular-season matches including ties, plus decided playoff matches.                                                                                                                                                                                                                                                                                                                                                                 |
 | **Avg Power Score**   | The mean power score of active teams, one decimal.                                                                                                                                                                                                                                                                                                                                                                       |
 | **Median**            | The middle power score of active teams. Shown under the average so the two can be compared.                                                                                                                                                                                                                                                                                                                              |
 | **Avg Win Rate**      | The mean win percentage of active teams, one decimal.                                                                                                                                                                                                                                                                                                                                                                    |
@@ -250,7 +251,7 @@ can come out half a match wrong and is rounded.
 | **Parity Index**      | 100 minus four times the standard deviation of power score, floored at 0. A perfectly even league scores 100; a spread of 25 points scores 0.                                                                                                                                                                                                                                                                            |
 | **Std Deviation**     | The spread of power scores, one decimal.                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Top-Bottom Gap**    | Best active team's power score minus the worst active team's.                                                                                                                                                                                                                                                                                                                                                            |
-| **Competitive Teams** | Active teams within ten power-score points of the league average.                                                                                                                                                                                                                                                                                                                                                        |
+| **Near average**      | Rated teams within ten points of the mean Power Score, out of all rated teams.                                                                                                                                                                                                                                                                                                                                                        |
 | **Division Matchups** | Combined wins between each pair of different divisions, **across every season the league has ever played**. Matches played inside one division are not counted, and playoff matches never are — a bracket holds one division, so every playoff match is a same-division match. A team that dropped out and was moved to Hidden is counted under the division it played in; with no known division the match is left out. |
 | **Top Performers**    | Six single-team superlatives, described below.                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -336,11 +337,6 @@ here directly is not.
 
 ## Edge cases
 
-- **"Competitive Teams" mixes two populations.** The numerator counts teams that
-  have played; the denominator counts every team. Early in a season it can read
-  "3 / 22" when only four teams have played at all.
-- **Matches Played can be wrong by one.** Halving a total that includes a
-  one-sided match rounds to the nearest whole match.
 - **"Biggest Drop" can show a rise.** It takes the first of the week's fallers
   without checking that the change is negative, so in a week when nobody fell it
   shows the smallest riser as a drop. "Most Improved" does check.
@@ -367,8 +363,6 @@ here directly is not.
 - **"Biggest Drop" can be a rise.** The risers list is filtered for a positive
   change and the fallers list is not. **May be worth treating as a bug rather
   than documenting.**
-- **The "Competitive Teams" ratio compares two different populations.** **May be
-  worth treating as a bug rather than documenting.**
 - **One failing source blanks the entire page**, including the cards whose data
   arrived successfully. **May be worth treating as a bug rather than
   documenting.**

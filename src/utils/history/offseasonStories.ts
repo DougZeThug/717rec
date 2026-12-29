@@ -15,6 +15,7 @@ import {
   type SeasonChampion,
   type SeasonTeamRow,
 } from './champions';
+import { championSummary } from './championSummary';
 import {
   buildRecordBook,
   isDecided,
@@ -119,7 +120,13 @@ const readShelf = (source: RecordBookSource, todayKey: string): Shelf | null => 
   return { source, teams, seasons, last, previous: seasons.at(-2) };
 };
 
-const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStory | null => {
+const tellChampions = ({
+  source,
+  seasons,
+  teams,
+  last,
+  previous,
+}: Shelf): ChampionsStory | null => {
   const rows = last.rows.map((row) => ({
     ...makeTeamRef(teams, row.teamId),
     divisionName: row.divisionName,
@@ -128,15 +135,23 @@ const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStor
   }));
   const picked = pickChampions(rows, previous?.rows ?? []);
   if (picked.length === 0) return null;
-  const champions = picked.map((champion) => {
+  const champions = picked.flatMap((champion) => {
+    const summary = championSummary(source, last.id, champion.teamId);
+    if (summary === null) return [];
     const titles = seasons.filter((season) =>
       season.rows.some((row) => row.champion && row.teamId === champion.teamId)
     ).length;
     const nth = titles === 1 ? 'First' : formatOrdinal(titles);
     const note = champion.kept ? `Kept the title · ${nth} on record` : `${nth} title on record`;
-    return { ...champion, note };
+    return [{ ...champion, note: summary ?? note }];
   });
-  return { headline: championsHeadline(last.name, picked), champions };
+  if (!champions.length) return null;
+  const divisions = new Set(champions.map(({ division }) => division).filter(Boolean));
+  const headline =
+    champions.length === 3 && divisions.size === 3
+      ? 'Three ways to win it.'
+      : championsHeadline(last.name, champions);
+  return { headline, champions };
 };
 
 /** The one team with the most titles, or null when two share the lead. */
@@ -160,9 +175,17 @@ const breakersLine = (titles: TitleRaceStory['titles']): string | null => {
   return `${joinNames(names)} broke the run.`;
 };
 
-const tellTitleRace = ({ seasons, teams, last }: Shelf): TitleRaceStory | null => {
+const tellTitleRace = (
+  { seasons, teams, last }: Shelf,
+  latest: ChampionsStory | null
+): TitleRaceStory | null => {
   const all = seasons.flatMap((season) => {
-    const winner = competitiveChampion(season.rows);
+    // A final correction that withholds a title in the rows below also applies
+    // to the latest square of the dynasty strip.
+    const winner =
+      season.id === last.id
+        ? competitiveChampion(latest?.champions ?? [])
+        : competitiveChampion(season.rows);
     return winner ? [{ season, team: makeTeamRef(teams, winner.teamId) }] : [];
   });
   // One title is not a race: the champions story already tells it.
@@ -396,11 +419,12 @@ export const buildOffseasonStories = (
 ): OffseasonStories | null => {
   const shelf = readShelf(source, todayKey);
   if (!shelf) return null;
+  const champions = tellChampions(shelf);
   return {
     seasonName: shelf.last.name,
     coverage: coverageLine(shelf.seasons),
-    champions: tellChampions(shelf),
-    titleRace: tellTitleRace(shelf),
+    champions,
+    titleRace: tellTitleRace(shelf, champions),
     rivalries: tellRivalries(shelf),
     numbers: tellNumbers(shelf),
     gains: tellGains(shelf),

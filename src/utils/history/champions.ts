@@ -1,7 +1,6 @@
 /**
  * Who won a finished season, in words. Pure functions shared by the offseason
- * edition (Insights) and the Home section above League History, so the two
- * always print the same headline.
+ * edition (Insights) and the Home section above League History.
  */
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import {

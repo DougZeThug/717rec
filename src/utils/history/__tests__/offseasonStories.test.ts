@@ -165,7 +165,7 @@ describe('champions', () => {
       ],
     })?.champions;
 
-    expect(story?.headline).toBe('Aces did it again.');
+    expect(story?.headline).toBe('Three ways to win it.');
     expect(story?.champions.map(({ teamName, note }) => [teamName, note])).toEqual([
       ['Aces', 'Kept the title · 3rd on record'],
       ['Bags', 'First title on record'],
@@ -173,6 +173,81 @@ describe('champions', () => {
     ]);
     expect(story?.champions[0]).toMatchObject({ record: '15–4', logoUrl: 'aces.png' });
     expect(story?.champions[2].division).toBe('Recreational');
+  });
+
+  it('prints a verified reset, unbeaten run and answer from the same rows as the cards', () => {
+    const play = (
+      team: string,
+      opponent: string,
+      group: string,
+      round: number,
+      us = 2,
+      them = 0
+    ): RecordPlayoffMatch => ({
+      ...playoff(team, opponent, us > them ? team : opponent, team),
+      games: [us, them],
+      matchType: group,
+      round,
+    });
+    const data: Partial<RecordBookSource> = {
+      teams: [...TEAMS, { id: 'f', name: 'Foxes' }, { id: 'g', name: 'Geese' }],
+      seasonStats: [
+        champ('a', 's1', 'Competitive'),
+        { ...champ('a', 's3', 'Competitive'), matchWins: 3, matchLosses: 1 },
+        { ...champ('b', 's3', 'Intermediate'), matchWins: 5, matchLosses: 1 },
+        { ...champ('c', 's3', 'Recreational'), matchWins: 2, matchLosses: 2 },
+      ],
+      brackets: ['a', 'b', 'c'].map((id) => ({
+        id,
+        seasonId: 's3',
+        isDouble: true,
+        drawable: true,
+        seeds: { [id]: 7 },
+      })),
+      regularMatches: [
+        ...meetings('c', 'd', 0, 1),
+        ...meetings('c', 'e', 0, 1),
+        ...meetings('b', 'd', 0, 1),
+      ].map((match) => ({ ...match, games: [0, 2] })),
+      playoffMatches: [
+        play('a', 'd', 'winners', 1, 1, 2),
+        play('a', 'e', 'losers', 1),
+        play('a', 'd', 'finals', 1),
+        play('a', 'd', 'finals', 2),
+        ...['f', 'g', 'd', 'e'].map((id, i) => play('b', id, 'winners', i + 1)),
+        play('b', 'd', 'finals', 1, 2, 1),
+        play('c', 'd', 'winners', 1),
+        play('c', 'e', 'finals', 1),
+      ],
+    };
+    const notes = (source: Partial<RecordBookSource>) =>
+      tell(source)?.champions?.champions.map(({ note }) => note);
+    expect(notes(data)).toEqual([
+      'Two finals for title No. 2.',
+      'Seeded seventh. Four sweeps, then a 2–1 final.',
+      'Swept by both. Beat both for the title.',
+    ]);
+    expect(
+      notes({ ...data, brackets: data.brackets?.map((row) => ({ ...row, seeds: {} })) })?.[1]
+    ).toBe('First title on record');
+    const missing = data.playoffMatches?.filter((row) => row.bracketId !== 'b' || row.round !== 3);
+    expect(notes({ ...data, playoffMatches: missing })?.[1]).toBe('First title on record');
+    const dropped = [...(data.seasonStats ?? []), row('d', 's3', 'Hidden2')];
+    expect(notes({ ...data, seasonStats: dropped })).toEqual([
+      'Kept the title · 2nd on record',
+      'First title on record',
+      'First title on record',
+    ]);
+    const corrected = data.playoffMatches?.map((row) =>
+      row.bracketId === 'a' && row.matchType === 'finals' && row.round === 2
+        ? { ...row, winnerId: 'd' }
+        : row
+    );
+    const revised = tell({ ...data, playoffMatches: corrected });
+    expect(revised?.titleRace).toBeNull();
+    const changed = revised?.champions;
+    expect(changed?.champions.map(({ teamId }) => teamId)).toEqual(['b', 'c']);
+    expect(changed?.headline).not.toBe('Three ways to win it.');
   });
 
   it('counts an old title without calling it kept', () => {

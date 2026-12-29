@@ -37,68 +37,45 @@ const Story: React.FC<{
   </PaperSection>
 );
 
-type Champion = NonNullable<OffseasonStories['champions']>['champions'][number];
-
-/** The top champion: one flat orange print block, the logo big. */
-const LeadChampion: React.FC<{ champion: Champion }> = ({ champion }) => (
-  <div
-    className={cn(
-      'paper-ink grid grid-cols-[3fr_2fr] gap-x-[min(1rem,5vw)] gap-y-3 border bg-paper-orange p-[min(1rem,5vw)] text-paper-ink',
-      'md:grid-cols-2 md:gap-x-8 md:p-6',
-      RULE
-    )}
-  >
-    <LogoSquare team={champion} className="border-paper-ink md:row-span-2 dark:border-paper-ink" />
-    <div className="flex flex-col justify-between gap-2">
-      <p className="paper-mono text-xs">{champion.division}</p>
-      <p className="paper-display text-[min(14vw,96px)] whitespace-nowrap tabular-nums lg:text-[120px]">
-        {champion.record}
-      </p>
-    </div>
-    <div className="col-span-2 self-end md:col-span-1">
-      <h4 className="paper-display text-balance text-[52px] [overflow-wrap:anywhere] lg:text-[80px]">
-        <TeamPageLink team={champion} />
-      </h4>
-      <p className="mt-2 text-sm font-semibold">{champion.note}</p>
-    </div>
-  </div>
-);
-
+/** Equal space for each division. The strip above already names the dynasty. */
 const ChampionsStory: React.FC<{
   story: NonNullable<OffseasonStories['champions']>;
   seasonName: string;
-}> = ({ story, seasonName }) => {
-  const [lead, ...others] = story.champions;
-  return (
-    <Story label="Champions" meta={seasonName} headline={story.headline}>
-      <div
-        className={cn(
-          'grid grid-cols-1 gap-4 [overflow-wrap:anywhere] lg:grid-cols-[2fr_1fr] lg:gap-6',
-          ROWS
-        )}
-      >
-        <LeadChampion champion={lead} />
-        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-1 lg:gap-6">
-          {others.map((champion) => (
-            <li key={champion.teamId} className="grid content-start gap-3 lg:grid-cols-2 lg:gap-4">
-              <LogoSquare team={champion} />
-              <div className="min-w-0">
-                <p className={cn('paper-mono text-xs', INK)}>{champion.division}</p>
-                <h4 className={cn(NAME, 'mt-2 text-[24px] lg:text-[32px]')}>
-                  <TeamPageLink team={champion} />
-                </h4>
-                <p className={cn('paper-display mt-2 text-[20px] tabular-nums', INK)}>
-                  {champion.record}
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">{champion.note}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Story>
-  );
-};
+}> = ({ story, seasonName }) => (
+  <Story label="Champions" meta={seasonName} headline={story.headline}>
+    <ul className={cn(ROWS, 'pb-3')}>
+      {story.champions.map((champion) => (
+        <li
+          key={champion.teamId}
+          className={cn(
+            RULE,
+            'grid grid-cols-[min(19vw,5rem)_1fr] gap-x-3 gap-y-2 items-center border-t py-3 [overflow-wrap:anywhere] md:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1fr)_5rem] md:gap-x-6 md:py-4'
+          )}
+        >
+          <LogoSquare team={champion} />
+          <div className="min-w-0">
+            <p className={cn('paper-mono text-xs', INK)}>{champion.division}</p>
+            <h4 className={cn(NAME, 'mt-1 text-[28px] lg:text-[40px]')}>
+              <TeamPageLink team={champion} />
+            </h4>
+          </div>
+          <p className="col-start-2 row-start-2 text-pretty font-medium md:col-auto md:row-auto md:text-lg">
+            {champion.note}
+          </p>
+          <p
+            className={cn(
+              'paper-display col-start-1 row-start-2 text-center text-[20px] tabular-nums md:col-auto md:row-auto md:text-right md:text-[32px]',
+              INK
+            )}
+          >
+            <span className="sr-only">Season record </span>
+            {champion.record}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </Story>
+);
 
 const TitleRaceStory: React.FC<{ story: NonNullable<OffseasonStories['titleRace']> }> = ({
   story,
@@ -145,7 +122,7 @@ const RivalrySide: React.FC<{ team: TeamRef; big: boolean }> = ({ team, big }) =
 /** The ticket's lower line, under the tear. */
 const TicketStub: React.FC<{ matches: number }> = ({ matches }) => (
   <span className={cn('paper-mono flex flex-wrap justify-between px-3 pb-3 text-xs', INK)}>
-    <span>{matches} matches</span>{' '}
+    <span>{matches} decided matches</span>{' '}
     <span>
       Compare <span aria-hidden="true">→</span>
     </span>
@@ -202,7 +179,7 @@ const RivalriesStory: React.FC<{ story: NonNullable<OffseasonStories['rivalries'
       ))}
     </ul>
     <p className="px-3 pt-3 text-xs text-muted-foreground">
-      All-time matches, playoffs included. At least 10 played.
+      All-time wins, playoffs included. At least 10 decided matches.
     </p>
   </Story>
 );

@@ -1,3 +1,4 @@
+import { BRACKET_FORMATS } from '@/constants/brackets';
 import { supabase } from '@/integrations/supabase/client';
 import { fetchAllPages, SUPABASE_PAGE_SIZE } from '@/services/shared/pagination';
 import { handleDatabaseError } from '@/utils/errorHandler';
@@ -7,6 +8,7 @@ import type {
   RecordRegularMatch,
   RecordSeasonStat,
 } from '@/utils/history/recordBook';
+import { uniqueSeeds } from '@/utils/seasonCard/toCardMatch';
 
 interface MatchRow {
   id: string;
@@ -15,11 +17,14 @@ interface MatchRow {
   team1_id: string | null;
   team2_id: string | null;
   winner_id: string | null;
+  team1_game_wins: number | null;
+  team2_game_wins: number | null;
 }
 
 // Only what the records need. Never metadata, players, published_by,
 // created_by or any note: the Record Book is public.
-const MATCH_COLUMNS = 'id, season_id, date, team1_id, team2_id, winner_id';
+const MATCH_COLUMNS =
+  'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
 
 const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   id: row.id,
@@ -28,7 +33,25 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   team1Id: row.team1_id,
   team2Id: row.team2_id,
   winnerId: row.winner_id,
+  games: [row.team1_game_wins, row.team2_game_wins],
 });
+
+/** Seeds are optional. A missing relationship or a restricted participant
+ * table must not take down the Record Book. The bracket itself is required. */
+const readBrackets = async () => {
+  const result = await supabase
+    .from('brackets')
+    .select(
+      'id, season_id, format, uses_brackets_manager, participant!participant_tournament_id_fkey(team_id, position)'
+    );
+  if (!result.error || !['PGRST200', 'PGRST201', '42501'].includes(result.error.code))
+    return result;
+
+  const basic = await supabase
+    .from('brackets')
+    .select('id, season_id, format, uses_brackets_manager');
+  return { ...basic, data: basic.data?.map((row) => ({ ...row, participant: [] })) ?? null };
+};
 
 /**
  * Everything the League Record Book and the offseason edition of the Insights
@@ -47,13 +70,13 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       supabase.from('seasons').select('id, name, start_date, end_date, is_active, playoffs_active'),
       // Every team, Hidden included: a record holder may have dropped out since.
       supabase.from('teams').select('id, name, logo_url, image_url'),
-      supabase.from('brackets').select('id, season_id'),
+      readBrackets(),
       fetchAllPages(
         (from, to) =>
           supabase
             .from('team_season_stats')
             .select(
-              'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
+              'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses, playoff_rank, runner_up'
             )
             .order('season_id', { ascending: true })
             .order('team_id', { ascending: true })
@@ -88,7 +111,9 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
         (from, to) =>
           supabase
             .from('playoff_matches')
-            .select('id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id')
+            .select(
+              'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score'
+            )
             .not('winner_id', 'is', null)
             .order('id', { ascending: true })
             .range(from, to),
@@ -120,11 +145,19 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       name: row.name,
       logoUrl: row.logo_url || row.image_url || null,
     })),
-    brackets: (bracketsResult.data ?? []).map((row) => ({ id: row.id, seasonId: row.season_id })),
+    brackets: (bracketsResult.data ?? []).map((row) => ({
+      id: row.id,
+      seasonId: row.season_id,
+      isDouble: row.format === BRACKET_FORMATS.DOUBLE,
+      drawable: row.uses_brackets_manager !== false,
+      seeds: uniqueSeeds(row.participant ?? []),
+    })),
     seasonStats: seasonStats.map((row): RecordSeasonStat => ({
       teamId: row.team_id,
       seasonId: row.season_id,
       champion: row.champion === true,
+      playoffRank: row.playoff_rank,
+      runnerUp: row.runner_up === true,
       powerScore: row.power_score,
       matchWins: row.match_wins,
       matchLosses: row.match_losses,
@@ -132,7 +165,11 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       gameWins: row.game_wins,
       gameLosses: row.game_losses,
     })),
-    regularMatches: [...current, ...archived].map(toRegularMatch),
+    // An archive in progress can return one match twice. Keep the current
+    // score and use the same ledger for totals, headlines and dated recaps.
+    regularMatches: [
+      ...new Map([...archived, ...current].map((row) => [row.id, row])).values(),
+    ].map(toRegularMatch),
     playoffMatches: playoffs.map((row): RecordPlayoffMatch => ({
       id: row.id,
       bracketId: row.bracket_id,
@@ -142,6 +179,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       team1Id: row.team1_id,
       team2Id: row.team2_id,
       winnerId: row.winner_id,
+      games: [row.team1_score, row.team2_score],
     })),
   };
 };
