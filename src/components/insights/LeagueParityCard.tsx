@@ -12,7 +12,7 @@ interface LeagueParityCardProps {
 const ParityStat: React.FC<{
   label: string;
   value: string | number;
-  description: string;
+  description: React.ReactNode;
   icon: React.ElementType;
 }> = ({ label, value, description, icon: Icon }) => (
   <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
@@ -43,6 +43,7 @@ const getParityColor = (index: number) => {
 };
 
 const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams }) => {
+  const unrated = totalTeams - parity.ratedTeams;
   return (
     <div className="border rounded-lg bg-card shadow-xs p-4">
       <h3 className="paper-title font-bebas text-lg tracking-wide uppercase text-foreground mb-4">
@@ -70,7 +71,7 @@ const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams 
         </div>
         <div className="flex justify-between mt-1 text-xs text-muted-foreground">
           <span>Lopsided</span>
-          <span>Competitive</span>
+          <span>Even</span>
         </div>
       </div>
 
@@ -89,9 +90,14 @@ const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams 
           icon={Minus}
         />
         <ParityStat
-          label="Competitive Teams"
-          value={`${parity.competitiveTeams} / ${totalTeams}`}
-          description="Within 10pts of average"
+          label="Near average"
+          value={`${parity.competitiveTeams} of ${parity.ratedTeams}`}
+          description={
+            <>
+              rated teams within 10 points of average
+              {unrated > 0 && <span className="mt-1 block font-medium">{unrated} unrated</span>}
+            </>
+          }
           icon={Users}
         />
       </div>

@@ -72,7 +72,21 @@ describe('useLeagueInsights', () => {
     const { result } = renderHook(() => useLeagueInsights());
     expect(result.current.overview).not.toBeNull();
     expect(result.current.overview?.totalTeams).toBe(3);
-    expect(result.current.overview?.totalMatches).toBeGreaterThan(0);
+    expect(result.current.parity?.ratedTeams).toBe(3);
+  });
+
+  it('uses only the four rated teams for parity in a field of 32', () => {
+    (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({
+      rankings: Array.from({ length: 32 }, (_, i) =>
+        i < 4
+          ? makeRanking(String(i), 49 + i)
+          : { ...makeRanking(String(i), 0, 0, 0), powerScore: null }
+      ),
+      isLoading: false,
+    });
+    const { result } = renderHook(() => useLeagueInsights());
+    expect(result.current.overview?.totalTeams).toBe(32);
+    expect(result.current.parity).toMatchObject({ ratedTeams: 4, competitiveTeams: 4 });
   });
 
   it('computes divisionStrength grouped by division', () => {

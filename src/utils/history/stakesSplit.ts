@@ -180,16 +180,24 @@ const headlineOf = ({
   regularLeader,
   playoffLeader,
   matches,
-}: Pick<StakesSplit, 'regularLeader' | 'playoffLeader' | 'matches'>) => {
+  meetings,
+}: Pick<StakesSplit, 'regularLeader' | 'playoffLeader' | 'matches' | 'meetings'>) => {
   const [first, second] = [regularLeader, playoffLeader];
   const firstWins = first.regular + first.playoffs;
   const inPlayoffs = teamWon(second, second.playoffs, first.playoffs + second.playoffs, 'playoff');
   if (firstWins * 2 === matches) return `${firstWins} wins each. ${inPlayoffs}`;
+  const hasTies = meetings > matches;
+  const total = hasTies ? `${matches} decided matches` : matches;
   if (firstWins * 2 > matches) {
-    return `${first.team.teamName} won ${firstWins} of ${matches}. ${inPlayoffs}`;
+    return `${first.team.teamName} won ${firstWins} of ${total}. ${inPlayoffs}`;
   }
-  const inRegular = teamWon(first, first.regular, first.regular + second.regular, 'regular-season');
-  return `${second.team.teamName} won ${matches - firstWins} of ${matches}. ${inRegular}`;
+  const inRegular = teamWon(
+    first,
+    first.regular,
+    first.regular + second.regular,
+    hasTies ? 'decided regular-season' : 'regular-season'
+  );
+  return `${second.team.teamName} won ${matches - firstWins} of ${total}. ${inRegular}`;
 };
 
 /** Lower-case words with one space around each, so "Air" is not found in "Fair". */

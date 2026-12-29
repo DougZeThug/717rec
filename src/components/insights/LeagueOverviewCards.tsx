@@ -6,9 +6,10 @@ import { LeagueOverview } from '@/hooks/useLeagueInsights';
 
 interface LeagueOverviewCardsProps {
   overview: LeagueOverview;
+  totalMatches: number | null;
 }
 
-const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) => {
+const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview, totalMatches }) => {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
       <SummaryCard
@@ -23,7 +24,9 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         iconColor="text-muted-foreground"
         iconBgColor=""
         title="Matches Played"
-        value={overview.totalMatches}
+        className="[&_p]:whitespace-normal"
+        value={totalMatches ?? '—'}
+        description={totalMatches === null ? 'Unavailable' : 'Ties included'}
       />
       <SummaryCard
         icon={BarChart3}

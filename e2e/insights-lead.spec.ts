@@ -223,6 +223,69 @@ test.describe('Insights: the lead story and its matches', () => {
     await expect(log(page).getByRole('listitem')).toHaveCount(4);
   });
 
+  test('a tie appears in all eleven meetings but never as a win, including after Back', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.clock.setFixedTime(MORNING_AFTER);
+    await stubLeague(page);
+    const four = regular.slice(0, 4).map((row, index) => ({
+      ...row,
+      ...readMatch(index, index === 0 ? '1-1' : '2-0', row.date),
+      ...(index === 0 ? { winner_id: null, winner_name: null, loser_id: null } : {}),
+    }));
+    const seven = Array.from({ length: 7 }, (_, index) => ({
+      ...playoffs[index % playoffs.length],
+      ...readMatch(index, '0-2', playoffs[index % playoffs.length].date),
+      id: `playoff-${index}`,
+    }));
+    const answer = (path: RegExp, rows: unknown[]) =>
+      page.route(path, (route) =>
+        route.fulfill(
+          route.request().method() === 'OPTIONS' ? jsonResponse(null, 204) : jsonResponse(rows)
+        )
+      );
+    await answer(/\/rest\/v1\/matches\?/, four.slice(0, 1));
+    await answer(/\/rest\/v1\/matches_archive/, four.slice(1));
+    await answer(/\/rest\/v1\/playoff_matches/, seven);
+    await answer(/\/rpc\/get_opponent_match_history/, [...four, ...seven]);
+    await answer(/\/rpc\/get_head_to_head_records/, [
+      {
+        team_id: AMIGOS,
+        opponent_id: CHEESERS,
+        matches_played: 10,
+        wins: 3,
+        losses: 7,
+        game_wins: 7,
+        game_losses: 15,
+        win_pct: 30,
+        last_played_at: null,
+      },
+    ]);
+    await page.goto('/insights');
+    const lead = page.getByRole('region', { name: /won 7 of 10 decided matches/ });
+    await expect(lead.getByRole('heading')).toHaveText(
+      'Pepperoni Cheesers won 7 of 10 decided matches. 3 Amigos won all 3 decided regular-season matches.'
+    );
+    await expect(lead.getByText('Regular season wins · 1 tie', { exact: true })).toBeVisible();
+    await expect(
+      lead.getByText('Regular season wins · 1 tie: 3 Amigos 3, Pepperoni Cheesers 0.')
+    ).toBeAttached();
+    const open = lead.getByRole('link', { name: 'See the 11 matches' });
+    if (process.env.INSIGHTS_SHOTS) {
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `${process.env.INSIGHTS_SHOTS}/tie-320.png` });
+    }
+    await open.click();
+    await expect(log(page).getByRole('listitem')).toHaveCount(11);
+    await log(page)
+      .getByRole('button', { name: /^Regular/ })
+      .click();
+    await expect(log(page).getByRole('listitem')).toHaveCount(4);
+    await page.goBack();
+    await expect(open).toBeVisible();
+  });
+
   test('Playoffs, the opponent, then Back: the pair, the filter, the totals and the focus', async ({
     page,
   }) => {

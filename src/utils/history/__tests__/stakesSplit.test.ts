@@ -102,6 +102,19 @@ describe('pickStakesSplit', () => {
     expect(pickStakesSplit(book({ ...HAWKS_OWLS, ...wins }), EVERYONE)).toBeNull();
   });
 
+  it('counts the tie in the log and qualifies wins in both headline denominators', () => {
+    const source = book({ ...HAWKS_OWLS, regular: [3, 0], playoffs: [0, 7] });
+    source.regularMatches.push({ ...source.regularMatches[0], id: 'tie', winnerId: null });
+    expect(pickStakesSplit(source, EVERYONE)).toMatchObject({
+      matches: 10,
+      meetings: 11,
+      headline:
+        'Quarry Owls won 7 of 10 decided matches. Harbor Hawks won all 3 decided regular-season matches.',
+    });
+    source.playoffMatches.pop();
+    expect(pickStakesSplit(source, EVERYONE)).toBeNull();
+  });
+
   it('leaves out a team that does not play this season, and a match with no winner', () => {
     const source = book(HAWKS_OWLS);
     expect(pickStakesSplit(source, new Set(['a', 'c', 'd']))).toBeNull();

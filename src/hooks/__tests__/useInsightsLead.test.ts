@@ -68,8 +68,31 @@ afterEach(() => {
 
 describe('useInsightsLead', () => {
   it("passes this season's teams and its published headline, also in the playoffs", () => {
-    expect(run()).toEqual({ split: 'the split', isLoading: false });
+    expect(run()).toEqual({ split: 'the split', totalMatches: 0, isLoading: false });
     expect(pick).toHaveBeenCalledWith(source, new Set(IDS), 'Owls take it', WEEK_2);
+  });
+
+  it('counts a tie once, a regular decision and a playoff result, excluding byes and past seasons', () => {
+    const tie = { id: 'tie', seasonId: 'now', team1Id: 'a', team2Id: 'b', winnerId: null };
+    const win = { ...tie, id: 'win', winnerId: 'b' };
+    book.mockReturnValue(
+      done({
+        ...source,
+        regularMatches: [
+          tie,
+          tie,
+          win,
+          { ...win, id: 'past', seasonId: 'old' },
+          { ...win, id: 'bye', team1Id: null },
+        ],
+        playoffMatches: [
+          { ...win, bracketId: 'now-bracket' },
+          { ...win, bracketId: 'old-bracket' },
+          { ...win, team1Id: null, bracketId: 'now-bracket' },
+        ],
+      })
+    );
+    expect(run().totalMatches).toBe(3);
   });
 
   it('counts tonight from tomorrow', () => {
@@ -110,16 +133,16 @@ describe('useInsightsLead', () => {
   it('holds the page for the first try only', () => {
     const loading = { data: undefined, isLoading: true, failureCount: 0, errorUpdateCount: 0 };
     book.mockReturnValue(loading);
-    expect(run()).toEqual({ split: null, isLoading: true });
+    expect(run()).toEqual({ split: null, totalMatches: null, isLoading: true });
     book.mockReturnValue({ ...loading, failureCount: 1 });
-    expect(run()).toEqual({ split: null, isLoading: false });
+    expect(run()).toEqual({ split: null, totalMatches: null, isLoading: false });
     // It failed before, and the reader came back to the tab: a new first try.
     book.mockReturnValue({ ...loading, errorUpdateCount: 1 });
-    expect(run()).toEqual({ split: null, isLoading: false });
+    expect(run()).toEqual({ split: null, totalMatches: null, isLoading: false });
   });
 
   it('still has a story when the published recap did not load', () => {
     recap.mockReturnValue({ data: undefined, isLoading: true, failureCount: 1 });
-    expect(run()).toEqual({ split: 'the split', isLoading: false });
+    expect(run()).toEqual({ split: 'the split', totalMatches: 0, isLoading: false });
   });
 });

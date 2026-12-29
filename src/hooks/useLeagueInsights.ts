@@ -13,7 +13,6 @@ export interface DivisionStrength {
 
 export interface LeagueOverview {
   totalTeams: number;
-  totalMatches: number;
   avgPowerScore: number;
   avgWinPct: number;
   medianPowerScore: number;
@@ -23,6 +22,7 @@ export interface ParityMetrics {
   standardDeviation: number;
   parityIndex: number; // 0-100, higher = more parity
   topBottomGap: number; // difference between #1 and last
+  ratedTeams: number;
   competitiveTeams: number; // teams within 10 points of average
 }
 
@@ -119,12 +119,10 @@ export function useLeagueInsights(): LeagueInsightsData {
 
     const powerScores = activeTeams.map((r) => r.powerScore);
     const avgPowerScore = powerScores.reduce((s, v) => s + v, 0) / powerScores.length;
-    const totalMatches = activeTeams.reduce((s, r) => s + r.wins + r.losses, 0) / 2; // each match counted twice
 
     // === Overview ===
     const overview: LeagueOverview = {
       totalTeams: rankings.length,
-      totalMatches: Math.round(totalMatches),
       avgPowerScore: Math.round(avgPowerScore * 10) / 10,
       avgWinPct:
         Math.round(
@@ -171,6 +169,7 @@ export function useLeagueInsights(): LeagueInsightsData {
       standardDeviation: Math.round(stdDev * 10) / 10,
       parityIndex,
       topBottomGap: Math.round(topBottomGap * 10) / 10,
+      ratedTeams: activeTeams.length,
       competitiveTeams,
     };
 

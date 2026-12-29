@@ -36,7 +36,6 @@ import LeagueInsightsContainer from '../LeagueInsightsContainer';
 const data: LeagueInsightsData = {
   overview: {
     totalTeams: 12,
-    totalMatches: 40,
     avgPowerScore: 50,
     avgWinPct: 50,
     medianPowerScore: 50,
@@ -48,6 +47,7 @@ const data: LeagueInsightsData = {
     standardDeviation: 5,
     parityIndex: 80,
     topBottomGap: 20,
+    ratedTeams: 12,
     competitiveTeams: 6,
   },
   topPerformers: [],
@@ -60,7 +60,7 @@ const data: LeagueInsightsData = {
 describe('LeagueInsightsContainer content', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseInsightsLead.mockReturnValue({ split: null, isLoading: false });
+    mockUseInsightsLead.mockReturnValue({ split: null, totalMatches: 40, isLoading: false });
   });
 
   it('lays out the heading, overview, charts row, matchups and top performers', async () => {

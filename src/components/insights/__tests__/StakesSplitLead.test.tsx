@@ -46,6 +46,32 @@ describe('StakesSplitLead', () => {
     expect(screen.getByText(line)).toBeVisible();
   });
 
+  it('labels the wins and the tie visually and aloud, and links to all eleven results', () => {
+    render(
+      <StakesSplitLead
+        split={{
+          headline:
+            'Quarry Owls won 7 of 10 decided matches. Harbor Hawks won all 3 decided regular-season matches.',
+          matches: 10,
+          meetings: 11,
+          regularLeader: side('t1', 'Harbor Hawks', 3, 0),
+          playoffLeader: side('t2', 'Quarry Owls', 0, 7),
+          meeting: { kind: 'playoffs' },
+        }}
+      />,
+      { wrapper: MemoryRouter }
+    );
+    expect(screen.getByText('Regular season wins · 1 tie')).toBeVisible();
+    expect(
+      screen.getByText('Regular season wins · 1 tie: Harbor Hawks 3, Quarry Owls 0.')
+    ).toHaveClass('sr-only');
+    expect(screen.getByText('Playoffs: Harbor Hawks 0, Quarry Owls 7.')).toHaveClass('sr-only');
+    expect(screen.getByRole('link', { name: 'See the 11 matches' })).toHaveAttribute(
+      'href',
+      '/compare?team1=t1&team2=t2&matches=all'
+    );
+  });
+
   // Its result is in before the week is finished: new, not from the archive.
   it('says "Tonight" about a match that is already over tonight', () => {
     vi.useFakeTimers({ now: new Date('2026-10-23T02:00:00Z'), toFake: ['Date'] });

@@ -63,6 +63,7 @@ const kickerOf = (meeting: StakesSplit['meeting']): string => {
  */
 const StakesSplitLead: React.FC<{ split: StakesSplit }> = ({ split }) => {
   const { regularLeader: first, playoffLeader: second, meetings, headline, meeting } = split;
+  const ties = meetings - split.matches;
   return (
     <section
       aria-labelledby="insights-lead"
@@ -84,7 +85,9 @@ const StakesSplitLead: React.FC<{ split: StakesSplit }> = ({ split }) => {
           <span className="min-w-0 text-right">{second.team.teamName}</span>
         </p>
         <PartBar
-          label="Regular season"
+          label={
+            ties ? `Regular season wins · ${ties} ${ties === 1 ? 'tie' : 'ties'}` : 'Regular season'
+          }
           first={[first, first.regular]}
           second={[second, second.regular]}
         />

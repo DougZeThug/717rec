@@ -123,7 +123,7 @@ const LiveInsights: React.FC<PhaseProps> = (props) => {
         <TopPerformersSection performers={topPerformers} />
 
         {/* The league's totals: true, but no story, so they come last. */}
-        <LeagueOverviewCards overview={overview} />
+        <LeagueOverviewCards overview={overview} totalMatches={lead.totalMatches} />
       </div>
     </div>
   );
