@@ -544,6 +544,34 @@ describe('a title won through a bracket reset', () => {
     );
   });
 
+  it('withholds the stale championship until the corrected 4–2 snapshot catches up', () => {
+    const matches = comeback();
+    Object.assign(matches[5], { result: 'L', games: [1, 2] });
+    const old = { ...CHAMPION, matchWins: 5, matchLosses: 1 };
+    const card = build(source(matches, { ...BRACKET, droppedOut: [DOGS] }, old));
+    expect(card).toMatchObject({ total: '5–1', matches: [], parts: null, finish: null });
+    expect(keys(card)).toEqual(['record']);
+    const linked = readMoment(card, { key: 'title', event: null });
+    expect(linked.option.key).toBe('record');
+    expect(linked.change).toBeTruthy();
+    const shown = presentCard(card, linked.option);
+    expect(shown.text).toMatch(/finish is unverified/);
+    expect(cardMessage(shown)).toContain(shown.text);
+    expect(JSON.stringify(shown)).not.toMatch(/champion|runner-up|enchilada/i);
+    const current = build(source(matches, BRACKET, { isRunnerUp: true, playoffRank: 2 }));
+    expect(current).toMatchObject({ total: '4–2', finish: 'Runner-up' });
+  });
+
+  it('withholds stale second place after a corrected win, then restores the verified title', () => {
+    const matches = comeback();
+    const old = { isRunnerUp: true, playoffRank: 2, matchWins: 4, matchLosses: 2 };
+    const card = build(source(matches, BRACKET, old));
+    expect(card).toMatchObject({ total: '4–2', parts: null, finish: null });
+    expect(keys(card)).toEqual(['record']);
+    expect(card.options[0].text).toMatch(/finish is unverified/);
+    expect(buildTitle(matches)).toMatchObject({ total: '5–1', finish: 'Champion' });
+  });
+
   // The season closed, then the last final was corrected: only the flag is old.
   it('claims no title over a lost last final, whatever the season record says', () => {
     const matches = comeback();

@@ -139,7 +139,11 @@ const trustBracket = (source: SeasonCardSource, season: CardSeason, mine: readon
   const lostIt = lastFinal?.result === 'L';
   const isDenied = isChampion ? lostIt : lastFinal?.result === 'W';
   const place = { isChampion: false, isRunnerUp: lostIt, playoffRank: lostIt ? 2 : null };
-  return { source: { ...source, champions }, season: isDenied ? { ...season, ...place } : season };
+  return {
+    source: { ...source, champions },
+    season: isDenied ? { ...season, ...place } : season,
+    isDenied,
+  };
 };
 
 const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}–${losses}`;
@@ -179,6 +183,9 @@ export const buildSeasonCard = (
   if (!teamName) return { kind: 'none' };
 
   const mine = source.matches.filter((match) => match.seasonId === season.id).sort(inOrder);
+  // A corrected final can reach the bracket before the stored win/loss totals.
+  // Inspect it before suppressing inconsistent rows or resolving any names.
+  const trusted = trustBracket(source, season, mine);
   const all = recordOf(mine);
   // A row that is missing, or stored twice, would print a false pattern.
   const addsUp = all.wins === season.matchWins && all.losses === season.matchLosses;
@@ -202,7 +209,7 @@ export const buildSeasonCard = (
     today.get(teamId)?.isListed && today.get(opponentId)?.isListed
       ? { label: 'Open the series', to: `/compare?team1=${teamId}&team2=${opponentId}` }
       : null;
-  const trusted = trustBracket(source, season, matches);
+  const disputed = !addsUp && trusted.isDenied;
   const { moments, plain } = findMoments({
     ...trusted,
     teamName,
@@ -214,12 +221,9 @@ export const buildSeasonCard = (
     key: 'record',
     label: 'Plain record',
     headline: `${total} in ${season.name}.`,
-    text: recordText(
-      teamName,
-      total,
-      parts,
-      matches.filter((match) => match.result === 'T').length
-    ),
+    text: disputed
+      ? `The stored record (${total}) and the match results differ. The playoff finish is unverified.`
+      : recordText(teamName, total, parts, matches.filter((match) => match.result === 'T').length),
     treatment: 'strip',
     matchIds: [],
     link: null,
@@ -247,6 +251,8 @@ export const buildSeasonCard = (
     }));
 
   const now = today.get(teamId)?.name.trim() ?? null;
+  const options =
+    moments.length > 0 ? [...moments, ...notes, record] : [record, ...plain, ...notes];
   return {
     kind: 'card',
     card: {
@@ -255,11 +261,11 @@ export const buildSeasonCard = (
       seasonId: season.id,
       seasonName: season.name,
       divisionName: season.divisionName,
-      finish: lastSeasonFinish(trusted.season),
+      finish: disputed ? null : lastSeasonFinish(trusted.season),
       parts,
       total,
       matches,
-      options: moments.length > 0 ? [...moments, ...notes, record] : [record, ...plain, ...notes],
+      options: disputed ? [record] : options,
     },
   };
 };

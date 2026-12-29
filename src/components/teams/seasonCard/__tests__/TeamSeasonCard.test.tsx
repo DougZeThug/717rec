@@ -4,7 +4,11 @@ import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Team } from '@/types';
-import type { SeasonCard, SeasonCardResult } from '@/utils/seasonCard/buildSeasonCard';
+import {
+  buildSeasonCard,
+  type SeasonCard,
+  type SeasonCardResult,
+} from '@/utils/seasonCard/buildSeasonCard';
 
 const useSeasonCard = vi.fn();
 const capture = vi.fn();
@@ -192,6 +196,63 @@ describe('TeamSeasonCard', () => {
 });
 
 describe('what leaves the page', () => {
+  it('carries a disputed finish through the page, clipboard and actual export component', async () => {
+    const season = {
+      id: 'fall',
+      name: 'Fall 2026',
+      startDate: '2026-10-01',
+      isOver: true,
+      divisionName: 'Recreational',
+      matchWins: 5,
+      matchLosses: 1,
+      isChampion: true,
+      isRunnerUp: false,
+      playoffRank: 1,
+    };
+    const result = buildSeasonCard(
+      {
+        season,
+        seasons: [season],
+        editions: [],
+        champions: { us: 'Recreational' },
+        droppedOut: ['dogs'],
+        brackets: {},
+        matches: [
+          ...['1', '2', '3', '4'].map((id) => match(id, 'W')),
+          match('5', 'L'),
+          {
+            ...match('6', 'L'),
+            date: null,
+            games: [1, 2],
+            playoff: { group: 'finals', round: 2, position: 1, isFinal: true, bracketId: 'main' },
+          },
+        ],
+      },
+      'us',
+      [
+        { ...TEAM, logoUrl: null, isListed: true },
+        { id: 'dogs', name: 'Hole Enchilada Dogs', logoUrl: null, isListed: false },
+      ]
+    );
+    let drawn = '';
+    capture.mockImplementation(async (node: HTMLElement) => {
+      drawn = node.textContent ?? '';
+      return PNG;
+    });
+    show(result, '?card=fall&moment=title');
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
+    const copied = await navigator.clipboard.readText();
+    await user.click(screen.getByRole('button', { name: 'Save picture' }));
+    await screen.findByText(SAVED);
+    for (const surface of [screen.getByRole('article').textContent, copied, drawn]) {
+      expect(surface).toContain('5–1');
+      expect(surface).toContain('finish is unverified');
+      expect(surface).not.toMatch(/champion|runner-up|enchilada/i);
+    }
+    expect(copied).toContain('?card=fall&moment=record');
+  });
+
   it('saves the picture under the team and the season', async () => {
     showCard();
     await press('Save picture');
