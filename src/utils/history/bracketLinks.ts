@@ -10,6 +10,11 @@ export interface TeamPlayoffBracket {
 export const playoffBracketHref = (seasonId: string, bracketId: string): string =>
   `/playoffs?season=${encodeURIComponent(seasonId)}&bracket=${encodeURIComponent(bracketId)}`;
 
+/** The same page with one team's matches in order above the full bracket. */
+export const TEAM_PATH_PARAM = 'team';
+export const teamPathHref = (seasonId: string, bracketId: string, teamId: string): string =>
+  `${playoffBracketHref(seasonId, bracketId)}&${TEAM_PATH_PARAM}=${encodeURIComponent(teamId)}`;
+
 /**
  * The link to the bracket a team played in that season, or null. Only when
  * the answer is certain: the team played in exactly one bracket that season

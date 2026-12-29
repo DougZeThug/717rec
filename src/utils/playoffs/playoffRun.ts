@@ -39,21 +39,23 @@ export type PlayoffRun =
   /** The bracket does not say. */
   | { kind: 'unknown' };
 
-const HALF_ORDER = ['winners', 'losers', 'finals'];
+/** The halves of a bracket in the order a team goes through them. */
+export const HALF_ORDER = ['winners', 'losers', 'finals'];
 const GROUP_TYPES: Record<string, string> = {
   winners: 'winner-bracket',
   losers: 'loser-bracket',
   finals: 'final-group',
 };
 
-const isIn = (match: RunMatch, teamId: string) =>
+export const isIn = (match: RunMatch, teamId: string) =>
   match.team1Id === teamId || match.team2Id === teamId;
 
 /** The later match first: a team moves from the winners to the losers side, never back. */
 const byLatest = (a: RunMatch, b: RunMatch) =>
   HALF_ORDER.indexOf(b.matchType) - HALF_ORDER.indexOf(a.matchType) || b.round - a.round;
 
-const roundName = (match: RunMatch, { format, matches }: RunBracket): string => {
+/** The round as the drawing names it. */
+export const roundName = (match: RunMatch, { format, matches }: RunBracket): string => {
   const isSingle = format === BRACKET_FORMATS.SINGLE;
   // In a single elimination bracket the second half is the match for third place.
   if (isSingle && match.matchType !== 'winners') return 'Third-place match';
@@ -74,7 +76,7 @@ const isBye = (match: RunMatch, teamId: string) =>
  * slot) wins the first. The bracket library fills in both teams either way, so an
  * unneeded one looks like a match to come.
  */
-const isUnneededFinal = (match: RunMatch, matches: readonly RunMatch[]): boolean => {
+export const isUnneededFinal = (match: RunMatch, matches: readonly RunMatch[]): boolean => {
   if (match.matchType !== 'finals' || match.round === 1 || match.winnerId !== null) return false;
   const first = matches.find((m) => m.matchType === 'finals' && m.round === 1);
   return !first || first.winnerId === null || first.winnerId !== first.team2Id;

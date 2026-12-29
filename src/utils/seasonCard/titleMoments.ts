@@ -1,6 +1,6 @@
 /** What a season card can say about a title. Rules over the rows, for any team. */
 import type { CardSeason } from '@/types/seasonCard';
-import { playoffBracketHref } from '@/utils/history/bracketLinks';
+import { teamPathHref } from '@/utils/history/bracketLinks';
 import { formatOrdinal } from '@/utils/percentileUtils';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
@@ -29,13 +29,14 @@ const WON_TITLE = 'Won the title';
 const isConfirmed = ({ isChampion, playoffRank }: CardSeason): boolean =>
   isChampion && (playoffRank ?? 1) === 1;
 
+/** The matches of this team in that bracket, with the full bracket under them. */
 const bracketLink = (
-  { source, season }: MomentInput,
+  { source, season, teamId }: MomentInput,
   match: NamedMatch | undefined
 ): SeasonCardOption['link'] => {
   const id = match?.playoff?.bracketId;
   return id && source.brackets[id]?.drawable
-    ? { label: 'See the bracket', to: playoffBracketHref(season.id, id) }
+    ? { label: 'See the bracket', to: teamPathHref(season.id, id, teamId) }
     : null;
 };
 

@@ -122,7 +122,10 @@ describe('the fifth-place team', () => {
     expect(card.options[0]).toMatchObject({
       headline: 'The first win was a sweep.',
       text: 'After four losses, Corn Kitties beat Hole Enchilada Dogs 2–0 on October 15. Hole Enchilada Dogs went on to win the Recreational title.',
-      link: { label: 'Open the series', to: '/compare?team1=us&team2=t1' },
+      link: {
+        label: 'Every match with Hole Enchilada Dogs',
+        to: '/compare?team1=us&team2=t1&matches=all',
+      },
     });
     expect(option(card, 'first-win-ours').headline).toBe('Our first win? We swept the champs.');
     expect(option(card, 'record').text).toBe(
@@ -457,6 +460,8 @@ const BRACKET = {
   },
 };
 const CHAMPION = { isChampion: true, playoffRank: 1 };
+/** The team's own matches, with the full bracket under them. */
+const PATH_LINK = '/playoffs?season=fall&bracket=main&team=us';
 
 describe('a title won through a bracket reset', () => {
   /** Lost to t1 on the winners' side, then beat t1 in both finals. */
@@ -494,7 +499,7 @@ describe('a title won through a bracket reset', () => {
       headline: 'Eight titles. This one took two finals.',
       text: 'Hole Enchilada Dogs sent Corn Kitties to the losers’ bracket. Corn Kitties beat them to force a second final, then beat them again for the Recreational title.',
       roles: { [matches[4].id]: 'Forced the reset', [matches[5].id]: 'Won the title' },
-      link: { label: 'See the bracket' },
+      link: { label: 'See the bracket', to: PATH_LINK },
     });
     expect(title.link?.to).toContain('main');
     expect(presentCard(card, title).rows.map(({ spoken }) => spoken)).toEqual([
@@ -709,7 +714,7 @@ describe('a title won against the teams that swept this one', () => {
     expect(card.options[0]).toMatchObject({
       headline: 'They both swept us. We beat both for the title.',
       text: 'Sha-Bags and Hole Enchilada Dogs both swept Corn Kitties on October 15. In the playoffs, Corn Kitties beat them both to win the Recreational title.',
-      link: { label: 'See the bracket' },
+      link: { label: 'See the bracket', to: PATH_LINK },
     });
     expect(card.options[1].headline).toBe('Swept by both. Beat both for the title.');
     expect(option(card, 'title').headline).toBe('First Recreational title.');
@@ -810,7 +815,7 @@ describe('a title from the lower half of the seeds', () => {
       headline: 'Seeded seventh. Finished first.',
       text: 'Corn Kitties went 1–2 in the regular season, then won all four playoff matches. They lost one game there.',
       share: 'Three sweeps, then a 2–1 final.',
-      link: { label: 'See the bracket' },
+      link: { label: 'See the bracket', to: PATH_LINK },
     });
     const { rows } = presentCard(card, card.options[0]);
     expect(rows.map((row) => [row.role, row.score, row.isDecider])).toEqual([

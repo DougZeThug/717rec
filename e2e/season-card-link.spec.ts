@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
-import { FALL_2026, fall2026Tables, findMatch, stubFall2026, teamId } from './helpers/fall2026';
+import {
+  FALL_2026,
+  fall2026Tables,
+  findMatch,
+  RECREATIONAL,
+  stubFall2026,
+  stubFall2026Bracket,
+  teamId,
+} from './helpers/fall2026';
 
 /**
  * The link the three pilot teams get, in a real browser: what the first screen
@@ -205,12 +213,36 @@ test.describe('the address', () => {
     await picker(page).selectOption({ label: 'First win' });
     await expect(page.getByText('The first win was a sweep.')).toBeVisible();
     const spot = await page.evaluate(() => window.scrollY);
-    await page.getByRole('link', { name: 'Open the series' }).click();
-    await expect(page).toHaveURL(/\/compare/);
+    await page.getByRole('link', { name: `Every match with ${DOGS}` }).click();
+    await expect(page).toHaveURL(/\/compare\?.*matches=all/);
     await page.goBack();
     await expect(page.getByText('The first win was a sweep.')).toBeVisible();
     await expect(picker(page)).toHaveValue('first-win');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(spot);
+  });
+
+  test('opens the team’s path in the bracket, and Back finds the card again', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, DOGS);
+    await stubFall2026Bracket(page, RECREATIONAL);
+    await openCard(page, DOGS);
+    const card = page.url();
+    await page.getByRole('link', { name: 'See the bracket' }).click();
+    const path = page.getByRole('region', { name: `${DOGS}, match by match` });
+    await expect(path.getByRole('listitem')).toHaveText([
+      /Winners Semi-Final: beat Corn Kitties 2–0\./,
+      /Winners Final: beat Here for Fireball 2–0\./,
+      /Grand Final: beat Here for Fireball 2–1\./,
+    ]);
+    // The path starts on the first screen, and the full bracket is one press away.
+    expect((await path.boundingBox())?.y).toBeLessThan(PHONE.height / 2);
+    await page.getByRole('button', { name: 'Full bracket' }).click();
+    await expect(page.getByRole('heading', { name: 'Full bracket' })).toBeFocused();
+    await expect(page.locator('.brackets-viewer')).toBeInViewport();
+
+    await page.goBack();
+    await expect(page).toHaveURL(card);
+    await expect(headline(page, 'We beat both for the title.')).toBeVisible();
   });
 
   test('the page’s own Back leads to Teams for a visitor who came by the link', async ({

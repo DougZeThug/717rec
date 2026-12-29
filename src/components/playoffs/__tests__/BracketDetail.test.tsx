@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -400,5 +400,61 @@ describe('BracketDetail admin tools', () => {
 
     await user.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog', { name: 'Edit bracket' })).not.toBeInTheDocument();
+  });
+});
+
+describe('BracketDetail, for a link about one team', () => {
+  const teamPath = {
+    teamName: 'Hole Enchilada Dogs',
+    steps: [
+      {
+        id: 'm1',
+        round: 'Winners Final',
+        opponent: { name: 'Here for Fireball', logoUrl: null },
+        isWon: true,
+        score: '2–0',
+      },
+      { id: 'm2', round: 'Grand Final', opponent: null, isWon: null, score: null },
+    ],
+  };
+  const renderPath = () =>
+    render(
+      <BracketDetail
+        bracketId="b1"
+        bracket={bracket('in_progress')}
+        teams={[]}
+        bracketLoading={false}
+        teamPath={teamPath}
+      />
+    );
+
+  it('puts the matches of the team before the full bracket', () => {
+    renderPath();
+    const path = screen.getByRole('region', { name: 'Hole Enchilada Dogs, match by match' });
+    expect(within(path).getAllByRole('listitem')[0]).toHaveTextContent(
+      'Winners Final: beat Here for Fireball 2–0.'
+    );
+    expect(within(path).getAllByRole('listitem')[1]).toHaveTextContent(
+      'Grand Final: opponent not decided yet.'
+    );
+    expect(
+      path.compareDocumentPosition(screen.getByTestId('bracket-view')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
+  it('jumps to the full bracket and moves the focus there', async () => {
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    renderPath();
+    await userEvent.click(screen.getByRole('button', { name: 'Full bracket' }));
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(screen.getByRole('heading', { name: 'Full bracket' })).toHaveFocus();
+  });
+
+  it('shows neither for an ordinary link', () => {
+    renderDetail('in_progress');
+    expect(screen.queryByText(/match by match/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Full bracket')).not.toBeInTheDocument();
   });
 });

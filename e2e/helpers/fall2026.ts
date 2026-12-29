@@ -427,3 +427,99 @@ export const stubFall2026 = async (
     );
   });
 };
+
+const HALF_NUMBERS: Record<string, number> = { winners: 1, losers: 2, finals: 3 };
+const BRACKET_NAMES: Record<string, string> = {
+  [COMPETITIVE]: 'Competitive',
+  [INTERMEDIATE]: 'Intermediate',
+  [RECREATIONAL]: 'Recreational',
+};
+
+/** One bracket as the Playoffs page reads it: the tables of the bracket library. */
+export const stubFall2026Bracket = async (page: Page, bracketId: string) => {
+  const list = participants
+    .filter((row) => row.tournament_id === bracketId)
+    .map((row) => ({ ...row, id: row.position }));
+  const seedOf = (id: string | null) => list.find((row) => row.team_id === id)?.id ?? null;
+  const mine = playoffs.filter((row) => row.bracket_id === bracketId);
+  // One stage with id 1. The number of a round starts again in each half; its id does not.
+  const roundId = (half: string, round: number) => HALF_NUMBERS[half] * 100 + round;
+  const matches = mine.map((row, index) => {
+    const isWin = (id: string | null) => (row.winner_id && row.winner_id === id ? 'win' : null);
+    const place = mine.filter(
+      (other, at) => at <= index && other.match_type === row.match_type && other.round === row.round
+    ).length;
+    return {
+      id: index + 1,
+      stage_id: 1,
+      group_id: HALF_NUMBERS[row.match_type],
+      round_id: roundId(row.match_type, row.round),
+      number: place,
+      child_count: 0,
+      status: row.winner_id ? 4 : 2,
+      opponent1_id: seedOf(row.team1_id),
+      opponent1_score: row.team1_score ?? null,
+      opponent1_result: isWin(row.team1_id),
+      opponent1_position: null,
+      opponent2_id: seedOf(row.team2_id),
+      opponent2_score: row.team2_score ?? null,
+      opponent2_result: isWin(row.team2_id),
+      opponent2_position: null,
+    };
+  });
+  const rounds = [...new Set(matches.map((match) => match.round_id))].map((id) => ({
+    id,
+    group_id: Math.floor(id / 100),
+    number: id % 100,
+    stage_id: 1,
+  }));
+  const bracket = {
+    id: bracketId,
+    title: `${BRACKET_NAMES[bracketId]} Playoffs`,
+    format: 'Double Elimination',
+    state: 'completed',
+    division_id: BRACKET_NAMES[bracketId],
+    season_id: FALL_2026,
+    divisions: { display_division: BRACKET_NAMES[bracketId], name: BRACKET_NAMES[bracketId] },
+    challonge_tournament_id: null,
+    uses_brackets_manager: true,
+    wb_champion_id: mine.filter((row) => row.winner_id).at(-1)?.winner_id ?? null,
+    wb_champion: null,
+    bracket_data: null,
+    participants: null,
+  };
+  const teams = list.map(({ team_id, name }) => ({
+    id: team_id,
+    name,
+    logo_url: null,
+    image_url: null,
+  }));
+  const answer = (path: RegExp, rows: unknown[]) =>
+    page.route(path, (route) => {
+      const isOne = route.request().headers().accept?.includes('vnd.pgrst.object');
+      return route.fulfill(
+        route.request().method() === 'OPTIONS'
+          ? jsonResponse(null, 204)
+          : jsonResponse(isOne ? rows[0] : rows)
+      );
+    });
+  await answer(/\/rest\/v1\/brackets\?/, [bracket]);
+  await answer(/\/rest\/v1\/stage\?/, [
+    {
+      id: 1,
+      name: bracket.title,
+      type: 'double_elimination',
+      tournament_id: bracketId,
+      number: 1,
+      settings: { grandFinal: 'double' },
+    },
+  ]);
+  await answer(
+    /\/rest\/v1\/group\?/,
+    [1, 2, 3].map((id) => ({ id, number: id, stage_id: 1 }))
+  );
+  await answer(/\/rest\/v1\/round\?/, rounds);
+  await answer(/\/rest\/v1\/match\?/, matches);
+  await answer(/\/rest\/v1\/participant\?/, list);
+  await answer(/\/rest\/v1\/teams\?/, teams);
+};

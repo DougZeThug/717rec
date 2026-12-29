@@ -4,6 +4,7 @@
  * over the stored rows; the reads live in services/seasonCard.
  */
 import type { CardEdition, CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
+import { compareMatchesHref } from '@/utils/compareLinks';
 import { playoffGroup } from '@/utils/history/recordBook';
 import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
@@ -243,7 +244,10 @@ export const buildSeasonCard = (
 
   const compareLink = (opponentId: string) =>
     today.get(teamId)?.isListed && today.get(opponentId)?.isListed
-      ? { label: 'Open the series', to: `/compare?team1=${teamId}&team2=${opponentId}` }
+      ? {
+          label: `Every match with ${nameOf(opponentId)}`,
+          to: compareMatchesHref(teamId, opponentId),
+        }
       : null;
   const { moments, plain } = findMoments({
     ...trusted,
