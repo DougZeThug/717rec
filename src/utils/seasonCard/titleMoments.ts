@@ -22,7 +22,7 @@ import {
   titleName,
 } from './words';
 
-const FORCED_RESET = 'Forced the reset';
+export const FORCED_RESET = 'Forced the reset';
 const WON_TITLE = 'Won the title';
 
 /** A stored place other than first says the flag may be wrong. */
@@ -30,7 +30,7 @@ const isConfirmed = ({ isChampion, playoffRank }: CardSeason): boolean =>
   isChampion && (playoffRank ?? 1) === 1;
 
 /** The matches of this team in that bracket, with the full bracket under them. */
-const bracketLink = (
+export const bracketLink = (
   { source, season, teamId }: MomentInput,
   match: NamedMatch | undefined
 ): SeasonCardOption['link'] => {

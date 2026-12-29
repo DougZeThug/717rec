@@ -1,6 +1,7 @@
 import type { CardSeason, SeasonCardSource } from '@/types/seasonCard';
 
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
+import { findFinalRun } from './finalRun';
 import { findTitleMoments } from './titleMoments';
 import {
   canTell,
@@ -102,11 +103,7 @@ const findFirstWin = ({
   });
   const verb = isSweep(match) ? 'swept' : 'beat';
   return [
-    moment(
-      'first-win',
-      'First win',
-      isSweep(match) ? 'The first win was a sweep.' : `First win, match ${inWords(index + 1)}.`
-    ),
+    // The team's own words lead: a first win over the later champions is theirs alone.
     // Only after the bracket closed: until then nobody is the champion.
     ...(beatChampions
       ? [
@@ -117,6 +114,11 @@ const findFirstWin = ({
           ),
         ]
       : []),
+    moment(
+      'first-win',
+      'First win',
+      isSweep(match) ? 'The first win was a sweep.' : `First win, match ${inWords(index + 1)}.`
+    ),
   ];
 };
 
@@ -304,6 +306,8 @@ export const findMoments = (
     ...firstWin,
     ...(isSameMatch ? [] : overChampions),
     ...findBestNight(input),
+    // Last: a choice beside the wins, and the lead only where there is no other story.
+    ...findFinalRun(input),
   ];
   return { moments, plain: moments.length > 0 ? [] : findPlainFacts(input) };
 };

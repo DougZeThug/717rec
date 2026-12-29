@@ -22,6 +22,7 @@ const CUZZO = "Cuzzo's Clinic";
 const DOGS = 'Hole Enchilada Dogs';
 const KITTIES = 'Corn Kitties';
 const BANDITS = 'Sweat Bandits';
+const FIREBALL = 'Here for Fireball';
 
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1440, height: 900 };
@@ -93,6 +94,28 @@ test.describe('the story', () => {
         scores.map((score) => getComputedStyle(score).backgroundColor !== 'rgba(0, 0, 0, 0)')
       );
     expect(orange).toEqual([false, false, false, false, true]);
+  });
+
+  test('leads with the team’s own words for a first win over the champions', async ({ page }) => {
+    await stubFall2026(page, KITTIES);
+    const card = await openCard(page, KITTIES);
+    await expect(card).toContainText('Our first win? We swept the champs.');
+  });
+
+  test('offers a runner-up its run to the final', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, FIREBALL);
+    const card = await openCard(page, FIREBALL);
+    // A win still leads: over the team that took the title later.
+    await expect(picker(page)).toHaveValue('champions');
+    await picker(page).selectOption({ label: 'The run to the final' });
+    await expect(card).toContainText('One game from forcing a reset.');
+    await expect(card.getByRole('listitem')).toHaveText([
+      /Winners Semi-Final: beat Burning Holes & Taking Souls 2–0\./,
+      /Winners Final: lost to Hole Enchilada Dogs 0–2\./,
+      /Losers Final: beat Burning Holes & Taking Souls 2–0\./,
+      /Grand Final: lost to Hole Enchilada Dogs 1–2\./,
+    ]);
   });
 
   test('starts the second sentence on line two, on the page and in the picture', async ({
@@ -177,11 +200,11 @@ test.describe('the address', () => {
     await picker(page).scrollIntoViewIfNeeded();
     await picker(page).focus();
     const before = await page.evaluate(() => [window.scrollY, window.history.length]);
-    await picker(page).selectOption({ label: 'First win, in our words' });
-    await expect(headline(page, 'We swept the champs.')).toBeVisible();
+    await picker(page).selectOption({ label: 'First win' });
+    await expect(headline(page, 'The first win was a sweep.')).toBeVisible();
     const pinned = {
       card: FALL_2026,
-      moment: 'first-win-ours',
+      moment: 'first-win',
       event: '47b5c6e7',
       from: 'group-chat',
     };
@@ -192,13 +215,13 @@ test.describe('the address', () => {
 
     // A reload and a fresh tab show the same words.
     await page.reload();
-    await expect(headline(page, 'We swept the champs.')).toBeVisible();
+    await expect(headline(page, 'The first win was a sweep.')).toBeVisible();
     expect(params(page)).toEqual(pinned);
     const other = await page.context().newPage();
     await stubFall2026(other, KITTIES);
     await other.goto(page.url());
-    await expect(headline(other, 'We swept the champs.')).toBeVisible();
-    await expect(picker(other)).toHaveValue('first-win-ours');
+    await expect(headline(other, 'The first win was a sweep.')).toBeVisible();
+    await expect(picker(other)).toHaveValue('first-win');
   });
 
   test('Back leaves the page after a choice, and finds card and spot again on return', async ({
@@ -207,7 +230,7 @@ test.describe('the address', () => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, KITTIES);
     await openCard(page, KITTIES);
-    await picker(page).selectOption({ label: 'First win, in our words' });
+    await picker(page).selectOption({ label: 'Plain record' });
     await page.evaluate(() => window.scrollTo({ top: 260, behavior: 'instant' }));
     // A choice with no scroll after it: the spot belongs to the new address too.
     await picker(page).selectOption({ label: 'First win' });
@@ -382,7 +405,7 @@ test.describe('what leaves the page', () => {
       await expect
         .poll(() => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared))
         .toEqual([
-          ['image/png', expect.stringContaining(`card=${FALL_2026}&moment=first-win&event=`)],
+          ['image/png', expect.stringContaining(`card=${FALL_2026}&moment=first-win-ours&event=`)],
         ]);
       const status = page.getByRole('status').filter({ hasText: words || /^$/ });
       await expect(status.first()).toBeAttached();
