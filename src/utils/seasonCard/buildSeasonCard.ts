@@ -42,6 +42,8 @@ export interface SeasonCardOption {
   text: string;
   /** One short fact that goes after the headline in the pasted text. */
   share?: string;
+  /** The title in one line, for a list of champions that names the team already. */
+  line?: string;
   /** How the results are drawn: in order, as scores, or as a title. */
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */

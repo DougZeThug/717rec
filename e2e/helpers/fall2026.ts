@@ -523,3 +523,78 @@ export const stubFall2026Bracket = async (page: Page, bracketId: string) => {
   await answer(/\/rest\/v1\/participant\?/, list);
   await answer(/\/rest\/v1\/teams\?/, teams);
 };
+
+/** The seasons before Fall 2026 whose Competitive title another team won. */
+const OTHER_TITLES = [
+  ['Offdogs', 'Fall 2025', '2025-10-02'],
+  ["Baggin' & Braggin'", 'Summer 1 2026', '2026-06-18'],
+];
+
+/** The columns a read can ask for by value, answered as PostgREST would. */
+const FILTERS = ['season_id', 'team_id', 'tournament_id', 'bracket_id'];
+const keep = (url: URL, rows: Record<string, unknown>[]) =>
+  rows.filter((row) =>
+    FILTERS.every((column) => {
+      const asked = url.searchParams.get(column);
+      return !asked || !(column in row) || asked.includes(String(row[column]));
+    })
+  );
+
+/** The league's whole stored history, for the offseason edition of Insights. */
+export const stubFall2026History = async (
+  page: Page,
+  { playoffRows = structuredClone(playoffs) }: { playoffRows?: typeof playoffs } = {}
+) => {
+  await stubSupabase(page);
+  const known = Object.entries(TEAMS).filter(([, row]) => row[3] !== undefined);
+  const others = OTHER_TITLES.map(([name, season_name, start]) => ({
+    team_id: TEAMS[name]?.[0] ?? name,
+    season_id: `${start}-title`,
+    match_wins: 12,
+    match_losses: 3,
+    champion: true,
+    runner_up: false,
+    playoff_rank: 1,
+    division_name: 'Competitive',
+    seasons: season(season_name, start),
+  }));
+  const stats = [
+    ...known.flatMap(([name, [team_id]]) => statRows(name).map((row) => ({ ...row, team_id }))),
+    ...others,
+  ];
+  const seasons = new Map(
+    stats.map((row) => [row.season_id, { id: row.season_id, ...row.seasons }])
+  );
+  const teams = [...Object.entries(TEAMS).map(([name, [id]]) => ({ id, name }))].concat({
+    id: "Baggin' & Braggin'",
+    name: "Baggin' & Braggin'",
+  });
+  const tables: Record<string, Record<string, unknown>[]> = {
+    seasons: [...seasons.values()],
+    teams,
+    brackets: Object.keys(PLAYOFFS).map((id) => ({ id, season_id: FALL_2026 })),
+    team_season_stats: stats.map((row) => ({
+      ...row,
+      power_score: null,
+      game_wins: 0,
+      game_losses: 0,
+    })),
+    matches_archive: regular,
+    playoff_matches: playoffRows,
+    participant: participants,
+  };
+  await page.route(
+    /\/rest\/v1\/(seasons|teams|brackets|team_season_stats|matches_archive|playoff_matches|participant)\?/,
+    (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
+      const url = new URL(route.request().url());
+      // No season is live: the reads that ask for one get no row.
+      const asksForLive = ['is_active', 'playoffs_active'].some((name) =>
+        url.searchParams.has(name)
+      );
+      const rows = asksForLive ? [] : keep(url, tables[url.pathname.split('/').pop() ?? '']);
+      const isOne = route.request().headers().accept?.includes('vnd.pgrst.object');
+      return route.fulfill(jsonResponse(isOne ? (rows[0] ?? null) : rows));
+    }
+  );
+};

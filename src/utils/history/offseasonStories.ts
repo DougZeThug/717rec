@@ -5,6 +5,7 @@
  * docs/product-description/stats/insights.md.
  */
 import { formatOrdinal } from '@/utils/percentileUtils';
+import { capital, inWords } from '@/utils/seasonCard/words';
 
 import {
   championsHeadline,
@@ -42,6 +43,7 @@ interface Shelf {
 }
 
 interface ChampionsStory {
+  seasonId: string;
   headline: string;
   champions: (SeasonChampion<SeasonTeamRow & TeamRef & { record: string }> & { note: string })[];
 }
@@ -136,7 +138,12 @@ const tellChampions = ({ seasons, teams, last, previous }: Shelf): ChampionsStor
     const note = champion.kept ? `Kept the title · ${nth} on record` : `${nth} title on record`;
     return { ...champion, note };
   });
-  return { headline: championsHeadline(last.name, picked), champions };
+  // Home leads with the top champion. Here every division gets the same room.
+  const headline =
+    champions.length > 1
+      ? `${capital(inWords(champions.length))} ways to win it.`
+      : championsHeadline(last.name, picked);
+  return { seasonId: last.id, headline, champions };
 };
 
 /** The one team with the most titles, or null when two share the lead. */

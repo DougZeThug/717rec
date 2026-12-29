@@ -4,6 +4,7 @@ import PageHeader from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/loading-state';
 import { useRecordBookSource } from '@/hooks/history/useRecordBookSource';
+import { useTitleLines } from '@/hooks/history/useTitleLines';
 import { buildOffseasonStories } from '@/utils/history/offseasonStories';
 import { leagueTodayKey } from '@/utils/leagueNight';
 import type { SeasonPhase } from '@/utils/schedule/nightOutlook';
@@ -29,6 +30,11 @@ const OffseasonEdition: React.FC<{ phase: SeasonPhase; nextStart: string | null 
 }) => {
   const { data, isLoading, refetch } = useRecordBookSource(true);
   const stories = useMemo(() => data && buildOffseasonStories(data, leagueTodayKey()), [data]);
+  const championIds = useMemo(
+    () => (stories?.champions?.champions ?? []).map(({ teamId }) => teamId),
+    [stories]
+  );
+  const titleLines = useTitleLines(stories?.champions?.seasonId, championIds, data?.teams);
   const title = phase === 'between' ? 'The Offseason' : 'League Insights';
 
   if (isLoading) {
@@ -66,7 +72,7 @@ const OffseasonEdition: React.FC<{ phase: SeasonPhase; nextStart: string | null 
   return (
     <article>
       <EditionMasthead phase={phase} nextStart={nextStart} seasonName={stories.seasonName} />
-      <EditionStories stories={stories} />
+      <EditionStories stories={stories} titleLines={titleLines} />
     </article>
   );
 };

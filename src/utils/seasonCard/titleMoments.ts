@@ -96,11 +96,13 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
   const { inTier, isOnlyTier, canCount } = countTitles(input);
   const title = titleName(source, season.divisionName);
   const shared = { key: 'title', label: 'The title', treatment: 'title' as const };
+  const scope = isOnlyTier ? '' : `${TIER_NAMES[tier]} `;
+  const nth = inTier === 1 ? `a first ${scope}title` : `${scope}title No. ${inTier}`;
+  const prize = canCount ? nth : 'the title';
 
   const reset = readReset(input);
   if (reset) {
     const { first, last, wasSentByThem } = reset;
-    const scope = isOnlyTier ? '' : `${TIER_NAMES[tier]} `;
     const counted =
       inTier === 1
         ? `A first ${scope}title, in two finals.`
@@ -113,6 +115,7 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
         ...shared,
         headline: canCount ? counted : 'This title took two finals.',
         text: `${before}${teamName} beat ${wasSentByThem ? 'them' : first.opponentName} to force a second final, then beat them again for ${title}.`,
+        line: `Two finals for ${prize}.`,
         share: `Two ${isSweep(first) && isSweep(last) ? 'sweeps of' : 'wins over'} ${first.opponentName}.`,
         matchIds: [first.id, last.id],
         roles: { [first.id]: FORCED_RESET, [last.id]: WON_TITLE },
@@ -141,7 +144,10 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
       text: wonThemAll
         ? `${teamName} beat ${first.opponentName} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
         : `${teamName} won ${title} in ${season.name}.`,
-      ...(wonThemAll && { share: `Won the final against ${first.opponentName}.` }),
+      ...(wonThemAll && {
+        share: `Won the final against ${first.opponentName}.`,
+        line: `Beat ${first.opponentName} for ${prize}.`,
+      }),
       matchIds: finals.map((match) => match.id),
       link: bracketLink(input, first),
     },
@@ -192,6 +198,7 @@ const findSeedRun = (input: MomentInput): SeasonCardOption[] => {
       headline: `Seeded ${placeInWords(seed)}. Finished first.`,
       text: `${teamName} ${played ? `went ${count('W')}–${count('L')} in the regular season, then ` : ''}${wonAll}. They ${games} there.`,
       share: runInWords(run),
+      line: `Seeded ${placeInWords(seed)}. ${runInWords(run)}`,
       treatment: 'title',
       matchIds: run.map((match) => match.id),
       roles: Object.fromEntries(
@@ -240,7 +247,9 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
   const they = isBoth
     ? `${list([...beaten.values()])} both`
     : `All ${inWords(beaten.size)} playoff opponents`;
+  const swept = `Swept by ${count}. Beat ${count} for the title.`;
   const shared = {
+    line: swept,
     text: `${they} swept ${teamName} ${isOneNight ? `on ${day(before[0])}` : 'in the regular season'}. In the playoffs, ${teamName} beat them ${all} to win ${titleName(source, season.divisionName)}.`,
     treatment: 'title' as const,
     matchIds: told.map((match) => match.id),
@@ -260,7 +269,7 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
       ...shared,
       key: 'title-answer',
       label: 'The answer',
-      headline: `Swept by ${count}. Beat ${count} for the title.`,
+      headline: swept,
     },
   ];
 };

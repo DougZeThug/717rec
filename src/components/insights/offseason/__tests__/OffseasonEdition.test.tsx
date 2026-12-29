@@ -5,10 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecordBookSource, RecordSeasonStat } from '@/utils/history/recordBook';
 import type { SeasonPhase } from '@/utils/schedule/nightOutlook';
+import type { TitleLine } from '@/utils/seasonCard/titleLine';
 
 const mockUseSource = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/history/useRecordBookSource', () => ({
   useRecordBookSource: (enabled: boolean) => mockUseSource(enabled),
+}));
+
+const mockTitleLines = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/history/useTitleLines', () => ({
+  useTitleLines: (...args: unknown[]) => mockTitleLines(...args) as Record<string, TitleLine>,
 }));
 
 import OffseasonEdition from '../OffseasonEdition';
@@ -85,6 +91,7 @@ const sectionOf = (label: string) => {
 describe('OffseasonEdition', () => {
   beforeEach(() => {
     mockUseSource.mockReturnValue({ data: SOURCE, isLoading: false, refetch });
+    mockTitleLines.mockReturnValue({});
   });
 
   it('prints the masthead, with the next season only as far as it is known', () => {
@@ -146,23 +153,48 @@ describe('OffseasonEdition', () => {
     );
   });
 
-  it('lists the other champions under the top one, each with its division and record', () => {
+  describe('with more than one champion', () => {
     const owls = stat('owls', 's2', 'Intermediate', [0.5, 3, 9, 8], true);
-    mockUseSource.mockReturnValue({
-      data: { ...SOURCE, seasonStats: [...SOURCE.seasonStats.slice(0, 3), owls] },
-      isLoading: false,
-      refetch,
+    const rows = () => sectionOf('Champions').getAllByRole('listitem');
+    beforeEach(() => {
+      mockUseSource.mockReturnValue({
+        data: { ...SOURCE, seasonStats: [...SOURCE.seasonStats.slice(0, 3), owls] },
+        isLoading: false,
+        refetch,
+      });
     });
-    renderEdition();
-    const champions = sectionOf('Champions');
-    expect(
-      champions.getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent)
-    ).toEqual(['Harbor Hawks', 'Quarry Owls']);
-    const [other, ...rest] = champions.getAllByRole('listitem');
-    expect(rest).toEqual([]);
-    expect(other).toHaveTextContent('Intermediate');
-    expect(other).toHaveTextContent('3–9');
-    expect(within(other).getByRole('link')).toHaveAttribute('href', '/teams/owls');
+
+    it('gives each one the same row: division, name, how it was won and record', () => {
+      mockTitleLines.mockReturnValue({
+        hawks: { kind: 'story', text: 'Two finals for title No. 2.' },
+        owls: { kind: 'plain' },
+      });
+      renderEdition();
+      expect(mockTitleLines).toHaveBeenCalledWith('s2', ['hawks', 'owls'], SOURCE.teams);
+      expect(
+        sectionOf('Champions').getByRole('heading', { level: 3, name: 'Two ways to win it.' })
+      ).toBeInTheDocument();
+      const [hawk, owl, ...rest] = rows();
+      expect(rest).toEqual([]);
+      expect(hawk).toHaveTextContent('CompetitiveHarbor HawksTwo finals for title No. 2.9–3');
+      expect(within(hawk).getByRole('link')).toHaveAttribute('href', '/teams/hawks');
+      // No story in the results: the count of titles stands.
+      expect(owl).toHaveTextContent('IntermediateQuarry OwlsFirst title on record3–9');
+      expect(within(owl).getByRole('link')).toHaveAttribute('href', '/teams/owls');
+    });
+
+    it('says nothing about a title that the playoff results do not hold', () => {
+      mockTitleLines.mockReturnValue({ hawks: { kind: 'doubt' }, owls: { kind: 'plain' } });
+      renderEdition();
+      expect(rows()[0]).toHaveTextContent(/^HHCompetitiveHarbor Hawks9–3$/u);
+    });
+
+    it('keeps the place of the line while the results are read', () => {
+      mockTitleLines.mockReturnValue(undefined);
+      renderEdition();
+      for (const row of rows()) expect(row).toHaveTextContent('Loading how the title was won');
+      expect(sectionOf('Champions').queryByText(/on record/u)).not.toBeInTheDocument();
+    });
   });
 
   it('names the champion of every season in the title strip for a screen reader', () => {
