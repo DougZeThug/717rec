@@ -156,14 +156,47 @@ export const toCardMatches = (
   return [...byId.values(), ...inPlayoffs];
 };
 
-/** The champions of a season, and the teams that dropped out of it. */
+/**
+ * The teams that lost the last final of a bracket of the season. Double
+ * elimination only: in single elimination that half is the third-place match.
+ * Two old brackets hold both finals in one round, so the position counts too.
+ */
+const fetchBeatenFinalists = async (seasonId: string): Promise<Set<string | null>> => {
+  const { data, error } = await supabase
+    .from('playoff_matches')
+    .select(
+      'bracket_id, team1_id, team2_id, winner_id, brackets!playoff_matches_bracket_id_fkey!inner(season_id, format)'
+    )
+    .eq('match_type', 'finals')
+    .eq('brackets.season_id', seasonId)
+    .eq('brackets.format', BRACKET_FORMATS.DOUBLE)
+    .not('winner_id', 'is', null)
+    .order('round')
+    .order('position');
+  if (error) handleDatabaseError(error, 'Failed to fetch the finals of the season');
+  const lastFinals = new Map((data ?? []).map((row) => [row.bracket_id, row]));
+  return new Set(
+    [...lastFinals.values()].map((row) =>
+      row.winner_id === row.team1_id ? row.team2_id : row.team1_id
+    )
+  );
+};
+
+/**
+ * The champions of a season, and the teams that dropped out of it. A final that
+ * was corrected after the season closed leaves the old champion's flag, so a
+ * team that lost the last final is no champion on any card.
+ */
 export const fetchField = async (
   seasonId: string
 ): Promise<Pick<SeasonCardSource, 'champions' | 'droppedOut'>> => {
-  const { data, error } = await supabase
-    .from('team_season_stats')
-    .select('team_id, champion, playoff_rank, division_name')
-    .eq('season_id', seasonId);
+  const [{ data, error }, beaten] = await Promise.all([
+    supabase
+      .from('team_season_stats')
+      .select('team_id, champion, playoff_rank, division_name')
+      .eq('season_id', seasonId),
+    fetchBeatenFinalists(seasonId),
+  ]);
   if (error) handleDatabaseError(error, 'Failed to fetch the champions of the season');
   const teams = data ?? [];
   return {
@@ -171,6 +204,7 @@ export const fetchField = async (
       teams
         // A flag beside another stored place is not a confirmed title.
         .filter((row) => row.champion === true && (row.playoff_rank ?? 1) === 1)
+        .filter((row) => !beaten.has(row.team_id))
         .map((row) => [row.team_id, row.division_name])
     ),
     droppedOut: teams

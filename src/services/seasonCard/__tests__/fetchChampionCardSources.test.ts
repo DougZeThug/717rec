@@ -23,7 +23,7 @@ vi.mock('@/integrations/supabase/client', () => ({
               : { data: tables[table] ?? [], error: null }
           ).then(done),
       };
-      for (const name of ['select', 'eq', 'or', 'not', 'in']) {
+      for (const name of ['select', 'eq', 'or', 'not', 'in', 'order']) {
         chain[name] = (...args: unknown[]) => {
           read.calls.push([name, args]);
           return chain;
@@ -109,8 +109,36 @@ describe('fetchChampionCardSources', () => {
       'participant',
       'playoff_matches',
       'playoff_matches',
+      'playoff_matches',
       'team_season_stats',
       'team_season_stats',
+    ]);
+  });
+
+  it('calls no team a champion that lost the last final of its bracket', async () => {
+    // A corrected final: B still has the champion's flag, but C won. A lost the
+    // first of two finals and won the second, so its title stands.
+    tables.playoff_matches = [
+      { ...final('p1', A, C), bracket_id: 'reset', winner_id: C },
+      { ...final('p1b', A, C), bracket_id: 'reset', round: 2 },
+      { ...final('p2', B, C), winner_id: C },
+    ];
+    const sources = await fetchChampionCardSources(SEASON, [A, B]);
+    expect(sources[A].champions).toEqual({ [A]: 'Competitive' });
+    const finals = reads.find(({ calls }) =>
+      calls.some(([, args]) => args[0] === 'match_type')
+    ) as Read;
+    expect(finals.calls).toEqual(
+      expect.arrayContaining([
+        ['eq', ['match_type', 'finals']],
+        ['eq', ['brackets.season_id', SEASON]],
+        ['eq', ['brackets.format', 'Double Elimination']],
+        ['not', ['winner_id', 'is', null]],
+      ])
+    );
+    expect(finals.calls.filter(([name]) => name === 'order')).toEqual([
+      ['order', ['round']],
+      ['order', ['position']],
     ]);
   });
 

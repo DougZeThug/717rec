@@ -102,6 +102,18 @@ test.describe('the story', () => {
     await expect(card).toContainText('Our first win? We swept the champs.');
   });
 
+  test('calls no rival a champion once its last final is corrected to a loss', async ({ page }) => {
+    // The final of two other teams: Corn Kitties did not play in it.
+    const tables = fall2026Tables(KITTIES);
+    const final = tables.playoffs.find(({ id }) => id.startsWith('7dab90fc'));
+    Object.assign(final ?? {}, { winner_id: teamId(FIREBALL), team1_score: 1, team2_score: 2 });
+    await stubFall2026(page, KITTIES, { tables });
+    const card = await openCard(page, KITTIES);
+    await expect(card).toContainText('The first win was a sweep.');
+    await expect(card).not.toContainText(/champ|title/i);
+    await expect(picker(page).getByRole('option', { name: /champ|our words/i })).toHaveCount(0);
+  });
+
   test('offers a runner-up its run to the final', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, FIREBALL);

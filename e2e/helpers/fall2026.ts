@@ -422,6 +422,10 @@ export const stubFall2026 = async (
   await answer(/\/rest\/v1\/playoff_matches/, (url) => {
     const inBrackets = url.searchParams.get('bracket_id');
     if (inBrackets) return tables.playoffs.filter((row) => inBrackets.includes(row.bracket_id));
+    // The finals of the whole season: they say who may be called a champion.
+    if (url.searchParams.has('match_type')) {
+      return tables.playoffs.filter((row) => row.match_type === 'finals' && row.winner_id !== null);
+    }
     return tables.playoffs.filter(
       (row) => row.winner_id !== null && [row.team1_id, row.team2_id].includes(idOf(team))
     );
@@ -531,13 +535,15 @@ const OTHER_TITLES = [
 ];
 
 /** The columns a read can ask for by value, answered as PostgREST would. */
-const FILTERS = ['season_id', 'team_id', 'tournament_id', 'bracket_id'];
+const FILTERS = ['season_id', 'team_id', 'tournament_id', 'bracket_id', 'match_type'];
 const keep = (url: URL, rows: Record<string, unknown>[]) =>
-  rows.filter((row) =>
-    FILTERS.every((column) => {
-      const asked = url.searchParams.get(column);
-      return !asked || !(column in row) || asked.includes(String(row[column]));
-    })
+  rows.filter(
+    (row) =>
+      !(url.searchParams.has('winner_id') && row.winner_id === null) &&
+      FILTERS.every((column) => {
+        const asked = url.searchParams.get(column);
+        return !asked || !(column in row) || asked.includes(String(row[column]));
+      })
   );
 
 /** The league's whole stored history, for the offseason edition of Insights. */
