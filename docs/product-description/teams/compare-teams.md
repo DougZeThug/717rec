@@ -176,8 +176,8 @@ on [Insights](../stats/insights.md#the-lead-story) uses it. While that list is o
 is part of the address: a press on the other team's name, then Back, finds the list
 open again with the same filter, the same totals and the focus on that name. Closing
 the list takes `matches` out of the address, and the page is ordinary Compare. So does
-another choice of teams. The link can also name one match with the start of its id
-(`&match=85367c7b`, 2026-12-29). Then that row has an orange bar and the words "The match
+another choice of teams. The link can also name one match by its id (`&match=`,
+2026-12-29). Then that row has an orange bar and the words "The match
 you opened", the list stands at it, and it has the focus. A result on
 [History](../history/past-seasons.md) and a score on a season card use this, so the right
 match shows also when two teams met twice in one night. When the list does not hold the

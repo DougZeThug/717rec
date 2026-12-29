@@ -362,6 +362,12 @@ describe('OpponentHistoryModal', () => {
       expect(rows[1]).toHaveFocus();
     });
 
+    it('tells two matches apart whose ids start the same', () => {
+      show('12345678-b', [makeMatch({ id: '12345678-a' }), makeMatch({ id: '12345678-b' })]);
+      expect(screen.getAllByText('The match you opened')).toHaveLength(1);
+      expect(screen.getAllByRole('listitem')[1]).toHaveFocus();
+    });
+
     it('says so when the list does not hold that match', () => {
       show('gone');
       expect(screen.getByText('The match you opened is not in this list.')).toBeInTheDocument();

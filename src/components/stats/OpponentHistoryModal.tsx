@@ -15,7 +15,6 @@ import { useEntryState, useIsReturnVisit } from '@/hooks/useEntryState';
 import { useOpponentHistory } from '@/hooks/useHeadToHead';
 import { cn } from '@/lib/utils';
 import type { OpponentHistory, PlayoffMatchInfo } from '@/types/headToHead';
-import { shortId } from '@/utils/compareLinks';
 import { formatDatelineDay } from '@/utils/dateline';
 import { historySeasonHref } from '@/utils/historyLinks';
 import {
@@ -44,7 +43,7 @@ interface OpponentHistoryModalProps {
    * open again, as it was left, so a link does not close it and the filter is kept.
    */
   hasOwnAddress?: boolean;
-  /** The one match the link was about (`shortId`): its row is marked and in view. */
+  /** The one match the link was about (its id): its row is marked and in view. */
   linkedMatch?: string | null;
 }
 
@@ -253,7 +252,7 @@ const OpponentHistoryBody: React.FC<{
   );
   const canFilter =
     !mayBeCut && matches.length > 0 && matches.every((match) => match.playoff !== undefined);
-  const isLinked = ({ id }: HistoryMatch) => shortId(id) === linkedMatch;
+  const isLinked = ({ id }: HistoryMatch) => id === linkedMatch;
   const isMissing = linkedMatch !== null && !matches.some(isLinked);
   // Once, when the list is there. On Back, focus belongs to the link they pressed.
   const isReturn = useIsReturnVisit(`match-log-row:${teamId}:${summary.opponent_id}`);

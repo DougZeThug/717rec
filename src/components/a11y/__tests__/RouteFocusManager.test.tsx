@@ -579,6 +579,35 @@ describe('RouteFocusManager', () => {
         await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
       });
 
+      it.each([
+        ['at once', false],
+        ['after a reload on the next page', true],
+      ])('forgets an old press when the reader left without a link: Back %s', async (_, reload) => {
+        window.history.replaceState(null, '', '/');
+        const user = userEvent.setup();
+        const page = (entries: string[]) => (
+          <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+            <NavButton to="/standings" label="Search result" />
+            <ListHarness />
+          </MemoryRouter>
+        );
+        const first = render(page(['/schedule']));
+        await user.click(screen.getByRole('link', { name: 'Pin Pals' }));
+        await user.click(await screen.findByRole('button', { name: 'Go back' }));
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Pin Pals' })).toHaveFocus());
+
+        await user.click(screen.getByRole('button', { name: 'Search result' }));
+        await screen.findByRole('heading', { name: 'Standings' });
+        if (reload) {
+          first.unmount();
+          render(page(['/schedule', '/standings']));
+        }
+        await user.click(screen.getByRole('button', { name: 'Go back' }));
+
+        await screen.findByRole('link', { name: 'Pin Pals' });
+        expect(document.body).toHaveFocus();
+      });
+
       it('does not file a press that only changed the page address', async () => {
         window.history.replaceState(null, '', '/');
         const user = userEvent.setup();

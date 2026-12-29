@@ -30,6 +30,12 @@ const readPressedNote = (): PressedLink | undefined => {
   return note ? (note as PressedLink) : undefined;
 };
 
+/**
+ * On an entry that no link press led to (search, say). The page before it can
+ * still hold the note of an older press, and Back from here must not use it.
+ */
+const NO_LINK_NOTE = 'cameWithoutLink';
+
 /** How long Back keeps looking for the pressed link while the page draws its data. */
 const RESTORE_TRY_MS = 100;
 const RESTORE_MAX_TRIES = 30;
@@ -97,6 +103,7 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
   // Only a new page or unmount cancels it: a page that tidies its address
   // (a `replace` with a new key) must not.
   const pending = useRef<PendingFocus>({});
+  const cameWithoutLink = useRef(readEntryNote(NO_LINK_NOTE) === true);
 
   // Note each plain link press with the entry it was made on. Capture phase,
   // so it runs before the router's own click handler starts the navigation. A
@@ -135,6 +142,8 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
   useEffect(() => {
     const leftKey = currentKey.current;
     currentKey.current = key;
+    // A page that tidies its address drops the notes of its entry.
+    if (navigationType === 'REPLACE' && cameWithoutLink.current) writeEntryNote(NO_LINK_NOTE, true);
     if (lastFocusedPath.current === pathname) return;
     lastFocusedPath.current = pathname;
 
@@ -143,8 +152,14 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
     // The press belongs to the entry being left when either key names it: the
     // router can draw the tidied entry between the press and this effect.
     const press = lastPress.current;
-    if (press && (press.key === leftKey || press.entryKey === leftKey)) {
-      pressedLinks.current.set(press.entryKey, press.link);
+    const hasPress = press && (press.key === leftKey || press.entryKey === leftKey);
+    if (hasPress) pressedLinks.current.set(press.entryKey, press.link);
+    if (navigationType === 'PUSH') {
+      cameWithoutLink.current = !hasPress;
+      if (!hasPress) {
+        pressedLinks.current.delete(leftKey);
+        writeEntryNote(NO_LINK_NOTE, true);
+      }
     }
     lastPress.current = null;
 
@@ -157,7 +172,9 @@ export const RouteFocusManager: React.FC<RouteFocusManagerProps> = ({ mainRef })
       return;
     }
 
-    const pressed = pressedLinks.current.get(key) ?? readPressedNote();
+    const isNoteOld = cameWithoutLink.current;
+    cameWithoutLink.current = readEntryNote(NO_LINK_NOTE) === true;
+    const pressed = pressedLinks.current.get(key) ?? (isNoteOld ? undefined : readPressedNote());
     if (!pressed) return;
     let tries = 0;
     const restore = () => {

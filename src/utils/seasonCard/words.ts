@@ -100,4 +100,5 @@ export const openingLosses = (matches: readonly NamedMatch[]): number => {
   return next && !next.playoff && hasKnownPlace(matches, next) ? count : 0;
 };
 
-export { shortId } from '@/utils/compareLinks';
+/** Enough of an id to find a match in a card, and no more in a shared address. */
+export const shortId = (id: string): string => id.slice(0, 8);

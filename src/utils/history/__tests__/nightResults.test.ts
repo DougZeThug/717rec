@@ -91,8 +91,8 @@ describe('readNightResults', () => {
       listed
     );
     expect(slot.lines.map(({ href }) => href)).toEqual([
-      '/compare?team1=a&team2=b&matches=all&match=aaaaaaaa',
-      '/compare?team1=b&team2=a&matches=all&match=bbbbbbbb',
+      '/compare?team1=a&team2=b&matches=all&match=aaaaaaaa-1',
+      '/compare?team1=b&team2=a&matches=all&match=bbbbbbbb-2',
     ]);
   });
 
