@@ -72,7 +72,7 @@ describe('useLeagueInsights', () => {
     const { result } = renderHook(() => useLeagueInsights());
     expect(result.current.overview).not.toBeNull();
     expect(result.current.overview?.totalTeams).toBe(3);
-    expect(result.current.overview?.totalMatches).toBeGreaterThan(0);
+    expect(result.current.overview?.decidedMatches).toBeGreaterThan(0);
   });
 
   it('computes divisionStrength grouped by division', () => {
@@ -98,6 +98,27 @@ describe('useLeagueInsights', () => {
     const { result } = renderHook(() => useLeagueInsights());
     expect(result.current.parity).not.toBeNull();
     expect(result.current.parity?.topBottomGap).toBe(50);
+  });
+
+  // Opening week: four teams have played, 32 are registered.
+  it('counts the close teams among the rated ones, not among everybody', () => {
+    const unrated = Array.from({ length: 28 }, (_, index) => ({
+      ...makeRanking(`n${index}`, 0, 0, 0),
+      powerScore: null,
+    }));
+    (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({
+      rankings: [
+        makeRanking('a', 55, 2, 0),
+        makeRanking('b', 52, 1, 1),
+        makeRanking('c', 48, 1, 1),
+        makeRanking('d', 45, 0, 2),
+        ...unrated,
+      ],
+      isLoading: false,
+    });
+    const { result } = renderHook(() => useLeagueInsights());
+    expect(result.current.parity).toMatchObject({ closeTeams: 4, ratedTeams: 4 });
+    expect(result.current.overview).toMatchObject({ totalTeams: 32, decidedMatches: 4 });
   });
 
   it('includes riser in topPerformers when trend data present', () => {

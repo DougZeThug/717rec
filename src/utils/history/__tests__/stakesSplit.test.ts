@@ -110,6 +110,39 @@ describe('pickStakesSplit', () => {
     expect(pickStakesSplit(source, EVERYONE)?.matches).toBe(14);
   });
 
+  describe('a series with a tie in it', () => {
+    /** Ties in the regular season, beside the wins. */
+    const withTies = (wins: Partial<Series>, count = 1) => {
+      const source = book({ ...HAWKS_OWLS, ...wins });
+      const [match] = source.regularMatches;
+      for (let index = 0; index < count; index += 1) {
+        source.regularMatches.push({ ...match, id: `tie${index}`, winnerId: null });
+      }
+      return pickStakesSplit(source, EVERYONE);
+    };
+
+    // Said "won all 3 regular-season matches" about four of them.
+    it('counts the tie in the words, and only decided matches for the story', () => {
+      expect(withTies({ regular: [3, 0], playoffs: [0, 7] })).toMatchObject({
+        headline:
+          'Quarry Owls won 7 of 10 decided matches. Harbor Hawks won 3 and tied 1 of the 4 regular-season matches.',
+        matches: 10,
+        meetings: 11,
+        ties: { regular: 1, playoffs: 0 },
+      });
+      // Nine decisions and a tie are ten meetings, and still no story.
+      expect(withTies({ regular: [3, 0], playoffs: [0, 6] })).toBeNull();
+    });
+
+    it('says nothing of a tie in the part that the words leave out', () => {
+      expect(withTies({ regular: [8, 2], playoffs: [0, 3] }, 2)).toMatchObject({
+        headline:
+          'Harbor Hawks won 8 of 13 decided matches. Quarry Owls won all 3 playoff matches.',
+        meetings: 15,
+      });
+    });
+  });
+
   it('leads with the pair that met last, unless the published headline names another', () => {
     const recent: Series = {
       pair: ['c', 'd'],

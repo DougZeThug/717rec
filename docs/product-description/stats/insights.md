@@ -46,7 +46,7 @@ these blocks down the page:
 5. **Top Performers**: up to six cards — Top Power Score, Best Win Rate, Toughest
    Schedule, Longest Win Streak, Most Improved, Biggest Drop — each naming a team
    and linking to it.
-6. **Four stat cards**: Teams, Matches Played, Avg Power Score with the median
+6. **Four stat cards**: Teams, Decided Matches, Avg Power Score with the median
    underneath, and Avg Win Rate. They were the first thing on the page until
    2026-12-27.
 
@@ -112,6 +112,12 @@ stored: a corrected score changes the story.
 **A pair counts when** both teams have a result this season and are not Hidden, one
 team leads the regular season and the other leads the playoffs, and they have at least 10 decided matches, with 3 or more in each part. All seasons count. A tie or a
 bye does not.
+
+**A tie is named (2026-12-29).** The headline counts decided matches and says so when the
+series has a tie: "Quarry Owls won 7 of 10 decided matches. Harbor Hawks won 3 and tied 1
+of the 4 regular-season matches." The bar of that part reads "Regular season · 1 tie", and
+a screen reader hears it too. The link counts all 11. (Before, the headline said "won all 3
+regular-season matches" about four of them.)
 
 **Which pair leads**, in order: a pair that met in the newest finished week of this
 season, a pair with a team that this season's latest published recap names in its
@@ -227,22 +233,25 @@ performer.
 **All teams** is every team in the standings, including teams that have not
 played. Only one number uses it: the **Teams** card.
 
-The "Competitive Teams" figure on the parity card is therefore shown as
-"_n_ / _total_" where the numerator counts active teams and the denominator
-counts all teams. In a season that has just started, that reads badly.
+**Near the average** on the parity card counts active teams only: "4 of 4 rated
+teams", "Within 10 points of average". Teams with no rating stand on a line of their
+own, "28 not rated yet", which is not there when every team is rated. (Until 2026-12-29
+the figure was called "Competitive Teams" and read "4 / 32". "Competitive" is the name of
+a division, so the end of the parity bar now reads "Even".)
 
-**Matches Played** is worked out by adding up every active team's wins and
+**Decided Matches** is worked out by adding up every active team's wins and
 losses and halving the result, on the assumption that both sides of every match
 are in the population. A match played against a team that has no power score —
 one that has only ever tied, say — is counted once and then halved, so the figure
-can come out half a match wrong and is rounded.
+can come out half a match wrong and is rounded. A tie is in no team's wins or losses, so
+it is not counted; until 2026-12-29 the card was called "Matches Played".
 
 ## What each number means
 
 | Number                | How it is worked out                                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Teams**             | Every team in the standings, played or not.                                                                                                                                                                                                                                                                                                                                                                              |
-| **Matches Played**    | Active teams' wins plus losses, divided by two, rounded.                                                                                                                                                                                                                                                                                                                                                                 |
+| **Decided Matches**   | Active teams' wins plus losses, divided by two, rounded. Ties are not in it.                                                                                                                                                                                                                                                                                                                                             |
 | **Avg Power Score**   | The mean power score of active teams, one decimal.                                                                                                                                                                                                                                                                                                                                                                       |
 | **Median**            | The middle power score of active teams. Shown under the average so the two can be compared.                                                                                                                                                                                                                                                                                                                              |
 | **Avg Win Rate**      | The mean win percentage of active teams, one decimal.                                                                                                                                                                                                                                                                                                                                                                    |
@@ -250,7 +259,7 @@ can come out half a match wrong and is rounded.
 | **Parity Index**      | 100 minus four times the standard deviation of power score, floored at 0. A perfectly even league scores 100; a spread of 25 points scores 0.                                                                                                                                                                                                                                                                            |
 | **Std Deviation**     | The spread of power scores, one decimal.                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Top-Bottom Gap**    | Best active team's power score minus the worst active team's.                                                                                                                                                                                                                                                                                                                                                            |
-| **Competitive Teams** | Active teams within ten power-score points of the league average.                                                                                                                                                                                                                                                                                                                                                        |
+| **Near the average**  | Active teams within ten power-score points of the league average.                                                                                                                                                                                                                                                                                                                                                        |
 | **Division Matchups** | Combined wins between each pair of different divisions, **across every season the league has ever played**. Matches played inside one division are not counted, and playoff matches never are — a bracket holds one division, so every playoff match is a same-division match. A team that dropped out and was moved to Hidden is counted under the division it played in; with no known division the match is left out. |
 | **Top Performers**    | Six single-team superlatives, described below.                                                                                                                                                                                                                                                                                                                                                                           |
 
@@ -336,10 +345,7 @@ here directly is not.
 
 ## Edge cases
 
-- **"Competitive Teams" mixes two populations.** The numerator counts teams that
-  have played; the denominator counts every team. Early in a season it can read
-  "3 / 22" when only four teams have played at all.
-- **Matches Played can be wrong by one.** Halving a total that includes a
+- **Decided Matches can be wrong by one.** Halving a total that includes a
   one-sided match rounds to the nearest whole match.
 - **"Biggest Drop" can show a rise.** It takes the first of the week's fallers
   without checking that the change is negative, so in a week when nobody fell it
@@ -349,8 +355,8 @@ here directly is not.
 - **A parity index of 0 does not mean no parity**; it means a standard deviation
   of 25 points or more, which is where the scale bottoms out.
 - **Division Matchups counts every season ever**, so the numbers there are far
-  larger than anything else on the page and cannot be reconciled with the Matches
-  Played card.
+  larger than anything else on the page and cannot be reconciled with the Decided
+  Matches card.
 - **Division Matchups no longer has same-division rows.** They used to read
   "Competitive vs Competitive 112–112" — arithmetic, not a tie, because every
   match inside a division adds one win to each side. Three rows remain, one per
@@ -367,8 +373,6 @@ here directly is not.
 - **"Biggest Drop" can be a rise.** The risers list is filtered for a positive
   change and the fallers list is not. **May be worth treating as a bug rather
   than documenting.**
-- **The "Competitive Teams" ratio compares two different populations.** **May be
-  worth treating as a bug rather than documenting.**
 - **One failing source blanks the entire page**, including the cards whose data
   arrived successfully. **May be worth treating as a bug rather than
   documenting.**

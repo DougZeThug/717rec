@@ -13,7 +13,8 @@ export interface DivisionStrength {
 
 export interface LeagueOverview {
   totalTeams: number;
-  totalMatches: number;
+  /** Matches with a winner: a tie is in no team's wins or losses. */
+  decidedMatches: number;
   avgPowerScore: number;
   avgWinPct: number;
   medianPowerScore: number;
@@ -23,7 +24,10 @@ export interface ParityMetrics {
   standardDeviation: number;
   parityIndex: number; // 0-100, higher = more parity
   topBottomGap: number; // difference between #1 and last
-  competitiveTeams: number; // teams within 10 points of average
+  /** Rated teams within 10 points of the average. */
+  closeTeams: number;
+  /** Teams with a result and a Power Score: the ones all of this is about. */
+  ratedTeams: number;
 }
 
 export interface TopPerformer {
@@ -119,12 +123,12 @@ export function useLeagueInsights(): LeagueInsightsData {
 
     const powerScores = activeTeams.map((r) => r.powerScore);
     const avgPowerScore = powerScores.reduce((s, v) => s + v, 0) / powerScores.length;
-    const totalMatches = activeTeams.reduce((s, r) => s + r.wins + r.losses, 0) / 2; // each match counted twice
+    const decidedMatches = activeTeams.reduce((s, r) => s + r.wins + r.losses, 0) / 2; // each match counted twice
 
     // === Overview ===
     const overview: LeagueOverview = {
       totalTeams: rankings.length,
-      totalMatches: Math.round(totalMatches),
+      decidedMatches: Math.round(decidedMatches),
       avgPowerScore: Math.round(avgPowerScore * 10) / 10,
       avgWinPct:
         Math.round(
@@ -163,7 +167,7 @@ export function useLeagueInsights(): LeagueInsightsData {
     const topBottomGap = maxScore - minScore;
     // Parity index: lower std dev = higher parity. Max parity at stdDev=0, scale to 100
     const parityIndex = Math.max(0, Math.round(100 - stdDev * 4));
-    const competitiveTeams = activeTeams.filter(
+    const closeTeams = activeTeams.filter(
       (r) => Math.abs(r.powerScore - avgPowerScore) <= 10
     ).length;
 
@@ -171,7 +175,8 @@ export function useLeagueInsights(): LeagueInsightsData {
       standardDeviation: Math.round(stdDev * 10) / 10,
       parityIndex,
       topBottomGap: Math.round(topBottomGap * 10) / 10,
-      competitiveTeams,
+      closeTeams,
+      ratedTeams: activeTeams.length,
     };
 
     // === Top Performers ===

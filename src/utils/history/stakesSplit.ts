@@ -53,6 +53,8 @@ export interface StakesSplit {
   matches: number;
   /** Every match of the series, ties too: what the match list on Compare shows. */
   meetings: number;
+  /** The meetings with no winner, in each part. */
+  ties: { regular: number; playoffs: number };
   headline: string;
   meeting: Meeting;
 }
@@ -66,7 +68,7 @@ interface Series {
   ids: [string, string];
   regular: [number, number];
   playoffs: [number, number];
-  meetings: number;
+  ties: { regular: number; playoffs: number };
   /** The place of the newest season they met in; -1 when no season is known. */
   newestSeason: number;
   /** The newest regular-season date, as stored. A playoff match has none. */
@@ -102,7 +104,7 @@ const readSeries = (
       ids,
       regular: [0, 0],
       playoffs: [0, 0],
-      meetings: 0,
+      ties: { regular: 0, playoffs: 0 },
       newestSeason: -1,
       newestDate: '',
       dateSeason: -1,
@@ -111,8 +113,8 @@ const readSeries = (
     };
     const season = place.get(seasonId ?? '') ?? -1;
     // A tie is a meeting, and no win for either side.
-    series.meetings += 1;
     if (isDecided(match)) series[part][match.winnerId === ids[0] ? 0 : 1] += 1;
+    else series.ties[part] += 1;
     series.newestSeason = Math.max(series.newestSeason, season);
     if (part === 'playoffs') {
       series.playoffSeason = Math.max(series.playoffSeason, season);
@@ -172,24 +174,47 @@ const lastMetOf = (series: Series, seasons: RecordSeason[]): LastMeeting | null 
   return newestDate ? { date: newestDate } : null;
 };
 
-const teamWon = ({ team }: SplitSide, wins: number, of: number, part: string): string =>
-  `${team.teamName} won ${wins === of ? `all ${of}` : `${wins} of the ${of}`} ${part} matches.`;
+/** A tie is a match of that part too: "won all 3" would hide it. */
+const teamWon = (
+  { team }: SplitSide,
+  wins: number,
+  decided: number,
+  ties: number,
+  part: string
+): string => {
+  const plain = wins === decided ? `all ${decided}` : `${wins} of the ${decided}`;
+  const won = ties > 0 ? `${wins} and tied ${ties} of the ${decided + ties}` : plain;
+  return `${team.teamName} won ${won} ${part} matches.`;
+};
 
 /** Past tense on purpose: "won" is right for a team name in one word or in five. */
 const headlineOf = ({
-  regularLeader,
-  playoffLeader,
+  regularLeader: first,
+  playoffLeader: second,
   matches,
-}: Pick<StakesSplit, 'regularLeader' | 'playoffLeader' | 'matches'>) => {
-  const [first, second] = [regularLeader, playoffLeader];
+  ties,
+}: Pick<StakesSplit, 'regularLeader' | 'playoffLeader' | 'matches' | 'ties'>) => {
   const firstWins = first.regular + first.playoffs;
-  const inPlayoffs = teamWon(second, second.playoffs, first.playoffs + second.playoffs, 'playoff');
+  const all = ties.regular + ties.playoffs > 0 ? `${matches} decided matches` : `${matches}`;
+  const inPlayoffs = teamWon(
+    second,
+    second.playoffs,
+    first.playoffs + second.playoffs,
+    ties.playoffs,
+    'playoff'
+  );
   if (firstWins * 2 === matches) return `${firstWins} wins each. ${inPlayoffs}`;
   if (firstWins * 2 > matches) {
-    return `${first.team.teamName} won ${firstWins} of ${matches}. ${inPlayoffs}`;
+    return `${first.team.teamName} won ${firstWins} of ${all}. ${inPlayoffs}`;
   }
-  const inRegular = teamWon(first, first.regular, first.regular + second.regular, 'regular-season');
-  return `${second.team.teamName} won ${matches - firstWins} of ${matches}. ${inRegular}`;
+  const inRegular = teamWon(
+    first,
+    first.regular,
+    first.regular + second.regular,
+    ties.regular,
+    'regular-season'
+  );
+  return `${second.team.teamName} won ${matches - firstWins} of ${all}. ${inRegular}`;
 };
 
 /** Lower-case words with one space around each, so "Air" is not found in "Fair". */
@@ -234,7 +259,9 @@ export const pickStakesSplit = (
     const shorterPart = Math.min(a.regular + b.regular, a.playoffs + b.playoffs);
     if (!flips || matches < MIN_MATCHES || shorterPart < MIN_PART_MATCHES) return [];
     const [regularLeader, playoffLeader] = a.regular > b.regular ? [a, b] : [b, a];
-    const split = { regularLeader, playoffLeader, matches, meetings: series.meetings };
+    const { ties } = series;
+    const meetings = matches + ties.regular + ties.playoffs;
+    const split = { regularLeader, playoffLeader, matches, meetings, ties };
     const isLatest = latestPairs.has(pairKey(...series.ids));
     return [
       {

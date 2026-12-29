@@ -13,8 +13,10 @@ const ParityStat: React.FC<{
   label: string;
   value: string | number;
   description: string;
+  /** A second line, about what the number leaves out. */
+  note?: string | false;
   icon: React.ElementType;
-}> = ({ label, value, description, icon: Icon }) => (
+}> = ({ label, value, description, note, icon: Icon }) => (
   <div className="flex items-start gap-3 p-3 rounded-lg bg-muted/50">
     <div className="paper-parity-icon flex items-center justify-center rounded-full size-8 bg-primary/10 shrink-0">
       <Icon size={16} className="text-primary" />
@@ -23,6 +25,7 @@ const ParityStat: React.FC<{
       <p className="text-xs text-muted-foreground uppercase tracking-wide">{label}</p>
       <p className="text-lg font-bold font-mono text-foreground">{value}</p>
       <p className="text-xs text-muted-foreground">{description}</p>
+      {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   </div>
 );
@@ -43,6 +46,8 @@ const getParityColor = (index: number) => {
 };
 
 const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams }) => {
+  const { closeTeams, ratedTeams } = parity;
+  const unrated = totalTeams - ratedTeams;
   return (
     <div className="border rounded-lg bg-card shadow-xs p-4">
       <h3 className="paper-title font-bebas text-lg tracking-wide uppercase text-foreground mb-4">
@@ -70,7 +75,8 @@ const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams 
         </div>
         <div className="flex justify-between mt-1 text-xs text-muted-foreground">
           <span>Lopsided</span>
-          <span>Competitive</span>
+          {/* "Competitive" is a division. */}
+          <span>Even</span>
         </div>
       </div>
 
@@ -89,9 +95,10 @@ const LeagueParityCard: React.FC<LeagueParityCardProps> = ({ parity, totalTeams 
           icon={Minus}
         />
         <ParityStat
-          label="Competitive Teams"
-          value={`${parity.competitiveTeams} / ${totalTeams}`}
-          description="Within 10pts of average"
+          label="Near the average"
+          value={`${closeTeams} of ${ratedTeams} rated ${ratedTeams === 1 ? 'team' : 'teams'}`}
+          description="Within 10 points of average"
+          note={unrated > 0 && `${unrated} not rated yet`}
           icon={Users}
         />
       </div>
