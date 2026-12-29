@@ -64,11 +64,22 @@ describe('SeasonCardGraphic', () => {
 
   it.each([
     [5, 5, null],
-    [7, 4, 'and 3 more'],
+    [7, 4, '3 earlier matches'],
   ])('draws %i results as %i rows, and says how many it left out', (count, rows, more) => {
     show(count);
     expect(screen.getAllByText('2–1')).toHaveLength(rows);
-    expect(screen.queryByText(/more$/)?.textContent ?? null).toBe(more);
+    expect(screen.queryByText(/earlier matches$/)?.textContent ?? null).toBe(more);
+  });
+
+  it('keeps the decisive final when the route is longer than the exported ledger', () => {
+    const finals = matches.map((match, i) => ({
+      ...match,
+      roundName: i === 6 ? 'Grand Final' : 'Winners',
+    }));
+    show(7, { treatment: 'title', roles: { m6: 'Won the title' } }, { ...card, matches: finals });
+    expect(screen.getByText('Grand Final · Won the title')).toBeInTheDocument();
+    expect(screen.getByText('Team 6')).toBeInTheDocument();
+    expect(screen.queryByText('Team 0')).not.toBeInTheDocument();
   });
 
   it('prints the round and what the match did beside the opponent', () => {

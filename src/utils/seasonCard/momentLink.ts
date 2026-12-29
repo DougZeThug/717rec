@@ -36,6 +36,8 @@ export const readLinkedMoment = (params: URLSearchParams): LinkedMoment | null =
 /** What the picker called a moment that the results no longer hold. */
 const LABELS: Record<string, string> = {
   title: 'The title',
+  'title-run': 'The unbeaten run',
+  'runner-up': 'The run to the final',
   'title-answer': 'The answer',
   'title-answer-ours': 'The answer, in our words',
   'game-3': 'Game 3 record',

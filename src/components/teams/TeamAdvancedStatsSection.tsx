@@ -1,6 +1,7 @@
 import { BarChart3 } from 'lucide-react';
 import React, { useState } from 'react';
 
+import { correctedSeason, FinishReview } from '@/components/teams/seasonCard/finishReview';
 import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import { TeamAdvancedStatsInsightsTab } from '@/components/teams/TeamAdvancedStatsInsightsTab';
 import { TeamAdvancedStatsSeasonsTab } from '@/components/teams/TeamAdvancedStatsSeasonsTab';
@@ -14,7 +15,17 @@ interface TeamAdvancedStatsSectionProps {
 }
 
 const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ teamId }) => {
-  const { advancedStats, isLoading, error, refetch } = useTeamSeasonBreakdown(teamId);
+  const { advancedStats: stored, isLoading, error, refetch } = useTeamSeasonBreakdown(teamId);
+  const correction = React.useContext(FinishReview);
+  const advancedStats =
+    stored && correction
+      ? {
+          ...stored,
+          seasons: stored.seasons.map((row) => correctedSeason(row, correction)),
+          bestSeason: stored.bestSeason && correctedSeason(stored.bestSeason, correction),
+          worstSeason: stored.worstSeason && correctedSeason(stored.worstSeason, correction),
+        }
+      : stored;
   const [expandedSeasons, setExpandedSeasons] = useState<Set<string>>(new Set());
 
   const toggleSeason = (seasonId: string) => {
@@ -30,7 +41,7 @@ const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ tea
   };
 
   let content: React.ReactNode;
-  if (isLoading) {
+  if (isLoading || correction === null) {
     content = (
       <div className="space-y-4">
         <Skeleton className="h-8 w-full" />

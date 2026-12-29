@@ -1,11 +1,13 @@
 import { Trophy } from 'lucide-react';
 import React from 'react';
 
+import { FinishReview } from '@/components/teams/seasonCard/finishReview';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useBalancedRows } from '@/hooks/useBalancedRows';
 import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { cn } from '@/lib/utils';
 import { TeamBadgeEvent } from '@/types/badges';
+import { getBadgeConfig } from '@/utils/badgeConfig';
 import { errorLog } from '@/utils/logger';
 import { sortTeamBadges } from '@/utils/sortTeamBadges';
 
@@ -58,14 +60,24 @@ const TeamBadgeCollection: React.FC<TeamBadgeCollectionProps> = ({
     error,
   } = useTeamBadges(prefetchedBadges !== undefined ? '' : teamId);
 
-  const badges = prefetchedBadges ?? fetchedBadges;
+  const correction = React.useContext(FinishReview);
+  const stored = prefetchedBadges ?? fetchedBadges;
+  const badges = correction
+    ? stored?.filter(
+        (badge) =>
+          badge.team_id !== correction.teamId ||
+          badge.season_id !== correction.seasonId ||
+          getBadgeConfig(badge.badge_type).category !== 'championship' ||
+          (correction.runnerUp && badge.badge_type.endsWith('_runner_up'))
+      )
+    : stored;
   // Before the early returns: a hook must run on every render. It counts what
   // is drawn, so it is 0 (no capping) while the badges load.
   const allCount = badges?.length ?? 0;
   const shownCount = maxDisplay ? Math.min(maxDisplay, allCount) : allCount;
   const balanced = useBalancedRows<HTMLDivElement>(balanceRows ? shownCount : 0);
 
-  if (!prefetchedBadges && isLoading) {
+  if (correction === null || (!prefetchedBadges && isLoading)) {
     return (
       <div
         className={cn(

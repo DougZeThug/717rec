@@ -191,6 +191,36 @@ describe('fetchSeasonCardSource', () => {
     await expect(fetchSeasonCardSource(US, 'fall')).rejects.toBeInstanceOf(DatabaseError);
   });
 
+  it('reads only unique seeds from this season’s bracket and tolerates a missing seed read', async () => {
+    tables.playoff_matches = [playoff('p1', { bracket_id: 'main' })];
+    const seed = (team_id: string, position: number) => ({
+      tournament_id: 'main',
+      team_id,
+      position,
+    });
+    tables.participant = [
+      seed(US, 7),
+      seed(THEM, 4),
+      seed('other', 4),
+      seed('twice', 2),
+      seed('twice', 3),
+      seed('zero', 0),
+      { ...seed('another', 7), tournament_id: 'other' },
+    ];
+    const { brackets } = await fetchSeasonCardSource(US, 'fall');
+    expect(brackets.main.seeds).toEqual({ [US]: 7 });
+    const read = reads.find(({ table }) => table === 'participant');
+    expect(read?.calls).toContainEqual(['in', ['tournament_id', ['main']]]);
+    const works = answer;
+    answer = (request) =>
+      request.table === 'participant'
+        ? { data: null, error: { message: 'unavailable' } }
+        : works(request);
+    const missing = await fetchSeasonCardSource(US, 'fall');
+    expect(missing.brackets.main.seeds).toBeUndefined();
+    expect(missing.matches).toHaveLength(2);
+  });
+
   it('asks only for completed matches, and for no player', async () => {
     await fetchSeasonCardSource(US, 'fall');
     for (const table of ['matches', 'matches_archive']) {

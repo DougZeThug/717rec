@@ -1,5 +1,15 @@
 /** What the season card of one team is worked out from. All of it is public. */
 
+/**
+ * A closed final disproved the saved finish. Second place can be shown only
+ * when the season totals agree with the rows. Otherwise withhold the place.
+ */
+export interface CardFinishCorrection {
+  teamId: string;
+  seasonId: string;
+  runnerUp: boolean;
+}
+
 /** One season of the team, as stored. */
 export interface CardSeason {
   id: string;
@@ -43,6 +53,8 @@ export interface CardMatch {
 export interface CardBracket {
   /** False for a legacy bracket: the Playoffs page cannot draw it. */
   drawable: boolean;
+  /** Verified bracket positions by team id. Older brackets may not have any. */
+  seeds?: Record<string, number>;
   /**
    * The rounds each half of the bracket has, first to last, by match type. Every
    * match counts, also one that was never needed. Empty when the bracket is not

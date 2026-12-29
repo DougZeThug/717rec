@@ -3,7 +3,14 @@
  * its own results can prove. The team picks what the card says. Pure functions
  * over the stored rows; the reads live in services/seasonCard.
  */
-import type { CardEdition, CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
+import type {
+  CardEdition,
+  CardFinishCorrection,
+  CardMatch,
+  CardSeason,
+  SeasonCardSource,
+} from '@/types/seasonCard';
+import { compareMatchesHref } from '@/utils/compareLinks';
 import { playoffGroup } from '@/utils/history/recordBook';
 import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
@@ -22,6 +29,8 @@ export interface CardTeam {
 /** A match with the opponent's name, or null when the card may not name it. */
 export interface NamedMatch extends CardMatch {
   opponentName: string | null;
+  /** Known only when a named opponent has a verified position in this bracket. */
+  opponentSeed?: number;
   /** The opponent's art as it is today. */
   opponentLogoUrl: string | null;
   /** What the bracket page calls this round, or null when that is not certain. */
@@ -34,6 +43,10 @@ export interface SeasonCardOption {
   /** What the picker calls it. */
   label: string;
   headline: string;
+  /** A compact version of a verified title for the list of division champions. */
+  summary?: string;
+  /** An optional short detail to accompany the headline in a group chat. */
+  detail?: string;
   text: string;
   /** How the results are drawn: in order, as scores, or as a title. */
   treatment: 'strip' | 'ledger' | 'title';
@@ -58,6 +71,8 @@ export interface SeasonCard {
   seasonName: string;
   divisionName: string | null;
   finish: string | null;
+  /** Apply the same decision to the career and achievement sections on a card link. */
+  correction?: CardFinishCorrection;
   /** Null when the match rows do not add up to the stored totals. */
   parts: { regular: string; playoffs: string | null } | null;
   total: string;
@@ -194,7 +209,10 @@ export const buildSeasonCard = (
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
     const opponentLogoUrl = opponentName ? (today.get(id ?? '')?.logoUrl ?? null) : null;
     const roundName = roundNameOf(match, mine, source.brackets);
-    return { ...match, opponentName, opponentLogoUrl, roundName };
+    const bracket = match.playoff?.bracketId;
+    const opponentSeed =
+      bracket && opponentName && id ? source.brackets[bracket]?.seeds?.[id] : undefined;
+    return { ...match, opponentName, opponentSeed, opponentLogoUrl, roundName };
   });
   const playoffs = matches.filter((match) => match.playoff);
   const parts = addsUp
@@ -207,11 +225,12 @@ export const buildSeasonCard = (
 
   const compareLink = (opponentId: string) =>
     today.get(teamId)?.isListed && today.get(opponentId)?.isListed
-      ? { label: 'Open the series', to: `/compare?team1=${teamId}&team2=${opponentId}` }
+      ? { label: 'Open the series', to: compareMatchesHref(teamId, opponentId) }
       : null;
   const disputed = !addsUp && trusted.isDenied;
   const { moments, plain } = findMoments({
     ...trusted,
+    teamId,
     teamName,
     matches,
     compareLink,
@@ -262,6 +281,9 @@ export const buildSeasonCard = (
       seasonName: season.name,
       divisionName: season.divisionName,
       finish: disputed ? null : lastSeasonFinish(trusted.season),
+      correction: trusted.isDenied
+        ? { teamId, seasonId: season.id, runnerUp: addsUp && trusted.season.isRunnerUp }
+        : undefined,
       parts,
       total,
       matches,

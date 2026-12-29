@@ -1,5 +1,6 @@
 import type { CardSeason, SeasonCardSource } from '@/types/seasonCard';
 
+import { findRunnerUp } from './bracketRuns';
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import { findTitleMoments } from './titleMoments';
 import {
@@ -27,6 +28,7 @@ const MIN_GAME_THREES = 3;
 export interface MomentInput {
   source: SeasonCardSource;
   season: CardSeason;
+  teamId: string;
   teamName: string;
   /** The season in order; empty when the rows do not add up. */
   matches: readonly NamedMatch[];
@@ -34,7 +36,7 @@ export interface MomentInput {
 }
 
 /** Every regular-season match that went to Game 3, won. */
-const findGameThrees = ({ teamName, matches }: MomentInput): SeasonCardOption[] => {
+const findGameThrees = ({ matches }: MomentInput): SeasonCardOption[] => {
   const regular = matches.filter((match) => !match.playoff);
   const threes = regular.filter(wentThree);
   const isPerfect =
@@ -47,7 +49,7 @@ const findGameThrees = ({ teamName, matches }: MomentInput): SeasonCardOption[] 
       key: 'game-3',
       label: 'Game 3 record',
       headline: `${threes.length}–0 when it went to Game 3.`,
-      text: `${capital(inWords(threes.length))} regular-season matches reached Game 3. ${teamName} won all of them.`,
+      text: 'Regular season',
       treatment: 'ledger',
       matchIds: threes.map((match) => match.id),
       link: null,
@@ -99,11 +101,6 @@ const findFirstWin = ({
   });
   const verb = isSweep(match) ? 'swept' : 'beat';
   return [
-    moment(
-      'first-win',
-      'First win',
-      isSweep(match) ? 'The first win was a sweep.' : `First win, match ${inWords(index + 1)}.`
-    ),
     // Only after the bracket closed: until then nobody is the champion.
     ...(beatChampions
       ? [
@@ -114,6 +111,11 @@ const findFirstWin = ({
           ),
         ]
       : []),
+    moment(
+      'first-win',
+      'First win',
+      isSweep(match) ? 'The first win was a sweep.' : `First win, match ${inWords(index + 1)}.`
+    ),
   ];
 };
 
@@ -184,7 +186,7 @@ const findBestNight = ({ teamName, matches }: MomentInput): SeasonCardOption[] =
       headline: isClose
         ? `${capital(inWords(night.length))} matches, ${all} won 2–1.`
         : `${capital(inWords(night.length))} matches, ${inWords(night.length)} wins.`,
-      text: `${teamName} beat ${list(night.map((match) => `${match.opponentName} ${score(match)}`))} on ${day(night[0])}.`,
+      text: `${teamName} beat ${list(night.map((match) => match.opponentName))} on ${day(night[0])}.`,
       treatment: 'ledger',
       matchIds: night.map((match) => match.id),
       link: null,
@@ -228,12 +230,11 @@ const findPlainFacts = ({
   if (first && isOnRecord) {
     const isTie = first.result === 'T';
     const winner = first.result === 'W' ? teamName : first.opponentName;
-    const games = `${Math.max(...first.games)}–${Math.min(...first.games)}`;
     facts.push({
       key: 'first-meeting',
       label: 'A first matchup',
       headline: `First time against ${first.opponentName}.`,
-      text: `The two teams had no earlier match on record. They met ${when(first)}, and ${isTie ? 'tied' : `${winner} won`} ${games}.`,
+      text: `The two teams had no earlier match on record. They met ${when(first)}, and ${isTie ? 'tied' : `${winner} won`}.`,
       treatment: 'ledger',
       matchIds: [first.id],
       event: shortId(first.id),
@@ -255,7 +256,7 @@ const findPlainFacts = ({
       key: 'repeat',
       label: 'A repeat opponent',
       headline: `${capital(inWords(repeat.length))} matches with ${opponentName}.`,
-      text: `${teamName} met ${opponentName} ${inWords(repeat.length)} times in ${season.name}: ${list(repeat.map((match) => `${score(match)} ${when(match)}`))}.`,
+      text: `${teamName} met ${opponentName} ${list(repeat.map(when))}.`,
       treatment: 'ledger',
       matchIds: repeat.map((match) => match.id),
       event: shortId(opponentId),
@@ -296,6 +297,7 @@ export const findMoments = (
     ...firstWin,
     ...(isSameMatch ? [] : overChampions),
     ...findBestNight(input),
+    ...findRunnerUp(input),
   ];
   return { moments, plain: moments.length > 0 ? [] : findPlainFacts(input) };
 };

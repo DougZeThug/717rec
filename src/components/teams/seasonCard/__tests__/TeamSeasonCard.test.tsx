@@ -59,7 +59,7 @@ const CARD: SeasonCard = {
       treatment: 'strip',
       matchIds: ['2'],
       event: '2',
-      link: { label: 'Open the series', to: '/compare?team1=us&team2=dogs' },
+      link: { label: 'Open the series', to: '/compare?team1=us&team2=dogs&matches=all' },
     },
     {
       key: 'record',
@@ -122,7 +122,7 @@ describe('TeamSeasonCard', () => {
     expect(screen.getByText('Match 2 of 2 · regular season')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Open the series' })).toHaveAttribute(
       'href',
-      '/compare?team1=us&team2=dogs'
+      '/compare?team1=us&team2=dogs&matches=all'
     );
     expect(screen.getByRole('link', { name: 'Season standings' })).toHaveAttribute(
       'href',
@@ -309,7 +309,10 @@ describe('what leaves the page', () => {
     await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
     expect(await screen.findByText('Text and link copied.')).toBeInTheDocument();
     const text = await navigator.clipboard.readText();
-    expect(text).toContain('Record: Regular 1–1, All 1–1.');
+    expect(text.split('\n').slice(0, -1)).toEqual([
+      'Corn Kitties · Fall 2026',
+      'The first win was a sweep.',
+    ]);
     expect(text).toContain('/teams/us?card=fall&moment=first-win&event=2');
   });
 

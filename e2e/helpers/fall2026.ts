@@ -3,9 +3,9 @@ import type { Page } from '@playwright/test';
 import { jsonResponse, stubSupabase } from './supabaseMocks';
 
 /**
- * Fall 2026 as it is stored: the five teams whose season cards the specs open,
- * every team they met, and both brackets. Test data only: no rule in the app
- * knows a team or a season by name.
+ * Fall 2026 season-card fixtures. The first five teams have their stored
+ * results. Sweat Bandits use the audited path and totals plus synthetic
+ * regular-season fill rows. Production rules know no team or season by name.
  */
 
 export const FALL_2026 = '02572002-9c31-467c-99db-bd3bbf2cdf7c';
@@ -17,7 +17,7 @@ const TEAMS: Record<string, [string, string, number | null, number?, number?]> =
   'Corn Kitties': ['ea3b15e7-8bc7-467c-85fc-7f91e89742a1', 'Recreational', 5, 3, 9],
   'Seize the Maize': ['8c5adea2-09b7-4298-83dc-295dae74fdb8', 'Competitive', 4, 10, 6],
   'Here for Fireball': ['c577e0f9-6700-4220-a902-b368ca915bbd', 'Recreational', 2, 8, 8],
-  'Sweat Bandits': ['4ce38a7a-df7b-4d71-a17c-b8be65e342fe', 'Intermediate', 1],
+  'Sweat Bandits': ['4ce38a7a-df7b-4d71-a17c-b8be65e342fe', 'Intermediate', 1, 10, 7],
   '"T" Baggers': ['e71ca822-d1f1-44d1-8b6c-a0bdab252e88', 'Competitive', 2],
   Offdogs: ['77110b92-d2d8-495b-afed-cac65deb6253', 'Competitive', 3],
   '3 Amigos': ['9ee2b996-99f6-446c-be20-8255ca75d8c8', 'Competitive', 5],
@@ -110,11 +110,33 @@ aede3218 2026-11-06T00:30 | Burning Holes & Taking Souls | 1-2 | Corn Kitties
 ffa84ad7 2026-11-06T01:30 | Hole Enchilada Dogs | 2-0 | Double Trouble
 3697cbe4 2026-11-06T02:00 | Hole Enchilada Dogs | 0-2 | Seize the Maize`;
 
+// Nine synthetic rows complete the audited 5–7 aggregate. Their opponents,
+// dates and games are test scaffolding, never evidence about a real match.
+const BANDITS_FILL = `
+f0000001 2026-10-02T00:00 | Sweat Bandits | 2-0 | Smooth Sliders
+f0000002 2026-10-02T01:00 | Sweat Bandits | 0-2 | On a Mission
+f0000003 2026-10-09T00:00 | Sweat Bandits | 2-0 | Smooth Sliders
+f0000004 2026-10-09T01:00 | Sweat Bandits | 0-2 | On a Mission
+f0000005 2026-10-16T00:00 | Sweat Bandits | 2-0 | Smooth Sliders
+f0000006 2026-10-16T01:00 | Sweat Bandits | 0-2 | On a Mission
+f0000007 2026-10-23T01:00 | Sweat Bandits | 2-0 | Smooth Sliders
+f0000008 2026-11-06T00:00 | Sweat Bandits | 0-2 | On a Mission
+f0000009 2026-11-06T01:00 | Sweat Bandits | 0-2 | On a Mission`;
+
+export const INTERMEDIATE = '53093299-2ccd-4b03-bd71-38311439b629';
 const COMPETITIVE = '355b23d4-0b81-4c1e-a706-01d50b41b4dc';
 const RECREATIONAL = 'b7959ca5-ab6a-41f4-aefb-99d934bb4e7a';
 
 /** 'id half round | team 1 | games | team 2'. No team 2 is a bye, no games is not played. */
 const PLAYOFFS: Record<string, string> = {
+  // The five matches and six seeds in the audit. IDs here are synthetic.
+  [INTERMEDIATE]: `
+f1000001 winners 1 | Sweat Bandits | 2-0 | The Undigestibles
+f1000002 winners 2 | Sweat Bandits | 2-0 | Baggin Rights
+f1000003 winners 3 | Sweat Bandits | 2-0 | Happy Valley Hole Hunters
+f1000004 winners 4 | Sweat Bandits | 2-0 | Toss D.Bag
+f1000005 finals 1 | Sweat Bandits | 2-1 | Wrong Hole
+f1000006 finals 2 | Sweat Bandits | | Wrong Hole`,
   [COMPETITIVE]: `
 bc78a5ac winners 1 | Degeneration X | |
 406de345 winners 1 | 3 Amigos | 2-1 | Hole Burners
@@ -181,7 +203,8 @@ const readRow = (line: string) => {
   };
 };
 
-const regular = REGULAR.trim()
+const regular = (REGULAR + BANDITS_FILL)
+  .trim()
   .split('\n')
   .map((line) => {
     const { head, games, ...sides } = readRow(line);
@@ -255,6 +278,8 @@ const statRows = (team: string) => {
 
 const fieldRows = Object.values(TEAMS).map(([team_id, division_name, place]) => ({
   team_id,
+  season_id: FALL_2026,
+  runner_up: place === 2,
   champion: place === 1,
   playoff_rank: place,
   division_name,
@@ -263,9 +288,21 @@ const fieldRows = Object.values(TEAMS).map(([team_id, division_name, place]) => 
 /** The tables one card is read from, for a spec to correct before the page opens. */
 export const fall2026Tables = (team: string) => ({
   stats: structuredClone(statRows(team)),
+  seeds: {
+    'Sweat Bandits': 7,
+    'The Undigestibles': 10,
+    'Baggin Rights': 2,
+    'Happy Valley Hole Hunters': 3,
+    'Toss D.Bag': 8,
+    'Wrong Hole': 4,
+  } as Record<string, number>,
   field: structuredClone(fieldRows),
   regular: structuredClone(
-    regular.filter((row) => [row.team1_id, row.team2_id].includes(idOf(team)))
+    regular.filter(
+      (row) =>
+        [row.team1_id, row.team2_id].includes(idOf(team)) &&
+        (team === 'Sweat Bandits' || !row.id.startsWith('f000000'))
+    )
   ),
   playoffs: structuredClone(playoffs),
 });
@@ -299,10 +336,27 @@ export const stubFall2026 = async (
           : jsonResponse(rows(new URL(route.request().url())))
       )
     );
+  const division = TEAMS[team][1];
+  const brackets: Record<string, string> = {
+    Recreational: RECREATIONAL,
+    Competitive: COMPETITIVE,
+    Intermediate: INTERMEDIATE,
+  };
+  const bracket = brackets[division];
+  const people = Object.entries(TEAMS)
+    .filter(([, [, name]]) => name === division)
+    .map(([name, [team_id]], i) => ({
+      id: i + 1,
+      tournament_id: bracket,
+      team_id,
+      name,
+      position: tables.seeds[name] ?? null,
+    }));
+  await answer(/\/rest\/v1\/participant\?/, () => people);
   await answer(/\/rest\/v1\/v_team_details/, (url) => {
-    const only = /[0-9a-f-]{36}/.exec(url.searchParams.get('team_id') ?? '')?.[0];
+    const only = url.searchParams.get('team_id');
     return Object.entries(TEAMS)
-      .filter(([, [id]]) => !only || id === only)
+      .filter(([, [id]]) => !only || only.includes(id))
       .map(([name, [id, division]]) => ({
         team_id: id,
         name,
@@ -325,9 +379,91 @@ export const stubFall2026 = async (
         close_match_losses: 0,
       }));
   });
-  await answer(/\/rest\/v1\/team_season_stats/, (url) =>
-    url.searchParams.has('team_id') ? tables.stats : tables.field
+  await answer(/\/rest\/v1\/team_season_stats/, (url) => {
+    if (url.searchParams.get('champion') === 'eq.true')
+      return tables.field.filter((row) => row.champion);
+    return url.searchParams.has('team_id') ? tables.stats : tables.field;
+  });
+  await answer(/\/rest\/v1\/seasons\?/, (url) =>
+    url.searchParams.get('is_active') === 'eq.true' ||
+    url.searchParams.get('playoffs_active') === 'eq.true'
+      ? []
+      : [
+          {
+            ...season('Fall 2026', '2026-10-01'),
+            id: FALL_2026,
+            end_date: '2026-12-01',
+            is_archived: true,
+          },
+        ]
   );
+  const group = { id: matchId('f2000001'), name: division, display_division: division };
+  const champ = tables.field.find((row) => row.champion && row.division_name === division);
+  await answer(/\/rest\/v1\/divisions\?/, () => [group]);
+  await answer(/\/rest\/v1\/brackets\?/, () => [
+    {
+      id: bracket,
+      title: `${division} Fall 2026`,
+      season_id: FALL_2026,
+      state: 'completed',
+      format: 'Double Elimination',
+      uses_brackets_manager: true,
+      bracket_data: null,
+      division_id: group.id,
+      divisions: group,
+      created_at: '2026-11-20T00:00:00.000Z',
+      wb_champion_id: champ?.team_id,
+      wb_champion: people.find((p) => p.team_id === champ?.team_id),
+    },
+  ]);
+  await answer(/\/rest\/v1\/stage\?/, () => [
+    {
+      id: 1,
+      name: 'Main',
+      type: 'double_elimination',
+      tournament_id: bracket,
+      number: 1,
+      settings: { grandFinal: 'double' },
+    },
+  ]);
+  await answer(/\/rest\/v1\/teams\?/, () => people.map((p) => ({ id: p.team_id, name: p.name })));
+  const groups = ['winners', 'losers', 'finals'];
+  const rounds = new Map<number, { id: number; group_id: number; number: number }>();
+  const counts = new Map<number, number>();
+  const matches = tables.playoffs
+    .filter((row) => row.bracket_id === bracket)
+    .map((row, index) => {
+      const group_id = groups.indexOf(row.match_type) + 1;
+      const round_id = 100 * group_id + row.round;
+      rounds.set(round_id, { id: round_id, group_id, number: row.round });
+      const number = (counts.get(round_id) ?? 0) + 1;
+      counts.set(round_id, number);
+      const result = (id: string | null) => {
+        if (!id) return 'bye';
+        if (!row.winner_id) return null;
+        return id === row.winner_id ? 'win' : 'loss';
+      };
+      return {
+        id: index + 1,
+        stage_id: 1,
+        group_id,
+        round_id,
+        number,
+        child_count: 0,
+        status: row.winner_id ? 4 : 0,
+        opponent1_id: people.find((p) => p.team_id === row.team1_id)?.id ?? null,
+        opponent2_id: people.find((p) => p.team_id === row.team2_id)?.id ?? null,
+        opponent1_score: row.team1_score,
+        opponent2_score: row.team2_score,
+        opponent1_result: result(row.team1_id),
+        opponent2_result: result(row.team2_id),
+      };
+    });
+  await answer(/\/rest\/v1\/group\?/, () =>
+    groups.map((_, i) => ({ id: i + 1, number: i + 1, stage_id: 1 }))
+  );
+  await answer(/\/rest\/v1\/round\?/, () => [...rounds.values()]);
+  await answer(/\/rest\/v1\/match\?/, () => matches);
   await answer(/\/rest\/v1\/matches_archive/, () => tables.regular);
   await answer(/\/rest\/v1\/playoff_matches/, (url) => {
     const inBrackets = url.searchParams.get('bracket_id');

@@ -21,6 +21,7 @@ import MatchList, { type TeamPast } from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
 import PlayerList from '@/components/teams/PlayerList';
 import RivalryHighlights from '@/components/teams/RivalryHighlights';
+import { type CardReview, FinishReview } from '@/components/teams/seasonCard/finishReview';
 import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import StatBreakdown from '@/components/teams/StatBreakdown';
 import TeamAdvancedStatsSection from '@/components/teams/TeamAdvancedStatsSection';
@@ -441,6 +442,7 @@ const TeamDetailsPage = () => {
   const { teamId, isResolving } = useResolveTeamSlug(teamParam);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [review, setReview] = useState<CardReview | null>(null);
   const scrollBehavior = useScrollBehavior();
 
   // The section a link named, read once at arrival. The sticky nav writes the
@@ -625,6 +627,8 @@ const TeamDetailsPage = () => {
   const seo = buildTeamSeo(team, canonicalPath);
 
   const cardSeason = readCardSeason(searchParams.get('card'));
+  const waitingOnCard = cardSeason && review?.requested !== cardSeason;
+  const correction = cardSeason ? review?.correction : undefined;
   const header = (
     <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
   );
@@ -654,7 +658,7 @@ const TeamDetailsPage = () => {
   );
 
   return (
-    <>
+    <FinishReview.Provider value={waitingOnCard ? null : correction}>
       <SeoHead
         title={`${team.name} | 717REC Cornhole League`}
         description={seo.description}
@@ -683,6 +687,7 @@ const TeamDetailsPage = () => {
                 <TeamSeasonCard
                   team={team}
                   season={cardSeason}
+                  onReview={setReview}
                   header={header}
                   figures={(isUnderCard) => figures({ isOnCardPage: true, isUnderCard })}
                 />
@@ -741,7 +746,7 @@ const TeamDetailsPage = () => {
             team has played no match this season and no link named a section. */}
         <TeamCareerSection teamId={teamId} defaultOpen={careerOpen} />
       </div>
-    </>
+    </FinishReview.Provider>
   );
 };
 

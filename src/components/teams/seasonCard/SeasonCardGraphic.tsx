@@ -91,7 +91,12 @@ const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = 
   isFull,
 }) => (
   <div>
-    {rows.slice(0, rows.length > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS).map((row) => (
+    {rows.length > MAX_ROWS && (
+      <div style={{ fontSize: 26, borderTop: `2px solid ${color}`, paddingTop: 9 }}>
+        {rows.length - MAX_ROWS + 1} earlier matches
+      </div>
+    )}
+    {rows.slice(rows.length > MAX_ROWS ? 1 - MAX_ROWS : 0).map((row) => (
       <div
         key={row.id}
         style={{
@@ -112,21 +117,27 @@ const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = 
             </span>
           )}
           <span style={{ display: 'block', fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>
+            {row.seed && <span style={{ ...mono, fontSize: 22 }}>#{row.seed} </span>}
             {row.opponentName}
           </span>
         </span>
         <span
-          style={{ fontFamily: recapFonts.display, fontSize: 46, lineHeight: 1, flexShrink: 0 }}
+          style={{
+            fontFamily: recapFonts.display,
+            fontSize: 46,
+            lineHeight: 1,
+            flexShrink: 0,
+            ...(row.decisive && {
+              backgroundColor: recapColors.orange,
+              color: recapColors.ink,
+              padding: '3px 12px',
+            }),
+          }}
         >
           {row.score}
         </span>
       </div>
     ))}
-    {rows.length > MAX_ROWS && (
-      <div style={{ fontSize: 26, borderTop: `2px solid ${color}`, paddingTop: 9 }}>
-        and {rows.length - MAX_ROWS + 1} more
-      </div>
-    )}
   </div>
 );
 
@@ -199,6 +210,7 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
             ),
             lineHeight: 1,
             textTransform: 'uppercase',
+            whiteSpace: 'pre-line',
             textWrap: 'balance',
             overflowWrap: 'anywhere',
           }}

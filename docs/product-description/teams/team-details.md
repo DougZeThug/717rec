@@ -77,7 +77,7 @@ starts on **Career**, because there are no season grades yet (2026-12-23). Caree
 Achievements still opens on arrival. A team with only ties has a Power Score, so
 it keeps the current cards.
 
-**The season card, a test version (2026-12-28).** It is not on the normal page. The
+**The season card, a test version (2026-12-29).** It is not on the normal page. The
 address with `?card=last` opens the team page with the card at the top. It is for
 the three teams that try it first. It covers one **finished** season (the season and its
 playoffs are both closed): the season, the division, the playoff finish, the regular
@@ -92,23 +92,25 @@ second time. While the card loads, its place is held empty. When there is no car
 season is still open, no season is finished, or the read failed) the normal top of the
 page shows, with the reason under the name.
 
-The team picks what the card says, from a list. The first one is chosen on arrival:
+The team can choose what the card says. It opens with the first available choice.
 
 | Choice                   | Offered when                                                                                                                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The answer               | Every playoff opponent (two or more) had won every regular-season match with the team 2–0, each on a stored date, and the team won all its playoff matches and the title. "In our words" comes first: "They both swept us. We beat both for the title." |
+| The unbeaten run         | The confirmed champion entered below the first seed, won each winners’ round, and won the Grand Final. Each score and the starting seed must be verified.                                                                                               |
 | The title                | The team won its division. The count holds the titles up to that season, never later ones. A title won through a bracket reset says so (see below).                                                                                                     |
 | Game 3 record            | Three or more regular-season matches went to Game 3 and the team won all of them.                                                                                                                                                                       |
-| First win                | The season began with three or more losses and then a win. "In our words" is added only when the beaten team has a confirmed title that season.                                                                                                         |
+| First win                | The season began with three or more losses and then a win. "In our words" comes first when that opponent has a confirmed title that season.                                                                                                             |
 | Win over the champions   | The team beat a team that has a confirmed title that season.                                                                                                                                                                                            |
 | The night of …           | The team won every match of a night with two or more matches.                                                                                                                                                                                           |
+| The run to the final     | The runner-up lost once on the winners’ side, won the last losers’ round, then lost 1–2 to the confirmed champion in the Grand Final. A second final had to be possible.                                                                                |
 | The league on week …     | A published recap has an approved line about the team. The card links to that recap.                                                                                                                                                                    |
 | A first matchup and more | Only when no moment above fits, such as a season with no win: a first matchup, a repeat opponent, the first night. These come after the plain record and hold no praise.                                                                                |
 | Plain record             | Always.                                                                                                                                                                                                                                                 |
 
-**What the bracket proves (2026-12-28).** A playoff result carries the round as the bracket
+**What the bracket proves (2026-12-29).** A playoff result carries the round as the bracket
 page names it, for example "Winners Final". It has no round when two of the team's stored
-matches share one. A final gets a label in two stories only:
+matches share one. In three stories, the final that won the title has a label and an orange score.
 
 - **A title through a bracket reset.** "Forced the reset" stands on the first final and
   "Won the title" on the second. The bracket itself must prove it: it holds exactly two
@@ -116,12 +118,23 @@ matches share one. A final gets a label in two stories only:
   on the winners' side. Two finals with the same score prove nothing alone.
 - **The answer.** "Won the title" stands on the one final the team played. It needs no
   second final and no loss: the team won every playoff match (see the table above).
+- **The unbeaten run.** The card shows the whole route with game totals. Seeds come from
+  the bracket's saved participant positions. Missing or ambiguous positions are omitted.
+  A stronger rematch or reset story still comes first.
 
-Any other title is the simple one, with no label on its final. **See the bracket** opens
-that exact bracket. When the last final and the stored place disagree, the
-bracket is right: a stored champion that lost it reads "Runner-up" on the card, and a team
-that won it with another stored place gets no place there. Two old brackets store both
-finals in one round: the position in the round then says which one was the last.
+**See the bracket** opens the team's path through that exact draw, with the full bracket
+available. **Open the series** opens the two teams' match log on Compare.
+
+A corrected final can arrive before the new season record. When the final contradicts
+the stored finish and the totals disagree, the card withholds the finish and explains
+the mismatch on the page, in the picture and in the shared text. The linked profile
+waits for this check before showing playoff places. The same decision applies to the
+season breakdown, career counts, playoff history, Power Score chart and placement
+badges for that season. Other seasons, shared data and ordinary profiles stay unchanged.
+Once the rows add up,
+a stored champion that lost the last final reads "Runner-up". A team that won it with
+another stored place gets no place there. Two old brackets store both finals in one
+round. The position in the round then says which one was the last.
 
 Each choice comes from the stored results, so a corrected score changes it or removes it.
 A team that dropped out that season is never named, and its match still counts. A match
@@ -138,8 +151,11 @@ rename); without a recap they are today's names.
 **Save picture** makes a 1080 × 1350 picture. **Share** opens the phone's own share
 sheet with the picture, the words and the link; it is there only when the browser can
 share. **Copy text and link** works without a picture. Nothing is posted for the team.
-The page, the words for a screen reader, the copied text and the picture hold the same
-facts. After **Save picture** the page says that the download started, because a browser
+The shared message names the team and season, gives one fact and links to that choice.
+The page and its screen-reader text have every result behind it. Longer ledgers in the
+picture keep the last four matches, including the deciding final, and give the number
+of earlier matches. Headline sentences start on separate lines when space allows.
+After **Save picture** the page says that the download started, because a browser
 does not tell a page that a file was kept.
 
 **The link (changed 2026-12-28).** When the user picks a choice, the address takes the

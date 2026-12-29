@@ -1,8 +1,8 @@
 /** What a season card can say about a title. Rules over the rows, for any team. */
 import type { CardSeason } from '@/types/seasonCard';
-import { playoffBracketHref } from '@/utils/history/bracketLinks';
 import { formatOrdinal } from '@/utils/percentileUtils';
 
+import { bracketLink, findUnbeatenRun } from './bracketRuns';
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import type { MomentInput } from './moments';
 import {
@@ -10,9 +10,9 @@ import {
   capital,
   day,
   inWords,
+  isSweep,
   list,
   nightOf,
-  score,
   shortId,
   type Shown,
   TIER_NAMES,
@@ -26,16 +26,6 @@ const WON_TITLE = 'Won the title';
 /** A stored place other than first says the flag may be wrong. */
 const isConfirmed = ({ isChampion, playoffRank }: CardSeason): boolean =>
   isChampion && (playoffRank ?? 1) === 1;
-
-const bracketLink = (
-  { source, season }: MomentInput,
-  match: NamedMatch | undefined
-): SeasonCardOption['link'] => {
-  const id = match?.playoff?.bracketId;
-  return id && source.brackets[id]?.drawable
-    ? { label: 'See the bracket', to: playoffBracketHref(season.id, id) }
-    : null;
-};
 
 /** The titles up to that season: later ones never change an old card. */
 const countTitles = ({ source, season }: MomentInput) => {
@@ -105,11 +95,17 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
     const before = wasSentByThem
       ? `${first.opponentName} sent ${teamName} to the losers’ bracket. `
       : '';
+    const swept = isSweep(first) && isSweep(last);
     return [
       {
         ...shared,
         headline: canCount ? counted : 'This title took two finals.',
-        text: `${before}${teamName} beat ${first.opponentName} ${score(first)} to force the reset, then ${score(last)} to win ${title}.`,
+        text: `${before}${teamName} ${swept ? 'swept' : 'beat'} ${first.opponentName} twice to win ${title}.`,
+        summary:
+          canCount && isOnlyTier
+            ? `Two finals for title No. ${inTier}.`
+            : 'Two finals for the title.',
+        detail: swept ? `Two sweeps of ${first.opponentName}.` : undefined,
         matchIds: [first.id, last.id],
         roles: { [first.id]: FORCED_RESET, [last.id]: WON_TITLE },
         link: bracketLink(input, first),
@@ -135,7 +131,7 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
       ...shared,
       headline: canCount ? `${place} ${TIER_NAMES[tier]} title.` : `${TIER_NAMES[tier]} champions.`,
       text: wonThemAll
-        ? `${teamName} beat ${first.opponentName} ${list(finals.map(score))} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
+        ? `${teamName} beat ${first.opponentName} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
         : `${teamName} won ${title} in ${season.name}.`,
       matchIds: finals.map((match) => match.id),
       link: bracketLink(input, first),
@@ -187,6 +183,7 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
   const shared = {
     text: `${they} swept ${teamName} ${isOneNight ? `on ${day(before[0])}` : 'in the regular season'}. In the playoffs, ${teamName} beat them ${all} to win ${titleName(source, season.divisionName)}.`,
     treatment: 'title' as const,
+    summary: `Swept by ${count}. Beat ${count} for the title.`,
     matchIds: told.map((match) => match.id),
     roles: { [final.id]: WON_TITLE },
     // The teams it was won against: with another one, it is another story.
@@ -204,7 +201,7 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
       ...shared,
       key: 'title-answer',
       label: 'The answer',
-      headline: `Swept by ${count}. Beat ${count} for the title.`,
+      headline: shared.summary,
     },
   ];
 };
@@ -212,5 +209,5 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
 /** The title moments of a season with a confirmed title, the most telling one first. */
 export const findTitleMoments = (input: MomentInput): SeasonCardOption[] =>
   isConfirmed(input.season) && input.season.startDate
-    ? [...findAnswer(input), ...findTitle(input)]
+    ? [...findAnswer(input), ...findUnbeatenRun(input), ...findTitle(input)]
     : [];

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlayoffFinish } from '@/utils/career/types';
 
+import { FinishReview } from '../seasonCard/finishReview';
 import TeamTotals from '../TeamTotals';
 
 const { finishes, totalsExtra, brackets } = vi.hoisted(() => ({
@@ -95,6 +96,32 @@ describe('TeamTotals Playoff History', () => {
 
   afterEach(() => {
     errorSpy.mockRestore();
+  });
+
+  it('withholds a stale runner-up only on the linked season and leaves the cached record intact', () => {
+    totalsExtra.runner_ups = 2;
+    finishes.current = [
+      finish(2, 'Fall 2026', '2026-09-08'),
+      finish(2, 'Spring 2026', '2026-04-23'),
+    ];
+    const { unmount } = render(
+      <MemoryRouter>
+        <FinishReview.Provider
+          value={{ teamId: 'team-1', seasonId: 'season-Fall 2026', runnerUp: false }}
+        >
+          <TeamTotals teamId="team-1" standalone />
+        </FinishReview.Provider>
+      </MemoryRouter>
+    );
+    expect(rows()).toEqual([
+      'Fall 2026 | Place under review | Competitive',
+      'Spring 2026 | Runner-up | Competitive',
+    ]);
+    expect(screen.getByText('Runner-ups').parentElement).toHaveTextContent('Runner-ups1');
+    unmount();
+    renderTotals();
+    expect(rows()[0]).toBe('Fall 2026 | Runner-up | Competitive');
+    expect(screen.getByText('Runner-ups').parentElement).toHaveTextContent('Runner-ups2');
   });
 
   it('prints the section label as paper caps', () => {

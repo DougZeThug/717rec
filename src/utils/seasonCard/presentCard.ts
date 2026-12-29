@@ -13,6 +13,8 @@ export interface ResultRow {
   /** The opponent's art, or null when the card may not name the team. */
   opponentLogoUrl: string | null;
   isNamed: boolean;
+  seed?: number;
+  decisive: boolean;
   /** "Grand Final", as the bracket page calls it. */
   round: string | null;
   /** "Forced the reset". */
@@ -32,7 +34,9 @@ export interface CardPresentation {
   nameToday: string | null;
   finish: string | null;
   record: Array<[string, string]>;
+  /** A line break between title sentences can be collapsed on a narrow screen. */
   headline: string;
+  chat: string;
   text: string;
   isTitle: boolean;
   /** The matches of the headline, each with its score. Empty for a strip. */
@@ -54,18 +58,35 @@ const RESULT_VERBS = { W: 'beat', L: 'lost to', T: 'tied' } as const;
 const toRow = (match: NamedMatch, option: SeasonCardOption): ResultRow => {
   const role = option.roles?.[match.id] ?? null;
   const score = match.games ? `${match.games[0]}–${match.games[1]}` : null;
-  const played = [RESULT_VERBS[match.result], match.opponentName ?? 'another team', score];
+  const seed = option.key === 'title-run' ? match.opponentSeed : undefined;
+  const played = [
+    RESULT_VERBS[match.result],
+    seed && `No. ${seed}`,
+    match.opponentName ?? 'another team',
+    score,
+  ];
   const sentence = `${played.filter(Boolean).join(' ')}.`;
   return {
     id: match.id,
     opponentName: match.opponentName ?? 'Another team',
     opponentLogoUrl: match.opponentLogoUrl,
     isNamed: match.opponentName !== null,
+    seed,
+    decisive: option.treatment === 'title' && Boolean(role) && match.id === option.matchIds.at(-1),
     round: match.roundName,
     role,
     score: score ?? match.result,
     spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence}${role ? ` ${role}.` : ''}`,
   };
+};
+
+const chatFact = (card: SeasonCard, option: SeasonCardOption): string => {
+  if (option.key === 'record') {
+    return card.parts ? `${card.total} overall.` : option.text;
+  }
+  if (option.key === 'game-3') return `${option.text} · ${option.headline}`;
+  if (option.key.startsWith('week-')) return option.text;
+  return [option.headline, option.detail].filter(Boolean).join(' ');
 };
 
 export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPresentation => {
@@ -78,7 +99,8 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
     nameToday: card.nameToday,
     finish: card.finish,
     record: recordParts(card),
-    headline: option.headline,
+    headline: option.treatment === 'title' ? option.headline.replace('. ', '.\n') : option.headline,
+    chat: chatFact(card, option),
     text: option.text,
     isTitle: option.treatment === 'title',
     rows: isStrip
@@ -100,13 +122,6 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
   };
 };
 
-/** Everything the picture says, as text to paste. */
+/** One fact for group chat. The share action appends the pinned address. */
 export const cardMessage = (shown: CardPresentation): string =>
-  [
-    [shown.teamName, shown.seasonLine].join(' · '),
-    shown.headline,
-    shown.text,
-    ...shown.rows.map(({ spoken }) => spoken),
-    ...(shown.number ? [shown.number] : []),
-    `Record: ${shown.record.map(([label, value]) => `${label} ${value}`).join(', ')}.`,
-  ].join('\n');
+  `${shown.teamName} · ${shown.seasonName}\n${shown.chat}`;

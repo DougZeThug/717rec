@@ -15,6 +15,7 @@ import { cardParams, cardPath, readLinkedMoment, readMoment } from '@/utils/seas
 import { cardMessage, type CardPresentation, presentCard } from '@/utils/seasonCard/presentCard';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import type { CardReview } from './finishReview';
 import ScoreText from './ScoreText';
 import SeasonCardGraphic from './SeasonCardGraphic';
 import SeasonCardResults from './SeasonCardResults';
@@ -80,7 +81,7 @@ const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: s
           : 'border-t-2 border-paper-ink pt-4'
       )}
     >
-      <p className="paper-display text-balance text-[32px] [overflow-wrap:anywhere] sm:text-[44px]">
+      <p className="paper-display text-balance text-[32px] [overflow-wrap:anywhere] sm:whitespace-pre-line sm:text-[44px]">
         {shown.headline}
       </p>
       <p className="text-base leading-snug [overflow-wrap:anywhere]">
@@ -241,6 +242,7 @@ interface TeamSeasonCardProps {
   header: React.ReactNode;
   /** The page's next match and figures. `isUnderCard`: a record stands above them. */
   figures: (isUnderCard: boolean) => React.ReactNode;
+  onReview?: (review: CardReview | null) => void;
 }
 
 /**
@@ -250,8 +252,22 @@ interface TeamSeasonCardProps {
  * card (a season still being played, or a failed read) the normal top of the
  * page stands, with the reason under the name.
  */
-const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({ team, season, header, figures }) => {
+const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({
+  team,
+  season,
+  header,
+  figures,
+  onReview,
+}) => {
   const { result, error, refetch } = useSeasonCard(team.id, season);
+  const correction = result?.kind === 'card' ? result.card.correction : undefined;
+  const settled = Boolean(result || error);
+  // Resolve before paint so the lower sections never flash the old placing.
+  React.useLayoutEffect(() => {
+    if (!onReview || !settled) return;
+    onReview({ requested: season, correction });
+    return () => onReview(null);
+  }, [onReview, season, settled, correction]);
   if (result?.kind === 'card') {
     return (
       <div className="space-y-5">

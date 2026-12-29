@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { SeasonPowerScoreData } from '@/types/teamCareerPowerScore';
 
+import { FinishReview } from '../seasonCard/finishReview';
 import TeamCareerPowerScoreChart, {
   CustomLabel,
   CustomTooltip,
@@ -37,6 +38,7 @@ vi.mock('recharts', async () => {
 });
 
 const season = (overrides: Partial<SeasonPowerScoreData> = {}): SeasonPowerScoreData => ({
+  seasonId: 's1',
   seasonName: 'Summer 1 2026',
   powerScore: 72,
   playoffRank: null,
@@ -52,6 +54,24 @@ describe('TeamCareerPowerScoreChart', () => {
     isDarkSurface = false;
     isMobile = false;
     query = { data: [season()], isLoading: false };
+  });
+
+  it('keeps historical titles and power scores when a card disproves the latest title', () => {
+    const won = { isChampion: true, playoffRank: 1, isTop3: true };
+    query = {
+      isLoading: false,
+      data: [
+        season({ ...won, seasonId: 'old', seasonName: 'Winter' }),
+        season({ ...won, seasonId: 'corrected', seasonName: 'Fall' }),
+      ],
+    };
+    render(
+      <FinishReview.Provider value={{ teamId: 't1', seasonId: 'corrected', runnerUp: false }}>
+        <TeamCareerPowerScoreChart teamId="t1" standalone />
+      </FinishReview.Provider>
+    );
+    expect(screen.getByRole('img')).toHaveAccessibleName(/Winter 72.0, Champion; Fall 72.0\.$/);
+    expect(query.data?.[1].isChampion).toBe(true);
   });
 
   it('shows placeholders while the seasons are still loading', () => {

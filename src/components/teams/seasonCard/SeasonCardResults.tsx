@@ -63,11 +63,19 @@ const ScoreLedger: React.FC<{ rows: ResultRow[] }> = ({ rows }) => (
           <div className="min-w-[min(100%,6rem)] flex-1 space-y-0.5">
             {row.round && <p className="paper-mono text-xs">{row.round}</p>}
             <p className="text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
+              {row.seed && <span className="paper-mono mr-2 text-xs">#{row.seed}</span>}
               {row.opponentName}
             </p>
             {row.role && <p className="text-sm leading-tight">{row.role}</p>}
           </div>
-          <span className="paper-display shrink-0 text-[32px] tabular-nums">{row.score}</span>
+          <span
+            className={cn(
+              'paper-display shrink-0 text-[32px] tabular-nums',
+              row.decisive && 'bg-paper-orange px-2 py-1.5 text-paper-ink'
+            )}
+          >
+            {row.score}
+          </span>
         </div>
       </li>
     ))}

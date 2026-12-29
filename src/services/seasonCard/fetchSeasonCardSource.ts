@@ -1,59 +1,42 @@
 import { BRACKET_FORMATS } from '@/constants/brackets';
 import { supabase } from '@/integrations/supabase/client';
 import type { RecapFactsV1 } from '@/types/recapEdition';
-import type {
-  CardBracket,
-  CardEdition,
-  CardMatch,
-  CardSeason,
-  SeasonCardSource,
-} from '@/types/seasonCard';
+import type { CardBracket, CardEdition, CardSeason, SeasonCardSource } from '@/types/seasonCard';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
+import { warnLog } from '@/utils/logger';
+import { toCardMatch, uniqueSeeds } from '@/utils/seasonCard/toCardMatch';
 import { newestSeasonFirst } from '@/utils/teamDetailsUtils/lastSeason';
 import { assertValidUuid } from '@/utils/validation';
 
 /** The team's newest finished season, whichever that is on the day of the visit. */
 export const LAST_SEASON = 'last';
 
-interface Sides {
-  id: string;
-  team1_id: string | null;
-  team2_id: string | null;
-  winner_id: string | null;
-}
-
 /**
- * The games, or null when they are not stored or do not agree with the result:
- * a corrected winner can stand beside the old count ("won 1–2"). The same rule
- * as src/utils/matchResult.ts.
+ * The bracket viewer prints participant.position. Only use a unique stored
+ * assignment in this bracket, never the standings or the order returned.
+ * A missing seed leaves the rest of the card and the champions list intact.
  */
-const readGames = (
-  result: CardMatch['result'],
-  [us, them]: [number | null, number | null]
-): CardMatch['games'] => {
-  if (us === null || them === null || us + them === 0) return null;
-  const agrees = { W: us > them, L: us < them, T: us === them }[result];
-  return agrees ? [us, them] : null;
-};
+const fetchBracketSeeds = async (
+  ids: string[]
+): Promise<Record<string, Record<string, number>>> => {
+  if (!ids.length) return {};
+  const { data, error } = await supabase
+    .from('participant')
+    .select('tournament_id, team_id, position')
+    .in('tournament_id', ids);
+  if (error) {
+    warnLog('Could not verify bracket seeds', error);
+    return {};
+  }
 
-/** A result from the team's side. A bye has no opponent and is no match. */
-const toCardMatch = (
-  teamId: string,
-  row: Sides,
-  games: [number | null, number | null],
-  rest: Pick<CardMatch, 'seasonId' | 'date' | 'playoff'>
-): CardMatch => {
-  const isTeam1 = row.team1_id === teamId;
-  const lost = row.winner_id === null ? 'T' : 'L';
-  const result = row.winner_id === teamId ? 'W' : lost;
-  return {
-    id: row.id,
-    opponentId: isTeam1 ? row.team2_id : row.team1_id,
-    result,
-    games: readGames(result, isTeam1 ? games : [games[1], games[0]]),
-    ...rest,
-  };
+  const byBracket: Record<string, Record<string, number>> = {};
+  for (const id of ids) {
+    const entries = (data ?? []).filter((row) => row.tournament_id === id);
+    const seeds = uniqueSeeds(entries);
+    if (Object.keys(seeds).length) byBracket[id] = seeds;
+  }
+  return byBracket;
 };
 
 /**
@@ -107,10 +90,16 @@ const fetchEditions = async (seasonId: string, teamId: string): Promise<CardEdit
  */
 const fetchRounds = async (brackets: Map<string, { isDouble: boolean; drawable: boolean }>) => {
   if (brackets.size === 0) return {};
-  const { data, error } = await supabase
-    .from('playoff_matches')
-    .select('bracket_id, match_type, round')
-    .in('bracket_id', [...brackets.keys()]);
+  const checked = [...brackets].flatMap(([id, rule]) =>
+    rule.isDouble && rule.drawable ? [id] : []
+  );
+  const [{ data, error }, seeds] = await Promise.all([
+    supabase
+      .from('playoff_matches')
+      .select('bracket_id, match_type, round')
+      .in('bracket_id', [...brackets.keys()]),
+    fetchBracketSeeds(checked),
+  ]);
   if (error) handleDatabaseError(error, 'Failed to fetch the rounds of the bracket');
 
   const found: Record<string, CardBracket> = {};
@@ -122,7 +111,7 @@ const fetchRounds = async (brackets: Map<string, { isDouble: boolean; drawable: 
         (a, b) => a - b
       );
     }
-    found[id] = { drawable, rounds };
+    found[id] = { drawable, rounds, seeds: seeds[id] };
   }
   return found;
 };

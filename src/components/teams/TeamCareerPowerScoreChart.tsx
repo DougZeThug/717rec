@@ -1,4 +1,5 @@
 import { TrendingUp } from 'lucide-react';
+import { useContext } from 'react';
 import type { TooltipContentProps } from 'recharts';
 import {
   CartesianGrid,
@@ -12,6 +13,7 @@ import {
 import type { Props as DotProps } from 'recharts/types/shape/Dot';
 
 import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
+import { correctedSeason, FinishReview } from '@/components/teams/seasonCard/finishReview';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useChartColors } from '@/hooks/useChartColors';
@@ -220,14 +222,16 @@ const TeamCareerPowerScoreChart = ({
   teamId,
   standalone = false,
 }: TeamCareerPowerScoreChartProps) => {
-  const { data: seasonData, isLoading } = useTeamCareerPowerScore(teamId);
+  const { data: stored, isLoading } = useTeamCareerPowerScore(teamId);
+  const correction = useContext(FinishReview);
+  const seasonData = correction ? stored?.map((row) => correctedSeason(row, correction)) : stored;
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
   const chartColors = useChartColors();
   // Quiet paper: the chart palette's navy (periwinkle on the dark ground).
   const lineColor = chartColors.powerScore.bar;
 
-  if (isLoading) {
+  if (isLoading || correction === null) {
     return (
       <div className="border rounded-lg bg-card shadow-xs p-4 md:p-6">
         <Skeleton className="h-8 w-64 mb-2" />

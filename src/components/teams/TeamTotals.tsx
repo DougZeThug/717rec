@@ -11,6 +11,7 @@ import { getPowerScoreColor, getSosColor, getSweepRateColor } from '@/utils/colo
 import { formatOrdinal } from '@/utils/percentileUtils';
 
 import PlayoffHistoryList from './PlayoffHistoryList';
+import { FinishReview } from './seasonCard/finishReview';
 
 interface TeamTotalsProps {
   teamId: string;
@@ -99,12 +100,13 @@ const DivisionRecordCard: React.FC<DivisionRecordCardProps> = ({ name, record })
 };
 
 const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) => {
+  const correction = React.useContext(FinishReview);
   const { totals, isLoading, error, refetch } = useTeamTotalsComputed(teamId);
   const { getTeamPercentiles } = useLeaguePercentiles();
 
   const percentiles = getTeamPercentiles(teamId);
 
-  if (isLoading) {
+  if (isLoading || correction === null) {
     if (standalone) {
       return (
         <div>
@@ -179,6 +181,27 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
       totals.division_records.intermediate.wins + totals.division_records.intermediate.losses > 0 ||
       totals.division_records.recreational.wins + totals.division_records.recreational.losses > 0);
 
+  const finishes = totals.playoff_finishes ?? [];
+  const replaced = correction && finishes.find((row) => row.season_id === correction.seasonId);
+  const reviewed =
+    correction && replaced
+      ? finishes.map((row) =>
+          row === replaced
+            ? {
+                ...row,
+                champion: false,
+                runner_up: correction.runnerUp,
+                rank: correction.runnerUp ? 2 : null,
+              }
+            : row
+        )
+      : finishes;
+  const titles = (totals.championships || 0) - Number(Boolean(replaced?.champion));
+  const seconds =
+    (totals.runner_ups || 0) -
+    Number(Boolean(replaced?.runner_up)) +
+    Number(Boolean(replaced && correction?.runnerUp));
+
   const mainContent = (
     <>
       {/* Headline numbers first, large; the supporting numbers below, smaller. */}
@@ -204,7 +227,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           }
           primary
         >
-          {totals.championships || 0}
+          {titles}
         </CareerStatTile>
 
         <CareerStatTile
@@ -238,7 +261,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           {totals.career_playoff_wins}-{totals.career_playoff_losses}
         </CareerStatTile>
 
-        <CareerStatTile label="Runner-ups">{totals.runner_ups || 0}</CareerStatTile>
+        <CareerStatTile label="Runner-ups">{seconds}</CareerStatTile>
 
         <CareerStatTile
           label="Career Sweep Rate"
@@ -304,7 +327,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
         </span>
         {/* Every finish, newest season first; the stored list stays in rank
             order for the Power Score. No finishes: one plain line. */}
-        <PlayoffHistoryList teamId={teamId} finishes={totals.playoff_finishes ?? []} />
+        <PlayoffHistoryList teamId={teamId} finishes={reviewed} />
       </div>
     </>
   );
