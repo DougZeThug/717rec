@@ -13,8 +13,8 @@ const SEASON_ANCHOR_PREFIX = 'season-';
 export const seasonAnchorId = (seasonId: string): string => `${SEASON_ANCHOR_PREFIX}${seasonId}`;
 
 /** The address of one season on the History page. */
-export const historySeasonHref = (seasonId: string): string =>
-  `/history#${seasonAnchorId(seasonId)}`;
+export const historySeasonHref = (seasonId: string, nightKey?: string): string =>
+  `/history${nightKey ? '?date=' + encodeURIComponent(nightKey) : ''}#${seasonAnchorId(seasonId)}`;
 
 /** The season id a History address names in its hash, or null for none. */
 export const seasonIdFromHash = (hash: string): string | null => {

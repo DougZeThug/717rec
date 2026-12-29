@@ -8,7 +8,9 @@ import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
 import { seasonIdFromHash } from '@/utils/historyLinks';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
+import { leagueNightKey } from '@/utils/leagueNight';
 
+import { LinkedNight } from './LinkedNight';
 import SeasonAccordionExpandedContent from './SeasonAccordionExpandedContent';
 import SeasonAccordionHeader from './SeasonAccordionHeader';
 import SeasonAccordionSummary from './SeasonAccordionSummary';
@@ -52,6 +54,9 @@ const useRecapOpen = (seasonId: string): [boolean, (open: boolean) => void] => {
 };
 
 const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
+  const { hash, search } = useLocation();
+  const date =
+    seasonIdFromHash(hash) === season.id ? new URLSearchParams(search).get('date') : null;
   const [isExpanded, setIsExpanded] = useRecapOpen(season.id);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -76,6 +81,9 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
         matchCount={matchCount}
         isLoading={isLoading}
       />
+      {date && leagueNightKey(date + 'T12:00:00Z') === date && (
+        <LinkedNight date={date} seasonId={season.id} />
+      )}
       <SeasonAccordionSummary
         seasonId={season.id}
         seasonName={season.name}

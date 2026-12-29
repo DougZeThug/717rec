@@ -39,7 +39,7 @@ export const PastSeasonNight: React.FC<PastSeasonNightProps> = ({
       description={description}
       actions={[
         ...(season
-          ? [{ label: `View ${season.name} recap`, href: historySeasonHref(season.id) }]
+          ? [{ label: `View ${season.name} recap`, href: historySeasonHref(season.id, nightKey) }]
           : []),
         {
           label: 'View Timeslots',

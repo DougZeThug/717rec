@@ -1,8 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import type React from 'react';
 import { MemoryRouter, useNavigate } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import type { Match } from '@/types';
 
 import { useLinkedMatch } from '../useLinkedMatch';
@@ -27,6 +28,13 @@ const renderAt = (address: string, list: Match[] | null = matches, nightKey = NI
   ).result;
 
 describe('useLinkedMatch', () => {
+  beforeEach(__resetEntryMemoryForTests);
+
+  it('keeps the tab on return to a dated first entry', () => {
+    const url = '/schedule?date=' + NIGHT;
+    expect(renderAt(url).current.link.isReturning).toBe(false);
+    expect(renderAt(url).current.link.isReturning).toBe(true);
+  });
   it('names no match, and leaves the saved scroll position alone, without a match link', () => {
     expect(renderAt('/schedule').current.link).toEqual({
       linkedMatchId: undefined,

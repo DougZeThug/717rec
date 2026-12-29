@@ -1,5 +1,6 @@
 import { useLocation, useNavigationType } from 'react-router';
 
+import { useIsReturnVisit } from '@/hooks/useEntryState';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
 import type { Match } from '@/types';
 import { isMatchCompleted } from '@/utils/matchStatus';
@@ -22,13 +23,11 @@ export const useLinkedMatch = (matches: Match[] | undefined, nightKey: string): 
   const { hash, key: locationKey } = useLocation();
   const linkedMatchId = hash.startsWith('#match-') ? hash.slice('#match-'.length) : undefined;
 
-  // Back, Forward or a reload onto an entry this visit made: the reader is
-  // returning to a place they left, so their own scroll position wins. The
-  // router gives an entry it never pushed the key 'default' (a link opened
-  // from outside, or typed): that is a fresh arrival, and a link naming one
-  // match is an explicit place to go, so its scroll to the card wins instead.
+  // A typed date uses the router's default key even on Back. Distinguish
+  // that return from the first load so the chosen Completed tab survives.
+  const seen = useIsReturnVisit('schedule');
   const navigationType = useNavigationType();
-  const isReturning = navigationType === 'POP' && locationKey !== 'default';
+  const isReturning = navigationType === 'POP' && (locationKey !== 'default' || seen);
 
   const linkedMatch =
     linkedMatchId && !isReturning
