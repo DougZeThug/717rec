@@ -445,7 +445,11 @@ const inBracket = (text: string, place: string, extra: Partial<CardMatch> = {}):
 };
 const BRACKET = {
   brackets: {
-    main: { drawable: true, rounds: { winners: [1, 2, 3], losers: [1, 2, 3, 4], finals: [1, 2] } },
+    main: {
+      drawable: true,
+      rounds: { winners: [1, 2, 3], losers: [1, 2, 3, 4], finals: [1, 2] },
+      seeds: {},
+    },
   },
 };
 const CHAMPION = { isChampion: true, playoffRank: 1 };
@@ -515,7 +519,9 @@ describe('a title won through a bracket reset', () => {
     ['the bracket was not read', () => ({ brackets: {} })],
     [
       'the bracket holds one round of finals',
-      () => ({ brackets: { main: { drawable: true, rounds: { winners: [1, 2], finals: [1] } } } }),
+      () => ({
+        brackets: { main: { drawable: true, rounds: { winners: [1, 2], finals: [1] }, seeds: {} } },
+      }),
     ],
     ['the loss on the winners’ side is not stored', (matches) => void matches.splice(2, 1)],
     [
@@ -736,7 +742,7 @@ describe('a title won against the teams that swept this one', () => {
   it('names no round of a bracket with no finals half', () => {
     const { winners, losers } = BRACKET.brackets.main.rounds;
     const card = buildAnswer(answer(), {
-      brackets: { main: { drawable: false, rounds: { winners, losers } } },
+      brackets: { main: { drawable: false, rounds: { winners, losers }, seeds: {} } },
     });
     expect(card.matches.map(({ roundName }) => roundName)).toEqual(card.matches.map(() => null));
   });
@@ -749,6 +755,99 @@ describe('a title won against the teams that swept this one', () => {
       null,
       null,
       'Grand Final',
+    ]);
+  });
+});
+
+describe('a title from the lower half of the seeds', () => {
+  /** Lost more than it won, then beat everybody: four sweeps and a 2–1 final. */
+  const run = () => [
+    match('W 2-1 t3', 1),
+    match('L 0-2 t4', 8),
+    match('L 0-2 t2', 15),
+    inBracket('W 2-0 t1', 'winners 1'),
+    inBracket('W 2-0 t2', 'winners 2'),
+    inBracket('W 2-0 t3', 'winners 3'),
+    inBracket('W 2-1 t4', 'finals 1'),
+  ];
+  /** Twelve teams, as the bracket was made. */
+  const seeds = (ours: number, size = 12): Record<string, number> => {
+    const order = ['t1', 't2', 't3', 't4', ...Array.from({ length: size - 5 }, (_, i) => `x${i}`)];
+    order.splice(ours - 1, 0, 'us');
+    return Object.fromEntries(order.map((id, index) => [id, index + 1]));
+  };
+  const buildRun = (matches: CardMatch[], stored: Record<string, number>, season = {}) =>
+    build(
+      source(
+        matches,
+        { brackets: { main: { ...BRACKET.brackets.main, seeds: stored } } },
+        { ...CHAMPION, ...season }
+      )
+    );
+
+  it('leads with the seed, shows the whole path and marks the final', () => {
+    const matches = run();
+    const card = buildRun(matches, seeds(7));
+    expect(keys(card).slice(0, 2)).toEqual(['title-seed', 'title']);
+    expect(card.options[0]).toMatchObject({
+      headline: 'Seeded seventh. Finished first.',
+      text: 'Corn Kitties went 1–2 in the regular season, then won all four playoff matches. They lost one game there.',
+      link: { label: 'See the bracket' },
+    });
+    const { rows } = presentCard(card, card.options[0]);
+    expect(rows.map((row) => [row.role, row.score, row.isDecider])).toEqual([
+      ['No. 1 seed', '2–0', false],
+      ['No. 2 seed', '2–0', false],
+      ['No. 3 seed', '2–0', false],
+      ['No. 4 seed. Won the title', '2–1', true],
+    ]);
+    expect(rows[3].spoken).toBe('Grand Final: beat Smooth Sliders 2–1. No. 4 seed. Won the title.');
+  });
+
+  it.each([
+    [6, 12, false],
+    [7, 12, true],
+    [13, 14, true],
+    [3, 5, true],
+    [3, 6, false],
+  ])('calls seed %i of %i a low one: %s', (seed, size, isLow) => {
+    const card = buildRun(run(), seeds(seed, size));
+    expect(keys(card).includes('title-seed')).toBe(isLow);
+    if (seed === 13) expect(card.options[0].headline).toBe('Seeded 13th. Finished first.');
+  });
+
+  it.each<[string, (matches: CardMatch[]) => unknown]>([
+    ['a playoff match was lost', (m) => Object.assign(m[4], { result: 'L', games: [0, 2] })],
+    ['a playoff score is not stored', (m) => Object.assign(m[4], { games: null })],
+    ['the final is not stored', (m) => m.splice(6, 1)],
+    ['an opponent has no seed', (m) => Object.assign(m[4], { opponentId: 'gone' })],
+  ])('makes no claim when %s', (_why, change) => {
+    const matches = run();
+    change(matches);
+    const card = buildRun(matches, seeds(7));
+    expect(keys(card)).not.toContain('title-seed');
+    expect(keys(card)).toContain('title');
+  });
+
+  it('makes no claim without a whole list of seeds, a confirmed title or matching totals', () => {
+    expect(keys(buildRun(run(), {}))).not.toContain('title-seed');
+    expect(keys(buildRun(run(), seeds(7), { playoffRank: 3 }))).not.toContain('title-seed');
+    expect(keys(buildRun(run(), seeds(7), { matchLosses: 9 }))).not.toContain('title-seed');
+  });
+
+  it('comes after the answer to two sweeps, which says more', () => {
+    const card = build(
+      source(
+        answer(),
+        { brackets: { main: { ...BRACKET.brackets.main, seeds: seeds(7) } } },
+        CHAMPION
+      )
+    );
+    expect(keys(card).slice(0, 4)).toEqual([
+      'title-answer-ours',
+      'title-answer',
+      'title-seed',
+      'title',
     ]);
   });
 });
@@ -819,6 +918,13 @@ describe('a link to one moment', () => {
       build(source([...kittiesRegular(), rematch()], REC_CHAMPION)),
       build(source([match('L 0-2 t2', 1), match('L 1-2 t3', 8), match('L 0-2 t2', 15)])),
       build(source(answer(), BRACKET, CHAMPION)),
+      build(
+        source(
+          answer(),
+          { brackets: { main: { ...BRACKET.brackets.main, seeds: { t1: 1, t2: 2, us: 3 } } } },
+          CHAMPION
+        )
+      ),
       build(source([1, 8, 15].map((night) => match('W 2-1 t2', night)))),
       build(source([match('L 0-2 t2', 1), match('W 2-0 t1', 8)], REC_CHAMPION)),
     ];

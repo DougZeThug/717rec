@@ -27,6 +27,7 @@ const MIN_GAME_THREES = 3;
 export interface MomentInput {
   source: SeasonCardSource;
   season: CardSeason;
+  teamId: string;
   teamName: string;
   /** The season in order; empty when the rows do not add up. */
   matches: readonly NamedMatch[];

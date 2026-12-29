@@ -10,6 +10,7 @@ import type {
 } from '@/types/seasonCard';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { handleDatabaseError } from '@/utils/errorHandler';
+import { readSeeds } from '@/utils/seasonCard/readSeeds';
 import { newestSeasonFirst } from '@/utils/teamDetailsUtils/lastSeason';
 import { assertValidUuid } from '@/utils/validation';
 
@@ -102,16 +103,23 @@ const fetchEditions = async (seasonId: string, teamId: string): Promise<CardEdit
 };
 
 /**
- * Every round of these brackets, so a card can name a round as the bracket page
- * does. The team's own matches do not say how many rounds came after them.
+ * Every round and every seed of these brackets, so a card can name a round as
+ * the bracket page does, and say where a team started. The team's own matches do
+ * not say how many rounds came after them.
  */
-const fetchRounds = async (brackets: Map<string, { isDouble: boolean; drawable: boolean }>) => {
+const fetchBrackets = async (brackets: Map<string, { isDouble: boolean; drawable: boolean }>) => {
   if (brackets.size === 0) return {};
-  const { data, error } = await supabase
-    .from('playoff_matches')
-    .select('bracket_id, match_type, round')
-    .in('bracket_id', [...brackets.keys()]);
+  const ids = [...brackets.keys()];
+  const [{ data, error }, { data: entries, error: seedError }] = await Promise.all([
+    supabase.from('playoff_matches').select('bracket_id, match_type, round').in('bracket_id', ids),
+    // The list the bracket was made from: `position` is the seed.
+    supabase
+      .from('participant')
+      .select('tournament_id, team_id, position')
+      .in('tournament_id', ids),
+  ]);
   if (error) handleDatabaseError(error, 'Failed to fetch the rounds of the bracket');
+  if (seedError) handleDatabaseError(seedError, 'Failed to fetch the seeds of the bracket');
 
   const found: Record<string, CardBracket> = {};
   for (const [id, { isDouble, drawable }] of brackets) {
@@ -122,7 +130,12 @@ const fetchRounds = async (brackets: Map<string, { isDouble: boolean; drawable: 
         (a, b) => a - b
       );
     }
-    found[id] = { drawable, rounds };
+    const seeds = readSeeds(
+      (entries ?? [])
+        .filter((entry) => entry.tournament_id === id)
+        .map((entry) => ({ teamId: entry.team_id, position: entry.position }))
+    );
+    found[id] = { drawable, rounds, seeds };
   }
   return found;
 };
@@ -249,7 +262,7 @@ export const fetchSeasonCardSource = async (
       .select('team_id, champion, playoff_rank, division_name')
       .eq('season_id', chosen.id),
     fetchEditions(chosen.id, teamId),
-    fetchRounds(ofSeason),
+    fetchBrackets(ofSeason),
   ]);
   if (field.error) handleDatabaseError(field.error, 'Failed to fetch the champions of the season');
 

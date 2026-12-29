@@ -12,6 +12,7 @@ import {
   inWords,
   list,
   nightOf,
+  placeInWords,
   score,
   shortId,
   type Shown,
@@ -144,12 +145,10 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
 };
 
 /**
- * A title won against the very teams that swept this one before. Every playoff
- * opponent (two or more) must have won every regular-season match with the team
- * 2–0, each on a stored date, and the team must have won every playoff match.
+ * The playoff matches of a team that won every one of them in one bracket, the
+ * final last, or null. One match that cannot be told, and there is no run.
  */
-const findAnswer = (input: MomentInput): SeasonCardOption[] => {
-  const { source, season, teamName, matches } = input;
+const readUnbeatenRun = ({ matches }: MomentInput): Shown[] | null => {
   const playoffs = matches.filter((match) => match.playoff);
   const told = playoffs.filter(canTell);
   const bracketId = told[0]?.playoff?.bracketId;
@@ -158,7 +157,59 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
     told.length === playoffs.length &&
     told.every((match) => match.result === 'W' && match.playoff?.bracketId === bracketId) &&
     told.filter((match) => match.playoff?.isFinal).length === 1;
-  if (!wonBracket) return [];
+  return wonBracket ? told : null;
+};
+
+/**
+ * A title from the lower half of the seeds, without a playoff loss. The seeds
+ * must be stored for the whole bracket: a guess from the standings is no seed.
+ */
+const findSeedRun = (input: MomentInput): SeasonCardOption[] => {
+  const { source, teamId, teamName, matches } = input;
+  const run = readUnbeatenRun(input);
+  const seeds = source.brackets[run?.[0].playoff?.bracketId ?? '']?.seeds ?? {};
+  const seed = seeds[teamId];
+  const isKnown = run?.every((match) => match.opponentId in seeds);
+  if (!run || !isKnown || !seed || seed * 2 <= Object.keys(seeds).length) return [];
+
+  const final = run[run.length - 1];
+  const count = (result: string) =>
+    matches.filter((match) => !match.playoff && match.result === result).length;
+  const played = count('W') + count('L') > 0;
+  const lost = run.reduce((sum, match) => sum + match.games[1], 0);
+  const wonAll = `won ${run.length === 2 ? 'both' : `all ${inWords(run.length)}`} playoff matches`;
+  const games =
+    lost === 0 ? 'did not lose a game' : `lost ${inWords(lost)} game${lost === 1 ? '' : 's'}`;
+  const seedOf = (match: Shown) => `No. ${seeds[match.opponentId]} seed`;
+  return [
+    {
+      key: 'title-seed',
+      label: 'The run from a low seed',
+      headline: `Seeded ${placeInWords(seed)}. Finished first.`,
+      text: `${teamName} ${played ? `went ${count('W')}–${count('L')} in the regular season, then ` : ''}${wonAll}. They ${games} there.`,
+      treatment: 'title',
+      matchIds: run.map((match) => match.id),
+      roles: Object.fromEntries(
+        run.map((match) => [
+          match.id,
+          match === final ? `${seedOf(match)}. ${WON_TITLE}` : seedOf(match),
+        ])
+      ),
+      deciderId: final.id,
+      link: bracketLink(input, final),
+    },
+  ];
+};
+
+/**
+ * A title won against the very teams that swept this one before. Every playoff
+ * opponent (two or more) must have won every regular-season match with the team
+ * 2–0, each on a stored date, and the team must have won every playoff match.
+ */
+const findAnswer = (input: MomentInput): SeasonCardOption[] => {
+  const { source, season, teamName, matches } = input;
+  const told = readUnbeatenRun(input);
+  if (!told) return [];
 
   const beaten = new Map(told.map((match) => [match.opponentId, match.opponentName]));
   const before = matches.filter(
@@ -179,7 +230,7 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
   const all = isBoth ? 'both' : 'all';
   const count = isBoth ? 'both' : `all ${inWords(beaten.size)}`;
   const isOneNight = new Set(before.map(nightOf)).size === 1;
-  const final = told.at(-1) as Shown;
+  const final = told[told.length - 1];
   // More than two names are a list, and the scores below name them all.
   const they = isBoth
     ? `${list([...beaten.values()])} both`
@@ -212,5 +263,5 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
 /** The title moments of a season with a confirmed title, the most telling one first. */
 export const findTitleMoments = (input: MomentInput): SeasonCardOption[] =>
   isConfirmed(input.season) && input.season.startDate
-    ? [...findAnswer(input), ...findTitle(input)]
+    ? [...findAnswer(input), ...findSeedRun(input), ...findTitle(input)]
     : [];

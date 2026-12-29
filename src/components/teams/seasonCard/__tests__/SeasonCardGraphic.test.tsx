@@ -77,6 +77,19 @@ describe('SeasonCardGraphic', () => {
     expect(screen.queryByText(/more$/)?.textContent ?? null).toBe(more);
   });
 
+  it('keeps the last match of a long run, with its score in orange', () => {
+    show(7, { treatment: 'title', deciderId: 'm6' });
+    const names = screen.getAllByText(/^Team \d$/).map((name) => name.textContent);
+    expect(names).toEqual(['Team 0', 'Team 1', 'Team 2', 'Team 6']);
+    const scores = screen.getAllByText('2–1');
+    expect(scores.map((score) => score.style.backgroundColor !== '')).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
   it('prints the round and what the match did beside the opponent', () => {
     const finals = matches.map((match) => ({ ...match, roundName: 'Grand Final' }));
     show(1, { treatment: 'title', roles: { m0: 'Won the title' } }, { ...card, matches: finals });

@@ -15,8 +15,10 @@ export interface ResultRow {
   isNamed: boolean;
   /** "Grand Final", as the bracket page calls it. */
   round: string | null;
-  /** "Forced the reset". */
+  /** "Forced the reset", "No. 2 seed". */
   role: string | null;
+  /** The match that decided the story. */
+  isDecider: boolean;
   /** "2–0", or the plain result when no score is stored. */
   score: string;
   /** The whole row as one sentence. */
@@ -65,6 +67,7 @@ const toRow = (match: NamedMatch, option: SeasonCardOption): ResultRow => {
     isNamed: match.opponentName !== null,
     round: match.roundName,
     role,
+    isDecider: option.deciderId === match.id,
     score: score ?? match.result,
     spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence}${role ? ` ${role}.` : ''}`,
   };

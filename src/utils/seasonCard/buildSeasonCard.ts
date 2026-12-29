@@ -39,8 +39,10 @@ export interface SeasonCardOption {
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */
   matchIds: string[];
-  /** What a match did for the title, by match id: "Forced the reset". */
+  /** What stands beside a match, by match id: "Forced the reset", "No. 2 seed". */
   roles?: Record<string, string>;
+  /** The match that decided the story: its score is printed in orange. */
+  deciderId?: string;
   /**
    * Which match, opponent or night the words are about, when the key alone does
    * not say: after a correction the "first win" can be another match.
@@ -239,6 +241,7 @@ export const buildSeasonCard = (
       : null;
   const { moments, plain } = findMoments({
     ...trusted,
+    teamId,
     teamName,
     matches,
     compareLink,
