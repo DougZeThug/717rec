@@ -159,7 +159,13 @@ export function useRoundMutations(matchId: string) {
       // moment its row is dropped, and a scorer must not be able to file the
       // same round again into a log that has not caught up. One return, so
       // both paths leave this the same way.
-      return stillWaiting.length > 0 ? undefined : queryClient.invalidateQueries({ queryKey });
+      //
+      // Limited: the refetch waits as long as the signal is away, and the score
+      // buttons are off until this is over. The stored row is in the log by
+      // then, so the next round can go in.
+      return stillWaiting.length > 0
+        ? undefined
+        : doneInTime(queryClient.invalidateQueries({ queryKey }));
     },
   });
 

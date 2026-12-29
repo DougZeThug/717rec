@@ -483,6 +483,28 @@ describe('submitRound with no signal', () => {
     expect(pendingSaves()).toHaveLength(1);
   });
 
+  // The signal drops between the save and the refetch after it. The score
+  // buttons are off while the save is not over.
+  it('finishes a save when the refetch after it gets no answer', async () => {
+    mockInsertRound.mockResolvedValue({ id: 'round-1', game_id: 'game-1', round_number: 1 });
+    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(neverSettles());
+
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.submitRound.mutate(submitInput()));
+      await act(() => vi.advanceTimersByTimeAsync(4900));
+      expect(pendingSaves()).toHaveLength(1);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(pendingSaves()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(result.current.submitRound.isSuccess).toBe(true);
+    // The next round follows the stored one, not the one drawn at the press.
+    expect(heldRound(1)?.id).toBe('round-1');
+  });
+
   it('can hold more than one round at a time', async () => {
     onlineManager.setOnline(false);
     const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
