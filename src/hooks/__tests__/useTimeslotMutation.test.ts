@@ -63,7 +63,8 @@ vi.mock('@/hooks/useToast', () => ({
   useToast: () => ({ toast }),
 }));
 
-const TEST_DATE = new Date('2026-03-14T00:00:00.000Z');
+// The date picker supplies a local calendar day. Midnight UTC is the night before in Lancaster.
+const TEST_DATE = new Date(2026, 2, 14);
 const FORMATTED_DATE = '2026-03-14';
 
 const sampleSlot = (id: string): TeamTimeslot => ({
