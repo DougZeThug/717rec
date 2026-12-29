@@ -84,7 +84,7 @@ The card orders its blocks by the event's phase:
   after the title. No live button.
 
 **A real result leads the card once the night is over (2026-12-29).** The title then reads
-"Max & Sam take Week 3." The event's name stands above it and the date under it. Under
+"Max & Sam take Week 3." The event's name stands above it. The date stands under it until the league closes the event. Under
 "Past winners" every week is a plain list, newest first. One name alone reads "Week 3 goes
 to Sam." The card keeps the event's name as its title before and during the draw, and when
 the newest saved week does not prove a winner: no names yet, no week number, or two pairs in

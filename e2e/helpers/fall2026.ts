@@ -539,15 +539,20 @@ const OTHER_TITLES = [
 
 /** The columns a read can ask for by value, answered as PostgREST would. */
 const FILTERS = ['season_id', 'team_id', 'tournament_id', 'bracket_id', 'match_type'];
-const keep = (url: URL, rows: Record<string, unknown>[]) =>
-  rows.filter(
+const keep = (url: URL, rows: Record<string, unknown>[]) => {
+  // The season of a playoff match is on its bracket.
+  const bracketSeason = url.searchParams.get('brackets.season_id');
+  return rows.filter(
     (row) =>
+      (!bracketSeason ||
+        bracketSeason === `eq.${(row.brackets as { season_id: string }).season_id}`) &&
       !(url.searchParams.has('winner_id') && row.winner_id === null) &&
       FILTERS.every((column) => {
         const asked = url.searchParams.get(column);
         return !asked || !(column in row) || asked.includes(String(row[column]));
       })
   );
+};
 
 /** The playoffs with the second Competitive final corrected: Cuzzo's Clinic lost it. */
 export const correctedFinal = () =>

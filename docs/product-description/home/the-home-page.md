@@ -81,19 +81,19 @@ seasons load.
 
 The blocks, in the fixed order they appear:
 
-| Block              | Shown when                                                                           | Reads                                                                                                       |
-| ------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Banner             | Always: the poster, or the member masthead for an approved team member               | Nothing for a visitor. The membership; for the masthead, the seasons                                        |
-| Your next match    | Signed in, approved membership, at least one match                                   | See [your-next-match.md](your-next-match.md)                                                                |
-| League cards       | The league has published at least one                                                | The published cards, in the order the league set                                                            |
-| Between seasons    | No season runs and no playoffs are on, and last season has a champion                | The season list, and the team results of the last two finished seasons                                      |
-| League History bar | Always, on every screen width                                                        | Nothing; a link to `/history`                                                                               |
-| Confirm your team  | A season is open for confirmation **and** the reader has an approved membership      | That season, and the reader's own team                                                                      |
-| Team of the Week   | A team's power score rose this week                                                  | Weekly power score trends                                                                                   |
-| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover | The active season's newest published edition (off-season: last season's, dated), or the week's results live |
-| Pending Scores     | At least one match is waiting for a score                                            | Up to ten waiting matches                                                                                   |
-| Top Teams          | Any team has played, or the load failed                                              | Every team, sorted by power score                                                                           |
-| Send us a message  | Always                                                                               | The signed-in profile, to prefill                                                                           |
+| Block              | Shown when                                                                                    | Reads                                                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Banner             | Always: the poster, or the member masthead for an approved team member                        | Nothing for a visitor. The membership; for the masthead, the seasons                                        |
+| Your next match    | Signed in, approved membership, at least one match                                            | See [your-next-match.md](your-next-match.md)                                                                |
+| League cards       | The league has published at least one                                                         | The published cards, in the order the league set                                                            |
+| Between seasons    | No season runs and no playoffs are on, and last season has a champion or a title under review | The season list, and the team results of the last two finished seasons                                      |
+| League History bar | Always, on every screen width                                                                 | Nothing; a link to `/history`                                                                               |
+| Confirm your team  | A season is open for confirmation **and** the reader has an approved membership               | That season, and the reader's own team                                                                      |
+| Team of the Week   | A team's power score rose this week                                                           | Weekly power score trends                                                                                   |
+| Weekly Recap       | The league has published an edition, **or** there was an upset, a streak, or a mover          | The active season's newest published edition (off-season: last season's, dated), or the week's results live |
+| Pending Scores     | At least one match is waiting for a score                                                     | Up to ten waiting matches                                                                                   |
+| Top Teams          | Any team has played, or the load failed                                                       | Every team, sorted by power score                                                                           |
+| Send us a message  | Always                                                                                        | The signed-in profile, to prefill                                                                           |
 
 **The Between seasons block (2026-12-23)** sits right above the League History
 bar. It prints the same champions headline as
@@ -102,9 +102,9 @@ bar. It prints the same champions headline as
 win-loss record. Each name opens its team page; the name of a team whose row is
 gone is plain text. The label row names the season ("Fall 2026 champions"). One
 link, **Rivalries, records and the title race**, opens `/insights`. It holds its
-height while it loads. After a failed read, or with no champion, it draws nothing.
+height while it loads. After a failed read, or with no champion and no title under review, it draws nothing.
 A title that the playoff results deny is not in it (2026-12-29): the block names nobody for
-it and says "Competitive result under review".
+it and says "Competitive result under review". That line shows also when no champion is left.
 
 The Weekly Recap block prefers a **published edition** when the league has made
 one. A published edition is frozen: it shows what was true at the end of that

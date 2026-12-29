@@ -15,6 +15,8 @@ export interface PrintedWeek {
   key: number;
   label: string;
   order: number;
+  /** First places as saved. One without a name is still a first place. */
+  firsts: number;
   winners: Winner[];
 }
 
@@ -25,11 +27,13 @@ export interface PrintedWeek {
 export const newestFirst = (pastWinners: WeekWinners[]): PrintedWeek[] =>
   pastWinners
     .map(({ week, winners }, key) => {
-      const numbered = Number.isFinite(week);
+      // The league's form saves an emptied week field as 0.
+      const numbered = Number.isFinite(week) && week > 0;
       return {
         key,
         label: numbered ? `Week ${week}` : '',
         order: numbered ? week : -Infinity,
+        firsts: (winners ?? []).filter(({ place }) => place === 1).length,
         winners: (winners ?? [])
           .map(({ place, names }) => ({ place, names: names?.trim() }))
           .filter(({ names }) => names),
@@ -47,9 +51,9 @@ const IS_PAIR = /\s(?:&|and|\+)\s|[&/+]/iu;
  */
 export const resultHeadline = (pastWinners: WeekWinners[]): string | null => {
   const [newest] = newestFirst(pastWinners);
-  const first = newest?.winners.filter(({ place }) => place === 1) ?? [];
-  if (!newest?.label || first.length !== 1) return null;
-  const [{ names }] = first;
+  const first = newest?.winners.find(({ place }) => place === 1);
+  if (!newest?.label || newest.firsts !== 1 || !first) return null;
+  const { names } = first;
   return IS_PAIR.test(names)
     ? `${names} take ${newest.label}.`
     : `${newest.label} goes to ${names}.`;

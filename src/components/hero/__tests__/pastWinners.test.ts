@@ -27,6 +27,8 @@ describe('resultHeadline', () => {
     ['the newest week has no names yet', [week(2, [1, 'Ann & Bo']), week(3, [1, '  '])]],
     ['nobody is first', [week(3, [2, 'Jo & Pat'])]],
     ['two pairs share first place', [week(3, [1, 'Max & Sam'], [1, 'Jo & Pat'])]],
+    ['one of two first places has no name', [week(3, [1, 'Max & Sam'], [1, ' '])]],
+    ['the week field was emptied, which saves 0', [week(0, [1, 'Max & Sam'])]],
     ['the week has no number', [{ winners: [{ place: 1, names: 'A & B' }] } as WeekWinners]],
   ])('says nothing when %s', (_why, saved) => {
     expect(resultHeadline(saved)).toBeNull();
