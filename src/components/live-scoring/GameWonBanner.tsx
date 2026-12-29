@@ -15,6 +15,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { type TeamSide, wonGameSentence } from '@/utils/liveScoring/matchRecap';
 
+import { scoringDialog, scoringDialogButton } from './scoringDialog';
+import { useQuestionClosedNotice } from './useQuestionClosedNotice';
+
 interface GameWonBannerProps {
   gameNumber: number;
   team1Name: string;
@@ -51,6 +54,9 @@ export const GameWonBanner: React.FC<GameWonBannerProps> = ({
   onConfirm,
 }) => {
   const [isAsking, setIsAsking] = useState(false);
+  const question = useQuestionClosedNotice(
+    'The question to end the game was closed. Check the score.'
+  );
   // The banner and the question say the same words. The question once printed
   // the points in team order, with no names, under a winner-first banner.
   const result = wonGameSentence({ team1: team1Name, team2: team2Name }, totals, winnerSide);
@@ -72,7 +78,13 @@ export const GameWonBanner: React.FC<GameWonBannerProps> = ({
       {nextStep && <p className="mt-1 text-sm">Next: {nextStep}.</p>}
       {canScore && (
         <>
-          <AlertDialog open={isAsking} onOpenChange={setIsAsking}>
+          <AlertDialog
+            open={isAsking}
+            onOpenChange={(open) => {
+              question.setOpen(open);
+              setIsAsking(open);
+            }}
+          >
             <AlertDialogTrigger asChild>
               <Button
                 type="button"
@@ -82,9 +94,9 @@ export const GameWonBanner: React.FC<GameWonBannerProps> = ({
                 {isConfirming ? 'Ending game…' : `End Game ${gameNumber}`}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent>
+            <AlertDialogContent className={scoringDialog}>
               <AlertDialogHeader>
-                <AlertDialogTitle className="[overflow-wrap:anywhere]">
+                <AlertDialogTitle>
                   End Game {gameNumber}? {result}.
                 </AlertDialogTitle>
                 <AlertDialogDescription>
@@ -109,8 +121,9 @@ export const GameWonBanner: React.FC<GameWonBannerProps> = ({
                 {blockedReason}
               </p>
               <AlertDialogFooter>
-                <AlertDialogCancel>Keep scoring</AlertDialogCancel>
+                <AlertDialogCancel className={scoringDialogButton}>Keep scoring</AlertDialogCancel>
                 <AlertDialogAction
+                  className={scoringDialogButton}
                   // The first press closes the dialog, and the button fades out
                   // for a moment: the second half of a double tap ends nothing.
                   onClick={() => isAsking && onConfirm()}

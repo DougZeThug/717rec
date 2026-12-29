@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -23,8 +23,10 @@ const makeProps = (overrides: Partial<Props> = {}) => ({
   gameNumber: 1,
   lastRound: round(3),
   blockedReason: null,
+  canScore: true,
   isUndoing: false,
   onUndo: vi.fn(),
+  onCheckScore: vi.fn(),
   soundEnabled: true,
   onSoundEnabledChange: vi.fn(),
   ...overrides,
@@ -85,54 +87,74 @@ describe('LiveScoringControls', () => {
     expect(props.onUndo).not.toHaveBeenCalled();
   });
 
-  // The question stays about round 3. Whatever arrives while it is open, the
-  // yes to it must never remove something else.
+  // The question is about round 3. Whatever arrives while it is open, there must
+  // be no yes left that removes something else.
   describe('when the match changes while the question is open', () => {
-    it.each<[string, Partial<Props>, string]>([
-      [
-        'round 4 arrives',
-        { lastRound: round(4) },
-        'Round 4 was saved after you asked. Nothing was removed.',
-      ],
+    it.each<[string, Partial<Props>, string, string?]>([
+      ['round 4 arrives', { lastRound: round(4) }, 'Round 4 was saved.'],
       [
         'round 3 is removed and entered again',
         { lastRound: round(3, { id: 'round-3b' }) },
-        'Round 3 was entered again. Nothing was removed.',
+        'Round 3 was entered again.',
       ],
       [
         'round 3 gets another score',
         { lastRound: round(3, { team1_score: 9 }) },
-        'Round 3 was changed to 9–3. Nothing was removed.',
+        'Round 3 was changed to 9–3.',
       ],
-      ['another phone removes round 3', { lastRound: round(2) }, 'Round 3 is already removed.'],
-      ['the only round goes', { lastRound: null }, 'Round 3 is already removed.'],
+      [
+        'another phone removes round 3',
+        { lastRound: round(2) },
+        'Round 3 is already removed.',
+        'Nothing else was removed.',
+      ],
+      [
+        'the only round goes',
+        { lastRound: null },
+        'Round 3 is already removed.',
+        'Nothing else was removed.',
+      ],
       [
         'the next game starts',
         { gameId: 'game-2', gameNumber: 2, lastRound: null },
-        'Game 2 is on the screen now. Nothing was removed.',
+        'Game 2 is on the screen now.',
       ],
+      ['the signal goes', { blockedReason: 'There is no signal.' }, 'There is no signal.'],
       [
-        'the signal goes',
-        { blockedReason: 'No signal. Undo works again when it comes back.' },
-        'No signal. Undo works again when it comes back.',
+        'the scorer may not score any more',
+        { canScore: false },
+        'You can’t score this match any more.',
       ],
-    ])('stops when %s', async (_name, change, reason) => {
+    ])('stops when %s', async (_name, change, what, result = 'Nothing was removed.') => {
       const { user, props } = await openThenChange(change);
 
-      expect(screen.getByText(/This removes round 3 \(6–3\) from Game 1/)).toBeInTheDocument();
-      expect(screen.getByRole('status')).toHaveTextContent(
-        `${reason} Close this and check the score.`
-      );
-      const confirm = screen.getByRole('button', { name: 'Undo round' });
-      expect(confirm).toBeDisabled();
-      await user.click(confirm);
+      // The whole question is gone, with its promise and its yes.
+      const outcome = screen.getByRole('alertdialog', { name: what });
+      expect(outcome).toHaveAccessibleDescription(result);
+      expect(within(outcome).getAllByRole('status')).toHaveLength(1);
+      expect(within(outcome).getByRole('status').textContent).toBe(`${what}${result}`);
+      expect(outcome).not.toHaveTextContent('This removes');
+      const [check, ...others] = within(outcome).getAllByRole('button');
+      expect(others).toEqual([]);
+      expect(check).toHaveAccessibleName('Check score');
+      expect(check).toHaveFocus();
+
+      await user.click(check);
+      expect(props.onCheckScore).toHaveBeenCalledTimes(1);
+      expect(props.onUndo).not.toHaveBeenCalled();
+    });
+
+    it('takes Escape to the score too', async () => {
+      const { user, props } = await openThenChange({ lastRound: round(4) });
+      await user.keyboard('{Escape}');
+      expect(props.onCheckScore).toHaveBeenCalledTimes(1);
       expect(props.onUndo).not.toHaveBeenCalled();
     });
 
     it('asks about the new round only after a new press', async () => {
       const { user, props } = await openThenChange({ lastRound: round(4) });
 
-      await user.click(screen.getByRole('button', { name: 'Close' }));
+      await user.click(screen.getByRole('button', { name: 'Check score' }));
       await user.click(screen.getByRole('button', { name: 'Undo last round' }));
       expect(screen.getByText(/This removes round 4 \(6–3\) from Game 1/)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Undo round' }));
@@ -141,16 +163,18 @@ describe('LiveScoringControls', () => {
       expect(props.onUndo).toHaveBeenCalledWith(expect.objectContaining({ round: round(4) }));
     });
 
-    it('works again when the signal comes back to the same round', async () => {
+    it('does not bring the question back with the signal: the scorer asks again', async () => {
       const { user, props, rerender } = await openThenChange({ blockedReason: 'No signal.' });
       rerender(<LiveScoringControls {...props} />);
 
-      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+      expect(screen.queryByRole('button', { name: 'Undo round' })).not.toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Check score' }));
+      await user.click(screen.getByRole('button', { name: 'Undo last round' }));
       await user.click(screen.getByRole('button', { name: 'Undo round' }));
       expect(props.onUndo).toHaveBeenCalledTimes(1);
     });
 
-    // The game ended on another phone, or this one may not score any more.
+    // The game ended on another phone.
     it('says so when the whole panel goes away', async () => {
       const user = userEvent.setup();
       const { unmount } = render(<LiveScoringControls {...makeProps()} />);
@@ -172,6 +196,12 @@ describe('LiveScoringControls', () => {
       confirm.click();
     });
     expect(props.onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it('has no controls for a reader who may not score', () => {
+    renderControls({ canScore: false });
+    expect(screen.queryByRole('button', { name: 'Undo last round' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('says nothing when the panel goes away with no question open', () => {

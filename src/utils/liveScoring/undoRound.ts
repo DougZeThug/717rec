@@ -43,11 +43,18 @@ export const latestRoundOf = <Row extends RoundIdentity & { game_id: string }>(
     );
 
 export interface StaleUndo {
-  /** The whole explanation, for the scorer. */
-  reason: string;
+  /** What happened to the round meanwhile. */
+  change: string;
+  /** What this undo did: nothing, and never more than that. */
+  result: string;
   /** The round is not there any more, so nothing may put it back on the screen. */
   isGone: boolean;
 }
+
+/** The whole explanation, for the scorer. */
+export const staleReason = ({ change, result }: StaleUndo): string => `${change} ${result}`;
+
+export const NOTHING_REMOVED = 'Nothing was removed.';
 
 /** Why the round the scorer asked about is no longer the one to undo, or null. */
 export const readStaleUndo = (
@@ -56,20 +63,26 @@ export const readStaleUndo = (
 ): StaleUndo | null => {
   const name = `Round ${round.round_number}`;
   if (!latest || latest.round_number < round.round_number) {
-    return { reason: `${name} is already removed.`, isGone: true };
+    return {
+      change: `${name} is already removed.`,
+      result: 'Nothing else was removed.',
+      isGone: true,
+    };
   }
   if (latest.round_number > round.round_number) {
     return {
-      reason: `Round ${latest.round_number} was saved after you asked. Nothing was removed.`,
+      change: `Round ${latest.round_number} was saved.`,
+      result: NOTHING_REMOVED,
       isGone: false,
     };
   }
   if (latest.id !== round.id) {
-    return { reason: `${name} was entered again. Nothing was removed.`, isGone: true };
+    return { change: `${name} was entered again.`, result: NOTHING_REMOVED, isGone: true };
   }
   if (latest.team1_score !== round.team1_score || latest.team2_score !== round.team2_score) {
     return {
-      reason: `${name} was changed to ${latest.team1_score}–${latest.team2_score}. Nothing was removed.`,
+      change: `${name} was changed to ${latest.team1_score}–${latest.team2_score}.`,
+      result: NOTHING_REMOVED,
       isGone: false,
     };
   }

@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 
+import { scoringDialog, scoringDialogButton } from './scoringDialog';
+
 interface ReopenGameButtonProps {
   gameNumber: number;
   isPending: boolean;
@@ -52,7 +54,7 @@ export const ReopenGameButton: React.FC<ReopenGameButtonProps> = ({
         Reopen Game {gameNumber} to fix a score
       </Button>
     </AlertDialogTrigger>
-    <AlertDialogContent>
+    <AlertDialogContent className={scoringDialog}>
       <AlertDialogHeader>
         <AlertDialogTitle>Reopen Game {gameNumber}?</AlertDialogTitle>
         <AlertDialogDescription>
@@ -60,8 +62,10 @@ export const ReopenGameButton: React.FC<ReopenGameButtonProps> = ({
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
-        <AlertDialogCancel>Keep game closed</AlertDialogCancel>
-        <AlertDialogAction onClick={onReopen}>Reopen game</AlertDialogAction>
+        <AlertDialogCancel className={scoringDialogButton}>Keep game closed</AlertDialogCancel>
+        <AlertDialogAction className={scoringDialogButton} onClick={onReopen}>
+          Reopen game
+        </AlertDialogAction>
       </AlertDialogFooter>
     </AlertDialogContent>
   </AlertDialog>

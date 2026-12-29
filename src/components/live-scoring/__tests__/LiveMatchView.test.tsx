@@ -290,7 +290,7 @@ describe('in-game state', () => {
   it('submits a round with the rotated throwers and next round number', async () => {
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -318,7 +318,7 @@ describe('in-game state', () => {
     expect(screen.getByRole('button', { name: 'Doug' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Sara' })).toHaveAttribute('aria-pressed', 'true');
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '7'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -337,7 +337,7 @@ describe('in-game state', () => {
   it('confirms the round it just saved', async () => {
     const { rerender } = renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -377,7 +377,7 @@ describe('in-game state', () => {
       onlineManager.setOnline(false);
       renderView(inGameBundle());
 
-      const grids = screen.getAllByRole('group');
+      const grids = screen.getAllByRole('group', { name: /round score$/ });
       await userEvent.click(gridButton(grids[0], '9'));
       await userEvent.click(gridButton(grids[1], '0'));
       await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -387,7 +387,7 @@ describe('in-game state', () => {
       await waitFor(() => expect(mockSubmitRound.mutate).toHaveBeenCalled());
       expect(mockSubmitRound.mutateAsync).not.toHaveBeenCalled();
 
-      const after = screen.getAllByRole('group');
+      const after = screen.getAllByRole('group', { name: /round score$/ });
       expect(gridButton(after[0], '9')).toHaveAttribute('aria-pressed', 'false');
       expect(gridButton(after[1], '0')).toHaveAttribute('aria-pressed', 'false');
     });
@@ -396,7 +396,7 @@ describe('in-game state', () => {
       onlineManager.setOnline(false);
       renderView(inGameBundle());
 
-      const grids = screen.getAllByRole('group');
+      const grids = screen.getAllByRole('group', { name: /round score$/ });
       await userEvent.click(gridButton(grids[0], '9'));
       await userEvent.click(gridButton(grids[1], '0'));
       await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -435,7 +435,7 @@ describe('in-game state', () => {
 
       // None of this may be frozen: the round is filed, and the next one has to
       // be enterable.
-      const grids = screen.getAllByRole('group');
+      const grids = screen.getAllByRole('group', { name: /round score$/ });
       expect(gridButton(grids[0], '7')).toBeEnabled();
       expect(gridButton(grids[1], '7')).toBeEnabled();
       expect(screen.getByRole('button', { name: /save round/i })).toHaveTextContent('Save Round');
@@ -452,7 +452,7 @@ describe('in-game state', () => {
       onlineManager.setOnline(false);
       renderView(inGameBundle());
 
-      const grids = screen.getAllByRole('group');
+      const grids = screen.getAllByRole('group', { name: /round score$/ });
       await userEvent.click(gridButton(grids[0], '9'));
       await userEvent.click(gridButton(grids[1], '0'));
       await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -468,13 +468,13 @@ describe('in-game state', () => {
     mockSubmitRound.mutateAsync.mockRejectedValue(new Error('Failed to fetch'));
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
 
     await waitFor(() => expect(mockSubmitRound.mutateAsync).toHaveBeenCalled());
-    const after = screen.getAllByRole('group');
+    const after = screen.getAllByRole('group', { name: /round score$/ });
     expect(gridButton(after[0], '9')).toHaveAttribute('aria-pressed', 'true');
     expect(gridButton(after[1], '0')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: /save round/i })).toBeEnabled();
@@ -484,17 +484,16 @@ describe('in-game state', () => {
     mockSubmitRound.mutateAsync.mockRejectedValue(new Error('Failed to fetch'));
     const { rerender } = renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
 
     // The save failed, so the scores are still on screen for a retry.
     await waitFor(() => expect(mockSubmitRound.mutateAsync).toHaveBeenCalled());
-    expect(gridButton(screen.getAllByRole('group')[0], '9')).toHaveAttribute(
-      'aria-pressed',
-      'true'
-    );
+    expect(
+      gridButton(screen.getAllByRole('group', { name: /round score$/ })[0], '9')
+    ).toHaveAttribute('aria-pressed', 'true');
 
     // The other scorer's round 2 arrives over realtime, so this screen is now
     // on round 3. The retained scores belong to round 2 and must not be reused.
@@ -508,7 +507,7 @@ describe('in-game state', () => {
     });
     rerender(viewElement(advanced));
 
-    const after = screen.getAllByRole('group');
+    const after = screen.getAllByRole('group', { name: /round score$/ });
     expect(gridButton(after[0], '9')).toHaveAttribute('aria-pressed', 'false');
     expect(gridButton(after[1], '0')).toHaveAttribute('aria-pressed', 'false');
     expect(mockToast).toHaveBeenCalledWith(
@@ -528,7 +527,7 @@ describe('in-game state', () => {
     });
     const { rerender } = renderView(atEighteen);
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '5'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -551,7 +550,7 @@ describe('in-game state', () => {
     mockSubmitRound.isPending = false;
     rerender(viewElement(atEighteen));
 
-    const after = screen.getAllByRole('group');
+    const after = screen.getAllByRole('group', { name: /round score$/ });
     expect(gridButton(after[0], '5')).toHaveAttribute('aria-pressed', 'true');
     expect(gridButton(after[1], '0')).toHaveAttribute('aria-pressed', 'true');
   });
@@ -559,7 +558,7 @@ describe('in-game state', () => {
   it('plays the round-saved sound once the round is confirmed saved', async () => {
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -571,7 +570,7 @@ describe('in-game state', () => {
     mockSubmitRound.mutateAsync.mockRejectedValue(new Error('Failed to fetch'));
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -584,7 +583,7 @@ describe('in-game state', () => {
     mockSubmitRound.mutateAsync.mockRejectedValue(new DuplicateRoundError('game-1', 2));
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
@@ -608,13 +607,13 @@ describe('in-game state', () => {
     mockSubmitRound.mutateAsync.mockRejectedValue(new DuplicateRoundError('game-1', 2));
     renderView(inGameBundle());
 
-    const grids = screen.getAllByRole('group');
+    const grids = screen.getAllByRole('group', { name: /round score$/ });
     await userEvent.click(gridButton(grids[0], '9'));
     await userEvent.click(gridButton(grids[1], '0'));
     await userEvent.click(screen.getByRole('button', { name: /save round/i }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: /save round/i })).toBeDisabled());
-    const after = screen.getAllByRole('group');
+    const after = screen.getAllByRole('group', { name: /round score$/ });
     expect(gridButton(after[0], '9')).toHaveAttribute('aria-pressed', 'false');
   });
 
@@ -750,7 +749,7 @@ describe('in-game state', () => {
 
     // The banner still names the winner; only the writing waits.
     expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
-    expect(screen.getByText(/cannot be ended until it comes back/i)).toBeInTheDocument();
+    expect(screen.getByText(/Waiting for a signal/i)).toBeInTheDocument();
 
     const endGame = screen.getByRole('button', { name: /end game 1/i });
     expect(endGame).toBeDisabled();

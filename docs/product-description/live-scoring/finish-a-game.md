@@ -97,7 +97,10 @@ The confirmation stays open if the signal drops, or a round starts being filed,
 while it is up. Its "End game" button greys out and the reason appears in the
 dialog, the same line as on the banner. It used to stay pressable and quietly do
 nothing — the dialog closed and no game was ended. See
-[`bug-triage.md`](../bug-triage.md) B-48.
+[`bug-triage.md`](../bug-triage.md) B-48. The reason is short, at most two lines
+at 200% text on a 320-pixel phone, and has its own room, so the buttons stay in
+place. The words and the buttons wrap inside the box, and the box scrolls when it
+is taller than the screen (2026-12-29).
 
 ### Submit
 
@@ -150,7 +153,7 @@ round does not either. A game that is already ended is never touched this way. T
 | Modifier             | Set at arrival                                                                                                                                                                                                                             | Changed while editing                                                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role      | A scorer sees the End Game button. A spectator sees the banner alone and cannot end anything.                                                                                                                                              | Losing the right to score leaves the button on screen until the screen refetches; the write then fails.                                                             |
-| The connection       | With no signal the End Game button is greyed out and a line below it says the game cannot be ended until the signal comes back.                                                                                                            | Losing the signal greys the button. Reconnecting does not hand it straight back: it stays greyed, now naming the round still being filed, until that round settles. |
+| The connection       | With no signal the End Game button is greyed out and a line below it says "Waiting for a signal."                                                                                                                                          | Losing the signal greys the button. Reconnecting does not hand it straight back: it stays greyed, now naming the round still being filed, until that round settles. |
 | The record's state   | The banner appears only from the totals. A game already ended does not show it.                                                                                                                                                            | The other scorer ending the game first replaces the banner with the next stage, mid-dialog.                                                                         |
 | The season's state   | No effect.                                                                                                                                                                                                                                 | No effect.                                                                                                                                                          |
 | Viewport             | The banner is full width; the End Game button is 48 pixels high. On a phone the dialog is a centred box with a 16-pixel gap each side, never taller than the screen minus 32 pixels; it was full-width before the 2026-11-09 phone polish. | No effect.                                                                                                                                                          |
@@ -167,7 +170,7 @@ round does not either. A game that is already ended is never touched this way. T
 | Network lost mid-request                                    | The match will not load.                                                                                          | "Could not complete game" with the reason. The banner stays. Nothing is queued.                                                                                                                                             |
 | The request fails or times out                              | Not applicable.                                                                                                   | As above.                                                                                                                                                                                                                   |
 | The session expires                                         | Watching still works.                                                                                             | The write fails with the league's refusal as the message. If the refusal comes back with no error, the toast says "Nothing was saved. This match may already be finished, or you can no longer score it. Refresh the page." |
-| The same record changed in another tab, or by another user  | **The other scorer can undo the winning round from under this banner**, and it disappears.                        | If the other scorer ends the game first, this screen moves on and the open confirmation acts on a game that is already ended.                                                                                               |
+| The same record changed in another tab, or by another user  | **The other scorer can undo the winning round from under this banner**, and it disappears.                        | If the other scorer ends the game first, or takes the winning round back, the open confirmation closes with the banner and a toast says "The question to end the game was closed. Check the score." (2026-12-29).           |
 | Browser autofill or a password manager writes into the form | No effect.                                                                                                        | No effect.                                                                                                                                                                                                                  |
 | The window loses focus                                      | No effect.                                                                                                        | No effect.                                                                                                                                                                                                                  |
 
@@ -192,8 +195,7 @@ the banner exists at all.
 lands, and both lose it when the game is ended or the round is undone.
 
 **Offline.** Nothing can be ended, and the banner says so. With no signal the
-End Game button is greyed out under the line "Waiting for a signal — the game
-cannot be ended until it comes back." The banner itself still names the winner
+End Game button is greyed out under the line "Waiting for a signal." The banner itself still names the winner
 and the score; only the writing waits.
 
 **The button does not move while the reason comes and goes.** The reason and the
@@ -205,16 +207,14 @@ back.)
 **A signal coming back is not enough on its own.** The browser reports a
 connection the moment it has one, while the round it was holding is still on its
 way and can still be refused. So the button stays greyed out for that gap too,
-under "Waiting for the last round to be filed — the game cannot be ended until
-it is", and frees up once the round has settled. The same line shows for the
+under "Waiting for the last round to be filed.", and frees up once the round has settled. The same line shows for the
 moment an ordinary online round save is in flight. This is deliberate rather than a
 limitation: the totals sent are the totals on screen, and those fold in any
 round still held for the same missing signal. Held for later and sent on
 reconnect, they could file a finished game — and a match winner — that the
 rounds actually recorded do not agree with.
 
-An undo that is on its way holds the button too, under "A round is being removed —
-the game cannot be ended until that is done": a failed undo puts its round back.
+An undo that is on its way holds the button too, under "A round is being removed.": a failed undo puts its round back.
 
 **Every unfiled round counts, not just the last one.** More than one save can be
 in flight at a time — a round parked offline resumes while a later one has
@@ -263,9 +263,6 @@ not move until the match result is saved.
   optimistic and the next panel waits for the round trip.
 - Not confirmed by hand: whether a scorer in practice understands "Wrong score?
   Undo the last round instead of ending the game."
-- Not confirmed by hand: what happens to an open confirmation dialog when the
-  other scorer ends the game first — whether it closes, or is left acting on a
-  finished game.
 - Assumption: leaving a game won-but-not-ended indefinitely is intended. Nothing
   cleans it up, and the state survives reloads by design.
 
