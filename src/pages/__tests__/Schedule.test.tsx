@@ -6,6 +6,7 @@ import { Link, MemoryRouter } from 'react-router';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tabs } from '@/components/ui/tabs';
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import { getLeagueTimeUtc } from '@/utils/timezone';
 
 import Schedule from '../Schedule';
@@ -327,6 +328,8 @@ describe('Schedule page', () => {
   });
 
   beforeEach(() => {
+    // Every new MemoryRouter starts with the same default entry key.
+    __resetEntryMemoryForTests();
     vi.clearAllMocks();
 
     mockUseScheduleData.mockReturnValue(baseScheduleData);
