@@ -15,8 +15,8 @@ const lostBefore = (matches: readonly NamedMatch[]) =>
 /**
  * The run of a runner-up to the final. Every playoff match must be known, all
  * in one bracket, and the last of them must be a final that the team lost. "One
- * game from" is said only of a Game 3, and of a second final only where the
- * bracket has a place for one.
+ * game from" is said only of a Game 3, and only when the bracket shows what a win
+ * there was worth.
  */
 export const findFinalRun = (input: MomentInput): SeasonCardOption[] => {
   const { source, season, teamName, matches } = input;
@@ -34,11 +34,16 @@ export const findFinalRun = (input: MomentInput): SeasonCardOption[] => {
   const earlier = lostBefore(run.filter((match) => !match.playoff?.isFinal));
   const cameBack =
     earlier.length === 1 && earlier[0].result === 'L' && earlier[0].playoff?.group === 'winners';
-  const hasSecondFinal = source.brackets[bracketId]?.rounds.finals?.length === 2;
+  const finalRounds = source.brackets[bracketId]?.rounds.finals?.length;
   const forcedIt = cameBack && finals.length === 2 && first.result === 'W';
-  const couldForceIt = cameBack && finals.length === 1 && hasSecondFinal;
+  const couldForceIt = cameBack && finals.length === 1 && finalRounds === 2;
+  // A team from the losers' side that lost the only stored final proves nothing:
+  // some old brackets do not keep the second final that a win would have forced.
+  const wasForTitle = finals.length === 2 || (earlier.length === 0 && finalRounds === 1);
 
-  const prize = couldForceIt ? 'forcing a reset' : 'the title';
+  let headline = 'All the way to the final.';
+  if (wasOneGameShort(last) && wasForTitle) headline = 'One game from the title.';
+  if (wasOneGameShort(last) && couldForceIt) headline = 'One game from forcing a reset.';
   const back = `${teamName} came back through the losers’ bracket`;
   let text = `${teamName} reached the final of the ${season.name} playoffs.`;
   if (forcedIt) text = `${back} and forced a second final.`;
@@ -49,7 +54,7 @@ export const findFinalRun = (input: MomentInput): SeasonCardOption[] => {
     {
       key: 'final-run',
       label: 'The run to the final',
-      headline: wasOneGameShort(last) ? `One game from ${prize}.` : 'All the way to the final.',
+      headline,
       text,
       share: `The final was against ${last.opponentName}.`,
       treatment: 'ledger',

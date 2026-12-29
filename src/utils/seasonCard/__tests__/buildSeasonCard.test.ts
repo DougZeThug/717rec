@@ -954,9 +954,22 @@ describe('the run of a runner-up', () => {
     // Two losses before the final cannot be: one row must be wrong.
     Object.assign(matches[3], { result: 'L', games: [0, 2] });
     expect(option(runOf(matches), 'final-run')).toMatchObject({
-      headline: 'One game from the title.',
+      headline: 'All the way to the final.',
       text: 'Corn Kitties reached the final of the Fall 2026 playoffs.',
     });
+  });
+
+  // Some old brackets do not store a second final that nobody played.
+  it.each([
+    ['names the title for a team that lost nothing before it', 1, 'One game from the title.'],
+    ['names no prize for a team from the losers’ side', 0, 'All the way to the final.'],
+  ])('with one stored final, it %s', (_why, dropped, headline) => {
+    const matches = oneShort();
+    if (dropped) matches.splice(2, 2);
+    const { main } = BRACKET.brackets;
+    const oneFinal = { main: { ...main, rounds: { ...main.rounds, finals: [1] } } };
+    const card = build(source(matches, { brackets: oneFinal }, RUNNER_UP));
+    expect(option(card, 'final-run').headline).toBe(headline);
   });
 
   it.each<[string, (matches: CardMatch[]) => Partial<CardSeason> | void]>([
