@@ -331,7 +331,12 @@ const LATE_LOST = final(LATE, LATE_OPPONENT.team_id, 2, 0);
 /** Serve `rows` as the team's matches; swap them between steps. */
 const serveMatches = async (page: Page, initial: MatchRowData[]) => {
   let rows = initial;
-  await page.route(/\/rest\/v1\/matches/, (route) => preflight(route) ?? fulfillRows(route, rows));
+  await page.route(/\/rest\/v1\/matches/, (route) => {
+    // The report form reads its one match again before it sends.
+    const id = new URL(route.request().url()).searchParams.get('id')?.replace(/^eq\./, '');
+    const asked = id ? rows.filter((row) => row.id === id) : rows;
+    return preflight(route) ?? fulfillRows(route, asked);
+  });
   return (next: MatchRowData[]) => {
     rows = next;
   };

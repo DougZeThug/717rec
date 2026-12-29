@@ -40,7 +40,7 @@ export interface SeasonData {
 }
 
 /** The row as History prints it: a place that the results deny is "under review". */
-export const withoutDeniedPlace = <
+const withoutDeniedPlace = <
   T extends Pick<
     SeasonData,
     'champion' | 'runner_up' | 'playoff_rank' | 'unplaced_playoff_record' | 'denied_place_record'
