@@ -76,10 +76,11 @@ const STORY_TEXT: Record<Exclude<PlayoffStory, 'unclear'>, { W: string; L: strin
 
 /**
  * What a row says about its match. Never a date for a playoff match: its stored
- * day is the day its row was made.
+ * day is the day its row was made. Never the location: the stored "Court N" is
+ * the scheduler's count inside one time slot, not the board they played on.
  */
 const describeMatch = (
-  { playoff, date, location }: HistoryMatch,
+  { playoff, date }: HistoryMatch,
   outcome: 'W' | 'L' | 'T',
   story: PlayoffStory | undefined
 ): { title: string | null; detail?: string } => {
@@ -92,10 +93,10 @@ const describeMatch = (
     };
   }
   // The playoff read failed: this could be a playoff match, so claim nothing.
-  if (playoff === undefined) return { title: null, detail: location };
+  if (playoff === undefined) return { title: null };
   return {
     title: formatDatelineDay(date),
-    detail: ['Regular season', location].filter(Boolean).join(' · '),
+    detail: 'Regular season',
   };
 };
 

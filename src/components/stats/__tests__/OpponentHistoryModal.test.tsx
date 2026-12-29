@@ -335,8 +335,8 @@ describe('OpponentHistoryModal', () => {
     loaded(mixed);
     renderModal();
     expect(rows()).toEqual([
-      'LTHU 04.09.26Regular season · Court 31–2Loss, 1 to 2',
-      'WTHU 04.09.26Regular season · Court 32–0Win, 2 to 0',
+      'LTHU 04.09.26Regular season1–2Loss, 1 to 2',
+      'WTHU 04.09.26Regular season2–0Win, 2 to 0',
       'WWinners round 1Fall 20252–1Win, 2 to 1',
     ]);
   });
@@ -436,11 +436,7 @@ describe('OpponentHistoryModal', () => {
   it('claims no date and no type when the playoff read failed', () => {
     loaded(mixed.map((match) => ({ ...match, playoff: undefined })));
     renderModal();
-    expect(rows()).toEqual([
-      'LCourt 31–2Loss, 1 to 2',
-      'WCourt 32–0Win, 2 to 0',
-      'W2–1Win, 2 to 1',
-    ]);
+    expect(rows()).toEqual(['L1–2Loss, 1 to 2', 'W2–0Win, 2 to 0', 'W2–1Win, 2 to 1']);
     expect(screen.queryByRole('group')).not.toBeInTheDocument();
     expect(screen.getByText('3 matches · Games 5–3')).toBeInTheDocument();
   });

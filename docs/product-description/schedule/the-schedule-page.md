@@ -517,7 +517,7 @@ at least 44 pixels high.
 
 **Side effects the user can notice.** The page publishes its first twenty upcoming
 matches as structured data for search engines, including team names, date,
-location, and whether a match is postponed or cancelled. Opening it records an
+the venue (Marion Court Room), and whether a match is postponed or cancelled. Opening it records an
 ordinary pageview.
 
 ## Edge cases
