@@ -232,6 +232,9 @@ after a reload while the report waits for review (see
 [Pending scores](../scores/pending-scores.md#edge-cases)). The line itself goes
 away when the match has a result.
 
+Until the first check of the live scores answers, the place of **Report final** is
+held empty: the match may already be decided (2026-12-29).
+
 When the live scores cannot be checked, the card says "Live scores couldn’t be checked. A
 match here may already have its score." with **Try again**. The line then reads "Not
 checked" instead of "Score owed", and has no **Report final** until the check works

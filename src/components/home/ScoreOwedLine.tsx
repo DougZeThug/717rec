@@ -32,12 +32,31 @@ const toReportMatch = ({ match, opponent }: MatchWithOpponent, myTeam: TeamInfo)
   };
 };
 
+/** What the line says about the match: a report this reader sent keeps its own words. */
+const owedWords = (
+  { sent, unchecked }: { sent: boolean; unchecked: boolean },
+  live: LiveProgress | undefined,
+  games: string
+) => {
+  if (sent) return 'Sent for review';
+  if (live?.isDecided) return `${games} · ${AWAITING_CONFIRMATION}`;
+  return unchecked ? 'Not checked' : 'Score owed';
+};
+
+/** Where live scoring stands, on the link to it. */
+const liveLinkWords = (live: LiveProgress | undefined) => {
+  if (!live) return 'Live scoring';
+  return live.isDecided ? 'View games' : 'Resume live';
+};
+
 interface ScoreOwedLineProps {
   matchInfo: MatchWithOpponent;
   myTeam: TeamInfo;
   liveProgress?: LiveProgress;
   /** Live scoring gave no answer, so the match may be decided: ask for no report. */
   unchecked: boolean;
+  /** Live scoring has not answered yet: the report button's place is held, empty. */
+  isChecking: boolean;
   /** A match is being scored now: the report stays, as an outline beside Resume. */
   isQuiet: boolean;
 }
@@ -54,6 +73,7 @@ export const ScoreOwedLine: React.FC<ScoreOwedLineProps> = ({
   myTeam,
   liveProgress,
   unchecked,
+  isChecking,
   isQuiet,
 }) => {
   const { match, opponent } = matchInfo;
@@ -68,31 +88,28 @@ export const ScoreOwedLine: React.FC<ScoreOwedLineProps> = ({
 
   const { shortDate, formattedDate, spokenDate } = matchDateParts(match.date);
   const matchName = `${myTeam.name} vs ${opponent.name}, ${spokenDate ?? formattedDate}`;
-  // A report this reader sent keeps its own words and its correction button.
-  const isDecided = !sent && Boolean(liveProgress?.isDecided);
-  const unsentText = unchecked ? 'Not checked' : 'Score owed';
-  const owedText = sent ? 'Sent for review' : unsentText;
-  const liveText = liveProgress ? 'Resume live' : 'Live scoring';
-  const linkText = liveProgress?.isDecided ? 'View games' : liveText;
+  const games = liveProgress ? formatGameWins(liveProgress, myTeam.id, opponent.id) : '';
+  const linkText = liveLinkWords(liveProgress);
+  // The correction button of a sent report always stays.
+  const mayBeOver = unchecked || Boolean(liveProgress?.isDecided);
   return (
     // A sentence with a team name: readable mixed case, not mono caps. On a
     // phone the two actions go under it, as one row.
     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-l-4 border-t-paper-ink border-l-paper-orange px-3 py-2 text-[13px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
       <span className="min-w-0 break-words">
-        {isDecided && liveProgress
-          ? `${formatGameWins(liveProgress, myTeam.id, opponent.id)} · ${AWAITING_CONFIRMATION}`
-          : owedText}{' '}
-        · <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
+        {owedWords({ sent, unchecked }, liveProgress, games)} ·{' '}
+        <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
       </span>
       <div className="flex items-center gap-2">
         <ReportScoreButton
           match={toReportMatch(matchInfo, myTeam)}
           sent={sent}
-          hidden={isDecided || (unchecked && !sent)}
+          hidden={mayBeOver && !sent}
           label="Report final"
           matchName={matchName}
           variant={isQuiet ? 'outline' : 'default'}
-          className="text-xs"
+          // Held, not left out: the link beside it must not move under a thumb.
+          className={cn('text-xs', isChecking && !sent && 'invisible')}
         />
         <Link
           to={`/matches/${match.id}/live`}

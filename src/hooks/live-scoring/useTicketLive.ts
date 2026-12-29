@@ -20,6 +20,8 @@ interface TicketLive {
   liveScoredIds: ReadonlySet<string>;
   /** Set when live scores could not be read and a match here may already be over. */
   failedCheck: LiveCheck | null;
+  /** The first read of the live scores is still out: ask for no report yet. */
+  isChecking: boolean;
 }
 
 /**
@@ -34,7 +36,7 @@ export const useTicketLive = (
   overdue: Match[] = NO_MATCHES
 ): TicketLive => {
   const openMatches = [...matches, ...overdue].filter(isMatchOpenForScoring);
-  const { liveProgress, failedCheck, isKnown } = useLiveProgressCheck(
+  const { liveProgress, failedCheck, isKnown, isChecking } = useLiveProgressCheck(
     openMatches.map((match) => match.id)
   );
   const { liveScoredIds } = useLiveScoredMatchIds(
@@ -58,5 +60,6 @@ export const useTicketLive = (
     liveScoredIds,
     // A match on a night still to come cannot be over.
     failedCheck: openMatches.some((match) => hasNightCome(match.date)) ? failedCheck : null,
+    isChecking,
   };
 };

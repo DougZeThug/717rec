@@ -150,7 +150,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 }) => {
   // Before the early return: a hook runs on every render.
   const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
-  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck } = useTicketLive(
+  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck, isChecking } = useTicketLive(
     matches.map(({ match }) => match),
     overdueMatches.map(({ match }) => match)
   );
@@ -220,6 +220,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
           myTeam={myTeam}
           liveProgress={liveProgress.get(matchInfo.match.id)}
           unchecked={failedCheck !== null}
+          isChecking={isChecking}
           isQuiet={isInPlay}
         />
       ))}

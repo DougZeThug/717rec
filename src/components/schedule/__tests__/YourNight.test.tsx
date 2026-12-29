@@ -19,6 +19,7 @@ vi.mock('@/hooks/useAdminAccess', () => ({
 const liveProgress = vi.hoisted(() => ({
   byId: new Map<string, unknown>(),
   failed: false,
+  isChecking: false,
   retry: vi.fn(),
 }));
 
@@ -26,7 +27,8 @@ vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
   useLiveProgressCheck: () => ({
     liveProgress: liveProgress.byId,
     failedCheck: liveProgress.failed ? { retry: liveProgress.retry, isRetrying: false } : null,
-    isKnown: !liveProgress.failed,
+    isKnown: !liveProgress.failed && !liveProgress.isChecking,
+    isChecking: liveProgress.isChecking,
   }),
 }));
 const withGames = vi.hoisted(() => ({ ids: new Set<string>() }));
@@ -116,6 +118,7 @@ beforeEach(() => {
   mockHeadToHead.mockReturnValue(null);
   liveProgress.byId = new Map();
   liveProgress.failed = false;
+  liveProgress.isChecking = false;
   withGames.ids = new Set();
   reportsInReview.ids = new Set();
 });
@@ -296,6 +299,20 @@ describe('YourNight', () => {
       expect(report('Drop Shots')).not.toBeInTheDocument();
       expect(screen.getByText('Final')).toBeInTheDocument();
       expect(screen.queryByText('Up next', { exact: false })).not.toBeInTheDocument();
+    });
+
+    it('holds the place of the report button until the live scores answer', () => {
+      at('2026-12-24T17:00:00.000Z');
+      reportsInReview.ids = new Set(['early']);
+      liveProgress.isChecking = true;
+      const { rerender } = renderNight({ matches: night() });
+      expect(report('Air Mail')).toHaveClass('invisible');
+      // A correction of a sent report does not wait: the reader's own report stands.
+      expect(screen.getByRole('button', { name: /^Send correction/ })).not.toHaveClass('invisible');
+
+      liveProgress.isChecking = false;
+      rerender(tree({ matches: night() }));
+      expect(report('Air Mail')).not.toHaveClass('invisible');
     });
 
     it('puts a live match of the night before one that nobody started', () => {
