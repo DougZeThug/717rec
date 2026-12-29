@@ -104,6 +104,41 @@ const BracketTitleBlock: React.FC<{
   </div>
 );
 
+/** One team's matches first when the link asked for them, then the whole bracket. */
+const BracketBody: React.FC<{
+  bracketId: string;
+  bracket: PlayoffBracket;
+  teams: Team[];
+  teamPath: TeamPath | null;
+  drawingHeadingId: string;
+  standingsHeadingId: string;
+}> = ({ bracketId, bracket, teams, teamPath, drawingHeadingId, standingsHeadingId }) => (
+  <>
+    {teamPath && (
+      <>
+        <TeamPathList path={teamPath} />
+        <h3
+          id={drawingHeadingId}
+          tabIndex={-1}
+          className="paper-title scroll-mt-4 px-4 text-xl font-bold sm:px-6"
+        >
+          Full bracket
+        </h3>
+      </>
+    )}
+    <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
+
+    <ChampionDisplay championId={bracket.champion} teams={teams} />
+
+    {/* Last, so the bracket is on the first screen. */}
+    <FinalStandings
+      bracketId={bracketId}
+      show={bracket.state === 'completed'}
+      headingId={standingsHeadingId}
+    />
+  </>
+);
+
 const BracketDetail: React.FC<BracketDetailProps> = ({
   bracketId,
   bracket,
@@ -190,30 +225,14 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             <Loader2 className="size-8 animate-spin text-primary" />
           </div>
         ) : (
-          <>
-            {teamPath && (
-              <>
-                <TeamPathList path={teamPath} />
-                <h3
-                  id={drawingHeadingId}
-                  tabIndex={-1}
-                  className="paper-title scroll-mt-4 px-4 text-xl font-bold sm:px-6"
-                >
-                  Full bracket
-                </h3>
-              </>
-            )}
-            <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
-
-            <ChampionDisplay championId={bracket.champion} teams={teams} />
-
-            {/* Last, so the bracket is on the first screen. */}
-            <FinalStandings
-              bracketId={bracketId}
-              show={isCompleted}
-              headingId={standingsHeadingId}
-            />
-          </>
+          <BracketBody
+            bracketId={bracketId}
+            bracket={bracket}
+            teams={teams}
+            teamPath={teamPath}
+            drawingHeadingId={drawingHeadingId}
+            standingsHeadingId={standingsHeadingId}
+          />
         )}
       </CardContent>
 
