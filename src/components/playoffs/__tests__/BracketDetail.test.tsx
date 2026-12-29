@@ -402,3 +402,60 @@ describe('BracketDetail admin tools', () => {
     expect(screen.queryByRole('dialog', { name: 'Edit bracket' })).not.toBeInTheDocument();
   });
 });
+
+it('opens only the linked team’s recorded results in bracket order, then jumps to the full drawing', async () => {
+  const user = userEvent.setup();
+  const source = bracket('completed');
+  const teams = [
+    { id: 'a', name: 'Rail Riders' },
+    { id: 'b', name: 'Blue' },
+    { id: 'c', name: 'Gold' },
+    { id: 'h', name: 'Dropouts', divisionName: 'Hidden' },
+  ];
+  const game = {
+    round: 1,
+    position: 1,
+    bracket_id: 'b1',
+    team1Id: 'b',
+    team2Id: 'a',
+    winnerId: 'a',
+    team1Score: 0,
+    team2Score: 2,
+    bestOf: 3,
+  };
+  source.matches = [
+    { ...game, id: 'reset', matchType: 'finals', round: 2, team1Score: 1 },
+    { ...game, id: 'bye', matchType: 'winners', team1Id: null },
+    { ...game, id: 'hidden', matchType: 'winners', team1Id: 'h' },
+    { ...game, id: 'one', matchType: 'winners', winnerId: 'b', team1Score: 2, team2Score: 0 },
+    { ...game, id: 'two', matchType: 'losers', team1Id: 'c' },
+    { ...game, id: 'three', matchType: 'finals' },
+  ];
+  const view = (pathTeamId?: string) => (
+    <BracketDetail
+      bracketId="b1"
+      pathTeamId={pathTeamId}
+      bracket={source}
+      teams={teams}
+      bracketLoading={false}
+    />
+  );
+  const { rerender } = render(view('a'));
+  const items = screen.getAllByRole('listitem');
+  expect(items).toHaveLength(4);
+  expect(items[0]).toHaveTextContent(/Winners Final.*Blue.*0–2/);
+  expect(items[1]).toHaveTextContent(/Losers Final.*Gold/);
+  expect(items[3]).toHaveTextContent(/Grand Final - Round 2.*2–1/);
+  expect(items[3].querySelector('strong')).toHaveClass('bg-paper-orange');
+  expect(screen.queryByText('Dropouts')).toBeNull();
+  const heading = screen.getByRole('heading', { name: 'Full bracket' });
+  heading.scrollIntoView = vi.fn();
+  await user.click(screen.getByRole('button', { name: /Full bracket/ }));
+  expect(heading).toHaveFocus();
+  expect(heading.scrollIntoView).toHaveBeenCalledOnce();
+  for (const id of ['h', 'unknown', undefined]) {
+    rerender(view(id));
+    expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.getByTestId('bracket-view')).toBeVisible();
+  }
+});

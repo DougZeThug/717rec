@@ -92,6 +92,7 @@ const AdminView: React.FC<AdminViewProps> = ({
           data.bracket &&
           data.bracket.id === data.selectedBracketId && (
             <BracketDetail
+              pathTeamId={data.pathTeamId}
               bracketId={data.selectedBracketId}
               bracket={data.bracket as unknown as PlayoffBracket}
               teams={data.teams}

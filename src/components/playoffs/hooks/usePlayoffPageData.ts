@@ -53,6 +53,7 @@ export interface PlayoffPageData {
   handleBracketCreated: () => void;
   handleTeamDivisionChange: (teamId: string, divisionName: string) => Promise<void>;
   refetchBrackets: () => Promise<void>;
+  pathTeamId?: string;
   bracket: SimpleBracketData | null | undefined;
   teams: Team[];
   teamsLoading: boolean;
@@ -142,6 +143,7 @@ export function usePlayoffPageData(): PlayoffPageData {
 
         const newSearchParams = new URLSearchParams(searchParams);
         newSearchParams.set('bracket', id);
+        newSearchParams.delete('team');
         // Mark the new history entry as opened from this page's own list, so
         // "Back to brackets" can step back to that list instead of adding a
         // second one. The mark is set only when the address has no bracket yet:
@@ -161,6 +163,7 @@ export function usePlayoffPageData(): PlayoffPageData {
       } else {
         const newSearchParams = new URLSearchParams(searchParams);
         newSearchParams.delete('bracket');
+        newSearchParams.delete('team');
         // Replace, not push. This closes a bracket that was deleted, or one with no
         // list step behind it to go back to (see closeBracket), and the phone's Back
         // button must not open it again.
@@ -301,6 +304,7 @@ export function usePlayoffPageData(): PlayoffPageData {
       const next = new URLSearchParams(searchParams);
       next.set('season', id);
       next.delete('bracket');
+      next.delete('team');
       setSearchParams(next);
     },
     [searchParams, setSearchParams]
@@ -502,6 +506,8 @@ export function usePlayoffPageData(): PlayoffPageData {
   }, [refetchSelectedBracket]);
 
   return {
+    pathTeamId:
+      bracketParam === selectedBracketId ? searchParams.get('team') || undefined : undefined,
     profile: null,
     isAdmin,
     selectedBracketId,

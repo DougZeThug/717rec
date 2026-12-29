@@ -4,6 +4,9 @@ import { findTeamSeasonBracketHref, playoffBracketHref } from '../bracketLinks';
 
 describe('playoffBracketHref', () => {
   it('opens the Playoffs page on that season with that bracket', () => {
+    expect(playoffBracketHref('s-1', 'b-1', 'team & one')).toBe(
+      '/playoffs?season=s-1&bracket=b-1&team=team%20%26%20one'
+    );
     expect(playoffBracketHref('s-1', 'b-1')).toBe('/playoffs?season=s-1&bracket=b-1');
   });
 });

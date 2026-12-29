@@ -19,6 +19,13 @@ are defined in
 
 ## The simple case
 
+A linked season card can open one team's path above a completed bracket.
+The list follows that team through the winners' rounds, any losers' rounds and
+the finals. Each row reads from the selected team's side. Byes and an unused
+reset leave no row. The last final has an orange score. **Full bracket** moves
+the reader and keyboard focus to the drawing. The browser's Back button returns
+to the card. Choosing another season or bracket clears the team.
+
 A player presses a bracket row. The Playoffs page shows its own "Loading
 bracket..." spinner (see [`the-playoffs-page.md`](the-playoffs-page.md)) until the
 bracket's data has arrived, and then the bracket appears inside a card. The code

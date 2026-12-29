@@ -21,8 +21,10 @@ import BracketAdminToolbar from './admin/BracketAdminToolbar';
 import EditBracketDialog from './admin/EditBracketDialog';
 import RearrangeBracketDialog from './admin/RearrangeBracketDialog';
 import { SeedingUpdateDialog } from './SeedingUpdateDialog';
+import { TeamBracketPath } from './TeamBracketPath';
 
 interface BracketDetailProps {
+  pathTeamId?: string;
   bracketId: string;
   bracket: PlayoffBracket | null;
   teams: Team[];
@@ -102,6 +104,7 @@ const BracketTitleBlock: React.FC<{
 
 const BracketDetail: React.FC<BracketDetailProps> = ({
   bracketId,
+  pathTeamId,
   bracket,
   teams,
   bracketLoading,
@@ -121,6 +124,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
 
   const isCompleted = bracket?.state === 'completed';
   const { data: standings } = useFinalStandings(bracketId, isCompleted);
+  const target = 'drawing-' + bracketId;
   const standingsHeadingId = `final-standings-${bracketId}`;
   const hasStandings = isCompleted && (standings?.length ?? 0) > 0;
 
@@ -182,6 +186,19 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
           </div>
         ) : (
           <>
+            {pathTeamId && (
+              <TeamBracketPath
+                teamId={pathTeamId}
+                bracket={bracket}
+                teams={teams}
+                target={target}
+              />
+            )}
+            {pathTeamId && (
+              <h3 id={target} tabIndex={-1} className="scroll-mt-20 px-3 pt-2 paper-mono text-xs">
+                Full bracket
+              </h3>
+            )}
             <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
 
             <ChampionDisplay championId={bracket.champion} teams={teams} />

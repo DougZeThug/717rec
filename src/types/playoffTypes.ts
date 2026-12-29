@@ -68,6 +68,7 @@ interface PlayoffGame {
 }
 
 export interface PlayoffTeam {
+  divisionName?: string | null;
   id: string;
   name: string;
   logo_url?: string | null;

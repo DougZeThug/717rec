@@ -129,6 +129,7 @@ const PlayoffView: React.FC<PlayoffViewProps> = ({
       {/* Show BracketDetail when a bracket is selected */}
       {openBracket && (
         <BracketDetail
+          pathTeamId={data.pathTeamId}
           bracketId={openBracket.id}
           bracket={openBracket as unknown as PlayoffBracket}
           teams={data.teams}
