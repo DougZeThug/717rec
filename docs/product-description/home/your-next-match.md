@@ -87,8 +87,8 @@ one time slot, not a board that someone assigned, so the card prints none.
 notes who is there and tells each team its board, all through the night. So one line
 under the tickets says "**Board:** the league tells you at Marion Court." It shows
 once, not on each ticket, while at least one match of the card is still to play. It
-goes when every match is final or called off, and a **Score owed** line never brings
-it back. **Your night** on the Schedule has the same line. The loading card keeps its
+goes when every match is final, called off or "Awaiting confirmation", and a **Score
+owed** line never brings it back. **Your night** on the Schedule has the same line. The loading card keeps its
 place, so nothing below moves. The [Blind Draw](../playoffs/blind-draw-signup.md) is a
 separate event: its card shows the check-in time that the admin types.
 

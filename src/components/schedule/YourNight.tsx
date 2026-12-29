@@ -62,7 +62,7 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
           />
         ))}
       </div>
-      <BoardLine matches={tickets.map(({ match }) => match)} />
+      <BoardLine matches={tickets.map(({ match }) => match)} liveProgress={liveProgress} />
       {failedCheck && (
         <LiveCheckNotice
           check={failedCheck}

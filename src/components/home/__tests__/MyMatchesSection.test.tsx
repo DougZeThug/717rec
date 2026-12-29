@@ -351,6 +351,17 @@ describe('MyMatchesSection board line', () => {
     expect(boardLines()).toHaveLength(0);
   });
 
+  it('goes when the games are over and only an admin is awaited', () => {
+    liveProgress.byId = new Map([['match-9', { isDecided: true, gameWins: { 'team-1': 2 } }]]);
+    const { unmount } = renderSection([matchInfo, second({})]);
+    expect(boardLines()).toHaveLength(1);
+    unmount();
+
+    renderSection([matchInfo]);
+    expect(boardLines()).toHaveLength(0);
+    liveProgress.byId = new Map();
+  });
+
   it('is not said for a score that is owed: that night is over', () => {
     renderSection([], false, [owedMatch]);
 

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { cn } from '@/lib/utils';
 import type { Match } from '@/types';
+import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
 
 /**
@@ -23,6 +24,16 @@ export const BoardNote: React.FC<{
   </p>
 );
 
-/** Said once under the tickets, while at least one of them is still to play. */
-export const BoardLine: React.FC<{ matches: Match[] }> = ({ matches }) =>
-  matches.some(isMatchOpenForScoring) ? <BoardNote /> : null;
+/**
+ * Said once under the tickets, while at least one of them is still to play. A
+ * match with its games decided is played: it only waits for an admin.
+ */
+export const BoardLine: React.FC<{
+  matches: Match[];
+  liveProgress: ReadonlyMap<string, LiveProgress>;
+}> = ({ matches, liveProgress }) =>
+  matches.some(
+    (match) => isMatchOpenForScoring(match) && !liveProgress.get(match.id)?.isDecided
+  ) ? (
+    <BoardNote />
+  ) : null;

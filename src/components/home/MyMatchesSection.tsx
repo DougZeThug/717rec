@@ -196,7 +196,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
         </div>
       )}
 
-      <BoardLine matches={matches.map(({ match }) => match)} />
+      <BoardLine matches={matches.map(({ match }) => match)} liveProgress={liveProgress} />
 
       {/* Said once for the whole list, not on each ticket. */}
       {hasSeriesLine && (
