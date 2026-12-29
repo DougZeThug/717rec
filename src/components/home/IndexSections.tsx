@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import HeroCardSkeleton from '@/components/hero/HeroCardSkeleton';
 import { pickHomeRecapEdition } from '@/components/home/homeRecapEdition';
@@ -321,16 +321,6 @@ export const PendingScoresSection: React.FC = () => {
   // match is left out here. Other teams' rows, and everything a visitor sees,
   // stay as they were.
   const hiddenMatchIds = new Set(ownScoreActionIds(useMyNextMatch()));
-  // A match can turn overdue while its report form is open here. Its row stays
-  // until the form closes, so the typed text is not lost.
-  const [openFormId, setOpenFormId] = useState<string | null>(null);
-  const onFormOpenChange = useCallback((open: boolean, matchId: string) => {
-    setOpenFormId((current) => {
-      if (open) return matchId;
-      return current === matchId ? null : current;
-    });
-  }, []);
-  if (openFormId) hiddenMatchIds.delete(openFormId);
 
   // A failed load is not "no scores to report": say so, with Try again. It
   // used to hide, so a dropped connection looked like a quiet week.
@@ -348,7 +338,7 @@ export const PendingScoresSection: React.FC = () => {
   const shownCount = matches.filter((match) => !hiddenMatchIds.has(match.id)).length;
   if (isLoading || shownCount === 0) return null;
 
-  return <PendingScoresCard hiddenMatchIds={hiddenMatchIds} onFormOpenChange={onFormOpenChange} />;
+  return <PendingScoresCard hiddenMatchIds={hiddenMatchIds} />;
 };
 
 /** Top teams by power score. */

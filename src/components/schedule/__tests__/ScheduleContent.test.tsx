@@ -15,9 +15,10 @@ const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
   useLiveProgress: () => liveProgress.byId,
-  useLiveProgressCheck: () => ({
+  useLiveProgressCheck: (ids: string[]) => ({
     liveProgress: liveProgress.byId,
     failedCheck: null,
+    checkedIds: new Set(ids),
     isKnown: true,
   }),
 }));

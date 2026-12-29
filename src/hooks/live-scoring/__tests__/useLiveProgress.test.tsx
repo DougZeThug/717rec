@@ -32,10 +32,10 @@ describe('useLiveProgressCheck', () => {
     mockFetch.mockResolvedValue(decided);
     const { result } = setup();
     expect(result.current.failedCheck).toBeNull();
-    expect(result.current).toMatchObject({ isKnown: false, isChecking: true });
+    expect(result.current).toMatchObject({ isKnown: false, checkedIds: new Set() });
     await waitFor(() => expect(result.current.liveProgress).toBe(decided));
     expect(result.current.failedCheck).toBeNull();
-    expect(result.current).toMatchObject({ isKnown: true, isChecking: false });
+    expect(result.current).toMatchObject({ isKnown: true, checkedIds: new Set(['m-1']) });
 
     expect(setup([]).result.current.failedCheck).toBeNull();
   });
@@ -79,8 +79,10 @@ describe('useLiveProgressCheck', () => {
     await waitFor(() => expect(result.current.isKnown).toBe(true));
 
     mockFetch.mockResolvedValueOnce(new Map());
-    rerender(['m-2']);
+    rerender(['m-1', 'm-2']);
     expect(result.current.isKnown).toBe(false);
+    // The match that was read keeps its answer: nothing flickers.
+    expect([...result.current.checkedIds]).toEqual(['m-1']);
     await waitFor(() => expect(result.current.isKnown).toBe(true));
   });
 });

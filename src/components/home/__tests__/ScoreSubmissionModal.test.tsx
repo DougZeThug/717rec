@@ -17,6 +17,16 @@ vi.mock('@/hooks/usePendingScoresMatches', () => ({
   }),
 }));
 
+// Its own tests: YourNight.reportGate.test.tsx.
+vi.mock('@/hooks/live-scoring/useReportGate', () => ({
+  useReportGate: () => ({
+    block: null,
+    isUnchecked: false,
+    confirm: () => Promise.resolve(true),
+    canOpenGames: true,
+  }),
+}));
+
 vi.mock('../utils', () => ({
   formatDate: (_d: string) => '01/04/2025',
   formatTime: (_d: string) => '6:30 PM',

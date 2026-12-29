@@ -221,8 +221,9 @@ sentence, side by side; with room they are at the end of the line.
   [Submit a score](../scores/submit-a-score.md) for that match. A finished match
   needs a final score, not live scoring. While a match of the night is being
   scored it is an outline of the same size, so **Resume** is the only orange
-  button (2026-12-28). When only owed matches are left, play is over: no line asks
-  which one to resume, and each **Report final** stays orange.
+  button (2026-12-28). It is orange only when it is the one thing to do: no match to
+  resume, no next match to play and no second owed match. Otherwise it is an
+  outline, so the card never has two orange buttons (2026-12-29).
 - **Live scoring** goes to its live scoring screen (`/matches/<id>/live`). It
   reads the same when somebody already started to score the match.
 
@@ -233,8 +234,10 @@ after a reload while the report waits for review (see
 [Pending scores](../scores/pending-scores.md#edge-cases)). The line itself goes
 away when the match has a result.
 
-Until the first check of the live scores answers, the place of **Report final** is
-held empty: the match may already be decided (2026-12-29).
+Until the first check of the live scores answers **for that match**, the line reads
+"Checking score" and has no **Report final**: the match may already be decided. An
+answer about another night's matches does not count (2026-12-29). A match that was
+already checked keeps its line while the page checks again.
 
 When the live scores cannot be checked, the card says "Live scores couldn’t be checked. A
 match here may already have its score." with **Try again**. The line then reads "Not

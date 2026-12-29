@@ -342,6 +342,11 @@ sits between the band and the tabs, with the team's name on the right.
   reads "Awaiting confirmation". Only a reader who may score the match sees the
   line. (Until 2026-12-29 this page called such a match "Up next" while Home said
   "Score owed".)
+- After a change of date, a match is not called "Score owed" until the live scores
+  of **that** match are checked. Its line reads "Checking score" and offers no
+  report (2026-12-29). An open report form stays open, with its text, when the date
+  or the list behind it changes
+  ([A result arrives first](../scores/submit-a-score.md#a-result-arrives-first)).
 - When the page cannot check whether a match without a result is being scored or is
   already over, the section says "Live scores couldn’t be checked. A match here may
   already have its score." with **Try again**, and no match is named "Up next" until

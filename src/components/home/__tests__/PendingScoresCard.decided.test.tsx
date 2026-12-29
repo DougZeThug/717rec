@@ -37,7 +37,12 @@ vi.mock('@/hooks/usePendingScoresMatches', () => ({
 const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgressCheck: () => ({ liveProgress: liveProgress.byId, failedCheck: null }),
+  useLiveProgressCheck: (ids: string[]) => ({
+    liveProgress: liveProgress.byId,
+    failedCheck: null,
+    checkedIds: new Set(ids),
+    isKnown: true,
+  }),
 }));
 
 vi.mock('@/hooks/useReportsInReview', () => ({
@@ -45,6 +50,7 @@ vi.mock('@/hooks/useReportsInReview', () => ({
 }));
 
 import PendingScoresCard from '../PendingScoresCard';
+import { ScoreReportForms } from '../ScoreReportForms';
 
 describe('PendingScoresCard and a match that live scoring decided', () => {
   const decide = () => {
@@ -54,7 +60,9 @@ describe('PendingScoresCard and a match that live scoring decided', () => {
   };
   const card = () => (
     <QueryClientProvider client={new QueryClient()}>
-      <PendingScoresCard />
+      <ScoreReportForms>
+        <PendingScoresCard />
+      </ScoreReportForms>
     </QueryClientProvider>
   );
 

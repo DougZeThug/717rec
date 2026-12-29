@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 
+import { ScoreReportForms } from '@/components/home/ScoreReportForms';
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
@@ -453,15 +454,17 @@ const Schedule = () => {
           refreshFailed={matchesError}
         />
 
-        <YourNight
-          nightKey={nightKey}
-          outlook={outlook}
-          matches={matchesData}
-          matchesLoading={isLoading}
-          slots={nightSlots}
-          slotsLoading={timeslotsLoading}
-          slotsFailed={Boolean(timeslotsError)}
-        />
+        <ScoreReportForms>
+          <YourNight
+            nightKey={nightKey}
+            outlook={outlook}
+            matches={matchesData}
+            matchesLoading={isLoading}
+            slots={nightSlots}
+            slotsLoading={timeslotsLoading}
+            slotsFailed={Boolean(timeslotsError)}
+          />
+        </ScoreReportForms>
 
         <h2 className="sr-only">League matches</h2>
         {/* Matches section with Timeslots tab */}

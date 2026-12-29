@@ -58,3 +58,5 @@ export const formatGameWins = (
 ): string => `${gameWins[firstTeamId ?? ''] ?? 0}–${gameWins[secondTeamId ?? ''] ?? 0}`;
 
 export const AWAITING_CONFIRMATION = 'Awaiting confirmation';
+/** Stands in the place of the state until live scoring has answered for a match. */
+export const CHECKING_SCORE = 'Checking score';

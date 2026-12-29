@@ -79,7 +79,7 @@ The list is capped at ten, is re-fetched on every trigger rather than cached, an
 is **not scoped to a season**, so a match left incomplete in an old season sits in
 it forever. See [`pending-scores.md`](pending-scores.md).
 
-Opening the dialog fetches no data. The form's own code is not part of the home
+The form's own code is not part of the home
 page: it downloads the first time a Report button is touched, focused or pressed.
 Until it arrives, a small notice reads "Opening the score form…" (top of a phone,
 bottom right of a wider screen). If it cannot download, a card reads "The score
@@ -88,6 +88,9 @@ form didn’t load. Check your connection and try again." with **Try again** and
 floating install button steps aside while the card shows. All three fields start empty, **nothing is focused**, and nothing
 is prefilled — not even for a signed-in user whose name and team the league
 already knows.
+
+While it is open the form does read one thing: whether its match still needs a
+report (2026-12-29). See [A result arrives first](#a-result-arrives-first).
 
 **Nothing is recorded by opening the dialog.**
 
@@ -119,6 +122,35 @@ That is the whole of the browser's validation. **A single character passes.** Th
 is no check that the report contains a score, names either team, or is even about
 this match. Once a field has failed once, it is re-checked as the reporter types
 and its message clears when it becomes valid.
+
+### A result arrives first
+
+A result can come from another phone or from the league while the reporter
+types. Until 2026-12-29 the form still sent its report, against that result. Now
+the form reads its match when it opens, while it is open, and once more after
+**Submit Report** is pressed. It sends only when the match is the same, has no
+result, and the reporter may still report it. Otherwise nothing is sent, the typed
+text stays, **Submit Report** goes away, **Cancel** reads **Close**, and the form says why:
+
+| What happened                                                | What the form says (each ends "Your report was not sent.")                                            | Where to go                                               |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Live scoring has a result that waits for the league          | "Live scoring already has a result for this match. It waits for the league to confirm it."            | **View games**, only for a reader who may score the match |
+| The league recorded the result                               | "This match has an official result now."                                                              | **See the result**                                        |
+| The match is gone, or has other teams                        | "This match changed on the schedule. Check it before you report a score."                             | **See the schedule**                                      |
+| The reporter opened it from their own card and left the team | "You can’t report for this team any more. Anyone can still send a score from Pending Scores on Home." | none                                                      |
+| This reporter already sent a report                          | "You already sent a report for this match."                                                           | **Send it as a correction**                               |
+
+A draft never turns into a correction by itself. A report the reporter chose to
+send as a correction still goes out while the first report or a live result waits
+for the league. If the check fails or takes more than 5 seconds, the form says "We
+couldn’t check this match for a result, so your report was not sent. Check your
+connection and press Submit Report again."
+
+The form also stays open, with its text, when its match leaves the list behind it.
+
+> **What this cannot promise.** The check and the send are two steps. A result
+> saved in the moment between them can still meet a report. The report then waits for
+> an admin, as every report does. Closing that gap needs a change on the server.
 
 ### Submit
 
@@ -161,7 +193,7 @@ couldn’t confirm your report arrived"** instead.
 | Modifier                                           | Set at arrival                                                                                                                                                                                              | Changed while editing                                                                                                                                                                                                                                                                                          |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The user's role (visitor, player, admin)           | No effect on what is drawn. All three see the same card, the same button, and the same three empty fields, and all three may submit.                                                                        | **Effect at submit time, invisibly.** A signed-in reporter's typed name and team are thrown away and replaced with their profile name and approved team, and the report is stamped as verified. A visitor's typed name and team are used as typed and the report is unverified. Nothing in the dialog says so. |
-| The record's state                                 | Only matches that are not completed and are more than sixteen hours old are offered at all. One the reader already reported reads "Sent for review" with a Send correction button.                          | A match completed by somebody else mid-typing still accepts the report; it lands as a pending score submission against a finished match.                                                                                                                                                                       |
+| The record's state                                 | Only matches that are not completed and are more than sixteen hours old are offered at all. One the reader already reported reads "Sent for review" with a Send correction button.                          | A match completed by somebody else mid-typing takes no new report ([A result arrives first](#a-result-arrives-first)).                                                                                                                                                                                         |
 | The season's state (active, archived, playoffs on) | No effect. The list is not season-scoped, so matches from any season can appear and be reported.                                                                                                            | No effect.                                                                                                                                                                                                                                                                                                     |
 | Viewport                                           | On a wide screen the dialog is a centred panel about 28 rem across. On a narrow screen it is a **bottom drawer** that slides up. The card's rows stack the team names above the date and the Report button. | No effect beyond re-flowing on rotation.                                                                                                                                                                                                                                                                       |
 | Keys the form honours                              | Tab moves through Your Name, Your Team, Score Report, Cancel, Submit Report. Focus is trapped inside the dialog.                                                                                            | Enter in either single-line field submits. Enter in the Score Report box adds a newline. Escape closes the dialog and discards everything.                                                                                                                                                                     |
@@ -177,7 +209,7 @@ couldn’t confirm your report arrived"** instead.
 | Network lost mid-request                                    | Cannot happen; no request is in flight.                                                                                                                                                                | No answer comes back. The dialog stays open, the fields keep their text, and a red toast reads "We couldn’t confirm your report arrived" with "Check your connection and tap Submit Report again. Sending the same report twice keeps one copy." (2026-12-21). The report may already be saved. A second tap sends the same report id, so the league keeps one copy, even if an admin has reviewed the first one by then (2026-12-22). One rare exception: when this report was itself a copy of a pending one sent under another id, the league stored nothing for it, so a retry after an admin reviewed that other one is saved as new. After a page reload the id is gone, and only an identical report that is still pending is recognised. |
 | The request fails or times out                              | Cannot happen.                                                                                                                                                                                         | The fields are kept and the generic red toast appears. The reporter decides whether to retry. A retry with the **same text** cannot produce two reports, reviewed or not. A retry with a different message or name is a new report: if the first one was saved, the league has two. A signed-in reporter's name comes from their profile, so a changed name alone is no change. When only Your Team changed and the first report is still pending, the league answers "success" and keeps the first team.                                                                                                                                                                                                                                        |
 | The session expires                                         | No effect. The dialog needs no session and works signed out.                                                                                                                                           | The report still sends, but as an **unverified** one under the typed name, because the league only upgrades a report it can attach to a live session. Nothing tells the reporter this happened.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| The same record changed in another tab, or by another user  | No effect. There is no shared draft.                                                                                                                                                                   | No effect on the dialog. The Pending Scores list behind it does not update, so a match completed by somebody else stays in the list until the home page re-fetches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| The same record changed in another tab, or by another user  | No effect. There is no shared draft.                                                                                                                                                                   | The dialog says that a result arrived and sends nothing ([A result arrives first](#a-result-arrives-first)). The Pending Scores list behind it does not update, so a match completed by somebody else stays in the list until the home page re-fetches.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Browser autofill or a password manager writes into the form | Your Name may be filled from saved contact details. Your Team and Score Report are never autofilled. The form does not become dirty in any way the reporter can see and validation still does not run. | Same. There is no hidden trap field in this dialog, so an autofill tool cannot cause a silent discard here.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | The window loses focus                                      | Nothing.                                                                                                                                                                                               | Nothing. Nothing re-fetches, nothing revalidates, and a request in flight continues.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
@@ -205,12 +237,12 @@ reason is ever shown under a field.
 **Optimistic updates and rollback.** None. The dialog waits for the league before
 closing.
 
-**Realtime.** None. The Pending Scores list has no subscription and does not
-change when somebody else reports a match.
+**Realtime.** None in the list: it has no subscription and does not change when
+somebody else reports a match. The open form checks its own match again by itself.
 
 **Offline.** A tap while the phone is offline does not fail: the button keeps
-reading "Submitting…" and the report goes once the connection is back, one
-copy (browser test `e2e/score-report-reliability.spec.ts`, 2026-12-21). A
+reading "Submitting…", and when the connection is back the form checks the match
+again and then sends the report, one copy (browser test `e2e/score-report-reliability.spec.ts`, 2026-12-21). A
 connection lost while the request is out gives the "We couldn’t confirm your
 report arrived" toast above; tapping Submit Report again stores one copy, not
 two, even if an admin has reviewed the first. Nothing survives a reload. See

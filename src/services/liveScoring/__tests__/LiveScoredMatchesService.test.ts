@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DatabaseError } from '@/types/errors';
 
-const { mockIn, mockSelect, mockRange } = vi.hoisted(() => ({
+const { mockIn, mockSelect, mockRange, mockMatch } = vi.hoisted(() => ({
+  mockMatch: vi.fn(),
   mockIn: vi.fn(),
   mockSelect: vi.fn(),
   mockRange: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('@/integrations/supabase/client', () => ({
             mockIn(column, ids);
             return { order: () => ({ range: mockRange }) };
           },
+          eq: (_column: string, id: string) => ({ maybeSingle: () => mockMatch(id) }),
         };
       },
     }),
@@ -67,5 +69,33 @@ describe('LiveScoredMatchesService.fetchLiveProgress', () => {
       error: { message: 'nope', code: '42P01', details: null, hint: null },
     });
     await expect(LiveScoredMatchesService.fetchLiveProgress(['m1'])).rejects.toThrow(DatabaseError);
+  });
+});
+
+describe('LiveScoredMatchesService.fetchMatchToReport', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const row = { team1_id: 'a', team2_id: 'b', iscompleted: false };
+  const won = { match_id: 'm1', status: 'completed', winner_team_id: 'a', matches: row };
+
+  it('gives the match as it is now, and whether live scoring has a winner', async () => {
+    mockMatch.mockResolvedValue({ data: row, error: null });
+    mockRange.mockResolvedValueOnce({ data: [won], error: null });
+    const read = () => LiveScoredMatchesService.fetchMatchToReport('m1');
+    expect(await read()).toEqual({ match: row, isDecided: false });
+    mockRange.mockResolvedValueOnce({ data: [won, won], error: null });
+    expect(await read()).toEqual({ match: row, isDecided: true });
+    expect(mockMatch).toHaveBeenCalledWith('m1');
+  });
+
+  it('gives no match for one that left the schedule, and throws a failed read', async () => {
+    mockRange.mockResolvedValue({ data: [], error: null });
+    mockMatch.mockResolvedValueOnce({ data: null, error: null });
+    expect((await LiveScoredMatchesService.fetchMatchToReport('m1')).match).toBeNull();
+    mockMatch.mockResolvedValueOnce({
+      data: null,
+      error: { message: 'nope', code: '42P01', details: null, hint: null },
+    });
+    await expect(LiveScoredMatchesService.fetchMatchToReport('m1')).rejects.toThrow(DatabaseError);
   });
 });

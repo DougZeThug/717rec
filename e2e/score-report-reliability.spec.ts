@@ -76,6 +76,21 @@ const mockServer = async (
     '**/rest/v1/v_pending_matches**',
     (route) => preflight(route) ?? route.fulfill(jsonResponse([PENDING_MATCH]))
   );
+  // The form reads its match once more before it sends: no result yet.
+  await page.route(
+    '**/rest/v1/matches?**',
+    (route) =>
+      preflight(route) ??
+      route.fulfill(
+        jsonResponse([
+          {
+            team1_id: PENDING_MATCH.team1_id,
+            team2_id: PENDING_MATCH.team2_id,
+            iscompleted: false,
+          },
+        ])
+      )
+  );
   await page.route(/\/functions\/v1\/submit-score-report\?request_id=/, async (route) => {
     if (preflight(route)) return;
     posts += 1;
