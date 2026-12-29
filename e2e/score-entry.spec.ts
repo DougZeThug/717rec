@@ -1,20 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-import type { Page, Route } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from '@playwright/test';
 
-import {
-  fulfillRows,
-  leagueDay,
-  leagueTime,
-  matchRow,
-  mockLeague,
-  seedMemberAuth,
-  teamNamed,
-  uuid,
-} from './helpers/leagueMocks';
-import { jsonResponse, stubSupabase } from './helpers/supabaseMocks';
+import { AWAY, grid, HOME, openMatch, savedRound, tap } from './helpers/liveMatch';
 
 /**
  * Score entry in a real browser, against a made-up match kept in memory here.
@@ -27,155 +17,6 @@ import { jsonResponse, stubSupabase } from './helpers/supabaseMocks';
 const SHOTS_DIR = process.env.SCORE_SHOTS ?? '/tmp/shots/score-entry';
 mkdirSync(SHOTS_DIR, { recursive: true });
 
-const HOME = teamNamed('Rail Riders');
-const AWAY = { ...teamNamed('Bag Bandits'), name: 'Burning Holes & Taking Souls' };
-const GAME_ID = uuid(700);
-const match = {
-  ...matchRow(600, HOME, AWAY, leagueTime(leagueDay(0), 19, 0), 1),
-  best_of: 3,
-  team1: { id: HOME.team_id, name: HOME.name, logo_url: null, image_url: null },
-  team2: { id: AWAY.team_id, name: AWAY.name, logo_url: null, image_url: null },
-};
-
-type Row = Record<string, unknown>;
-interface League {
-  rounds: Row[];
-  /** Every write to the games table: the end of a game is one of these. */
-  gameWrites: Row[];
-  /** The next save answers with this error once. */
-  failNext: { code: string; status: number } | null;
-}
-
-const preflight = (route: Route) =>
-  route.request().method() === 'OPTIONS' ? route.fulfill(jsonResponse(null, 204)) : null;
-
-const savedRound = (roundNumber: number, team1: number, team2: number): Row => ({
-  id: uuid(900 + roundNumber),
-  match_id: match.id,
-  game_id: GAME_ID,
-  round_number: roundNumber,
-  team1_score: team1,
-  team2_score: team2,
-  net_points: Math.abs(team1 - team2),
-  winner_team: [2, null, 1][Math.sign(team1 - team2) + 1],
-  ...Object.fromEntries(
-    ['team1', 'team2'].flatMap((side) =>
-      ['in', 'on', 'off'].map((bags) => [`${side}_bags_${bags}`, null])
-    )
-  ),
-  created_at: '2026-01-01T00:00:00Z',
-});
-
-const openMatch = async (
-  page: Page,
-  { names = Promise.resolve(), rounds = [] }: { names?: Promise<void>; rounds?: Row[] } = {}
-): Promise<League> => {
-  const league: League = { rounds, gameWrites: [], failNext: null };
-  await stubSupabase(page);
-  await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
-  await seedMemberAuth(page, HOME);
-  await mockLeague(page);
-  await page.route(
-    /\/rest\/v1\/matches/,
-    (route) => preflight(route) ?? fulfillRows(route, [match])
-  );
-  await page.route(/\/rest\/v1\/games/, (route) => {
-    if (route.request().method() === 'PATCH') {
-      league.gameWrites.push(route.request().postDataJSON() as Row);
-    }
-    return (
-      preflight(route) ??
-      fulfillRows(route, [
-        {
-          id: GAME_ID,
-          match_id: match.id,
-          game_number: 1,
-          team1_score: 0,
-          team2_score: 0,
-          status: 'in_progress',
-          winner_team_id: null,
-          started_at: '2026-01-01T00:00:00Z',
-          completed_at: null,
-          created_at: '2026-01-01T00:00:00Z',
-          updated_at: '2026-01-01T00:00:00Z',
-          ...league.gameWrites.at(-1),
-        },
-      ])
-    );
-  });
-  const players = [HOME, HOME, AWAY, AWAY].map((team, index) => ({
-    id: uuid(800 + index),
-    team_id: team.team_id,
-    display_name: ['Alex', 'Sam', 'Jo', 'Chris'][index],
-    profile_id: null,
-    is_active: true,
-    created_at: '2026-01-01T00:00:00Z',
-  }));
-  await page.route(/\/rest\/v1\/team_players/, async (route) => {
-    const url = route.request().url();
-    await names;
-    return (
-      preflight(route) ??
-      fulfillRows(
-        route,
-        players.filter((player) => url.includes(player.team_id))
-      )
-    );
-  });
-  await page.route(
-    /\/rest\/v1\/game_players/,
-    (route) =>
-      preflight(route) ??
-      fulfillRows(
-        route,
-        players.map((player, index) => ({
-          id: uuid(850 + index),
-          game_id: GAME_ID,
-          team_id: player.team_id,
-          player_id: player.id,
-          slot: (index % 2) + 1,
-          created_at: '2026-01-01T00:00:00Z',
-        }))
-      )
-  );
-  await page.route(/\/rest\/v1\/match_rounds/, (route) => {
-    const method = route.request().method();
-    if (method === 'POST') {
-      if (league.failNext) {
-        const { code, status } = league.failNext;
-        league.failNext = null;
-        return route.fulfill(
-          jsonResponse({ code, message: 'no', details: null, hint: null }, status)
-        );
-      }
-      const sent = route.request().postDataJSON() as Row;
-      const row = {
-        ...savedRound(
-          Number(sent.round_number),
-          Number(sent.team1_score),
-          Number(sent.team2_score)
-        ),
-        ...sent,
-      };
-      league.rounds.push(row);
-      return fulfillRows(route, [row]);
-    }
-    if (method === 'DELETE') return fulfillRows(route, league.rounds.splice(-1));
-    return preflight(route) ?? fulfillRows(route, league.rounds);
-  });
-  await page.goto(`/matches/${match.id}/live`);
-  await expect(page.getByRole('button', { name: /^(Save Round|End Game 1)$/ })).toBeVisible({
-    timeout: 20_000,
-  });
-  return league;
-};
-
-const grid = (page: Page, team: string) =>
-  page.getByRole('group', { name: `${team} round score`, exact: true });
-const tap = (page: Page, team: string, score: number) =>
-  grid(page, team)
-    .getByRole('button', { name: String(score), exact: true })
-    .click();
 /** Longer than the double-tap guard, so a scripted tap counts as a new one. */
 const pause = (page: Page) => page.waitForTimeout(650);
 const save = (page: Page) => page.getByRole('button', { name: 'Save Round' });
@@ -440,7 +281,7 @@ test('ending a game: winner first, one request for a double press, team order sa
     rounds: [savedRound(1, 12, 0), savedRound(2, 5, 0), savedRound(3, 0, 12), savedRound(4, 0, 9)],
   });
   const result = `${AWAY.name} won 21–17.`;
-  await expect(page.getByText(`Game 1: ${result}`)).toBeVisible();
+  await expect(page.getByText(`Game 1: ${result}`, { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'End Game 1' }).click();
   const question = page.getByRole('alertdialog', { name: `End Game 1? ${result}` });

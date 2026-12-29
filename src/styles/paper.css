@@ -1706,8 +1706,9 @@ body .paper-offline.paper-offline {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-/* A round is being entered: the bar would push the score buttons down under the
-   scorer's finger. The line under Save Round says the same in its own space. */
+/* A round is being entered, or a won game ended: the bar would push the buttons
+   down under the scorer's finger. The line under Save Round, or under End Game,
+   says the same in its own space. */
 body:has([data-score-entry]) .paper-offline.paper-offline {
   display: none;
 }

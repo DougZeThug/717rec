@@ -9,7 +9,7 @@ import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
 import { LiveMatchService } from '@/services/liveScoring/LiveMatchService';
 import { LiveScoringNotEnabledError } from '@/types/errors';
 import type { MatchState } from '@/utils/liveScoring/bestOfThree';
-import { deriveMatchState, nextRoundNumber } from '@/utils/liveScoring/bestOfThree';
+import { deriveMatchState, nextRoundNumber, stepAfterGame } from '@/utils/liveScoring/bestOfThree';
 import { foldGameTotals } from '@/utils/liveScoring/scoring';
 import { deriveNextThrowers } from '@/utils/liveScoring/throwerRotation';
 import type { GameSummary, RoundRecord, TeamSide } from '@/utils/liveScoring/types';
@@ -33,6 +33,8 @@ export interface LiveMatchDerived {
   matchState: MatchState;
   /** The open game being scored right now, if any. */
   currentGame: LiveGameDerived | null;
+  /** What follows once that game ends as it stands: "set up Game 2". */
+  stepAfterCurrentGame: string | null;
   lastCompletedGame: LiveGameDerived | null;
 }
 
@@ -93,12 +95,20 @@ export function deriveLiveMatch(bundle: LiveMatchBundle): LiveMatchDerived {
   const inProgress = games.filter((g) => g.game.status === 'in_progress');
   const completed = games.filter((g) => g.game.status === 'completed');
 
+  // Lowest-numbered open game first: if an earlier game was reopened for a
+  // correction, it must be resolved before play continues.
+  const currentGame = inProgress.length > 0 ? inProgress[0] : null;
+
   return {
     games,
     matchState: deriveMatchState(summaries),
-    // Lowest-numbered open game first: if an earlier game was reopened for a
-    // correction, it must be resolved before play continues.
-    currentGame: inProgress.length > 0 ? inProgress[0] : null,
+    currentGame,
+    stepAfterCurrentGame: currentGame?.pendingWinnerSide
+      ? stepAfterGame(summaries, {
+          gameNumber: currentGame.game.game_number,
+          winnerSide: currentGame.pendingWinnerSide,
+        })
+      : null,
     lastCompletedGame: completed.length > 0 ? completed[completed.length - 1] : null,
   };
 }

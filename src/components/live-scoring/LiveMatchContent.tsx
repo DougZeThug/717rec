@@ -67,7 +67,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
   reopen,
 }) => {
   const { match } = bundle;
-  const { matchState, currentGame, lastCompletedGame } = derived;
+  const { matchState, currentGame, stepAfterCurrentGame, lastCompletedGame } = derived;
 
   // Reopened on another phone: this phone's own confirmation is spent, so the
   // next result is not pressed on here as if it were this one's.
@@ -131,6 +131,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
     return (
       <ActiveGamePanel
         game={currentGame}
+        nextStep={stepAfterCurrentGame}
         matchId={match.id}
         team1Name={team1Name}
         team2Name={team2Name}

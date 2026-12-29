@@ -15,12 +15,17 @@ to confuse a scorer in a hurry.
 
 The scorer saves a round that takes their side from 19 to 23 against 15. The
 round input disappears. In its place, a bordered panel with a trophy reads
-"Game 1: _Team name_ won 23–15.", and under it in small grey text: "Wrong score?
-Undo the last round instead of ending the game."
+"Game 1: _Team name_ won 23–15." and "Next: set up Game 2."
 
-A full-width button reads "End Game 1". Pressing it opens a dialog: "End Game 1?
-_Team name_ won 23–15." with "The next game (or the match result) comes after
-this." and two choices, "Keep scoring" and "End game".
+A full-width button reads "End Game 1", and under it in small grey text: "Wrong
+score? Undo the last round instead of ending the game." Pressing the button opens
+a dialog: "End Game 1? _Team name_ won 23–15." with "Next: set up Game 2." and
+two choices, "Keep scoring" and "End game".
+
+**The banner and the dialog name the next step.** It is "set up Game 2" or "set
+up Game 3", or "review the match result" when this game decides the match. When
+an earlier game was reopened and a later one is still open, it is "finish Game
+2".
 
 **The winner's points always come first, with the winner's name**, in the banner
 and in the dialog. The saved score keeps the teams in match order. (Until
@@ -86,8 +91,7 @@ banner's small print is telling the scorer to do when the score is wrong.
 
 Pressing "End Game N" opens a confirmation and nothing else happens. The
 confirmation states the final score and what comes next, so a scorer who has lost
-track knows whether this is the last game or not — though it says "the next game
-(or the match result)" rather than deciding between them.
+track knows whether this is the last game or not.
 
 The confirmation stays open if the signal drops, or a round starts being filed,
 while it is up. Its "End game" button greys out and the reason appears in the
@@ -192,6 +196,12 @@ End Game button is greyed out under the line "Waiting for a signal — the game
 cannot be ended until it comes back." The banner itself still names the winner
 and the score; only the writing waits.
 
+**The button does not move while the reason comes and goes.** The reason and the
+advice share a space under the button that is always there, and the site's own
+offline bar stays hidden for a scorer with this banner on screen. (Until
+2026-12-29 the reason stood above the button, so it moved as the signal came
+back.)
+
 **A signal coming back is not enough on its own.** The browser reports a
 connection the moment it has one, while the round it was holding is still on its
 way and can still be refused. So the button stays greyed out for that gap too,
@@ -217,9 +227,9 @@ screen changing is the confirmation.
 **On a phone.** Built for it.
 
 **Accessibility.** The confirmation is a proper dialog and is announced. The
-banner appearing — which removes the round input from under the scorer's fingers
-— is **not** announced, and neither is the screen changing after the game is
-ended.
+winner, the score and the next step are announced once, when the winning round is
+filed and nothing can take the win back. The screen changing after the game is
+ended is **not** announced.
 
 **Side effects the user can notice.** None. Standings, records, and statistics do
 not move until the match result is saved.
@@ -240,17 +250,12 @@ not move until the match result is saved.
 - **Both scorers can press End Game at once.** One write wins; the other's screen
   has already moved on by the time their press lands. If the second press still
   lands, the same winner and score count as done. A different score is refused.
-- **The confirmation says "the next game (or the match result)"** rather than
-  telling the scorer which, even though the app knows.
 
 ## Open questions and verification
 
-- **The banner's arrival is silent and removes the scorer's input.** For a
-  sighted scorer this is obvious; for anyone using a screen reader the round
-  input simply stops existing. Worth an accessibility check.
-- **The confirmation could say which comes next.** The app knows whether this is
-  the deciding game; the wording hedges. A small wording improvement rather than
-  a defect.
+- **The banner removes the scorer's input.** The result is announced now, but the
+  keyboard focus was on the button that went away and starts again from the top
+  of the page. Worth an accessibility check.
 - Not confirmed by hand: whether ending a game feels slow, given it is not
   optimistic and the next panel waits for the round trip.
 - Not confirmed by hand: whether a scorer in practice understands "Wrong score?

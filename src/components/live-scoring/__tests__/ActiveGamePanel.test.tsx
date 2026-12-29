@@ -55,6 +55,7 @@ const renderPanel = (panelGame: LiveGameDerived = game, canScore = false) =>
   render(
     <ActiveGamePanel
       game={panelGame}
+      nextStep="set up Game 2"
       matchId="match-1"
       team1Name="Baggers"
       team2Name="Tossers"
@@ -151,6 +152,34 @@ describe('ending a won game', () => {
     const wonGame = { ...game, pendingWinnerSide: 1 } as unknown as LiveGameDerived;
     renderPanel(wonGame, true);
     expect(screen.queryByText(/undo the last round instead/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('hearing the result', () => {
+  const wonGame = {
+    ...game,
+    totals: { team1: 17, team2: 21 },
+    pendingWinnerSide: 2,
+  } as unknown as LiveGameDerived;
+  const result = 'Game 1: Tossers won 21–17. Next: set up Game 2.';
+  const spoken = () => screen.getAllByRole('status').map((line) => line.textContent);
+
+  it.each([true, false])(
+    'says the settled winner and the next step once (scorer: %s)',
+    (scorer) => {
+      mockPausedCount.value = 0;
+      mockUnsettledCount.value = 0;
+      renderPanel(wonGame, scorer);
+      expect(spoken().filter((line) => line?.includes('won'))).toEqual([result]);
+    }
+  );
+
+  // The league can still refuse the round that won it.
+  it('says nothing while the winning round is on its way', () => {
+    mockUnsettledCount.value = 1;
+    renderPanel(wonGame, true);
+    expect(spoken().filter((line) => line?.includes('won'))).toEqual([]);
+    expect(screen.getByText('Game 1: Tossers won 21–17.')).toBeInTheDocument();
   });
 });
 

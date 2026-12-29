@@ -688,7 +688,7 @@ describe('in-game state', () => {
     });
     renderView(bundle);
 
-    expect(screen.getByText(/game 1: baggers won 22–20/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 22–20.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /end game 1/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save round/i })).not.toBeInTheDocument();
   });
@@ -704,7 +704,7 @@ describe('in-game state', () => {
     });
     renderView(bundle);
 
-    expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /end game 1/i })).toBeInTheDocument();
     // No further round entry while the game is decided.
     expect(screen.queryByRole('button', { name: /save round/i })).not.toBeInTheDocument();
@@ -749,7 +749,7 @@ describe('in-game state', () => {
     renderView(bundle);
 
     // The banner still names the winner; only the writing waits.
-    expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
     expect(screen.getByText(/cannot be ended until it comes back/i)).toBeInTheDocument();
 
     const endGame = screen.getByRole('button', { name: /end game 1/i });
@@ -778,7 +778,7 @@ describe('in-game state', () => {
     });
     renderView(bundle);
 
-    expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
     expect(screen.getByText(/waiting for the last round to be filed/i)).toBeInTheDocument();
 
     const endGame = screen.getByRole('button', { name: /end game 1/i });

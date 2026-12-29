@@ -107,7 +107,7 @@ const UndoRoundDialog: React.FC<UndoRoundDialogProps> = ({ isUndoing, onUndo, ..
           </AlertDialogDescription>
         </AlertDialogHeader>
         {/* Room for two lines at all times: a warning must not move the buttons. */}
-        <p role="status" className="min-h-10 text-sm font-medium">
+        <p role="status" className="min-h-10 text-center text-sm font-medium sm:text-left">
           {problem && `${problem} Close this and check the score.`}
         </p>
         <AlertDialogFooter>

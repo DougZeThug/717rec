@@ -12,6 +12,7 @@ import { useBeforeUnloadWarning } from '@/hooks/useBeforeUnloadWarning';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { toast } from '@/hooks/useToast';
 import { DuplicateRoundError } from '@/types/errors';
+import { wonGameSentence } from '@/utils/liveScoring/matchRecap';
 
 import { GameScoreboard } from './GameScoreboard';
 import { GameWonBanner } from './GameWonBanner';
@@ -26,6 +27,8 @@ import { ThrowerBar } from './ThrowerBar';
 
 interface ActiveGamePanelProps {
   game: LiveGameDerived;
+  /** What follows once this game ends as it stands: "set up Game 2". */
+  nextStep: string | null;
   matchId: string;
   team1Name: string;
   team2Name: string;
@@ -81,6 +84,7 @@ const leaderSide = (totals: { team1: number; team2: number }): 1 | 2 | null => {
  */
 export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   game,
+  nextStep,
   matchId,
   team1Name,
   team2Name,
@@ -235,8 +239,19 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
     );
   };
 
+  // Heard once, when nothing can take the win back any more. The words stay the
+  // same while the signal comes and goes, so they are not read again.
+  const settledResult =
+    game.pendingWinnerSide !== null && !roundSaveUnsettled && !undoLastRound.isPending
+      ? wonGameSentence({ team1: team1Name, team2: team2Name }, game.totals, game.pendingWinnerSide)
+      : null;
+
   return (
     <div className="space-y-3">
+      <p className="sr-only" role="status">
+        {settledResult &&
+          `Game ${game.game.game_number}: ${settledResult}.${nextStep ? ` Next: ${nextStep}.` : ''}`}
+      </p>
       <GameScoreboard
         gameNumber={game.game.game_number}
         team1Name={team1Name}
@@ -253,6 +268,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
           team2Name={team2Name}
           winnerSide={game.pendingWinnerSide}
           totals={game.totals}
+          nextStep={nextStep}
           canScore={canScore}
           canUndo={canUndo}
           blockedReason={endGameBlockedReason}

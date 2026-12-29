@@ -17,6 +17,7 @@ const banner = (props: Partial<BannerProps> = {}) => (
     team2Name="Tossers"
     winnerSide={2}
     totals={{ team1: 17, team2: 21 }}
+    nextStep="set up Game 2"
     canScore
     canUndo
     blockedReason={null}
@@ -48,6 +49,29 @@ describe('GameWonBanner', () => {
       expect(dialog.textContent?.match(/\d+–\d+/g)).toHaveLength(1);
     }
   );
+
+  it.each(['set up Game 2', 'review the match result'])(
+    'names the next step in both places: %s',
+    async (nextStep) => {
+      render(banner({ nextStep }));
+      expect(screen.getByText(`Next: ${nextStep}.`)).toBeInTheDocument();
+      expect(await openDialog()).toHaveAccessibleDescription(`Next: ${nextStep}.`);
+    }
+  );
+
+  // Above the button, the reason pushed it up as the signal came back.
+  it('keeps the reason and the advice under the button', () => {
+    const { rerender } = render(banner());
+    const isUnderButton = (text: string | RegExp) =>
+      Boolean(
+        screen
+          .getByRole('button', { name: 'End Game 1' })
+          .compareDocumentPosition(screen.getByText(text)) & Node.DOCUMENT_POSITION_FOLLOWING
+      );
+    expect(isUnderButton(UNDO_ADVICE)).toBe(true);
+    rerender(banner({ blockedReason: 'Waiting for a signal.', canUndo: false }));
+    expect(isUnderButton('Waiting for a signal.')).toBe(true);
+  });
 
   it('keeps a long name whole in the dialog', async () => {
     const team2Name = 'Burning Holes & Taking Souls of Lancaster County';
