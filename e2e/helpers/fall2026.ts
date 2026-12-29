@@ -598,3 +598,56 @@ export const stubFall2026History = async (
     }
   );
 };
+
+/** One past league night: posted timeslots, and the stored results behind them. */
+export const stubFall2026Night = async (page: Page, nightKey: string) => {
+  await stubFall2026History(page);
+  const fallRows = Object.entries(TEAMS).map(
+    ([name, [id, division, place, won = 1, lost = 1]]) => ({
+      team_id: id,
+      season_id: FALL_2026,
+      match_wins: won,
+      match_losses: lost,
+      game_wins: won * 2,
+      game_losses: lost * 2,
+      sos: null,
+      power_score: null,
+      champion: place === 1,
+      runner_up: place === 2,
+      division_name: division,
+      playoff_rank: place,
+      teams: { name, logo_url: null, image_url: null },
+      seasons: { is_archived: false },
+    })
+  );
+  await page.route(/\/rest\/v1\/team_season_stats\?.*is_archived/, (route) =>
+    route.fulfill(jsonResponse(route.request().url().includes(FALL_2026) ? fallRows : []))
+  );
+  await page.route(/\/rest\/v1\/matches_archive\?.*date=gte/, (route) => {
+    const [from, to] = new URL(route.request().url()).searchParams
+      .getAll('date')
+      .map((filter) => Date.parse(filter.slice(filter.indexOf('.') + 1)));
+    const rows = regular.filter(({ date }) => Date.parse(date) >= from && Date.parse(date) < to);
+    return route.fulfill(
+      jsonResponse(rows.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)))
+    );
+  });
+  await page.route(/\/rest\/v1\/team_timeslots\?/, (route) => {
+    const asked = new URL(route.request().url()).searchParams.get('match_date');
+    const slots = Object.entries(TEAMS)
+      .slice(0, 4)
+      .map(([name, [team_id]], index) => ({
+        id: `slot-${index}`,
+        match_date: nightKey,
+        timeslot: '6:30 PM',
+        team_id,
+        created_at: `${nightKey}T12:00:00Z`,
+        is_back_to_back: false,
+        is_double_header: false,
+        pair_slot: null,
+        match_sequence: null,
+        teams: { id: team_id, name, logo_url: null, image_url: null },
+      }));
+    return route.fulfill(jsonResponse(asked && asked !== `eq.${nightKey}` ? [] : slots));
+  });
+};

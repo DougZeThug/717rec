@@ -15,8 +15,9 @@ interface PastSeasonNightProps {
 
 /**
  * Upcoming or Completed on a night of a past season. Its results are on the
- * History page, so the main button goes to that season there. With no season
- * found, one whose playoffs still run, or while it loads, only the way to the timeslots shows.
+ * History page, so the main button goes to that season there and takes the
+ * night along. Only the way to the timeslots shows with no season found, with
+ * one whose playoffs still run, or while the seasons load.
  */
 export const PastSeasonNight: React.FC<PastSeasonNightProps> = ({
   nightKey,
@@ -39,7 +40,7 @@ export const PastSeasonNight: React.FC<PastSeasonNightProps> = ({
       description={description}
       actions={[
         ...(season
-          ? [{ label: `View ${season.name} recap`, href: historySeasonHref(season.id) }]
+          ? [{ label: `View ${season.name} recap`, href: historySeasonHref(season.id, nightKey) }]
           : []),
         {
           label: 'View Timeslots',

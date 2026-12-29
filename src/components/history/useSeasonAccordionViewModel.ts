@@ -99,6 +99,7 @@ export const useSeasonAccordionViewModel = (season: Season, seasonData?: SeasonD
   const formatDateRange = () => formatSeasonDates(season.start_date, season.end_date);
 
   return {
+    visibleTeams,
     divisionData,
     teamCount,
     matchCount,

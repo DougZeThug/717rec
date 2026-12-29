@@ -6,13 +6,14 @@ import { useLocation, useNavigationType } from 'react-router';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { animatedStart } from '@/lib/motionFeaturesLoaded';
 import { cn } from '@/lib/utils';
-import { seasonIdFromHash } from '@/utils/historyLinks';
+import { nightFromSearch, seasonIdFromHash } from '@/utils/historyLinks';
 import { readOpen, writeOpen } from '@/utils/historyOpenState';
 
 import SeasonAccordionExpandedContent from './SeasonAccordionExpandedContent';
 import SeasonAccordionHeader from './SeasonAccordionHeader';
 import SeasonAccordionSummary from './SeasonAccordionSummary';
 import { Season } from './seasonAccordionTypes';
+import SeasonNightResults from './SeasonNightResults';
 import { useSeasonAccordionViewModel } from './useSeasonAccordionViewModel';
 import { useSeasonData } from './useSeasonData';
 
@@ -51,7 +52,14 @@ const useRecapOpen = (seasonId: string): [boolean, (open: boolean) => void] => {
   return [isExpanded, setOpen];
 };
 
+/** The league night the address names in this season (`?night=…#season-<id>`), or null. */
+const useLinkedNight = (seasonId: string): string | null => {
+  const { hash, search } = useLocation();
+  return seasonIdFromHash(hash) === seasonId ? nightFromSearch(search) : null;
+};
+
 const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
+  const linkedNight = useLinkedNight(season.id);
   const [isExpanded, setIsExpanded] = useRecapOpen(season.id);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -63,8 +71,15 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
     isRefetching,
   } = useSeasonData(season.id, true);
   const { isAdminAccessGranted } = useAdminAccess();
-  const { divisionData, teamCount, matchCount, championTeams, highlights, formatDateRange } =
-    useSeasonAccordionViewModel(season, seasonData);
+  const {
+    visibleTeams,
+    divisionData,
+    teamCount,
+    matchCount,
+    championTeams,
+    highlights,
+    formatDateRange,
+  } = useSeasonAccordionViewModel(season, seasonData);
 
   return (
     // paper-panel: one ink rule on top on the paper page (src/styles/paper.css).
@@ -76,6 +91,16 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
         matchCount={matchCount}
         isLoading={isLoading}
       />
+      {/* Not without the teams: it could then name one that must stay hidden. The
+          recap below says that the season did not load. */}
+      {linkedNight && (seasonData || !error) && (
+        <SeasonNightResults
+          key={linkedNight}
+          seasonId={season.id}
+          nightKey={linkedNight}
+          teams={seasonData && visibleTeams}
+        />
+      )}
       <SeasonAccordionSummary
         seasonId={season.id}
         seasonName={season.name}
