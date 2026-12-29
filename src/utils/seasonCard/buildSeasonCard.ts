@@ -8,6 +8,7 @@ import { compareMatchesHref } from '@/utils/compareLinks';
 import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
 
+import { chooseLead, type Evidence } from './chooseLead';
 import { findMoments } from './moments';
 import { recordOf, seasonMatches, trustBracket } from './trustBracket';
 
@@ -44,12 +45,16 @@ export interface SeasonCardOption {
   share?: string;
   /** The title in one line, for a list of champions that names the team already. */
   line?: string;
+  /** What kind of story it is, for the choice of the first one. None: it never leads. */
+  evidence?: Evidence;
   /** How the results are drawn: in order, as scores, or as a title. */
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */
   matchIds: string[];
-  /** What stands beside a match, by match id: "Forced the reset", "No. 2 seed". */
-  roles?: Record<string, string>;
+  /** What a win was worth, by match id: "to force a reset", "for the title". */
+  prizes?: Record<string, string>;
+  /** The seeds of the opponents, by team id, when the story is about seeds. */
+  seeds?: Record<string, number>;
   /** The match that decided the story: its score is printed in orange. */
   deciderId?: string;
   /**
@@ -78,6 +83,8 @@ export interface SeasonCard {
   matches: NamedMatch[];
   /** Never empty: the plain record is always one of them. */
   options: SeasonCardOption[];
+  /** The key of the one the card opens with when its address names none. */
+  lead: string;
 }
 
 export type SeasonCardResult =
@@ -233,6 +240,8 @@ export const buildSeasonCard = (
     }));
 
   const now = today.get(teamId)?.name.trim() ?? null;
+  const options =
+    moments.length > 0 ? [...moments, ...notes, record, ...plain] : [record, ...plain, ...notes];
   return {
     kind: 'card',
     card: {
@@ -246,7 +255,8 @@ export const buildSeasonCard = (
       parts,
       total,
       matches,
-      options: moments.length > 0 ? [...moments, ...notes, record] : [record, ...plain, ...notes],
+      options,
+      lead: chooseLead(options),
     },
   };
 };

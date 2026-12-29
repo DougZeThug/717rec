@@ -47,6 +47,7 @@ const CARD: SeasonCard = {
   parts: { regular: '1–1', playoffs: null },
   total: '1–1',
   matches: [match('1', 'L'), match('2', 'W')],
+  lead: 'first-win',
   options: [
     {
       key: 'first-win',

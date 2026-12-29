@@ -4,7 +4,15 @@ import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
 import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
 import type { MomentInput } from './moments';
 import { bracketLink, FORCED_RESET } from './titleMoments';
-import { canTell, type Shown } from './words';
+import {
+  canTell,
+  isSweep,
+  list,
+  MIN_LOSSES_BEFORE_WIN,
+  openingLosses,
+  type Shown,
+  winsInWords,
+} from './words';
 
 /** Lost 1–2: the last game of the match decided it. */
 const wasOneGameShort = ({ games }: Shown): boolean => games[0] === 1 && games[1] === 2;
@@ -31,7 +39,12 @@ export const findFinalRun = (input: MomentInput): SeasonCardOption[] => {
 
   const finals = run.filter((match) => match.playoff?.isFinal);
   const [first] = finals;
-  const earlier = lostBefore(run.filter((match) => !match.playoff?.isFinal));
+  const before = run.filter((match) => !match.playoff?.isFinal);
+  const earlier = lostBefore(before);
+  const isUnbeaten = earlier.length === 0;
+  const lostEveryFinal = finals.every(
+    (match) => match.result === 'L' && match.opponentId === last.opponentId
+  );
   const cameBack =
     earlier.length === 1 && earlier[0].result === 'L' && earlier[0].playoff?.group === 'winners';
   const finalRounds = source.brackets[bracketId]?.rounds.finals?.length;
@@ -39,16 +52,31 @@ export const findFinalRun = (input: MomentInput): SeasonCardOption[] => {
   const couldForceIt = cameBack && finals.length === 1 && finalRounds === 2;
   // A team from the losers' side that lost the only stored final proves nothing:
   // some old brackets do not keep the second final that a win would have forced.
-  const wasForTitle = finals.length === 2 || (earlier.length === 0 && finalRounds === 1);
+  const wasForTitle = finals.length === 2 || (isUnbeaten && finalRounds === 1);
 
+  const isOneShort = wasOneGameShort(last) && (wasForTitle || couldForceIt);
+  const start = openingLosses(matches);
   let headline = 'All the way to the final.';
-  if (wasOneGameShort(last) && wasForTitle) headline = 'One game from the title.';
-  if (wasOneGameShort(last) && couldForceIt) headline = 'One game from forcing a reset.';
+  if (isUnbeaten && before.length > 1) headline = `${winsInWords(before)} to the final.`;
+  if (isOneShort) {
+    headline = wasForTitle ? 'One game from the title.' : 'One game from forcing a reset.';
+  }
+  if (start >= MIN_LOSSES_BEFORE_WIN) {
+    headline = `0–${start} to start. Then ${wasOneGameShort(last) ? 'Game 3 of ' : ''}the final.`;
+  }
+
   const back = `${teamName} came back through the losers’ bracket`;
   let text = `${teamName} reached the final of the ${season.name} playoffs.`;
+  let share = `The final was against ${last.opponentName}.`;
   if (forcedIt) text = `${back} and forced a second final.`;
   if (couldForceIt) {
-    text = `${back} to the Grand Final. A win there would have forced a second final.`;
+    text = `${back} to the Grand Final. A win would have forced a second final. They still needed another win for the title.`;
+  }
+  if (isUnbeaten && before.length > 0 && lostEveryFinal) {
+    const names = list([...new Set(before.map((match) => match.opponentName))]);
+    const won = finals.length > 1 ? 'won both finals' : 'won the final';
+    text = `${teamName} ${before.every(isSweep) ? 'swept' : 'beat'} ${names} to get there. ${last.opponentName} ${won}.`;
+    share = `${last.opponentName} ${won}.`;
   }
   return [
     {
@@ -56,10 +84,11 @@ export const findFinalRun = (input: MomentInput): SeasonCardOption[] => {
       label: 'The run to the final',
       headline,
       text,
-      share: `The final was against ${last.opponentName}.`,
+      share,
       treatment: 'ledger',
+      evidence: 'final',
       matchIds: run.map((match) => match.id),
-      roles: forcedIt ? { [first.id]: FORCED_RESET } : undefined,
+      prizes: forcedIt ? { [first.id]: FORCED_RESET } : undefined,
       link: bracketLink(input, last),
     },
   ];

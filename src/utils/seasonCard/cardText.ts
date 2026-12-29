@@ -1,5 +1,5 @@
 import type { NamedMatch, SeasonCard, SeasonCardOption } from './buildSeasonCard';
-import { hasKnownPlace } from './moments';
+import { hasKnownPlace } from './words';
 
 const RESULT_WORDS = { W: 'win', L: 'loss', T: 'tie' } as const;
 

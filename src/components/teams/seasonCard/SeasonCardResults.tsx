@@ -63,18 +63,27 @@ const ScoreLedger: React.FC<{ rows: ResultRow[] }> = ({ rows }) => (
           <div className="min-w-[min(100%,6rem)] flex-1 space-y-0.5">
             {row.round && <p className="paper-mono text-xs">{row.round}</p>}
             <p className="text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
+              {row.seed && <span className="font-normal">{row.seed} </span>}
               {row.opponentName}
             </p>
-            {row.role && <p className="text-sm leading-tight">{row.role}</p>}
           </div>
-          <span
-            className={cn(
-              'paper-display shrink-0 text-[32px] tabular-nums',
-              row.isDecider && 'paper-ink bg-paper-orange px-2 py-0.5 text-paper-ink'
-            )}
-          >
-            {row.score}
-          </span>
+          {/* The side of the card's own team: what it did, never the opponent. */}
+          <div className="shrink-0 text-right">
+            <p className="flex items-center justify-end gap-x-2">
+              <span className="text-sm">{row.verb}</span>
+              {row.score && (
+                <span
+                  className={cn(
+                    'paper-display text-[32px] tabular-nums',
+                    row.isDecider && 'paper-ink bg-paper-orange px-2 py-0.5 text-paper-ink'
+                  )}
+                >
+                  {row.score}
+                </span>
+              )}
+            </p>
+            {row.prize && <p className="text-xs leading-tight">{row.prize}</p>}
+          </div>
         </div>
       </li>
     ))}
