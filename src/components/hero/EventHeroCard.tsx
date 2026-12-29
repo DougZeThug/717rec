@@ -16,20 +16,11 @@ import { hasLiveContent } from '@/utils/scoreholioUrl';
 
 import EventCountdown from './EventCountdown';
 import EventDetails from './EventDetails';
+import { resultHeadline, type WeekWinners } from './pastWinners';
 import PastWinnersDisplay from './PastWinnersDisplay';
 
 interface EventHeroCardProps {
   card: HeroCard;
-}
-
-interface Winner {
-  place: number;
-  names: string;
-}
-
-interface WeekWinners {
-  week: number;
-  winners: Winner[];
 }
 
 interface EventMetadata {
@@ -228,6 +219,8 @@ interface EventColumnProps {
   startCountdown: StartCountdown;
   eventDate: string | null;
   signupCount: number | undefined;
+  /** "Max & Sam take Week 3.", once the night is over and its winners are in. */
+  result: string | null;
   /** The card's button, after the phase rules; null when it is left out. */
   cta: { label: string; url: string } | null;
 }
@@ -263,13 +256,22 @@ const EventBeforeStart: React.FC<EventColumnProps> = ({
 // sign-up. On a phone the column wrapper drops away (`contents`), so its
 // blocks sort in with the right column's by their `order` class.
 const EventLeftColumn: React.FC<EventColumnProps> = (props) => {
-  const { card, meta } = props;
+  const { card, meta, result } = props;
   return (
     <div className="contents md:flex md:flex-col md:gap-3 md:w-1/3 md:shrink-0 text-left">
       <div className="order-first md:order-none flex flex-col space-y-3 items-start">
-        {/* Quiet paper: the event name as big condensed poster type. */}
-        <h2 className="paper-display text-balance text-[52px] md:text-[64px] lg:text-[76px]">
-          {card.title}
+        {/* Quiet paper: big condensed poster type. A real result leads, and the
+            event is then its context. */}
+        {result && <p className="paper-mono text-sm">{card.title}</p>}
+        <h2
+          className={cn(
+            'paper-display text-balance text-[52px] md:text-[64px] lg:text-[76px]',
+            result && '[overflow-wrap:anywhere]',
+            // Two long names: smaller, so the winners stay on the first screen.
+            result && result.length > 28 && 'text-[36px] md:text-[44px] lg:text-[52px]'
+          )}
+        >
+          {result ?? card.title}
         </h2>
 
         <EventSubtitleBadge
@@ -293,6 +295,7 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
   card,
   meta: { isActiveEvent, checkInTimeStr, startTimeStr, buyIn, payouts, pastWinners },
   phase,
+  result,
   cta: shownCta,
 }) => {
   const tail = phase === 'before' ? 'order-2 md:order-none' : undefined;
@@ -334,6 +337,7 @@ const EventRightColumn: React.FC<EventColumnProps> = ({
       key="winners"
       pastWinners={pastWinners}
       large={phase === 'past' || phase === 'after'}
+      isTold={result !== null}
       className={tail}
     />
   );
@@ -398,6 +402,8 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
   const startCountdown = useStartCountdown(startTimeStr);
   const phase = getEventPhase(isActiveEvent, startCountdown);
   const cta = useShownCta(card, phase);
+  const isOver = phase === 'past' || phase === 'after';
+  const result = isOver ? resultHeadline(eventMeta.pastWinners) : null;
 
   return (
     // The quiet paper card is a flat print block: it does not lift on hover.
@@ -420,6 +426,7 @@ const EventHeroCard: React.FC<EventHeroCardProps> = ({ card }) => {
           startCountdown={startCountdown}
           eventDate={eventDate}
           signupCount={signupCount}
+          result={result}
           cta={cta}
         />
       </Card>

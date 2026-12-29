@@ -83,10 +83,19 @@ The card orders its blocks by the event's phase:
 - **After the event** (the league closed it): past winners come first, right
   after the title. No live button.
 
-**The past winners lead with the latest result (2026-12-23).** The newest week
+**A real result leads the card once the night is over (2026-12-29).** The title then reads
+"Max & Sam take Week 3." The event's name stands above it and the date under it. Under
+"Past winners" every week is a plain list, newest first. One name alone reads "Week 3 goes
+to Sam." The card keeps the event's name as its title before and during the draw, and when
+the newest saved week does not prove a winner: no names yet, no week number, or two pairs in
+first place. The names print as the league typed them and link to nobody, because a first
+name does not say who a player is. Two long names print smaller. The league does not store
+a date for each week, so the card says "Last draw was on …" and not that Week 3 was that day.
+
+**In every other case the past winners lead with the latest result (2026-12-23).** The newest week
 whose first place is filled in comes first, under "Latest winners · Week 3": the
-winning pair in poster type (larger once the night is over), then its second and
-third. "Other weeks" lists the rest, newest first, and is left out when there are
+winning pair in poster type (larger once the night is over; two pairs in first place get
+the same type), then its second and third. "Other weeks" lists the rest, newest first, and is left out when there are
 none. A week with no names yet says "TBD" and never leads. While no week has a
 first place, the card shows one plain "Past winners" list, newest first. Two
 entries with the same week number keep the later one as the newer.
