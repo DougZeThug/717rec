@@ -53,6 +53,7 @@ const CARD: SeasonCard = {
       label: 'First win',
       headline: 'The first win was a sweep.',
       text: 'Corn Kitties beat Hole Enchilada Dogs 2–0.',
+      share: 'After one loss.',
       treatment: 'strip',
       matchIds: ['2'],
       event: '2',
@@ -259,8 +260,11 @@ describe('what leaves the page', () => {
     await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
     expect(await screen.findByText('Text and link copied.')).toBeInTheDocument();
     const text = await navigator.clipboard.readText();
-    expect(text).toContain('Record: Regular 1–1, All 1–1.');
-    expect(text).toContain('/teams/us?card=fall&moment=first-win&event=2');
+    expect(text.split('\n')).toEqual([
+      'Corn Kitties · Fall 2026',
+      'The first win was a sweep. After one loss.',
+      expect.stringMatching(/\/teams\/us\?card=fall&moment=first-win&event=2$/),
+    ]);
   });
 
   it('still works in words when the picture fails', async () => {

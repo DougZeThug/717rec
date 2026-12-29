@@ -141,12 +141,14 @@ describe('the fifth-place team', () => {
   });
 
   it('gives words to paste and an address that outlives the team name', () => {
-    expect(cardMessage(presentCard(card, card.options[0])).split('\n')).toEqual([
-      'Corn Kitties · Fall 2026 / Recreational',
-      'The first win was a sweep.',
-      card.options[0].text,
-      'Match 5 of 6 · regular season',
-      'Record: Regular 1–5, Playoffs 0–1, All 1–6.',
+    const paste = (key: string) => cardMessage(presentCard(card, option(card, key))).split('\n');
+    expect(paste('first-win')).toEqual([
+      'Corn Kitties · Fall 2026',
+      'The first win was a sweep. It came against Hole Enchilada Dogs, after four losses.',
+    ]);
+    expect(paste('record')).toEqual([
+      'Corn Kitties · Fall 2026',
+      '1–6 in Fall 2026. 1–5 in the regular season, 0–1 in the playoffs.',
     ]);
     expect(cardPath('us', card, card.options[0])).toBe(
       `/teams/us?card=fall&moment=first-win&event=${card.options[0].matchIds[0]}`
@@ -244,7 +246,8 @@ describe('other seasons need other words', () => {
     expect(build(source(matches)).options[0]).toMatchObject({
       key: 'night-2026-10-08',
       headline: 'Two matches, both won 2–1.',
-      text: 'Corn Kitties beat Sha-Bags 2–1 and Double Trouble 2–1 on October 8.',
+      text: 'Corn Kitties beat Sha-Bags and Double Trouble on October 8.',
+      share: 'October 8, against Sha-Bags and Double Trouble.',
     });
   });
 
@@ -272,7 +275,8 @@ describe('other seasons need other words', () => {
       ];
       expect(build({ ...base, seasons }).options[0]).toMatchObject({
         headline: '2nd Recreational title.',
-        text: 'Corn Kitties beat Hole Enchilada Dogs 2–0 and 2–0 in the Fall 2026 finals.',
+        text: 'Corn Kitties beat Hole Enchilada Dogs in the Fall 2026 finals.',
+        share: 'Won the final against Hole Enchilada Dogs.',
         treatment: 'title',
       });
     });
@@ -424,7 +428,7 @@ describe('a regular-season match with no stored date', () => {
   it('still tells a repeat opponent, with a day only where one is stored', () => {
     const matches = [match('L 0-2 t1', 1, noDate), match('L 1-2 t1', 8)];
     expect(option(build(source(matches)), 'repeat').text).toBe(
-      'Corn Kitties met Hole Enchilada Dogs two times in Fall 2026: 0–2 in the regular season and 1–2 on October 8.'
+      'Corn Kitties met Hole Enchilada Dogs in the regular season and on October 8.'
     );
   });
 });
@@ -488,7 +492,7 @@ describe('a title won through a bracket reset', () => {
     expect(card.options[0]).toBe(title);
     expect(title).toMatchObject({
       headline: 'Eight titles. This one took two finals.',
-      text: 'Hole Enchilada Dogs sent Corn Kitties to the losers’ bracket. Corn Kitties beat Hole Enchilada Dogs 2–0 to force the reset, then 2–0 to win the Recreational title.',
+      text: 'Hole Enchilada Dogs sent Corn Kitties to the losers’ bracket. Corn Kitties beat them to force a second final, then beat them again for the Recreational title.',
       roles: { [matches[4].id]: 'Forced the reset', [matches[5].id]: 'Won the title' },
       link: { label: 'See the bracket' },
     });
@@ -497,6 +501,19 @@ describe('a title won through a bracket reset', () => {
       'Grand Final: beat Hole Enchilada Dogs 2–0. Forced the reset.',
       'Bracket reset: beat Hole Enchilada Dogs 2–0. Won the title.',
     ]);
+  });
+
+  it('counts sweeps in the pasted text only when both finals were sweeps', () => {
+    const paste = (matches: CardMatch[]) => {
+      const card = buildTitle(matches);
+      return cardMessage(presentCard(card, option(card, 'title'))).split('\n')[1];
+    };
+    expect(paste(comeback())).toBe(
+      'Eight titles. This one took two finals. Two sweeps of Hole Enchilada Dogs.'
+    );
+    const close = comeback();
+    close[5].games = [2, 1];
+    expect(paste(close)).toMatch(/ Two wins over Hole Enchilada Dogs\.$/);
   });
 
   it('names the division when the team also won titles in another one', () => {
@@ -792,6 +809,7 @@ describe('a title from the lower half of the seeds', () => {
     expect(card.options[0]).toMatchObject({
       headline: 'Seeded seventh. Finished first.',
       text: 'Corn Kitties went 1–2 in the regular season, then won all four playoff matches. They lost one game there.',
+      share: 'Three sweeps, then a 2–1 final.',
       link: { label: 'See the bracket' },
     });
     const { rows } = presentCard(card, card.options[0]);
@@ -850,6 +868,20 @@ describe('a title from the lower half of the seeds', () => {
       'title',
     ]);
   });
+});
+
+it('repeats in no words a score that the results under them print', () => {
+  const cards = [
+    build(source(answer(), BRACKET, CHAMPION)),
+    build(source([1, 8, 15].map((night) => match('W 2-1 t2', night)))),
+    build(source([match('W 2-1 t2', 8), match('W 2-0 t3', 8, late(8))])),
+    build(source([match('L 0-2 t2', 1), match('L 1-2 t3', 8), match('L 0-2 t2', 15)])),
+  ];
+  const told = cards.flatMap((card) => card.options.map((entry) => presentCard(card, entry)));
+  expect(told.filter(({ rows }) => rows.length > 0).length).toBe(8);
+  for (const { rows, text } of told) {
+    for (const { score } of rows) expect(text).not.toContain(score);
+  }
 });
 
 describe('a link to one moment', () => {

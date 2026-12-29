@@ -10,10 +10,11 @@ import {
   capital,
   day,
   inWords,
+  isSweep,
   list,
   nightOf,
   placeInWords,
-  score,
+  runInWords,
   shortId,
   type Shown,
   TIER_NAMES,
@@ -110,7 +111,8 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
       {
         ...shared,
         headline: canCount ? counted : 'This title took two finals.',
-        text: `${before}${teamName} beat ${first.opponentName} ${score(first)} to force the reset, then ${score(last)} to win ${title}.`,
+        text: `${before}${teamName} beat ${wasSentByThem ? 'them' : first.opponentName} to force a second final, then beat them again for ${title}.`,
+        share: `Two ${isSweep(first) && isSweep(last) ? 'sweeps of' : 'wins over'} ${first.opponentName}.`,
         matchIds: [first.id, last.id],
         roles: { [first.id]: FORCED_RESET, [last.id]: WON_TITLE },
         link: bracketLink(input, first),
@@ -136,8 +138,9 @@ const findTitle = (input: MomentInput): SeasonCardOption[] => {
       ...shared,
       headline: canCount ? `${place} ${TIER_NAMES[tier]} title.` : `${TIER_NAMES[tier]} champions.`,
       text: wonThemAll
-        ? `${teamName} beat ${first.opponentName} ${list(finals.map(score))} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
+        ? `${teamName} beat ${first.opponentName} in the ${season.name} ${finals.length > 1 ? 'finals' : 'final'}.`
         : `${teamName} won ${title} in ${season.name}.`,
+      ...(wonThemAll && { share: `Won the final against ${first.opponentName}.` }),
       matchIds: finals.map((match) => match.id),
       link: bracketLink(input, first),
     },
@@ -187,6 +190,7 @@ const findSeedRun = (input: MomentInput): SeasonCardOption[] => {
       label: 'The run from a low seed',
       headline: `Seeded ${placeInWords(seed)}. Finished first.`,
       text: `${teamName} ${played ? `went ${count('W')}–${count('L')} in the regular season, then ` : ''}${wonAll}. They ${games} there.`,
+      share: runInWords(run),
       treatment: 'title',
       matchIds: run.map((match) => match.id),
       roles: Object.fromEntries(

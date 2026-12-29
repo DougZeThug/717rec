@@ -34,7 +34,13 @@ export interface SeasonCardOption {
   /** What the picker calls it. */
   label: string;
   headline: string;
+  /**
+   * What the headline leaves open. It repeats no score that the results under it
+   * print: only a strip has none.
+   */
   text: string;
+  /** One short fact that goes after the headline in the pasted text. */
+  share?: string;
   /** How the results are drawn: in order, as scores, or as a title. */
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */
@@ -257,6 +263,9 @@ export const buildSeasonCard = (
       parts,
       matches.filter((match) => match.result === 'T').length
     ),
+    share: parts?.playoffs
+      ? `${parts.regular} in the regular season, ${parts.playoffs} in the playoffs.`
+      : undefined,
     treatment: 'strip',
     matchIds: [],
     link: null,
@@ -269,6 +278,7 @@ export const buildSeasonCard = (
       label: `The league on week ${edition.weekNumber}`,
       headline: `Week ${edition.weekNumber}, as the league wrote it.`,
       text: edition.line as string,
+      share: edition.line as string,
       treatment: 'strip',
       matchIds: matches
         .filter(

@@ -35,7 +35,7 @@ export interface MomentInput {
 }
 
 /** Every regular-season match that went to Game 3, won. */
-const findGameThrees = ({ teamName, matches }: MomentInput): SeasonCardOption[] => {
+const findGameThrees = ({ matches }: MomentInput): SeasonCardOption[] => {
   const regular = matches.filter((match) => !match.playoff);
   const threes = regular.filter(wentThree);
   const isPerfect =
@@ -48,7 +48,8 @@ const findGameThrees = ({ teamName, matches }: MomentInput): SeasonCardOption[] 
       key: 'game-3',
       label: 'Game 3 record',
       headline: `${threes.length}–0 when it went to Game 3.`,
-      text: `${capital(inWords(threes.length))} regular-season matches reached Game 3. ${teamName} won all of them.`,
+      text: 'In the regular season.',
+      share: 'In the regular season.',
       treatment: 'ledger',
       matchIds: threes.map((match) => match.id),
       link: null,
@@ -86,6 +87,7 @@ const findFirstWin = ({
   const beatChampions = match.opponentId in source.champions;
   const shared = {
     text: `After ${inWords(index)} losses, ${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
+    share: `It came against ${match.opponentName}, after ${inWords(index)} losses.`,
     treatment: 'strip',
     matchIds: [match.id],
     event: shortId(match.id),
@@ -134,6 +136,7 @@ const findWinOverChampions = ({
   const verb = isSweep(match) ? 'swept' : 'beat';
   const shared = {
     text: `${teamName} beat ${match.opponentName} ${score(match)} ${when(match)}.${laterTitle(source, match)}`,
+    share: `It was ${match.opponentName}, ${when(match)}.`,
     treatment: 'strip' as const,
     matchIds: [match.id],
     event: shortId(match.id),
@@ -178,6 +181,7 @@ const findBestNight = ({ teamName, matches }: MomentInput): SeasonCardOption[] =
   if (!night) return [];
   const all = night.length === 2 ? 'both' : 'all';
   const isClose = countThrees(night) === night.length;
+  const names = list(night.map((match) => match.opponentName));
   return [
     {
       key: `night-${nightOf(night[0])}`,
@@ -185,7 +189,8 @@ const findBestNight = ({ teamName, matches }: MomentInput): SeasonCardOption[] =
       headline: isClose
         ? `${capital(inWords(night.length))} matches, ${all} won 2–1.`
         : `${capital(inWords(night.length))} matches, ${inWords(night.length)} wins.`,
-      text: `${teamName} beat ${list(night.map((match) => `${match.opponentName} ${score(match)}`))} on ${day(night[0])}.`,
+      text: `${teamName} beat ${names} on ${day(night[0])}.`,
+      share: `${day(night[0])}, against ${names}.`,
       treatment: 'ledger',
       matchIds: night.map((match) => match.id),
       link: null,
@@ -229,12 +234,12 @@ const findPlainFacts = ({
   if (first && isOnRecord) {
     const isTie = first.result === 'T';
     const winner = first.result === 'W' ? teamName : first.opponentName;
-    const games = `${Math.max(...first.games)}–${Math.min(...first.games)}`;
     facts.push({
       key: 'first-meeting',
       label: 'A first matchup',
       headline: `First time against ${first.opponentName}.`,
-      text: `The two teams had no earlier match on record. They met ${when(first)}, and ${isTie ? 'tied' : `${winner} won`} ${games}.`,
+      text: `The two teams had no earlier match on record. They met ${when(first)}, and ${isTie ? 'tied' : `${winner} won`}.`,
+      share: `They met ${when(first)}.`,
       treatment: 'ledger',
       matchIds: [first.id],
       event: shortId(first.id),
@@ -256,7 +261,7 @@ const findPlainFacts = ({
       key: 'repeat',
       label: 'A repeat opponent',
       headline: `${capital(inWords(repeat.length))} matches with ${opponentName}.`,
-      text: `${teamName} met ${opponentName} ${inWords(repeat.length)} times in ${season.name}: ${list(repeat.map((match) => `${score(match)} ${when(match)}`))}.`,
+      text: `${teamName} met ${opponentName} ${list([...new Set(repeat.map(when))])}.`,
       treatment: 'ledger',
       matchIds: repeat.map((match) => match.id),
       event: shortId(opponentId),
@@ -266,11 +271,13 @@ const findPlainFacts = ({
 
   const [opening] = byNight(matches);
   if (opening?.every(canTell)) {
+    const opponents = list(opening.map((match) => match.opponentName));
     facts.push({
       key: 'opening-night',
       label: 'The first night',
       headline: `First night: ${day(opening[0])}.`,
-      text: `${teamName} started ${season.name} against ${list(opening.map((match) => match.opponentName))}.`,
+      text: `${teamName} started ${season.name} against ${opponents}.`,
+      share: `Against ${opponents}.`,
       treatment: 'ledger',
       matchIds: opening.map((match) => match.id),
       event: nightOf(opening[0]),
