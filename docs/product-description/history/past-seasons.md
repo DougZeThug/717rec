@@ -230,6 +230,21 @@ returns to the spot, and the link, the reader pressed. That season's **Full Seas
 Recap is already open** (2026-12-24); the other seasons stay closed. A recap the
 reader closed stays closed on Back and a reload; pressing the link again opens it.
 
+**A link to one night of a season** (2026-12-29). The Schedule's link on a night of an old
+season also names the night (`/history?night=2026-10-15#season-<id>`). Then that night's
+results stand right under the season's name: "Thursday, October 15", "26 results", and one
+line for each match by start time, the winner first ("Offdogs beat Cuzzo's Clinic 2–1"). A
+press on the date closes the list. Back returns to that night on the Schedule.
+
+- A match against a team in a hidden division, or a team the season does not hold, keeps its
+  line as "another team". With two such teams it has no line.
+- A result with no stored games, or with games that do not agree with the winner, reads
+  "FINAL".
+- A playoff match has no stored day. A playoff night reads "No regular-season results are
+  stored for this night. A playoff night is in the playoff brackets."
+- A failed read shows **Try again**. When the season itself did not load, no night shows.
+- A night that is not a real day, or a night without a season, is ignored.
+
 **Back, Forward and a reload keep them open.** Arriving by an in-app link to
 `/history`, or by the top-bar menu, clears the memory first, so the page opens
 fully collapsed.
@@ -409,7 +424,8 @@ working copy as it was; the count of unsaved changes says how many teams are lef
 Division", and "Update Failed". Up to three at a time, as everywhere. See
 [`../foundations/messages-to-the-user.md`](../foundations/messages-to-the-user.md#toasts).
 
-**URL state.** One season, when a link named it (`#season-<id>`): its recap opens.
+**URL state.** One season, when a link named it (`#season-<id>`): its recap opens. One
+night of that season (`?night=<yyyy-mm-dd>`): its results show.
 Not a card opened by hand, not a division, not edit mode. A plain
 link from within the app to `/history` opens on a fully collapsed page. The open
 cards and panels are kept in this tab's memory instead, and come back
@@ -589,3 +605,4 @@ The season cards then changed on 2026-12-19: they sit under Now playing and Comp
 A link to one season then changed on 2026-12-24: that season's recap opens at once (leaving the page, while editing and URL state).
 The division editor then changed on 2026-12-26: a drop keeps shared places, and each row shows the stored place (while editing). It was checked with automated tests, not by hand.
 The division editor then changed on 2026-12-27: it keeps its edits when the recap is closed, asks before the page is left, and Reset undoes a half-saved move (submit, cancel and interrupt, unsaved changes). It was checked with automated tests, not by a real admin save.
+A link to one night was added on 2026-12-29 (leaving the page and URL state). It was checked in a desktop browser against test data, not on a real phone.

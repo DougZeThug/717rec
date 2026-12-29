@@ -160,7 +160,8 @@ could not be read, the page tries the live numbers first.
 
 **What it reads.** The same cached read as the
 [League Record Book](../history/past-seasons.md#the-league-record-book), so
-opening one after the other costs nothing. Nothing is stored.
+opening one after the other costs nothing. Since 2026-12-29 one more round of reads gets
+the matches of last season's champions. Nothing is stored.
 
 **A finished season** is not active, its playoffs are closed, it has started,
 and it has team rows. "Last season" is the newest one. One line at the foot says
@@ -182,9 +183,21 @@ its team page. A team whose row is gone is plain text.
    division, season record, and "First title on record" or "8th title on
    record". "Kept the title" shows only when the same team won the same
    division the season before, and only for plain Competitive, Intermediate or
-   Recreational. A Hidden or missing division gets no tag. The headline is
-   "<team> did it again.", "<team> took the top title.", or "<season>
-   champions" when there is no single Competitive champion.
+   Recreational. A Hidden or missing division gets no tag. With two or more
+   champions every row is the same size and the headline counts them: "Three ways
+   to win it." (2026-12-29). With one, it is "<team> did it again.", "<team>
+   took the top title.", or "<season> champions" when that title is not the
+   Competitive one. Home keeps its own headline.
+
+   **How each title was won** (2026-12-29). One line per champion, by the same rules
+   as the [season card](../teams/team-details.md#the-simple-case): "Two finals for
+   title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by both.
+   Beat both for the title.", or "Beat <team> for title No. 2." It stands in place of
+   "8th on record". With no such story in the results the row keeps "First title on
+   record". When the playoff results do not hold the title that the season record
+   names, the row shows the record only. The lines need one more round of reads. While
+   it runs, the line's place is held; if it fails, the row says what it said before.
+
 3. **Rivalries.** The three closest all-time records between two teams that both
    had a division (not Hidden) last season. Every decided match counts, playoffs
    too; a tie or a bye does not. At least 10 matches. Order: smallest difference,

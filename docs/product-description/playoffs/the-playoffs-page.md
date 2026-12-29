@@ -349,8 +349,9 @@ cached for offline use and nothing is queued.
 from the user: "Bracket updated", "That's a wrap", and — for an admin —
 the result of a save. Nothing about the playoffs is pushed outside the app.
 
-**URL state.** `?bracket=<id>` and `?season=<id>`. The scroll position is lost on
-navigation. The admin's Brackets/Teams tab is kept for the browser tab, not in the
+**URL state.** `?bracket=<id>` and `?season=<id>`, and `?team=<id>` when a link showed one
+team's path ([Reading a bracket](read-a-bracket.md#one-teams-path)). The scroll position is
+lost on navigation. The admin's Brackets/Teams tab is kept for the browser tab, not in the
 address. A link carries its season, so a link shared
 during one season opens the same season's brackets later. A link with no
 `?season=` and no bracket opens on the automatic choice.
