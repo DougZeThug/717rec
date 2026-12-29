@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -32,6 +32,11 @@ vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
 const withGames = vi.hoisted(() => ({ ids: new Set<string>() }));
 vi.mock('@/hooks/live-scoring/useLiveScoredMatchIds', () => ({
   useLiveScoredMatchIds: () => ({ liveScoredIds: withGames.ids, isLoading: false }),
+}));
+
+const reportsInReview = vi.hoisted(() => ({ ids: new Set<string>() }));
+vi.mock('@/hooks/useReportsInReview', () => ({
+  useReportsInReview: () => reportsInReview.ids,
 }));
 
 vi.mock('@/hooks/useBatchHeadToHead', () => ({
@@ -109,8 +114,10 @@ beforeEach(() => {
   mockAuth.mockReturnValue({ user: { id: 'u1' }, authInitialized: true });
   mockMembership.mockReturnValue(member());
   mockHeadToHead.mockReturnValue(null);
+  liveProgress.byId = new Map();
   liveProgress.failed = false;
   withGames.ids = new Set();
+  reportsInReview.ids = new Set();
 });
 afterEach(() => {
   localStorage.clear();
@@ -216,6 +223,90 @@ describe('YourNight', () => {
     // A night still to come cannot hide a finished match.
     rerender(tree({ nightKey: NEXT_WEEK, matches: [game('m3', 'Drop Shots', 7, {}, NEXT_WEEK)] }));
     expect(screen.queryByText(/couldn’t be checked/)).not.toBeInTheDocument();
+  });
+
+  // Home calls these matches "Score owed". This page said "Up next" for them.
+  describe('a night that is over, with a score missing', () => {
+    // The 7:00 match is 16 hours old at 11:00 AM on Friday, the 9:00 one at 1:00 PM.
+    const night = () => [game('early', 'Bag Bandits', 7), game('late', 'Air Mail', 9)];
+    const at = (iso: string) => vi.setSystemTime(new Date(iso));
+    const owedLines = () => screen.queryAllByText(/^Score owed/).map((line) => line.textContent);
+    const report = (name: string) =>
+      screen.queryByRole('button', { name: new RegExp(`^Report final score, .* vs ${name},`) });
+
+    it.each([
+      ['one minute before 16 hours', '2026-12-18T15:59:00.000Z', 'Bag Bandits', 0],
+      ['at 16 hours', '2026-12-18T16:00:00.000Z', 'Air Mail', 1],
+      ['one minute after 16 hours', '2026-12-18T16:01:00.000Z', 'Air Mail', 1],
+    ])('%s', (_name, now, next, owed) => {
+      at(now);
+      renderNight({ matches: night() });
+
+      expect(screen.getAllByText('Up next', { exact: false })).toHaveLength(1);
+      expect(screen.getByRole('link', { name: `Score match, Rail Riders vs ${next}` })).toHaveClass(
+        'bg-paper-orange'
+      );
+      expect(owedLines()).toHaveLength(owed);
+      expect(report('Bag Bandits') !== null).toBe(owed === 1);
+    });
+
+    it('says what Home says a week later: two scores owed, and no match is next', () => {
+      at('2026-12-24T17:00:00.000Z');
+      renderNight({ matches: night() });
+
+      expect(screen.queryByText('Up next', { exact: false })).not.toBeInTheDocument();
+      expect(owedLines()).toEqual([
+        'Score owed · Thu 12.17Thursday, December 17, 2026 vs Bag Bandits',
+        'Score owed · Thu 12.17Thursday, December 17, 2026 vs Air Mail',
+      ]);
+      expect(report('Bag Bandits')).toBeInTheDocument();
+      expect(report('Air Mail')).toBeInTheDocument();
+    });
+
+    it('moves the match over while the page stays open', () => {
+      vi.useFakeTimers();
+      at('2026-12-18T15:59:00.000Z');
+      renderNight({ matches: night() });
+      expect(owedLines()).toHaveLength(0);
+      act(() => void vi.advanceTimersByTime(61_000));
+      expect(owedLines()).toHaveLength(1);
+    });
+
+    it('keeps a sent report, a live match, a decided one and a final apart', () => {
+      at('2026-12-24T17:00:00.000Z');
+      reportsInReview.ids = new Set(['sent']);
+      liveProgress.byId = new Map<string, unknown>([
+        ['live', { isDecided: false, gameWins: { [MINE]: 1 } }],
+        ['decided', { isDecided: true, gameWins: { [MINE]: 2, 'team-Drop Shots': 1 } }],
+      ]);
+      renderNight({
+        matches: [
+          game('sent', 'Bag Bandits', 6),
+          game('live', 'Air Mail', 7),
+          game('decided', 'Drop Shots', 8),
+          game('final', 'Corn Stars', 9, { iscompleted: true, winnerId: MINE }),
+        ],
+      });
+
+      expect(screen.getByText(/^Sent for review/)).toHaveTextContent('vs Bag Bandits');
+      expect(screen.getByText(/^Score owed/)).toHaveTextContent('vs Air Mail');
+      expect(screen.getByRole('link', { name: /^Resume live, .* vs Air Mail,/ })).toBeVisible();
+      expect(screen.getByText(/^2–1 · Awaiting confirmation/)).toHaveTextContent('vs Drop Shots');
+      expect(screen.getByRole('link', { name: /^View games, .* vs Drop Shots,/ })).toBeVisible();
+      expect(report('Drop Shots')).not.toBeInTheDocument();
+      expect(screen.getByText('Final')).toBeInTheDocument();
+      expect(screen.queryByText('Up next', { exact: false })).not.toBeInTheDocument();
+    });
+
+    it('asks for no report while the live scores could not be read', () => {
+      at('2026-12-24T17:00:00.000Z');
+      liveProgress.failed = true;
+      renderNight({ matches: night() });
+      expect(screen.getAllByText(/^Not checked/)).toHaveLength(2);
+      expect(screen.queryByRole('button', { name: /^Report/ })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(liveProgress.retry).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('says a match is called off, and never offers to score it', () => {

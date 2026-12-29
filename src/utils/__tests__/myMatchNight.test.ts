@@ -116,17 +116,27 @@ describe('pickMyMatchNight', () => {
     expect(ids(owed.overdue)).toEqual(['m-7pm']);
   });
 
-  it('keeps the whole night when only its early match is overdue', () => {
-    // Fri 12:45 PM: the 7:30 match is 17h15m old, the 9:00 match 15h45m.
+  // Fri noon: the 7:30 match is 16h30m old at 11:30 AM. It said "Up next" for as
+  // long as the 9:00 match kept the night on the card.
+  it.each([
+    [et(18, 11, 29), ['m-630', 'm-730', 'm-900'], []],
+    [et(18, 11, 30), ['m-630', 'm-900'], ['m-730']],
+    [et(18, 11, 31), ['m-630', 'm-900'], ['m-730']],
+    [et(18, 12, 59), ['m-630', 'm-900'], ['m-730']],
+    // Nothing is left to play: the night falls back to what was played.
+    [et(18, 13), ['m-630'], ['m-730', 'm-900']],
+  ])('at %s moves each match to the owed list on its own time', (now, night, overdue) => {
     const result = pickMyMatchNight(
-      [makeMatch('m-730', et(17, 19, 30)), makeMatch('m-900', et(17, 21))],
-      et(18, 12, 45)
+      [
+        makeMatch('m-630', et(17, 18, 30), true),
+        makeMatch('m-730', et(17, 19, 30)),
+        makeMatch('m-900', et(17, 21)),
+      ],
+      now
     );
 
-    expect(isMatchOverdue(result.night[0], et(18, 12, 45))).toBe(true);
-    expect(ids(result.night)).toEqual(['m-730', 'm-900']);
-    // Already on the card, so not repeated in the owed line.
-    expect(result.overdue).toEqual([]);
+    expect(ids(result.night)).toEqual(night);
+    expect(ids(result.overdue)).toEqual(overdue);
   });
 
   it('treats a match with no result recorded (null) as open, and overdue after 16 hours', () => {

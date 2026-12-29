@@ -332,6 +332,14 @@ sits between the band and the tabs, with the team's name on the right.
   with recorded games has "View games" in its result box here too, and one without
   games is plain text. Back returns to the same night. (Until 2026-12-28 the box
   here was always plain text.)
+- A match that still has no result 16 hours after its start is not a row and is
+  never "Up next". It gets the same **Score owed** line as on Home, under the
+  rows, with **Report final** and **Live scoring**
+  ([Score owed](../home/your-next-match.md#arrive)). A sent report reads "Sent for
+  review", a started match has **Resume live**, and a match with its games decided
+  reads "Awaiting confirmation". Only a reader who may score the match sees the
+  line. (Until 2026-12-29 this page called such a match "Up next" while Home said
+  "Score owed".)
 - When the page cannot check whether a match without a result is being scored or is
   already over, the section says "Live scores couldn’t be checked. A match here may
   already have its score." with **Try again**, and no match is named "Up next" until

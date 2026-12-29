@@ -55,7 +55,7 @@ export interface MyMatchNight {
   night: Match[];
   /** True when `night` is the fallback: the last night already played. */
   isPrevious: boolean;
-  /** Overdue matches that are not in `night`, oldest first. */
+  /** Overdue matches, oldest first. They are never in `night`. */
   overdue: Match[];
 }
 
@@ -75,10 +75,12 @@ const byStart = (a: Match, b: Match): number => {
  *   time) with an open match that is not overdue. The card shows every match of
  *   that night, played or not, so a night with one final and one open match
  *   shows both. An unscored match from an earlier week no longer hides tonight.
+ *   A match that has turned overdue leaves the night, whatever its night-mates
+ *   do: it is owed a score, and is not "up next".
  * - With no such night: open matches with no date, if any.
  * - Else the most recent night with a completed match (`isPrevious`).
  *
- * Overdue matches not on the card are returned apart, for the "Score owed" line.
+ * Overdue matches are returned apart, for the "Score owed" line.
  * Postponed and canceled matches never show.
  *
  * `matches` is all of the team's active-season matches, in any order.
@@ -98,7 +100,9 @@ export const pickMyMatchNight = (matches: Match[], now: Date): MyMatchNight => {
 
   if (activeKeys.length > 0) {
     const activeKey = activeKeys.reduce((earliest, key) => (key < earliest ? key : earliest));
-    night = sorted.filter((match) => shown(match) && nightOf(match) === activeKey);
+    night = sorted.filter(
+      (match) => shown(match) && nightOf(match) === activeKey && !isMatchOverdue(match, now)
+    );
   } else {
     const undated = sorted.filter((match) => isMatchOpenForScoring(match) && !nightOf(match));
     if (undated.length > 0) {
@@ -116,10 +120,7 @@ export const pickMyMatchNight = (matches: Match[], now: Date): MyMatchNight => {
     }
   }
 
-  const onCard = new Set(night.map((match) => match.id));
-  const overdue = sorted.filter((match) => isMatchOverdue(match, now) && !onCard.has(match.id));
-
-  return { night, isPrevious, overdue };
+  return { night, isPrevious, overdue: sorted.filter((match) => isMatchOverdue(match, now)) };
 };
 
 export interface MyMatchCard extends MyMatchNight {
@@ -205,16 +206,7 @@ export const holdFinishedNight = (pick: MyMatchNight, matches: Match[], now: Dat
     return unchanged;
   }
 
-  const onCard = new Set(finished.map((match) => match.id));
-  return {
-    night: finished,
-    isPrevious: false,
-    overdue: [...matches]
-      .sort(byStart)
-      .filter((match) => isMatchOverdue(match, now) && !onCard.has(match.id)),
-    isFinished: true,
-    next: pick.night,
-  };
+  return { ...pick, night: finished, isFinished: true, next: pick.night };
 };
 
 /** What the home card shows: pickMyMatchNight, then holdFinishedNight. */

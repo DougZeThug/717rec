@@ -2,6 +2,7 @@ import type { Match } from '@/types';
 import { hasNightCome } from '@/utils/leagueNight';
 import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { isMatchOpenForScoring } from '@/utils/matchStatus';
+import { isMatchOverdue } from '@/utils/myMatchNight';
 
 export interface TicketFocus {
   /** The one match whose action gets the colour. Null: no action stands out. */
@@ -34,7 +35,8 @@ export const NO_FOCUS: TicketFocus = { primaryId: null, upNextId: null, conflict
  *    the reader is asked which one.
  * 2. Before the night, or while live scores are unknown, nothing is promoted.
  * 3. Else the first match, in time order, that still needs a score. A match that
- *    waits for an admin has its games, so it is passed over.
+ *    waits for an admin has its games, so it is passed over. So is one that is
+ *    16 hours old: its score is owed, and it is not next.
  */
 export const pickTicketFocus = ({
   matches,
@@ -49,7 +51,7 @@ export const pickTicketFocus = ({
   if (inPlay.length > 1) return { ...NO_FOCUS, conflictIds: inPlay.map((match) => match.id) };
   if (inPlay.length === 1) return { ...NO_FOCUS, primaryId: inPlay[0].id };
 
-  const next = toScore[0];
+  const next = toScore.find((match) => !isMatchOverdue(match, now));
   if (!next || !isLiveKnown || !hasNightCome(next.date, now)) return NO_FOCUS;
   return { ...NO_FOCUS, primaryId: next.id, upNextId: next.id };
 };

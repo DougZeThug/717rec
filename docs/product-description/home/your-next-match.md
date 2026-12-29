@@ -76,7 +76,7 @@ same rule.
 | The night is still to come                         | No orange action. The time and the opponent lead                                                                                                           |
 | One match is being scored                          | Its row reads "In play" and **Resume** is orange, before the clock is looked at                                                                            |
 | Two or more matches are being scored               | One sentence names the opponents and asks which one to resume, on Home and on the Schedule. Each of those rows reads "In play" with an outlined **Resume** |
-| It is the night (league time), and none is in play | The first match that needs a score reads "Up next" with an orange **Score match**                                                                          |
+| It is the night (league time), and none is in play | The first match that needs a score and is not overdue reads "Up next" with an orange **Score match**                                                       |
 | A match has its games and waits for an admin       | It keeps its row and its "2–0 Awaiting confirmation" box. The next match takes the orange action                                                           |
 | The live scores could not be read                  | Nothing is named "Up next". A match that the last good read showed in play keeps **Resume**. The notice has **Try again**                                  |
 
@@ -183,8 +183,11 @@ match (`src/utils/myMatchNight.ts`):
 - A match is **overdue** when it has no result 16 hours after its start time
   (the same rule as Pending Scores, view `v_pending_matches`). So a 9 PM match
   is still "tonight" at 12:30 AM. An overdue match from an earlier week no
-  longer becomes "next" and no longer hides tonight's matches. If one match of
-  a night is overdue and another is not, the whole night still shows. A page
+  longer becomes "next" and no longer hides tonight's matches. Each match
+  leaves the rows at its own 16 hours: at 11:00 AM on Friday the unscored 7:00
+  match becomes a **Score owed** line, and the 8:30 one is "Up next" until
+  12:30 PM. (Until 2026-12-29 the whole night stayed, so a match that was owed
+  a score could still read "Up next".) A page
   left open moves a match to overdue when it passes 16 hours, with no refetch
   and no reload (`src/hooks/useOverdueClock.ts`).
 - With no such night, open matches with **no date yet** show as upcoming.
@@ -208,8 +211,7 @@ match (`src/utils/myMatchNight.ts`):
   is held, and a page left open wakes at the window's end
   (`nextMyMatchCardBoundary`).
 
-**Score owed.** Each overdue match that is not already a row gets one line under
-the rows, with an orange left edge: "Score owed · Thu 12.10 vs opponent", a
+**Score owed.** Each overdue match gets one line under the rows, with an orange left edge: "Score owed · Thu 12.10 vs opponent", a
 sentence in readable mixed case at 13 pixels (mono capitals at 11 pixels until
 2026-12-19), and two actions (2026-12-24). On a phone they stand under the
 sentence, side by side; with room they are at the end of the line.
@@ -241,9 +243,10 @@ the plain `/schedule`. Pending Scores, lower on the page, then leaves that match
 out for this member, because the line has the same form (see
 [the home page](the-home-page.md)).
 
-An overdue match that is still a **row** gets no such line: a 7:00 match, while
-the 8:30 one of that night is not overdue yet. Its row has **Score** (live
-scoring) only, so Pending Scores keeps its **Report** button.
+**Your night** on the Schedule prints the same lines for the same matches, so an
+old match says one thing on both pages
+([Your night](../schedule/the-schedule-page.md#your-night)). An overdue match is
+never a row on either page (2026-12-29).
 
 Grouping is by the league night (the calendar date in America/New_York), so a
 late game that starts after midnight in UTC still counts as the same evening,

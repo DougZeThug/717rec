@@ -5,11 +5,14 @@ import { MatchRow } from '@/components/home/MyMatchRow';
 import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
 import PaperSection from '@/components/home/PaperSection';
 import { ResumeQuestion } from '@/components/home/ResumeQuestion';
+import { ScoreOwedLine } from '@/components/home/ScoreOwedLine';
 import { useSeriesLines } from '@/components/home/useSeriesLines';
 import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { useTicketLive } from '@/hooks/live-scoring/useTicketLive';
 import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
+import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { cn } from '@/lib/utils';
+import { isMatchOverdue } from '@/utils/myMatchNight';
 
 // The rows keep one height, so a series line that arrives later moves nothing.
 const ROWS = 'grid grid-cols-1 [&>*]:min-h-[4.25rem]';
@@ -29,16 +32,21 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
 );
 
 const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
-  const seriesLines = useSeriesLines(rows, team, true);
+  // Moves on when a match crosses the 16-hour line, as Home's card does.
+  const now = useOverdueClock(rows.map(({ match }) => match));
+  const owed = rows.filter(({ match }) => isMatchOverdue(match, now));
+  const tickets = rows.filter((row) => !owed.includes(row));
+  const seriesLines = useSeriesLines(tickets, team, true);
   // The same reading as Home's card, so both pages say the same about a match.
-  const { liveProgress, focus, liveScoredIds, failedCheck } = useTicketLive(
-    rows.map(({ match }) => match)
+  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck } = useTicketLive(
+    tickets.map(({ match }) => match),
+    owed.map(({ match }) => match)
   );
   return (
     <>
-      <ResumeQuestion rows={rows} focus={focus} />
-      <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
-        {rows.map((row) => (
+      <ResumeQuestion rows={tickets} focus={focus} />
+      <div className={cn(ROWS, tickets.length > 1 && 'md:grid-cols-2')}>
+        {tickets.map((row) => (
           <MatchRow
             key={row.match.id}
             matchInfo={row}
@@ -59,6 +67,16 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
           A match here may already have its score.
         </LiveCheckNotice>
       )}
+      {owed.map((row) => (
+        <ScoreOwedLine
+          key={row.match.id}
+          matchInfo={row}
+          myTeam={team}
+          liveProgress={liveProgress.get(row.match.id)}
+          unchecked={failedCheck !== null}
+          isQuiet={isInPlay}
+        />
+      ))}
     </>
   );
 };

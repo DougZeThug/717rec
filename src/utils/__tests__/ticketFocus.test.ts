@@ -56,6 +56,22 @@ describe('pickTicketFocus', () => {
     expect(focusOf(FOUR, { c: started }, { now: DAY_BEFORE }).primaryId).toBe('c');
   });
 
+  // The 7:00 match, at 11:00 AM on Friday: 16 hours. Then the 8:00 match is next.
+  it.each([
+    ['one minute before', '2026-12-18T15:59:00.000Z', 'b'],
+    ['at', '2026-12-18T16:00:00.000Z', 'c'],
+    ['one minute after', '2026-12-18T16:01:00.000Z', 'c'],
+  ])('passes over an unscored match from 16 hours on: %s', (_name, now, next) => {
+    expect(focusOf(FOUR.slice(1), {}, { now: new Date(now) })).toEqual(upNext(next));
+  });
+
+  it('names no next match when every score is owed', () => {
+    const now = new Date('2026-12-24T17:00:00.000Z');
+    expect(focusOf(FOUR, {}, { now })).toEqual(NO_FOCUS);
+    // A game that is still being scored is a fact, not a guess from the clock.
+    expect(focusOf(FOUR, { c: started }, { now }).primaryId).toBe('c');
+  });
+
   it('asks when two matches are in play', () => {
     expect(focusOf(FOUR, { b: started, d: started })).toEqual({
       ...NO_FOCUS,
