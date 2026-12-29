@@ -46,12 +46,14 @@ export const withoutDeniedFinish = (
   denied: string | null
 ) => {
   const finishes = totals.playoff_finishes ?? [];
-  const held = denied === null ? [] : finishes.filter((finish) => finish.season_id === denied);
+  // A finish with no season on record is never the one in question.
+  const isHeld = (finish: PlayoffFinish) => denied !== null && finish.season_id === denied;
+  const held = finishes.filter(isHeld);
   return {
     championships: totals.championships - held.filter((finish) => finish.champion).length,
     runnerUps: totals.runner_ups - held.filter((finish) => finish.runner_up).length,
     finishes: finishes.map((finish) =>
-      held.includes(finish) ? { ...finish, rank: null, champion: false, runner_up: false } : finish
+      isHeld(finish) ? { ...finish, rank: null, champion: false, runner_up: false } : finish
     ),
   };
 };
