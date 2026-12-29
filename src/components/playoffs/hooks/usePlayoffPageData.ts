@@ -13,6 +13,7 @@ import { useActiveSeason, usePlayoffActiveSeason } from '@/hooks/useSeasons';
 import { deleteBracket as deleteBracketService } from '@/services/brackets/BracketWriteService';
 import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { convertErrorToString, getUIErrorMessage, logError } from '@/utils/errorHandler';
+import { linkedBracketTeam } from '@/utils/history/bracketLinks';
 import { bracketLog, cacheLog, errorLog, playoffLog } from '@/utils/logger';
 
 type Division = ReturnType<typeof useDivisions>['divisions'][number];
@@ -506,8 +507,7 @@ export function usePlayoffPageData(): PlayoffPageData {
   }, [refetchSelectedBracket]);
 
   return {
-    pathTeamId:
-      bracketParam === selectedBracketId ? searchParams.get('team') || undefined : undefined,
+    pathTeamId: linkedBracketTeam(searchParams, selectedBracketId),
     profile: null,
     isAdmin,
     selectedBracketId,

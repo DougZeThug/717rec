@@ -186,19 +186,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
           </div>
         ) : (
           <>
-            {pathTeamId && (
-              <TeamBracketPath
-                teamId={pathTeamId}
-                bracket={bracket}
-                teams={teams}
-                target={target}
-              />
-            )}
-            {pathTeamId && (
-              <h3 id={target} tabIndex={-1} className="scroll-mt-20 px-3 pt-2 paper-mono text-xs">
-                Full bracket
-              </h3>
-            )}
+            <TeamBracketPath teamId={pathTeamId} bracket={bracket} teams={teams} target={target} />
             <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
 
             <ChampionDisplay championId={bracket.champion} teams={teams} />

@@ -29,6 +29,26 @@ interface LiveScoringControlsProps {
   onSoundEnabledChange: (enabled: boolean) => void;
 }
 
+/** A reason closes this decision, even if realtime catches up before the next paint. */
+const undoCancellation = (
+  target: UndoRoundInput,
+  latest: UndoRoundInput | null,
+  canScore: boolean,
+  available: boolean
+) => {
+  if (!canScore) return 'You no longer have access to score this match.';
+  if (
+    !latest ||
+    latest.roundId !== target.roundId ||
+    latest.gameId !== target.gameId ||
+    latest.roundNumber !== target.roundNumber ||
+    latest.team1Score !== target.team1Score ||
+    latest.team2Score !== target.team2Score
+  )
+    return 'The last round changed. Check the score before trying again.';
+  return available ? null : 'Scoring is paused. Wait for the score to sync and try again.';
+};
+
 export const LiveScoringControls: React.FC<LiveScoringControlsProps> = ({
   canScore,
   canUndo,
@@ -43,22 +63,10 @@ export const LiveScoringControls: React.FC<LiveScoringControlsProps> = ({
   const [dialog, setDialog] = useState<UndoRoundInput | string | null>(null);
   const target = typeof dialog === 'string' ? null : dialog;
   const available = canScore && canUndo && !isUndoing && lastRound !== null;
-  const changed =
-    target !== null &&
-    (!lastRound ||
-      lastRound.roundId !== target.roundId ||
-      lastRound.gameId !== target.gameId ||
-      lastRound.roundNumber !== target.roundNumber ||
-      lastRound.team1Score !== target.team1Score ||
-      lastRound.team2Score !== target.team2Score);
-  const stale = target !== null && (!available || changed);
-  // Clear the old decision before rendering, even if the signal or permission
-  // returns immediately. Only report the transition, never a later refetch.
-  if (stale) {
-    if (!canScore) setDialog('You no longer have access to score this match.');
-    else if (changed) setDialog('The last round changed. Check the score before trying again.');
-    else setDialog('Scoring is paused. Wait for the score to sync and try again.');
-  }
+  const cancellation = target && undoCancellation(target, lastRound, canScore, available);
+  // A return of signal or permission must never revive the previous decision.
+  if (cancellation) setDialog(cancellation);
+  const stale = Boolean(cancellation);
   const refresh = useEffectEvent(onStale);
   useEffect(() => {
     if (typeof dialog !== 'string') return;

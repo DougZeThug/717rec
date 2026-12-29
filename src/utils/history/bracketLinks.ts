@@ -24,3 +24,9 @@ export const findTeamSeasonBracketHref = (
   if (inSeason.length !== 1 || !inSeason[0].drawable) return null;
   return playoffBracketHref(seasonId, inSeason[0].bracketId);
 };
+
+/** A stale team parameter must not highlight a path in a different draw. */
+export const linkedBracketTeam = (params: URLSearchParams, openBracketId: string | null) => {
+  if (!openBracketId || params.get('bracket') !== openBracketId) return undefined;
+  return params.get('team') || undefined;
+};

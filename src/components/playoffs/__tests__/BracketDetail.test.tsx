@@ -456,6 +456,7 @@ it('opens only the linked team’s recorded results in bracket order, then jumps
   for (const id of ['h', 'unknown', undefined]) {
     rerender(view(id));
     expect(screen.queryByRole('list')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Full bracket' })).toBeNull();
     expect(screen.getByTestId('bracket-view')).toBeVisible();
   }
 });

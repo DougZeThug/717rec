@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findTeamSeasonBracketHref, playoffBracketHref } from '../bracketLinks';
+import { findTeamSeasonBracketHref, linkedBracketTeam, playoffBracketHref } from '../bracketLinks';
 
 describe('playoffBracketHref', () => {
   it('opens the Playoffs page on that season with that bracket', () => {
@@ -38,4 +38,13 @@ describe('findTeamSeasonBracketHref', () => {
     expect(findTeamSeasonBracketHref(undefined, 's-2026')).toBeNull();
     expect(findTeamSeasonBracketHref(brackets, 's-none')).toBeNull();
   });
+});
+
+it('reads the team only while its bracket is open', () => {
+  const params = new URLSearchParams('bracket=b1&team=t2');
+  expect(linkedBracketTeam(params, 'b1')).toBe('t2');
+  expect(linkedBracketTeam(params, 'b2')).toBeUndefined();
+  expect(linkedBracketTeam(params, null)).toBeUndefined();
+  params.delete('team');
+  expect(linkedBracketTeam(params, 'b1')).toBeUndefined();
 });

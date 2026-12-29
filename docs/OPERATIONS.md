@@ -235,8 +235,8 @@ link. It then went to 1450 kB (2026-12-28) for `html-to-image` 2: its chunk grew
 (2026-12-28) for the four points of design audit 1941. They add 4.6 kB, and 2.7 kB of
 that is the season card, in its own lazy chunk. The 2026-12-29 changes for
 audit 1945 raised the combined limit to 1465 kB. Scoring, tickets, season cards,
-bracket paths, History and Insights added 9.2 kB across all compressed chunks
-(1,451,138 to 1,460,313 bytes). The index grew by 54 bytes. Its limit and the
+bracket paths, History and Insights added 9.1 kB across all compressed chunks
+(1,451,138 to 1,460,267 bytes). The index grew by 59 bytes. Its limit and the
 separate Excel limit stayed the same.
 
 **Naming note:** the review brief says to require a check called "Quality, tests, and coverage". That job has since been split in two: the tests live in `Quality and tests` and the coverage thresholds moved to `DeepSource coverage`. Require **both** — together they are the old check.
