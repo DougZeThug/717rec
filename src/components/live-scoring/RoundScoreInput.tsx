@@ -174,8 +174,13 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       ? cancellationNet({ team1: team1.score, team2: team2.score })
       : null;
 
+  // Two presses can land before React disables the button. Claim this
+  // game/round synchronously, including when the save will be queued offline.
+  const savingKey = useRef<string | null>(null);
   const handleSubmit = async () => {
+    if (disabled || isSubmitting || savingKey.current === roundKey) return;
     if (!ready || team1.score === null || team2.score === null) return;
+    savingKey.current = roundKey;
     selfSaved.current = true;
     heldSaveKey.current = null;
     setHasFailed(false);
@@ -203,6 +208,8 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       // change from here on is somebody else's and must still be announced.
       selfSaved.current = false;
       setHasFailed(true);
+    } finally {
+      if (savingKey.current === roundKey) savingKey.current = null;
     }
   };
 

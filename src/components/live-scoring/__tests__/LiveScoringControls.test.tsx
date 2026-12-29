@@ -9,9 +9,11 @@ const renderControls = (
   overrides: Partial<React.ComponentProps<typeof LiveScoringControls>> = {}
 ) => {
   const props = {
+    canScore: true,
     canUndo: true,
     isUndoing: false,
-    lastRoundLabel: 'Round 3' as string | null,
+    lastRound: { gameId: 'g', roundId: 'r', roundNumber: 3, team1Score: 8, team2Score: 5 },
+    onStale: vi.fn(),
     onUndo: vi.fn(),
     soundEnabled: true,
     onSoundEnabledChange: vi.fn(),
@@ -35,21 +37,22 @@ describe('LiveScoringControls', () => {
 
     await user.click(screen.getByRole('button', { name: 'Undo last round' }));
 
-    expect(await screen.findByText(/This removes Round 3 from the game/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/This removes round 3 \(8–5\) from the game/)
+    ).toBeInTheDocument();
     expect(props.onUndo).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Undo round' }));
     expect(props.onUndo).toHaveBeenCalledTimes(1);
+    expect(props.onUndo).toHaveBeenCalledWith(props.lastRound);
   });
 
   it('keeps the round when the scorer cancels', async () => {
     const user = userEvent.setup();
-    const props = renderControls({ lastRoundLabel: null });
+    const props = renderControls();
 
     await user.click(screen.getByRole('button', { name: 'Undo last round' }));
-    expect(
-      await screen.findByText('This removes the most recent round from the game.')
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Keep round' }));
     expect(props.onUndo).not.toHaveBeenCalled();

@@ -1,5 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query';
 import React, { useState } from 'react';
 
+import { liveScoringKeys } from '@/hooks/live-scoring/liveScoringKeys';
 import type { useGameFlow } from '@/hooks/live-scoring/useGameFlow';
 import type { LiveGameDerived } from '@/hooks/live-scoring/useLiveMatch';
 import {
@@ -14,7 +16,7 @@ import { toast } from '@/hooks/useToast';
 import { DuplicateRoundError } from '@/types/errors';
 
 import { GameScoreboard } from './GameScoreboard';
-import { GameWonBanner } from './GameWonBanner';
+import { GameWonAnnouncement, GameWonBanner } from './GameWonBanner';
 import { LiveScoringControls } from './LiveScoringControls';
 import { RoundLog } from './RoundLog';
 import type { SavedRound } from './RoundSavedNotice';
@@ -26,6 +28,7 @@ import { ThrowerBar } from './ThrowerBar';
 
 interface ActiveGamePanelProps {
   game: LiveGameDerived;
+  nextStep: string;
   matchId: string;
   team1Name: string;
   team2Name: string;
@@ -70,6 +73,7 @@ const leaderSide = (totals: { team1: number; team2: number }): 1 | 2 | null => {
  */
 export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   game,
+  nextStep,
   matchId,
   team1Name,
   team2Name,
@@ -98,6 +102,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
 
   const { soundEnabled, setSoundEnabled, playRoundSaved } = useRoundSavedSound();
 
+  const queryClient = useQueryClient();
   const isOnline = useOnlineStatus();
   const pausedRounds = usePausedRoundCount(matchId);
   const unsettledRounds = useUnsettledRoundCount(matchId);
@@ -141,29 +146,35 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   const roundSaveUnsettled = submitRound.isPending || unsettledRounds > 0;
   const endGameBlockedReason = endGameBlocker(isOnline, roundSaveUnsettled);
 
-  /**
-   * Why Undo is unavailable: the same two conditions that block ending a game,
-   * read off the same answer so the two cannot drift apart.
-   *
-   * An undo names a game and a round number, not a row this scorer wrote. Fired
-   * against a round that has not been filed yet, it deletes whatever is at that
-   * slot instead — which can be the other scorer's round. So it waits for a
-   * signal, and for every round tapped on this screen to be filed.
-   *
-   * This is narrower than `isSavingRound` on purpose. Reading a held round as
-   * "saving" would freeze the grids and the save button too, which is what
-   * `isSavingRound` exists to prevent; only Undo is unsafe while a round is
-   * held, and only Undo is gated on it.
-   */
-  const undoBlocked = endGameBlockedReason !== null;
-
   const lastRound = game.rounds.length > 0 ? game.rounds[game.rounds.length - 1] : null;
   const gameWon = game.pendingWinnerSide !== null;
   // The optimistic round can win the game while the save is still in flight.
   // Stay mounted until it settles, so a failure that rolls the round back does
   // not take the scorer's tapped scores with it.
   const isEntering = canScore && (!gameWon || isSavingRound);
-  const canUndo = lastRound !== null && !undoBlocked;
+  const undoTarget =
+    lastRound?.id && !lastRound.id.startsWith('optimistic-') && lastRound.game_id === game.game.id
+      ? {
+          gameId: game.game.id,
+          roundId: lastRound.id,
+          roundNumber: lastRound.round_number,
+          team1Score: lastRound.team1_score,
+          team2Score: lastRound.team2_score,
+        }
+      : null;
+  const canUndo =
+    canScore &&
+    undoTarget !== null &&
+    !endGameBlockedReason &&
+    !confirmGameComplete.isPending &&
+    !undoLastRound.isPending;
+
+  const refreshAfterChange = () => {
+    // A pending save owns the refetch. An earlier one would drop held rounds.
+    if (!roundSaveUnsettled) {
+      void queryClient.invalidateQueries({ queryKey: liveScoringKeys.liveMatch(matchId) });
+    }
+  };
 
   /**
    * Saves the next round using the currently selected throwers. Rejecting
@@ -224,10 +235,6 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
     );
   };
 
-  const undoLabel = lastRound
-    ? `round ${lastRound.round_number} (${lastRound.team1_score}–${lastRound.team2_score})`
-    : null;
-
   return (
     <div className="space-y-3">
       <GameScoreboard
@@ -239,8 +246,18 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         rulesLabel={rulesLabel}
       />
 
+      <GameWonAnnouncement
+        gameNumber={game.game.game_number}
+        team1Name={team1Name}
+        team2Name={team2Name}
+        winnerSide={roundSaveUnsettled ? null : game.pendingWinnerSide}
+        totals={game.totals}
+        nextStep={canScore ? nextStep : ''}
+      />
+
       {game.pendingWinnerSide !== null && (
         <GameWonBanner
+          nextStep={nextStep}
           gameNumber={game.game.game_number}
           team1Name={team1Name}
           team2Name={team2Name}
@@ -312,19 +329,16 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         </>
       )}
 
-      {canScore && (
-        <LiveScoringControls
-          canUndo={canUndo}
-          isUndoing={undoLastRound.isPending}
-          lastRoundLabel={undoLabel}
-          onUndo={() =>
-            lastRound &&
-            undoLastRound.mutate({ gameId: game.game.id, roundNumber: lastRound.round_number })
-          }
-          soundEnabled={soundEnabled}
-          onSoundEnabledChange={setSoundEnabled}
-        />
-      )}
+      <LiveScoringControls
+        canScore={canScore}
+        canUndo={canUndo}
+        isUndoing={undoLastRound.isPending}
+        lastRound={undoTarget}
+        onUndo={undoLastRound.mutate}
+        onStale={refreshAfterChange}
+        soundEnabled={soundEnabled}
+        onSoundEnabledChange={setSoundEnabled}
+      />
 
       <RoundLog
         rounds={game.rounds}

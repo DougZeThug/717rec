@@ -40,6 +40,8 @@ const match = {
 type Row = Record<string, unknown>;
 interface League {
   rounds: Row[];
+  saves: number;
+  deletes: number;
   /** Every write to the games table: the end of a game is one of these. */
   gameWrites: Row[];
   /** The next save answers with this error once. */
@@ -70,7 +72,7 @@ const openMatch = async (
   page: Page,
   { names = Promise.resolve(), rounds = [] }: { names?: Promise<void>; rounds?: Row[] } = {}
 ): Promise<League> => {
-  const league: League = { rounds, gameWrites: [], failNext: null };
+  const league: League = { rounds, saves: 0, deletes: 0, gameWrites: [], failNext: null };
   await stubSupabase(page);
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
   await seedMemberAuth(page, HOME);
@@ -141,6 +143,7 @@ const openMatch = async (
   await page.route(/\/rest\/v1\/match_rounds/, (route) => {
     const method = route.request().method();
     if (method === 'POST') {
+      league.saves++;
       if (league.failNext) {
         const { code, status } = league.failNext;
         league.failNext = null;
@@ -156,11 +159,30 @@ const openMatch = async (
           Number(sent.team2_score)
         ),
         ...sent,
+        id: crypto.randomUUID(),
       };
       league.rounds.push(row);
       return fulfillRows(route, [row]);
     }
-    if (method === 'DELETE') return fulfillRows(route, league.rounds.splice(-1));
+    const params = new URL(route.request().url()).searchParams;
+    if (
+      method === 'GET' &&
+      params.get('order') === 'round_number.desc' &&
+      params.get('limit') === '1'
+    ) {
+      return fulfillRows(route, league.rounds.slice(-1));
+    }
+    if (method === 'DELETE') {
+      league.deletes++;
+      const last = league.rounds.at(-1);
+      // A corrected row must never match its predecessor's delete predicate.
+      const matched =
+        last &&
+        ['game_id', 'id', 'round_number', 'team1_score', 'team2_score'].every(
+          (key) => params.get(key) === `eq.${last[key]}`
+        );
+      return fulfillRows(route, matched ? league.rounds.splice(-1) : []);
+    }
     return preflight(route) ?? fulfillRows(route, league.rounds);
   });
   await page.goto(`/matches/${match.id}/live`);
@@ -179,6 +201,11 @@ const tap = (page: Page, team: string, score: number) =>
 /** Longer than the double-tap guard, so a scripted tap counts as a new one. */
 const pause = (page: Page) => page.waitForTimeout(650);
 const save = (page: Page) => page.getByRole('button', { name: 'Save Round' });
+const rapidSave = (page: Page) =>
+  save(page).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
 const preview = (page: Page) => page.getByTestId('net-preview');
 const status = (page: Page) => page.getByTestId('round-status');
 
@@ -432,6 +459,59 @@ test.describe('two quick taps', () => {
   }
 });
 
+for (const enlarged of [false, true]) {
+  test(`End Game stays put through reconnect at 320px and ${enlarged ? '200%' : '100%'} text`, async ({
+    page,
+    context,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openMatch(page, { rounds: [savedRound(1, 12, 0)] });
+    if (enlarged)
+      await page.evaluate(() => {
+        document.documentElement.style.fontSize = '200%';
+      });
+    await tap(page, HOME.name, 9);
+    await tap(page, AWAY.name, 0);
+    await context.setOffline(true);
+    await expect(status(page)).toHaveText(/No signal/);
+    await rapidSave(page);
+    const end = page.getByRole('button', { name: 'End Game 1' });
+    await expect(end).toBeDisabled();
+    await expect(page.getByText(/waiting for a signal/i)).toBeVisible();
+    await end.scrollIntoViewIfNeeded();
+    const measure = () =>
+      end.evaluate((el) => {
+        const rect = el.getBoundingClientRect();
+        return [rect.x, rect.y + window.scrollY, rect.width, rect.height];
+      });
+    const before = await measure();
+    const size = enlarged ? '200' : '100';
+    await page.screenshot({ path: join(SHOTS_DIR, `320-offline-${size}.png`) });
+    const announcement = page.getByRole('status').filter({ hasText: /won 21–0/ });
+    await expect(announcement).toHaveCount(0);
+    await context.setOffline(false);
+    await expect(end).toBeEnabled({ timeout: 15_000 });
+    await expect(announcement).toHaveCount(1);
+    await expect(announcement).toHaveText('Game 1. Rail Riders won 21–0. Next, set up Game 2.');
+    expect(await measure()).toEqual(before);
+    await page.screenshot({ path: join(SHOTS_DIR, `320-online-${size}.png`) });
+    await end.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toHaveAccessibleDescription('Next, set up Game 2.');
+    expect(await dialog.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+    for (const button of await dialog.getByRole('button').all()) {
+      expect(await button.evaluate((box) => box.scrollWidth - box.clientWidth)).toBe(0);
+    }
+    await page.screenshot({
+      path: join(SHOTS_DIR, `320-end-game-${size}.png`),
+    });
+    await page.keyboard.press('Escape');
+    await expect(end).toBeFocused();
+  });
+}
+
 test('ending a game: winner first, one request for a double press, team order saved', async ({
   page,
 }) => {
@@ -589,13 +669,14 @@ test.describe('one round, start to finish', () => {
     await tap(page, AWAY.name, 0);
     await context.setOffline(true);
     await expect(status(page)).toHaveText(/No signal/);
-    await save(page).click();
+    await rapidSave(page);
     await expect(status(page)).toHaveText(/1 round held, not sent/);
     await expect(page.getByText('Round 2', { exact: true })).toBeVisible();
     expect(league.rounds).toHaveLength(0);
     await context.setOffline(false);
     await expect(status(page)).toHaveText('Round 1 saved to the league.', { timeout: 15_000 });
     expect(league.rounds).toHaveLength(1);
+    expect(league.saves).toBe(1);
 
     // Undone, corrected and held again: the old "saved" must not come back.
     await page.getByRole('button', { name: 'Undo last round' }).click();
@@ -614,6 +695,100 @@ test.describe('one round, start to finish', () => {
       timeout: 15_000,
     });
     expect(league.rounds).toHaveLength(0);
+  });
+
+  for (const replace of [false, true]) {
+    test(`Undo across two scorers after ${replace ? 'a replacement' : 'a fourth round'}`, async ({
+      page,
+      browser,
+      baseURL,
+    }) => {
+      const rounds = [1, 2, 3].map((n) => savedRound(n, 8, 5));
+      const first = await openMatch(page, { rounds });
+      const other = await browser.newPage({ baseURL, viewport: { width: 360, height: 740 } });
+      try {
+        await openMatch(other, { rounds });
+        await page.getByRole('button', { name: 'Undo last round' }).click();
+        await expect(page.getByRole('alertdialog')).toContainText('round 3 (8–5)');
+        const dialog = page.getByRole('alertdialog');
+        await dialog.evaluate((box) =>
+          Promise.all(box.getAnimations().map((fade) => fade.finished))
+        );
+        await page.screenshot({ path: join(SHOTS_DIR, 'undo-confirm.png') });
+        if (replace) {
+          await other.getByRole('button', { name: 'Undo last round' }).click();
+          await other.getByRole('button', { name: 'Undo round' }).click();
+          await expect(other.getByText('Round 3', { exact: true })).toBeVisible();
+        }
+        await tap(other, HOME.name, 8);
+        await tap(other, AWAY.name, 5);
+        await rapidSave(other);
+        await expect(status(other)).toHaveText(`Round ${replace ? 3 : 4} saved to the league.`);
+        const latestId = rounds.at(-1)?.id;
+        await page.getByRole('button', { name: 'Undo round' }).click();
+        await expect(page.getByText('Could not undo round').first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Undo last round' })).toBeEnabled();
+        await page.screenshot({
+          path: join(SHOTS_DIR, replace ? 'undo-replaced.png' : 'undo-new-round.png'),
+        });
+        expect(first.deletes).toBe(0);
+        expect(rounds.at(-1)?.id).toBe(latestId);
+      } finally {
+        await other.close();
+      }
+    });
+  }
+
+  test('30 rounds across two scorers, including washes, a correction and rapid saves', async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const first = await openMatch(page);
+    const other = await browser.newPage({
+      baseURL,
+      hasTouch: true,
+      viewport: { width: 320, height: 568 },
+    });
+    try {
+      const second = await openMatch(other, { rounds: first.rounds });
+      const turns = [
+        [1, 1],
+        [2, 1],
+        [7, 8],
+        [5, 5],
+        [0, 0],
+      ] as const;
+      for (let n = 1; n <= 30; n++) {
+        const scorer = (n - 1) % 10 < 5 ? page : other;
+        if (n > 1 && (n - 1) % 5 === 0) await scorer.reload();
+        await expect(scorer.getByText(`Round ${n}`, { exact: true })).toBeVisible();
+        const [home, away] = turns[(n - 1) % turns.length];
+        for (const points of n === 7 ? [5, home] : [home]) {
+          await tap(scorer, HOME.name, points);
+          await tap(scorer, AWAY.name, away);
+          if (points === away) await expect(preview(scorer)).toHaveText(/Wash/);
+          await rapidSave(scorer);
+          await expect(status(scorer)).toHaveText(`Round ${n} saved to the league.`);
+          if (points !== home) {
+            await scorer.getByRole('button', { name: 'Undo last round' }).click();
+            await scorer.getByRole('button', { name: 'Undo round' }).click();
+            await expect(status(scorer)).toHaveText('');
+          }
+        }
+        expect(first.rounds).toHaveLength(n);
+        expect(first.rounds[n - 1]).toMatchObject({
+          round_number: n,
+          team1_score: home,
+          team2_score: away,
+        });
+      }
+      expect(first.saves + second.saves).toBe(31);
+      expect(first.deletes + second.deletes).toBe(1);
+    } finally {
+      await other.close();
+    }
   });
 
   test('another scorer saved the round first: the taps clear, nothing is written twice', async ({

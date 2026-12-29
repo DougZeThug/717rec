@@ -1,12 +1,13 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { useAuth } from '@/contexts/auth-context';
 import { toast } from '@/hooks/useToast';
 import type { Tables } from '@/integrations/supabase/types';
 type MatchRoundRow = Tables<'match_rounds'>;
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
-import { RoundService } from '@/services/liveScoring/RoundService';
-import { DuplicateRoundError } from '@/types/errors';
+import { RoundService, type UndoRoundInput } from '@/services/liveScoring/RoundService';
+import { BusinessLogicError, DuplicateRoundError } from '@/types/errors';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { cancellationNet } from '@/utils/liveScoring/scoring';
 import type { BagBreakdown } from '@/utils/liveScoring/types';
@@ -24,10 +25,12 @@ export interface SubmitRoundInput {
   team2Bags: BagBreakdown | null;
 }
 
-export interface UndoRoundInput {
-  gameId: string;
-  roundNumber: number;
-}
+export type { UndoRoundInput };
+
+const staleUndo = () =>
+  new BusinessLogicError(
+    'The last round, connection or your access changed. Check the score before trying Undo again.'
+  );
 
 function optimisticRound(
   matchId: string,
@@ -57,7 +60,7 @@ function optimisticRound(
   };
 }
 
-export function useRoundMutations(matchId: string) {
+export function useRoundMutations(matchId: string, canScore: boolean) {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const queryKey = liveScoringKeys.liveMatch(matchId);
@@ -147,34 +150,75 @@ export function useRoundMutations(matchId: string) {
     },
   });
 
+  // Each continuous spell of access and connectivity has its own signal.
+  // Losing either during the last-row lookup permanently cancels that Undo.
+  const undoSession = useRef<AbortController | null>(null);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!canScore || !userId) return undefined;
+    const reset = (online: boolean) => {
+      undoSession.current?.abort();
+      undoSession.current = online ? new AbortController() : null;
+    };
+    reset(onlineManager.isOnline());
+    const unsubscribe = onlineManager.subscribe(reset);
+    return () => {
+      unsubscribe();
+      reset(false);
+    };
+  }, [canScore, matchId, userId]);
+
   const undoLastRound = useMutation({
-    // Not held for a missing signal, unlike a round save. A held delete names a
-    // game and a round number and nothing else — RoundService.deleteLastRound
-    // filters on those two, and the RLS policy checks only that the round is
-    // the game's last — so by the time the signal returns, that slot can hold
-    // the other scorer's round, and the replay removes it.
-    //
-    // Same reasoning as confirmGameComplete in useGameFlow: a save held and
-    // sent late is recoverable, a delete sent late against somebody else's work
-    // is not. Failing now puts the round back on screen with the reason.
+    // A correction must never be replayed later on reconnect.
     networkMode: 'always',
-    mutationFn: (input: UndoRoundInput) =>
-      RoundService.deleteLastRound(input.gameId, input.roundNumber),
+    retry: false,
+    mutationFn: async (input: UndoRoundInput) => {
+      const signal = undoSession.current?.signal;
+      if (!signal || signal.aborted || !onlineManager.isOnline()) throw staleUndo();
+      const deleted = await RoundService.deleteLastRound(input, signal);
+      if (!deleted) throw staleUndo();
+      return deleted;
+    },
     onMutate: async (input) => {
+      if (!onlineManager.isOnline())
+        throw new BusinessLogicError('Reconnect before trying Undo again.');
+      const signal = undoSession.current?.signal;
+      if (!signal) throw staleUndo();
       await queryClient.cancelQueries({ queryKey });
       const previous = queryClient.getQueryData<LiveMatchBundle>(queryKey);
-      if (previous) {
-        queryClient.setQueryData<LiveMatchBundle>(queryKey, {
-          ...previous,
-          rounds: previous.rounds.filter(
-            (r) => !(r.game_id === input.gameId && r.round_number === input.roundNumber)
-          ),
-        });
+      // A realtime update can reach the cache before React paints it. Check
+      // again after cancelQueries, including the case of a new row in this slot.
+      const target = previous?.rounds.find((r) => r.id === input.roundId);
+      if (
+        signal.aborted ||
+        !previous ||
+        !target ||
+        target.id.startsWith('optimistic-') ||
+        target.game_id !== input.gameId ||
+        target.round_number !== input.roundNumber ||
+        target.team1_score !== input.team1Score ||
+        target.team2_score !== input.team2Score ||
+        previous.rounds.some(
+          (r) =>
+            r.game_id === input.gameId &&
+            r.round_number >= input.roundNumber &&
+            r.id !== input.roundId
+        )
+      ) {
+        throw staleUndo();
       }
-      return { previous };
+
+      const optimistic = queryClient.setQueryData<LiveMatchBundle>(queryKey, {
+        ...previous,
+        rounds: previous.rounds.filter((r) => r.id !== input.roundId),
+      });
+      return { previous, optimistic };
     },
     onError: (error, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
+      // A newer snapshot (including a replacement) must survive a refused Undo.
+      if (context && queryClient.getQueryData(queryKey) === context.optimistic) {
+        queryClient.setQueryData(queryKey, context.previous);
+      }
       toast({
         title: 'Could not undo round',
         description: getUIErrorMessage(error),

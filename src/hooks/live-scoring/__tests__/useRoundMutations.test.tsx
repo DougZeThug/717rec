@@ -82,7 +82,7 @@ describe('submitRound', () => {
   it('passes the authed user and match id to the service', async () => {
     mockInsertRound.mockResolvedValue({ id: 'round-1' });
 
-    const { result } = renderHook(() => useRoundMutations('match-1'), {
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
       wrapper: createWrapper(),
     });
 
@@ -105,7 +105,7 @@ describe('submitRound', () => {
     let resolveInsert!: (v: unknown) => void;
     mockInsertRound.mockReturnValue(new Promise((resolve) => (resolveInsert = resolve)));
 
-    const { result } = renderHook(() => useRoundMutations('match-1'), {
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
       wrapper: createWrapper(),
     });
 
@@ -130,7 +130,7 @@ describe('submitRound', () => {
   it('rolls back the optimistic round and toasts on failure', async () => {
     mockInsertRound.mockRejectedValue(new Error('boom'));
 
-    const { result } = renderHook(() => useRoundMutations('match-1'), {
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
       wrapper: createWrapper(),
     });
 
@@ -147,7 +147,7 @@ describe('submitRound', () => {
   it('treats a duplicate round as an informational conflict, not an error toast', async () => {
     mockInsertRound.mockRejectedValue(new DuplicateRoundError('game-1', 1));
 
-    const { result } = renderHook(() => useRoundMutations('match-1'), {
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
       wrapper: createWrapper(),
     });
 
@@ -168,100 +168,137 @@ describe('submitRound', () => {
 });
 
 describe('undoLastRound', () => {
-  it('deletes the exact round and optimistically removes it from the cache', async () => {
+  const target = { gameId: 'game-1', roundNumber: 3, roundId: 'r3', team1Score: 8, team2Score: 5 };
+  const round = (id: string, round_number: number) =>
+    ({
+      id,
+      game_id: 'game-1',
+      round_number,
+      team1_score: 8,
+      team2_score: 5,
+    }) as LiveMatchBundle['rounds'][number];
+  const setup = (rounds = [round('r2', 2), round('r3', 3)]) => {
+    const wrapper = createWrapper();
+    queryClient.setQueryData(queryKey, { ...seedBundle(), rounds });
+    return renderHook(() => useRoundMutations('match-1', true), { wrapper }).result;
+  };
+  const cached = () => queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds;
+
+  it('deletes only the confirmed round and keeps the prior round', async () => {
+    const result = setup();
     mockDeleteLastRound.mockResolvedValue(true);
-    const wrapper = createWrapper();
-    const seeded = seedBundle();
-    seeded.rounds = [
-      { game_id: 'game-1', round_number: 1 } as LiveMatchBundle['rounds'][number],
-      { game_id: 'game-1', round_number: 2 } as LiveMatchBundle['rounds'][number],
-    ];
-    queryClient.setQueryData(queryKey, seeded);
-
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper });
-
     await act(async () => {
-      await result.current.undoLastRound.mutateAsync({ gameId: 'game-1', roundNumber: 2 });
+      await result.current.undoLastRound.mutateAsync(target);
     });
-
-    expect(mockDeleteLastRound).toHaveBeenCalledWith('game-1', 2);
+    expect(mockDeleteLastRound).toHaveBeenCalledExactlyOnceWith(target, expect.any(AbortSignal));
+    expect(cached()).toEqual([round('r2', 2)]);
   });
 
-  it('rolls back and toasts when the undo fails', async () => {
-    mockDeleteLastRound.mockRejectedValue(new Error('nope'));
-    const wrapper = createWrapper();
-    const seeded = seedBundle();
-    seeded.rounds = [{ game_id: 'game-1', round_number: 1 } as LiveMatchBundle['rounds'][number]];
-    queryClient.setQueryData(queryKey, seeded);
-
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper });
-
+  it.each([
+    ['a replacement at the same number', [round('other', 3)]],
+    ['a fourth round', [round('r3', 3), round('r4', 4)]],
+    ['a concurrent Undo', [round('r2', 2)]],
+    ['a changed score', [{ ...round('r3', 3), team2_score: 4 }]],
+    ['another game', [{ ...round('r3', 3), game_id: 'other' }]],
+  ] as const)('stops before the service when the cache has %s', async (_reason, rows) => {
+    const result = setup([...rows]);
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     await act(async () => {
-      await result.current.undoLastRound
-        .mutateAsync({ gameId: 'game-1', roundNumber: 1 })
-        .catch(() => undefined);
+      await expect(result.current.undoLastRound.mutateAsync(target)).rejects.toThrow(/last round/);
     });
+    expect(mockDeleteLastRound).not.toHaveBeenCalled();
+    expect(cached()).toEqual(rows);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey });
+  });
 
-    expect(queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds).toHaveLength(1);
+  it('treats a zero-row response as stale and preserves a newer snapshot while refreshing', async () => {
+    const result = setup();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    mockDeleteLastRound.mockImplementationOnce(async () => {
+      expect(cached()).toEqual([round('r2', 2)]);
+      queryClient.setQueryData(queryKey, { ...seedBundle(), rounds: [round('other', 3)] });
+      return false;
+    });
+    await act(async () => {
+      await expect(result.current.undoLastRound.mutateAsync(target)).rejects.toThrow(/last round/);
+    });
+    expect(cached()).toEqual([round('other', 3)]);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringMatching(/last round/) })
+    );
+    expect(invalidate).toHaveBeenCalledWith({ queryKey });
+  });
+
+  it('rolls back and explains a failed Undo', async () => {
+    const result = setup();
+    mockDeleteLastRound.mockRejectedValueOnce(new Error('nope'));
+    await act(async () => {
+      await expect(result.current.undoLastRound.mutateAsync(target)).rejects.toThrow('nope');
+    });
+    expect(cached()).toEqual([round('r2', 2), round('r3', 3)]);
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Could not undo round', variant: 'destructive' })
     );
   });
-});
 
-// A save held with no signal is recoverable; a delete held and replayed later
-// is not — it names a game and a round number, and that slot can hold somebody
-// else's round by the time it lands.
-describe('undoLastRound with no signal', () => {
-  it('fails instead of parking', async () => {
+  it.each(['connection', 'access'])(
+    'cancels the pending lookup across a brief loss of %s',
+    async (loss) => {
+      const wrapper = createWrapper();
+      queryClient.setQueryData(queryKey, { ...seedBundle(), rounds: [round('r3', 3)] });
+      const { result, rerender } = renderHook(
+        (canScore: boolean) => useRoundMutations('match-1', canScore),
+        { wrapper, initialProps: true }
+      );
+      let complete!: () => void;
+      const lookup = new Promise<void>((resolve) => {
+        complete = resolve;
+      });
+      mockDeleteLastRound.mockImplementationOnce(async (_input, signal: AbortSignal) => {
+        await lookup;
+        return !signal.aborted;
+      });
+      act(() => result.current.undoLastRound.mutate(target));
+      await waitFor(() => expect(mockDeleteLastRound).toHaveBeenCalledTimes(1));
+      if (loss === 'connection') {
+        act(() => {
+          onlineManager.setOnline(false);
+          onlineManager.setOnline(true);
+        });
+      } else {
+        rerender(false);
+        rerender(true);
+      }
+      complete();
+      await waitFor(() => expect(result.current.undoLastRound.isError).toBe(true));
+      expect(cached()).toEqual([round('r3', 3)]);
+      expect(mockDeleteLastRound).toHaveBeenCalledTimes(1);
+    }
+  );
+
+  it('fails immediately without a signal and never sends a delayed Undo', async () => {
     onlineManager.setOnline(false);
-    mockDeleteLastRound.mockRejectedValue(new Error('offline'));
-    const wrapper = createWrapper();
-    const seeded = seedBundle();
-    seeded.rounds = [{ game_id: 'game-1', round_number: 1 } as LiveMatchBundle['rounds'][number]];
-    queryClient.setQueryData(queryKey, seeded);
-
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper });
-
+    const result = setup();
     await act(async () => {
-      await result.current.undoLastRound
-        .mutateAsync({ gameId: 'game-1', roundNumber: 1 })
-        .catch(() => undefined);
+      await expect(result.current.undoLastRound.mutateAsync(target)).rejects.toThrow(/Reconnect/);
     });
-
-    // Sent and refused, not held: a held mutation never reaches the service and
-    // never settles, so neither of these would hold.
     expect(result.current.undoLastRound.isPaused).toBe(false);
-    expect(mockDeleteLastRound).toHaveBeenCalledWith('game-1', 1);
-    expect(queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds).toHaveLength(1);
-    expect(mockToast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Could not undo round', variant: 'destructive' })
-    );
-  });
-
-  it('sends nothing later when the connection returns', async () => {
-    onlineManager.setOnline(false);
-    mockDeleteLastRound.mockRejectedValue(new Error('offline'));
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
-
+    expect(cached()).toHaveLength(2);
+    expect(mockDeleteLastRound).not.toHaveBeenCalled();
     await act(async () => {
-      await result.current.undoLastRound
-        .mutateAsync({ gameId: 'game-1', roundNumber: 1 })
-        .catch(() => undefined);
+      onlineManager.setOnline(true);
+      await queryClient.resumePausedMutations();
     });
-    expect(mockDeleteLastRound).toHaveBeenCalledTimes(1);
-
-    act(() => onlineManager.setOnline(true));
-
-    // The undo is settled, so reconnecting must not replay it.
-    await waitFor(() => expect(mockDeleteLastRound).toHaveBeenCalledTimes(1));
+    expect(mockDeleteLastRound).not.toHaveBeenCalled();
   });
 });
 
 describe('submitRound with no signal', () => {
   it('parks the round instead of failing it', async () => {
     onlineManager.setOnline(false);
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
+      wrapper: createWrapper(),
+    });
 
     act(() => result.current.submitRound.mutate(submitInput()));
 
@@ -273,7 +310,9 @@ describe('submitRound with no signal', () => {
 
   it('still shows the round in the log while it waits', async () => {
     onlineManager.setOnline(false);
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
+      wrapper: createWrapper(),
+    });
 
     act(() => result.current.submitRound.mutate(submitInput()));
 
@@ -288,7 +327,9 @@ describe('submitRound with no signal', () => {
   it('sends it by itself when the connection returns, with nothing pressed', async () => {
     onlineManager.setOnline(false);
     mockInsertRound.mockResolvedValue({ id: 'round-1' });
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
+      wrapper: createWrapper(),
+    });
 
     act(() => result.current.submitRound.mutate(submitInput()));
     await waitFor(() => expect(result.current.submitRound.isPaused).toBe(true));
@@ -314,7 +355,7 @@ describe('submitRound with no signal', () => {
           queryKey,
           queryFn: () => Promise.resolve({ ...seedBundle(), rounds: serverRounds() }),
         }),
-        rounds: useRoundMutations('match-1'),
+        rounds: useRoundMutations('match-1', true),
       }),
       { wrapper }
     );
@@ -390,7 +431,9 @@ describe('submitRound with no signal', () => {
 
   it('can hold more than one round at a time', async () => {
     onlineManager.setOnline(false);
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    const { result } = renderHook(() => useRoundMutations('match-1', true), {
+      wrapper: createWrapper(),
+    });
 
     act(() => result.current.submitRound.mutate(submitInput({ roundNumber: 1 })));
     act(() => result.current.submitRound.mutate(submitInput({ roundNumber: 2 })));

@@ -7,6 +7,7 @@ import type { useRoundMutations } from '@/hooks/live-scoring/useRoundMutations';
 import type { useTeamPlayers } from '@/hooks/live-scoring/useTeamPlayers';
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
 import { sideOfWinner } from '@/utils/liveScoring/matchRecap';
+import { GAMES_TO_WIN_MATCH } from '@/utils/liveScoring/rules';
 
 import { ActiveGamePanel } from './ActiveGamePanel';
 import { CompletedMatchReview } from './CompletedMatchReview';
@@ -37,6 +38,28 @@ interface LiveMatchContentProps {
   finalize: ReturnType<typeof useFinalizeMatch>['finalize'];
   reopen: ReturnType<typeof useFinalizeMatch>['reopen'];
 }
+
+/** Mirror the panel that follows End Game, including reopened games. */
+const nextStepAfterWin = (
+  { currentGame, matchState, games }: LiveMatchDerived,
+  isAdmin: boolean
+) => {
+  const winner = currentGame?.pendingWinnerSide;
+  if (!winner) return '';
+  const wins = winner === 1 ? matchState.gameWins.team1 : matchState.gameWins.team2;
+  if (wins + 1 >= GAMES_TO_WIN_MATCH) {
+    return isAdmin
+      ? 'Next, review and confirm the match result.'
+      : 'Next, an admin must confirm the match result.';
+  }
+  const open = games.find(
+    ({ game }) => game.status === 'in_progress' && game.id !== currentGame.game.id
+  );
+  if (open) return `Next, resume Game ${open.game.game_number}.`;
+  return matchState.nextGameNumber
+    ? `Next, set up Game ${matchState.nextGameNumber}.`
+    : 'Check the game results.';
+};
 
 /**
  * Picks the panel for whichever state the match is in: official and reviewed,
@@ -131,6 +154,7 @@ export const LiveMatchContent: React.FC<LiveMatchContentProps> = ({
     return (
       <ActiveGamePanel
         game={currentGame}
+        nextStep={nextStepAfterWin(derived, isAdmin)}
         matchId={match.id}
         team1Name={team1Name}
         team2Name={team2Name}

@@ -79,13 +79,22 @@ const insertChain = (result: { data: unknown; error: unknown }) => {
   return insert;
 };
 
-// delete().eq().eq().select() → result
-const deleteChain = (result: { data: unknown; error: unknown }) => {
-  const eq2 = vi.fn(() => ({ select: () => Promise.resolve(result) }));
-  const eq1 = vi.fn(() => ({ eq: eq2 }));
-  const del = vi.fn(() => ({ eq: eq1 }));
-  mockFrom.mockReturnValue({ delete: del });
-  return { del, eq1, eq2 };
+const deleteChain = (result: { data: unknown; error: unknown }, latestId = 'round-9') => {
+  const lookup = {
+    select: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    order: vi.fn().mockReturnThis(),
+    limit: vi.fn().mockReturnThis(),
+    abortSignal: vi.fn().mockResolvedValue({ data: [{ id: latestId }], error: null }),
+  };
+  const write = {
+    delete: vi.fn().mockReturnThis(),
+    eq: vi.fn().mockReturnThis(),
+    select: vi.fn().mockReturnThis(),
+    abortSignal: vi.fn().mockResolvedValue(result),
+  };
+  mockFrom.mockReturnValueOnce(lookup).mockReturnValue(write);
+  return { lookup, write };
 };
 
 beforeEach(() => {
@@ -177,26 +186,59 @@ describe('insertRound', () => {
 // ─── deleteLastRound ──────────────────────────────────────────────────────────
 
 describe('deleteLastRound', () => {
-  it('deletes exactly the given game/round pair and reports success', async () => {
-    const { eq1, eq2 } = deleteChain({ data: [{ id: 'round-9' }], error: null });
+  const signal = new AbortController().signal;
+  const target = {
+    gameId: 'game-1',
+    roundNumber: 9,
+    roundId: 'round-9',
+    team1Score: 8,
+    team2Score: 5,
+  };
 
-    const deleted = await RoundService.deleteLastRound('game-1', 9);
-
+  it('checks the latest row and deletes only the original game, row, number and scores', async () => {
+    const { lookup, write } = deleteChain({ data: [{ id: 'round-9' }], error: null });
+    expect(await RoundService.deleteLastRound(target, signal)).toBe(true);
     expect(mockFrom).toHaveBeenCalledWith('match_rounds');
-    expect(eq1).toHaveBeenCalledWith('game_id', 'game-1');
-    expect(eq2).toHaveBeenCalledWith('round_number', 9);
-    expect(deleted).toBe(true);
+    expect(lookup.eq).toHaveBeenCalledWith('game_id', 'game-1');
+    expect(lookup.eq).toHaveBeenCalledWith('games.status', 'in_progress');
+    expect(lookup.abortSignal).toHaveBeenCalledWith(signal);
+    expect(lookup.order).toHaveBeenCalledWith('round_number', { ascending: false });
+    expect(lookup.limit).toHaveBeenCalledWith(1);
+    expect(write.eq.mock.calls).toEqual([
+      ['game_id', 'game-1'],
+      ['round_number', 9],
+      ['id', 'round-9'],
+      ['team1_score', 8],
+      ['team2_score', 5],
+    ]);
+  });
+
+  it('does not issue a delete when realtime missed a different last row', async () => {
+    const { write } = deleteChain({ data: [], error: null }, 'another');
+    expect(await RoundService.deleteLastRound(target, signal)).toBe(false);
+    expect(write.delete).not.toHaveBeenCalled();
+  });
+
+  it('does not send a delete after a signal loss during lookup', async () => {
+    const controller = new AbortController();
+    const { write } = deleteChain({ data: [], error: null });
+    const undo = RoundService.deleteLastRound(target, controller.signal);
+    controller.abort();
+    expect(await undo).toBe(false);
+    expect(write.delete).not.toHaveBeenCalled();
   });
 
   it('returns false when the round was already gone (concurrent double-undo)', async () => {
     deleteChain({ data: [], error: null });
 
-    await expect(RoundService.deleteLastRound('game-1', 9)).resolves.toBe(false);
+    await expect(RoundService.deleteLastRound(target, signal)).resolves.toBe(false);
   });
 
   it('throws DatabaseError on failure', async () => {
     deleteChain({ data: null, error: pgError('500') });
 
-    await expect(RoundService.deleteLastRound('game-1', 9)).rejects.toBeInstanceOf(DatabaseError);
+    await expect(RoundService.deleteLastRound(target, signal)).rejects.toBeInstanceOf(
+      DatabaseError
+    );
   });
 });

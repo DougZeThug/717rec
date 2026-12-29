@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,6 +65,24 @@ describe('RoundScoreInput', () => {
     expect(
       Array.from(team1Grid.querySelectorAll('button')).some((b) => b.textContent === '11')
     ).toBe(false);
+  });
+
+  it.each(['saved', 'queued'])('accepts two simultaneous presses once when %s', async (result) => {
+    onSubmit.mockResolvedValue(result);
+    const { rerender } = renderInput();
+    await tapScore('Baggers', 8);
+    await tapScore('Tossers', 5);
+    const save = screen.getByRole('button', { name: 'Save Round' });
+    await act(async () => {
+      save.click();
+      save.click();
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    rerender(inputElement({ roundNumber: 4, roundKey: 'game-1:4' }));
+    await tapScore('Baggers', 7);
+    await tapScore('Tossers', 2);
+    await userEvent.click(save);
+    expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
   it('submits unambiguous scores with inferred bag breakdowns', async () => {

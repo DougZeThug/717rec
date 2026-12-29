@@ -17,6 +17,7 @@ import { type TeamSide, wonGameSentence } from '@/utils/liveScoring/matchRecap';
 
 interface GameWonBannerProps {
   gameNumber: number;
+  nextStep: string;
   team1Name: string;
   team2Name: string;
   winnerSide: TeamSide;
@@ -31,12 +32,36 @@ interface GameWonBannerProps {
   onConfirm: () => void;
 }
 
+// Keep the live region mounted before a win. Its text changes once on
+// settlement, independently of the signal, advice and confirmation button.
+type AnnouncementProps = Pick<
+  GameWonBannerProps,
+  'gameNumber' | 'team1Name' | 'team2Name' | 'totals' | 'nextStep'
+> & {
+  winnerSide: TeamSide | null;
+};
+
+export const GameWonAnnouncement = ({
+  gameNumber,
+  team1Name,
+  team2Name,
+  totals,
+  nextStep,
+  winnerSide,
+}: AnnouncementProps) => (
+  <div role="status" aria-atomic="true" className="sr-only">
+    {winnerSide &&
+      `Game ${gameNumber}. ${wonGameSentence({ team1: team1Name, team2: team2Name }, totals, winnerSide)}. ${nextStep}`}
+  </div>
+);
+
 /**
  * Shown once the folded totals cross the winning threshold. Completion is an
  * explicit confirmation so a mis-entered round can still be undone first.
  */
 export const GameWonBanner: React.FC<GameWonBannerProps> = ({
   gameNumber,
+  nextStep,
   team1Name,
   team2Name,
   winnerSide,
@@ -53,42 +78,35 @@ export const GameWonBanner: React.FC<GameWonBannerProps> = ({
   const result = wonGameSentence({ team1: team1Name, team2: team2Name }, totals, winnerSide);
 
   return (
-    <div className="rounded-lg border border-primary/50 bg-primary/10 p-4 text-center">
-      <div className="mb-3 flex items-center justify-center gap-2 font-semibold">
-        <Trophy className="size-4 shrink-0 text-primary" aria-hidden />
-        <span className="min-w-0 [overflow-wrap:anywhere]">
+    // This panel owns the offline message too. Keep the site-wide strip
+    // from appearing above the controls as the signal changes.
+    <div
+      data-score-entry={canScore ? '' : undefined}
+      className="rounded-lg border border-primary/50 bg-primary/10 p-[16px] text-center"
+    >
+      <div className="mb-3 flex items-center justify-center gap-[8px] font-semibold">
+        <Trophy className="size-[16px] shrink-0 text-primary" aria-hidden />
+        <span className="min-w-0 text-balance [overflow-wrap:anywhere]">
           Game {gameNumber}: {result}.
         </span>
       </div>
-      {canScore && canUndo && (
-        <p className="mb-3 text-xs text-muted-foreground">
-          Wrong score? Undo the last round instead of ending the game.
-        </p>
-      )}
-      {canScore && blockedReason && (
-        <p className="mb-3 text-xs font-medium text-muted-foreground" role="status">
-          {blockedReason}
-        </p>
-      )}
       {canScore && (
         <AlertDialog open={isAsking} onOpenChange={setIsAsking}>
           <AlertDialogTrigger asChild>
             <Button
               type="button"
-              className="min-h-[48px] w-full"
+              className="h-auto min-h-[48px] w-full whitespace-normal px-[12px]"
               disabled={isConfirming || blockedReason !== null}
             >
               {isConfirming ? 'Ending game…' : `End Game ${gameNumber}`}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent>
+          <AlertDialogContent className="grid-cols-1 gap-[12px] p-[16px] [overflow-wrap:anywhere] [&_button]:h-auto [&_button]:min-h-[44px] [&_button]:whitespace-normal [&_button]:px-2 [&_button]:leading-tight">
             <AlertDialogHeader>
-              <AlertDialogTitle className="[overflow-wrap:anywhere]">
+              <AlertDialogTitle className="text-balance leading-tight">
                 End Game {gameNumber}? {result}.
               </AlertDialogTitle>
-              <AlertDialogDescription>
-                The next game (or the match result) comes after this.
-              </AlertDialogDescription>
+              <AlertDialogDescription>{nextStep}</AlertDialogDescription>
             </AlertDialogHeader>
             {/*
               The dialog stays open across a change in blockedReason — the
@@ -116,6 +134,17 @@ export const GameWonBanner: React.FC<GameWonBannerProps> = ({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      )}
+      {canScore && <p className="mt-2 text-sm">{nextStep}</p>}
+      {canScore && canUndo && (
+        <p className="mt-3 text-xs text-muted-foreground">
+          Wrong score? Undo the last round instead of ending the game.
+        </p>
+      )}
+      {canScore && blockedReason && (
+        <p className="mt-3 text-xs font-medium text-muted-foreground" role="status">
+          {blockedReason}
+        </p>
       )}
     </div>
   );

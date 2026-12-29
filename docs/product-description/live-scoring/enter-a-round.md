@@ -139,7 +139,10 @@ and an answer to the bags question if one was asked.
 ### Submit
 
 Pressing "Save Round" writes the round with both scores, both throwers, and both
-bag breakdowns. The button reads "Saving…".
+bag breakdowns. The button reads "Saving…". The first press immediately locks
+that game and round. Two presses in the same instant send one request or hold
+one entry offline. A refusal releases the lock for a retry with the same
+selections. The next round can be saved while a previous one waits for signal.
 
 **The round is optimistic.** It appears in the totals and the round history at
 once, before the league has answered. The grids do **not** clear yet: they are

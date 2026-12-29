@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -53,20 +54,23 @@ const mutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, isPa
 
 const renderPanel = (panelGame: LiveGameDerived = game, canScore = false) =>
   render(
-    <ActiveGamePanel
-      game={panelGame}
-      matchId="match-1"
-      team1Name="Baggers"
-      team2Name="Tossers"
-      team1Id="team-1"
-      team2Id="team-2"
-      playerNames={{}}
-      canScore={canScore}
-      rulesLabel="First to 21"
-      submitRound={mutation as unknown as PanelProps['submitRound']}
-      undoLastRound={mutation as unknown as PanelProps['undoLastRound']}
-      confirmGameComplete={mutation as unknown as PanelProps['confirmGameComplete']}
-    />
+    <QueryClientProvider client={new QueryClient()}>
+      <ActiveGamePanel
+        nextStep="Next, set up Game 2."
+        game={panelGame}
+        matchId="match-1"
+        team1Name="Baggers"
+        team2Name="Tossers"
+        team1Id="team-1"
+        team2Id="team-2"
+        playerNames={{}}
+        canScore={canScore}
+        rulesLabel="First to 21"
+        submitRound={mutation as unknown as PanelProps['submitRound']}
+        undoLastRound={mutation as unknown as PanelProps['undoLastRound']}
+        confirmGameComplete={mutation as unknown as PanelProps['confirmGameComplete']}
+      />
+    </QueryClientProvider>
   );
 
 // ─── Leave warning ────────────────────────────────────────────────────────────

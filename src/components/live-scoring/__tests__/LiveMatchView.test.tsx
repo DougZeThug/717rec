@@ -1,5 +1,5 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -642,6 +642,9 @@ describe('in-game state', () => {
 
     expect(mockUndoLastRound.mutate).toHaveBeenCalledWith({
       gameId: 'game-1',
+      roundId: 'round-2-game-1',
+      team1Score: 0,
+      team2Score: 4,
       roundNumber: 2,
     });
   });
@@ -705,8 +708,44 @@ describe('in-game state', () => {
 
     expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /end game 1/i })).toBeInTheDocument();
+    expect(screen.getByText('Next, set up Game 2.')).toBeVisible();
     // No further round entry while the game is decided.
     expect(screen.queryByRole('button', { name: /save round/i })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [true, 'Next, review and confirm the match result.'],
+    [false, 'Next, an admin must confirm the match result.'],
+  ] as const)('names the match decision after a second win (admin %s)', async (isAdmin, step) => {
+    const bundle = makeBundle({
+      games: [
+        game({ status: 'completed', winner_team_id: 'team-2' }),
+        game({ id: 'game-2', game_number: 2 }),
+      ],
+      rounds: [
+        round({
+          game_id: 'game-2',
+          round_number: 1,
+          team1_score: 0,
+          team2_score: 12,
+          net_points: 12,
+          winner_team: 2,
+        }),
+        round({
+          game_id: 'game-2',
+          round_number: 2,
+          team1_score: 0,
+          team2_score: 9,
+          net_points: 9,
+          winner_team: 2,
+        }),
+      ],
+      gamePlayers: gamePlayers('game-2'),
+    });
+    renderView(bundle, { isAdmin });
+    expect(screen.getByText(step)).toBeVisible();
+    await userEvent.click(screen.getByRole('button', { name: 'End Game 2' }));
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(step);
   });
 
   it('confirms game completion through the dialog', async () => {
@@ -800,6 +839,58 @@ describe('in-game state', () => {
     });
 
   const undoButton = () => screen.getByRole('button', { name: /undo last round/i });
+
+  // A second phone updates the game while this scorer is reading the question.
+  it.each([
+    ['a fourth round arrives', true],
+    ['the same score is re-entered at round 3', false],
+    ['the displayed points change', true],
+    ['the last round disappears', false],
+    ['score access ends', false],
+    ['the signal drops', true],
+    ['the signal drops and immediately returns', false],
+    ['a save starts', false],
+  ] as const)('cancels Undo and requires a new decision when %s', async (change, isAdmin) => {
+    const original = oneRound();
+    original.rounds = [1, 2, 3].map((round_number) => round({ round_number }));
+    const { rerender } = renderView(original, { isAdmin });
+    await userEvent.click(undoButton());
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('round 3 (8–5)');
+
+    const updated = { ...original, rounds: [...original.rounds] };
+    if (change === 'a fourth round arrives') updated.rounds.push(round({ round_number: 4 }));
+    if (change === 'the same score is re-entered at round 3') {
+      updated.rounds[2] = round({ round_number: 3, id: 'replacement' });
+    }
+    if (change === 'the displayed points change') {
+      updated.rounds[2] = round({ round_number: 3, team1_score: 7 });
+    }
+    if (change === 'the last round disappears') updated.rounds.pop();
+    if (change === 'the signal drops') act(() => onlineManager.setOnline(false));
+    if (change === 'the signal drops and immediately returns') {
+      act(() => {
+        onlineManager.setOnline(false);
+        onlineManager.setOnline(true);
+      });
+    }
+    if (change === 'a save starts') mockSubmitRound.isPending = true;
+    rerender(viewElement(updated, { isAdmin, canScore: change !== 'score access ends' }));
+
+    // Also try pressing the button if the dialog is still showing.
+    const confirm = screen.queryByRole('button', { name: 'Undo round' });
+    if (confirm) await userEvent.click(confirm);
+    expect(mockUndoLastRound.mutate).not.toHaveBeenCalled();
+    expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Undo canceled' }));
+    act(() => onlineManager.setOnline(true));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+  });
+
+  it('does not offer Undo for an optimistic row with no saved ID', () => {
+    const bundle = oneRound();
+    bundle.rounds[0].id = 'optimistic-game-1-1';
+    renderView(bundle);
+    expect(undoButton()).toBeDisabled();
+  });
 
   it('will not undo a round with no signal', async () => {
     onlineManager.setOnline(false);

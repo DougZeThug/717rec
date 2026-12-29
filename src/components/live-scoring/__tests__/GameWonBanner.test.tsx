@@ -12,6 +12,7 @@ const onConfirm = vi.fn();
 
 const banner = (props: Partial<BannerProps> = {}) => (
   <GameWonBanner
+    nextStep="Next, set up Game 2."
     gameNumber={1}
     team1Name="Baggers"
     team2Name="Tossers"

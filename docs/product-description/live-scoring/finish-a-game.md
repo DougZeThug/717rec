@@ -15,12 +15,13 @@ to confuse a scorer in a hurry.
 
 The scorer saves a round that takes their side from 19 to 23 against 15. The
 round input disappears. In its place, a bordered panel with a trophy reads
-"Game 1: _Team name_ won 23–15.", and under it in small grey text: "Wrong score?
-Undo the last round instead of ending the game."
+"Game 1: _Team name_ won 23–15." The full-width “End Game 1” button sits
+directly below it. The next line says “Next, set up Game 2.” Advice about
+undoing a mistake or waiting for signal appears below the button, so the
+button stays in place as the connection returns.
 
-A full-width button reads "End Game 1". Pressing it opens a dialog: "End Game 1?
-_Team name_ won 23–15." with "The next game (or the match result) comes after
-this." and two choices, "Keep scoring" and "End game".
+Pressing it opens a dialog with the same result and next step. The scorer
+can choose “Keep scoring” or “End game”.
 
 **The winner's points always come first, with the winner's name**, in the banner
 and in the dialog. The saved score keeps the teams in match order. (Until
@@ -84,10 +85,9 @@ banner's small print is telling the scorer to do when the score is wrong.
 
 ### While editing
 
-Pressing "End Game N" opens a confirmation and nothing else happens. The
-confirmation states the final score and what comes next, so a scorer who has lost
-track knows whether this is the last game or not — though it says "the next game
-(or the match result)" rather than deciding between them.
+Pressing "End Game N" opens a confirmation with the final score and next step.
+A second win sends the match to an admin for confirmation. Otherwise the
+scorer sets up the next game or resumes an existing open game.
 
 The confirmation stays open if the signal drops, or a round starts being filed,
 while it is up. Its "End game" button greys out and the reason appears in the
@@ -143,14 +143,14 @@ round does not either. A game that is already ended is never touched this way. T
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                                                             | Changed while editing                                                                                                                                               |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The user's role      | A scorer sees the End Game button. A spectator sees the banner alone and cannot end anything.                                                                                                                                              | Losing the right to score leaves the button on screen until the screen refetches; the write then fails.                                                             |
-| The connection       | With no signal the End Game button is greyed out and a line above it says the game cannot be ended until the signal comes back.                                                                                                            | Losing the signal greys the button. Reconnecting does not hand it straight back: it stays greyed, now naming the round still being filed, until that round settles. |
-| The record's state   | The banner appears only from the totals. A game already ended does not show it.                                                                                                                                                            | The other scorer ending the game first replaces the banner with the next stage, mid-dialog.                                                                         |
-| The season's state   | No effect.                                                                                                                                                                                                                                 | No effect.                                                                                                                                                          |
-| Viewport             | The banner is full width; the End Game button is 48 pixels high. On a phone the dialog is a centred box with a 16-pixel gap each side, never taller than the screen minus 32 pixels; it was full-width before the 2026-11-09 phone polish. | No effect.                                                                                                                                                          |
-| Keys the app honours | The dialog is a proper dialog: Escape closes it, focus is trapped, and returns to the button on close.                                                                                                                                     | Escape is the same as "Keep scoring".                                                                                                                               |
+| Modifier             | Set at arrival                                                                                                                                                                                                                                      | Changed while editing                                                                                                                                               |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The user's role      | A scorer sees the End Game button. A spectator sees the banner alone and cannot end anything.                                                                                                                                                       | Losing the right to score leaves the button on screen until the screen refetches; the write then fails.                                                             |
+| The connection       | With no signal the End Game button is greyed out and a line above it says the game cannot be ended until the signal comes back.                                                                                                                     | Losing the signal greys the button. Reconnecting does not hand it straight back: it stays greyed, now naming the round still being filed, until that round settles. |
+| The record's state   | The banner appears only from the totals. A game already ended does not show it.                                                                                                                                                                     | The other scorer ending the game first replaces the banner with the next stage, mid-dialog.                                                                         |
+| The season's state   | No effect.                                                                                                                                                                                                                                          | No effect.                                                                                                                                                          |
+| Viewport             | The banner is full width; the End Game button is at least 48 pixels high. On a phone the dialog is a centred box with a 16-pixel gap each side, never taller than the screen minus 32 pixels; it was full-width before the 2026-11-09 phone polish. | No effect.                                                                                                                                                          |
+| Keys the app honours | The dialog is a proper dialog: Escape closes it, focus is trapped, and returns to the button on close.                                                                                                                                              | Escape is the same as "Keep scoring".                                                                                                                               |
 
 ## Cancel and interrupt
 
@@ -216,10 +216,10 @@ screen changing is the confirmation.
 
 **On a phone.** Built for it.
 
-**Accessibility.** The confirmation is a proper dialog and is announced. The
-banner appearing — which removes the round input from under the scorer's fingers
-— is **not** announced, and neither is the screen changing after the game is
-ended.
+**Accessibility.** A live region announces the winner and score once the
+winning round settles. Scorers also hear the next step. The confirmation
+dialog repeats the result and the next step. Escape returns focus to the
+End Game button.
 
 **Side effects the user can notice.** None. Standings, records, and statistics do
 not move until the match result is saved.
@@ -240,17 +240,11 @@ not move until the match result is saved.
 - **Both scorers can press End Game at once.** One write wins; the other's screen
   has already moved on by the time their press lands. If the second press still
   lands, the same winner and score count as done. A different score is refused.
-- **The confirmation says "the next game (or the match result)"** rather than
-  telling the scorer which, even though the app knows.
 
 ## Open questions and verification
 
-- **The banner's arrival is silent and removes the scorer's input.** For a
-  sighted scorer this is obvious; for anyone using a screen reader the round
-  input simply stops existing. Worth an accessibility check.
-- **The confirmation could say which comes next.** The app knows whether this is
-  the deciding game; the wording hedges. A small wording improvement rather than
-  a defect.
+- Browser tests cover reconnecting at 320 pixels with regular and doubled text,
+  reduced motion and keyboard controls. Verify speech on a physical device.
 - Not confirmed by hand: whether ending a game feels slow, given it is not
   optimistic and the next panel waits for the round trip.
 - Not confirmed by hand: whether a scorer in practice understands "Wrong score?
@@ -261,7 +255,5 @@ not move until the match result is saved.
 - Assumption: leaving a game won-but-not-ended indefinitely is intended. Nothing
   cleans it up, and the state survives reloads by design.
 
-Verified against `717rec` commit `ea5c8f4`, except the End Game gate and the
-confirmation's behaviour while open, both changed after that commit — see
-B-48 in
+Original review at `ea5c8f4`. For the End Game gate, see B-48 in
 [`bug-triage.md`](../bug-triage.md#b-48-a-won-game-can-be-ended-on-a-round-that-is-still-on-its-way).

@@ -44,7 +44,7 @@ export const LiveMatchView: React.FC<LiveMatchViewProps> = ({
 
   const team1Players = useTeamPlayers(match.team1_id ?? undefined);
   const team2Players = useTeamPlayers(match.team2_id ?? undefined);
-  const { submitRound, undoLastRound } = useRoundMutations(matchId);
+  const { submitRound, undoLastRound } = useRoundMutations(matchId, canScore);
   const { startGame, confirmGameComplete, reopenGame } = useGameFlow(matchId);
   const { finalize, reopen } = useFinalizeMatch(matchId);
 

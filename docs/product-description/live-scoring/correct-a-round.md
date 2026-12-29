@@ -39,6 +39,7 @@ stateDiagram-v2
     [*] --> playing : a game is in progress with at least one round
     playing --> confirming : press Undo last round
     confirming --> playing : press Keep round (nothing changes)
+    confirming --> playing : the target, signal or access changed
     confirming --> undoing : press Undo round
     undoing --> playing : the round is deleted (commit) — totals and rotation go back
     undoing --> playing : failed (rolled back) — the round returns
@@ -53,9 +54,8 @@ may score. It is a small outlined button, right-aligned, reading "Undo last
 round". It is dead when there is nothing to undo, while a save or an undo is in
 flight, **with no signal**, and **while any round tapped on this screen is still
 waiting to be filed**. The sync notice above it says which of the last two it
-is. An undo names a game and a round number rather than a row this scorer wrote,
-so one sent before its round is filed would remove whatever is at that slot —
-possibly the other scorer's round.
+is. Undo needs the saved round's ID. The temporary entry on a phone cannot
+be undone until the league accepts it and the log refreshes.
 
 It stays available **after the game has been won but before it is ended**, which
 is deliberate: the win banner says so in as many words — "Wrong score? Undo the
@@ -91,9 +91,11 @@ press.
 
 ### While editing
 
-Nothing lives between pressing and confirming except the open dialog. There is no
-multi-round undo, no selection of which round to remove, and no history of
-corrections.
+The dialog remembers the game, the saved row's ID, the round number and both
+scores as they appeared when it opened. If a new round arrives, someone
+corrects that row, a save starts, or the scorer loses access or signal, the
+dialog closes and says “Undo canceled.” Check the score and open Undo again
+to make a fresh decision. Reconnecting never sends a delayed Undo.
 
 **Only the last round can be undone.** To remove an earlier one, every round
 after it must be undone first, one at a time, each with its own confirmation.
@@ -106,8 +108,9 @@ back at once. The button reads "Undoing…".
 On success the match is re-fetched and the other scorer's screen loses the round
 too, over the realtime connection.
 
-On failure the round comes back exactly where it was and a red toast says "Could
-not undo round" with the reason.
+If the league refuses the request, including when no row matches, a red toast
+says "Could not undo round" with the reason. The screen restores the previous
+score unless a newer update has already arrived, then refreshes the match.
 
 **Reopening a game is not optimistic.** The screen waits. On success the ended
 game becomes the current game, its rounds return to the round input's view, and
@@ -125,36 +128,37 @@ it once and not twice.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                   | Changed while editing                                                                                    |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| The user's role      | Both controls need the right to score. Notably **reopening a game is not admin-only** — any approved member of either team can do it, which is deliberate. Spectators see neither.               | Losing the right to score leaves the buttons on screen until the screen refetches; the write then fails. |
-| The record's state   | Undo needs at least one round in the current game. Reopen needs at least one completed game. Neither appears on an officially completed match.                                                   | If the other scorer undoes first, this screen's undo target changes underneath.                          |
-| The season's state   | No effect.                                                                                                                                                                                       | No effect.                                                                                               |
-| Viewport             | Both are comfortable tap targets: undo is 44 pixels high. On a phone the confirmations are centred boxes with a 16-pixel gap each side; they were full-width before the 2026-11-09 phone polish. | No effect.                                                                                               |
-| Keys the app honours | The dialogs are proper dialogs: Escape closes them, Tab is trapped inside, focus returns to the trigger on close.                                                                                | Escape cancels the confirmation without undoing.                                                         |
+| Modifier             | Set at arrival                                                                                                                                                                                   | Changed while editing                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| The user's role      | Both controls need the right to score. Notably **reopening a game is not admin-only** — any approved member of either team can do it, which is deliberate. Spectators see neither.               | The Undo dialog closes when the scorer loses access. |
+| The record's state   | Undo needs at least one round in the current game. Reopen needs at least one completed game. Neither appears on an officially completed match.                                                   | An open Undo closes if the last round changes.       |
+| The season's state   | No effect.                                                                                                                                                                                       | No effect.                                           |
+| Viewport             | Both are comfortable tap targets: undo is 44 pixels high. On a phone the confirmations are centred boxes with a 16-pixel gap each side; they were full-width before the 2026-11-09 phone polish. | No effect.                                           |
+| Keys the app honours | The dialogs are proper dialogs: Escape closes them, Tab is trapped inside, focus returns to the trigger on close.                                                                                | Escape cancels the confirmation without undoing.     |
 
 ## Cancel and interrupt
 
-| Event                                                       | Before the first edit                                                                                                                                                                | While editing or submitting                                                                                                                                                                    |
-| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Escape, or a Cancel button                                  | Nothing to cancel.                                                                                                                                                                   | **Escape closes the undo confirmation and nothing is undone**, the same as pressing "Keep round". It cannot stop an undo already sent.                                                         |
-| In-app navigation away, or switching tab within the page    | Nothing lost.                                                                                                                                                                        | An undo already sent still completes. The scorer returns to a match with the round gone and no message explaining it.                                                                          |
-| Browser back or forward                                     | Nothing lost.                                                                                                                                                                        | As above.                                                                                                                                                                                      |
-| Reload, or the tab closed                                   | The buttons return in the same state.                                                                                                                                                | A sent undo may have landed. The round history after reloading says which.                                                                                                                     |
-| Network lost mid-request                                    | The match will not load.                                                                                                                                                             | The undo fails, the round comes back, and a red toast gives the reason. Nothing is queued.                                                                                                     |
-| The request fails or times out                              | Not applicable.                                                                                                                                                                      | As above.                                                                                                                                                                                      |
-| The session expires                                         | Watching still works.                                                                                                                                                                | The write fails with the league's refusal as the message.                                                                                                                                      |
-| The same record changed in another tab, or by another user  | **The dangerous case.** The other scorer may save a new round between this scorer opening the confirmation and pressing Undo. The dialog names the round it captured when it opened. | Undo targets a specific game and round number, so it removes the round it named rather than "whatever is last now". If that round has already gone, nothing is removed and the app reports it. |
-| Browser autofill or a password manager writes into the form | No effect.                                                                                                                                                                           | No effect.                                                                                                                                                                                     |
-| The window loses focus                                      | No effect.                                                                                                                                                                           | No effect.                                                                                                                                                                                     |
+| Event                                                       | Before the first edit                                       | While editing or submitting                                                                                                            |
+| ----------------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Escape, or a Cancel button                                  | Nothing to cancel.                                          | **Escape closes the undo confirmation and nothing is undone**, the same as pressing "Keep round". It cannot stop an undo already sent. |
+| In-app navigation away, or switching tab within the page    | Nothing lost.                                               | An undo already sent still completes. The scorer returns to a match with the round gone and no message explaining it.                  |
+| Browser back or forward                                     | Nothing lost.                                               | As above.                                                                                                                              |
+| Reload, or the tab closed                                   | The buttons return in the same state.                       | A sent undo may have landed. The round history after reloading says which.                                                             |
+| Network lost mid-request                                    | The match will not load.                                    | The undo fails, the round comes back, and a red toast gives the reason. Nothing is queued.                                             |
+| The request fails or times out                              | Not applicable.                                             | As above.                                                                                                                              |
+| The session expires                                         | Watching still works.                                       | The write fails with the league's refusal as the message.                                                                              |
+| The same record changed in another tab, or by another user  | The dialog identifies the saved row present when it opened. | A visible change cancels Undo. If a refresh missed the change, the league checks the last row before deletion.                         |
+| Browser autofill or a password manager writes into the form | No effect.                                                  | No effect.                                                                                                                             |
+| The window loses focus                                      | No effect.                                                  | No effect.                                                                                                                             |
 
-After an interrupt the totals are recomputed from whatever rounds survive, so the
-screen is never wrong — only possibly not what the scorer expected.
+The app checks the latest cached round before making the request, then reads
+the latest ID from the league. The delete must match that original ID, game,
+round number and both scores. A replacement with identical points survives.
 
-> **Technical note:** undo deletes by **both** game and round number rather than
-> "the newest row", so two scorers undoing at the same moment cannot remove two
-> different rounds by accident. The worst case is that one of them removes
-> nothing.
+The league also restricts ordinary scorers to the latest round of an open game.
+Admins have broader correction rights. For them, a round added between the
+server read and the delete can make the original row an earlier round. Those
+two operations are separate.
 
 ## Interactions with other systems
 
@@ -164,8 +168,8 @@ needs admin. See
 
 **Season scoping.** None.
 
-**Validation and error display.** Nothing is validated; a round either exists to
-be removed or does not. Failures carry the league's own message.
+**Validation and error display.** Undo rechecks the decision against the
+current log. A stale confirmation asks the scorer to check the score.
 
 **Unsaved changes.** None. Both actions are immediate.
 
@@ -198,7 +202,7 @@ side effects; see [`finish-the-match.md`](finish-the-match.md).
 ## Edge cases
 
 - **Only the last round can be undone.** Fixing round 3 of a twenty-round game
-  means twenty confirmations.
+  means eighteen confirmations.
 - **Undo is available after the game is won**, and the banner tells the scorer to
   use it rather than ending the game.
 - **Fixed: reopening a game had no confirmation** while undoing one round had
@@ -211,8 +215,7 @@ side effects; see [`finish-the-match.md`](finish-the-match.md).
   see. Both screens are now told.
 - **Undoing every round of a game** leaves a game in progress with no rounds,
   which is the same state as one just started.
-- **The undo dialog names the round it captured when it opened**, which may no
-  longer be the last round by the time it is confirmed.
+- **A replacement needs a fresh decision**, even if the scores match exactly.
 - **No screen shows a record of a correction.** Nothing in the app shows that a
   round was entered and removed. The database does keep one: an undo writes a row
   naming the scorer and the time, once migration `20261120130000` is applied
@@ -239,8 +242,8 @@ side effects; see [`finish-the-match.md`](finish-the-match.md).
 - Still worth checking with two devices: that the notice really does reach the
   other scorer's screen. Both orderings are covered by tests, but neither has
   been watched on two real phones.
-- Not confirmed by hand: whether undoing a round that has already been undone by
-  the other scorer produces a message, or passes silently.
+- Browser tests with two simulated scorers cover a later round and a replacement
+  at the same number. Repeat on two physical phones with a real connection.
 - Not confirmed by hand: how the round history looks mid-undo, given the removal
   is optimistic.
 - Not confirmed by hand: whether the thrower bar visibly steps back when a round
@@ -248,4 +251,4 @@ side effects; see [`finish-the-match.md`](finish-the-match.md).
 - Assumption: reopening a game does not delete its rounds. The service reopens
   rather than clears, but this was not observed.
 
-Verified against `717rec` commit `ea5c8f4`.
+Original review at `ea5c8f4`. Undo coverage is in `e2e/score-entry.spec.ts`.

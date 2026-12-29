@@ -21,6 +21,11 @@ export interface InsertRoundInput {
   enteredByUserId: string;
 }
 
+export type UndoRoundInput = Pick<
+  InsertRoundInput,
+  'gameId' | 'roundNumber' | 'team1Score' | 'team2Score'
+> & { roundId: string };
+
 export const RoundService = {
   insertRound: async (input: InsertRoundInput): Promise<MatchRoundRow> => {
     if (!isValidRoundScore(input.team1Score) || !isValidRoundScore(input.team2Score)) {
@@ -68,17 +73,38 @@ export const RoundService = {
   },
 
   /**
-   * Undo: delete one specific round. Filtering on BOTH game and round number
-   * makes a concurrent double-undo remove nothing instead of the wrong round;
+   * A corrected round can reuse both the number and the scores. Match the
+   * original ID as well, so this cannot remove a replacement row.
    * RLS additionally restricts non-admins to the latest round of the game.
    */
-  deleteLastRound: async (gameId: string, roundNumber: number): Promise<boolean> => {
+  deleteLastRound: async (
+    { gameId, roundNumber, roundId, team1Score, team2Score }: UndoRoundInput,
+    signal: AbortSignal
+  ): Promise<boolean> => {
+    // A disconnected realtime feed may have missed a later round. This check
+    // matters even for admins, who are exempt from the latest-round policy.
+    const latest = await supabase
+      .from('match_rounds')
+      .select('id, games!match_rounds_game_id_fkey!inner(status)')
+      .eq('game_id', gameId)
+      .eq('games.status', 'in_progress')
+      .order('round_number', { ascending: false })
+      .limit(1)
+      .abortSignal(signal);
+    if (signal.aborted) return false;
+    if (latest.error) handleLiveScoringError(latest.error, 'Failed to check the last round');
+    if (latest.data?.[0]?.id !== roundId) return false;
+
     const { data, error } = await supabase
       .from('match_rounds')
       .delete()
       .eq('game_id', gameId)
       .eq('round_number', roundNumber)
-      .select('id');
+      .eq('id', roundId)
+      .eq('team1_score', team1Score)
+      .eq('team2_score', team2Score)
+      .select('id')
+      .abortSignal(signal);
 
     if (error) handleLiveScoringError(error, 'Failed to undo round');
     return (data?.length ?? 0) > 0;
