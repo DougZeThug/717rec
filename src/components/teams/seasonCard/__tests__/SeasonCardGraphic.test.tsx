@@ -25,6 +25,7 @@ const card: SeasonCard = {
   seasonName: 'Fall 2026',
   divisionName: null,
   finish: null,
+  notice: null,
   parts: { regular: '7–0', playoffs: null },
   total: '7–0',
   matches,
@@ -55,6 +56,11 @@ describe('SeasonCardGraphic', () => {
     expect(screen.getAllByText('7–0')).toHaveLength(2);
     expect(screen.getAllByText('W')).toHaveLength(7);
     expect(screen.getByText('Results as of December 28, 2026')).toBeInTheDocument();
+  });
+
+  it('says why it names no finish', () => {
+    show(0, {}, { ...card, notice: 'The records do not agree yet.' });
+    expect(screen.getByText('The records do not agree yet.')).toBeInTheDocument();
   });
 
   it('makes a long team name smaller, so it takes no room from the results', () => {

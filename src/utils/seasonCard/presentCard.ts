@@ -34,6 +34,8 @@ export interface CardPresentation {
   record: Array<[string, string]>;
   headline: string;
   text: string;
+  /** Why the card names no finish, while it is in doubt. */
+  notice: string | null;
   isTitle: boolean;
   /** The matches of the headline, each with its score. Empty for a strip. */
   rows: ResultRow[];
@@ -80,6 +82,7 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
     record: recordParts(card),
     headline: option.headline,
     text: option.text,
+    notice: card.notice,
     isTitle: option.treatment === 'title',
     rows: isStrip
       ? []
@@ -106,6 +109,7 @@ export const cardMessage = (shown: CardPresentation): string =>
     [shown.teamName, shown.seasonLine].join(' · '),
     shown.headline,
     shown.text,
+    ...(shown.notice ? [shown.notice] : []),
     ...shown.rows.map(({ spoken }) => spoken),
     ...(shown.number ? [shown.number] : []),
     `Record: ${shown.record.map(([label, value]) => `${label} ${value}`).join(', ')}.`,

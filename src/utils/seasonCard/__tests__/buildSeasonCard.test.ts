@@ -553,6 +553,90 @@ describe('a title won through a bracket reset', () => {
     expect(card.finish).toBe('Runner-up');
   });
 
+  // The stored totals are frozen too, so the rows do not add up to them any more.
+  describe('a final corrected after the season record was frozen', () => {
+    const frozen = { ...CHAMPION, matchWins: 5, matchLosses: 1 };
+    const NOTICE =
+      'The season record and the playoff results do not agree yet, so this card names no finish.';
+    const lostFinal = () => {
+      const matches = comeback();
+      Object.assign(matches[5], { result: 'L', games: [1, 2] });
+      return matches;
+    };
+    const recap = {
+      seasonSlug: 'fall-2026',
+      weekNumber: 8,
+      weekStartIso: '2026-11-19T04:00:00.000Z',
+      weekEndIso: '2026-11-26T04:00:00.000Z',
+      line: 'Champions again.',
+      names: {},
+    };
+    const everything = (card: SeasonCard) =>
+      card.options
+        .map(
+          (entry) =>
+            JSON.stringify(presentCard(card, entry)) + cardMessage(presentCard(card, entry))
+        )
+        .join('\n');
+
+    it('withholds the title everywhere, says why, and names no opponent', () => {
+      const card = build(
+        source(
+          lostFinal(),
+          { ...BRACKET, champions: { us: 'Recreational' }, editions: [recap] },
+          frozen
+        )
+      );
+      expect(card).toMatchObject({ total: '5–1', parts: null, finish: null, notice: NOTICE });
+      expect(keys(card)).toEqual(['record']);
+      expect(everything(card)).not.toMatch(/\btitle|champ|runner|2nd|Dogs/i);
+      expect(cardMessage(presentCard(card, card.options[0]))).toContain(NOTICE);
+      // The old link still opens, and says what it can.
+      expect(readMoment(card, { key: 'title', event: null })).toMatchObject({
+        option: { key: 'record' },
+        change: expect.stringContaining('This link showed “The title”.'),
+      });
+    });
+
+    it('names no finish either when the correction makes the runner-up the winner', () => {
+      const second = { isRunnerUp: true, playoffRank: 2, matchWins: 4, matchLosses: 2 };
+      const card = build(source(comeback(), BRACKET, second));
+      expect(card).toMatchObject({ total: '4–2', finish: null, notice: NOTICE });
+      expect(keys(card)).toEqual(['record']);
+    });
+
+    it('is a full card again when the season record catches up, in both directions', () => {
+      const lost = build(source(lostFinal(), BRACKET, { isRunnerUp: true, playoffRank: 2 }));
+      expect(lost).toMatchObject({ total: '4–2', finish: 'Runner-up', notice: null });
+      const won = build(source(comeback(), BRACKET, frozen));
+      expect(won).toMatchObject({ total: '5–1', finish: 'Champion', notice: null });
+      expect(won.options[0].key).toBe('title');
+    });
+
+    it('knows two playoff losses deny a title when a row is missing too', () => {
+      const card = build(source(lostFinal().slice(1), BRACKET, frozen));
+      expect(card).toMatchObject({ finish: null, notice: NOTICE });
+    });
+
+    it.each<[string, (matches: CardMatch[]) => unknown]>([
+      ['a missing regular-season row', (matches) => matches.splice(0, 1)],
+      ['a missing last final', (matches) => matches.splice(5, 1)],
+      ['a final stored twice', (matches) => matches.push({ ...matches[5], id: 'copy' })],
+      // One loss stored twice is still one loss.
+      ['a loss stored twice', (matches) => matches.push({ ...matches[2], id: 'copy' })],
+      [
+        'a corrected regular-season match',
+        (matches) => Object.assign(matches[0], { result: 'L', games: [1, 2] }),
+      ],
+    ])('keeps the stored title beside %s', (_why, change) => {
+      const matches = comeback();
+      change(matches);
+      const card = build(source(matches, BRACKET, frozen));
+      expect(card).toMatchObject({ parts: null, finish: 'Champion', notice: null });
+      expect(keys(card)).toEqual(['title', 'record']);
+    });
+  });
+
   it('prints no place when the record says second and the bracket says first', () => {
     const second = { isRunnerUp: true, playoffRank: 2 };
     expect(build(source(comeback(), BRACKET, second)).finish).toBeNull();

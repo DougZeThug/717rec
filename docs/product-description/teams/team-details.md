@@ -123,6 +123,18 @@ bracket is right: a stored champion that lost it reads "Runner-up" on the card, 
 that won it with another stored place gets no place there. Two old brackets store both
 finals in one round: the position in the round then says which one was the last.
 
+**A finish in doubt (2026-12-29).** The stored wins and losses can be as old as the stored
+place: a final corrected after the season closed changes the match, not the season record.
+Then the matches do not add up to the record, and the last final denies the stored place.
+The card names no finish and tells no title, on the page, in the picture and in the copied
+text. Its only choice is the plain record, with one line: "The season record and the playoff
+results do not agree yet, so this card names no finish." It names no opponent. When the
+season record is corrected too, the full card comes back. A match that is missing or stored
+twice proves nothing alone: the stored place then stays, unless the team lost two matches in
+one double elimination bracket. In a single elimination bracket the last final is not
+marked, so the card cannot see a wrong title there. (Before, the card still said "Champion"
+over a lost final.)
+
 Each choice comes from the stored results, so a corrected score changes it or removes it.
 A team that dropped out that season is never named, and its match still counts. A match
 with no stored score is never told. When the match rows do not add up to the stored

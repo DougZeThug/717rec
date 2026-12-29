@@ -208,6 +208,18 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
         <div style={{ fontSize: fit(shown.text, [[150, 32]], isFull ? 25 : 27), lineHeight: 1.4 }}>
           <ScoreText>{shown.text}</ScoreText>
         </div>
+        {shown.notice && (
+          <div
+            style={{
+              fontSize: 28,
+              lineHeight: 1.4,
+              borderLeft: `8px solid ${recapColors.orange}`,
+              paddingLeft: 20,
+            }}
+          >
+            {shown.notice}
+          </div>
+        )}
         {shown.strip && <Strip strip={shown.strip} number={shown.number} />}
         {shown.rows.length > 0 && <Ledger rows={shown.rows} color={color} isFull={isFull} />}
       </div>

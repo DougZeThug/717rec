@@ -43,6 +43,7 @@ const CARD: SeasonCard = {
   seasonName: 'Fall 2026',
   divisionName: 'Recreational',
   finish: '5th in the playoffs',
+  notice: null,
   parts: { regular: '1–1', playoffs: null },
   total: '1–1',
   matches: [match('1', 'L'), match('2', 'W')],
@@ -68,6 +69,8 @@ const CARD: SeasonCard = {
     },
   ],
 };
+
+const IN_DOUBT = 'The records do not agree yet.';
 
 const Address = () => <p data-testid="address">{useLocation().search}</p>;
 const page = (search: string) => (
@@ -108,6 +111,14 @@ afterEach(() => {
 });
 
 describe('TeamSeasonCard', () => {
+  it('says why it names no finish on the card and in the copied text', async () => {
+    show({ kind: 'card', card: { ...CARD, finish: null, notice: IN_DOUBT } });
+    expect(screen.getByRole('article', { name: 'Corn Kitties' })).toHaveTextContent(IN_DOUBT);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
+    expect(await navigator.clipboard.readText()).toContain(IN_DOUBT);
+  });
+
   it('shows the full record beside the words, and the results as text', () => {
     showCard();
     expect(screen.getByRole('article', { name: 'Corn Kitties' })).toHaveTextContent(

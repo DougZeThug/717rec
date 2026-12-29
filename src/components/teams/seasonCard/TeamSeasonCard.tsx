@@ -86,6 +86,9 @@ const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: s
       <p className="text-base leading-snug [overflow-wrap:anywhere]">
         <ScoreText>{shown.text}</ScoreText>
       </p>
+      {shown.notice && (
+        <p className="border-l-4 border-paper-orange pl-3 text-base leading-snug">{shown.notice}</p>
+      )}
       <SeasonCardResults shown={shown} />
       {shown.number && <p className="paper-mono text-xs">{shown.number}</p>}
     </div>
