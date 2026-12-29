@@ -28,6 +28,27 @@ export function deriveMatchState(games: GameSummary[]): MatchState {
   return { gameWins, matchWinner, nextGameNumber, isComplete: matchWinner !== null };
 }
 
+/**
+ * What the scorer does once this game ends with this winner: the same choice of
+ * panel the live screen makes, said beforehand. Null when nothing is left to do.
+ */
+export function stepAfterGame(
+  games: GameSummary[],
+  ending: { gameNumber: number; winnerSide: TeamSide }
+): string | null {
+  const after = games.map((game): GameSummary =>
+    game.gameNumber === ending.gameNumber
+      ? { ...game, status: 'completed', winnerSide: ending.winnerSide }
+      : game
+  );
+  const { isComplete, nextGameNumber } = deriveMatchState(after);
+  if (isComplete) return 'review the match result';
+  // An earlier game was reopened to correct it, and a later one is still open.
+  const open = after.find((game) => game.status === 'in_progress');
+  if (open) return `finish Game ${open.gameNumber}`;
+  return nextGameNumber === null ? null : `set up Game ${nextGameNumber}`;
+}
+
 /** Next round number for a game, tolerant of unsorted input. */
 export function nextRoundNumber(rounds: Pick<RoundRecord, 'roundNumber'>[]): number {
   return rounds.reduce((max, r) => Math.max(max, r.roundNumber), 0) + 1;

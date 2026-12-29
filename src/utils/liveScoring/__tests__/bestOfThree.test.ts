@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { deriveMatchState, nextRoundNumber } from '../bestOfThree';
+import { deriveMatchState, nextRoundNumber, stepAfterGame } from '../bestOfThree';
 import type { GameSummary } from '../types';
 
 const game = (
@@ -57,6 +57,43 @@ describe('deriveMatchState', () => {
     ]);
     expect(state.nextGameNumber).toBeNull();
     expect(state.isComplete).toBe(false);
+  });
+});
+
+describe('stepAfterGame', () => {
+  it.each<[string, GameSummary[], 1 | 2, string]>([
+    ['the first game', [game(1, 'in_progress', null)], 2, 'set up Game 2'],
+    [
+      'a second win',
+      [game(1, 'completed', 2), game(2, 'in_progress', null)],
+      2,
+      'review the match result',
+    ],
+    ['one win each', [game(1, 'completed', 1), game(2, 'in_progress', null)], 2, 'set up Game 3'],
+    [
+      'the last game',
+      [game(1, 'completed', 1), game(2, 'completed', 2), game(3, 'in_progress', null)],
+      1,
+      'review the match result',
+    ],
+    [
+      'a reopened game before one still open',
+      [game(1, 'in_progress', null), game(2, 'in_progress', null)],
+      1,
+      'finish Game 2',
+    ],
+  ])('names what follows %s', (_name, games, winnerSide, step) => {
+    const ending = games.find(({ status }) => status === 'in_progress');
+    expect(stepAfterGame(games, { gameNumber: ending?.gameNumber ?? 0, winnerSide })).toBe(step);
+  });
+
+  it('promises nothing when no winner can be read from a finished match', () => {
+    const games = [
+      game(1, 'completed', null),
+      game(2, 'completed', null),
+      game(3, 'in_progress', null),
+    ];
+    expect(stepAfterGame(games, { gameNumber: 3, winnerSide: 1 })).toBeNull();
   });
 });
 

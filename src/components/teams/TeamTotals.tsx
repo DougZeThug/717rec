@@ -11,6 +11,7 @@ import { getPowerScoreColor, getSosColor, getSweepRateColor } from '@/utils/colo
 import { formatOrdinal } from '@/utils/percentileUtils';
 
 import PlayoffHistoryList from './PlayoffHistoryList';
+import { useDeniedSeason, withoutDeniedFinish } from './seasonCard/deniedSeason';
 
 interface TeamTotalsProps {
   teamId: string;
@@ -101,6 +102,7 @@ const DivisionRecordCard: React.FC<DivisionRecordCardProps> = ({ name, record })
 const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) => {
   const { totals, isLoading, error, refetch } = useTeamTotalsComputed(teamId);
   const { getTeamPercentiles } = useLeaguePercentiles();
+  const deniedSeason = useDeniedSeason();
 
   const percentiles = getTeamPercentiles(teamId);
 
@@ -173,6 +175,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
     );
   }
 
+  const { championships, runnerUps, finishes } = withoutDeniedFinish(totals, deniedSeason);
   const hasDivisionRecords =
     totals.division_records &&
     (totals.division_records.competitive.wins + totals.division_records.competitive.losses > 0 ||
@@ -204,7 +207,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           }
           primary
         >
-          {totals.championships || 0}
+          {championships || 0}
         </CareerStatTile>
 
         <CareerStatTile
@@ -238,7 +241,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           {totals.career_playoff_wins}-{totals.career_playoff_losses}
         </CareerStatTile>
 
-        <CareerStatTile label="Runner-ups">{totals.runner_ups || 0}</CareerStatTile>
+        <CareerStatTile label="Runner-ups">{runnerUps || 0}</CareerStatTile>
 
         <CareerStatTile
           label="Career Sweep Rate"
@@ -304,7 +307,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
         </span>
         {/* Every finish, newest season first; the stored list stays in rank
             order for the Power Score. No finishes: one plain line. */}
-        <PlayoffHistoryList teamId={teamId} finishes={totals.playoff_finishes ?? []} />
+        <PlayoffHistoryList teamId={teamId} finishes={finishes} />
       </div>
     </>
   );

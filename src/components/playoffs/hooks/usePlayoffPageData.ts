@@ -13,7 +13,9 @@ import { useActiveSeason, usePlayoffActiveSeason } from '@/hooks/useSeasons';
 import { deleteBracket as deleteBracketService } from '@/services/brackets/BracketWriteService';
 import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { convertErrorToString, getUIErrorMessage, logError } from '@/utils/errorHandler';
+import { TEAM_PATH_PARAM } from '@/utils/history/bracketLinks';
 import { bracketLog, cacheLog, errorLog, playoffLog } from '@/utils/logger';
+import { readTeamPath, type TeamPath } from '@/utils/playoffs/teamPath';
 
 type Division = ReturnType<typeof useDivisions>['divisions'][number];
 type TeamsByDivision = Record<string, Team[]>;
@@ -54,6 +56,8 @@ export interface PlayoffPageData {
   handleTeamDivisionChange: (teamId: string, divisionName: string) => Promise<void>;
   refetchBrackets: () => Promise<void>;
   bracket: SimpleBracketData | null | undefined;
+  /** The matches of the team in the address (`?team=`), when it played in this bracket. */
+  teamPath?: TeamPath | null;
   teams: Team[];
   teamsLoading: boolean;
   deleteBracket: (bracketId: string, bracketName: string) => Promise<void>;
@@ -142,6 +146,8 @@ export function usePlayoffPageData(): PlayoffPageData {
 
         const newSearchParams = new URLSearchParams(searchParams);
         newSearchParams.set('bracket', id);
+        // One team's path belongs to the bracket the link named.
+        newSearchParams.delete(TEAM_PATH_PARAM);
         // Mark the new history entry as opened from this page's own list, so
         // "Back to brackets" can step back to that list instead of adding a
         // second one. The mark is set only when the address has no bracket yet:
@@ -161,6 +167,7 @@ export function usePlayoffPageData(): PlayoffPageData {
       } else {
         const newSearchParams = new URLSearchParams(searchParams);
         newSearchParams.delete('bracket');
+        newSearchParams.delete(TEAM_PATH_PARAM);
         // Replace, not push. This closes a bracket that was deleted, or one with no
         // list step behind it to go back to (see closeBracket), and the phone's Back
         // button must not open it again.
@@ -301,9 +308,16 @@ export function usePlayoffPageData(): PlayoffPageData {
       const next = new URLSearchParams(searchParams);
       next.set('season', id);
       next.delete('bracket');
+      next.delete(TEAM_PATH_PARAM);
       setSearchParams(next);
     },
     [searchParams, setSearchParams]
+  );
+
+  const pathTeamId = searchParams.get(TEAM_PATH_PARAM);
+  const teamPath = useMemo(
+    () => readTeamPath(selectedBracket, pathTeamId),
+    [selectedBracket, pathTeamId]
   );
 
   const { data: teamsData, isLoading: teamsLoading } = usePlayoffTeams();
@@ -526,6 +540,7 @@ export function usePlayoffPageData(): PlayoffPageData {
     handleTeamDivisionChange,
     refetchBrackets,
     bracket: selectedBracket,
+    teamPath,
     teams: teamsData || [],
     teamsLoading,
     deleteBracket,

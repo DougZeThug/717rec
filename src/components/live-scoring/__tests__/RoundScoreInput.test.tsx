@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -282,6 +282,96 @@ describe('RoundScoreInput', () => {
 
     expect(screen.queryByTestId('net-preview')).not.toBeInTheDocument();
     expect(onSelectionDiscarded).not.toHaveBeenCalled();
+  });
+
+  // `isSubmitting` comes back from the parent a render later, so it cannot stop
+  // the second press of one moment.
+  describe('one press, one round', () => {
+    const saveButton = () => screen.getByRole('button', { name: /save round/i });
+    /** Two presses with no render between them: in the same tick, or one later. */
+    const pressTwice = async (sameTick = true) => {
+      const button = saveButton();
+      await act(async () => {
+        button.click();
+        if (!sameTick) await Promise.resolve();
+        button.click();
+      });
+    };
+
+    it.each([
+      ['with a signal, in one tick', 'saved', true],
+      ['with a signal, a tick later', 'saved', false],
+      ['with no signal, in one tick', 'queued', true],
+      ['with no signal, a tick later', 'queued', false],
+    ] as const)('files a double press once: %s', async (_name, outcome, sameTick) => {
+      onSubmit.mockResolvedValue(outcome);
+      renderInput();
+      await tapScore('Baggers', 8);
+      await tapScore('Tossers', 5);
+      await pressTwice(sameTick);
+
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+      expect(within(grid('Baggers')).queryByRole('button', { pressed: true })).toBeNull();
+    });
+
+    it('takes the next round at once', async () => {
+      onSubmit.mockResolvedValue('queued');
+      const { rerender } = renderInput();
+      await tapScore('Baggers', 8);
+      await tapScore('Tossers', 5);
+      await userEvent.click(saveButton());
+      rerender(inputElement({ roundNumber: 4, roundKey: 'game-1:4' }));
+
+      await tapScore('Baggers', 0);
+      await tapScore('Tossers', 9);
+      await userEvent.click(saveButton());
+
+      expect(onSubmit).toHaveBeenCalledTimes(2);
+      expect(onSubmit).toHaveBeenLastCalledWith(
+        expect.objectContaining({ team1Score: 0, team2Score: 9 })
+      );
+    });
+
+    it('can try again after each refusal, with the taps still there', async () => {
+      onSubmit.mockRejectedValueOnce(new Error('no')).mockRejectedValueOnce(new Error('no'));
+      onSubmit.mockResolvedValue('saved');
+      renderInput();
+      await tapScore('Baggers', 8);
+      await tapScore('Tossers', 5);
+      for (const calls of [1, 2, 3]) {
+        await pressTwice();
+        expect(onSubmit).toHaveBeenCalledTimes(calls);
+        expect(onSubmit).toHaveBeenLastCalledWith(
+          expect.objectContaining({ team1Score: 8, team2Score: 5 })
+        );
+      }
+      expect(saveButton()).toBeDisabled();
+    });
+
+    // The browser said there was a signal, and there was none: the save waits,
+    // and its answer comes when the next round is already on the screen.
+    it.each(['saved', 'refused'])('a late answer (%s) leaves the next round alone', async (end) => {
+      let settle: () => void = () => undefined;
+      onSubmit.mockReturnValue(
+        new Promise((resolve, reject) => {
+          settle = () => (end === 'saved' ? resolve('saved') : reject(new Error('no')));
+        })
+      );
+      const { rerender } = renderInput();
+      await tapScore('Baggers', 8);
+      await tapScore('Tossers', 5);
+      await userEvent.click(saveButton());
+      rerender(inputElement({ roundNumber: 4, roundKey: 'game-1:4' }));
+      await tapScore('Baggers', 2);
+      await act(async () => {
+        settle();
+        await Promise.resolve();
+      });
+
+      expect(within(grid('Baggers')).getByRole('button', { pressed: true })).toHaveTextContent('2');
+      expect(screen.queryByText(/did not save/)).not.toBeInTheDocument();
+      expect(onSelectionDiscarded).not.toHaveBeenCalled();
+    });
   });
 
   it('disables everything while a round is being saved', () => {

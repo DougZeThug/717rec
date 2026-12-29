@@ -9,12 +9,20 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTeamSeasonBreakdown } from '@/hooks/teams/seasonBreakdown';
 
+import { useDeniedSeason, withoutDeniedPlace } from './seasonCard/deniedSeason';
+
 interface TeamAdvancedStatsSectionProps {
   teamId: string;
 }
 
 const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ teamId }) => {
-  const { advancedStats, isLoading, error, refetch } = useTeamSeasonBreakdown(teamId);
+  const { advancedStats: stored, isLoading, error, refetch } = useTeamSeasonBreakdown(teamId);
+  const deniedSeason = useDeniedSeason();
+  const advancedStats = stored && {
+    ...stored,
+    seasons: stored.seasons.map((season) => withoutDeniedPlace(season, deniedSeason)),
+    bestSeason: stored.bestSeason && withoutDeniedPlace(stored.bestSeason, deniedSeason),
+  };
   const [expandedSeasons, setExpandedSeasons] = useState<Set<string>>(new Set());
 
   const toggleSeason = (seasonId: string) => {

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PlayoffFinish } from '@/utils/career/types';
 
+import { DeniedSeasonContext } from '../seasonCard/deniedSeason';
 import TeamTotals from '../TeamTotals';
 
 const { finishes, totalsExtra, brackets } = vi.hoisted(() => ({
@@ -69,10 +70,12 @@ const finish = (
   ...extra,
 });
 
-const renderTotals = () =>
+const renderTotals = (denied: string | null = null) =>
   render(
     <MemoryRouter>
-      <TeamTotals teamId="team-1" standalone />
+      <DeniedSeasonContext.Provider value={denied}>
+        <TeamTotals teamId="team-1" standalone />
+      </DeniedSeasonContext.Provider>
     </MemoryRouter>
   );
 
@@ -100,6 +103,20 @@ describe('TeamTotals Playoff History', () => {
   it('prints the section label as paper caps', () => {
     renderTotals();
     expect(screen.getByText('Playoff History')).toHaveClass('paper-caps');
+  });
+
+  it('neither counts nor names a title that the season card above holds back', () => {
+    finishes.current = [
+      finish(1, 'Fall 2026', '2026-10-01', { wins: 5, losses: 1 }),
+      finish(1, 'Spring 2026', '2026-04-01'),
+    ];
+    totalsExtra.championships = 2;
+    renderTotals('season-Fall 2026');
+    expect(rows()).toEqual([
+      'Fall 2026 | Place under review | Competitive · 5-1',
+      'Spring 2026 | Champion | Competitive',
+    ]);
+    expect(screen.getByText('Championships').parentElement?.parentElement).toHaveTextContent(/1$/);
   });
 
   // A team with no honors gets a plain, deliberate line, not a missing section.

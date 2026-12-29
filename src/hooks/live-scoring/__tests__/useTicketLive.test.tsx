@@ -82,6 +82,47 @@ describe('useTicketLive', () => {
     expect(night.isInPlay).toBe(true);
   });
 
+  // At 11:00 AM on Friday the 7:00 match is 16 hours old, and the 8:30 one is not.
+  describe('a match of the night that is owed a score', () => {
+    const early = match('early');
+    const late = match('late', { date: '2026-12-18T01:30:00.000Z' });
+    const lastWeek = match('old', { date: '2026-12-11T00:00:00.000Z' });
+    beforeEach(() => void vi.setSystemTime(new Date('2026-12-18T16:00:00.000Z')));
+
+    it('comes first while it is being scored', () => {
+      mocks.progress = new Map([['early', started]]);
+      const night = read([late], [lastWeek, early]);
+      expect(night.focus).toMatchObject({ primaryId: 'early', upNextId: null });
+      expect(night.isInPlay).toBe(true);
+    });
+
+    it('is part of the question when both are being scored', () => {
+      mocks.progress = new Map([
+        ['early', started],
+        ['late', started],
+      ]);
+      expect(read([late], [early]).focus.conflictIds).toEqual(['early', 'late']);
+    });
+
+    it('asks nothing when only owed matches are left: play is over', () => {
+      mocks.progress = new Map([
+        ['early', started],
+        ['late', started],
+      ]);
+      const night = read([], [early, late]);
+      expect(night.focus).toEqual({ primaryId: null, upNextId: null, conflictIds: [] });
+      expect(night.isInPlay).toBe(false);
+    });
+
+    it('is never next, and a match left open last week does not hold tonight back', () => {
+      mocks.progress = new Map([['old', started]]);
+      expect(read([late], [lastWeek, early]).focus).toMatchObject({
+        primaryId: 'late',
+        upNextId: 'late',
+      });
+    });
+  });
+
   it('promotes nothing on a night to come, and does not worry about a failed check', () => {
     expect(read([match('m1', { date: NEXT_WEEK })]).focus.primaryId).toBeNull();
     mocks.failed = true;

@@ -3,12 +3,13 @@
  * its own results can prove. The team picks what the card says. Pure functions
  * over the stored rows; the reads live in services/seasonCard.
  */
-import type { CardEdition, CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
-import { playoffGroup } from '@/utils/history/recordBook';
+import type { CardEdition, CardMatch, SeasonCardSource } from '@/types/seasonCard';
+import { compareMatchesHref } from '@/utils/compareLinks';
 import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
 
 import { findMoments } from './moments';
+import { recordOf, seasonMatches, trustBracket } from './trustBracket';
 
 /** A team as its profile shows it today. */
 export interface CardTeam {
@@ -34,13 +35,23 @@ export interface SeasonCardOption {
   /** What the picker calls it. */
   label: string;
   headline: string;
+  /**
+   * What the headline leaves open. It repeats no score that the results under it
+   * print: only a strip has none.
+   */
   text: string;
+  /** One short fact that goes after the headline in the pasted text. */
+  share?: string;
+  /** The title in one line, for a list of champions that names the team already. */
+  line?: string;
   /** How the results are drawn: in order, as scores, or as a title. */
   treatment: 'strip' | 'ledger' | 'title';
   /** The matches the headline is about. */
   matchIds: string[];
-  /** What a match did for the title, by match id: "Forced the reset". */
+  /** What stands beside a match, by match id: "Forced the reset", "No. 2 seed". */
   roles?: Record<string, string>;
+  /** The match that decided the story: its score is printed in orange. */
+  deciderId?: string;
   /**
    * Which match, opponent or night the words are about, when the key alone does
    * not say: after a correction the "first win" can be another match.
@@ -58,6 +69,8 @@ export interface SeasonCard {
   seasonName: string;
   divisionName: string | null;
   finish: string | null;
+  /** Said on every version of the card while its finish is in doubt. */
+  notice: string | null;
   /** Null when the match rows do not add up to the stored totals. */
   parts: { regular: string; playoffs: string | null } | null;
   total: string;
@@ -72,20 +85,6 @@ export type SeasonCardResult =
   /** The season, or its playoffs, are still open: results can still change. */
   | { kind: 'open'; seasonName: string }
   | { kind: 'none' };
-
-const timeOf = (match: CardMatch): number => (match.date ? Date.parse(match.date) : 0);
-
-/** The order the matches were played in, as far as it is stored. */
-const inOrder = (a: CardMatch, b: CardMatch): number => {
-  if (!a.playoff || !b.playoff) {
-    return Number(a.playoff !== null) - Number(b.playoff !== null) || timeOf(a) - timeOf(b);
-  }
-  return (
-    playoffGroup(a.playoff.group) - playoffGroup(b.playoff.group) ||
-    (a.playoff.round ?? 0) - (b.playoff.round ?? 0) ||
-    a.playoff.position - b.playoff.position
-  );
-};
 
 /** The halves of a bracket, by the names the drawing uses for them. */
 const HALVES: Record<string, string> = { winners: 'winner-bracket', losers: 'loser-bracket' };
@@ -119,28 +118,8 @@ const roundNameOf = (
   });
 };
 
-const recordOf = (matches: readonly CardMatch[]) => ({
-  wins: matches.filter((match) => match.result === 'W').length,
-  losses: matches.filter((match) => match.result === 'L').length,
-});
-
-/**
- * The stored titles and place, without the ones the bracket denies: a final
- * corrected after the season closed leaves the old champion's flag. When a season
- * record and its bracket disagree, the bracket is right (docs/agents/LEAGUE_CONTEXT.md).
- * The loser of the last final is second. A winner of it that is not stored as
- * champion gets no place: the card claims no title that the record does not hold.
- */
-const trustBracket = (source: SeasonCardSource, season: CardSeason, mine: readonly CardMatch[]) => {
-  const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
-  const champions = { ...source.champions };
-  if (lastFinal?.result === 'W' && lastFinal.opponentId) delete champions[lastFinal.opponentId];
-  const isChampion = lastSeasonFinish(season) === 'Champion';
-  const lostIt = lastFinal?.result === 'L';
-  const isDenied = isChampion ? lostIt : lastFinal?.result === 'W';
-  const place = { isChampion: false, isRunnerUp: lostIt, playoffRank: lostIt ? 2 : null };
-  return { source: { ...source, champions }, season: isDenied ? { ...season, ...place } : season };
-};
+const DISPUTED =
+  'The season record and the playoff results do not agree yet, so this card names no finish.';
 
 const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}–${losses}`;
 
@@ -178,10 +157,9 @@ export const buildSeasonCard = (
   const teamName = nameOf(teamId);
   if (!teamName) return { kind: 'none' };
 
-  const mine = source.matches.filter((match) => match.seasonId === season.id).sort(inOrder);
-  const all = recordOf(mine);
+  const mine = seasonMatches(source, season.id);
   // A row that is missing, or stored twice, would print a false pattern.
-  const addsUp = all.wins === season.matchWins && all.losses === season.matchLosses;
+  const { addsUp, isDisputed, ...trusted } = trustBracket(source, season, mine);
   const matches = (addsUp ? mine : []).map((match): NamedMatch => {
     const id = match.opponentId;
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
@@ -200,11 +178,14 @@ export const buildSeasonCard = (
 
   const compareLink = (opponentId: string) =>
     today.get(teamId)?.isListed && today.get(opponentId)?.isListed
-      ? { label: 'Open the series', to: `/compare?team1=${teamId}&team2=${opponentId}` }
+      ? {
+          label: `Every match with ${nameOf(opponentId)}`,
+          to: compareMatchesHref(teamId, opponentId),
+        }
       : null;
-  const trusted = trustBracket(source, season, matches);
   const { moments, plain } = findMoments({
     ...trusted,
+    teamId,
     teamName,
     matches,
     compareLink,
@@ -220,17 +201,22 @@ export const buildSeasonCard = (
       parts,
       matches.filter((match) => match.result === 'T').length
     ),
+    share: parts?.playoffs
+      ? `${parts.regular} in the regular season, ${parts.playoffs} in the playoffs.`
+      : undefined,
     treatment: 'strip',
     matchIds: [],
     link: null,
   };
-  const notes = editions
+  // What a recap said about the finish can be the very thing in doubt.
+  const notes = (isDisputed ? [] : editions)
     .filter((edition) => edition.line)
     .map((edition): SeasonCardOption => ({
       key: `week-${edition.weekNumber}`,
       label: `The league on week ${edition.weekNumber}`,
       headline: `Week ${edition.weekNumber}, as the league wrote it.`,
       text: edition.line as string,
+      share: edition.line as string,
       treatment: 'strip',
       matchIds: matches
         .filter(
@@ -256,6 +242,7 @@ export const buildSeasonCard = (
       seasonName: season.name,
       divisionName: season.divisionName,
       finish: lastSeasonFinish(trusted.season),
+      notice: isDisputed ? DISPUTED : null,
       parts,
       total,
       matches,

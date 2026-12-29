@@ -65,6 +65,20 @@ Summer 1 2026 | losers 2 | 1-2
 Winter 1 2026 | winners 2 | 0-2
 Summer 2 2025 | winners 2 | 2-0`;
 
+/** Made up: 3 Amigos won three and tied one, then lost seven playoff matches. */
+const TIED_REGULAR = `
+2026-10-22T23:30 | 1-1
+2026-08-14T00:00 | 2-1
+2026-05-14T23:30 | 2-0
+2025-10-31T00:30 | 2-0`;
+const LOST_PLAYOFFS = ['Summer 2 2026', 'Summer 1 2026', 'Winter 1 2026', 'Summer 2 2025']
+  .flatMap((name, index) => [
+    `${name} | winners 1 | 0-2`,
+    index < 3 ? `${name} | losers 1 | 1-2` : '',
+  ])
+  .filter(Boolean)
+  .join('\n');
+
 const readRows = (text: string) =>
   text
     .trim()
@@ -76,7 +90,8 @@ const readMatch = (index: number, games: string, date: string) => {
   const [amigos, cheesers] = games.split('-').map(Number);
   const isSwapped = index % 2 === 1;
   const [team1_id, team2_id] = isSwapped ? [CHEESERS, AMIGOS] : [AMIGOS, CHEESERS];
-  const winner_id = amigos > cheesers ? AMIGOS : CHEESERS;
+  const better = amigos > cheesers ? AMIGOS : CHEESERS;
+  const winner_id = amigos === cheesers ? null : better;
   return {
     date,
     team1_id,
@@ -84,8 +99,8 @@ const readMatch = (index: number, games: string, date: string) => {
     team1_name: NAMES[team1_id],
     team2_name: NAMES[team2_id],
     winner_id,
-    loser_id: winner_id === AMIGOS ? CHEESERS : AMIGOS,
-    winner_name: NAMES[winner_id],
+    loser_id: winner_id && (winner_id === AMIGOS ? CHEESERS : AMIGOS),
+    winner_name: winner_id && NAMES[winner_id],
     location: null,
     iscompleted: true,
     team1_game_wins: isSwapped ? cheesers : amigos,
@@ -95,24 +110,29 @@ const readMatch = (index: number, games: string, date: string) => {
   };
 };
 
-const regular = readRows(REGULAR).map(([time, games], index) => ({
-  id: `regular-${index}`,
-  season_id: seasonAt(time).id,
-  ...readMatch(index, games, `${time}:00+00:00`),
-}));
-const playoffs = readRows(PLAYOFFS).map(([name, place, games], index) => {
-  const season = SEASONS.find((row) => row.name === name) ?? SEASONS[0];
-  const [match_type, round] = place.split(' ');
-  return {
-    id: `playoff-${index}`,
-    bracket_id: `bracket-${season.id}`,
-    match_type,
-    round: Number(round),
-    position: 1,
-    brackets: { wb_champion_id: null, seasons: season },
-    ...readMatch(index, games, `${season.start_date}T12:00:00+00:00`),
-  };
-});
+const readRegular = (text: string) =>
+  readRows(text).map(([time, games], index) => ({
+    id: `regular-${index}`,
+    season_id: seasonAt(time).id,
+    ...readMatch(index, games, `${time}:00+00:00`),
+  }));
+const readPlayoffs = (text: string) =>
+  readRows(text).map(([name, place, games], index) => {
+    const season = SEASONS.find((row) => row.name === name) ?? SEASONS[0];
+    const [match_type, round] = place.split(' ');
+    return {
+      id: `playoff-${index}`,
+      bracket_id: `bracket-${season.id}`,
+      match_type,
+      round: Number(round),
+      position: 1,
+      brackets: { wb_champion_id: null, seasons: season },
+      ...readMatch(index, games, `${season.start_date}T12:00:00+00:00`),
+    };
+  });
+
+const regular = readRegular(REGULAR);
+const playoffs = readPlayoffs(PLAYOFFS);
 
 const teamRow = (id: string) => ({
   team_id: id,
@@ -136,7 +156,7 @@ const teamRow = (id: string) => ({
   close_match_losses: 0,
 });
 
-const stubLeague = async (page: Page) => {
+const stubLeague = async (page: Page, played = { regular, playoffs }) => {
   await stubSupabase(page);
   const answer = (path: RegExp, rows: (url: URL) => unknown) =>
     page.route(path, (route) =>
@@ -160,10 +180,10 @@ const stubLeague = async (page: Page) => {
   await answer(/\/rest\/v1\/brackets/, () =>
     SEASONS.map(({ id }) => ({ id: `bracket-${id}`, season_id: id }))
   );
-  await answer(/\/rest\/v1\/matches\?/, () => regular.slice(0, 1));
-  await answer(/\/rest\/v1\/matches_archive/, () => regular.slice(1));
+  await answer(/\/rest\/v1\/matches\?/, () => played.regular.slice(0, 1));
+  await answer(/\/rest\/v1\/matches_archive/, () => played.regular.slice(1));
   await answer(/\/rest\/v1\/playoff_matches/, (url) =>
-    url.searchParams.has('bracket_id') ? [] : only(playoffs, url, 'id')
+    url.searchParams.has('bracket_id') ? [] : only(played.playoffs, url, 'id')
   );
   await answer(/\/rpc\/get_head_to_head_records/, () => [
     {
@@ -178,7 +198,7 @@ const stubLeague = async (page: Page) => {
       last_played_at: null,
     },
   ]);
-  await answer(/\/rpc\/get_opponent_match_history/, () => [...regular, ...playoffs]);
+  await answer(/\/rpc\/get_opponent_match_history/, () => [...played.regular, ...played.playoffs]);
 };
 
 const openInsights = async (page: Page) => {
@@ -301,5 +321,30 @@ test.describe('Insights: the lead story and its matches', () => {
     await page.clock.setFixedTime(new Date('2026-10-30T14:00:00Z'));
     await page.reload();
     await expect(lead.getByText('From the archive · Last met October 22, 2026')).toBeVisible();
+  });
+
+  test('names a tie in the story, and its link holds the tie too', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.setFixedTime(MORNING_AFTER);
+    await stubLeague(page, {
+      regular: readRegular(TIED_REGULAR),
+      playoffs: readPlayoffs(LOST_PLAYOFFS),
+    });
+    await page.goto('/insights');
+    const lead = page.getByRole('region', { name: /^Pepperoni Cheesers won 7/ });
+    await expect(lead.getByRole('heading')).toHaveText(
+      'Pepperoni Cheesers won 7 of 10 decided matches. 3 Amigos won 3 and tied 1 of the 4 regular-season matches.'
+    );
+    await expect(lead.getByText('Regular season · 1 tie', { exact: true })).toBeVisible();
+    await expect(
+      lead.getByText('Regular season: 3 Amigos 3, Pepperoni Cheesers 0, 1 tie.')
+    ).toBeAttached();
+    await lead.screenshot({ path: '/tmp/shots/insights-tie.png' });
+
+    await lead.getByRole('link', { name: 'See the 11 matches' }).click();
+    await expect(log(page).getByRole('listitem')).toHaveCount(11);
+    await log(page).screenshot({ path: '/tmp/shots/insights-tie-log.png' });
+    await page.goBack();
+    await expect(lead.getByRole('link', { name: 'See the 11 matches' })).toBeFocused();
   });
 });

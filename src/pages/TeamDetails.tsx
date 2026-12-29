@@ -21,6 +21,11 @@ import MatchList, { type TeamPast } from '@/components/teams/MatchList';
 import NextMatchStrip from '@/components/teams/NextMatchStrip';
 import PlayerList from '@/components/teams/PlayerList';
 import RivalryHighlights from '@/components/teams/RivalryHighlights';
+import {
+  DeniedSeasonContext,
+  useDeniedSeason,
+  withoutDeniedSeal,
+} from '@/components/teams/seasonCard/deniedSeason';
 import { SubsectionHeading } from '@/components/teams/shared/SubsectionHeading';
 import StatBreakdown from '@/components/teams/StatBreakdown';
 import TeamAdvancedStatsSection from '@/components/teams/TeamAdvancedStatsSection';
@@ -35,6 +40,7 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type LiveCheck, useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useDeniedSeasonOfCard } from '@/hooks/teams/seasonCardCache';
 import { useRecordFollowsResults } from '@/hooks/teams/useRecordFollowsResults';
 import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
 import { useEntryState, useIsReturnVisit } from '@/hooks/useEntryState';
@@ -42,6 +48,7 @@ import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { useScrollBehavior } from '@/hooks/usePrefersReducedMotion';
 import { useResolveTeamSlug } from '@/hooks/useResolveTeamSlug';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
+import { useTeamBadges } from '@/hooks/useTeamBadges';
 import { useTeamDetails } from '@/hooks/useTeamDetails';
 import { useTeamMatches } from '@/hooks/useTeamMatches';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
@@ -291,6 +298,27 @@ const TeamMatchHistorySection = ({
   </section>
 );
 
+/** Every seal and badge the team has, but none for a place the bracket denies. */
+const TrophyCase = ({ teamId }: { teamId: string }) => {
+  const deniedSeason = useDeniedSeason();
+  // The collection reads the badges itself. An empty id asks for nothing.
+  const { data: badges } = useTeamBadges(deniedSeason ? teamId : '');
+  return (
+    <TeamBadgeCollection
+      teamId={teamId}
+      prefetchedBadges={
+        deniedSeason && badges ? withoutDeniedSeal(badges, deniedSeason) : undefined
+      }
+      size="lg"
+      // 0 = no limit: the trophy case shows every title the team won.
+      maxDisplay={0}
+      orientation="horizontal"
+      className="gap-3"
+      showEmptyState
+    />
+  );
+};
+
 const TeamCareerSection = ({
   teamId,
   defaultOpen,
@@ -318,15 +346,7 @@ const TeamCareerSection = ({
           <h3 className="paper-caps font-inter uppercase text-xs tracking-widest text-muted-foreground mb-3">
             Achievements
           </h3>
-          <TeamBadgeCollection
-            teamId={teamId}
-            size="lg"
-            // 0 = no limit: the trophy case shows every title the team won.
-            maxDisplay={0}
-            orientation="horizontal"
-            className="gap-3"
-            showEmptyState
-          />
+          <TrophyCase teamId={teamId} />
         </div>
       )}
     </CollapsibleSection>
@@ -451,6 +471,10 @@ const TeamDetailsPage = () => {
     const section = arrivalHash.replace('#', '');
     return LINKABLE_SECTIONS.includes(section) ? section : null;
   });
+
+  const cardSeason = readCardSeason(searchParams.get('card'));
+  // A place that the bracket denies is not on the season card: no section repeats it.
+  const deniedSeason = useDeniedSeasonOfCard(teamId, cardSeason);
 
   // Back and Forward land where the reader was, not at the section a link named.
   const isReturnVisit = useIsReturnVisit(`team:${teamParam}`);
@@ -624,7 +648,6 @@ const TeamDetailsPage = () => {
   const canonicalPath = toTeamCanonicalPath(team, allTeams);
   const seo = buildTeamSeo(team, canonicalPath);
 
-  const cardSeason = readCardSeason(searchParams.get('card'));
   const header = (
     <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
   );
@@ -654,7 +677,7 @@ const TeamDetailsPage = () => {
   );
 
   return (
-    <>
+    <DeniedSeasonContext.Provider value={deniedSeason}>
       <SeoHead
         title={`${team.name} | 717REC Cornhole League`}
         description={seo.description}
@@ -741,7 +764,7 @@ const TeamDetailsPage = () => {
             team has played no match this season and no link named a section. */}
         <TeamCareerSection teamId={teamId} defaultOpen={careerOpen} />
       </div>
-    </>
+    </DeniedSeasonContext.Provider>
   );
 };
 

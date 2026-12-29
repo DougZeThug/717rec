@@ -95,6 +95,26 @@ afterEach(() => {
 });
 
 describe('usePlayoffPageData history, with the real router', () => {
+  // `team` is one team's path through the bracket that the link names.
+  it('keeps the team of a link, and drops it with the bracket it belongs to', async () => {
+    const link = '?season=s-1&bracket=b-1&team=t-1';
+
+    const opened = renderAt(`/playoffs${link}`);
+    expect(opened.result.current.location.search).toBe(link);
+    act(() => opened.result.current.page.closeBracket());
+    await waitFor(() => expect(opened.result.current.location.search).toBe('?season=s-1'));
+
+    const switched = renderAt(`/playoffs${link}`);
+    act(() => switched.result.current.page.setSelectedBracketId('b-2'));
+    await waitFor(() =>
+      expect(switched.result.current.location.search).toBe('?season=s-1&bracket=b-2')
+    );
+
+    const reseasoned = renderAt(`/playoffs${link}`);
+    act(() => reseasoned.result.current.page.setSelectedSeasonId('s-2'));
+    await waitFor(() => expect(reseasoned.result.current.location.search).toBe('?season=s-2'));
+  });
+
   it('opens a bracket with the list mark, and "Back to brackets" returns to the list', async () => {
     const { result } = renderAt('/playoffs?season=s-1');
 

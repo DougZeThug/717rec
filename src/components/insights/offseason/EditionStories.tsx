@@ -1,11 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router';
 
-import { LogoSquare, RULE, TeamPageLink } from '@/components/home/paperParts';
+import { INNER_RULE, LogoSquare, RULE, TeamPageLink } from '@/components/home/paperParts';
 import PaperSection from '@/components/home/PaperSection';
 import { cn } from '@/lib/utils';
 import type { OffseasonStories, Rivalry } from '@/utils/history/offseasonStories';
 import type { TeamRef } from '@/utils/history/recordBook';
+import type { TitleLine } from '@/utils/seasonCard/titleLine';
 
 const INK = 'text-paper-ink dark:text-paper-cream';
 const SMALL = 'paper-mono text-xs text-muted-foreground';
@@ -38,67 +39,63 @@ const Story: React.FC<{
 );
 
 type Champion = NonNullable<OffseasonStories['champions']>['champions'][number];
+type TitleLines = Record<string, TitleLine>;
 
-/** The top champion: one flat orange print block, the logo big. */
-const LeadChampion: React.FC<{ champion: Champion }> = ({ champion }) => (
-  <div
-    className={cn(
-      'paper-ink grid grid-cols-[3fr_2fr] gap-x-[min(1rem,5vw)] gap-y-3 border bg-paper-orange p-[min(1rem,5vw)] text-paper-ink',
-      'md:grid-cols-2 md:gap-x-8 md:p-6',
-      RULE
-    )}
-  >
-    <LogoSquare team={champion} className="border-paper-ink md:row-span-2 dark:border-paper-ink" />
-    <div className="flex flex-col justify-between gap-2">
-      <p className="paper-mono text-xs">{champion.division}</p>
-      <p className="paper-display text-[min(14vw,96px)] whitespace-nowrap tabular-nums lg:text-[120px]">
-        {champion.record}
-      </p>
-    </div>
-    <div className="col-span-2 self-end md:col-span-1">
-      <h4 className="paper-display text-balance text-[52px] [overflow-wrap:anywhere] lg:text-[80px]">
-        <TeamPageLink team={champion} />
-      </h4>
-      <p className="mt-2 text-sm font-semibold">{champion.note}</p>
-    </div>
-  </div>
-);
+/**
+ * How the title was won. A title in doubt gets no words: only the record stands.
+ * While the results are read the line keeps its place, so nothing moves.
+ */
+const HowItWasWon: React.FC<{ champion: Champion; lines: TitleLines | undefined }> = ({
+  champion,
+  lines,
+}) => {
+  const line = lines?.[champion.teamId];
+  if (line?.kind === 'doubt') return null;
+  const text = line?.kind === 'story' ? line.text : champion.note;
+  return (
+    <p className="mt-1.5 min-h-[2lh] text-pretty text-sm leading-snug md:min-h-0 md:text-lg">
+      {lines ? text : <span className="sr-only">Loading how the title was won</span>}
+    </p>
+  );
+};
 
+/** Every champion on one bill, each with the same room. */
 const ChampionsStory: React.FC<{
   story: NonNullable<OffseasonStories['champions']>;
   seasonName: string;
-}> = ({ story, seasonName }) => {
-  const [lead, ...others] = story.champions;
-  return (
-    <Story label="Champions" meta={seasonName} headline={story.headline}>
-      <div
-        className={cn(
-          'grid grid-cols-1 gap-4 [overflow-wrap:anywhere] lg:grid-cols-[2fr_1fr] lg:gap-6',
-          ROWS
-        )}
-      >
-        <LeadChampion champion={lead} />
-        <ul className="grid grid-cols-2 gap-4 lg:grid-cols-1 lg:gap-6">
-          {others.map((champion) => (
-            <li key={champion.teamId} className="grid content-start gap-3 lg:grid-cols-2 lg:gap-4">
-              <LogoSquare team={champion} />
-              <div className="min-w-0">
-                <p className={cn('paper-mono text-xs', INK)}>{champion.division}</p>
-                <h4 className={cn(NAME, 'mt-2 text-[24px] lg:text-[32px]')}>
-                  <TeamPageLink team={champion} />
-                </h4>
-                <p className={cn('paper-display mt-2 text-[20px] tabular-nums', INK)}>
-                  {champion.record}
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">{champion.note}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </Story>
-  );
-};
+  lines: TitleLines | undefined;
+}> = ({ story, seasonName, lines }) => (
+  <Story label="Champions" meta={seasonName} headline={story.headline}>
+    <ul className={cn('border bg-paper-navy text-paper-cream', RULE)}>
+      {story.champions.map((champion) => (
+        <li
+          key={champion.teamId}
+          className={cn(
+            // Large text on a phone: the record drops to a line of its own.
+            'flex flex-wrap items-center gap-x-[min(0.75rem,4vw)] gap-y-2 border-t py-4 first:border-t-0 md:gap-x-6 md:px-6 md:py-6',
+            ROWS,
+            INNER_RULE
+          )}
+        >
+          <LogoSquare
+            team={champion}
+            className="w-[min(4rem,20vw)] border-paper-cream md:w-28 dark:border-paper-cream"
+          />
+          <div className="min-w-0 flex-1 basis-32">
+            {champion.division && <p className="paper-mono text-xs">{champion.division}</p>}
+            <h4 className="paper-display mt-1 text-balance text-[26px] [overflow-wrap:anywhere] md:text-[48px]">
+              <TeamPageLink team={champion} />
+            </h4>
+            <HowItWasWon champion={champion} lines={lines} />
+          </div>
+          <p className="paper-display ml-auto text-[26px] whitespace-nowrap tabular-nums md:text-[56px]">
+            {champion.record}
+          </p>
+        </li>
+      ))}
+    </ul>
+  </Story>
+);
 
 const TitleRaceStory: React.FC<{ story: NonNullable<OffseasonStories['titleRace']> }> = ({
   story,
@@ -328,13 +325,17 @@ const ThirdGamesStory: React.FC<{ story: NonNullable<OffseasonStories['thirdGame
 };
 
 /** The six stories in reading order. One with no data is not drawn. */
-const EditionStories: React.FC<{ stories: OffseasonStories }> = ({ stories }) => {
+const EditionStories: React.FC<{
+  stories: OffseasonStories;
+  /** How each champion won its title, by team id. Undefined while it is read. */
+  titleLines: TitleLines | undefined;
+}> = ({ stories, titleLines }) => {
   const { seasonName, champions, titleRace, rivalries, numbers, gains, thirdGames } = stories;
   return (
     <div className="mx-auto flex max-w-[1280px] flex-col gap-12 pt-8 md:gap-20 md:px-5 md:pt-12">
       {/* First, because Home already leads with the champions' headline. */}
       {titleRace && <TitleRaceStory story={titleRace} />}
-      {champions && <ChampionsStory story={champions} seasonName={seasonName} />}
+      {champions && <ChampionsStory story={champions} seasonName={seasonName} lines={titleLines} />}
       {rivalries && <RivalriesStory story={rivalries} />}
       {numbers.length > 0 && <NumbersStory numbers={numbers} />}
       <div className="grid gap-12 lg:grid-cols-2 lg:gap-10">

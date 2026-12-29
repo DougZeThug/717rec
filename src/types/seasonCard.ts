@@ -49,6 +49,8 @@ export interface CardBracket {
    * a double elimination one: its halves mean something else.
    */
   rounds: Record<string, number[]>;
+  /** The seed of every team in it, by team id. Empty when the list is not whole. */
+  seeds: Record<string, number>;
 }
 
 /** One published weekly recap, frozen when it was published. */

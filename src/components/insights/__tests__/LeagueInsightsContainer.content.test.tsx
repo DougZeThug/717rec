@@ -36,7 +36,7 @@ import LeagueInsightsContainer from '../LeagueInsightsContainer';
 const data: LeagueInsightsData = {
   overview: {
     totalTeams: 12,
-    totalMatches: 40,
+    decidedMatches: 40,
     avgPowerScore: 50,
     avgWinPct: 50,
     medianPowerScore: 50,
@@ -48,7 +48,8 @@ const data: LeagueInsightsData = {
     standardDeviation: 5,
     parityIndex: 80,
     topBottomGap: 20,
-    competitiveTeams: 6,
+    closeTeams: 6,
+    ratedTeams: 8,
   },
   topPerformers: [],
   activeTeamIds: ['t1', 't2'],
@@ -87,6 +88,7 @@ describe('LeagueInsightsContainer content', () => {
         headline: '7 wins each. Quarry Owls won 3 of the 4 playoff matches.',
         matches: 14,
         meetings: 14,
+        ties: { regular: 0, playoffs: 0 },
         regularLeader: side('t1', 'Harbor Hawks', 6, 1),
         playoffLeader: side('t2', 'Quarry Owls', 4, 3),
         meeting: { kind: 'week', week: 8 },

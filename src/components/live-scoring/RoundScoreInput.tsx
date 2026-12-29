@@ -133,6 +133,16 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
    * undo moves it backwards too, and that really is the round being taken away.
    */
   const heldSaveKey = useRef<string | null>(null);
+  /**
+   * The save these taps went out with, from the press until the grids are empty
+   * or the league refuses it. `isSubmitting` comes a moment too late: a second
+   * press before the next render would file the round twice.
+   */
+  const filing = useRef<symbol | null>(null);
+  useEffect(() => {
+    // Empty grids: these taps are filed, and the next round may be saved.
+    if (team1.score === null && team2.score === null) filing.current = null;
+  }, [team1.score, team2.score]);
   useEffect(() => {
     // The optimistic round bumps the round number the moment Save is pressed.
     // Ignore that; wait until the save settles and the number is real again.
@@ -175,7 +185,10 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       : null;
 
   const handleSubmit = async () => {
+    if (filing.current) return;
     if (!ready || team1.score === null || team2.score === null) return;
+    const save = Symbol(roundKey);
+    filing.current = save;
     selfSaved.current = true;
     heldSaveKey.current = null;
     setHasFailed(false);
@@ -186,8 +199,12 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
         team1Bags: getBagBreakdown(team1.score, team1.bagsIn),
         team2Bags: getBagBreakdown(team2.score, team2.bagsIn),
       });
-      setTeam1(EMPTY);
-      setTeam2(EMPTY);
+      // A late answer finds the round moved on and the grids emptied already.
+      // The taps on screen are then the next round's.
+      if (filing.current === save) {
+        setTeam1(EMPTY);
+        setTeam2(EMPTY);
+      }
       // A queued round has not reached the league, so its copy stays: a reload
       // before the signal returns would otherwise lose it with nothing said.
       // The round it was filed from is remembered too, because a refusal will
@@ -201,6 +218,8 @@ export const RoundScoreInput: React.FC<RoundScoreInputProps> = ({
       // instead of re-entering the round from memory. The failure toast is
       // already raised by useRoundMutations. Nothing was filed, so a round
       // change from here on is somebody else's and must still be announced.
+      if (filing.current !== save) return;
+      filing.current = null;
       selfSaved.current = false;
       setHasFailed(true);
     }

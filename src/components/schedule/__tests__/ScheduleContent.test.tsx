@@ -387,7 +387,7 @@ describe('ScheduleContent', () => {
 
           expect(screen.getByRole('link', { name: 'View Fall 2026 recap' })).toHaveAttribute(
             'href',
-            '/history#season-s2'
+            '/history?night=2026-11-19#season-s2'
           );
           expect(screen.queryByText(/check the spelling/i)).not.toBeInTheDocument();
         }
@@ -401,7 +401,7 @@ describe('ScheduleContent', () => {
 
           expect(screen.getByText('No results here for THU 11.19')).toBeInTheDocument();
           const recap = screen.getByRole('link', { name: 'View Fall 2026 recap' });
-          expect(recap).toHaveAttribute('href', '/history#season-s2');
+          expect(recap).toHaveAttribute('href', '/history?night=2026-11-19#season-s2');
           const slots = screen.getByRole('button', { name: 'View Timeslots' });
           expect(
             recap.compareDocumentPosition(slots) & Node.DOCUMENT_POSITION_FOLLOWING

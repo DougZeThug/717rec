@@ -43,6 +43,7 @@ const CARD: SeasonCard = {
   seasonName: 'Fall 2026',
   divisionName: 'Recreational',
   finish: '5th in the playoffs',
+  notice: null,
   parts: { regular: '1–1', playoffs: null },
   total: '1–1',
   matches: [match('1', 'L'), match('2', 'W')],
@@ -52,6 +53,7 @@ const CARD: SeasonCard = {
       label: 'First win',
       headline: 'The first win was a sweep.',
       text: 'Corn Kitties beat Hole Enchilada Dogs 2–0.',
+      share: 'After one loss.',
       treatment: 'strip',
       matchIds: ['2'],
       event: '2',
@@ -68,6 +70,8 @@ const CARD: SeasonCard = {
     },
   ],
 };
+
+const IN_DOUBT = 'The records do not agree yet.';
 
 const Address = () => <p data-testid="address">{useLocation().search}</p>;
 const page = (search: string) => (
@@ -108,6 +112,14 @@ afterEach(() => {
 });
 
 describe('TeamSeasonCard', () => {
+  it('says why it names no finish on the card and in the copied text', async () => {
+    show({ kind: 'card', card: { ...CARD, finish: null, notice: IN_DOUBT } });
+    expect(screen.getByRole('article', { name: 'Corn Kitties' })).toHaveTextContent(IN_DOUBT);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
+    expect(await navigator.clipboard.readText()).toContain(IN_DOUBT);
+  });
+
   it('shows the full record beside the words, and the results as text', () => {
     showCard();
     expect(screen.getByRole('article', { name: 'Corn Kitties' })).toHaveTextContent(
@@ -248,8 +260,11 @@ describe('what leaves the page', () => {
     await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
     expect(await screen.findByText('Text and link copied.')).toBeInTheDocument();
     const text = await navigator.clipboard.readText();
-    expect(text).toContain('Record: Regular 1–1, All 1–1.');
-    expect(text).toContain('/teams/us?card=fall&moment=first-win&event=2');
+    expect(text.split('\n')).toEqual([
+      'Corn Kitties · Fall 2026',
+      'The first win was a sweep. After one loss.',
+      expect.stringMatching(/\/teams\/us\?card=fall&moment=first-win&event=2$/),
+    ]);
   });
 
   it('still works in words when the picture fails', async () => {

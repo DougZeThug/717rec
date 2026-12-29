@@ -315,8 +315,8 @@ message form is submitted, which creates a request an admin will see.
 - **One report button per overdue match (2026-12-19, changed 2026-12-24).** For a
   signed-in member, Pending Scores leaves out the member's own matches that
   [Your matches](your-next-match.md) already offers the score report for: each
-  **Score owed** line. An overdue match that is still a row there stays in
-  Pending Scores, because its row has live scoring only. It does so only from
+  **Score owed** line. A match becomes such a line at 16 hours, when Pending
+  Scores starts to list it. It does so only from
   loaded match data: while
   Your matches is loading, or after it failed to load, nothing is left out.
   Other teams' rows stay, and a visitor sees the full list. A row whose report

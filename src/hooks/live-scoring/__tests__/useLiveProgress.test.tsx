@@ -32,10 +32,10 @@ describe('useLiveProgressCheck', () => {
     mockFetch.mockResolvedValue(decided);
     const { result } = setup();
     expect(result.current.failedCheck).toBeNull();
-    expect(result.current.isKnown).toBe(false);
+    expect(result.current).toMatchObject({ isKnown: false, isChecking: true });
     await waitFor(() => expect(result.current.liveProgress).toBe(decided));
     expect(result.current.failedCheck).toBeNull();
-    expect(result.current.isKnown).toBe(true);
+    expect(result.current).toMatchObject({ isKnown: true, isChecking: false });
 
     expect(setup([]).result.current.failedCheck).toBeNull();
   });

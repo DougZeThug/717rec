@@ -16,8 +16,8 @@ const NO_IDS: ReadonlySet<string> = new Set();
 /**
  * The member's own matches that Your matches already offers the score report
  * for: each "Score owed" line. An open row is not one of them: it has only live
- * scoring, so once its match is overdue (a 7:00 match, while the 8:30 one is
- * not) Pending Scores keeps its Report button. Only from loaded match data:
+ * scoring. A match moves from the rows to those lines at 16 hours, the same line
+ * at which Pending Scores starts to list it. Only from loaded match data:
  * while the card loads, after a failed load, or for a visitor, nothing is
  * returned, so Pending Scores hides nothing.
  */

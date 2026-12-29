@@ -22,8 +22,8 @@ const LeagueOverviewCards: React.FC<LeagueOverviewCardsProps> = ({ overview }) =
         icon={Trophy}
         iconColor="text-muted-foreground"
         iconBgColor=""
-        title="Matches Played"
-        value={overview.totalMatches}
+        title="Decided Matches"
+        value={overview.decidedMatches}
       />
       <SummaryCard
         icon={BarChart3}

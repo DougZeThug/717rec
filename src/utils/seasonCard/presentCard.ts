@@ -1,7 +1,7 @@
 /**
  * What a season card shows, worked out once. The page, the words for a screen
- * reader, the copied text and the picture all print this, so none of them can
- * say something the others do not.
+ * reader and the picture all print this, and the copied text is a short part of
+ * it, so none of them can say something the others do not.
  */
 import type { NamedMatch, SeasonCard, SeasonCardOption } from './buildSeasonCard';
 import { matchNumber, patternInWords, recordParts } from './cardText';
@@ -15,8 +15,10 @@ export interface ResultRow {
   isNamed: boolean;
   /** "Grand Final", as the bracket page calls it. */
   round: string | null;
-  /** "Forced the reset". */
+  /** "Forced the reset", "No. 2 seed". */
   role: string | null;
+  /** The match that decided the story. */
+  isDecider: boolean;
   /** "2–0", or the plain result when no score is stored. */
   score: string;
   /** The whole row as one sentence. */
@@ -34,6 +36,10 @@ export interface CardPresentation {
   record: Array<[string, string]>;
   headline: string;
   text: string;
+  /** One short fact for the pasted text, or null when the headline says it all. */
+  share: string | null;
+  /** Why the card names no finish, while it is in doubt. */
+  notice: string | null;
   isTitle: boolean;
   /** The matches of the headline, each with its score. Empty for a strip. */
   rows: ResultRow[];
@@ -63,6 +69,7 @@ const toRow = (match: NamedMatch, option: SeasonCardOption): ResultRow => {
     isNamed: match.opponentName !== null,
     round: match.roundName,
     role,
+    isDecider: option.deciderId === match.id,
     score: score ?? match.result,
     spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence}${role ? ` ${role}.` : ''}`,
   };
@@ -80,6 +87,8 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
     record: recordParts(card),
     headline: option.headline,
     text: option.text,
+    share: option.share ?? null,
+    notice: card.notice,
     isTitle: option.treatment === 'title',
     rows: isStrip
       ? []
@@ -100,13 +109,16 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
   };
 };
 
-/** Everything the picture says, as text to paste. */
+/**
+ * The words for a group chat: whose season, the headline with one fact, and why
+ * no finish is named. The link that goes after them opens the card, which has
+ * every score.
+ */
 export const cardMessage = (shown: CardPresentation): string =>
   [
-    [shown.teamName, shown.seasonLine].join(' · '),
-    shown.headline,
-    shown.text,
-    ...shown.rows.map(({ spoken }) => spoken),
-    ...(shown.number ? [shown.number] : []),
-    `Record: ${shown.record.map(([label, value]) => `${label} ${value}`).join(', ')}.`,
-  ].join('\n');
+    [shown.teamName, shown.seasonName].join(' · '),
+    [shown.headline, shown.share].filter(Boolean).join(' '),
+    shown.notice,
+  ]
+    .filter(Boolean)
+    .join('\n');

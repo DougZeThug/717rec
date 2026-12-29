@@ -25,6 +25,7 @@ const card: SeasonCard = {
   seasonName: 'Fall 2026',
   divisionName: null,
   finish: null,
+  notice: null,
   parts: { regular: '7–0', playoffs: null },
   total: '7–0',
   matches,
@@ -57,6 +58,11 @@ describe('SeasonCardGraphic', () => {
     expect(screen.getByText('Results as of December 28, 2026')).toBeInTheDocument();
   });
 
+  it('says why it names no finish', () => {
+    show(0, {}, { ...card, notice: 'The records do not agree yet.' });
+    expect(screen.getByText('The records do not agree yet.')).toBeInTheDocument();
+  });
+
   it('makes a long team name smaller, so it takes no room from the results', () => {
     show(1);
     expect(screen.getByText(card.teamName)).toHaveStyle({ fontSize: '60px' });
@@ -69,6 +75,19 @@ describe('SeasonCardGraphic', () => {
     show(count);
     expect(screen.getAllByText('2–1')).toHaveLength(rows);
     expect(screen.queryByText(/more$/)?.textContent ?? null).toBe(more);
+  });
+
+  it('keeps the last match of a long run, with its score in orange', () => {
+    show(7, { treatment: 'title', deciderId: 'm6' });
+    const names = screen.getAllByText(/^Team \d$/).map((name) => name.textContent);
+    expect(names).toEqual(['Team 0', 'Team 1', 'Team 2', 'Team 6']);
+    const scores = screen.getAllByText('2–1');
+    expect(scores.map((score) => score.style.backgroundColor !== '')).toEqual([
+      false,
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('prints the round and what the match did beside the opponent', () => {

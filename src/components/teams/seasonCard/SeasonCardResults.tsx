@@ -67,7 +67,14 @@ const ScoreLedger: React.FC<{ rows: ResultRow[] }> = ({ rows }) => (
             </p>
             {row.role && <p className="text-sm leading-tight">{row.role}</p>}
           </div>
-          <span className="paper-display shrink-0 text-[32px] tabular-nums">{row.score}</span>
+          <span
+            className={cn(
+              'paper-display shrink-0 text-[32px] tabular-nums',
+              row.isDecider && 'paper-ink bg-paper-orange px-2 py-0.5 text-paper-ink'
+            )}
+          >
+            {row.score}
+          </span>
         </div>
       </li>
     ))}

@@ -9,18 +9,25 @@ import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 
 type Side = StakesSplit['regularLeader'];
 
-/** One part of the series: who won how many, as a bar cut in two. */
-const PartBar: React.FC<{ label: string; first: [Side, number]; second: [Side, number] }> = ({
-  label,
-  first: [first, firstWins],
-  second: [second, secondWins],
-}) => (
+const countTies = (ties: number): string => `${ties} ${ties === 1 ? 'tie' : 'ties'}`;
+
+/** One part of the series: who won how many, as a bar cut in two. A tie is no one's bar. */
+const PartBar: React.FC<{
+  label: string;
+  first: [Side, number];
+  second: [Side, number];
+  ties: number;
+}> = ({ label, first: [first, firstWins], second: [second, secondWins], ties }) => (
   <div>
     <p className="sr-only">
-      {label}: {first.team.teamName} {firstWins}, {second.team.teamName} {secondWins}.
+      {label}: {first.team.teamName} {firstWins}, {second.team.teamName} {secondWins}
+      {ties > 0 && `, ${countTies(ties)}`}.
     </p>
     <div aria-hidden="true">
-      <p className="paper-mono text-xs">{label}</p>
+      <p className="paper-mono text-xs">
+        {label}
+        {ties > 0 && ` · ${countTies(ties)}`}
+      </p>
       <div
         className="paper-display mt-1 grid gap-0.5 text-[20px] tabular-nums"
         // minmax: the number always fits, also for a single win.
@@ -62,7 +69,7 @@ const kickerOf = (meeting: StakesSplit['meeting']): string => {
  * and the playoffs tell differently, and one link to its matches.
  */
 const StakesSplitLead: React.FC<{ split: StakesSplit }> = ({ split }) => {
-  const { regularLeader: first, playoffLeader: second, meetings, headline, meeting } = split;
+  const { regularLeader: first, playoffLeader: second, meetings, ties, headline, meeting } = split;
   return (
     <section
       aria-labelledby="insights-lead"
@@ -87,11 +94,13 @@ const StakesSplitLead: React.FC<{ split: StakesSplit }> = ({ split }) => {
           label="Regular season"
           first={[first, first.regular]}
           second={[second, second.regular]}
+          ties={ties.regular}
         />
         <PartBar
           label="Playoffs"
           first={[first, first.playoffs]}
           second={[second, second.playoffs]}
+          ties={ties.playoffs}
         />
       </div>
       <Link

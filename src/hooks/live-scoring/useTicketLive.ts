@@ -1,5 +1,5 @@
 import type { Match } from '@/types';
-import { hasNightCome } from '@/utils/leagueNight';
+import { hasNightCome, leagueNightKey } from '@/utils/leagueNight';
 import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
 import { pickTicketFocus, type TicketFocus } from '@/utils/ticketFocus';
@@ -20,6 +20,8 @@ interface TicketLive {
   liveScoredIds: ReadonlySet<string>;
   /** Set when live scores could not be read and a match here may already be over. */
   failedCheck: LiveCheck | null;
+  /** The first read of the live scores is still out: ask for no report yet. */
+  isChecking: boolean;
 }
 
 /**
@@ -34,13 +36,23 @@ export const useTicketLive = (
   overdue: Match[] = NO_MATCHES
 ): TicketLive => {
   const openMatches = [...matches, ...overdue].filter(isMatchOpenForScoring);
-  const { liveProgress, failedCheck, isKnown } = useLiveProgressCheck(
+  const { liveProgress, failedCheck, isKnown, isChecking } = useLiveProgressCheck(
     openMatches.map((match) => match.id)
   );
   const { liveScoredIds } = useLiveScoredMatchIds(
     matches.filter(isMatchCompleted).map((match) => match.id)
   );
-  const focus = pickTicketFocus({ matches, liveProgress, isLiveKnown: isKnown });
+  // A match of this night that turned 16 hours old can still be in play, and then
+  // it comes before one that nobody started. An older night has no say here, and
+  // with only owed matches left there is nothing to put first: play is over, and
+  // each line has its own report and live scoring buttons.
+  const nightKey = leagueNightKey(matches[0]?.date);
+  const sameNight = overdue.filter(({ date }) => nightKey && leagueNightKey(date) === nightKey);
+  const focus = pickTicketFocus({
+    matches: [...sameNight, ...matches],
+    liveProgress,
+    isLiveKnown: isKnown,
+  });
   return {
     liveProgress,
     focus,
@@ -50,5 +62,6 @@ export const useTicketLive = (
     liveScoredIds,
     // A match on a night still to come cannot be over.
     failedCheck: openMatches.some((match) => hasNightCome(match.date)) ? failedCheck : null,
+    isChecking,
   };
 };

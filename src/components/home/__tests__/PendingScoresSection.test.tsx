@@ -112,8 +112,8 @@ describe('PendingScoresSection', () => {
       expect(container).toBeEmptyDOMElement();
     });
 
-    // The 7:00 match is overdue while the 8:30 one is not: the night stays on
-    // the card, and its rows have live scoring only.
+    // A row has live scoring only. The league can list its match as pending a
+    // moment before this page's clock moves the match to a Score owed line.
     it('keeps the match of an open row, which has no report form of its own', () => {
       mocks.hook.matches = [{ id: 'm-own-row' }];
       mocks.card = memberCard({ matches: [row('m-own-row'), row('m-late')] });

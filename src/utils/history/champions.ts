@@ -1,7 +1,7 @@
 /**
  * Who won a finished season, in words. Pure functions shared by the offseason
  * edition (Insights) and the Home section above League History, so the two
- * always print the same headline.
+ * always name the same champions in the same order.
  */
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import {

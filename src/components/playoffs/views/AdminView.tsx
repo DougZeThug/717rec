@@ -98,6 +98,7 @@ const AdminView: React.FC<AdminViewProps> = ({
               bracketLoading={data.isLoading}
               seasonInPlay={data.seasonInPlay}
               liveUpdates={liveUpdates}
+              teamPath={data.teamPath}
               onDeleteBracket={async (bracketId: string, bracketName: string) => {
                 await onDeleteBracket(bracketId, bracketName);
                 data.setSelectedBracketId(null);

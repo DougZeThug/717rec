@@ -4,28 +4,20 @@ import { Link } from 'react-router';
 
 import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { SpokenDate } from '@/components/ui/spoken-date';
-import { useCanScoreMatch } from '@/hooks/live-scoring/useCanScoreMatch';
 import { useTicketLive } from '@/hooks/live-scoring/useTicketLive';
 import { getMatchDateKey } from '@/hooks/useMyNextMatch';
-import type { PendingMatch } from '@/hooks/usePendingScoresMatches';
-import { useReportsInReview } from '@/hooks/useReportsInReview';
 import { cn } from '@/lib/utils';
 import { formatSpokenDay } from '@/utils/dateline';
 import { leagueNightKey } from '@/utils/leagueNight';
-import {
-  AWAITING_CONFIRMATION,
-  formatGameWins,
-  type LiveProgress,
-} from '@/utils/liveScoring/liveProgress';
 import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
 import { toTeamSlug } from '@/utils/teamSlug';
 
-import { matchDateParts, SHORT_DAY_PATTERN } from './matchRowStyles';
+import { SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
 import PaperSection from './PaperSection';
-import { ReportScoreButton } from './ReportScoreButton';
 import { ResumeQuestion } from './ResumeQuestion';
+import { ScoreOwedLine } from './ScoreOwedLine';
 import { useSeriesLines } from './useSeriesLines';
 
 interface MyMatchesSectionProps {
@@ -128,95 +120,6 @@ const NextNightLine = ({ next }: { next: MatchWithOpponent[] }) => {
   );
 };
 
-/** The match as the score report form reads it. */
-const toReportMatch = ({ match, opponent }: MatchWithOpponent, myTeam: TeamInfo): PendingMatch => {
-  const [team1, team2] = match.team1Id === myTeam.id ? [myTeam, opponent] : [opponent, myTeam];
-  return {
-    id: match.id,
-    team1_id: team1.id,
-    team2_id: team2.id,
-    team1_name: team1.name,
-    team2_name: team2.name,
-    team1_logo: team1.logoUrl,
-    team2_logo: team2.logoUrl,
-    date: match.date ?? '',
-    location: match.location,
-  };
-};
-
-// One past match still waiting for a score: the report form for a final score,
-// and a link to live scoring. A match that live scoring already decided is not
-// owed: it waits for an admin, so it offers its games and no report. Shown only
-// to someone who may score it.
-const ScoreOwedLine = ({
-  matchInfo,
-  myTeam,
-  liveProgress,
-  unchecked,
-  isQuiet,
-}: {
-  matchInfo: MatchWithOpponent;
-  myTeam: TeamInfo;
-  liveProgress?: LiveProgress;
-  /** Live scoring gave no answer, so the match may be decided: ask for no report. */
-  unchecked: boolean;
-  /** A match is being scored now: the report stays, as an outline beside Resume. */
-  isQuiet: boolean;
-}) => {
-  const { match, opponent } = matchInfo;
-  const { canScore } = useCanScoreMatch({
-    team1_id: match.team1Id ?? null,
-    team2_id: match.team2Id ?? null,
-    iscompleted: match.iscompleted,
-    status: match.status,
-  });
-  const sent = useReportsInReview().has(match.id);
-  if (!canScore) return null;
-
-  const { shortDate, formattedDate, spokenDate } = matchDateParts(match.date);
-  const matchName = `${myTeam.name} vs ${opponent.name}, ${spokenDate ?? formattedDate}`;
-  // A report this reader sent keeps its own words and its correction button.
-  const isDecided = !sent && Boolean(liveProgress?.isDecided);
-  const unsentText = unchecked ? 'Not checked' : 'Score owed';
-  const owedText = sent ? 'Sent for review' : unsentText;
-  const liveText = liveProgress ? 'Resume live' : 'Live scoring';
-  const linkText = liveProgress?.isDecided ? 'View games' : liveText;
-  return (
-    // A sentence with a team name: readable mixed case, not mono caps. On a
-    // phone the two actions go under it, as one row.
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-l-4 border-t-paper-ink border-l-paper-orange px-3 py-2 text-[13px] text-paper-ink dark:border-t-paper-cream/60 dark:text-paper-cream">
-      <span className="min-w-0 break-words">
-        {isDecided && liveProgress
-          ? `${formatGameWins(liveProgress, myTeam.id, opponent.id)} · ${AWAITING_CONFIRMATION}`
-          : owedText}{' '}
-        · <SpokenDate printed={shortDate} spoken={spokenDate} /> vs {opponent.name}
-      </span>
-      <div className="flex items-center gap-2">
-        <ReportScoreButton
-          match={toReportMatch(matchInfo, myTeam)}
-          sent={sent}
-          hidden={isDecided || (unchecked && !sent)}
-          label="Report final"
-          matchName={matchName}
-          variant={isQuiet ? 'outline' : 'default'}
-          className="text-xs"
-        />
-        <Link
-          to={`/matches/${match.id}/live`}
-          className={cn(
-            'paper-mono flex min-h-11 items-center whitespace-nowrap px-3 text-xs no-underline',
-            'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
-            'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
-          )}
-          aria-label={`${linkText}, ${matchName}`}
-        >
-          {linkText}
-        </Link>
-      </div>
-    </div>
-  );
-};
-
 /**
  * Off-season (no active season): the Your matches slot is one quiet line to the
  * team's career on its page, instead of an empty block. `#career` opens that
@@ -247,7 +150,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
 }) => {
   // Before the early return: a hook runs on every render.
   const seriesLines = useSeriesLines(matches, myTeam, !isPreviousMatches && !isFinishedNight);
-  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck } = useTicketLive(
+  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck, isChecking } = useTicketLive(
     matches.map(({ match }) => match),
     overdueMatches.map(({ match }) => match)
   );
@@ -275,7 +178,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       }
       action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
     >
-      <ResumeQuestion rows={matches} focus={focus} />
+      <ResumeQuestion rows={[...overdueMatches, ...matches]} focus={focus} />
       {matches.length > 0 && (
         <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
           {matches.map((matchInfo) => (
@@ -317,6 +220,7 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
           myTeam={myTeam}
           liveProgress={liveProgress.get(matchInfo.match.id)}
           unchecked={failedCheck !== null}
+          isChecking={isChecking}
           isQuiet={isInPlay}
         />
       ))}

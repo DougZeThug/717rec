@@ -9,7 +9,7 @@ import LeagueOverviewCards from '../LeagueOverviewCards';
 
 const overview = {
   totalTeams: 24,
-  totalMatches: 180,
+  decidedMatches: 180,
   avgPowerScore: 51.2,
   avgWinPct: 50,
   medianPowerScore: 49.8,
@@ -31,7 +31,7 @@ describe('LeagueOverviewCards', () => {
   it('prints each icon in the label grey with no coloured circle', () => {
     render(<LeagueOverviewCards overview={overview} />);
 
-    for (const title of ['Teams', 'Matches Played', 'Avg Power Score', 'Avg Win Rate']) {
+    for (const title of ['Teams', 'Decided Matches', 'Avg Power Score', 'Avg Win Rate']) {
       const circle = screen.getByRole('heading', { name: title }).parentElement
         ?.previousElementSibling as HTMLElement;
       expect(circle.querySelector('svg')).toHaveClass('text-muted-foreground');
@@ -44,7 +44,7 @@ describe('LeagueOverviewCards', () => {
   it('draws each tile on the plain card colour, with no gradient', () => {
     render(<LeagueOverviewCards overview={overview} />);
 
-    for (const title of ['Teams', 'Matches Played', 'Avg Power Score', 'Avg Win Rate']) {
+    for (const title of ['Teams', 'Decided Matches', 'Avg Power Score', 'Avg Win Rate']) {
       const tile = screen.getByRole('heading', { name: title }).parentElement?.parentElement
         ?.parentElement as HTMLElement;
       expect(tile).toHaveClass('bg-card', 'border-border');

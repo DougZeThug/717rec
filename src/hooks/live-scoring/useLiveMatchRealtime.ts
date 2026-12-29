@@ -5,11 +5,13 @@ import { subscribeWithRetry } from '@/hooks/realtime/subscribeWithRetry';
 import { toast } from '@/hooks/useToast';
 import { supabase } from '@/integrations/supabase/client';
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
+import { isStoredRound } from '@/utils/liveScoring/undoRound';
 
 import { liveScoringKeys } from './liveScoringKeys';
 import { claimReopen } from './reopenNotes';
 
 interface RoundInsertPayload {
+  id?: string;
   game_id?: string;
   round_number?: number;
   team1_score?: number;
@@ -30,8 +32,8 @@ interface GameRowPayload {
 /**
  * Keeps the live-match bundle in sync across devices: any change to this
  * match's rounds, games, player selections, or the match row invalidates the
- * bundle query. Our own writes are skipped via a cheap value-equality check
- * (the optimistic cache already contains the row the echo describes).
+ * bundle query. Our own writes are skipped: the cache already holds the row the
+ * echo describes, by its id or as the row drawn at the press.
  *
  * DELETE events cannot be server-filtered by postgres_changes, so those are
  * subscribed unfiltered and matched client-side (REPLICA IDENTITY FULL on
@@ -55,12 +57,17 @@ export function useLiveMatchRealtime(matchId?: string) {
 
     const onRoundInsert = (row: RoundInsertPayload) => {
       const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
+      // The stored row, or the one drawn at the press with the same values. A
+      // stored row with another id is no echo: the round was removed and entered
+      // again, and an open "Undo last round?" must see that.
       const isEcho = bundle?.rounds.some(
         (r) =>
-          r.game_id === row.game_id &&
-          r.round_number === row.round_number &&
-          r.team1_score === row.team1_score &&
-          r.team2_score === row.team2_score
+          r.id === row.id ||
+          (!isStoredRound(r) &&
+            r.game_id === row.game_id &&
+            r.round_number === row.round_number &&
+            r.team1_score === row.team1_score &&
+            r.team2_score === row.team2_score)
       );
       if (!isEcho) invalidate();
     };

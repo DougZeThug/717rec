@@ -6,6 +6,7 @@ import { recapColors, recapFonts } from '@/components/recap/graphics/recapGraphi
 import type { NamedMatch } from '@/utils/seasonCard/buildSeasonCard';
 import type { CardPresentation, ResultRow } from '@/utils/seasonCard/presentCard';
 
+import HeadlineText from './HeadlineText';
 import ScoreText from './ScoreText';
 
 interface SeasonCardGraphicProps {
@@ -85,50 +86,78 @@ const Strip: React.FC<{
 /** More rows than this would run off the picture. */
 const MAX_ROWS = 5;
 
+/** The first rows and always the last one: a run without its final has no point. */
+const fitRows = (rows: ResultRow[]) => {
+  const left = rows.length - (MAX_ROWS - 1);
+  return rows.length > MAX_ROWS
+    ? { first: rows.slice(0, MAX_ROWS - 2), left, last: rows.slice(-1) }
+    : { first: rows, left: 0, last: [] };
+};
+
+const LedgerRow: React.FC<{ row: ResultRow; color: string; isFull: boolean }> = ({
+  row,
+  color,
+  isFull,
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 32,
+      borderTop: `2px solid ${color}`,
+      padding: isFull ? '6px 0' : '9px 0',
+    }}
+  >
+    <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+      {(row.round || row.role) && (
+        <span style={{ ...mono, display: 'block', fontSize: isFull ? 18 : 20, lineHeight: 1.25 }}>
+          {[row.round, row.role].filter(Boolean).join(' · ')}
+        </span>
+      )}
+      <span style={{ display: 'block', fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>
+        {row.opponentName}
+      </span>
+    </span>
+    <span
+      style={{
+        fontFamily: recapFonts.display,
+        fontSize: 46,
+        lineHeight: 1,
+        flexShrink: 0,
+        ...(row.isDecider && {
+          backgroundColor: recapColors.orange,
+          color: recapColors.ink,
+          padding: '4px 14px',
+        }),
+      }}
+    >
+      {row.score}
+    </span>
+  </div>
+);
+
 const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = ({
   rows,
   color,
   isFull,
-}) => (
-  <div>
-    {rows.slice(0, rows.length > MAX_ROWS ? MAX_ROWS - 1 : MAX_ROWS).map((row) => (
-      <div
-        key={row.id}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 32,
-          borderTop: `2px solid ${color}`,
-          padding: isFull ? '6px 0' : '9px 0',
-        }}
-      >
-        <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          {(row.round || row.role) && (
-            <span
-              style={{ ...mono, display: 'block', fontSize: isFull ? 18 : 20, lineHeight: 1.25 }}
-            >
-              {[row.round, row.role].filter(Boolean).join(' · ')}
-            </span>
-          )}
-          <span style={{ display: 'block', fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>
-            {row.opponentName}
-          </span>
-        </span>
-        <span
-          style={{ fontFamily: recapFonts.display, fontSize: 46, lineHeight: 1, flexShrink: 0 }}
-        >
-          {row.score}
-        </span>
-      </div>
-    ))}
-    {rows.length > MAX_ROWS && (
-      <div style={{ fontSize: 26, borderTop: `2px solid ${color}`, paddingTop: 9 }}>
-        and {rows.length - MAX_ROWS + 1} more
-      </div>
-    )}
-  </div>
-);
+}) => {
+  const { first, left, last } = fitRows(rows);
+  const draw = (row: ResultRow) => (
+    <LedgerRow key={row.id} row={row} color={color} isFull={isFull} />
+  );
+  return (
+    <div>
+      {first.map(draw)}
+      {left > 0 && (
+        <div style={{ fontSize: 26, borderTop: `2px solid ${color}`, padding: '6px 0' }}>
+          and {left} more
+        </div>
+      )}
+      {last.map(draw)}
+    </div>
+  );
+};
 
 /**
  * The season card as a picture, on the same 1080x1350 surface as the weekly
@@ -203,11 +232,23 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
             overflowWrap: 'anywhere',
           }}
         >
-          {shown.headline}
+          <HeadlineText>{shown.headline}</HeadlineText>
         </div>
         <div style={{ fontSize: fit(shown.text, [[150, 32]], isFull ? 25 : 27), lineHeight: 1.4 }}>
           <ScoreText>{shown.text}</ScoreText>
         </div>
+        {shown.notice && (
+          <div
+            style={{
+              fontSize: 28,
+              lineHeight: 1.4,
+              borderLeft: `8px solid ${recapColors.orange}`,
+              paddingLeft: 20,
+            }}
+          >
+            {shown.notice}
+          </div>
+        )}
         {shown.strip && <Strip strip={shown.strip} number={shown.number} />}
         {shown.rows.length > 0 && <Ledger rows={shown.rows} color={color} isFull={isFull} />}
       </div>

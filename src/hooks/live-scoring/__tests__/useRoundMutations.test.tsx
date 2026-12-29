@@ -3,16 +3,16 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DuplicateRoundError } from '@/types/errors';
+import { DuplicateRoundError, StaleRoundError } from '@/types/errors';
 
 const mockInsertRound = vi.fn();
-const mockDeleteLastRound = vi.fn();
+const mockUndoRound = vi.fn();
 const mockToast = vi.hoisted(() => vi.fn());
 
 vi.mock('@/services/liveScoring/RoundService', () => ({
   RoundService: {
     insertRound: (...args: unknown[]) => mockInsertRound(...args),
-    deleteLastRound: (...args: unknown[]) => mockDeleteLastRound(...args),
+    undoRound: (...args: unknown[]) => mockUndoRound(...args),
   },
 }));
 
@@ -168,93 +168,234 @@ describe('submitRound', () => {
 });
 
 describe('undoLastRound', () => {
-  it('deletes the exact round and optimistically removes it from the cache', async () => {
-    mockDeleteLastRound.mockResolvedValue(true);
+  const stored = (round_number: number, overrides = {}) =>
+    ({
+      id: `round-${round_number}`,
+      game_id: 'game-1',
+      round_number,
+      team1_score: 6,
+      team2_score: 3,
+      ...overrides,
+    }) as LiveMatchBundle['rounds'][number];
+
+  /** What the scorer said yes to: round 3 as the dialog showed it. */
+  const target = { gameId: 'game-1', gameNumber: 1, round: stored(3) };
+
+  const seedRounds = (rounds: LiveMatchBundle['rounds'], gameStatus = 'in_progress') =>
+    queryClient.setQueryData(queryKey, {
+      ...seedBundle(),
+      games: [{ id: 'game-1', game_number: 1, status: gameStatus }],
+      rounds,
+    } as LiveMatchBundle);
+
+  const shownIds = () =>
+    queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds.map(({ id }) => id);
+
+  const setUp = (rounds = [stored(2), stored(3)], gameStatus?: string) => {
     const wrapper = createWrapper();
-    const seeded = seedBundle();
-    seeded.rounds = [
-      { game_id: 'game-1', round_number: 1 } as LiveMatchBundle['rounds'][number],
-      { game_id: 'game-1', round_number: 2 } as LiveMatchBundle['rounds'][number],
-    ];
-    queryClient.setQueryData(queryKey, seeded);
+    seedRounds(rounds, gameStatus);
+    return renderHook(() => useRoundMutations('match-1'), { wrapper }).result;
+  };
 
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper });
-
-    await act(async () => {
-      await result.current.undoLastRound.mutateAsync({ gameId: 'game-1', roundNumber: 2 });
+  const undo = (result: ReturnType<typeof setUp>, input = target) =>
+    act(async () => {
+      await result.current.undoLastRound.mutateAsync(input).catch(() => undefined);
     });
 
-    expect(mockDeleteLastRound).toHaveBeenCalledWith('game-1', 2);
+  it('sends the round the scorer saw and takes that row off the screen', async () => {
+    mockUndoRound.mockResolvedValue(undefined);
+    const result = setUp();
+    await undo(result);
+
+    expect(mockUndoRound).toHaveBeenCalledTimes(1);
+    expect(mockUndoRound).toHaveBeenCalledWith(target);
+    expect(shownIds()).toEqual(['round-2']);
+    expect(mockToast).not.toHaveBeenCalled();
   });
 
-  it('rolls back and toasts when the undo fails', async () => {
-    mockDeleteLastRound.mockRejectedValue(new Error('nope'));
-    const wrapper = createWrapper();
-    const seeded = seedBundle();
-    seeded.rounds = [{ game_id: 'game-1', round_number: 1 } as LiveMatchBundle['rounds'][number]];
-    queryClient.setQueryData(queryKey, seeded);
+  it('takes the round off the screen before the league answers', async () => {
+    mockUndoRound.mockReturnValue(neverSettles());
+    const result = setUp();
+    act(() => result.current.undoLastRound.mutate(target));
+    await waitFor(() => expect(shownIds()).toEqual(['round-2']));
+  });
 
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper });
+  // The last look at the match, at the press itself: nothing goes to the league.
+  it.each<[string, LiveMatchBundle['rounds'], string]>([
+    [
+      'round 4 is saved',
+      [stored(3), stored(4)],
+      'Round 4 was saved after you asked. Nothing was removed.',
+    ],
+    [
+      'round 3 was entered again',
+      [stored(3, { id: 'round-3b' })],
+      'Round 3 was entered again. Nothing was removed.',
+    ],
+    [
+      'round 3 has another score',
+      [stored(3, { team2_score: 0 })],
+      'Round 3 was changed to 6–0. Nothing was removed.',
+    ],
+    ['round 3 is gone', [stored(2)], 'Round 3 is already removed.'],
+  ])('sends nothing when %s', async (_name, rounds, reason) => {
+    const result = setUp(rounds);
+    const spy = vi.spyOn(queryClient, 'invalidateQueries');
+    await undo(result);
 
-    await act(async () => {
-      await result.current.undoLastRound
-        .mutateAsync({ gameId: 'game-1', roundNumber: 1 })
-        .catch(() => undefined);
+    expect(mockUndoRound).not.toHaveBeenCalled();
+    expect(shownIds()).toEqual(rounds.map(({ id }) => id));
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith({
+      title: 'The rounds changed',
+      description: `${reason} Check the score. If you still need it, choose Undo again.`,
     });
+    expect(spy).toHaveBeenCalledWith({ queryKey });
+  });
 
-    expect(queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds).toHaveLength(1);
+  it('sends nothing for a game that has ended', async () => {
+    const result = setUp([stored(3)], 'completed');
+    await undo(result);
+    expect(mockUndoRound).not.toHaveBeenCalled();
+    expect(shownIds()).toEqual(['round-3']);
+  });
+
+  it('sends nothing for a round that is not filed yet', async () => {
+    const waiting = stored(3, { id: 'optimistic-game-1-3' });
+    const result = setUp([waiting]);
+    await undo(result, { ...target, round: waiting });
+    expect(mockUndoRound).not.toHaveBeenCalled();
+  });
+
+  it('puts the round back and says so when the undo fails', async () => {
+    mockUndoRound.mockRejectedValue(new Error('nope'));
+    const result = setUp();
+    await undo(result);
+
+    expect(shownIds()).toEqual(['round-2', 'round-3']);
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Could not undo round', variant: 'destructive' })
     );
   });
-});
 
-// A save held with no signal is recoverable; a delete held and replayed later
-// is not — it names a game and a round number, and that slot can hold somebody
-// else's round by the time it lands.
-describe('undoLastRound with no signal', () => {
-  it('fails instead of parking', async () => {
-    onlineManager.setOnline(false);
-    mockDeleteLastRound.mockRejectedValue(new Error('offline'));
-    const wrapper = createWrapper();
-    const seeded = seedBundle();
-    seeded.rounds = [{ game_id: 'game-1', round_number: 1 } as LiveMatchBundle['rounds'][number]];
-    queryClient.setQueryData(queryKey, seeded);
-
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper });
-
-    await act(async () => {
-      await result.current.undoLastRound
-        .mutateAsync({ gameId: 'game-1', roundNumber: 1 })
-        .catch(() => undefined);
+  // A refetch came in while the undo was on its way.
+  it.each([
+    ['the round itself', stored(3)],
+    ['the round that replaced it', stored(3, { id: 'round-3b' })],
+  ])('puts nothing back beside %s', async (_name, arrived) => {
+    mockUndoRound.mockImplementation(() => {
+      seedRounds([stored(2), arrived]);
+      return Promise.reject(new Error('nope'));
     });
+    const result = setUp();
+    await undo(result);
+    expect(shownIds()).toEqual(['round-2', arrived.id]);
+  });
 
-    // Sent and refused, not held: a held mutation never reaches the service and
-    // never settles, so neither of these would hold.
+  it('does not put back a round that another phone removed first', async () => {
+    mockUndoRound.mockRejectedValue(new StaleRoundError('Round 3 is already removed.', true));
+    const result = setUp();
+    await undo(result);
+    expect(shownIds()).toEqual(['round-2']);
+  });
+
+  it('puts the round back when the league kept it', async () => {
+    mockUndoRound.mockRejectedValue(new StaleRoundError('Round 4 was saved.', false));
+    const result = setUp();
+    await undo(result);
+    expect(shownIds()).toEqual(['round-2', 'round-3']);
+  });
+
+  // An admin may remove any round, so the database cannot stop this one.
+  it('reports a round that came in at the same moment', async () => {
+    mockUndoRound.mockImplementation(() => {
+      seedRounds([stored(2), stored(4)]);
+      return Promise.resolve();
+    });
+    const result = setUp();
+    await undo(result);
+    expect(mockToast).toHaveBeenCalledWith({
+      title: 'Round 4 came in at the same moment',
+      description: 'Round 3 is removed and round 4 is saved. Check the round log.',
+      variant: 'destructive',
+    });
+  });
+
+  // The buttons come back after five seconds. The word about the gap still comes.
+  it('reports that gap also when the round log comes back late', async () => {
+    let answer = () => undefined as void;
+    mockUndoRound.mockResolvedValue(undefined);
+    const result = setUp();
+    vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      })
+    );
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.undoLastRound.mutate(target));
+      await act(() => vi.advanceTimersByTimeAsync(5100));
+      expect(result.current.undoLastRound.isPending).toBe(false);
+      expect(mockToast).not.toHaveBeenCalled();
+      await act(async () => {
+        seedRounds([stored(2), stored(4)]);
+        answer();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Round 4 came in at the same moment' })
+    );
+  });
+
+  // A save held with no signal is recoverable; a delete held and replayed later
+  // is not: the match has gone on by the time it lands.
+  it('fails instead of waiting for a signal, and sends nothing later', async () => {
+    onlineManager.setOnline(false);
+    mockUndoRound.mockRejectedValue(new Error('offline'));
+    const result = setUp();
+    await undo(result);
+
     expect(result.current.undoLastRound.isPaused).toBe(false);
-    expect(mockDeleteLastRound).toHaveBeenCalledWith('game-1', 1);
-    expect(queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds).toHaveLength(1);
+    expect(mockUndoRound).toHaveBeenCalledTimes(1);
+    expect(shownIds()).toEqual(['round-2', 'round-3']);
     expect(mockToast).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Could not undo round', variant: 'destructive' })
     );
-  });
-
-  it('sends nothing later when the connection returns', async () => {
-    onlineManager.setOnline(false);
-    mockDeleteLastRound.mockRejectedValue(new Error('offline'));
-    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
 
     await act(async () => {
-      await result.current.undoLastRound
-        .mutateAsync({ gameId: 'game-1', roundNumber: 1 })
-        .catch(() => undefined);
+      onlineManager.setOnline(true);
+      await Promise.resolve();
     });
-    expect(mockDeleteLastRound).toHaveBeenCalledTimes(1);
+    expect(mockUndoRound).toHaveBeenCalledTimes(1);
+  });
 
-    act(() => onlineManager.setOnline(true));
+  it('knows the stored id of a round as soon as the save is answered', async () => {
+    mockInsertRound.mockResolvedValue(stored(3));
+    const result = setUp([stored(2)]);
+    await act(async () => {
+      await result.current.submitRound.mutateAsync(submitInput({ roundNumber: 3 }));
+    });
+    expect(shownIds()).toEqual(['round-2', 'round-3']);
+  });
 
-    // The undo is settled, so reconnecting must not replay it.
-    await waitFor(() => expect(mockDeleteLastRound).toHaveBeenCalledTimes(1));
+  it('keeps a correction that is in the log before the late answer to the save', async () => {
+    const corrected = stored(3, { team1_score: 0 });
+    mockInsertRound.mockImplementation(() => {
+      seedRounds([stored(2), corrected]);
+      return Promise.resolve(stored(3));
+    });
+    const result = setUp([stored(2)]);
+    await act(async () => {
+      await result.current.submitRound.mutateAsync(submitInput({ roundNumber: 3 }));
+    });
+    expect(queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds).toEqual([
+      stored(2),
+      corrected,
+    ]);
   });
 });
 
@@ -386,6 +527,54 @@ describe('submitRound with no signal', () => {
     // the log while the notice above still says it is waiting to send.
     await waitFor(() => expect(heldRound(2)?.id).toBe('optimistic-game-1-2'));
     expect(pendingSaves()).toHaveLength(1);
+  });
+
+  // The signal drops between the save and the refetch after it. The score
+  // buttons are off while the save is not over.
+  it('finishes a save when the refetch after it gets no answer', async () => {
+    mockInsertRound.mockResolvedValue({ id: 'round-1', game_id: 'game-1', round_number: 1 });
+    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(neverSettles());
+
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.submitRound.mutate(submitInput()));
+      await act(() => vi.advanceTimersByTimeAsync(4900));
+      expect(pendingSaves()).toHaveLength(1);
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(pendingSaves()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(result.current.submitRound.isSuccess).toBe(true);
+    // The next round follows the stored one, not the one drawn at the press.
+    expect(heldRound(1)?.id).toBe('round-1');
+  });
+
+  // The other phone's round is not in this log yet. A next round would take its
+  // number, be refused too, and lose its scores.
+  it('stays busy after "already saved" until the round log is read', async () => {
+    let answer = () => undefined as void;
+    mockInsertRound.mockRejectedValue(new DuplicateRoundError('game-1', 1));
+    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      })
+    );
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.submitRound.mutate(submitInput()));
+      await act(() => vi.advanceTimersByTimeAsync(8000));
+      expect(pendingSaves()).toHaveLength(1);
+      await act(async () => {
+        answer();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(pendingSaves()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('can hold more than one round at a time', async () => {

@@ -79,13 +79,58 @@ const insertChain = (result: { data: unknown; error: unknown }) => {
   return insert;
 };
 
-// delete().eq().eq().select() → result
-const deleteChain = (result: { data: unknown; error: unknown }) => {
-  const eq2 = vi.fn(() => ({ select: () => Promise.resolve(result) }));
-  const eq1 = vi.fn(() => ({ eq: eq2 }));
-  const del = vi.fn(() => ({ eq: eq1 }));
-  mockFrom.mockReturnValue({ delete: del });
-  return { del, eq1, eq2 };
+interface Reply {
+  data: unknown;
+  error: unknown;
+}
+
+/**
+ * Answers the requests of one undo in order: the read, the delete, and the read
+ * after a delete that removed nothing. Records what each one asked for.
+ */
+const undoRequests = (...replies: Reply[]) => {
+  const sent: {
+    verb: string;
+    filters: Record<string, unknown>;
+    retries: boolean;
+    isLimited: boolean;
+  }[] = [];
+  mockFrom.mockImplementation(() => {
+    const reply = replies[sent.length];
+    if (!reply) throw new Error('One request too many');
+    const request = {
+      verb: 'read',
+      filters: {} as Record<string, unknown>,
+      retries: true,
+      isLimited: false,
+    };
+    sent.push(request);
+    const chain = {
+      select: () => chain,
+      delete: () => {
+        request.verb = 'delete';
+        return chain;
+      },
+      eq: (column: string, value: unknown) => {
+        request.filters[column] = value;
+        return chain;
+      },
+      order: () => chain,
+      limit: () => chain,
+      abortSignal: (signal: AbortSignal) => {
+        request.isLimited = signal instanceof AbortSignal;
+        return chain;
+      },
+      retry: (on: boolean) => {
+        request.retries = on;
+        return chain;
+      },
+      maybeSingle: () => Promise.resolve(reply),
+      then: (done: (value: Reply) => unknown) => Promise.resolve(reply).then(done),
+    };
+    return chain;
+  });
+  return sent;
 };
 
 beforeEach(() => {
@@ -174,29 +219,137 @@ describe('insertRound', () => {
   });
 });
 
-// ─── deleteLastRound ──────────────────────────────────────────────────────────
+// ─── undoRound ────────────────────────────────────────────────────────────────
 
-describe('deleteLastRound', () => {
-  it('deletes exactly the given game/round pair and reports success', async () => {
-    const { eq1, eq2 } = deleteChain({ data: [{ id: 'round-9' }], error: null });
+describe('undoRound', () => {
+  const round = (overrides = {}) => ({
+    id: 'round-3',
+    round_number: 3,
+    team1_score: 6,
+    team2_score: 3,
+    ...overrides,
+  });
+  const target = { gameId: 'game-1', gameNumber: 1, round: round() };
+  const latest = (overrides = {}, status = 'in_progress') => ({
+    data: { ...round(overrides), game: { status } },
+    error: null,
+  });
+  const removed = { data: [{ id: 'round-3' }], error: null };
+  const nothing = { data: [], error: null };
+  const found = (row: unknown) => ({ data: row, error: null });
+  const failed = { data: null, error: pgError('500') };
 
-    const deleted = await RoundService.deleteLastRound('game-1', 9);
+  it('removes that one row, by its id and its values', async () => {
+    const sent = undoRequests(latest(), removed);
 
-    expect(mockFrom).toHaveBeenCalledWith('match_rounds');
-    expect(eq1).toHaveBeenCalledWith('game_id', 'game-1');
-    expect(eq2).toHaveBeenCalledWith('round_number', 9);
-    expect(deleted).toBe(true);
+    await RoundService.undoRound(target);
+
+    expect(sent).toEqual([
+      // A retried read is an old read, and the delete trusts it.
+      { verb: 'read', filters: { game_id: 'game-1' }, retries: false, isLimited: true },
+      {
+        verb: 'delete',
+        filters: {
+          id: 'round-3',
+          game_id: 'game-1',
+          round_number: 3,
+          team1_score: 6,
+          team2_score: 3,
+        },
+        retries: true,
+        isLimited: true,
+      },
+    ]);
   });
 
-  it('returns false when the round was already gone (concurrent double-undo)', async () => {
-    deleteChain({ data: [], error: null });
+  it.each([
+    [
+      'round 4 is saved',
+      latest({ id: 'round-4', round_number: 4 }),
+      'Round 4 was saved after you asked. Nothing was removed.',
+      false,
+    ],
+    [
+      'round 3 is another row now',
+      latest({ id: 'round-3b' }),
+      'Round 3 was entered again. Nothing was removed.',
+      true,
+    ],
+    [
+      'round 3 has another score',
+      latest({ team2_score: 0 }),
+      'Round 3 was changed to 6–0. Nothing was removed.',
+      false,
+    ],
+    [
+      'round 3 is gone',
+      latest({ id: 'round-2', round_number: 2 }),
+      'Round 3 is already removed.',
+      true,
+    ],
+    ['no round is left', found(null), 'Round 3 is already removed.', true],
+    ['the game is over', latest({}, 'completed'), 'Game 1 has ended. Nothing was removed.', false],
+  ])('sends no delete when %s', async (_name, answer, reason, isGone) => {
+    const sent = undoRequests(answer);
 
-    await expect(RoundService.deleteLastRound('game-1', 9)).resolves.toBe(false);
+    await expect(RoundService.undoRound(target)).rejects.toMatchObject({
+      name: 'StaleRoundError',
+      message: reason,
+      isGone,
+    });
+    expect(sent).toHaveLength(1);
   });
 
-  it('throws DatabaseError on failure', async () => {
-    deleteChain({ data: null, error: pgError('500') });
+  it('sends no delete when the read fails', async () => {
+    const sent = undoRequests(failed);
+    await expect(RoundService.undoRound(target)).rejects.toBeInstanceOf(DatabaseError);
+    expect(sent).toHaveLength(1);
+  });
 
-    await expect(RoundService.deleteLastRound('game-1', 9)).rejects.toBeInstanceOf(DatabaseError);
+  // The league had another answer between the read and the delete.
+  it.each([
+    ['is gone', null, 'Round 3 is already removed.', true],
+    [
+      'has another score',
+      round({ team1_score: 9 }),
+      'Round 3 was changed to 9–3. Nothing was removed.',
+      false,
+    ],
+    ['is protected', round(), 'You can no longer change this game. Nothing was removed.', false],
+  ])(
+    'explains a delete that removed nothing because the round %s',
+    async (_n, now, reason, isGone) => {
+      undoRequests(latest(), nothing, found(now));
+      await expect(RoundService.undoRound(target)).rejects.toMatchObject({
+        name: 'StaleRoundError',
+        message: reason,
+        isGone,
+      });
+    }
+  );
+
+  it('counts a delete with a lost answer as done when the round is gone', async () => {
+    const sent = undoRequests(latest(), failed, found(null));
+    await expect(RoundService.undoRound(target)).resolves.toBeUndefined();
+    // No request may hang: a delete that lands late can follow a newer round.
+    expect(sent.map(({ verb, isLimited }) => [verb, isLimited])).toEqual([
+      ['read', true],
+      ['delete', true],
+      ['read', true],
+    ]);
+  });
+
+  it('reports the failure when the round is still there', async () => {
+    undoRequests(latest(), failed, found(round()));
+    await expect(RoundService.undoRound(target)).rejects.toBeInstanceOf(DatabaseError);
+  });
+
+  it('says that it does not know when nobody answers', async () => {
+    undoRequests(latest(), failed, failed);
+    await expect(RoundService.undoRound(target)).rejects.toMatchObject({
+      name: 'BusinessLogicError',
+      message:
+        'We could not confirm the undo. When the signal is back, check the round log before the next round.',
+    });
   });
 });

@@ -2,10 +2,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { fetchSeasonCardSource } from '@/services/seasonCard/fetchSeasonCardSource';
-import type { SeasonCardSource } from '@/types/seasonCard';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { buildSeasonCard, type SeasonCardResult } from '@/utils/seasonCard/buildSeasonCard';
 
+import { readLastCard, seasonCardKey } from './seasonCardCache';
 import { useTeamsQuery } from './useTeamsQuery';
 
 /** A recap the league took back must leave the card too, also on an open page. */
@@ -18,20 +18,14 @@ const REFRESH_MS = 1000 * 60 * 5;
 export const useSeasonCard = (teamId: string, season: string) => {
   const teams = useTeamsQuery({ includeHidden: true });
   const client = useQueryClient();
-  // Under the root of the team's stored seasons: a saved score marks it stale.
-  const keyOf = (name: string) => ['team-season-results', teamId, 'card', name];
-  const readLast = () => client.getQueryState<SeasonCardSource>(keyOf('last'));
   const source = useQuery({
-    queryKey: keyOf(season),
+    queryKey: seasonCardKey(teamId, season),
     queryFn: () => fetchSeasonCardSource(teamId, season),
     refetchInterval: REFRESH_MS,
     // A choice on the 'last' card puts that season's id in the address. It is
     // the same season, already read: no blank card while it is read again.
-    initialData: () => {
-      const last = readLast()?.data;
-      return last?.season?.id === season ? last : undefined;
-    },
-    initialDataUpdatedAt: () => readLast()?.dataUpdatedAt,
+    initialData: () => readLastCard(client, teamId, season)?.data,
+    initialDataUpdatedAt: () => readLastCard(client, teamId, season)?.dataUpdatedAt,
   });
 
   const result = useMemo<SeasonCardResult | null>(() => {

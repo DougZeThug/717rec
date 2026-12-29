@@ -51,10 +51,15 @@ type PanelProps = React.ComponentProps<typeof ActiveGamePanel>;
 
 const mutation = { mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, isPaused: false };
 
-const renderPanel = (panelGame: LiveGameDerived = game, canScore = false) =>
+const renderPanel = (
+  panelGame: LiveGameDerived = game,
+  canScore = false,
+  undo: Partial<typeof mutation> = {}
+) =>
   render(
     <ActiveGamePanel
       game={panelGame}
+      nextStep="set up Game 2"
       matchId="match-1"
       team1Name="Baggers"
       team2Name="Tossers"
@@ -64,7 +69,7 @@ const renderPanel = (panelGame: LiveGameDerived = game, canScore = false) =>
       canScore={canScore}
       rulesLabel="First to 21"
       submitRound={mutation as unknown as PanelProps['submitRound']}
-      undoLastRound={mutation as unknown as PanelProps['undoLastRound']}
+      undoLastRound={{ ...mutation, ...undo } as unknown as PanelProps['undoLastRound']}
       confirmGameComplete={mutation as unknown as PanelProps['confirmGameComplete']}
     />
   );
@@ -147,10 +152,52 @@ describe('ending a won game', () => {
   });
 
   // No round on record: there is nothing to undo, so the advice would be wrong.
+  // The undo can still fail and put its round back into the totals.
+  it('waits for an undo that is on its way', () => {
+    mockPausedCount.value = 0;
+    mockUnsettledCount.value = 0;
+    const wonGame = {
+      ...game,
+      totals: { team1: 21, team2: 5 },
+      pendingWinnerSide: 1,
+    } as unknown as LiveGameDerived;
+    renderPanel(wonGame, true, { isPending: true });
+    expect(screen.getByRole('button', { name: 'End Game 1' })).toBeDisabled();
+    expect(screen.getByText(/A round is being removed/)).toBeInTheDocument();
+  });
+
   it('gives no undo advice without a round to undo', () => {
     const wonGame = { ...game, pendingWinnerSide: 1 } as unknown as LiveGameDerived;
     renderPanel(wonGame, true);
     expect(screen.queryByText(/undo the last round instead/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('hearing the result', () => {
+  const wonGame = {
+    ...game,
+    totals: { team1: 17, team2: 21 },
+    pendingWinnerSide: 2,
+  } as unknown as LiveGameDerived;
+  const result = 'Game 1: Tossers won 21–17. Next: set up Game 2.';
+  const spoken = () => screen.getAllByRole('status').map((line) => line.textContent);
+
+  it.each([true, false])(
+    'says the settled winner and the next step once (scorer: %s)',
+    (scorer) => {
+      mockPausedCount.value = 0;
+      mockUnsettledCount.value = 0;
+      renderPanel(wonGame, scorer);
+      expect(spoken().filter((line) => line?.includes('won'))).toEqual([result]);
+    }
+  );
+
+  // The league can still refuse the round that won it.
+  it('says nothing while the winning round is on its way', () => {
+    mockUnsettledCount.value = 1;
+    renderPanel(wonGame, true);
+    expect(spoken().filter((line) => line?.includes('won'))).toEqual([]);
+    expect(screen.getByText('Game 1: Tossers won 21–17.')).toBeInTheDocument();
   });
 });
 

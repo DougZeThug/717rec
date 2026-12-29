@@ -1,0 +1,99 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { expect, it, vi } from 'vitest';
+
+import type { CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
+
+const fetchSeasonCardSource = vi.fn();
+vi.mock('@/services/seasonCard/fetchSeasonCardSource', () => ({
+  fetchSeasonCardSource: (...args: unknown[]) => fetchSeasonCardSource(...args),
+}));
+vi.mock('../useTeamsQuery', () => ({ useTeamsQuery: () => ({ data: [], error: null }) }));
+
+import { useDeniedSeasonOfCard } from '../seasonCardCache';
+import { useSeasonCard } from '../useSeasonCard';
+
+const lastFinal: CardMatch = {
+  id: 'final',
+  seasonId: 'fall',
+  opponentId: 'dogs',
+  result: 'L',
+  games: [1, 2],
+  date: null,
+  playoff: { group: 'finals', round: 2, position: 1, isFinal: true, bracketId: 'rec' },
+};
+// The record still says champion, with a win where the last final now is a loss.
+const season: CardSeason = {
+  id: 'fall',
+  name: 'Fall 2026',
+  startDate: '2026-10-01',
+  isOver: true,
+  divisionName: 'Recreational',
+  matchWins: 1,
+  matchLosses: 0,
+  playoffRank: 1,
+  isChampion: true,
+  isRunnerUp: false,
+};
+const denied: SeasonCardSource = {
+  seasons: [season],
+  season,
+  matches: [lastFinal],
+  champions: {},
+  droppedOut: [],
+  editions: [],
+  brackets: {},
+};
+const agreed: SeasonCardSource = { ...denied, matches: [{ ...lastFinal, result: 'W' }] };
+
+/** The page beside its card, as TeamDetails has them. */
+const run = (first: string | null, useCard: (name: string) => unknown = () => null) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const view = renderHook(
+    ({ name }: { name: string | null }) => {
+      const answer = useDeniedSeasonOfCard('us', name);
+      useCard(name ?? 'last');
+      return answer;
+    },
+    { wrapper, initialProps: { name: first } }
+  );
+  return { client, ...view };
+};
+const useCard = (name: string) => useSeasonCard('us', name);
+
+it('names the season once the card has its rows, and keeps it on a pinned link', async () => {
+  fetchSeasonCardSource.mockReset().mockResolvedValueOnce(denied);
+  const { result, rerender } = run('last', useCard);
+  expect(result.current).toBeNull();
+  await waitFor(() => expect(result.current).toBe('fall'));
+  // A choice on the card puts the season's id in the address. The new read is
+  // still on its way: the title must not come back lower down until it lands.
+  fetchSeasonCardSource.mockReturnValue(new Promise(() => undefined));
+  rerender({ name: 'fall' });
+  expect(result.current).toBe('fall');
+});
+
+it('gives the place back when the record and the bracket agree again', async () => {
+  fetchSeasonCardSource.mockReset().mockResolvedValueOnce(denied).mockResolvedValueOnce(agreed);
+  const { client, result } = run('last', useCard);
+  await waitFor(() => expect(result.current).toBe('fall'));
+  await act(() => client.invalidateQueries({ queryKey: ['team-season-results'] }));
+  await waitFor(() => expect(result.current).toBeNull());
+});
+
+it('asks the server for nothing itself, and answers null without a card', () => {
+  fetchSeasonCardSource.mockReset();
+  const { client, result, rerender } = run('last');
+  expect(result.current).toBeNull();
+  expect(fetchSeasonCardSource).not.toHaveBeenCalled();
+  act(() => {
+    client.setQueryData(['team-season-results', 'us', 'card', 'last'], denied);
+  });
+  expect(result.current).toBe('fall');
+  rerender({ name: null });
+  expect(result.current).toBeNull();
+});

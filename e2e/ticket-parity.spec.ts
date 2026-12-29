@@ -56,17 +56,22 @@ const gameOf = (id: number, match: Match) => ({
   team1_score: 0,
   team2_score: 0,
   status: 'in_progress',
-  winner_team_id: null,
+  winner_team_id: null as string | null,
   matches: { team1_id: match.team1_id, team2_id: match.team2_id },
 });
 
 const preflight = (route: Route) =>
   route.request().method() === 'OPTIONS' ? route.fulfill(jsonResponse(null, 204)) : null;
 
-/** The league at 8 PM on the night, with these matches and recorded games. */
-const setUp = async (page: Page, matches: unknown[], games: ReturnType<typeof gameOf>[]) => {
+/** The league with these matches and recorded games, at 8 PM on the night unless told. */
+const setUp = async (
+  page: Page,
+  matches: unknown[],
+  games: ReturnType<typeof gameOf>[],
+  now = leagueTime(NIGHT, 20, 0)
+) => {
   const league = { gamesFail: false };
-  await page.clock.setFixedTime(new Date(leagueTime(NIGHT, 20, 0)));
+  await page.clock.setFixedTime(new Date(now));
   await stubSupabase(page);
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
   await seedMemberAuth(page, MY_TEAM);
@@ -153,4 +158,99 @@ test('during a live match, an old report waits quietly beside it', async ({ page
     .evaluate((link) => getComputedStyle(link).backgroundColor);
   expect(fill).not.toBe(resume);
   expect((await report.boundingBox())?.height).toBeGreaterThanOrEqual(36);
+});
+
+/**
+ * 16 hours after its start, an unscored match is owed a score. The Schedule used
+ * to call the same match "Up next". The 7:00 match gets there at 11:00 AM on
+ * Friday, the 8:30 one at 12:30 PM.
+ */
+test.describe('a night that is over, with a score missing', () => {
+  const MORNING_AFTER = '2026-12-18';
+  const owed = (page: Page, title: string) => card(page, title).getByText(/^Score owed/);
+  const reportFor = (page: Page, title: string, opponent: string) =>
+    card(page, title).getByRole('button', {
+      name: new RegExp(`^Report final score, .*${opponent}`),
+    });
+
+  for (const { name, path, title } of PAGES) {
+    for (const { clock, minute, hour, next, count } of [
+      { clock: '15 h 59', hour: 10, minute: 59, next: 'Bag Bandits', count: 0 },
+      { clock: '16 h', hour: 11, minute: 0, next: 'Corn Stars', count: 1 },
+      { clock: '16 h 01', hour: 11, minute: 1, next: 'Corn Stars', count: 1 },
+    ]) {
+      test(`${name} at ${clock}`, async ({ page }) => {
+        await setUp(page, [early, late], [], leagueTime(MORNING_AFTER, hour, minute));
+        await page.goto(path);
+        const ticket = card(page, title);
+        await expect(ticket.getByRole('link', { name: /^Score match/ }).first()).toBeVisible();
+        await expect(owed(page, title)).toHaveCount(count);
+        await expect(reportFor(page, title, 'Bag Bandits')).toHaveCount(count);
+        await expect(
+          ticket.getByRole('link', { name: new RegExp(`^Score match.*${next}`) })
+        ).toBeVisible();
+        await page.screenshot({ path: join(SHOTS_DIR, `${name}-old-${hour}${minute}.png`) });
+      });
+    }
+
+    test(`${name}: a sent report, a live match and a decided one stay apart`, async ({ page }) => {
+      const third = matchRow(7404, MY_TEAM, OLD_OPPONENT, leagueTime(NIGHT, 21, 0), 3);
+      const decided = [1, 2].map((game) => ({
+        ...gameOf(20 + game, third),
+        game_number: game,
+        team1_score: 21,
+        team2_score: 10,
+        status: 'completed',
+        winner_team_id: MY_TEAM.team_id,
+      }));
+      await setUp(
+        page,
+        [early, late, third],
+        [gameOf(1, late), ...decided],
+        leagueTime('2026-12-19', 12, 0)
+      );
+      await page.route(
+        /\/rest\/v1\/score_submissions/,
+        (route) => preflight(route) ?? fulfillRows(route, [{ match_id: early.id }])
+      );
+      await page.goto(path);
+      const ticket = card(page, title);
+      await expect(ticket.getByText(/^Sent for review/)).toContainText('Bag Bandits');
+      await expect(ticket.getByRole('link', { name: /^Resume live.*Corn Stars/ })).toBeVisible();
+      await expect(ticket.getByText(/^2–0 · Awaiting confirmation/)).toContainText('Hole Hunters');
+      await expect(ticket.getByText('Up next')).toHaveCount(0);
+      await ticket.screenshot({ path: join(SHOTS_DIR, `${name}-old-mixed.png`) });
+    });
+  }
+
+  test('the Schedule and Home say the same words about last week', async ({ page }) => {
+    const says: string[][] = [];
+    await setUp(page, [old], []);
+    for (const { path, title } of [
+      { path: '/', title: 'Your matches' },
+      { path: `/schedule?date=${LAST_NIGHT}`, title: 'Your night' },
+    ]) {
+      await page.goto(path);
+      await expect(owed(page, title)).toHaveCount(1);
+      await expect(card(page, title).getByText('Up next')).toHaveCount(0);
+      says.push([
+        await owed(page, title).innerText(),
+        await reportFor(page, title, 'Hole Hunters').innerText(),
+        await card(page, title)
+          .getByRole('link', { name: /^Live scoring/ })
+          .innerText(),
+      ]);
+      await page.screenshot({ path: join(SHOTS_DIR, `last-week-${says.length}.png`) });
+    }
+    expect(says[1]).toEqual(says[0]);
+
+    // Live scoring opens the match, and Back returns to the same old night.
+    await card(page, 'Your night')
+      .getByRole('link', { name: /^Live scoring/ })
+      .click();
+    await expect(page).toHaveURL(new RegExp(`/matches/${old.id}/live$`));
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/schedule\\?date=${LAST_NIGHT}$`));
+    await expect(owed(page, 'Your night')).toHaveCount(1);
+  });
 });

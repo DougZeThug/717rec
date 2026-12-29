@@ -100,7 +100,9 @@ Playoffs page." On a night of an old season, and on a past playoff night, it say
 could not read which season runs.
 
 **View Fall 2026 recap** (2026-12-24) opens that season on the
-[History page](../history/past-seasons.md), with its recap open. It names the newest season that
+[History page](../history/past-seasons.md), with its recap open, and the results of the
+night on screen right under the season's name (since 2026-12-29; before, the night was
+lost). It names the newest season that
 started on or before the night. The end date is not used: playoffs can run on after
 it. When that season is active or still in its playoffs, when no season is found, or
 when the seasons did not load, only **View Timeslots** shows.
@@ -332,6 +334,14 @@ sits between the band and the tabs, with the team's name on the right.
   with recorded games has "View games" in its result box here too, and one without
   games is plain text. Back returns to the same night. (Until 2026-12-28 the box
   here was always plain text.)
+- A match that still has no result 16 hours after its start is not a row and is
+  never "Up next". It gets the same **Score owed** line as on Home, under the
+  rows, with **Report final** and **Live scoring**
+  ([Score owed](../home/your-next-match.md#arrive)). A sent report reads "Sent for
+  review", a started match has **Resume live**, and a match with its games decided
+  reads "Awaiting confirmation". Only a reader who may score the match sees the
+  line. (Until 2026-12-29 this page called such a match "Up next" while Home said
+  "Score owed".)
 - When the page cannot check whether a match without a result is being scored or is
   already over, the section says "Live scores couldn’t be checked. A match here may
   already have its score." with **Try again**, and no match is named "Up next" until

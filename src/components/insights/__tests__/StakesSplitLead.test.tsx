@@ -12,16 +12,18 @@ const side = (teamId: string, teamName: string, regular: number, playoffs: numbe
   playoffs,
 });
 
-const show = (meeting: StakesSplit['meeting']) =>
+const show = (meeting: StakesSplit['meeting'], extra: Partial<StakesSplit> = {}) =>
   render(
     <StakesSplitLead
       split={{
         headline: '7 wins each. Quarry Owls won 3 of the 4 playoff matches.',
         matches: 14,
         meetings: 14,
+        ties: { regular: 0, playoffs: 0 },
         regularLeader: side('t1', 'Harbor Hawks', 6, 1),
         playoffLeader: side('t2', 'Quarry Owls', 4, 3),
         meeting,
+        ...extra,
       }}
     />,
     { wrapper: MemoryRouter }
@@ -44,6 +46,26 @@ describe('StakesSplitLead', () => {
   ])('says where the story comes from: %s', (line, meeting) => {
     show(meeting);
     expect(screen.getByText(line)).toBeVisible();
+  });
+
+  it('names a tie in the bar, in its words and in the count behind the link', () => {
+    show(
+      { kind: 'playoffs' },
+      {
+        regularLeader: side('t1', 'Harbor Hawks', 3, 0),
+        ties: { regular: 1, playoffs: 0 },
+        meetings: 15,
+      }
+    );
+    expect(screen.getByText('Regular season · 1 tie')).toBeVisible();
+    expect(
+      screen.getByText('Regular season: Harbor Hawks 3, Quarry Owls 4, 1 tie.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Playoffs')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'See the 15 matches' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('matches=all')
+    );
   });
 
   // Its result is in before the week is finished: new, not from the archive.

@@ -38,6 +38,8 @@ const LABELS: Record<string, string> = {
   title: 'The title',
   'title-answer': 'The answer',
   'title-answer-ours': 'The answer, in our words',
+  'title-seed': 'The run from a low seed',
+  'final-run': 'The run to the final',
   'game-3': 'Game 3 record',
   'first-win': 'First win',
   'first-win-ours': 'First win, in our words',

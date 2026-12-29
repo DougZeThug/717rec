@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { historySeasonHref, seasonAnchorId, seasonIdFromHash } from '../historyLinks';
+import {
+  historySeasonHref,
+  nightFromSearch,
+  seasonAnchorId,
+  seasonIdFromHash,
+} from '../historyLinks';
 
 describe('historyLinks', () => {
   it('builds a season link and reads the season back from its hash', () => {
@@ -15,4 +20,17 @@ describe('historyLinks', () => {
     expect(seasonIdFromHash('#season-')).toBeNull();
     expect(seasonIdFromHash('#season-%E0')).toBeNull();
   });
+
+  it('takes one league night along and reads it back', () => {
+    const href = historySeasonHref('abc-123', '2026-10-15');
+    expect(href).toBe('/history?night=2026-10-15#season-abc-123');
+    expect(nightFromSearch(new URL(href, 'https://league.test').search)).toBe('2026-10-15');
+  });
+
+  it.each(['', '?night=', '?night=soon', '?night=2026-02-31', '?night=2026-13-01', '?day=1'])(
+    'reads no night from "%s"',
+    (search) => {
+      expect(nightFromSearch(search)).toBeNull();
+    }
+  );
 });

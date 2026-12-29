@@ -618,7 +618,7 @@ describe('in-game state', () => {
     expect(gridButton(after[0], '9')).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('confirms undo only for the latest round and sends the last round number', async () => {
+  it('confirms undo only for the latest round and sends that round by id', async () => {
     const bundle = makeBundle({
       games: [game()],
       rounds: [
@@ -632,17 +632,18 @@ describe('in-game state', () => {
     await userEvent.click(screen.getByRole('button', { name: /undo last round/i }));
 
     expect(
-      await screen.findByText(/This removes round 2 \(0–4\) from the game/iu)
+      await screen.findByText(/This removes round 2 \(0–4\) from game 1/iu)
     ).toBeInTheDocument();
     expect(
-      screen.queryByText(/This removes round 1 \(8–5\) from the game/iu)
+      screen.queryByText(/This removes round 1 \(8–5\) from game 1/iu)
     ).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Undo round' }));
 
     expect(mockUndoLastRound.mutate).toHaveBeenCalledWith({
       gameId: 'game-1',
-      roundNumber: 2,
+      gameNumber: 1,
+      round: expect.objectContaining({ id: 'round-2-game-1', team1_score: 0, team2_score: 4 }),
     });
   });
 
@@ -687,7 +688,7 @@ describe('in-game state', () => {
     });
     renderView(bundle);
 
-    expect(screen.getByText(/game 1: baggers won 22–20/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 22–20.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /end game 1/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /save round/i })).not.toBeInTheDocument();
   });
@@ -703,7 +704,7 @@ describe('in-game state', () => {
     });
     renderView(bundle);
 
-    expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /end game 1/i })).toBeInTheDocument();
     // No further round entry while the game is decided.
     expect(screen.queryByRole('button', { name: /save round/i })).not.toBeInTheDocument();
@@ -748,7 +749,7 @@ describe('in-game state', () => {
     renderView(bundle);
 
     // The banner still names the winner; only the writing waits.
-    expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
     expect(screen.getByText(/cannot be ended until it comes back/i)).toBeInTheDocument();
 
     const endGame = screen.getByRole('button', { name: /end game 1/i });
@@ -777,7 +778,7 @@ describe('in-game state', () => {
     });
     renderView(bundle);
 
-    expect(screen.getByText(/game 1: baggers won 21–0/iu)).toBeInTheDocument();
+    expect(screen.getByText('Game 1: Baggers won 21–0.')).toBeInTheDocument();
     expect(screen.getByText(/waiting for the last round to be filed/i)).toBeInTheDocument();
 
     const endGame = screen.getByRole('button', { name: /end game 1/i });

@@ -31,6 +31,8 @@ export const useLiveProgressCheck = (
   failedCheck: LiveCheck | null;
   /** The last read answered for these matches. False too while the first one is still out. */
   isKnown: boolean;
+  /** The first read is still out: a match may turn out to be over. */
+  isChecking: boolean;
 } => {
   const sortedIds = [...matchIds].sort();
   const {
@@ -60,6 +62,7 @@ export const useLiveProgressCheck = (
   return {
     liveProgress: data ?? NO_PROGRESS,
     isKnown: data !== undefined && !isPlaceholderData && !isUnknown,
+    isChecking: sortedIds.length > 0 && isPending && !isUnknown,
     failedCheck: isUnknown
       ? {
           retry: () => {

@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 
 import { expect, type Page, test } from '@playwright/test';
 
-import { FALL_2026, fall2026Tables, findMatch, stubFall2026, teamId } from './helpers/fall2026';
+import {
+  FALL_2026,
+  fall2026Tables,
+  findMatch,
+  RECREATIONAL,
+  stubFall2026,
+  stubFall2026Bracket,
+  teamId,
+} from './helpers/fall2026';
 
 /**
  * The link the three pilot teams get, in a real browser: what the first screen
@@ -13,6 +21,8 @@ import { FALL_2026, fall2026Tables, findMatch, stubFall2026, teamId } from './he
 const CUZZO = "Cuzzo's Clinic";
 const DOGS = 'Hole Enchilada Dogs';
 const KITTIES = 'Corn Kitties';
+const BANDITS = 'Sweat Bandits';
+const FIREBALL = 'Here for Fireball';
 
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1440, height: 900 };
@@ -24,6 +34,9 @@ const openCard = async (page: Page, team: string, search = '?card=last') => {
   return card;
 };
 const picker = (page: Page) => page.getByLabel('What the card says');
+/** The headline of the card, whose sentences are blocks of their own. */
+const headline = (page: Page, words: string) =>
+  page.getByRole('article').getByText(words, { exact: true });
 const params = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
 
 test.describe('the story', () => {
@@ -31,7 +44,7 @@ test.describe('the story', () => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, CUZZO);
     const card = await openCard(page, CUZZO);
-    await expect(card.getByText('Eight titles. This one took two finals.')).toBeVisible();
+    await expect(card).toContainText('Eight titles. This one took two finals.');
     await expect(card.getByRole('listitem')).toHaveText([
       /Grand Final: beat "T" Baggers 2–0\. Forced the reset\./,
       /Bracket reset: beat "T" Baggers 2–0\. Won the title\./,
@@ -49,7 +62,7 @@ test.describe('the story', () => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, DOGS);
     const card = await openCard(page, DOGS);
-    await expect(card.getByText('They both swept us. We beat both for the title.')).toBeVisible();
+    await expect(card).toContainText('They both swept us. We beat both for the title.');
     await expect(card.getByRole('listitem')).toHaveText([
       /Winners Semi-Final: beat Corn Kitties 2–0\./,
       /Winners Final: beat Here for Fireball 2–0\./,
@@ -60,6 +73,122 @@ test.describe('the story', () => {
       'href',
       /b7959ca5-ab6a-41f4-aefb-99d934bb4e7a/
     );
+  });
+
+  test('shows the path of a low seed to the title, with the final in orange', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, BANDITS);
+    const card = await openCard(page, BANDITS);
+    await expect(card).toContainText('Seeded seventh. Finished first.');
+    await expect(card.getByRole('listitem')).toHaveText([
+      /The Undigestibles 2–0\. No\. 10 seed\./,
+      /Baggin Rights 2–0\. No\. 2 seed\./,
+      /Happy Valley Hole Hunters 2–0\. No\. 3 seed\./,
+      /Toss D\.Bag 2–0\. No\. 8 seed\./,
+      /Grand Final: beat Wrong Hole 2–1\. No\. 4 seed\. Won the title\./,
+    ]);
+    const orange = await card
+      .getByRole('listitem')
+      .getByText(/^2–\d$/)
+      .evaluateAll((scores) =>
+        scores.map((score) => getComputedStyle(score).backgroundColor !== 'rgba(0, 0, 0, 0)')
+      );
+    expect(orange).toEqual([false, false, false, false, true]);
+  });
+
+  test('leads with the team’s own words for a first win over the champions', async ({ page }) => {
+    await stubFall2026(page, KITTIES);
+    const card = await openCard(page, KITTIES);
+    await expect(card).toContainText('Our first win? We swept the champs.');
+  });
+
+  test('calls no rival a champion once its last final is corrected to a loss', async ({ page }) => {
+    // The final of two other teams: Corn Kitties did not play in it.
+    const tables = fall2026Tables(KITTIES);
+    const final = tables.playoffs.find(({ id }) => id.startsWith('7dab90fc'));
+    Object.assign(final ?? {}, { winner_id: teamId(FIREBALL), team1_score: 1, team2_score: 2 });
+    await stubFall2026(page, KITTIES, { tables });
+    const card = await openCard(page, KITTIES);
+    await expect(card).toContainText('The first win was a sweep.');
+    await expect(card).not.toContainText(/champ|title/i);
+    await expect(picker(page).getByRole('option', { name: /champ|our words/i })).toHaveCount(0);
+  });
+
+  test('repeats a title in doubt nowhere on the page, and keeps the older ones', async ({
+    page,
+  }) => {
+    const tables = fall2026Tables(CUZZO);
+    // The last final now goes to the other team. The season record is still old.
+    const final = tables.playoffs.find(({ id }) => id.startsWith('caa82185'));
+    Object.assign(final ?? {}, { winner_id: final?.team1_id, team1_score: 2, team2_score: 0 });
+    await stubFall2026(page, CUZZO, { tables });
+    const card = await openCard(page, CUZZO);
+    await expect(card).toContainText('so this card names no finish.');
+    await expect(card).not.toContainText(/champion|title/i);
+
+    const history = page.locator('#career').getByRole('list').last();
+    await expect(history.getByRole('listitem').filter({ hasText: 'Fall 2026' })).toContainText(
+      'Place under review'
+    );
+    await expect(page.locator('#career')).not.toContainText(/Fall 2026\s*Champion/);
+    await expect(history.getByText('Champion', { exact: true }).first()).toBeVisible();
+  });
+
+  test('offers a runner-up its run to the final', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, FIREBALL);
+    const card = await openCard(page, FIREBALL);
+    // A win still leads: over the team that took the title later.
+    await expect(picker(page)).toHaveValue('champions');
+    await picker(page).selectOption({ label: 'The run to the final' });
+    await expect(card).toContainText('One game from forcing a reset.');
+    await expect(card.getByRole('listitem')).toHaveText([
+      /Winners Semi-Final: beat Burning Holes & Taking Souls 2–0\./,
+      /Winners Final: lost to Hole Enchilada Dogs 0–2\./,
+      /Losers Final: beat Burning Holes & Taking Souls 2–0\./,
+      /Grand Final: lost to Hole Enchilada Dogs 1–2\./,
+    ]);
+  });
+
+  test('starts the second sentence on line two, on the page and in the picture', async ({
+    page,
+  }) => {
+    // The picture is on the page only while it is made: measure it then.
+    await page.addInitScript(() => {
+      const draw = HTMLCanvasElement.prototype.toDataURL;
+      const lines: number[][] = [];
+      Object.assign(window, { lines });
+      HTMLCanvasElement.prototype.toDataURL = function (...args) {
+        const tops = [...document.querySelectorAll('span')]
+          .filter(({ style }) => style.display === 'inline-block')
+          .map((span) => Math.round(span.getBoundingClientRect().top));
+        lines.push(tops);
+        return draw.apply(this, args);
+      };
+    });
+    await page.setViewportSize(WIDE);
+    for (const [team, first, second] of [
+      [CUZZO, 'Eight titles.', 'This one took two finals.'],
+      [DOGS, 'They both swept us.', 'We beat both for the title.'],
+    ]) {
+      await stubFall2026(page, team);
+      await openCard(page, team);
+      const [one, two] = await Promise.all(
+        [first, second].map((words) => headline(page, words).boundingBox())
+      );
+      if (!one || !two) throw new Error('nothing to measure');
+      // Two lines: the second begins under the first, at the same left edge.
+      expect(two.y).toBeGreaterThanOrEqual(one.y + one.height - 1);
+      expect(Math.abs(two.x - one.x)).toBeLessThan(1);
+      expect(Math.abs(two.height - one.height)).toBeLessThan(1);
+
+      await page.getByRole('button', { name: 'Save picture' }).click();
+      await expect(page.getByText(/^Picture made\./)).toBeVisible();
+      const drawn = await page.evaluate(() => (window as unknown as { lines: number[][] }).lines);
+      // The page's own two sentences, then the two of the picture.
+      const [, , top, bottom] = drawn.at(-1) ?? [];
+      expect(bottom).toBeGreaterThan(top);
+    }
   });
 
   test('says the name and the record once, and puts the controls after or beside', async ({
@@ -103,11 +232,11 @@ test.describe('the address', () => {
     await picker(page).scrollIntoViewIfNeeded();
     await picker(page).focus();
     const before = await page.evaluate(() => [window.scrollY, window.history.length]);
-    await picker(page).selectOption({ label: 'First win, in our words' });
-    await expect(page.getByText('Our first win? We swept the champs.')).toBeVisible();
+    await picker(page).selectOption({ label: 'First win' });
+    await expect(headline(page, 'The first win was a sweep.')).toBeVisible();
     const pinned = {
       card: FALL_2026,
-      moment: 'first-win-ours',
+      moment: 'first-win',
       event: '47b5c6e7',
       from: 'group-chat',
     };
@@ -118,13 +247,13 @@ test.describe('the address', () => {
 
     // A reload and a fresh tab show the same words.
     await page.reload();
-    await expect(page.getByText('Our first win? We swept the champs.')).toBeVisible();
+    await expect(headline(page, 'The first win was a sweep.')).toBeVisible();
     expect(params(page)).toEqual(pinned);
     const other = await page.context().newPage();
     await stubFall2026(other, KITTIES);
     await other.goto(page.url());
-    await expect(other.getByText('Our first win? We swept the champs.')).toBeVisible();
-    await expect(picker(other)).toHaveValue('first-win-ours');
+    await expect(headline(other, 'The first win was a sweep.')).toBeVisible();
+    await expect(picker(other)).toHaveValue('first-win');
   });
 
   test('Back leaves the page after a choice, and finds card and spot again on return', async ({
@@ -133,18 +262,42 @@ test.describe('the address', () => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, KITTIES);
     await openCard(page, KITTIES);
-    await picker(page).selectOption({ label: 'First win, in our words' });
+    await picker(page).selectOption({ label: 'Plain record' });
     await page.evaluate(() => window.scrollTo({ top: 260, behavior: 'instant' }));
     // A choice with no scroll after it: the spot belongs to the new address too.
     await picker(page).selectOption({ label: 'First win' });
     await expect(page.getByText('The first win was a sweep.')).toBeVisible();
     const spot = await page.evaluate(() => window.scrollY);
-    await page.getByRole('link', { name: 'Open the series' }).click();
-    await expect(page).toHaveURL(/\/compare/);
+    await page.getByRole('link', { name: `Every match with ${DOGS}` }).click();
+    await expect(page).toHaveURL(/\/compare\?.*matches=all/);
     await page.goBack();
     await expect(page.getByText('The first win was a sweep.')).toBeVisible();
     await expect(picker(page)).toHaveValue('first-win');
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(spot);
+  });
+
+  test('opens the team’s path in the bracket, and Back finds the card again', async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, DOGS);
+    await stubFall2026Bracket(page, RECREATIONAL);
+    await openCard(page, DOGS);
+    const card = page.url();
+    await page.getByRole('link', { name: 'See the bracket' }).click();
+    const path = page.getByRole('region', { name: `${DOGS}, match by match` });
+    await expect(path.getByRole('listitem')).toHaveText([
+      /Winners Semi-Final: beat Corn Kitties 2–0\./,
+      /Winners Final: beat Here for Fireball 2–0\./,
+      /Grand Final: beat Here for Fireball 2–1\./,
+    ]);
+    // The path starts on the first screen, and the full bracket is one press away.
+    expect((await path.boundingBox())?.y).toBeLessThan(PHONE.height / 2);
+    await page.getByRole('button', { name: 'Full bracket' }).click();
+    await expect(page.getByRole('heading', { name: 'Full bracket' })).toBeFocused();
+    await expect(page.locator('.brackets-viewer')).toBeInViewport();
+
+    await page.goBack();
+    await expect(page).toHaveURL(card);
+    await expect(headline(page, 'We beat both for the title.')).toBeVisible();
   });
 
   test('the page’s own Back leads to Teams for a visitor who came by the link', async ({
@@ -183,7 +336,7 @@ test.describe('the address', () => {
 });
 
 test.describe('what leaves the page', () => {
-  test('copies the words, every score and the pinned address', async ({ page, context }) => {
+  test('copies the team, one fact and the pinned address', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await stubFall2026(page, CUZZO);
     await openCard(page, CUZZO);
@@ -192,17 +345,13 @@ test.describe('what leaves the page', () => {
     const text = await page.evaluate(() => navigator.clipboard.readText());
     const { origin } = new URL(page.url());
     expect(text.split('\n')).toEqual([
-      "Cuzzo's Clinic · Fall 2026 / Competitive",
-      'Eight titles. This one took two finals.',
-      '"T" Baggers sent Cuzzo\'s Clinic to the losers’ bracket. Cuzzo\'s Clinic beat "T" Baggers 2–0 to force the reset, then 2–0 to win the Competitive title.',
-      'Grand Final: beat "T" Baggers 2–0. Forced the reset.',
-      'Bracket reset: beat "T" Baggers 2–0. Won the title.',
-      'Record: Regular 9–3, Playoffs 6–1, All 15–4.',
+      "Cuzzo's Clinic · Fall 2026",
+      'Eight titles. This one took two finals. Two sweeps of "T" Baggers.',
       `${origin}/teams/${teamId(CUZZO)}?card=${FALL_2026}&moment=title`,
     ]);
     // The copied address opens the same story.
     await page.goto(text.split('\n').at(-1) ?? '');
-    await expect(page.getByText('Eight titles. This one took two finals.')).toBeVisible();
+    await expect(headline(page, 'This one took two finals.')).toBeVisible();
   });
 
   test('gives the address to copy by hand when the browser refuses', async ({ page }) => {
@@ -288,7 +437,7 @@ test.describe('what leaves the page', () => {
       await expect
         .poll(() => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared))
         .toEqual([
-          ['image/png', expect.stringContaining(`card=${FALL_2026}&moment=first-win&event=`)],
+          ['image/png', expect.stringContaining(`card=${FALL_2026}&moment=first-win-ours&event=`)],
         ]);
       const status = page.getByRole('status').filter({ hasText: words || /^$/ });
       await expect(status.first()).toBeAttached();

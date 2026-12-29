@@ -165,7 +165,9 @@ describe('champions', () => {
       ],
     })?.champions;
 
-    expect(story?.headline).toBe('Aces did it again.');
+    // One line for each division, not one winner with two others under it.
+    expect(story?.headline).toBe('Three ways to win it.');
+    expect(story?.seasonId).toBe('s3');
     expect(story?.champions.map(({ teamName, note }) => [teamName, note])).toEqual([
       ['Aces', 'Kept the title · 3rd on record'],
       ['Bags', 'First title on record'],
@@ -208,7 +210,7 @@ describe('champions', () => {
         champ('c', 's3', 'Recreational'),
       ],
     })?.champions;
-    expect(story?.headline).toBe('Fall 2026 champions');
+    expect(story?.headline).toBe('Three ways to win it.');
     expect(story?.champions.map(({ teamName, division }) => [teamName, division])).toEqual([
       ['Corn', 'Recreational'],
       ['Aces', null],
@@ -216,11 +218,19 @@ describe('champions', () => {
     ]);
   });
 
+  it('names the one champion of a season that has no other', () => {
+    const alone = (seasonStats: RecordSeasonStat[]) => tell({ seasonStats })?.champions?.headline;
+    expect(alone([champ('a', 's2', 'Competitive'), champ('a', 's3', 'Competitive')])).toBe(
+      'Aces did it again.'
+    );
+    expect(alone([champ('c', 's3', 'Recreational')])).toBe('Fall 2026 champions');
+  });
+
   it('puts the Competitive champion above Competitive Low', () => {
     const story = tell({
       seasonStats: [champ('a', 's3', 'Competitive Low'), champ('b', 's3', 'Competitive')],
     })?.champions;
-    expect(story?.headline).toBe('Bags took the top title.');
+    expect(story?.headline).toBe('Two ways to win it.');
     expect(story?.champions[0].teamName).toBe('Bags');
   });
 });

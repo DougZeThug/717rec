@@ -15,6 +15,7 @@ import { cardParams, cardPath, readLinkedMoment, readMoment } from '@/utils/seas
 import { cardMessage, type CardPresentation, presentCard } from '@/utils/seasonCard/presentCard';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import HeadlineText from './HeadlineText';
 import ScoreText from './ScoreText';
 import SeasonCardGraphic from './SeasonCardGraphic';
 import SeasonCardResults from './SeasonCardResults';
@@ -81,11 +82,14 @@ const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: s
       )}
     >
       <p className="paper-display text-balance text-[32px] [overflow-wrap:anywhere] sm:text-[44px]">
-        {shown.headline}
+        <HeadlineText>{shown.headline}</HeadlineText>
       </p>
       <p className="text-base leading-snug [overflow-wrap:anywhere]">
         <ScoreText>{shown.text}</ScoreText>
       </p>
+      {shown.notice && (
+        <p className="border-l-4 border-paper-orange pl-3 text-base leading-snug">{shown.notice}</p>
+      )}
       <SeasonCardResults shown={shown} />
       {shown.number && <p className="paper-mono text-xs">{shown.number}</p>}
     </div>

@@ -5,6 +5,7 @@ import type { SeasonCardSource } from '@/types/seasonCard';
 import { categorizeDivision } from '@/utils/career/calculateDivisionRecords';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
 import { leagueDayDate, leagueNightKey } from '@/utils/leagueNight';
+import { formatOrdinal } from '@/utils/percentileUtils';
 
 import type { NamedMatch } from './buildSeasonCard';
 
@@ -20,6 +21,10 @@ export const canTell = (match: NamedMatch): match is Shown =>
 
 const NUMBERS = 'no one two three four five six seven eight nine ten'.split(' ');
 export const inWords = (count: number): string => NUMBERS[count] ?? String(count);
+const PLACES =
+  'first second third fourth fifth sixth seventh eighth ninth tenth eleventh twelfth'.split(' ');
+/** "seventh", or "13th" where the word would be long. */
+export const placeInWords = (place: number): string => PLACES[place - 1] ?? formatOrdinal(place);
 export const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 export const list = (parts: string[]): string =>
   parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
@@ -29,6 +34,17 @@ export const wentThree = (match: NamedMatch): boolean =>
   match.games !== null && Math.min(...match.games) === 1 && Math.max(...match.games) === 2;
 /** 2–0, as the sweep rate counts it. */
 export const isSweep = ({ games }: Shown): boolean => games[0] === 2 && games[1] === 0;
+
+/** "Four sweeps, then a 2–1 final.", for a run of wins that ends in the final. */
+export const runInWords = (run: readonly Shown[]): string => {
+  const before = run.slice(0, -1);
+  const final = run[run.length - 1];
+  const kind = before.every(isSweep) ? 'sweep' : 'win';
+  const count = `${capital(inWords(before.length))} ${kind}${before.length === 1 ? '' : 's'}`;
+  return before.length === 0
+    ? `A ${score(final)} final.`
+    : `${count}, then a ${score(final)} final.`;
+};
 
 export const nightOf = (match: NamedMatch): string => leagueNightKey(match.date) ?? '';
 /** "October 15", the league night. */

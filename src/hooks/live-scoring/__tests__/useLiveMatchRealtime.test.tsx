@@ -188,23 +188,27 @@ describe('useLiveMatchRealtime', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: liveScoringKeys.liveMatch('match-1') });
   });
 
-  it('skips the echo of a round that is already in the local cache', () => {
+  // The row on the screen, and whether the insert is news to this phone.
+  it.each([
+    ['the stored round is on the screen', 'round-3', false],
+    ['the round drawn at the press is on the screen', 'optimistic-game-1-3', false],
+    // Removed and entered again with the same score: an open "Undo last round?"
+    // is about the old row and must see the new one.
+    ['another row with the same score is on the screen', 'round-3-old', true],
+  ])('refetches only for news: %s', (_name, shownId, isNews) => {
     renderHook(() => useLiveMatchRealtime('match-1'), { wrapper: createWrapper() });
+    const values = { game_id: 'game-1', round_number: 3, team1_score: 5, team2_score: 2 };
     queryClient.setQueryData(liveScoringKeys.liveMatch('match-1'), {
       match: {},
       games: [],
       gamePlayers: [],
-      rounds: [{ game_id: 'game-1', round_number: 3, team1_score: 5, team2_score: 2 }],
+      rounds: [{ ...values, id: shownId }],
     } as unknown as LiveMatchBundle);
     const spy = vi.spyOn(queryClient, 'invalidateQueries');
 
-    const insert = findRoundInsertHandler();
-    insert.handler({
-      new: { game_id: 'game-1', round_number: 3, team1_score: 5, team2_score: 2 },
-      old: {},
-    });
+    findRoundInsertHandler().handler({ new: { ...values, id: 'round-3' }, old: {} });
 
-    expect(spy).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(isNews ? 1 : 0);
   });
 
   it('resyncs after a reconnect but not on first connect', () => {

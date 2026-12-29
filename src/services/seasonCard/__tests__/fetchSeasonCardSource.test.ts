@@ -91,6 +91,7 @@ beforeEach(() => {
     playoff_matches: [],
     recap_editions: [],
     recap_edition_versions: [],
+    participant: [],
   };
   answer = ({ table, calls }) => {
     if (table !== 'team_season_stats') return { data: tables[table] };
@@ -168,6 +169,13 @@ describe('fetchSeasonCardSource', () => {
       ['main', 'winners', 1],
       ['old', 'finals', null],
     ].map(([bracket_id, match_type, round]) => ({ bracket_id, match_type, round }));
+    tables.participant = [
+      { tournament_id: 'main', team_id: THEM, position: 1 },
+      { tournament_id: 'main', team_id: US, position: 2 },
+      // A place stored twice: no seed of that bracket can be trusted.
+      { tournament_id: 'old', team_id: THEM, position: 1 },
+      { tournament_id: 'old', team_id: US, position: 1 },
+    ];
     const works = answer;
     const isRounds = ({ calls }: Read) => calls.some(([name]) => name === 'in');
     answer = (read) =>
@@ -175,9 +183,13 @@ describe('fetchSeasonCardSource', () => {
 
     const { brackets, matches } = await fetchSeasonCardSource(US, 'fall');
     expect(brackets).toEqual({
-      main: { drawable: true, rounds: { finals: [1, 2], winners: [1] } },
+      main: {
+        drawable: true,
+        rounds: { finals: [1, 2], winners: [1] },
+        seeds: { [THEM]: 1, [US]: 2 },
+      },
       // The bracket page cannot draw a bracket from before brackets-manager.
-      old: { drawable: false, rounds: {} },
+      old: { drawable: false, rounds: {}, seeds: {} },
     });
     expect(matches.find(({ id }) => id === 'p1')?.playoff?.bracketId).toBe('main');
     expect(
@@ -188,6 +200,10 @@ describe('fetchSeasonCardSource', () => {
       read.table === 'playoff_matches' && isRounds(read)
         ? { data: null, error: { message: 'down' } }
         : works(read);
+    await expect(fetchSeasonCardSource(US, 'fall')).rejects.toBeInstanceOf(DatabaseError);
+
+    answer = (read) =>
+      read.table === 'participant' ? { data: null, error: { message: 'down' } } : works(read);
     await expect(fetchSeasonCardSource(US, 'fall')).rejects.toBeInstanceOf(DatabaseError);
   });
 

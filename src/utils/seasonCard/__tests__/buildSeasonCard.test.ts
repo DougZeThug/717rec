@@ -6,6 +6,7 @@ import { buildSeasonCard, type CardTeam, type SeasonCard } from '../buildSeasonC
 import { matchNumber, patternInWords } from '../cardText';
 import { cardPath, readMoment } from '../momentLink';
 import { cardMessage, presentCard } from '../presentCard';
+import { deniedSeasonOf } from '../trustBracket';
 
 const FALL: CardSeason = {
   id: 'fall',
@@ -118,13 +119,16 @@ describe('the fifth-place team', () => {
       parts: { regular: '1–5', playoffs: '0–1' },
       finish: '5th in the playoffs',
     });
-    expect(keys(card)).toEqual(['first-win', 'first-win-ours', 'record']);
-    expect(card.options[0]).toMatchObject({
+    expect(keys(card)).toEqual(['first-win-ours', 'first-win', 'record']);
+    expect(card.options[0].headline).toBe('Our first win? We swept the champs.');
+    expect(option(card, 'first-win')).toMatchObject({
       headline: 'The first win was a sweep.',
       text: 'After four losses, Corn Kitties beat Hole Enchilada Dogs 2–0 on October 15. Hole Enchilada Dogs went on to win the Recreational title.',
-      link: { label: 'Open the series', to: '/compare?team1=us&team2=t1' },
+      link: {
+        label: 'Every match with Hole Enchilada Dogs',
+        to: '/compare?team1=us&team2=t1&matches=all',
+      },
     });
-    expect(option(card, 'first-win-ours').headline).toBe('Our first win? We swept the champs.');
     expect(option(card, 'record').text).toBe(
       'Corn Kitties finished 1–6: 1–5 in the regular season and 0–1 in the playoffs.'
     );
@@ -141,15 +145,17 @@ describe('the fifth-place team', () => {
   });
 
   it('gives words to paste and an address that outlives the team name', () => {
-    expect(cardMessage(presentCard(card, card.options[0])).split('\n')).toEqual([
-      'Corn Kitties · Fall 2026 / Recreational',
-      'The first win was a sweep.',
-      card.options[0].text,
-      'Match 5 of 6 · regular season',
-      'Record: Regular 1–5, Playoffs 0–1, All 1–6.',
+    const paste = (key: string) => cardMessage(presentCard(card, option(card, key))).split('\n');
+    expect(paste('first-win')).toEqual([
+      'Corn Kitties · Fall 2026',
+      'The first win was a sweep. It came against Hole Enchilada Dogs, after four losses.',
+    ]);
+    expect(paste('record')).toEqual([
+      'Corn Kitties · Fall 2026',
+      '1–6 in Fall 2026. 1–5 in the regular season, 0–1 in the playoffs.',
     ]);
     expect(cardPath('us', card, card.options[0])).toBe(
-      `/teams/us?card=fall&moment=first-win&event=${card.options[0].matchIds[0]}`
+      `/teams/us?card=fall&moment=first-win-ours&event=${card.options[0].matchIds[0]}`
     );
   });
 });
@@ -166,8 +172,8 @@ describe('the words follow the results', () => {
     matches[4].games = [2, 1];
     const card = build(source(matches, REC_CHAMPION));
     expect(card.options.map(({ headline }) => headline)).toEqual([
-      'First win, match five.',
       'Our first win? We beat the champs.',
+      'First win, match five.',
       '1–5 in Fall 2026.',
     ]);
   });
@@ -244,7 +250,8 @@ describe('other seasons need other words', () => {
     expect(build(source(matches)).options[0]).toMatchObject({
       key: 'night-2026-10-08',
       headline: 'Two matches, both won 2–1.',
-      text: 'Corn Kitties beat Sha-Bags 2–1 and Double Trouble 2–1 on October 8.',
+      text: 'Corn Kitties beat Sha-Bags and Double Trouble on October 8.',
+      share: 'October 8, against Sha-Bags and Double Trouble.',
     });
   });
 
@@ -272,7 +279,8 @@ describe('other seasons need other words', () => {
       ];
       expect(build({ ...base, seasons }).options[0]).toMatchObject({
         headline: '2nd Recreational title.',
-        text: 'Corn Kitties beat Hole Enchilada Dogs 2–0 and 2–0 in the Fall 2026 finals.',
+        text: 'Corn Kitties beat Hole Enchilada Dogs in the Fall 2026 finals.',
+        share: 'Won the final against Hole Enchilada Dogs.',
         treatment: 'title',
       });
     });
@@ -424,7 +432,7 @@ describe('a regular-season match with no stored date', () => {
   it('still tells a repeat opponent, with a day only where one is stored', () => {
     const matches = [match('L 0-2 t1', 1, noDate), match('L 1-2 t1', 8)];
     expect(option(build(source(matches)), 'repeat').text).toBe(
-      'Corn Kitties met Hole Enchilada Dogs two times in Fall 2026: 0–2 in the regular season and 1–2 on October 8.'
+      'Corn Kitties met Hole Enchilada Dogs in the regular season and on October 8.'
     );
   });
 });
@@ -445,10 +453,16 @@ const inBracket = (text: string, place: string, extra: Partial<CardMatch> = {}):
 };
 const BRACKET = {
   brackets: {
-    main: { drawable: true, rounds: { winners: [1, 2, 3], losers: [1, 2, 3, 4], finals: [1, 2] } },
+    main: {
+      drawable: true,
+      rounds: { winners: [1, 2, 3], losers: [1, 2, 3, 4], finals: [1, 2] },
+      seeds: {},
+    },
   },
 };
 const CHAMPION = { isChampion: true, playoffRank: 1 };
+/** The team's own matches, with the full bracket under them. */
+const PATH_LINK = '/playoffs?season=fall&bracket=main&team=us';
 
 describe('a title won through a bracket reset', () => {
   /** Lost to t1 on the winners' side, then beat t1 in both finals. */
@@ -484,15 +498,28 @@ describe('a title won through a bracket reset', () => {
     expect(card.options[0]).toBe(title);
     expect(title).toMatchObject({
       headline: 'Eight titles. This one took two finals.',
-      text: 'Hole Enchilada Dogs sent Corn Kitties to the losers’ bracket. Corn Kitties beat Hole Enchilada Dogs 2–0 to force the reset, then 2–0 to win the Recreational title.',
+      text: 'Hole Enchilada Dogs sent Corn Kitties to the losers’ bracket. Corn Kitties beat them to force a second final, then beat them again for the Recreational title.',
       roles: { [matches[4].id]: 'Forced the reset', [matches[5].id]: 'Won the title' },
-      link: { label: 'See the bracket' },
+      link: { label: 'See the bracket', to: PATH_LINK },
     });
     expect(title.link?.to).toContain('main');
     expect(presentCard(card, title).rows.map(({ spoken }) => spoken)).toEqual([
       'Grand Final: beat Hole Enchilada Dogs 2–0. Forced the reset.',
       'Bracket reset: beat Hole Enchilada Dogs 2–0. Won the title.',
     ]);
+  });
+
+  it('counts sweeps in the pasted text only when both finals were sweeps', () => {
+    const paste = (matches: CardMatch[]) => {
+      const card = buildTitle(matches);
+      return cardMessage(presentCard(card, option(card, 'title'))).split('\n')[1];
+    };
+    expect(paste(comeback())).toBe(
+      'Eight titles. This one took two finals. Two sweeps of Hole Enchilada Dogs.'
+    );
+    const close = comeback();
+    close[5].games = [2, 1];
+    expect(paste(close)).toMatch(/ Two wins over Hole Enchilada Dogs\.$/);
   });
 
   it('names the division when the team also won titles in another one', () => {
@@ -515,7 +542,9 @@ describe('a title won through a bracket reset', () => {
     ['the bracket was not read', () => ({ brackets: {} })],
     [
       'the bracket holds one round of finals',
-      () => ({ brackets: { main: { drawable: true, rounds: { winners: [1, 2], finals: [1] } } } }),
+      () => ({
+        brackets: { main: { drawable: true, rounds: { winners: [1, 2], finals: [1] }, seeds: {} } },
+      }),
     ],
     ['the loss on the winners’ side is not stored', (matches) => void matches.splice(2, 1)],
     [
@@ -549,8 +578,102 @@ describe('a title won through a bracket reset', () => {
     const matches = comeback();
     Object.assign(matches[5], { result: 'L', games: [1, 2] });
     const card = buildTitle(matches, { champions: { us: 'Recreational' } });
-    expect(JSON.stringify(card.options)).not.toMatch(/title|champ/i);
+    // "One game from the title" is all it may say about one.
+    expect(card.options.map(({ headline }) => headline)).toEqual([
+      'One game from the title.',
+      '4–2 in Fall 2026.',
+    ]);
+    expect(JSON.stringify(card.options)).not.toMatch(/champ|won the title/i);
     expect(card.finish).toBe('Runner-up');
+  });
+
+  // The stored totals are frozen too, so the rows do not add up to them any more.
+  describe('a final corrected after the season record was frozen', () => {
+    const frozen = { ...CHAMPION, matchWins: 5, matchLosses: 1 };
+    const NOTICE =
+      'The season record and the playoff results do not agree yet, so this card names no finish.';
+    const lostFinal = () => {
+      const matches = comeback();
+      Object.assign(matches[5], { result: 'L', games: [1, 2] });
+      return matches;
+    };
+    const recap = {
+      seasonSlug: 'fall-2026',
+      weekNumber: 8,
+      weekStartIso: '2026-11-19T04:00:00.000Z',
+      weekEndIso: '2026-11-26T04:00:00.000Z',
+      line: 'Champions again.',
+      names: {},
+    };
+    const everything = (card: SeasonCard) =>
+      card.options
+        .map(
+          (entry) =>
+            JSON.stringify(presentCard(card, entry)) + cardMessage(presentCard(card, entry))
+        )
+        .join('\n');
+
+    it('withholds the title everywhere, says why, and names no opponent', () => {
+      const rows = source(
+        lostFinal(),
+        { ...BRACKET, champions: { us: 'Recreational' }, editions: [recap] },
+        frozen
+      );
+      const card = build(rows);
+      expect(card).toMatchObject({ total: '5–1', parts: null, finish: null, notice: NOTICE });
+      expect(deniedSeasonOf(rows)).toBe(rows.season?.id);
+      expect(keys(card)).toEqual(['record']);
+      expect(everything(card)).not.toMatch(/\btitle|champ|runner|2nd|Dogs/i);
+      expect(cardMessage(presentCard(card, card.options[0]))).toContain(NOTICE);
+      // The old link still opens, and says what it can.
+      expect(readMoment(card, { key: 'title', event: null })).toMatchObject({
+        option: { key: 'record' },
+        change: expect.stringContaining('This link showed “The title”.'),
+      });
+    });
+
+    it('names no finish either when the correction makes the runner-up the winner', () => {
+      const second = { isRunnerUp: true, playoffRank: 2, matchWins: 4, matchLosses: 2 };
+      const rows = source(comeback(), BRACKET, second);
+      const card = build(rows);
+      expect(card).toMatchObject({ total: '4–2', finish: null, notice: NOTICE });
+      expect(deniedSeasonOf(rows)).toBe(rows.season?.id);
+      expect(keys(card)).toEqual(['record']);
+    });
+
+    it('is a full card again when the season record catches up, in both directions', () => {
+      const lostRows = source(lostFinal(), BRACKET, { isRunnerUp: true, playoffRank: 2 });
+      const lost = build(lostRows);
+      expect(lost).toMatchObject({ total: '4–2', finish: 'Runner-up', notice: null });
+      const wonRows = source(comeback(), BRACKET, frozen);
+      const won = build(wonRows);
+      expect(won).toMatchObject({ total: '5–1', finish: 'Champion', notice: null });
+      expect([deniedSeasonOf(lostRows), deniedSeasonOf(wonRows)]).toEqual([null, null]);
+      expect(won.options[0].key).toBe('title');
+    });
+
+    it('knows two playoff losses deny a title when a row is missing too', () => {
+      const card = build(source(lostFinal().slice(1), BRACKET, frozen));
+      expect(card).toMatchObject({ finish: null, notice: NOTICE });
+    });
+
+    it.each<[string, (matches: CardMatch[]) => unknown]>([
+      ['a missing regular-season row', (matches) => matches.splice(0, 1)],
+      ['a missing last final', (matches) => matches.splice(5, 1)],
+      ['a final stored twice', (matches) => matches.push({ ...matches[5], id: 'copy' })],
+      // One loss stored twice is still one loss.
+      ['a loss stored twice', (matches) => matches.push({ ...matches[2], id: 'copy' })],
+      [
+        'a corrected regular-season match',
+        (matches) => Object.assign(matches[0], { result: 'L', games: [1, 2] }),
+      ],
+    ])('keeps the stored title beside %s', (_why, change) => {
+      const matches = comeback();
+      change(matches);
+      const card = build(source(matches, BRACKET, frozen));
+      expect(card).toMatchObject({ parts: null, finish: 'Champion', notice: null });
+      expect(keys(card)).toEqual(['title', 'record']);
+    });
   });
 
   it('prints no place when the record says second and the bracket says first', () => {
@@ -602,7 +725,7 @@ describe('a title won against the teams that swept this one', () => {
     expect(card.options[0]).toMatchObject({
       headline: 'They both swept us. We beat both for the title.',
       text: 'Sha-Bags and Hole Enchilada Dogs both swept Corn Kitties on October 15. In the playoffs, Corn Kitties beat them both to win the Recreational title.',
-      link: { label: 'See the bracket' },
+      link: { label: 'See the bracket', to: PATH_LINK },
     });
     expect(card.options[1].headline).toBe('Swept by both. Beat both for the title.');
     expect(option(card, 'title').headline).toBe('First Recreational title.');
@@ -652,7 +775,7 @@ describe('a title won against the teams that swept this one', () => {
   it('names no round of a bracket with no finals half', () => {
     const { winners, losers } = BRACKET.brackets.main.rounds;
     const card = buildAnswer(answer(), {
-      brackets: { main: { drawable: false, rounds: { winners, losers } } },
+      brackets: { main: { drawable: false, rounds: { winners, losers }, seeds: {} } },
     });
     expect(card.matches.map(({ roundName }) => roundName)).toEqual(card.matches.map(() => null));
   });
@@ -666,6 +789,198 @@ describe('a title won against the teams that swept this one', () => {
       null,
       'Grand Final',
     ]);
+  });
+});
+
+describe('a title from the lower half of the seeds', () => {
+  /** Lost more than it won, then beat everybody: four sweeps and a 2–1 final. */
+  const run = () => [
+    match('W 2-1 t3', 1),
+    match('L 0-2 t4', 8),
+    match('L 0-2 t2', 15),
+    inBracket('W 2-0 t1', 'winners 1'),
+    inBracket('W 2-0 t2', 'winners 2'),
+    inBracket('W 2-0 t3', 'winners 3'),
+    inBracket('W 2-1 t4', 'finals 1'),
+  ];
+  /** Twelve teams, as the bracket was made. */
+  const seeds = (ours: number, size = 12): Record<string, number> => {
+    const order = ['t1', 't2', 't3', 't4', ...Array.from({ length: size - 5 }, (_, i) => `x${i}`)];
+    order.splice(ours - 1, 0, 'us');
+    return Object.fromEntries(order.map((id, index) => [id, index + 1]));
+  };
+  const buildRun = (matches: CardMatch[], stored: Record<string, number>, season = {}) =>
+    build(
+      source(
+        matches,
+        { brackets: { main: { ...BRACKET.brackets.main, seeds: stored } } },
+        { ...CHAMPION, ...season }
+      )
+    );
+
+  it('leads with the seed, shows the whole path and marks the final', () => {
+    const matches = run();
+    const card = buildRun(matches, seeds(7));
+    expect(keys(card).slice(0, 2)).toEqual(['title-seed', 'title']);
+    expect(card.options[0]).toMatchObject({
+      headline: 'Seeded seventh. Finished first.',
+      text: 'Corn Kitties went 1–2 in the regular season, then won all four playoff matches. They lost one game there.',
+      share: 'Three sweeps, then a 2–1 final.',
+      link: { label: 'See the bracket', to: PATH_LINK },
+    });
+    const { rows } = presentCard(card, card.options[0]);
+    expect(rows.map((row) => [row.role, row.score, row.isDecider])).toEqual([
+      ['No. 1 seed', '2–0', false],
+      ['No. 2 seed', '2–0', false],
+      ['No. 3 seed', '2–0', false],
+      ['No. 4 seed. Won the title', '2–1', true],
+    ]);
+    expect(rows[3].spoken).toBe('Grand Final: beat Smooth Sliders 2–1. No. 4 seed. Won the title.');
+  });
+
+  it.each([
+    [6, 12, false],
+    [7, 12, true],
+    [13, 14, true],
+    [3, 5, true],
+    [3, 6, false],
+  ])('calls seed %i of %i a low one: %s', (seed, size, isLow) => {
+    const card = buildRun(run(), seeds(seed, size));
+    expect(keys(card).includes('title-seed')).toBe(isLow);
+    if (seed === 13) expect(card.options[0].headline).toBe('Seeded 13th. Finished first.');
+  });
+
+  it.each<[string, (matches: CardMatch[]) => unknown]>([
+    ['a playoff match was lost', (m) => Object.assign(m[4], { result: 'L', games: [0, 2] })],
+    ['a playoff score is not stored', (m) => Object.assign(m[4], { games: null })],
+    ['the final is not stored', (m) => m.splice(6, 1)],
+    ['an opponent has no seed', (m) => Object.assign(m[4], { opponentId: 'gone' })],
+  ])('makes no claim when %s', (_why, change) => {
+    const matches = run();
+    change(matches);
+    const card = buildRun(matches, seeds(7));
+    expect(keys(card)).not.toContain('title-seed');
+    expect(keys(card)).toContain('title');
+  });
+
+  it('makes no claim without a whole list of seeds, a confirmed title or matching totals', () => {
+    expect(keys(buildRun(run(), {}))).not.toContain('title-seed');
+    expect(keys(buildRun(run(), seeds(7), { playoffRank: 3 }))).not.toContain('title-seed');
+    expect(keys(buildRun(run(), seeds(7), { matchLosses: 9 }))).not.toContain('title-seed');
+  });
+
+  it('comes after the answer to two sweeps, which says more', () => {
+    const card = build(
+      source(
+        answer(),
+        { brackets: { main: { ...BRACKET.brackets.main, seeds: seeds(7) } } },
+        CHAMPION
+      )
+    );
+    expect(keys(card).slice(0, 4)).toEqual([
+      'title-answer-ours',
+      'title-answer',
+      'title-seed',
+      'title',
+    ]);
+  });
+});
+
+it('repeats in no words a score that the results under them print', () => {
+  const cards = [
+    build(source(answer(), BRACKET, CHAMPION)),
+    build(source([1, 8, 15].map((night) => match('W 2-1 t2', night)))),
+    build(source([match('W 2-1 t2', 8), match('W 2-0 t3', 8, late(8))])),
+    build(source([match('L 0-2 t2', 1), match('L 1-2 t3', 8), match('L 0-2 t2', 15)])),
+  ];
+  const told = cards.flatMap((card) => card.options.map((entry) => presentCard(card, entry)));
+  expect(told.filter(({ rows }) => rows.length > 0).length).toBe(8);
+  for (const { rows, text } of told) {
+    for (const { score } of rows) expect(text).not.toContain(score);
+  }
+});
+
+describe('the run of a runner-up', () => {
+  const RUNNER_UP = { isRunnerUp: true, playoffRank: 2 };
+  /** Lost the winners final to t1, came back, and lost the Grand Final to t1. */
+  const oneShort = () => [
+    match('L 1-2 t3', 1),
+    inBracket('W 2-0 t2', 'winners 2'),
+    inBracket('L 0-2 t1', 'winners 3'),
+    inBracket('W 2-0 t2', 'losers 4'),
+    inBracket('L 1-2 t1', 'finals 1'),
+  ];
+  const runOf = (matches: CardMatch[], season: Partial<CardSeason> = RUNNER_UP) =>
+    build(source(matches, BRACKET, season));
+
+  it('says how near it came, with every playoff result in order', () => {
+    const matches = oneShort();
+    const card = runOf(matches);
+    expect(option(card, 'final-run')).toMatchObject({
+      label: 'The run to the final',
+      headline: 'One game from forcing a reset.',
+      text: 'Corn Kitties came back through the losers’ bracket to the Grand Final. A win there would have forced a second final.',
+      share: 'The final was against Hole Enchilada Dogs.',
+      treatment: 'ledger',
+      matchIds: matches.slice(1).map(({ id }) => id),
+      link: { label: 'See the bracket', to: PATH_LINK },
+    });
+  });
+
+  it('is a choice, and not the lead, beside a night of wins', () => {
+    const card = runOf([match('W 2-1 t2', 8), match('W 2-1 t3', 8, late(8)), ...oneShort()]);
+    expect(keys(card)).toEqual(['night-2026-10-08', 'final-run', 'record']);
+  });
+
+  it('claims one game only for a last game that was played', () => {
+    const matches = oneShort();
+    matches[4].games = [0, 2];
+    expect(option(runOf(matches), 'final-run').headline).toBe('All the way to the final.');
+  });
+
+  it('names the title as the prize in a second final', () => {
+    const matches = oneShort();
+    Object.assign(matches[4], { result: 'W', games: [2, 0] });
+    matches.push(inBracket('L 1-2 t1', 'finals 2'));
+    expect(option(runOf(matches), 'final-run')).toMatchObject({
+      headline: 'One game from the title.',
+      text: 'Corn Kitties came back through the losers’ bracket and forced a second final.',
+      roles: { [matches[4].id]: 'Forced the reset' },
+    });
+  });
+
+  it('says no more than the final when the way there is not known', () => {
+    const matches = oneShort();
+    // Two losses before the final cannot be: one row must be wrong.
+    Object.assign(matches[3], { result: 'L', games: [0, 2] });
+    expect(option(runOf(matches), 'final-run')).toMatchObject({
+      headline: 'All the way to the final.',
+      text: 'Corn Kitties reached the final of the Fall 2026 playoffs.',
+    });
+  });
+
+  // Some old brackets do not store a second final that nobody played.
+  it.each([
+    ['names the title for a team that lost nothing before it', 1, 'One game from the title.'],
+    ['names no prize for a team from the losers’ side', 0, 'All the way to the final.'],
+  ])('with one stored final, it %s', (_why, dropped, headline) => {
+    const matches = oneShort();
+    if (dropped) matches.splice(2, 2);
+    const { main } = BRACKET.brackets;
+    const oneFinal = { main: { ...main, rounds: { ...main.rounds, finals: [1] } } };
+    const card = build(source(matches, { brackets: oneFinal }, RUNNER_UP));
+    expect(option(card, 'final-run').headline).toBe(headline);
+  });
+
+  it.each<[string, (matches: CardMatch[]) => Partial<CardSeason> | void]>([
+    ['is not stored as the runner-up', () => ({ playoffRank: 3 })],
+    ['has a playoff score that is not known', (matches) => void (matches[1].games = null)],
+    ['did not lose the last final', (matches) => void (matches[4].result = 'T')],
+    ['has no final', (matches) => void matches.pop()],
+  ])('tells no run for a team that %s', (_why, change) => {
+    const matches = oneShort();
+    const season = change(matches) ?? RUNNER_UP;
+    expect(keys(runOf(matches, season))).not.toContain('final-run');
   });
 });
 
@@ -735,6 +1050,13 @@ describe('a link to one moment', () => {
       build(source([...kittiesRegular(), rematch()], REC_CHAMPION)),
       build(source([match('L 0-2 t2', 1), match('L 1-2 t3', 8), match('L 0-2 t2', 15)])),
       build(source(answer(), BRACKET, CHAMPION)),
+      build(
+        source(
+          answer(),
+          { brackets: { main: { ...BRACKET.brackets.main, seeds: { t1: 1, t2: 2, us: 3 } } } },
+          CHAMPION
+        )
+      ),
       build(source([1, 8, 15].map((night) => match('W 2-1 t2', night)))),
       build(source([match('L 0-2 t2', 1), match('W 2-0 t1', 8)], REC_CHAMPION)),
     ];

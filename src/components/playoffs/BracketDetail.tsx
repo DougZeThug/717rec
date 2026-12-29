@@ -16,11 +16,13 @@ import { blueAmber } from '@/styles/design-system';
 import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { getDivisionSoftClasses } from '@/utils/colors/divisionColors';
 import { formatBracketName } from '@/utils/playoffs/formatBracketName';
+import type { TeamPath } from '@/utils/playoffs/teamPath';
 
 import BracketAdminToolbar from './admin/BracketAdminToolbar';
 import EditBracketDialog from './admin/EditBracketDialog';
 import RearrangeBracketDialog from './admin/RearrangeBracketDialog';
 import { SeedingUpdateDialog } from './SeedingUpdateDialog';
+import TeamPathList from './TeamPathList';
 
 interface BracketDetailProps {
   bracketId: string;
@@ -32,16 +34,18 @@ interface BracketDetailProps {
   seasonInPlay?: boolean;
   /** The page's realtime channel is open for this bracket. */
   liveUpdates?: boolean;
+  /** One team's matches, for a link that is about that team. */
+  teamPath?: TeamPath | null;
 }
 
 // Softer, league-standard tier accent for the bracket card top border
 const getDivisionColorClass = (division: string) => getDivisionSoftClasses(division).borderTop;
 
 /**
- * Jumps past the bracket to the standings below it. The heading takes the focus,
- * so a keyboard or screen reader carries on from there.
+ * Jumps down to a part of this page. The heading there takes the focus, so a
+ * keyboard or screen reader carries on from it.
  */
-const FinalStandingsJump: React.FC<{ headingId: string }> = ({ headingId }) => {
+const JumpTo: React.FC<{ headingId: string; children: string }> = ({ headingId, children }) => {
   const scrollBehavior = useScrollBehavior();
 
   const jump = () => {
@@ -57,7 +61,7 @@ const FinalStandingsJump: React.FC<{ headingId: string }> = ({ headingId }) => {
       onClick={jump}
       className="hit-area-44 inline-flex shrink-0 items-center gap-1 text-xs font-medium text-foreground underline underline-offset-2"
     >
-      Final standings
+      {children}
       <ArrowDown className="size-3" aria-hidden="true" />
     </button>
   );
@@ -73,9 +77,9 @@ const BracketTitleBlock: React.FC<{
   bracket: PlayoffBracket;
   seasonInPlay: boolean;
   liveUpdates: boolean;
-  /** The button that jumps to the final standings, when there are any. */
-  standingsJump: React.ReactNode;
-}> = ({ bracket, seasonInPlay, liveUpdates, standingsJump }) => (
+  /** The buttons that jump to the parts of the page below, when there are any. */
+  jumps: React.ReactNode;
+}> = ({ bracket, seasonInPlay, liveUpdates, jumps }) => (
   <div className="min-w-0">
     <div className="flex flex-wrap items-center gap-x-4">
       <BracketStatusLine
@@ -83,7 +87,7 @@ const BracketTitleBlock: React.FC<{
         seasonInPlay={seasonInPlay}
         liveUpdates={liveUpdates}
       />
-      {standingsJump}
+      {jumps}
     </div>
     <CardTitle
       className={cn('paper-title', blueAmber.text.heading, 'text-2xl font-bold tracking-tight')}
@@ -100,6 +104,41 @@ const BracketTitleBlock: React.FC<{
   </div>
 );
 
+/** One team's matches first when the link asked for them, then the whole bracket. */
+const BracketBody: React.FC<{
+  bracketId: string;
+  bracket: PlayoffBracket;
+  teams: Team[];
+  teamPath: TeamPath | null;
+  drawingHeadingId: string;
+  standingsHeadingId: string;
+}> = ({ bracketId, bracket, teams, teamPath, drawingHeadingId, standingsHeadingId }) => (
+  <>
+    {teamPath && (
+      <>
+        <TeamPathList path={teamPath} />
+        <h3
+          id={drawingHeadingId}
+          tabIndex={-1}
+          className="paper-title scroll-mt-4 px-4 text-xl font-bold sm:px-6"
+        >
+          Full bracket
+        </h3>
+      </>
+    )}
+    <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
+
+    <ChampionDisplay championId={bracket.champion} teams={teams} />
+
+    {/* Last, so the bracket is on the first screen. */}
+    <FinalStandings
+      bracketId={bracketId}
+      show={bracket.state === 'completed'}
+      headingId={standingsHeadingId}
+    />
+  </>
+);
+
 const BracketDetail: React.FC<BracketDetailProps> = ({
   bracketId,
   bracket,
@@ -108,6 +147,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   onDeleteBracket,
   seasonInPlay = false,
   liveUpdates = false,
+  teamPath = null,
 }) => {
   const { isAdminAccessGranted } = useAdminAccess();
   const { resolvedTheme } = useTheme();
@@ -122,6 +162,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   const isCompleted = bracket?.state === 'completed';
   const { data: standings } = useFinalStandings(bracketId, isCompleted);
   const standingsHeadingId = `final-standings-${bracketId}`;
+  const drawingHeadingId = `full-bracket-${bracketId}`;
   const hasStandings = isCompleted && (standings?.length ?? 0) > 0;
 
   // Early return if bracket is not loaded
@@ -153,10 +194,13 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             bracket={bracket}
             seasonInPlay={seasonInPlay}
             liveUpdates={liveUpdates}
-            standingsJump={
-              hasStandings && !bracketLoading ? (
-                <FinalStandingsJump headingId={standingsHeadingId} />
-              ) : null
+            jumps={
+              bracketLoading ? null : (
+                <>
+                  {teamPath && <JumpTo headingId={drawingHeadingId}>Full bracket</JumpTo>}
+                  {hasStandings && <JumpTo headingId={standingsHeadingId}>Final standings</JumpTo>}
+                </>
+              )
             }
           />
           {isAdminAccessGranted && (
@@ -181,18 +225,14 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
             <Loader2 className="size-8 animate-spin text-primary" />
           </div>
         ) : (
-          <>
-            <BracketView bracketId={bracketId} bracket={bracket} teams={teams || []} />
-
-            <ChampionDisplay championId={bracket.champion} teams={teams} />
-
-            {/* Last, so the bracket is on the first screen. */}
-            <FinalStandings
-              bracketId={bracketId}
-              show={isCompleted}
-              headingId={standingsHeadingId}
-            />
-          </>
+          <BracketBody
+            bracketId={bracketId}
+            bracket={bracket}
+            teams={teams}
+            teamPath={teamPath}
+            drawingHeadingId={drawingHeadingId}
+            standingsHeadingId={standingsHeadingId}
+          />
         )}
       </CardContent>
 

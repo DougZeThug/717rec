@@ -3,8 +3,8 @@ import type { Page } from '@playwright/test';
 import { jsonResponse, stubSupabase } from './supabaseMocks';
 
 /**
- * Fall 2026 as it is stored: the five teams whose season cards the specs open,
- * every team they met, and both brackets. Test data only: no rule in the app
+ * Fall 2026 as it is stored: the six teams whose season cards the specs open,
+ * every team they met, and the three brackets with their seeds. Test data only: no rule in the app
  * knows a team or a season by name.
  */
 
@@ -17,7 +17,7 @@ const TEAMS: Record<string, [string, string, number | null, number?, number?]> =
   'Corn Kitties': ['ea3b15e7-8bc7-467c-85fc-7f91e89742a1', 'Recreational', 5, 3, 9],
   'Seize the Maize': ['8c5adea2-09b7-4298-83dc-295dae74fdb8', 'Competitive', 4, 10, 6],
   'Here for Fireball': ['c577e0f9-6700-4220-a902-b368ca915bbd', 'Recreational', 2, 8, 8],
-  'Sweat Bandits': ['4ce38a7a-df7b-4d71-a17c-b8be65e342fe', 'Intermediate', 1],
+  'Sweat Bandits': ['4ce38a7a-df7b-4d71-a17c-b8be65e342fe', 'Intermediate', 1, 10, 7],
   '"T" Baggers': ['e71ca822-d1f1-44d1-8b6c-a0bdab252e88', 'Competitive', 2],
   Offdogs: ['77110b92-d2d8-495b-afed-cac65deb6253', 'Competitive', 3],
   '3 Amigos': ['9ee2b996-99f6-446c-be20-8255ca75d8c8', 'Competitive', 5],
@@ -64,11 +64,15 @@ b2d5dbe3 2026-10-08T22:30 | Hole Burners | 0-2 | Cuzzo's Clinic
 2795ef9f 2026-10-08T23:00 | 3 Amigos | 1-2 | Cuzzo's Clinic
 83704eba 2026-10-08T23:30 | Seize the Maize | 2-0 | On a Mission
 851908cc 2026-10-08T23:30 | Buttery Nips | 0-2 | Cuzzo's Clinic
+26e1b21c 2026-10-08T23:30 | Sweat Bandits | 2-0 | Wrong Hole
 5e54fbf2 2026-10-09T00:00 | Degeneration X | 0-2 | Cuzzo's Clinic
 a81e6e52 2026-10-09T00:00 | Seize the Maize | 2-1 | Wrong Hole
+53890774 2026-10-09T00:00 | Cornelius Bag | 2-0 | Sweat Bandits
 82855822 2026-10-09T00:30 | Corn Kitties | 1-2 | Here for Fireball
+0d099b78 2026-10-09T00:30 | Sha-Bags | 1-2 | Sweat Bandits
 75e0e692 2026-10-09T01:00 | Smooth Sliders | 1-2 | Here for Fireball
 686a39ba 2026-10-09T01:00 | Corn Kitties | 0-2 | Baggin Rights
+5baf1b2b 2026-10-09T01:00 | Sweat Bandits | 2-1 | Happy Valley Hole Hunters
 c3140cab 2026-10-15T23:30 | Here for Fireball | 2-0 | Hole Enchilada Dogs
 85367c7b 2026-10-15T23:30 | Cuzzo's Clinic | 1-2 | Offdogs
 d4373dab 2026-10-16T00:00 | Here for Fireball | 0-2 | Happy Valley Hole Hunters
@@ -85,6 +89,7 @@ fbdd14c5 2026-10-16T01:00 | Hole Enchilada Dogs | 0-2 | Happy Valley Hole Hunter
 7faab3b1 2026-10-22T23:00 | Double Trouble | 1-2 | Here for Fireball
 d46d72cf 2026-10-22T23:00 | Seize the Maize | 0-2 | Cuzzo's Clinic
 d82b3e86 2026-10-22T23:30 | Here for Fireball | 0-2 | Wrong Hole
+20283bf6 2026-10-22T23:30 | Sweat Bandits | 1-2 | Toss D.Bag
 34e2fa9e 2026-10-23T00:00 | Here for Fireball | 0-2 | Sweat Bandits
 aa75b49a 2026-10-23T00:30 | Corn Kitties | 0-2 | The Cornholy Trinity
 2e8ca8b1 2026-10-23T00:30 | Cornelius Bag | 0-2 | Hole Enchilada Dogs
@@ -96,9 +101,11 @@ af463d99 2026-10-23T01:00 | Corn Kitties | 2-1 | Smooth Sliders
 e3da68eb 2026-10-29T23:30 | Cuzzo's Clinic | 2-0 | Toss D.Bag
 347fc639 2026-10-30T00:00 | Baggin Rights | 2-0 | Hole Enchilada Dogs
 3910a4d5 2026-10-30T00:00 | Cuzzo's Clinic | 1-2 | On a Mission
+d41c834e 2026-10-30T00:00 | Hole Burners | 2-0 | Sweat Bandits
 4e880828 2026-10-30T00:30 | Seize the Maize | 0-2 | 3 Amigos
 21688dd6 2026-10-30T00:30 | Cornelius Bag | 2-1 | Here for Fireball
 ec65c245 2026-10-30T00:30 | Hole Enchilada Dogs | 0-2 | Sha-Bags
+7529c827 2026-10-30T00:30 | The Cornholy Trinity | 0-2 | Sweat Bandits
 ba2446c9 2026-10-30T01:00 | Here for Fireball | 2-1 | Tom & Tom
 c897c983 2026-10-30T01:00 | Sweat Bandits | 1-2 | Seize the Maize
 09cb51c3 2026-10-30T01:00 | Hole Enchilada Dogs | 0-2 | The Cornholy Trinity
@@ -108,10 +115,50 @@ aede3218 2026-11-06T00:30 | Burning Holes & Taking Souls | 1-2 | Corn Kitties
 409a27ba 2026-11-06T01:00 | Buttery Nips | 2-1 | Corn Kitties
 15742058 2026-11-06T01:30 | Seize the Maize | 2-1 | Happy Valley Hole Hunters
 ffa84ad7 2026-11-06T01:30 | Hole Enchilada Dogs | 2-0 | Double Trouble
-3697cbe4 2026-11-06T02:00 | Hole Enchilada Dogs | 0-2 | Seize the Maize`;
+85823a00 2026-11-06T01:30 | Sweat Bandits | 0-2 | Baggin Rights
+3697cbe4 2026-11-06T02:00 | Hole Enchilada Dogs | 0-2 | Seize the Maize
+1147ce5e 2026-11-06T02:00 | Sweat Bandits | 0-2 | Degeneration X`;
 
 const COMPETITIVE = '355b23d4-0b81-4c1e-a706-01d50b41b4dc';
-const RECREATIONAL = 'b7959ca5-ab6a-41f4-aefb-99d934bb4e7a';
+export const RECREATIONAL = 'b7959ca5-ab6a-41f4-aefb-99d934bb4e7a';
+export const INTERMEDIATE = '53093299-2ccd-4b03-bd71-38311439b629';
+
+/** The teams of each bracket, first seed to last. */
+const SEEDS: Record<string, string[]> = {
+  [COMPETITIVE]: [
+    '"T" Baggers',
+    'Offdogs',
+    'Degeneration X',
+    "Cuzzo's Clinic",
+    'Hole Violators',
+    'Seize the Maize',
+    'Pepperoni Cheesers',
+    '3 Amigos',
+    'Hole Burners',
+    'Buttery Nips',
+  ],
+  [INTERMEDIATE]: [
+    'Cornelius Bag',
+    'Baggin Rights',
+    'Happy Valley Hole Hunters',
+    'Wrong Hole',
+    'Sha-Bags',
+    'Smooth Sliders',
+    'Sweat Bandits',
+    'Toss D.Bag',
+    'On a Mission',
+    'The Undigestibles',
+    'Tom & Tom',
+    'The Cornholy Trinity',
+  ],
+  [RECREATIONAL]: [
+    'Here for Fireball',
+    'Hole Enchilada Dogs',
+    'Corn Kitties',
+    'Double Trouble',
+    'Burning Holes & Taking Souls',
+  ],
+};
 
 /** 'id half round | team 1 | games | team 2'. No team 2 is a bye, no games is not played. */
 const PLAYOFFS: Record<string, string> = {
@@ -160,6 +207,38 @@ ef91f6ec losers 2 | Burning Holes & Taking Souls | |
 d85a353b losers 4 | Here for Fireball | 2-0 | Burning Holes & Taking Souls
 7dab90fc finals 1 | Hole Enchilada Dogs | 2-1 | Here for Fireball
 54464e4c finals 2 | Hole Enchilada Dogs | | Here for Fireball`,
+  [INTERMEDIATE]: `
+d0609ddb winners 1 | Cornelius Bag | |
+e3fb0edf winners 1 | Toss D.Bag | 2-0 | On a Mission
+a4664bd0 winners 1 | Wrong Hole | |
+05dbd471 winners 1 | Sha-Bags | 2-0 | The Cornholy Trinity
+151ebe5c winners 1 | Baggin Rights | |
+eeee8aa9 winners 1 | Sweat Bandits | 2-0 | The Undigestibles
+d63e1828 winners 1 | Happy Valley Hole Hunters | |
+97b07044 winners 1 | Smooth Sliders | 2-0 | Tom & Tom
+d6958b6c winners 2 | Cornelius Bag | 0-2 | Toss D.Bag
+a13250b9 winners 2 | Wrong Hole | 2-1 | Sha-Bags
+13c43172 winners 2 | Baggin Rights | 0-2 | Sweat Bandits
+69133136 winners 2 | Happy Valley Hole Hunters | 2-0 | Smooth Sliders
+1b9c1ae4 winners 3 | Toss D.Bag | 2-0 | Wrong Hole
+d22f2f9f winners 3 | Sweat Bandits | 2-0 | Happy Valley Hole Hunters
+ec5690b1 winners 4 | Toss D.Bag | 0-2 | Sweat Bandits
+c700579f losers 1 | On a Mission | |
+b335c985 losers 1 | The Cornholy Trinity | |
+70221824 losers 1 | The Undigestibles | |
+5d1ff9ab losers 1 | Tom & Tom | |
+b04734ec losers 2 | Sha-Bags | 2-0 | Tom & Tom
+ea94c6d6 losers 2 | Cornelius Bag | 2-0 | The Undigestibles
+5de56f36 losers 2 | Smooth Sliders | 2-1 | The Cornholy Trinity
+5d7921d2 losers 2 | Baggin Rights | 2-0 | On a Mission
+21d41c73 losers 3 | Sha-Bags | 0-2 | Cornelius Bag
+2353f27f losers 3 | Smooth Sliders | 2-1 | Baggin Rights
+c992c6d9 losers 4 | Happy Valley Hole Hunters | 2-1 | Cornelius Bag
+0de7646c losers 4 | Wrong Hole | 2-1 | Smooth Sliders
+eb6e0223 losers 5 | Happy Valley Hole Hunters | 0-2 | Wrong Hole
+1b307719 losers 6 | Toss D.Bag | 0-2 | Wrong Hole
+c998f22f finals 1 | Sweat Bandits | 2-1 | Wrong Hole
+4085dbc9 finals 2 | Sweat Bandits | | Wrong Hole`,
 };
 
 const idOf = (name: string): string => TEAMS[name][0];
@@ -260,6 +339,11 @@ const fieldRows = Object.values(TEAMS).map(([team_id, division_name, place]) => 
   division_name,
 }));
 
+/** The lists the brackets were made from. */
+const participants = Object.entries(SEEDS).flatMap(([tournament_id, names]) =>
+  names.map((name, index) => ({ tournament_id, team_id: idOf(name), name, position: index + 1 }))
+);
+
 /** The tables one card is read from, for a spec to correct before the page opens. */
 export const fall2026Tables = (team: string) => ({
   stats: structuredClone(statRows(team)),
@@ -268,6 +352,7 @@ export const fall2026Tables = (team: string) => ({
     regular.filter((row) => [row.team1_id, row.team2_id].includes(idOf(team)))
   ),
   playoffs: structuredClone(playoffs),
+  participants: structuredClone(participants),
 });
 export type Fall2026Tables = ReturnType<typeof fall2026Tables>;
 
@@ -329,11 +414,246 @@ export const stubFall2026 = async (
     url.searchParams.has('team_id') ? tables.stats : tables.field
   );
   await answer(/\/rest\/v1\/matches_archive/, () => tables.regular);
+  await answer(/\/rest\/v1\/participant\?/, (url) =>
+    tables.participants.filter((row) =>
+      url.searchParams.get('tournament_id')?.includes(row.tournament_id)
+    )
+  );
   await answer(/\/rest\/v1\/playoff_matches/, (url) => {
     const inBrackets = url.searchParams.get('bracket_id');
     if (inBrackets) return tables.playoffs.filter((row) => inBrackets.includes(row.bracket_id));
+    // The finals of the whole season: they say who may be called a champion.
+    if (url.searchParams.has('match_type')) {
+      return tables.playoffs.filter((row) => row.match_type === 'finals' && row.winner_id !== null);
+    }
     return tables.playoffs.filter(
       (row) => row.winner_id !== null && [row.team1_id, row.team2_id].includes(idOf(team))
     );
+  });
+};
+
+const HALF_NUMBERS: Record<string, number> = { winners: 1, losers: 2, finals: 3 };
+const BRACKET_NAMES: Record<string, string> = {
+  [COMPETITIVE]: 'Competitive',
+  [INTERMEDIATE]: 'Intermediate',
+  [RECREATIONAL]: 'Recreational',
+};
+
+/** One bracket as the Playoffs page reads it: the tables of the bracket library. */
+export const stubFall2026Bracket = async (page: Page, bracketId: string) => {
+  const list = participants
+    .filter((row) => row.tournament_id === bracketId)
+    .map((row) => ({ ...row, id: row.position }));
+  const seedOf = (id: string | null) => list.find((row) => row.team_id === id)?.id ?? null;
+  const mine = playoffs.filter((row) => row.bracket_id === bracketId);
+  // One stage with id 1. The number of a round starts again in each half; its id does not.
+  const roundId = (half: string, round: number) => HALF_NUMBERS[half] * 100 + round;
+  const matches = mine.map((row, index) => {
+    const isWin = (id: string | null) => (row.winner_id && row.winner_id === id ? 'win' : null);
+    const place = mine.filter(
+      (other, at) => at <= index && other.match_type === row.match_type && other.round === row.round
+    ).length;
+    return {
+      id: index + 1,
+      stage_id: 1,
+      group_id: HALF_NUMBERS[row.match_type],
+      round_id: roundId(row.match_type, row.round),
+      number: place,
+      child_count: 0,
+      status: row.winner_id ? 4 : 2,
+      opponent1_id: seedOf(row.team1_id),
+      opponent1_score: row.team1_score ?? null,
+      opponent1_result: isWin(row.team1_id),
+      opponent1_position: null,
+      opponent2_id: seedOf(row.team2_id),
+      opponent2_score: row.team2_score ?? null,
+      opponent2_result: isWin(row.team2_id),
+      opponent2_position: null,
+    };
+  });
+  const rounds = [...new Set(matches.map((match) => match.round_id))].map((id) => ({
+    id,
+    group_id: Math.floor(id / 100),
+    number: id % 100,
+    stage_id: 1,
+  }));
+  const bracket = {
+    id: bracketId,
+    title: `${BRACKET_NAMES[bracketId]} Playoffs`,
+    format: 'Double Elimination',
+    state: 'completed',
+    division_id: BRACKET_NAMES[bracketId],
+    season_id: FALL_2026,
+    divisions: { display_division: BRACKET_NAMES[bracketId], name: BRACKET_NAMES[bracketId] },
+    challonge_tournament_id: null,
+    uses_brackets_manager: true,
+    wb_champion_id: mine.filter((row) => row.winner_id).at(-1)?.winner_id ?? null,
+    wb_champion: null,
+    bracket_data: null,
+    participants: null,
+  };
+  const teams = list.map(({ team_id, name }) => ({
+    id: team_id,
+    name,
+    logo_url: null,
+    image_url: null,
+  }));
+  const answer = (path: RegExp, rows: unknown[]) =>
+    page.route(path, (route) => {
+      const isOne = route.request().headers().accept?.includes('vnd.pgrst.object');
+      return route.fulfill(
+        route.request().method() === 'OPTIONS'
+          ? jsonResponse(null, 204)
+          : jsonResponse(isOne ? rows[0] : rows)
+      );
+    });
+  await answer(/\/rest\/v1\/brackets\?/, [bracket]);
+  await answer(/\/rest\/v1\/stage\?/, [
+    {
+      id: 1,
+      name: bracket.title,
+      type: 'double_elimination',
+      tournament_id: bracketId,
+      number: 1,
+      settings: { grandFinal: 'double' },
+    },
+  ]);
+  await answer(
+    /\/rest\/v1\/group\?/,
+    [1, 2, 3].map((id) => ({ id, number: id, stage_id: 1 }))
+  );
+  await answer(/\/rest\/v1\/round\?/, rounds);
+  await answer(/\/rest\/v1\/match\?/, matches);
+  await answer(/\/rest\/v1\/participant\?/, list);
+  await answer(/\/rest\/v1\/teams\?/, teams);
+};
+
+/** The seasons before Fall 2026 whose Competitive title another team won. */
+const OTHER_TITLES = [
+  ['Offdogs', 'Fall 2025', '2025-10-02'],
+  ["Baggin' & Braggin'", 'Summer 1 2026', '2026-06-18'],
+];
+
+/** The columns a read can ask for by value, answered as PostgREST would. */
+const FILTERS = ['season_id', 'team_id', 'tournament_id', 'bracket_id', 'match_type'];
+const keep = (url: URL, rows: Record<string, unknown>[]) =>
+  rows.filter(
+    (row) =>
+      !(url.searchParams.has('winner_id') && row.winner_id === null) &&
+      FILTERS.every((column) => {
+        const asked = url.searchParams.get(column);
+        return !asked || !(column in row) || asked.includes(String(row[column]));
+      })
+  );
+
+/** The league's whole stored history, for the offseason edition of Insights. */
+export const stubFall2026History = async (
+  page: Page,
+  { playoffRows = structuredClone(playoffs) }: { playoffRows?: typeof playoffs } = {}
+) => {
+  await stubSupabase(page);
+  const known = Object.entries(TEAMS).filter(([, row]) => row[3] !== undefined);
+  const others = OTHER_TITLES.map(([name, season_name, start]) => ({
+    team_id: TEAMS[name]?.[0] ?? name,
+    season_id: `${start}-title`,
+    match_wins: 12,
+    match_losses: 3,
+    champion: true,
+    runner_up: false,
+    playoff_rank: 1,
+    division_name: 'Competitive',
+    seasons: season(season_name, start),
+  }));
+  const stats = [
+    ...known.flatMap(([name, [team_id]]) => statRows(name).map((row) => ({ ...row, team_id }))),
+    ...others,
+  ];
+  const seasons = new Map(
+    stats.map((row) => [row.season_id, { id: row.season_id, ...row.seasons }])
+  );
+  const teams = [...Object.entries(TEAMS).map(([name, [id]]) => ({ id, name }))].concat({
+    id: "Baggin' & Braggin'",
+    name: "Baggin' & Braggin'",
+  });
+  const tables: Record<string, Record<string, unknown>[]> = {
+    seasons: [...seasons.values()],
+    teams,
+    brackets: Object.keys(PLAYOFFS).map((id) => ({ id, season_id: FALL_2026 })),
+    team_season_stats: stats.map((row) => ({
+      ...row,
+      power_score: null,
+      game_wins: 0,
+      game_losses: 0,
+    })),
+    matches_archive: regular,
+    playoff_matches: playoffRows,
+    participant: participants,
+  };
+  await page.route(
+    /\/rest\/v1\/(seasons|teams|brackets|team_season_stats|matches_archive|playoff_matches|participant)\?/,
+    (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
+      const url = new URL(route.request().url());
+      // No season is live: the reads that ask for one get no row.
+      const asksForLive = ['is_active', 'playoffs_active'].some((name) =>
+        url.searchParams.has(name)
+      );
+      const rows = asksForLive ? [] : keep(url, tables[url.pathname.split('/').pop() ?? '']);
+      const isOne = route.request().headers().accept?.includes('vnd.pgrst.object');
+      return route.fulfill(jsonResponse(isOne ? (rows[0] ?? null) : rows));
+    }
+  );
+};
+
+/** One past league night: posted timeslots, and the stored results behind them. */
+export const stubFall2026Night = async (page: Page, nightKey: string) => {
+  await stubFall2026History(page);
+  const fallRows = Object.entries(TEAMS).map(
+    ([name, [id, division, place, won = 1, lost = 1]]) => ({
+      team_id: id,
+      season_id: FALL_2026,
+      match_wins: won,
+      match_losses: lost,
+      game_wins: won * 2,
+      game_losses: lost * 2,
+      sos: null,
+      power_score: null,
+      champion: place === 1,
+      runner_up: place === 2,
+      division_name: division,
+      playoff_rank: place,
+      teams: { name, logo_url: null, image_url: null },
+      seasons: { is_archived: false },
+    })
+  );
+  await page.route(/\/rest\/v1\/team_season_stats\?.*is_archived/, (route) =>
+    route.fulfill(jsonResponse(route.request().url().includes(FALL_2026) ? fallRows : []))
+  );
+  await page.route(/\/rest\/v1\/matches_archive\?.*date=gte/, (route) => {
+    const [from, to] = new URL(route.request().url()).searchParams
+      .getAll('date')
+      .map((filter) => Date.parse(filter.slice(filter.indexOf('.') + 1)));
+    const rows = regular.filter(({ date }) => Date.parse(date) >= from && Date.parse(date) < to);
+    return route.fulfill(
+      jsonResponse(rows.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)))
+    );
+  });
+  await page.route(/\/rest\/v1\/team_timeslots\?/, (route) => {
+    const asked = new URL(route.request().url()).searchParams.get('match_date');
+    const slots = Object.entries(TEAMS)
+      .slice(0, 4)
+      .map(([name, [team_id]], index) => ({
+        id: `slot-${index}`,
+        match_date: nightKey,
+        timeslot: '6:30 PM',
+        team_id,
+        created_at: `${nightKey}T12:00:00Z`,
+        is_back_to_back: false,
+        is_double_header: false,
+        pair_slot: null,
+        match_sequence: null,
+        teams: { id: team_id, name, logo_url: null, image_url: null },
+      }));
+    return route.fulfill(jsonResponse(asked && asked !== `eq.${nightKey}` ? [] : slots));
   });
 };

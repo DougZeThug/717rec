@@ -12,9 +12,21 @@ const SEASON_ANCHOR_PREFIX = 'season-';
 /** The id of a season card's heading on the History page. */
 export const seasonAnchorId = (seasonId: string): string => `${SEASON_ANCHOR_PREFIX}${seasonId}`;
 
-/** The address of one season on the History page. */
-export const historySeasonHref = (seasonId: string): string =>
-  `/history#${seasonAnchorId(seasonId)}`;
+/** One night of that season, 'yyyy-MM-dd': the page puts its results under the heading. */
+const NIGHT_PARAM = 'night';
+
+/** The address of one season on the History page, or of one league night in it. */
+export const historySeasonHref = (seasonId: string, nightKey?: string): string =>
+  `/history${nightKey ? `?${NIGHT_PARAM}=${nightKey}` : ''}#${seasonAnchorId(seasonId)}`;
+
+/** The league night a History address names, or null for none or for no real day. */
+export const nightFromSearch = (search: string): string | null => {
+  const key = new URLSearchParams(search).get(NIGHT_PARAM);
+  if (!key || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return null;
+  // "2026-02-31" has the right shape, but reads as March 3.
+  const day = new Date(`${key}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(key) ? key : null;
+};
 
 /** The season id a History address names in its hash, or null for none. */
 export const seasonIdFromHash = (hash: string): string | null => {
