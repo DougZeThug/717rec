@@ -621,6 +621,7 @@ describe('a title won through a bracket reset', () => {
         )
       );
       expect(card).toMatchObject({ total: '5–1', parts: null, finish: null, notice: NOTICE });
+      expect(card.isPlaceDenied).toBe(true);
       expect(keys(card)).toEqual(['record']);
       expect(everything(card)).not.toMatch(/\btitle|champ|runner|2nd|Dogs/i);
       expect(cardMessage(presentCard(card, card.options[0]))).toContain(NOTICE);
@@ -635,6 +636,7 @@ describe('a title won through a bracket reset', () => {
       const second = { isRunnerUp: true, playoffRank: 2, matchWins: 4, matchLosses: 2 };
       const card = build(source(comeback(), BRACKET, second));
       expect(card).toMatchObject({ total: '4–2', finish: null, notice: NOTICE });
+      expect(card.isPlaceDenied).toBe(true);
       expect(keys(card)).toEqual(['record']);
     });
 
@@ -643,6 +645,7 @@ describe('a title won through a bracket reset', () => {
       expect(lost).toMatchObject({ total: '4–2', finish: 'Runner-up', notice: null });
       const won = build(source(comeback(), BRACKET, frozen));
       expect(won).toMatchObject({ total: '5–1', finish: 'Champion', notice: null });
+      expect([lost.isPlaceDenied, won.isPlaceDenied]).toEqual([false, false]);
       expect(won.options[0].key).toBe('title');
     });
 

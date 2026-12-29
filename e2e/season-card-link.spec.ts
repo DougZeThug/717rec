@@ -114,6 +114,26 @@ test.describe('the story', () => {
     await expect(picker(page).getByRole('option', { name: /champ|our words/i })).toHaveCount(0);
   });
 
+  test('repeats a title in doubt nowhere on the page, and keeps the older ones', async ({
+    page,
+  }) => {
+    const tables = fall2026Tables(CUZZO);
+    // The last final now goes to the other team. The season record is still old.
+    const final = tables.playoffs.find(({ id }) => id.startsWith('caa82185'));
+    Object.assign(final ?? {}, { winner_id: final?.team1_id, team1_score: 2, team2_score: 0 });
+    await stubFall2026(page, CUZZO, { tables });
+    const card = await openCard(page, CUZZO);
+    await expect(card).toContainText('so this card names no finish.');
+    await expect(card).not.toContainText(/champion|title/i);
+
+    const history = page.locator('#career').getByRole('list').last();
+    await expect(history.getByRole('listitem').filter({ hasText: 'Fall 2026' })).toContainText(
+      'Place under review'
+    );
+    await expect(page.locator('#career')).not.toContainText(/Fall 2026\s*Champion/);
+    await expect(history.getByText('Champion', { exact: true }).first()).toBeVisible();
+  });
+
   test('offers a runner-up its run to the final', async ({ page }) => {
     await page.setViewportSize(PHONE);
     await stubFall2026(page, FIREBALL);

@@ -130,6 +130,7 @@ export async function fetchTeamCareerPowerScore(teamId: string): Promise<SeasonP
       if (!season) return null;
 
       return {
+        seasonId: stat.season_id,
         seasonName: season.name,
         powerScore: stat.power_score !== null ? stat.power_score * 100 : null,
         playoffRank: stat.playoff_rank,

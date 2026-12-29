@@ -23,6 +23,8 @@ import { describeChart } from '@/utils/charts/chartAccessibility';
 import { getDivisionHexColor } from '@/utils/colors/divisionHexColors';
 import { formatOrdinal } from '@/utils/percentileUtils';
 
+import { useDeniedSeason, withoutDeniedPlace } from './seasonCard/deniedSeason';
+
 interface TeamCareerPowerScoreChartProps {
   teamId: string;
   standalone?: boolean;
@@ -220,7 +222,9 @@ const TeamCareerPowerScoreChart = ({
   teamId,
   standalone = false,
 }: TeamCareerPowerScoreChartProps) => {
-  const { data: seasonData, isLoading } = useTeamCareerPowerScore(teamId);
+  const { data: storedSeasons, isLoading } = useTeamCareerPowerScore(teamId);
+  const deniedSeason = useDeniedSeason();
+  const seasonData = storedSeasons?.map((season) => withoutDeniedPlace(season, deniedSeason));
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
   const chartColors = useChartColors();

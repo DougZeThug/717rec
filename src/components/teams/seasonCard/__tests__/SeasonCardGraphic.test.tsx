@@ -25,6 +25,7 @@ const card: SeasonCard = {
   seasonName: 'Fall 2026',
   divisionName: null,
   finish: null,
+  isPlaceDenied: false,
   notice: null,
   parts: { regular: '7–0', playoffs: null },
   total: '7–0',

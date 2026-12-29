@@ -1,4 +1,5 @@
 export interface SeasonPowerScoreData {
+  seasonId: string;
   seasonName: string;
   powerScore: number | null;
   playoffRank: number | null;

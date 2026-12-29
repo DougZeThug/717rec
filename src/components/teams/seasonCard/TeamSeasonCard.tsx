@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import OffscreenGraphic from '@/components/admin/weekly-content/export/OffscreenGraphic';
@@ -245,6 +245,8 @@ interface TeamSeasonCardProps {
   header: React.ReactNode;
   /** The page's next match and figures. `isUnderCard`: a record stands above them. */
   figures: (isUnderCard: boolean) => React.ReactNode;
+  /** Told the season whose stored place the bracket denies, or null. See deniedSeason.ts. */
+  onDeniedSeason: (seasonId: string | null) => void;
 }
 
 /**
@@ -254,8 +256,20 @@ interface TeamSeasonCardProps {
  * card (a season still being played, or a failed read) the normal top of the
  * page stands, with the reason under the name.
  */
-const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({ team, season, header, figures }) => {
+const TeamSeasonCard: React.FC<TeamSeasonCardProps> = ({
+  team,
+  season,
+  header,
+  figures,
+  onDeniedSeason,
+}) => {
   const { result, error, refetch } = useSeasonCard(team.id, season);
+  const deniedSeason =
+    result?.kind === 'card' && result.card.isPlaceDenied ? result.card.seasonId : null;
+  useEffect(() => {
+    onDeniedSeason(deniedSeason);
+    return () => onDeniedSeason(null);
+  }, [deniedSeason, onDeniedSeason]);
   if (result?.kind === 'card') {
     return (
       <div className="space-y-5">

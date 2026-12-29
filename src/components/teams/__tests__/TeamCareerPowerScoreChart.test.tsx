@@ -37,6 +37,7 @@ vi.mock('recharts', async () => {
 });
 
 const season = (overrides: Partial<SeasonPowerScoreData> = {}): SeasonPowerScoreData => ({
+  seasonId: 'summer-1',
   seasonName: 'Summer 1 2026',
   powerScore: 72,
   playoffRank: null,

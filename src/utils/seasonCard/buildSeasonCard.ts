@@ -69,6 +69,8 @@ export interface SeasonCard {
   seasonName: string;
   divisionName: string | null;
   finish: string | null;
+  /** The bracket denies the stored place, so the page must not tell it lower down. */
+  isPlaceDenied: boolean;
   /** Said on every version of the card while its finish is in doubt. */
   notice: string | null;
   /** Null when the match rows do not add up to the stored totals. */
@@ -185,6 +187,7 @@ const trustBracket = (source: SeasonCardSource, season: CardSeason, mine: readon
     source: { ...source, champions },
     season: isDenied ? { ...season, ...place } : season,
     addsUp,
+    isDenied,
     isDisputed: isDenied && !addsUp,
   };
 };
@@ -227,7 +230,7 @@ export const buildSeasonCard = (
 
   const mine = source.matches.filter((match) => match.seasonId === season.id).sort(inOrder);
   // A row that is missing, or stored twice, would print a false pattern.
-  const { addsUp, isDisputed, ...trusted } = trustBracket(source, season, mine);
+  const { addsUp, isDenied, isDisputed, ...trusted } = trustBracket(source, season, mine);
   const matches = (addsUp ? mine : []).map((match): NamedMatch => {
     const id = match.opponentId;
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
@@ -310,6 +313,7 @@ export const buildSeasonCard = (
       seasonName: season.name,
       divisionName: season.divisionName,
       finish: lastSeasonFinish(trusted.season),
+      isPlaceDenied: isDenied,
       notice: isDisputed ? DISPUTED : null,
       parts,
       total,
