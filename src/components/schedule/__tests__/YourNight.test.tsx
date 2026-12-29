@@ -342,6 +342,25 @@ describe('YourNight', () => {
     });
   });
 
+  // The same words as on Home, from the same component.
+  it('says who gives out the boards while a match is still to play', () => {
+    const matches = [game('m1', 'Bag Bandits', 7), game('m2', 'Air Mail', 9)];
+    const { rerender, unmount } = renderNight({ matches });
+    expect(screen.getByText('Board:').parentElement).toHaveTextContent(
+      'Board: the league tells you at Marion Court.'
+    );
+
+    rerender(tree({ matches: matches.map((m) => ({ ...m, iscompleted: true, winnerId: MINE })) }));
+    expect(screen.queryByText('Board:')).not.toBeInTheDocument();
+
+    // A week later the unscored matches are owed a score, not a board.
+    unmount();
+    vi.setSystemTime(new Date('2026-12-24T17:00:00.000Z'));
+    renderNight({ matches });
+    expect(screen.getAllByText(/^Score owed/)).toHaveLength(2);
+    expect(screen.queryByText('Board:')).not.toBeInTheDocument();
+  });
+
   it('says a match is called off, and never offers to score it', () => {
     renderNight({
       matches: [
@@ -462,6 +481,15 @@ describe('YourNight', () => {
 
       rerender(tree({ slotsLoading: true }));
       expect(isHolding()).toBe(true);
+    });
+
+    it('holds the place of the board line, but not on a past night', () => {
+      const { rerender } = renderNight({ matches: undefined, matchesLoading: true });
+      expect(screen.getByText('Board:').parentElement).toHaveClass('invisible');
+
+      rerender(tree({ nightKey: LAST_WEEK, matches: undefined, matchesLoading: true }));
+      expect(isHolding()).toBe(true);
+      expect(screen.queryByText('Board:')).not.toBeInTheDocument();
     });
 
     // A saved sign-in takes a moment to restore: until then there is no user.

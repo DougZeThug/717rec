@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { BoardLine, BoardNote } from '@/components/home/BoardLine';
 import type { MatchWithOpponent, TeamInfo } from '@/components/home/myMatchesTypes';
 import { MatchRow } from '@/components/home/MyMatchRow';
 import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
@@ -12,6 +13,7 @@ import { useTicketLive } from '@/hooks/live-scoring/useTicketLive';
 import { useYourNight, type YourNightInput } from '@/hooks/scheduling/useYourNight';
 import { useOverdueClock } from '@/hooks/useOverdueClock';
 import { cn } from '@/lib/utils';
+import { leagueTodayKey } from '@/utils/leagueNight';
 import { isMatchOverdue } from '@/utils/myMatchNight';
 
 // The rows keep one height, so a series line that arrives later moves nothing.
@@ -60,6 +62,7 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
           />
         ))}
       </div>
+      <BoardLine matches={tickets.map(({ match }) => match)} />
       {failedCheck && (
         <LiveCheckNotice
           check={failedCheck}
@@ -97,6 +100,7 @@ const YourNight: React.FC<YourNightInput> = (props) => {
           <FixtureRowSkeleton />
           <FixtureRowSkeleton />
         </div>
+        {props.nightKey >= leagueTodayKey() && <BoardNote placeholder />}
       </Frame>
     );
   }

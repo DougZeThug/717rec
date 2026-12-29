@@ -12,6 +12,7 @@ import { leagueNightKey } from '@/utils/leagueNight';
 import { formatNightRecord, readNightRecord } from '@/utils/matchResult';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { BoardLine } from './BoardLine';
 import { SHORT_DAY_PATTERN } from './matchRowStyles';
 import { MatchWithOpponent, TeamInfo } from './myMatchesTypes';
 import { MatchRow } from './MyMatchRow';
@@ -194,6 +195,8 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
           ))}
         </div>
       )}
+
+      <BoardLine matches={matches.map(({ match }) => match)} />
 
       {/* Said once for the whole list, not on each ticket. */}
       {hasSeriesLine && (
