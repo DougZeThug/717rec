@@ -8,7 +8,6 @@ import {
   type RunBracket,
   type RunMatch,
 } from './playoffRun';
-import { bracketRoundName } from './roundName';
 
 /** The part of a bracket match that a path reads. */
 export interface PathMatch extends RunMatch {
@@ -47,6 +46,19 @@ const inOrder = (a: PathMatch, b: PathMatch) =>
   a.round - b.round ||
   a.position - b.position;
 
+/**
+ * The matches in the order they are played. Some old brackets keep both finals of
+ * a double elimination in one round: the second gets the round that it is.
+ */
+const inPlayOrder = ({ format, matches }: PathBracket): PathMatch[] => {
+  const ordered = [...matches].sort(inOrder);
+  if (format === BRACKET_FORMATS.SINGLE) return ordered;
+  const finals = ordered.filter((match) => match.matchType === 'finals');
+  return ordered.map((match) =>
+    match.matchType === 'finals' ? { ...match, round: finals.indexOf(match) + 1 } : match
+  );
+};
+
 /** The two sides of a match, the team's own side first. */
 const sidesOf = (match: PathMatch, teamId: string) => {
   const one = { name: match.team1Name, logoUrl: match.team1Logo, games: match.team1Score };
@@ -65,12 +77,7 @@ export const readTeamPath = (
 ): TeamPath | null => {
   if (!bracket || !teamId) return null;
   const isOver = bracket.state === BRACKET_STATES.COMPLETED;
-  const ordered = [...bracket.matches].sort(inOrder);
-  // Some old brackets keep both finals in one round: their order tells them apart.
-  const finals =
-    bracket.format === BRACKET_FORMATS.SINGLE
-      ? []
-      : ordered.filter((match) => match.matchType === 'finals');
+  const ordered = inPlayOrder(bracket);
 
   /** Null for a match that this team did not play and will not play. */
   const readStep = (match: PathMatch): PathStep | null => {
@@ -91,17 +98,9 @@ export const readTeamPath = (
       own.games !== other.games &&
       Number(own.games) > Number(other.games) === isWon;
     const isKnown = Boolean(other.name) || isWon !== null;
-    const finalIndex = finals.indexOf(match);
     return {
       id: match.id,
-      round:
-        finalIndex < 0
-          ? roundName(match, bracket)
-          : bracketRoundName({
-              groupType: 'final-group',
-              roundNumber: finalIndex + 1,
-              roundCount: finals.length,
-            }),
+      round: roundName(match, { ...bracket, matches: ordered }),
       opponent: isKnown
         ? { name: other.name ?? 'Unknown team', logoUrl: other.logoUrl ?? null }
         : null,

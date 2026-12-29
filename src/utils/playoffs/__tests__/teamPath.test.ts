@@ -86,6 +86,20 @@ describe('readTeamPath', () => {
     ).toEqual(['Grand Final: won Team a 2–1', 'Grand Final - Round 2: won Team a 2–0']);
   });
 
+  it('asks for the second final of such a bracket only when the losers side wins the first', () => {
+    const open = (first: string) =>
+      tell(
+        pathOf([match(first, { position: 1 }), match('finals 1 | a v me', { position: 2 })], {
+          state: 'in_progress',
+        })
+      );
+    expect(open('finals 1 | a 2-1 me')).toEqual(['Grand Final: lost Team a 1–2']);
+    expect(open('finals 1 | a 1-2 me')).toEqual([
+      'Grand Final: won Team a 2–1',
+      'Grand Final - Round 2: to play Team a',
+    ]);
+  });
+
   it('shows a match to play while the bracket is open', () => {
     expect(
       tell(
