@@ -6,11 +6,19 @@ import type { Tables } from '@/integrations/supabase/types';
 type MatchRoundRow = Tables<'match_rounds'>;
 import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
 import { RoundService } from '@/services/liveScoring/RoundService';
-import { DuplicateRoundError } from '@/types/errors';
+import { DuplicateRoundError, StaleRoundError } from '@/types/errors';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { cancellationNet } from '@/utils/liveScoring/scoring';
 import type { BagBreakdown } from '@/utils/liveScoring/types';
+import {
+  isStoredRound,
+  latestRoundOf,
+  optimisticRoundId,
+  readStaleUndo,
+  type UndoTarget,
+} from '@/utils/liveScoring/undoRound';
 
+import { doneInTime } from './doneInTime';
 import { liveScoringKeys } from './liveScoringKeys';
 
 export interface SubmitRoundInput {
@@ -24,10 +32,9 @@ export interface SubmitRoundInput {
   team2Bags: BagBreakdown | null;
 }
 
-export interface UndoRoundInput {
-  gameId: string;
-  roundNumber: number;
-}
+/** A game has one row for a round number, stored or still on its way. */
+const isInSlot = (row: MatchRoundRow, { game_id, round_number }: MatchRoundRow): boolean =>
+  row.game_id === game_id && row.round_number === round_number;
 
 function optimisticRound(
   matchId: string,
@@ -36,7 +43,7 @@ function optimisticRound(
 ): MatchRoundRow {
   const { net, winner } = cancellationNet({ team1: input.team1Score, team2: input.team2Score });
   return {
-    id: `optimistic-${input.gameId}-${input.roundNumber}`,
+    id: optimisticRoundId(input.gameId, input.roundNumber),
     match_id: matchId,
     game_id: input.gameId,
     round_number: input.roundNumber,
@@ -94,12 +101,21 @@ export function useRoundMutations(matchId: string) {
         });
       }
     },
+    onSuccess: (saved) => {
+      // The stored row takes the place of the one drawn at the press, so Undo
+      // can name it at once and does not wait for the refetch.
+      queryClient.setQueryData<LiveMatchBundle>(queryKey, (current) =>
+        current
+          ? { ...current, rounds: [...current.rounds.filter((r) => !isInSlot(r, saved)), saved] }
+          : current
+      );
+    },
     onError: (error, input) => {
       // Only this round's own row comes out, and out of the log as it stands
       // now. Restoring the snapshot this save took on the way in would also
       // take away every round filed after it — rounds that are still waiting
       // for the signal, and that the notice above still counts as waiting.
-      const optimisticId = `optimistic-${input.gameId}-${input.roundNumber}`;
+      const optimisticId = optimisticRoundId(input.gameId, input.roundNumber);
       queryClient.setQueryData<LiveMatchBundle>(queryKey, (current) =>
         current
           ? { ...current, rounds: current.rounds.filter((round) => round.id !== optimisticId) }
@@ -148,40 +164,83 @@ export function useRoundMutations(matchId: string) {
   });
 
   const undoLastRound = useMutation({
-    // Not held for a missing signal, unlike a round save. A held delete names a
-    // game and a round number and nothing else — RoundService.deleteLastRound
-    // filters on those two, and the RLS policy checks only that the round is
-    // the game's last — so by the time the signal returns, that slot can hold
-    // the other scorer's round, and the replay removes it.
-    //
-    // Same reasoning as confirmGameComplete in useGameFlow: a save held and
-    // sent late is recoverable, a delete sent late against somebody else's work
-    // is not. Failing now puts the round back on screen with the reason.
+    // Not held for a missing signal, unlike a round save. A save held and sent
+    // late is recoverable; a delete sent late, after the other scorer went on,
+    // is not. Same reasoning as confirmGameComplete in useGameFlow. Failing now
+    // puts the round back on screen with the reason.
     networkMode: 'always',
-    mutationFn: (input: UndoRoundInput) =>
-      RoundService.deleteLastRound(input.gameId, input.roundNumber),
-    onMutate: async (input) => {
+    mutationFn: (target: UndoTarget) => RoundService.undoRound(target),
+    onMutate: async (target) => {
       await queryClient.cancelQueries({ queryKey });
-      const previous = queryClient.getQueryData<LiveMatchBundle>(queryKey);
-      if (previous) {
-        queryClient.setQueryData<LiveMatchBundle>(queryKey, {
-          ...previous,
-          rounds: previous.rounds.filter(
-            (r) => !(r.game_id === input.gameId && r.round_number === input.roundNumber)
-          ),
+      // The newest answer this screen has, read at the press: the question may
+      // have been open for a while. A throw here sends nothing.
+      const bundle = queryClient.getQueryData<LiveMatchBundle>(queryKey);
+      const latest = latestRoundOf(bundle?.rounds ?? [], target.gameId);
+      const stale = readStaleUndo(target, latest);
+      if (stale) throw new StaleRoundError(stale.reason, stale.isGone);
+      const game = bundle?.games.find(({ id }) => id === target.gameId);
+      if (game?.status === 'completed') {
+        throw new StaleRoundError(
+          `Game ${target.gameNumber} has ended. Nothing was removed.`,
+          false
+        );
+      }
+      if (!isStoredRound(target.round)) {
+        throw new StaleRoundError('This round is not filed yet. Nothing was removed.', false);
+      }
+      queryClient.setQueryData<LiveMatchBundle>(queryKey, (current) =>
+        current
+          ? { ...current, rounds: current.rounds.filter(({ id }) => id !== target.round.id) }
+          : current
+      );
+      return { removed: latest };
+    },
+    onError: (error, _target, context) => {
+      const isStale = error instanceof StaleRoundError;
+      const removed = context?.removed;
+      // Only this round goes back, and only into an empty place: a refetch may
+      // have brought it, or the round that replaced it, and two rows for one
+      // round would count its points twice.
+      if (removed && !(isStale && error.isGone)) {
+        queryClient.setQueryData<LiveMatchBundle>(queryKey, (current) =>
+          current && !current.rounds.some((round) => isInSlot(round, removed))
+            ? { ...current, rounds: [...current.rounds, removed] }
+            : current
+        );
+      }
+      toast(
+        isStale
+          ? {
+              title: 'The rounds changed',
+              description: `${error.message} Check the score. If you still need it, choose Undo again.`,
+            }
+          : {
+              title: 'Could not undo round',
+              description: getUIErrorMessage(error),
+              variant: 'destructive',
+            }
+      );
+    },
+    // Limited: the score buttons are off until this is over.
+    onSettled: async (_data, error, { gameId, round }) => {
+      await doneInTime(queryClient.invalidateQueries({ queryKey }));
+      if (error) return;
+      // The database lets an admin remove a round in the same moment that
+      // another phone adds the next one. That leaves a gap, and it must not pass
+      // without a word.
+      const rounds = queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds ?? [];
+      const latest = latestRoundOf(rounds, gameId);
+      const isFilled = rounds.some(
+        (r) => r.game_id === gameId && r.round_number === round.round_number
+      );
+      if (latest && latest.round_number > round.round_number && !isFilled) {
+        toast({
+          title: `Round ${latest.round_number} came in at the same moment`,
+          description: `Round ${round.round_number} is removed and round ${latest.round_number} is saved. Check the round log.`,
+          variant: 'destructive',
         });
       }
-      return { previous };
     },
-    onError: (error, _input, context) => {
-      if (context?.previous) queryClient.setQueryData(queryKey, context.previous);
-      toast({
-        title: 'Could not undo round',
-        description: getUIErrorMessage(error),
-        variant: 'destructive',
-      });
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
   });
 
   return { submitRound, undoLastRound };

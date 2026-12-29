@@ -105,6 +105,21 @@ export class DuplicateRoundError extends BusinessLogicError {
 }
 
 /**
+ * An undo was refused because the round the scorer asked about is not the last
+ * round any more: another phone added, removed, re-entered or corrected one.
+ */
+export class StaleRoundError extends BusinessLogicError {
+  /** The round is already gone: do not put it back on the screen. */
+  public readonly isGone: boolean;
+
+  constructor(reason: string, isGone: boolean) {
+    super(reason);
+    this.name = 'StaleRoundError';
+    this.isGone = isGone;
+  }
+}
+
+/**
  * The live-scoring tables don't exist yet (database migration not applied)
  */
 export class LiveScoringNotEnabledError extends ServiceError {

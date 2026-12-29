@@ -6,6 +6,7 @@ import type { LiveMatchBundle } from '@/services/liveScoring/LiveMatchService';
 import { LiveMatchService } from '@/services/liveScoring/LiveMatchService';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
+import { doneInTime } from './doneInTime';
 import { liveScoringKeys } from './liveScoringKeys';
 import { forgetReopen, noteReopen } from './reopenNotes';
 
@@ -24,28 +25,6 @@ export interface CompleteGameInput {
   /** The raw `games.updated_at` the screen loaded. Never reformat it. */
   seenUpdatedAt: string;
 }
-
-/**
- * How long a start waits for the server's copy of the match, after a failure
- * and after a success. The read can stall (a retry paused while offline, a
- * slow server), and "Starting…" must not stay on screen for it.
- */
-const START_CHECK_MS = 5000;
-
-/** True when `work` succeeds within START_CHECK_MS; false when it fails or takes longer. */
-const doneInTime = (work: Promise<unknown>): Promise<boolean> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeUp = new Promise<boolean>((resolve) => {
-    timer = setTimeout(() => resolve(false), START_CHECK_MS);
-  });
-  return Promise.race([
-    work.then(
-      () => true,
-      () => false
-    ),
-    timeUp,
-  ]).finally(() => clearTimeout(timer));
-};
 
 export function useGameFlow(matchId: string) {
   const queryClient = useQueryClient();
@@ -87,7 +66,7 @@ export function useGameFlow(matchId: string) {
     // a second tap cannot make another. If the game is there, say so plainly
     // instead of "Could not start game" over a game that is running.
     onError: async (error: unknown, input: StartGameInput) => {
-      // Wait at most START_CHECK_MS, then go by what the screen has. A read
+      // Wait at most CHECK_LIMIT_MS, then go by what the screen has. A read
       // that is paused (offline) ends at once but brings nothing new.
       const reached =
         (await doneInTime(queryClient.refetchQueries({ queryKey }, { throwOnError: true }))) &&

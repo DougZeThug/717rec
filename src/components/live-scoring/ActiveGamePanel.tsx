@@ -57,6 +57,17 @@ const endGameBlocker = (isOnline: boolean, roundSaveUnsettled: boolean): string 
   return null;
 };
 
+/** Why no round can be undone at the moment, or null when one can. */
+const undoBlocker = (
+  isOnline: boolean,
+  roundSaveUnsettled: boolean,
+  isEndingGame: boolean
+): string | null => {
+  if (!isOnline) return 'No signal. Undo works again when it comes back.';
+  if (roundSaveUnsettled) return 'A round is still on its way to the league.';
+  return isEndingGame ? 'The game is being ended.' : null;
+};
+
 /** Which side is ahead, or null while the totals are level. */
 const leaderSide = (totals: { team1: number; team2: number }): 1 | 2 | null => {
   if (totals.team1 === totals.team2) return null;
@@ -142,20 +153,20 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   const endGameBlockedReason = endGameBlocker(isOnline, roundSaveUnsettled);
 
   /**
-   * Why Undo is unavailable: the same two conditions that block ending a game,
-   * read off the same answer so the two cannot drift apart.
-   *
-   * An undo names a game and a round number, not a row this scorer wrote. Fired
-   * against a round that has not been filed yet, it deletes whatever is at that
-   * slot instead — which can be the other scorer's round. So it waits for a
-   * signal, and for every round tapped on this screen to be filed.
+   * Why Undo is unavailable. The same two conditions that block ending a game:
+   * a round that is not filed yet has no stored row to name. And not while the
+   * game is being ended: the result would then disagree with its rounds.
    *
    * This is narrower than `isSavingRound` on purpose. Reading a held round as
    * "saving" would freeze the grids and the save button too, which is what
    * `isSavingRound` exists to prevent; only Undo is unsafe while a round is
    * held, and only Undo is gated on it.
    */
-  const undoBlocked = endGameBlockedReason !== null;
+  const undoBlockedReason = undoBlocker(
+    isOnline,
+    roundSaveUnsettled,
+    confirmGameComplete.isPending
+  );
 
   const lastRound = game.rounds.length > 0 ? game.rounds[game.rounds.length - 1] : null;
   const gameWon = game.pendingWinnerSide !== null;
@@ -163,7 +174,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   // Stay mounted until it settles, so a failure that rolls the round back does
   // not take the scorer's tapped scores with it.
   const isEntering = canScore && (!gameWon || isSavingRound);
-  const canUndo = lastRound !== null && !undoBlocked;
+  const canUndo = lastRound !== null && undoBlockedReason === null;
 
   /**
    * Saves the next round using the currently selected throwers. Rejecting
@@ -223,10 +234,6 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         })
     );
   };
-
-  const undoLabel = lastRound
-    ? `round ${lastRound.round_number} (${lastRound.team1_score}–${lastRound.team2_score})`
-    : null;
 
   return (
     <div className="space-y-3">
@@ -314,13 +321,12 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
 
       {canScore && (
         <LiveScoringControls
-          canUndo={canUndo}
+          gameId={game.game.id}
+          gameNumber={game.game.game_number}
+          lastRound={lastRound}
+          blockedReason={undoBlockedReason}
           isUndoing={undoLastRound.isPending}
-          lastRoundLabel={undoLabel}
-          onUndo={() =>
-            lastRound &&
-            undoLastRound.mutate({ gameId: game.game.id, roundNumber: lastRound.round_number })
-          }
+          onUndo={(target) => undoLastRound.mutate(target)}
           soundEnabled={soundEnabled}
           onSoundEnabledChange={setSoundEnabled}
         />
