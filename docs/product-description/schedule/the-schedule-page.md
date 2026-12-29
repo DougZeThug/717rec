@@ -100,7 +100,11 @@ Playoffs page." On a night of an old season, and on a past playoff night, it say
 could not read which season runs.
 
 **View Fall 2026 recap** (2026-12-24) opens that season on the
-[History page](../history/past-seasons.md), with its recap open. It names the newest season that
+[History page](../history/past-seasons.md), with its recap open. The selected date
+travels with the link. The recap shows that league night's regular-season scores
+first, including games played after midnight UTC. Each row opens the pair's match
+log. The browser's Back button keeps the chosen tab, even if the visit began at
+a dated Schedule link. The recap names the newest season that
 started on or before the night. The end date is not used: playoffs can run on after
 it. When that season is active or still in its playoffs, when no season is found, or
 when the seasons did not load, only **View Timeslots** shows.
@@ -328,6 +332,10 @@ sits between the band and the tabs, with the team's name on the right.
   the time and the opponent are not a link: the reader is already on the page. At
   most one action is orange, by the rule in
   [Which action stands out](../home/your-next-match.md#which-action-stands-out).
+- After 16 hours an unscored match reads "Score owed". A member who can score
+  can report the final or open live scoring. A sent report keeps its correction
+  action. A game in progress keeps **Resume** and a decided match offers its games
+  while it waits for confirmation. The next match says "Board not listed".
 - The same match says and opens the same thing here and on Home. A final match
   with recorded games has "View games" in its result box here too, and one without
   games is plain text. Back returns to the same night. (Until 2026-12-28 the box

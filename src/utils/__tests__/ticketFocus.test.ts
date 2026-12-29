@@ -31,6 +31,12 @@ const upNext = (id: string) => ({ primaryId: id, upNextId: id, conflictIds: [] }
 const FOUR = [game('a', 6), game('b', 7), game('c', 8), game('d', 9)];
 
 describe('pickTicketFocus', () => {
+  it('passes over an overdue score but never promotes another match over a live game', () => {
+    const now = new Date('2026-12-18T16:00:00Z');
+    expect(focusOf(FOUR, {}, { now })).toEqual(upNext('c'));
+    expect(focusOf(FOUR, { a: started }, { now })).toEqual({ ...NO_FOCUS, primaryId: 'a' });
+  });
+
   it('promotes nothing before the night', () => {
     expect(focusOf(FOUR, {}, { now: DAY_BEFORE })).toEqual(NO_FOCUS);
   });

@@ -80,8 +80,11 @@ same rule.
 | A match has its games and waits for an admin       | It keeps its row and its "2–0 Awaiting confirmation" box. The next match takes the orange action                                                           |
 | The live scores could not be read                  | Nothing is named "Up next". A match that the last good read showed in play keeps **Resume**. The notice has **Try again**                                  |
 
-**No board number.** The "Court 1" that Auto Schedule saves is only a count inside
-one time slot, not a board that someone assigned, so the card prints none.
+**Board status.** The next match says "Board not listed". Auto Schedule counts
+courts within each time slot. The count gives no physical board assignment.
+Home and Schedule keep the same 16-hour deadline even when just one of two
+matches has crossed it. A game in progress keeps **Resume**. A match that needs
+a report can never be "Up next" once its score is overdue.
 
 **A final match opens its own games.** When a final match was scored in the app, its
 result box is a link with "View games" (`/matches/<id>/live`). With no recorded

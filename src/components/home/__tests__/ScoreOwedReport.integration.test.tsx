@@ -92,7 +92,9 @@ describe('a member with an overdue match', () => {
   it('sends the final score from Home, and the line then waits for review, also after a reload', async () => {
     const user = userEvent.setup();
     const { unmount } = openHome();
-    expect(screen.getByText(/^Score owed · /)).toBeInTheDocument();
+    // Wait for the live check before inviting a second score.
+    expect(screen.queryByRole('button', { name: /Report final/ })).toBeNull();
+    expect(await screen.findByText(/^Score owed · /)).toBeInTheDocument();
 
     await user.click(await reportButton());
     const dialog = await screen.findByRole('dialog', { name: 'Report Match Score' });

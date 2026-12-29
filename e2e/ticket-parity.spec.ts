@@ -132,6 +132,8 @@ for (const { name, path, title } of PAGES) {
       await ticket.getByRole('button', { name: 'Try again' }).click();
       await expect(ticket.getByText('Up next')).toHaveCount(1);
       await expect(ticket.getByText(/Live scores couldn’t be checked/)).toHaveCount(0);
+      await expect(ticket.getByText('Board not listed')).toBeVisible();
+      await page.screenshot({ path: join(SHOTS_DIR, name + '-next.png') });
     });
   });
 }
@@ -153,4 +155,19 @@ test('during a live match, an old report waits quietly beside it', async ({ page
     .evaluate((link) => getComputedStyle(link).backgroundColor);
   expect(fill).not.toBe(resume);
   expect((await report.boundingBox())?.height).toBeGreaterThanOrEqual(36);
+});
+
+test('a prior night keeps the report and the date through Back', async ({ page }) => {
+  await setUp(page, [early, late, old], []);
+  await page.goto('/schedule?date=' + LAST_NIGHT);
+  const ticket = card(page, 'Your night');
+  await expect(ticket.getByText(/Score owed/)).toBeVisible();
+  await expect(ticket.getByText(/Up next/)).toHaveCount(0);
+  await expect(ticket.getByRole('button', { name: /Report final/ })).toBeVisible();
+  await page.screenshot({ path: join(SHOTS_DIR, 'old-night.png') });
+  await ticket.getByRole('link', { name: /Live scoring/ }).click();
+  await expect(page).toHaveURL(new RegExp('/matches/' + old.id + '/live'));
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp('date=' + LAST_NIGHT));
+  await expect(ticket.getByText(/Score owed/)).toBeVisible();
 });

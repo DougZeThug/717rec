@@ -7,6 +7,9 @@ import type { Match, TeamTimeslot } from '@/types';
 
 import YourNight from '../YourNight';
 
+const sent = vi.hoisted(() => new Set<string>());
+vi.mock('@/hooks/useReportsInReview', () => ({ useReportsInReview: () => sent }));
+
 const mockMembership = vi.hoisted(() => vi.fn());
 const mockAuth = vi.hoisted(() => vi.fn());
 const mockHeadToHead = vi.hoisted(() => vi.fn());
@@ -110,6 +113,8 @@ beforeEach(() => {
   mockMembership.mockReturnValue(member());
   mockHeadToHead.mockReturnValue(null);
   liveProgress.failed = false;
+  liveProgress.byId.clear();
+  sent.clear();
   withGames.ids = new Set();
 });
 afterEach(() => {
@@ -118,6 +123,56 @@ afterEach(() => {
 });
 
 describe('YourNight', () => {
+  it.each(['15:59', '16:00', '16:01'])(
+    'uses the same score deadline as Home at %s after start',
+    (time) => {
+      vi.setSystemTime(new Date('2026-12-18T' + time + ':00Z'));
+      renderNight({ matches: [game('m1', 'Bag Bandits', 7)] });
+      const due = time !== '15:59';
+      expect(Boolean(screen.queryByText(/Up next/))).toBe(!due);
+      expect(Boolean(screen.queryByText(/Board not listed/))).toBe(!due);
+      expect(Boolean(screen.queryByText(/Score owed/))).toBe(due);
+      expect(Boolean(screen.queryByRole('button', { name: /Report final/ }))).toBe(due);
+    }
+  );
+
+  it('keeps a real game in play beside a sent report, even on an old night', () => {
+    liveProgress.byId.set('live', { isDecided: false, gameWins: {} });
+    sent.add('sent');
+    renderNight({
+      nightKey: LAST_WEEK,
+      matches: [
+        game('live', 'Bag Bandits', 7, {}, LAST_WEEK),
+        game('sent', 'Corn Stars', 9, {}, LAST_WEEK),
+      ],
+    });
+    expect(screen.getByRole('link', { name: /^Resume/ })).toHaveAttribute(
+      'href',
+      '/matches/live/live'
+    );
+    expect(screen.getByText(/Sent for review/)).toBeVisible();
+    expect(screen.getByRole('button', { name: /correct/i })).toBeVisible();
+    expect(screen.queryByText(/Up next|Score owed/)).toBeNull();
+  });
+
+  it('keeps decided games and an unknown result out of reporting', () => {
+    const props = { nightKey: LAST_WEEK, matches: [game('done', 'Bag Bandits', 7, {}, LAST_WEEK)] };
+    liveProgress.byId.set('done', { isDecided: true, gameWins: { [MINE]: 2 } });
+    const { rerender } = renderNight(props);
+    expect(screen.getByText(/Awaiting confirmation/i)).toBeVisible();
+    expect(screen.getByRole('link', { name: /View games/ })).toHaveAttribute(
+      'href',
+      '/matches/done/live'
+    );
+    liveProgress.byId.clear();
+    liveProgress.failed = true;
+    rerender(tree(props));
+    expect(screen.getByText(/Not checked/)).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Report final/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Try again/ }));
+    expect(liveProgress.retry).toHaveBeenCalled();
+  });
+
   it.each([
     ['a visitor', { membership: null, activeMembership: null, isFetching: false }],
     ['a member who waits for approval', member({ is_approved: false })],

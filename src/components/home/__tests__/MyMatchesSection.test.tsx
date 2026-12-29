@@ -285,7 +285,26 @@ describe('MyMatchesSection finished night', () => {
   });
 });
 
+// These fixtures model an upcoming Thursday, independently of the build date.
+const onThursday = () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(THURSDAY_NOON);
+  });
+  afterEach(() => vi.useRealTimers());
+};
+
 describe('MyMatchesSection rows', () => {
+  onThursday();
+  it('does not promote an overdue match still on the same ticket', () => {
+    vi.setSystemTime(new Date('2026-12-18T16:00:00Z'));
+    renderSection([
+      matchInfo,
+      { ...matchInfo, match: { ...matchInfo.match, id: 'later', date: '2026-12-18T02:00:00Z' } },
+    ]);
+    expect(screen.getByText(/Score owed/)).toBeVisible();
+    expect(screen.getByTestId('match-row')).toHaveAttribute('data-primary', 'true');
+  });
   beforeEach(() => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });
   });
@@ -320,6 +339,7 @@ describe('MyMatchesSection rows', () => {
 });
 
 describe('MyMatchesSection Score owed line', () => {
+  onThursday();
   beforeEach(() => {
     mockUseCanScoreMatch.mockReturnValue({ canScore: true });
   });
@@ -514,6 +534,7 @@ describe('OffSeasonCareerLine', () => {
 
 // The rivalry line: one batched read for the card's matches still to play.
 describe('MyMatchesSection series line', () => {
+  onThursday();
   const doneMatch: MatchWithOpponent = {
     match: {
       id: 'match-done',

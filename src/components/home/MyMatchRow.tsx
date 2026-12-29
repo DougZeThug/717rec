@@ -163,6 +163,7 @@ const OpponentCell = ({
         {tag && <strong className="font-bold">{tag} · </strong>}vs
       </span>
       <span className="paper-display break-words text-[20px] leading-none">{opponent.name}</span>
+      {tag === 'Up next' && <span className="text-[11px] leading-tight">Board not listed</span>}
       {/* A sentence: readable mixed case, full ink (no fade on a match to play). */}
       {seriesLine && (
         <span data-testid="series-line" className="text-[11px] leading-tight">

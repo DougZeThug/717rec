@@ -1,7 +1,9 @@
+import { useOverdueClock } from '@/hooks/useOverdueClock';
 import type { Match } from '@/types';
 import { hasNightCome } from '@/utils/leagueNight';
 import type { LiveProgress } from '@/utils/liveScoring/liveProgress';
 import { isMatchCompleted, isMatchOpenForScoring } from '@/utils/matchStatus';
+import { isMatchOverdue } from '@/utils/myMatchNight';
 import { pickTicketFocus, type TicketFocus } from '@/utils/ticketFocus';
 
 import { type LiveCheck, useLiveProgressCheck } from './useLiveProgress';
@@ -10,6 +12,9 @@ import { useLiveScoredMatchIds } from './useLiveScoredMatchIds';
 const NO_MATCHES: Match[] = [];
 
 interface TicketLive {
+  isKnown: boolean;
+  /** Older matches on the selected night that need a report or confirmation. */
+  overdueIds: ReadonlySet<string>;
   /** How far live scoring is, by match id. */
   liveProgress: ReadonlyMap<string, LiveProgress>;
   /** Which match gets the one prominent action. */
@@ -33,6 +38,7 @@ export const useTicketLive = (
   /** Older matches that still need a score, listed under the night. */
   overdue: Match[] = NO_MATCHES
 ): TicketLive => {
+  const now = useOverdueClock(matches);
   const openMatches = [...matches, ...overdue].filter(isMatchOpenForScoring);
   const { liveProgress, failedCheck, isKnown } = useLiveProgressCheck(
     openMatches.map((match) => match.id)
@@ -40,8 +46,20 @@ export const useTicketLive = (
   const { liveScoredIds } = useLiveScoredMatchIds(
     matches.filter(isMatchCompleted).map((match) => match.id)
   );
-  const focus = pickTicketFocus({ matches, liveProgress, isLiveKnown: isKnown });
+  const focus = pickTicketFocus({ matches, liveProgress, isLiveKnown: isKnown, now });
+  // A real game in progress keeps its Resume action, even after 16 hours.
+  const overdueIds = new Set(
+    matches
+      .filter(
+        (match) =>
+          isMatchOverdue(match, now) &&
+          (!liveProgress.has(match.id) || liveProgress.get(match.id)?.isDecided)
+      )
+      .map((match) => match.id)
+  );
   return {
+    isKnown,
+    overdueIds,
     liveProgress,
     focus,
     isInPlay:

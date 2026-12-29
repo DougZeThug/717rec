@@ -5,6 +5,7 @@ import { MatchRow } from '@/components/home/MyMatchRow';
 import { FixtureRowSkeleton } from '@/components/home/MyNextMatchSkeleton';
 import PaperSection from '@/components/home/PaperSection';
 import { ResumeQuestion } from '@/components/home/ResumeQuestion';
+import { ScoreOwedLine } from '@/components/home/ScoreOwedLine';
 import { useSeriesLines } from '@/components/home/useSeriesLines';
 import { LiveCheckNotice } from '@/components/live-scoring/LiveCheckNotice';
 import { useTicketLive } from '@/hooks/live-scoring/useTicketLive';
@@ -31,25 +32,35 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
 const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
   const seriesLines = useSeriesLines(rows, team, true);
   // The same reading as Home's card, so both pages say the same about a match.
-  const { liveProgress, focus, liveScoredIds, failedCheck } = useTicketLive(
-    rows.map(({ match }) => match)
-  );
+  const { liveProgress, focus, liveScoredIds, failedCheck, overdueIds, isKnown, isInPlay } =
+    useTicketLive(rows.map(({ match }) => match));
   return (
     <>
       <ResumeQuestion rows={rows} focus={focus} />
       <div className={cn(ROWS, rows.length > 1 && 'md:grid-cols-2')}>
-        {rows.map((row) => (
-          <MatchRow
-            key={row.match.id}
-            matchInfo={row}
-            myTeam={team}
-            seriesLine={seriesLines.get(row.match.id)}
-            liveProgress={liveProgress.get(row.match.id)}
-            focus={focus}
-            hasGames={liveScoredIds.has(row.match.id)}
-            linked={false}
-          />
-        ))}
+        {rows.map((row) =>
+          overdueIds.has(row.match.id) ? (
+            <ScoreOwedLine
+              key={row.match.id}
+              matchInfo={row}
+              myTeam={team}
+              liveProgress={liveProgress.get(row.match.id)}
+              unchecked={!isKnown}
+              isQuiet={isInPlay || focus.primaryId !== null}
+            />
+          ) : (
+            <MatchRow
+              key={row.match.id}
+              matchInfo={row}
+              myTeam={team}
+              seriesLine={seriesLines.get(row.match.id)}
+              liveProgress={liveProgress.get(row.match.id)}
+              focus={focus}
+              hasGames={liveScoredIds.has(row.match.id)}
+              linked={false}
+            />
+          )
+        )}
       </div>
       {failedCheck && (
         <LiveCheckNotice
