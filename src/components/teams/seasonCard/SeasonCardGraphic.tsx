@@ -170,6 +170,31 @@ const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = 
   );
 };
 
+/** The logo beside the season record. */
+const TeamLine: React.FC<
+  Pick<SeasonCardGraphicProps, 'shown' | 'logoSrc'> & { isFull: boolean }
+> = ({ shown, logoSrc, isFull }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
+    <GraphicTeamMark teamName={shown.teamName} logoSrc={logoSrc} size={isFull ? 120 : 180} />
+    <div style={{ display: 'flex', gap: 44 }}>
+      {shown.record.map(([label, value]) => (
+        <div key={label}>
+          <div style={{ ...mono, fontSize: 22, color: recapColors.muted }}>{label}</div>
+          <div
+            style={{
+              fontFamily: recapFonts.display,
+              fontSize: isFull ? 60 : 76,
+              lineHeight: 1.1,
+            }}
+          >
+            {value}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 /**
  * The season card as a picture, on the same 1080x1350 surface as the weekly
  * recap pictures. A title is drawn on a navy block, scores as a ledger, and the
@@ -197,25 +222,7 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
         60
       )}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-        <GraphicTeamMark teamName={shown.teamName} logoSrc={logoSrc} size={isFull ? 120 : 180} />
-        <div style={{ display: 'flex', gap: 44 }}>
-          {shown.record.map(([label, value]) => (
-            <div key={label}>
-              <div style={{ ...mono, fontSize: 22, color: recapColors.muted }}>{label}</div>
-              <div
-                style={{
-                  fontFamily: recapFonts.display,
-                  fontSize: isFull ? 60 : 76,
-                  lineHeight: 1.1,
-                }}
-              >
-                {value}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <TeamLine shown={shown} logoSrc={logoSrc} isFull={isFull} />
       <div
         style={{
           flex: 1,

@@ -89,8 +89,9 @@ export const verifiedStats = (
           seasonOf(source, row)
         ))
   );
+  const isDoubted = new Set(doubted);
   const stats = source.seasonStats.map((row) =>
-    doubted.includes(row) ? { ...row, champion: false } : row
+    isDoubted.has(row) ? { ...row, champion: false } : row
   );
   return { stats, doubted };
 };
