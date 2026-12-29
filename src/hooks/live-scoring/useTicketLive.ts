@@ -43,7 +43,9 @@ export const useTicketLive = (
     matches.filter(isMatchCompleted).map((match) => match.id)
   );
   // A match of this night that turned 16 hours old can still be in play, and then
-  // it comes before one that nobody started. An older night has no say here.
+  // it comes before one that nobody started. An older night has no say here, and
+  // with only owed matches left there is nothing to put first: play is over, and
+  // each line has its own report and live scoring buttons.
   const nightKey = leagueNightKey(matches[0]?.date);
   const sameNight = overdue.filter(({ date }) => nightKey && leagueNightKey(date) === nightKey);
   const focus = pickTicketFocus({

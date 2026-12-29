@@ -221,7 +221,8 @@ sentence, side by side; with room they are at the end of the line.
   [Submit a score](../scores/submit-a-score.md) for that match. A finished match
   needs a final score, not live scoring. While a match of the night is being
   scored it is an outline of the same size, so **Resume** is the only orange
-  button (2026-12-28).
+  button (2026-12-28). When only owed matches are left, play is over: no line asks
+  which one to resume, and each **Report final** stays orange.
 - **Live scoring** goes to its live scoring screen (`/matches/<id>/live`). It
   reads the same when somebody already started to score the match.
 

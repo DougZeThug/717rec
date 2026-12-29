@@ -104,6 +104,16 @@ describe('useTicketLive', () => {
       expect(read([late], [early]).focus.conflictIds).toEqual(['early', 'late']);
     });
 
+    it('asks nothing when only owed matches are left: play is over', () => {
+      mocks.progress = new Map([
+        ['early', started],
+        ['late', started],
+      ]);
+      const night = read([], [early, late]);
+      expect(night.focus).toEqual({ primaryId: null, upNextId: null, conflictIds: [] });
+      expect(night.isInPlay).toBe(false);
+    });
+
     it('is never next, and a match left open last week does not hold tonight back', () => {
       mocks.progress = new Map([['old', started]]);
       expect(read([late], [lastWeek, early]).focus).toMatchObject({
