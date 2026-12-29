@@ -61,7 +61,8 @@ score editor. See [Edge cases](#edge-cases) for the rule.
 A link about one team can carry it (`?team=<team id>` beside the bracket, 2026-12-29). The
 season card's **See the bracket** does. Then "<team>, match by match" stands above the
 bracket: each match in the order the team played it, with the round, the opponent and the
-result ("Won 2–0"). A match still to play says "To play". A bye and a second final that
+result ("Won 2–0"). Games that disagree with the stored winner are left out, so it then says
+"Won" alone. A match still to play says "To play". A bye and a second final that
 nobody needed are left out. A **Full bracket** button jumps down to the drawing. A team that
 is not in the bracket gives the normal page. Opening another bracket, going back to the list
 or changing the season takes the team out of the address.

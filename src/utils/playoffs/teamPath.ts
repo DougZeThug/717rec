@@ -30,7 +30,10 @@ export interface PathStep {
   opponent: { name: string; logoUrl: string | null } | null;
   /** Null while the match is still to play. */
   isWon: boolean | null;
-  /** "2–1" with the team's own games first, or null when no score is stored. */
+  /**
+   * "2–1" with the team's own games first. Null when no score is stored, or when it
+   * disagrees with the stored winner: "Won 1–2" is no result (src/utils/matchResult.ts).
+   */
   score: string | null;
 }
 
@@ -82,6 +85,11 @@ export const readTeamPath = (
       if (!hasScore || own.games === other.games) return null;
       isWon = Number(own.games) > Number(other.games);
     }
+    const agrees =
+      isWon !== null &&
+      hasScore &&
+      own.games !== other.games &&
+      Number(own.games) > Number(other.games) === isWon;
     const isKnown = Boolean(other.name) || isWon !== null;
     const finalIndex = finals.indexOf(match);
     return {
@@ -98,7 +106,7 @@ export const readTeamPath = (
         ? { name: other.name ?? 'Unknown team', logoUrl: other.logoUrl ?? null }
         : null,
       isWon,
-      score: hasScore && isWon !== null ? `${own.games}–${other.games}` : null,
+      score: agrees ? `${own.games}–${other.games}` : null,
     };
   };
 

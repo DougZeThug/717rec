@@ -55,6 +55,20 @@ describe('readTeamPath', () => {
     ]);
   });
 
+  it('keeps the stored winner and hides games that say otherwise', () => {
+    // A corrected winner can stand beside the old count, or beside 0–0.
+    expect(
+      tell(
+        pathOf([
+          match('winners 1 | me 1-2 a', { winnerId: ME }),
+          match('winners 2 | b 1-2 me', { winnerId: 'b' }),
+          match('losers 1 | me 0-0 c', { winnerId: ME }),
+          match('losers 2 | me 0-2 d'),
+        ])
+      )?.map((line) => line.split(': ')[1])
+    ).toEqual(['won Team a', 'lost Team b', 'won Team c', 'lost Team d 0–2']);
+  });
+
   it('leaves out a second final that was not needed', () => {
     expect(
       tell(pathOf([match('finals 1 | me 2-1 a'), match('finals 2 | me v a')], { champion: ME }))
