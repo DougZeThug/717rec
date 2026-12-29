@@ -43,7 +43,6 @@ const CARD: SeasonCard = {
   seasonName: 'Fall 2026',
   divisionName: 'Recreational',
   finish: '5th in the playoffs',
-  isPlaceDenied: false,
   notice: null,
   parts: { regular: '1–1', playoffs: null },
   total: '1–1',
@@ -73,7 +72,6 @@ const CARD: SeasonCard = {
 };
 
 const IN_DOUBT = 'The records do not agree yet.';
-const onDeniedSeason = vi.fn();
 
 const Address = () => <p data-testid="address">{useLocation().search}</p>;
 const page = (search: string) => (
@@ -83,7 +81,6 @@ const page = (search: string) => (
       season="last"
       header={<h1>Page header</h1>}
       figures={(isUnderCard) => <p>{isUnderCard ? 'Figures under a card' : 'All figures'}</p>}
-      onDeniedSeason={onDeniedSeason}
     />
     <Address />
   </MemoryRouter>
@@ -121,16 +118,6 @@ describe('TeamSeasonCard', () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Copy text and link' }));
     expect(await navigator.clipboard.readText()).toContain(IN_DOUBT);
-  });
-
-  it('tells the page which season’s place not to repeat, until the card is gone', () => {
-    const { unmount } = showCard();
-    expect(onDeniedSeason).toHaveBeenLastCalledWith(null);
-    unmount();
-    const denied = show({ kind: 'card', card: { ...CARD, isPlaceDenied: true } });
-    expect(onDeniedSeason).toHaveBeenLastCalledWith('fall');
-    denied.unmount();
-    expect(onDeniedSeason).toHaveBeenLastCalledWith(null);
   });
 
   it('shows the full record beside the words, and the results as text', () => {

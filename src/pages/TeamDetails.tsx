@@ -40,6 +40,7 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { Skeleton } from '@/components/ui/skeleton';
 import { type LiveCheck, useLiveProgressCheck } from '@/hooks/live-scoring/useLiveProgress';
 import { useTeamsQuery } from '@/hooks/teams';
+import { useDeniedSeasonOfCard } from '@/hooks/teams/seasonCardCache';
 import { useRecordFollowsResults } from '@/hooks/teams/useRecordFollowsResults';
 import { useTeamSeasonResults } from '@/hooks/teams/useTeamSeasonResults';
 import { useEntryState, useIsReturnVisit } from '@/hooks/useEntryState';
@@ -471,8 +472,9 @@ const TeamDetailsPage = () => {
     return LINKABLE_SECTIONS.includes(section) ? section : null;
   });
 
-  // Set by a season card whose finish the bracket denies: no section repeats it.
-  const [deniedSeason, setDeniedSeason] = useState<string | null>(null);
+  const cardSeason = readCardSeason(searchParams.get('card'));
+  // A place that the bracket denies is not on the season card: no section repeats it.
+  const deniedSeason = useDeniedSeasonOfCard(teamId, cardSeason);
 
   // Back and Forward land where the reader was, not at the section a link named.
   const isReturnVisit = useIsReturnVisit(`team:${teamParam}`);
@@ -646,7 +648,6 @@ const TeamDetailsPage = () => {
   const canonicalPath = toTeamCanonicalPath(team, allTeams);
   const seo = buildTeamSeo(team, canonicalPath);
 
-  const cardSeason = readCardSeason(searchParams.get('card'));
   const header = (
     <TeamHeader team={team} winPercentage={winPct.toFixed(1)} pastMatches={pastMatches} />
   );
@@ -707,7 +708,6 @@ const TeamDetailsPage = () => {
                   season={cardSeason}
                   header={header}
                   figures={(isUnderCard) => figures({ isOnCardPage: true, isUnderCard })}
-                  onDeniedSeason={setDeniedSeason}
                 />
               </Suspense>
             </section>

@@ -3,13 +3,13 @@
  * its own results can prove. The team picks what the card says. Pure functions
  * over the stored rows; the reads live in services/seasonCard.
  */
-import type { CardEdition, CardMatch, CardSeason, SeasonCardSource } from '@/types/seasonCard';
+import type { CardEdition, CardMatch, SeasonCardSource } from '@/types/seasonCard';
 import { compareMatchesHref } from '@/utils/compareLinks';
-import { playoffGroup } from '@/utils/history/recordBook';
 import { bracketRoundName } from '@/utils/playoffs/roundName';
 import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
 
 import { findMoments } from './moments';
+import { recordOf, seasonMatches, trustBracket } from './trustBracket';
 
 /** A team as its profile shows it today. */
 export interface CardTeam {
@@ -69,8 +69,6 @@ export interface SeasonCard {
   seasonName: string;
   divisionName: string | null;
   finish: string | null;
-  /** The bracket denies the stored place, so the page must not tell it lower down. */
-  isPlaceDenied: boolean;
   /** Said on every version of the card while its finish is in doubt. */
   notice: string | null;
   /** Null when the match rows do not add up to the stored totals. */
@@ -87,20 +85,6 @@ export type SeasonCardResult =
   /** The season, or its playoffs, are still open: results can still change. */
   | { kind: 'open'; seasonName: string }
   | { kind: 'none' };
-
-const timeOf = (match: CardMatch): number => (match.date ? Date.parse(match.date) : 0);
-
-/** The order the matches were played in, as far as it is stored. */
-const inOrder = (a: CardMatch, b: CardMatch): number => {
-  if (!a.playoff || !b.playoff) {
-    return Number(a.playoff !== null) - Number(b.playoff !== null) || timeOf(a) - timeOf(b);
-  }
-  return (
-    playoffGroup(a.playoff.group) - playoffGroup(b.playoff.group) ||
-    (a.playoff.round ?? 0) - (b.playoff.round ?? 0) ||
-    a.playoff.position - b.playoff.position
-  );
-};
 
 /** The halves of a bracket, by the names the drawing uses for them. */
 const HALVES: Record<string, string> = { winners: 'winner-bracket', losers: 'loser-bracket' };
@@ -134,63 +118,8 @@ const roundNameOf = (
   });
 };
 
-const recordOf = (matches: readonly CardMatch[]) => ({
-  wins: matches.filter((match) => match.result === 'W').length,
-  losses: matches.filter((match) => match.result === 'L').length,
-});
-
-/** Out of one double-elimination bracket: two losses, each in a match of its own. */
-const lostTwice = (mine: readonly CardMatch[]): boolean => {
-  const brackets = new Set(
-    mine.flatMap(({ playoff }) => (playoff?.isFinal && playoff.bracketId) || [])
-  );
-  return [...brackets].some((id) => {
-    const lost = mine.flatMap(({ playoff, result }) =>
-      playoff?.bracketId === id && result === 'L'
-        ? `${playoff.group} ${playoff.round} ${playoff.position}`
-        : []
-    );
-    return new Set(lost).size > 1;
-  });
-};
-
 const DISPUTED =
   'The season record and the playoff results do not agree yet, so this card names no finish.';
-
-/**
- * The stored titles and place, without the ones the bracket denies: a final
- * corrected after the season closed leaves the old champion's flag. When a season
- * record and its bracket disagree, the bracket is right (docs/agents/LEAGUE_CONTEXT.md).
- * The loser of the last final is second. A winner of it that is not stored as
- * champion gets no place: the card claims no title that the record does not hold.
- *
- * The stored totals can be as old as the flag. Then the rows do not add up to
- * them, no row is shown, and the card names no place at all until they agree.
- */
-const trustBracket = (source: SeasonCardSource, season: CardSeason, mine: readonly CardMatch[]) => {
-  const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
-  const champions = { ...source.champions };
-  if (lastFinal?.result === 'W' && lastFinal.opponentId) delete champions[lastFinal.opponentId];
-  const { wins, losses } = recordOf(mine);
-  const addsUp = wins === season.matchWins && losses === season.matchLosses;
-  const isChampion = lastSeasonFinish(season) === 'Champion';
-  const lostIt = lastFinal?.result === 'L';
-  // As many results as the totals count: one was corrected. With a row missing
-  // or stored twice, the last final may be another match, and only a second loss
-  // in one bracket proves anything.
-  const hasEveryRow = wins + losses === season.matchWins + season.matchLosses;
-  const lastFinalDenies = isChampion ? lostIt : lastFinal?.result === 'W';
-  const isDenied = hasEveryRow ? lastFinalDenies : isChampion && lostTwice(mine);
-  const isSecond = addsUp && lostIt;
-  const place = { isChampion: false, isRunnerUp: isSecond, playoffRank: isSecond ? 2 : null };
-  return {
-    source: { ...source, champions },
-    season: isDenied ? { ...season, ...place } : season,
-    addsUp,
-    isDenied,
-    isDisputed: isDenied && !addsUp,
-  };
-};
 
 const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}–${losses}`;
 
@@ -228,9 +157,9 @@ export const buildSeasonCard = (
   const teamName = nameOf(teamId);
   if (!teamName) return { kind: 'none' };
 
-  const mine = source.matches.filter((match) => match.seasonId === season.id).sort(inOrder);
+  const mine = seasonMatches(source, season.id);
   // A row that is missing, or stored twice, would print a false pattern.
-  const { addsUp, isDenied, isDisputed, ...trusted } = trustBracket(source, season, mine);
+  const { addsUp, isDisputed, ...trusted } = trustBracket(source, season, mine);
   const matches = (addsUp ? mine : []).map((match): NamedMatch => {
     const id = match.opponentId;
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
@@ -313,7 +242,6 @@ export const buildSeasonCard = (
       seasonName: season.name,
       divisionName: season.divisionName,
       finish: lastSeasonFinish(trusted.season),
-      isPlaceDenied: isDenied,
       notice: isDisputed ? DISPUTED : null,
       parts,
       total,

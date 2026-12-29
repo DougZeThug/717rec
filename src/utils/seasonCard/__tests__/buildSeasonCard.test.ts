@@ -6,6 +6,7 @@ import { buildSeasonCard, type CardTeam, type SeasonCard } from '../buildSeasonC
 import { matchNumber, patternInWords } from '../cardText';
 import { cardPath, readMoment } from '../momentLink';
 import { cardMessage, presentCard } from '../presentCard';
+import { deniedSeasonOf } from '../trustBracket';
 
 const FALL: CardSeason = {
   id: 'fall',
@@ -613,15 +614,14 @@ describe('a title won through a bracket reset', () => {
         .join('\n');
 
     it('withholds the title everywhere, says why, and names no opponent', () => {
-      const card = build(
-        source(
-          lostFinal(),
-          { ...BRACKET, champions: { us: 'Recreational' }, editions: [recap] },
-          frozen
-        )
+      const rows = source(
+        lostFinal(),
+        { ...BRACKET, champions: { us: 'Recreational' }, editions: [recap] },
+        frozen
       );
+      const card = build(rows);
       expect(card).toMatchObject({ total: '5–1', parts: null, finish: null, notice: NOTICE });
-      expect(card.isPlaceDenied).toBe(true);
+      expect(deniedSeasonOf(rows)).toBe(rows.season?.id);
       expect(keys(card)).toEqual(['record']);
       expect(everything(card)).not.toMatch(/\btitle|champ|runner|2nd|Dogs/i);
       expect(cardMessage(presentCard(card, card.options[0]))).toContain(NOTICE);
@@ -634,18 +634,21 @@ describe('a title won through a bracket reset', () => {
 
     it('names no finish either when the correction makes the runner-up the winner', () => {
       const second = { isRunnerUp: true, playoffRank: 2, matchWins: 4, matchLosses: 2 };
-      const card = build(source(comeback(), BRACKET, second));
+      const rows = source(comeback(), BRACKET, second);
+      const card = build(rows);
       expect(card).toMatchObject({ total: '4–2', finish: null, notice: NOTICE });
-      expect(card.isPlaceDenied).toBe(true);
+      expect(deniedSeasonOf(rows)).toBe(rows.season?.id);
       expect(keys(card)).toEqual(['record']);
     });
 
     it('is a full card again when the season record catches up, in both directions', () => {
-      const lost = build(source(lostFinal(), BRACKET, { isRunnerUp: true, playoffRank: 2 }));
+      const lostRows = source(lostFinal(), BRACKET, { isRunnerUp: true, playoffRank: 2 });
+      const lost = build(lostRows);
       expect(lost).toMatchObject({ total: '4–2', finish: 'Runner-up', notice: null });
-      const won = build(source(comeback(), BRACKET, frozen));
+      const wonRows = source(comeback(), BRACKET, frozen);
+      const won = build(wonRows);
       expect(won).toMatchObject({ total: '5–1', finish: 'Champion', notice: null });
-      expect([lost.isPlaceDenied, won.isPlaceDenied]).toEqual([false, false]);
+      expect([deniedSeasonOf(lostRows), deniedSeasonOf(wonRows)]).toEqual([null, null]);
       expect(won.options[0].key).toBe('title');
     });
 
