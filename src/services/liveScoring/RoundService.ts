@@ -28,8 +28,9 @@ export interface InsertRoundInput {
 }
 
 /**
- * How long an undo waits for one answer, so the score buttons are never locked by
- * it, and a delete that hangs is dropped instead of landing after a later round.
+ * How long an undo waits for one answer. A few requests follow each other, so with
+ * a bad signal the score buttons come back after some seconds, but they always do.
+ * A delete that hangs is dropped instead of landing after a later round.
  */
 const UNDO_LIMIT_MS = 5000;
 

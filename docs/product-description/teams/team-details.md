@@ -106,8 +106,8 @@ The team picks what the card says, from a list. The first one is chosen on arriv
 | First win                | The season began with three or more losses and then a win. "In our words" is added only when the beaten team has a confirmed title that season, and it comes first then (2026-12-29).                                                                                                                                                   |
 | Win over the champions   | The team beat a team that has a confirmed title that season.                                                                                                                                                                                                                                                                            |
 | The night of …           | The team won every match of a night with two or more matches.                                                                                                                                                                                                                                                                           |
-| The league on week …     | A published recap has an approved line about the team. The card links to that recap.                                                                                                                                                                                                                                                    |
 | The run to the final     | A runner-up whose every playoff match is known, in one bracket, with a lost final at the end. "One game from the title." or "One game from forcing a reset." only after a final that went to Game 3, else "All the way to the final." It comes after the moments above, so it leads only when the season has no other one (2026-12-29). |
+| The league on week …     | A published recap has an approved line about the team. The card links to that recap.                                                                                                                                                                                                                                                    |
 | A first matchup and more | Only when no moment above fits, such as a season with no win: a first matchup, a repeat opponent, the first night. These come after the plain record and hold no praise.                                                                                                                                                                |
 | Plain record             | Always.                                                                                                                                                                                                                                                                                                                                 |
 
@@ -146,6 +146,14 @@ twice proves nothing alone: the stored place then stays, unless the team lost tw
 one double elimination bracket. In a single elimination bracket the last final is not
 marked, so the card cannot see a wrong title there. (Before, the card still said "Champion"
 over a lost final.)
+
+The rest of that page holds the same place back (2026-12-29). The career totals, the
+playoff history, the chart, the seals and the season table show "Place under review" or no
+place for that season, and the Championships number does not count it. Older titles stay.
+Another team's card does not call that team a champion either: it reads the last final of
+each double elimination bracket of the season. The team page without `?card=`, the History
+page and the career rankings still show the stored place until the season record is
+corrected.
 
 Each choice comes from the stored results, so a corrected score changes it or removes it.
 A team that dropped out that season is never named, and its match still counts. A match

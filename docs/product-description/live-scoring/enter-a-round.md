@@ -147,8 +147,9 @@ disabled while the save is in flight and cleared only once it succeeds.
 
 **One press is one round.** A second press in the same moment, before the button
 has greyed out, does nothing, with or without a signal. After a refused save the
-button works again at once. (Until 2026-12-29 two very fast presses sent two
-requests, and held two rounds with no signal. The league kept one row.)
+button works again as soon as the round log is read again, and after five seconds
+at the latest. (Until 2026-12-29 two very fast presses sent two requests, and held
+two rounds with no signal. The league kept one row.)
 
 On success the round is confirmed, the grids clear, the whole match is
 re-fetched, and the other scorer's screen receives the round over the realtime
