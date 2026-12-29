@@ -34,8 +34,9 @@ const Frame: React.FC<{ teamName?: string; children: React.ReactNode }> = ({
 const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, team }) => {
   // Moves on when a match crosses the 16-hour line, as Home's card does.
   const now = useOverdueClock(rows.map(({ match }) => match));
-  const owed = rows.filter(({ match }) => isMatchOverdue(match, now));
-  const tickets = rows.filter((row) => !owed.includes(row));
+  const isOwed = ({ match }: MatchWithOpponent) => isMatchOverdue(match, now);
+  const owed = rows.filter(isOwed);
+  const tickets = rows.filter((row) => !isOwed(row));
   const seriesLines = useSeriesLines(tickets, team, true);
   // The same reading as Home's card, so both pages say the same about a match.
   const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck } = useTicketLive(
