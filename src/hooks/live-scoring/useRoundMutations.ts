@@ -103,12 +103,15 @@ export function useRoundMutations(matchId: string) {
     },
     onSuccess: (saved) => {
       // The stored row takes the place of the one drawn at the press, so Undo
-      // can name it at once and does not wait for the refetch.
-      queryClient.setQueryData<LiveMatchBundle>(queryKey, (current) =>
-        current
-          ? { ...current, rounds: [...current.rounds.filter((r) => !isInSlot(r, saved)), saved] }
-          : current
-      );
+      // can name it at once and does not wait for the refetch. A stored row that
+      // is there already came from a newer read than this answer (an admin may
+      // have corrected the round since), so it stays.
+      queryClient.setQueryData<LiveMatchBundle>(queryKey, (current) => {
+        if (!current) return current;
+        const held = current.rounds.find((r) => isInSlot(r, saved) && isStoredRound(r));
+        const others = current.rounds.filter((r) => !isInSlot(r, saved));
+        return { ...current, rounds: [...others, held ?? saved] };
+      });
     },
     onError: (error, input) => {
       // Only this round's own row comes out, and out of the log as it stands
@@ -137,7 +140,7 @@ export function useRoundMutations(matchId: string) {
         });
       }
     },
-    onSettled: (_data, _error, input) => {
+    onSettled: (_data, error, input) => {
       // A refetch returns only what the server has saved, so it would take a
       // round that is still waiting out of the log. Whichever save settles
       // last refreshes for all of them.
@@ -162,12 +165,34 @@ export function useRoundMutations(matchId: string) {
       //
       // Limited: the refetch waits as long as the signal is away, and the score
       // buttons are off until this is over. The stored row is in the log by
-      // then, so the next round can go in.
-      return stillWaiting.length > 0
-        ? undefined
-        : doneInTime(queryClient.invalidateQueries({ queryKey }));
+      // then, so the next round can go in. Not after "already saved": that row is
+      // the other phone's, and until it is in the log the next round would take
+      // its number, be refused too, and lose its scores.
+      if (stillWaiting.length > 0) return undefined;
+      const refreshed = queryClient.invalidateQueries({ queryKey });
+      return error instanceof DuplicateRoundError ? refreshed : doneInTime(refreshed);
     },
   });
+
+  /**
+   * The database lets an admin remove a round in the same moment that another
+   * phone adds the next one. That leaves a gap, and it must not pass without a
+   * word.
+   */
+  const warnOfGap = ({ gameId, round }: UndoTarget) => {
+    const rounds = queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds ?? [];
+    const latest = latestRoundOf(rounds, gameId);
+    const isFilled = rounds.some(
+      (r) => r.game_id === gameId && r.round_number === round.round_number
+    );
+    if (latest && latest.round_number > round.round_number && !isFilled) {
+      toast({
+        title: `Round ${latest.round_number} came in at the same moment`,
+        description: `Round ${round.round_number} is removed and round ${latest.round_number} is saved. Check the round log.`,
+        variant: 'destructive',
+      });
+    }
+  };
 
   const undoLastRound = useMutation({
     // Not held for a missing signal, unlike a round save. A save held and sent
@@ -227,25 +252,12 @@ export function useRoundMutations(matchId: string) {
             }
       );
     },
-    // Limited: the score buttons are off until this is over.
-    onSettled: async (_data, error, { gameId, round }) => {
-      await doneInTime(queryClient.invalidateQueries({ queryKey }));
-      if (error) return;
-      // The database lets an admin remove a round in the same moment that
-      // another phone adds the next one. That leaves a gap, and it must not pass
-      // without a word.
-      const rounds = queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds ?? [];
-      const latest = latestRoundOf(rounds, gameId);
-      const isFilled = rounds.some(
-        (r) => r.game_id === gameId && r.round_number === round.round_number
-      );
-      if (latest && latest.round_number > round.round_number && !isFilled) {
-        toast({
-          title: `Round ${latest.round_number} came in at the same moment`,
-          description: `Round ${round.round_number} is removed and round ${latest.round_number} is saved. Check the round log.`,
-          variant: 'destructive',
-        });
-      }
+    // Limited: the score buttons are off until this is over. The look at the gap
+    // is not: it waits for the log, however late that comes.
+    onSettled: async (_data, error, target) => {
+      const refreshed = queryClient.invalidateQueries({ queryKey });
+      const checked = error ? refreshed : refreshed.then(() => warnOfGap(target));
+      await doneInTime(checked);
     },
   });
 

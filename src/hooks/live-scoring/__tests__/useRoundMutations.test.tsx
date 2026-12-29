@@ -321,6 +321,36 @@ describe('undoLastRound', () => {
     });
   });
 
+  // The buttons come back after five seconds. The word about the gap still comes.
+  it('reports that gap also when the round log comes back late', async () => {
+    let answer = () => undefined as void;
+    mockUndoRound.mockResolvedValue(undefined);
+    const result = setUp();
+    vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      })
+    );
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.undoLastRound.mutate(target));
+      await act(() => vi.advanceTimersByTimeAsync(5100));
+      expect(result.current.undoLastRound.isPending).toBe(false);
+      expect(mockToast).not.toHaveBeenCalled();
+      await act(async () => {
+        seedRounds([stored(2), stored(4)]);
+        answer();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(mockToast).toHaveBeenCalledTimes(1);
+    expect(mockToast).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Round 4 came in at the same moment' })
+    );
+  });
+
   // A save held with no signal is recoverable; a delete held and replayed later
   // is not: the match has gone on by the time it lands.
   it('fails instead of waiting for a signal, and sends nothing later', async () => {
@@ -350,6 +380,22 @@ describe('undoLastRound', () => {
       await result.current.submitRound.mutateAsync(submitInput({ roundNumber: 3 }));
     });
     expect(shownIds()).toEqual(['round-2', 'round-3']);
+  });
+
+  it('keeps a correction that is in the log before the late answer to the save', async () => {
+    const corrected = stored(3, { team1_score: 0 });
+    mockInsertRound.mockImplementation(() => {
+      seedRounds([stored(2), corrected]);
+      return Promise.resolve(stored(3));
+    });
+    const result = setUp([stored(2)]);
+    await act(async () => {
+      await result.current.submitRound.mutateAsync(submitInput({ roundNumber: 3 }));
+    });
+    expect(queryClient.getQueryData<LiveMatchBundle>(queryKey)?.rounds).toEqual([
+      stored(2),
+      corrected,
+    ]);
   });
 });
 
@@ -503,6 +549,32 @@ describe('submitRound with no signal', () => {
     expect(result.current.submitRound.isSuccess).toBe(true);
     // The next round follows the stored one, not the one drawn at the press.
     expect(heldRound(1)?.id).toBe('round-1');
+  });
+
+  // The other phone's round is not in this log yet. A next round would take its
+  // number, be refused too, and lose its scores.
+  it('stays busy after "already saved" until the round log is read', async () => {
+    let answer = () => undefined as void;
+    mockInsertRound.mockRejectedValue(new DuplicateRoundError('game-1', 1));
+    const { result } = renderHook(() => useRoundMutations('match-1'), { wrapper: createWrapper() });
+    vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(
+      new Promise<void>((resolve) => {
+        answer = resolve;
+      })
+    );
+    vi.useFakeTimers();
+    try {
+      act(() => result.current.submitRound.mutate(submitInput()));
+      await act(() => vi.advanceTimersByTimeAsync(8000));
+      expect(pendingSaves()).toHaveLength(1);
+      await act(async () => {
+        answer();
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(pendingSaves()).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('can hold more than one round at a time', async () => {
