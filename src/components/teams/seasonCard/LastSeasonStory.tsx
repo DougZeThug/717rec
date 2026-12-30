@@ -29,8 +29,8 @@ const LastSeasonStory: React.FC<LastSeasonStoryProps> = ({
   cardPath,
   placeholder,
 }) => {
-  const { result, error } = useSeasonCard(teamId, 'last');
-  if (!result && !error) return placeholder;
+  const { result, error, isPaused } = useSeasonCard(teamId, 'last');
+  if (!result && !error && !isPaused) return placeholder;
   if (result?.kind !== 'card' || result.card.seasonId !== seasonId) return null;
 
   const { card } = result;

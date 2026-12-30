@@ -80,7 +80,10 @@ const TeamCareerPowerScoreChart = lazy(
 // Only on its own link (`?card=...`), which the headline below opens.
 const TeamSeasonCard = lazy(() => import('@/components/teams/seasonCard/TeamSeasonCard'));
 // The words of the season card. Its code loads only between seasons.
-const LastSeasonStory = lazy(() => import('@/components/teams/seasonCard/LastSeasonStory'));
+// It is an extra: when it does not download (weak signal, a new version), the page stays without it.
+const LastSeasonStory = lazy(() =>
+  import('@/components/teams/seasonCard/LastSeasonStory').catch(() => ({ default: () => null }))
+);
 const ChartFallback = () => <Skeleton className="h-48 w-full" />;
 
 type TeamDetail = NonNullable<ReturnType<typeof useTeamDetails>['team']>;

@@ -41,6 +41,8 @@ export const useSeasonCard = (teamId: string, season: string) => {
 
   return {
     result,
+    /** No signal: there is no answer to wait for now. */
+    isPaused: source.isPaused || teams.isPaused,
     error: result ? null : (source.error ?? teams.error),
     refetch: () => Promise.all([source.refetch(), teams.refetch()]),
   };

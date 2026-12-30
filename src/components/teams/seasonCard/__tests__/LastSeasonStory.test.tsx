@@ -40,7 +40,7 @@ const card = (overrides: Partial<SeasonCard> = {}): SeasonCard => ({
   ...overrides,
 });
 
-const show = (answer: { result: unknown; error?: unknown }) => {
+const show = (answer: { result: unknown; error?: unknown; isPaused?: boolean }) => {
   useSeasonCard.mockReturnValue({ error: null, ...answer });
   return render(
     <MemoryRouter>
@@ -82,6 +82,7 @@ describe('LastSeasonStory', () => {
 
   it.each([
     ['the read failed', { result: null, error: new Error('offline') }],
+    ['there is no signal', { result: null, isPaused: true }],
     ['there is no card', { result: { kind: 'open' } }],
     [
       'the card is about another season than the figures',

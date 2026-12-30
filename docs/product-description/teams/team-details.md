@@ -83,7 +83,7 @@ first." Every team has it, by the league's decision. The headline and "See the s
 under it are one link, which opens that card at that story. Back returns to the team page,
 with the focus on the link. A season with only a plain record has no story, and the cards
 say the record already: then the link stands alone. Its place is held while the season is
-read. When the read fails, when there is no card, or when the card is about another season
+read. When the read fails, with no signal, when there is no card, or when the card is about another season
 than the cards, nothing stands there. A season of only ties has no headline.
 
 The headline is there only while last season is: with the first result of the new season,
