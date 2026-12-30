@@ -10,47 +10,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAuth } from '@/contexts/auth-context';
 import { useAuthForm } from '@/hooks/useAuthForm';
 import { useNativePlatform } from '@/hooks/useNativePlatform';
-import { cn } from '@/lib/utils';
-import { interactive } from '@/styles/design-system';
 import { sanitizeReturnTo } from '@/utils/auth/sanitizeReturnTo';
 import { authLog } from '@/utils/logger';
 
 interface LocationState {
   returnTo?: string;
 }
-
-interface AuthFooterProps {
-  activeTab: string;
-  setActiveTab: (tab: string) => void;
-}
-
-const AuthFooter: React.FC<AuthFooterProps> = ({ activeTab, setActiveTab }) => (
-  <p className="py-1">
-    {activeTab === 'login' ? (
-      <>
-        Don&apos;t have an account?{' '}
-        <button
-          type="button"
-          className={cn(interactive.link.inline, 'hit-area-44 py-2 px-1 -my-2')}
-          onClick={() => setActiveTab('signup')}
-        >
-          Sign up
-        </button>
-      </>
-    ) : (
-      <>
-        Already have an account?{' '}
-        <button
-          type="button"
-          className={cn(interactive.link.inline, 'hit-area-44 py-2 px-1 -my-2')}
-          onClick={() => setActiveTab('login')}
-        >
-          Sign in
-        </button>
-      </>
-    )}
-  </p>
-);
 
 type AuthFormFields = Omit<React.ComponentProps<typeof AuthForm>, 'type' | 'onSubmit'>;
 
@@ -129,7 +94,7 @@ const Auth = () => {
         description="Sign in or create a 717REC account to join a team, report scores, and follow Lancaster cornhole league play."
         path="/auth"
       />
-      <AuthContainer footer={<AuthFooter activeTab={activeTab} setActiveTab={setActiveTab} />}>
+      <AuthContainer>
         <AuthTabs
           activeTab={activeTab}
           setActiveTab={setActiveTab}

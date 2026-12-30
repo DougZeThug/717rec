@@ -177,8 +177,7 @@ step. Its six documents start at
   too (41 from 768 pixels wide; it was 33 on a phone). So is the tap area of a
   team name on a history phone card or table row, which is a link, and on the
   Champions panel (its rows are 14 pixels apart, so the areas do not overlap).
-  The team name on a Teams card, "Forgot password?", the "Sign up" and "Sign in"
-  links under the sign-in form, and the Performance Charts and Career Power
+  The team name on a Teams card, "Forgot password?", and the Performance Charts and Career Power
   Score Trends headers on Standings have a 44-pixel tap area too, with no change
   to how they look.
 - A few controls are still under 44 pixels, on purpose: the day cells of a
@@ -198,8 +197,7 @@ step. Its six documents start at
   Their Compact / Detailed switch is 44 pixels tall too (it was 40).
   The public pages were scanned control by control at 390 and 320 pixels, with
   fake data, after the admin console. Left as they are: the standings badge
-  buttons (32 pixels, side by side), the team links in the standings (36), and the "Sign in" and "Sign up" links inside the sentence under
-  the login form (39).
+  buttons (32 pixels, side by side), and the team links in the standings (36).
 - Other controls are whatever size the component library gives, which is
   smaller — but no row is now under **24 pixels**, the accessibility floor. The rows raised to it are the home page's
   weekly-recap team links, the teams page's Sort/View/Style row, a team page's
