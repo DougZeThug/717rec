@@ -6,10 +6,12 @@ import AuthContainer from '@/components/auth/AuthContainer';
 import PageLayout from '@/components/layout/PageLayout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { usePasswordReset } from '@/hooks/auth/usePasswordReset';
 import { emailSchema } from '@/hooks/useAuthForm';
+import { cn } from '@/lib/utils';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 
@@ -77,7 +79,11 @@ const ForgotPassword: React.FC = () => {
             <p className="text-sm text-muted-foreground">
               Nothing arrived? Check the spam folder, then try again.
             </p>
-            <Button variant="outline" className="w-full" onClick={() => setSent(false)}>
+            <Button
+              variant="outline"
+              className={cn(growingButton, 'w-full')}
+              onClick={() => setSent(false)}
+            >
               Use a different address
             </Button>
           </div>
@@ -110,7 +116,7 @@ const ForgotPassword: React.FC = () => {
                 </p>
               )}
             </div>
-            <Button type="submit" className="w-full" disabled={isSubmitting}>
+            <Button type="submit" className={cn(growingButton, 'w-full')} disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />

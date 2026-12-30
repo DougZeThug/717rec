@@ -2,6 +2,8 @@ import { Globe, Loader2, Smartphone } from 'lucide-react';
 import React from 'react';
 
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
+import { cn } from '@/lib/utils';
 
 interface SocialAuthButtonsProps {
   onGoogleSignIn: () => Promise<void>;
@@ -32,7 +34,7 @@ const SocialAuthButtons: React.FC<SocialAuthButtonsProps> = ({
         <Button
           variant="outline"
           type="button"
-          className="w-full"
+          className={cn(growingButton, 'w-full flex-wrap')}
           onClick={onGoogleSignIn}
           disabled={isSubmitting}
         >
@@ -49,7 +51,7 @@ const SocialAuthButtons: React.FC<SocialAuthButtonsProps> = ({
           <Button
             variant="outline"
             type="button"
-            className="w-full"
+            className={cn(growingButton, 'w-full flex-wrap')}
             onClick={onNativeGoogleSignIn}
             disabled={isSubmitting}
             aria-label="Google Login"

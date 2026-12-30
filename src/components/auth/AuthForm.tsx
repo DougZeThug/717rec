@@ -4,8 +4,10 @@ import { Link } from 'react-router';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 interface AuthFormProps {
   type: 'login' | 'signup';
@@ -68,7 +70,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
       </div>
       <div className="space-y-2">
         {/* pb-1: the 44px tap area of "Forgot password?" stops above the field. */}
-        <div className="flex items-center justify-between gap-2 pb-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-1">
           <Label htmlFor="password" className="paper-caps">
             Password
           </Label>
@@ -101,7 +103,7 @@ const AuthForm: React.FC<AuthFormProps> = ({
           </p>
         )}
       </div>
-      <Button type="submit" className="w-full" disabled={isSubmitting}>
+      <Button type="submit" className={cn(growingButton, 'w-full')} disabled={isSubmitting}>
         {isSubmitting ? (
           <>
             <Loader2 className="mr-2 size-4 animate-spin" />

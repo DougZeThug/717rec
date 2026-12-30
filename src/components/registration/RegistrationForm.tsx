@@ -4,8 +4,10 @@ import { BotTrap } from '@/components/contact/BotTrap';
 import { LockableField } from '@/components/contact/LockableField';
 import PaperSection from '@/components/home/PaperSection';
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { cn } from '@/lib/utils';
 
 import {
   NAME_LIMIT,
@@ -154,7 +156,7 @@ const RegistrationForm: React.FC<{ onSent: (sent: SentRegistration) => void }> =
           type="submit"
           size="lg"
           disabled={isSending}
-          className="paper-cta h-14 w-full sm:w-auto"
+          className={cn(growingButton, 'paper-cta min-h-14 w-full py-2 sm:w-auto sm:px-8')}
         >
           {isSending ? 'Sending…' : 'Send registration request'}
         </Button>

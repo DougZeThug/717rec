@@ -6,6 +6,7 @@ import AuthContainer from '@/components/auth/AuthContainer';
 import PageLayout from '@/components/layout/PageLayout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { growingButton } from '@/components/ui/button-variants';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -13,6 +14,7 @@ import { useAuth } from '@/contexts/auth-context';
 import { useUpdatePassword } from '@/hooks/auth/useUpdatePassword';
 import { passwordSchema } from '@/hooks/useAuthForm';
 import { toast } from '@/hooks/useToast';
+import { cn } from '@/lib/utils';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 import { errorLog } from '@/utils/logger';
 
@@ -153,7 +155,10 @@ const ResetPassword: React.FC = () => {
             </Link>
           }
         >
-          <Button className="w-full" onClick={() => navigate('/forgot-password')}>
+          <Button
+            className={cn(growingButton, 'w-full')}
+            onClick={() => navigate('/forgot-password')}
+          >
             <KeyRound className="mr-2 size-4" />
             Send a new link
           </Button>
@@ -190,7 +195,7 @@ const ResetPassword: React.FC = () => {
             disabled={isSubmitting}
             error={confirmPasswordError}
           />
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <Button type="submit" className={cn(growingButton, 'w-full')} disabled={isSubmitting}>
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 size-4 animate-spin" />

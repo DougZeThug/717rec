@@ -71,8 +71,12 @@ const AuthTabs: React.FC<AuthTabsProps> = ({
 }) => (
   <Tabs defaultValue="login" value={activeTab} onValueChange={setActiveTab} className="paper-tabs">
     <TabsList className="grid w-full grid-cols-2">
-      <TabsTrigger value="login">Sign in</TabsTrigger>
-      <TabsTrigger value="signup">Sign up</TabsTrigger>
+      <TabsTrigger value="login" className="whitespace-normal">
+        Sign in
+      </TabsTrigger>
+      <TabsTrigger value="signup" className="whitespace-normal">
+        Sign up
+      </TabsTrigger>
     </TabsList>
 
     <TabsContent value="login">
