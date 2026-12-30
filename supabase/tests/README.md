@@ -304,7 +304,8 @@ because other objects depend on it` (script 07 never uses CASCADE) and thirteen
   announcement, hide or backdate a join request, answer for a closed season, end
   a game the rounds do not support, change a played line-up or a finished game's
   rounds, or read hidden badges, players, fallback brackets and recap drafts. The
-  normal action next to each one must still work.
+  normal action next to each one must still work. Section 8 (`20261230132632`):
+  opted-out teams, message reactions and the past weights of hidden divisions.
 - `username_availability.sql` — asserts `is_username_taken(text)`, the profile
   form's name check, answers past RLS: as an ordinary player a plain read of
   another player's profile finds nothing, while the function reports that name

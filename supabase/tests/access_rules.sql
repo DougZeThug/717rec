@@ -1,6 +1,6 @@
 \set ON_ERROR_STOP on
 
--- Access rules added after the 2026-12-24 security scan. Each case acts as the
+-- Access rules added after the 2026-12-24 and 2026-12-28 security scans. Each case acts as the
 -- real API role (anon / authenticated) and tries the thing that must not work,
 -- then the normal thing that must still work. See docs/RLS_NOTES.md.
 
@@ -518,6 +518,87 @@ BEGIN
   SELECT count(*) INTO v_n FROM public.recap_edition_versions WHERE edition_id = i.edition_id;
   RESET ROLE;
   IF v_n <> 3 THEN RAISE EXCEPTION 'admin reads % recap versions, expected 3', v_n; END IF;
+
+END $$;
+
+-- ── 8. Direct reads show what the pages show (scan of 2026-12-28) ────────────
+DO $$
+DECLARE
+  i record; v_n integer; v_txt text; v_weight numeric; v_role text;
+  c_shown constant uuid := '00000000-0000-0000-0000-0000acce0071';
+  c_hidden constant uuid := '00000000-0000-0000-0000-0000acce0072';
+  c_done constant uuid := '00000000-0000-0000-0000-0000acce0033';
+BEGIN
+  SELECT * INTO i FROM ids;
+  -- An insert trigger writes the first weight; the hidden one also gets a real,
+  -- positive weight, so only its display name hides it (as on the live site).
+  INSERT INTO public.divisions (id, name, display_division, division_weight) VALUES
+    (c_shown, 'Access Shown', 'Competitive', 0.9), (c_hidden, 'Access Gone', 'Hidden', 0.6);
+  -- 0.8 at the match date, 0.9 today: a visitor who loses the history gets 0.9.
+  UPDATE public.division_weight_history SET valid_from = '2020-01-01', weight = 0.8 WHERE division_id IN (c_shown, c_hidden);
+  UPDATE public.teams SET division_id = c_shown WHERE id = i.team1_id;
+  UPDATE public.teams SET division_id = c_hidden WHERE id = i.team2_id;
+  INSERT INTO public.matches (id, team1_id, team2_id, season_id, round_number, iscompleted, date, team1_game_wins, team2_game_wins, winner_id, loser_id)
+  VALUES (c_done, i.team1_id, i.team2_id, i.season_open, 3, true, '2026-06-05', 2, 0, i.team1_id, i.team2_id);
+  -- The hosted database grants these by default; the CI stand-in does not.
+  FOR v_txt IN SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'public'::regnamespace
+    AND c.relkind IN ('r', 'v') AND c.relname <> 'team_season_opt_out' LOOP
+    EXECUTE format('GRANT SELECT ON public.%I TO anon, authenticated', v_txt);
+  END LOOP;
+  -- The hosted database has this rule; a rebuilt one does not.
+  CREATE POLICY "test: public read of divisions" ON public.divisions FOR SELECT USING (true);
+
+  -- Weights: visitors read the shown division only; an admin reads both.
+  PERFORM auth.set_test_claims(NULL);
+  SET LOCAL ROLE anon;
+  SELECT string_agg(division_id::text, ',') INTO v_txt FROM public.division_weight_history WHERE division_id IN (c_shown, c_hidden);
+  IF v_txt IS DISTINCT FROM c_shown::text THEN RAISE EXCEPTION 'visitor reads weights over time of: %', v_txt; END IF;
+  SELECT opp_weight INTO v_weight FROM public.v_power_score_team_matches_rated WHERE match_id = c_done AND team_id = i.team2_id;
+  IF v_weight IS DISTINCT FROM 0.8 THEN RAISE EXCEPTION 'a visitor''s Power Score uses weight %, expected 0.8', v_weight; END IF;
+  RESET ROLE;
+  PERFORM auth.set_test_claims(i.admin_id);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_n FROM public.division_weight_history WHERE division_id IN (c_shown, c_hidden);
+  RESET ROLE;
+  IF v_n <> 2 THEN RAISE EXCEPTION 'admin reads % weights, expected 2', v_n; END IF;
+
+  -- Reactions: signed-in people only, like the messages they belong to.
+  PERFORM auth.set_test_claims(NULL);
+  SET LOCAL ROLE anon;
+  SELECT count(*) INTO v_n FROM public.message_reactions;
+  RESET ROLE;
+  IF v_n <> 0 THEN RAISE EXCEPTION 'visitor reads % message reactions', v_n; END IF;
+  PERFORM auth.set_test_claims(i.pending_id);
+  SET LOCAL ROLE authenticated;
+  SELECT count(*) INTO v_n FROM public.message_reactions WHERE user_id = i.member_id;
+  RESET ROLE;
+  IF v_n <> 1 THEN RAISE EXCEPTION 'a signed-in person reads % reactions, expected 1', v_n; END IF;
+
+  -- Before the opt-out everybody reads the history of the two teams.
+  PERFORM auth.set_test_claims(NULL);
+  SET LOCAL ROLE anon;
+  SELECT count(*) INTO v_n FROM public.get_opponent_match_history(i.team1_id, i.team2_id);
+  RESET ROLE;
+  IF v_n <> 1 THEN RAISE EXCEPTION 'visitor reads % history rows, expected 1', v_n; END IF;
+
+  INSERT INTO public.team_season_opt_out (team_id, season_id) VALUES (i.team2_id, i.season_open);
+  IF EXISTS (SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE p.proname = 'is_team_opted_out_active' AND n.nspname <> 'private') THEN
+    RAISE EXCEPTION 'the opt-out check is a web endpoint again';
+  END IF;
+  FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+    PERFORM auth.set_test_claims(CASE v_role WHEN 'anon' THEN NULL ELSE i.member_id END);
+    EXECUTE format('SET LOCAL ROLE %I', v_role);
+    SELECT string_agg(name, ',') INTO v_txt FROM public.teams WHERE id IN (i.team1_id, i.team2_id);
+    IF v_txt IS DISTINCT FROM 'Access Team 1' THEN RAISE EXCEPTION '% reads teams: %', v_role, v_txt; END IF;
+    SELECT count(*) INTO v_n FROM public.get_opponent_match_history(i.team1_id, i.team2_id);
+    IF v_n <> 0 THEN RAISE EXCEPTION '% reads the match history of a team that opted out', v_role; END IF;
+    BEGIN
+      SELECT count(*) INTO v_n FROM public.team_season_opt_out;
+      RAISE EXCEPTION '% reads the opt-out list', v_role;
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    RESET ROLE;
+  END LOOP;
 
   RAISE NOTICE 'access_rules smoke test passed';
 END $$;
