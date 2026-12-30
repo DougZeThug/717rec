@@ -109,8 +109,10 @@ describe('a season that turned after a bad start', () => {
     expect(lead(card)).toMatchObject({
       key: 'turnaround',
       headline: '0–4 to start. 5–5 at the end.',
-      text: 'After the first four matches, Corn Kitties won five and lost one, playoffs included.',
+      text: 'The first win came in match five. From there Corn Kitties went 5–1.',
+      mark: 'First win',
     });
+    expect(presentCard(card, lead(card)).number).toBe('First win: match 5 of 10, regular season');
     // The first win is still there to pick.
     expect(keys(card)).toContain('first-win');
   });

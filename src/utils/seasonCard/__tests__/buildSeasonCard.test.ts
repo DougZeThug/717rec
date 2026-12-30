@@ -779,10 +779,10 @@ describe('a title from the lower half of the seeds', () => {
     });
     const { rows } = presentCard(card, lead(card));
     expect(rows.map((row) => [row.seed, row.prize, row.score, row.isDecider])).toEqual([
-      ['No. 1 seed', null, '2–0', false],
-      ['No. 2 seed', null, '2–0', false],
-      ['No. 3 seed', null, '2–0', false],
-      ['No. 4 seed', 'for the title', '2–1', true],
+      ['vs No. 1', null, '2–0', false],
+      ['vs No. 2', null, '2–0', false],
+      ['vs No. 3', null, '2–0', false],
+      ['vs No. 4', 'for the title', '2–1', true],
     ]);
     expect(rows[3].spoken).toBe(
       'Grand Final: Corn Kitties beat No. 4 seed Smooth Sliders 2–1 for the title.'
@@ -870,7 +870,7 @@ describe('the run of a runner-up', () => {
     expect(option(card, 'final-run')).toMatchObject({
       label: 'The run to the final',
       headline: 'One game from forcing a reset.',
-      text: 'Corn Kitties came back through the losers’ bracket to the Grand Final. A win would have forced a second final. They still needed another win for the title.',
+      text: 'Corn Kitties swept Sha-Bags twice on the way to the final. A win there would only have forced a second final.',
       share: 'The final was against Hole Enchilada Dogs.',
       treatment: 'ledger',
       matchIds: matches.slice(1).map(({ id }) => id),
@@ -941,9 +941,49 @@ describe('the run of a runner-up', () => {
     matches.push(inBracket('L 1-2 t1', 'finals 2'));
     expect(option(runOf(matches), 'final-run')).toMatchObject({
       headline: 'One game from the title.',
-      text: 'Corn Kitties came back through the losers’ bracket and forced a second final.',
+      text: 'Corn Kitties swept Sha-Bags twice on the way to the final. They won it to force a second one, and lost that.',
       prizes: { [matches[4].id]: 'to force a reset' },
     });
+  });
+
+  /** Lost to t3 on the winners' side, and beat t3 again to reach the final. */
+  const rematch = () => [
+    match('L 1-2 t3', 1),
+    inBracket('W 2-1 t2', 'winners 1'),
+    inBracket('L 0-2 t3', 'winners 2'),
+    inBracket('W 2-1 t4', 'losers 2'),
+    inBracket('W 2-0 t2', 'losers 3'),
+    inBracket('W 2-0 t3', 'losers 4'),
+    inBracket('L 1-2 t1', 'finals 1'),
+  ];
+
+  it('leads with the win over the team that had sent it down', () => {
+    const matches = rematch();
+    expect(option(runOf(matches), 'final-run')).toMatchObject({
+      text: 'Double Trouble swept Corn Kitties in the winners’ bracket. Corn Kitties swept them in the rematch to reach the final. A win there would only have forced a second final.',
+      share: 'They beat Double Trouble in the rematch to get there.',
+      keyIds: [matches[2].id, matches[5].id],
+    });
+    // The rematch came earlier, and neither match was a sweep.
+    Object.assign(matches[2], { games: [1, 2] });
+    Object.assign(matches[4], { opponentId: 't3', games: [2, 1] });
+    Object.assign(matches[5], { opponentId: 't2' });
+    expect(option(runOf(matches), 'final-run')).toMatchObject({
+      text: 'Double Trouble beat Corn Kitties in the winners’ bracket. Corn Kitties beat them in the rematch on the way to the final. A win there would only have forced a second final.',
+      share: 'They beat Double Trouble in the rematch on the way.',
+    });
+  });
+
+  it('counts the wins in a row when there was no rematch', () => {
+    const matches = rematch();
+    Object.assign(matches[5], { opponentId: 't1' });
+    expect(option(runOf(matches), 'final-run').text).toBe(
+      'Double Trouble swept Corn Kitties in the winners’ bracket. Corn Kitties then won three in a row to reach the final. A win there would only have forced a second final.'
+    );
+    matches.splice(3, 2);
+    expect(option(runOf(matches), 'final-run').text).toContain(
+      'Corn Kitties then beat Hole Enchilada Dogs to reach the final.'
+    );
   });
 
   it('says no more than the final when the way there is not known', () => {

@@ -91,7 +91,6 @@ const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: s
         <p className="border-l-4 border-paper-orange pl-3 text-base leading-snug">{shown.notice}</p>
       )}
       <SeasonCardResults shown={shown} />
-      {shown.number && <p className="paper-mono text-xs">{shown.number}</p>}
     </div>
     <dl className="paper-mono mt-4 flex flex-wrap gap-x-6 gap-y-1 border-t-2 border-paper-ink pt-3 text-sm">
       {shown.record.map(([label, value]) => (

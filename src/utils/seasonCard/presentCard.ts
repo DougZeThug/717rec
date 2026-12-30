@@ -5,6 +5,7 @@
  */
 import type { NamedMatch, SeasonCard, SeasonCardOption } from './buildSeasonCard';
 import { matchNumber, patternInWords, recordParts } from './cardText';
+import { day, nightOf } from './words';
 
 /** One match behind the headline, with its score. */
 export interface ResultRow {
@@ -15,7 +16,7 @@ export interface ResultRow {
   isNamed: boolean;
   /** "Grand Final", as the bracket page calls it. */
   round: string | null;
-  /** "No. 2 seed", the opponent's: it stands with its name. */
+  /** "vs No. 2", the opponent's seed: it stands over its name. */
   seed: string | null;
   /** "Won" or "Lost": this team's side of the score. */
   verb: string;
@@ -23,6 +24,8 @@ export interface ResultRow {
   prize: string | null;
   /** The match that decided the story. */
   isDecider: boolean;
+  /** A match the words turn on: the picture keeps it. */
+  isKey: boolean;
   /** "2–0", or null when no score is stored. */
   score: string | null;
   /** The whole row as one sentence. */
@@ -56,6 +59,8 @@ export interface CardPresentation {
     marked: string[];
     spoken: string;
   } | null;
+  /** The matches behind a strip, for the reader who opens them. Never in the picture. */
+  proof: { label: string; parts: Array<{ title: string | null; rows: ResultRow[] }> } | null;
   /** "Match 5 of 10 · regular season". */
   number: string | null;
   link: SeasonCardOption['link'];
@@ -64,12 +69,19 @@ export interface CardPresentation {
 const RESULT_VERBS = { W: 'beat', L: 'lost to', T: 'tied' } as const;
 const SCORE_VERBS = { W: 'Won', L: 'Lost', T: 'Tied' } as const;
 
-const toRow = (teamName: string, match: NamedMatch, option: SeasonCardOption): ResultRow => {
+const toRow = (
+  teamName: string,
+  match: NamedMatch,
+  option: SeasonCardOption,
+  round = match.roundName
+): ResultRow => {
   const prize = option.prizes?.[match.id] ?? null;
   const place = option.seeds?.[match.opponentId ?? ''];
-  const seed = place ? `No. ${place} seed` : null;
+  const seed = place ? `vs No. ${place}` : null;
   const score = match.games ? `${match.games[0]}–${match.games[1]}` : null;
-  const opponent = [seed, match.opponentName ?? 'another team'].filter(Boolean).join(' ');
+  const opponent = [place && `No. ${place} seed`, match.opponentName ?? 'another team']
+    .filter(Boolean)
+    .join(' ');
   // The team is the subject, so no word about the win can go to the other one.
   const sentence = [teamName, RESULT_VERBS[match.result], opponent, score, prize];
   return {
@@ -77,16 +89,36 @@ const toRow = (teamName: string, match: NamedMatch, option: SeasonCardOption): R
     opponentName: match.opponentName ?? 'Another team',
     opponentLogoUrl: match.opponentLogoUrl,
     isNamed: match.opponentName !== null,
-    round: match.roundName,
+    round,
     seed,
     verb: SCORE_VERBS[match.result],
     prize,
     isDecider: option.deciderId === match.id,
+    isKey: option.keyIds?.includes(match.id) ?? false,
     score,
-    spoken: `${match.roundName ? `${match.roundName}: ` : ''}${sentence.filter(Boolean).join(' ')}.`,
+    spoken: `${round ? `${round}: ` : ''}${sentence.filter(Boolean).join(' ')}.`,
     href: match.matchHref,
   };
 };
+
+/** The round of a playoff match, or the night. A match with no stored date shows none. */
+const placeOf = (match: NamedMatch): string | null => {
+  if (match.playoff) return match.roundName ?? 'Playoffs';
+  return nightOf(match) ? day(match) : null;
+};
+
+const toProof = (card: SeasonCard, option: SeasonCardOption): CardPresentation['proof'] =>
+  option.proof
+    ? {
+        label: option.proof.label,
+        parts: option.proof.parts.map(({ title, matchIds }) => ({
+          title,
+          rows: card.matches
+            .filter((match) => matchIds.includes(match.id))
+            .map((match) => toRow(card.teamName, match, option, placeOf(match))),
+        })),
+      }
+    : null;
 
 export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPresentation => {
   const isStrip = option.treatment === 'strip';
@@ -117,6 +149,7 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
             spoken: patternInWords(card.matches, option.matchIds),
           }
         : null,
+    proof: toProof(card, option),
     number: matchNumber(card, option),
     link: option.link,
   };

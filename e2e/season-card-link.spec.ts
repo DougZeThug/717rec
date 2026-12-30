@@ -24,6 +24,7 @@ const DOGS = 'Hole Enchilada Dogs';
 const KITTIES = 'Corn Kitties';
 const BANDITS = 'Sweat Bandits';
 const FIREBALL = 'Here for Fireball';
+const MAIZE = 'Seize the Maize';
 
 const PHONE = { width: 390, height: 844 };
 const WIDE = { width: 1440, height: 900 };
@@ -146,7 +147,9 @@ test.describe('the story', () => {
     const card = await openCard(page, FIREBALL);
     await expect(picker(page)).toHaveValue('final-run');
     await expect(card).toContainText('One game from forcing a reset.');
-    await expect(card).toContainText('They still needed another win for the title.');
+    await expect(card).toContainText(
+      'Here for Fireball swept Burning Holes & Taking Souls twice on the way to the final. A win there would only have forced a second final.'
+    );
     await expect(card.getByRole('listitem')).toHaveText([
       /Winners Semi-Final: Here for Fireball beat Burning Holes & Taking Souls 2–0\./,
       /Winners Final: Here for Fireball lost to Hole Enchilada Dogs 0–2\./,
@@ -300,6 +303,50 @@ test.describe('the address', () => {
       await expect(link).toBeFocused();
       expect(page.url()).toBe(address);
     }
+  });
+
+  test('opens the wins behind a run, and Back finds the list open and the same line', async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await stubFall2026(page, MAIZE);
+    await stubFall2026Series(page);
+    const card = await openCard(page, MAIZE);
+    await picker(page).selectOption({ label: 'The winning run' });
+    await expect(card).toContainText('Five wins in a row.');
+    const button = card.getByRole('button', { name: 'See the five wins' });
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(card.getByRole('listitem')).toHaveCount(0);
+
+    await button.press('Enter');
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(button).toBeFocused();
+    const wins = card.getByRole('listitem');
+    await expect(wins).toHaveText([
+      /October 1: Seize the Maize beat Buttery Nips 2–0\./,
+      /October 8: Seize the Maize beat On a Mission 2–0\./,
+      /October 8: Seize the Maize beat Wrong Hole 2–1\./,
+      /October 15: Seize the Maize beat Sha-Bags 2–0\./,
+      /October 15: Seize the Maize beat The Cornholy Trinity 2–1\./,
+    ]);
+
+    const address = page.url();
+    const link = wins.nth(2).getByRole('link');
+    await link.press('Enter');
+    const row = page.locator('[data-linked-match]');
+    await expect(row).toContainText('2–1');
+    await expect(row).toBeFocused();
+    await page.goBack();
+    expect(page.url()).toBe(address);
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(link).toBeFocused();
+
+    // A reload keeps the list as the reader left it, and another story closes it.
+    await page.reload();
+    await expect(wins).toHaveCount(5);
+    await picker(page).selectOption({ label: 'Plain record' });
+    await picker(page).selectOption({ label: 'The winning run' });
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
   test('opens the team’s path in the bracket, and Back finds the card again', async ({ page }) => {

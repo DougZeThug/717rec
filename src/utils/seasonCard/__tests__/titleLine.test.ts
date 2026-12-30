@@ -51,10 +51,12 @@ const lineOf = (
     season = {},
     seeds = {},
     earlier = 0,
+    droppedOut = [],
   }: {
     season?: Partial<CardSeason>;
     seeds?: Record<string, number>;
     earlier?: number;
+    droppedOut?: string[];
   } = {}
 ) => {
   const matches = results.map(match);
@@ -70,7 +72,7 @@ const lineOf = (
     season: chosen,
     matches,
     champions: { us: 'Competitive' },
-    droppedOut: [],
+    droppedOut,
     editions: [],
     brackets: {
       main: {
@@ -106,12 +108,24 @@ describe('readTitleLine', () => {
     const swept = ['L 0-2 t1', 'L 0-2 t2', 'L 0-2 t3'];
     expect(lineOf([...swept, ...UNBEATEN], { seeds })).toEqual({
       kind: 'story',
-      text: 'Swept by all three. Beat all three for the title.',
+      text: 'Swept by all three playoff opponents. Beat all three for the title.',
+    });
+    // Two of them are named: the line stands alone, away from the card.
+    const two = ['L 0-2 t2', 'L 0-2 t1', 'W 2-0 t2 winners 3', 'W 2-1 t1 finals 1'];
+    expect(lineOf(two, { seeds })).toEqual({
+      kind: 'story',
+      text: 'Swept by Team t2 and Team t1. Beat both for the title.',
     });
     expect(lineOf(UNBEATEN, { seeds })).toEqual({
       kind: 'story',
       text: 'Seeded third. Two sweeps, then a 2–1 final.',
     });
+  });
+
+  it('tells no answer to a team that it may not name', () => {
+    const two = ['L 0-2 t2', 'L 0-2 t1', 'W 2-0 t2 winners 3', 'W 2-1 t1 finals 1'];
+    const line = lineOf(two, { droppedOut: ['t2'] });
+    expect(JSON.stringify(line)).not.toMatch(/Team t2|both/u);
   });
 
   it('names the beaten finalist of an ordinary title', () => {

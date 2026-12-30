@@ -1,8 +1,10 @@
-import React from 'react';
-import { Link } from 'react-router';
+import { ChevronDown } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
 import { cn } from '@/lib/utils';
+import { readEntryNote, writeEntryNote } from '@/utils/historyEntry';
 import type { NamedMatch } from '@/utils/seasonCard/buildSeasonCard';
 import type { CardPresentation, ResultRow } from '@/utils/seasonCard/presentCard';
 
@@ -59,15 +61,21 @@ const RowBody: React.FC<{ row: ResultRow }> = ({ row }) => (
       )}
       {/* With very large text the parts stack, so a name keeps whole words. */}
       <span className="min-w-[min(100%,6rem)] flex-1 space-y-0.5">
-        {row.round && <span className="paper-mono block text-xs">{row.round}</span>}
+        {/* The seed stands over the name it belongs to, so a short name keeps one line. */}
+        {(row.round || row.seed) && (
+          <span className="paper-mono block text-xs">
+            {row.round}
+            {row.round && row.seed && ' '}
+            {row.seed && <span className="whitespace-nowrap">{row.seed}</span>}
+          </span>
+        )}
         <span className="block text-sm font-semibold leading-tight [overflow-wrap:anywhere]">
-          {row.seed && <span className="font-normal">{row.seed} </span>}
           <span className={cn(row.href && 'underline underline-offset-2')}>{row.opponentName}</span>
         </span>
       </span>
       {/* The side of the card's own team: what it did, never the opponent. */}
-      <span className="shrink-0 text-right">
-        <span className="flex items-center justify-end gap-x-2">
+      <span className="max-w-full shrink-0 text-right">
+        <span className="flex flex-wrap items-center justify-end gap-x-2">
           <span className="text-sm">{row.verb}</span>
           {row.score && (
             <span
@@ -90,8 +98,14 @@ const RowBody: React.FC<{ row: ResultRow }> = ({ row }) => (
  * Only the matches of the headline: the round, the opponent, the score and what
  * it did. A line links to that match in the list of the two teams.
  */
-const ScoreLedger: React.FC<{ rows: ResultRow[] }> = ({ rows }) => (
-  <ul className="divide-y divide-current/30 border-y border-current/30">
+const ScoreLedger: React.FC<{ rows: ResultRow[]; labelledBy?: string }> = ({
+  rows,
+  labelledBy,
+}) => (
+  <ul
+    aria-labelledby={labelledBy}
+    className="divide-y divide-current/30 border-y border-current/30"
+  >
     {rows.map((row) => (
       <li key={row.id}>
         {row.href ? (
@@ -111,9 +125,67 @@ const ScoreLedger: React.FC<{ rows: ResultRow[] }> = ({ rows }) => (
   </ul>
 );
 
+/** On the history entry: the list the reader had open, so Back finds its links again. */
+const OPEN_PROOF_NOTE = 'openCardProof';
+
+/**
+ * The matches behind a pattern, one press away. Closed at first: the marks above
+ * it tell the story, and this is for the reader who asks "who did we beat?".
+ */
+const Proof: React.FC<{ proof: NonNullable<CardPresentation['proof']> }> = ({
+  proof: { label, parts },
+}) => {
+  const id = useId();
+  const { key } = useLocation();
+  const [isOpen, setIsOpen] = useState(() => readEntryNote(OPEN_PROOF_NOTE) === label);
+  // Again for each new entry key: a page that tidies its address drops the note.
+  useEffect(() => {
+    const note = isOpen ? label : undefined;
+    if (readEntryNote(OPEN_PROOF_NOTE) !== note) writeEntryNote(OPEN_PROOF_NOTE, note);
+  }, [isOpen, label, key]);
+  return (
+    <div>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={id}
+        onClick={() => setIsOpen(!isOpen)}
+        className="paper-mono inline-flex min-h-11 items-center gap-2 text-left text-xs underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+      >
+        {label}
+        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0', isOpen && 'rotate-180')} />
+      </button>
+      <div id={id} hidden={!isOpen} className="space-y-4">
+        {isOpen &&
+          parts.map(({ title, rows }, index) => (
+            <div key={title ?? label} className="space-y-1">
+              {title && (
+                <p id={`${id}-${index}`} className="paper-mono text-xs font-bold">
+                  {title}
+                </p>
+              )}
+              <ScoreLedger rows={rows} labelledBy={title ? `${id}-${index}` : undefined} />
+            </div>
+          ))}
+      </div>
+    </div>
+  );
+};
+
 /** The results behind the headline. With no match to draw there is nothing. */
-const SeasonCardResults: React.FC<{ shown: CardPresentation }> = ({ shown: { strip, rows } }) => {
-  if (strip) return <ResultStrip strip={strip} />;
+const SeasonCardResults: React.FC<{ shown: CardPresentation }> = ({
+  shown: { strip, rows, proof, number },
+}) => {
+  if (strip) {
+    return (
+      <>
+        <ResultStrip strip={strip} />
+        {number && <p className="paper-mono text-xs">{number}</p>}
+        {/* Another story starts closed. */}
+        {proof && <Proof key={proof.label} proof={proof} />}
+      </>
+    );
+  }
   return rows.length > 0 ? <ScoreLedger rows={rows} /> : null;
 };
 

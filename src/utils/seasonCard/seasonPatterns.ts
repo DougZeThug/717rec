@@ -76,22 +76,44 @@ const findThirdPlace = (input: MomentInput): SeasonCardOption[] => {
   ];
 };
 
+const asRecord = ({ wins, losses }: ReturnType<typeof recordOf>): string => `${wins}–${losses}`;
+
 /** A season that began with losses only, and still did not end under even. */
 const findTurnaround = ({ season, teamName, matches }: MomentInput): SeasonCardOption[] => {
   const start = openingLosses(matches);
   const after = recordOf(matches.slice(start));
   if (start < MIN_BAD_START || season.matchWins < season.matchLosses) return [];
-  const rest = `won ${inWords(after.wins)} and lost ${inWords(after.losses)}`;
+  const rest = `went ${asRecord(after)}`;
+  const regular = matches.filter((match) => !match.playoff);
+  const playoffs = matches.filter((match) => match.playoff);
+  const wholeWay = playoffs.length > 0 ? ', playoffs included' : '';
+  // The match after the losses can be a tie.
+  const isWin = matches[start].result === 'W';
+  const part = (title: string, played: readonly NamedMatch[]) => ({
+    title: `${title}: ${asRecord(recordOf(played))}`,
+    matchIds: played.map((match) => match.id),
+  });
   return [
     {
       key: 'turnaround',
       label: 'The turnaround',
       headline: `0–${start} to start. ${season.matchWins}–${season.matchLosses} at the end.`,
-      text: `After the first ${inWords(start)} matches, ${teamName} ${rest}, playoffs included.`,
+      text: isWin
+        ? `The first win came in match ${inWords(start + 1)}. From there ${teamName} ${rest}${wholeWay}.`
+        : `After the first ${inWords(start)} matches, ${teamName} ${rest}${wholeWay}.`,
       share: `After that start they ${rest}.`,
       treatment: 'strip',
       evidence: 'turn',
       matchIds: [matches[start].id],
+      mark: isWin ? 'First win' : undefined,
+      proof: {
+        label: `See the 0–${start} start and the ${asRecord(after)} after it`,
+        parts: [
+          part('The start', regular.slice(0, start)),
+          part('The rest of the regular season', regular.slice(start)),
+          ...(playoffs.length > 0 ? [part('Playoffs', playoffs)] : []),
+        ],
+      },
       event: shortId(matches[start].id),
       link: null,
     },
@@ -104,6 +126,12 @@ export const findTurns = (input: MomentInput): SeasonCardOption[] => {
   // A runner-up tells its bad start with the way to the final (finalRun.ts).
   const isSecond = lastSeasonFinish(input.season) === 'Runner-up';
   return [...third, ...(isSecond ? [] : findTurnaround(input))];
+};
+
+/** The matches the strip marks, and the same ones to open under it. */
+const withProof = (label: string, matches: readonly NamedMatch[]) => {
+  const matchIds = matches.map((match) => match.id);
+  return { matchIds, proof: { label, parts: [{ title: null, matchIds }] } };
 };
 
 /** The longest run of regular-season wins, when the order of every match is known. */
@@ -144,7 +172,7 @@ const findStreak = ({ source, matches }: MomentInput): SeasonCardOption[] => {
       share: `${capital(span)}.`,
       treatment: 'strip',
       evidence: 'pattern',
-      matchIds: best.map((match) => match.id),
+      ...withProof(`See the ${inWords(best.length)} wins`, best),
       event: shortId(best[0].id),
       link: null,
     },
@@ -170,7 +198,7 @@ const findCloseLosses = ({ season, teamName, matches }: MomentInput): SeasonCard
       share: `${capital(inWords(close.length))} of ${inWords(lost.length)} losses went to Game 3.`,
       treatment: 'strip',
       evidence: 'pattern',
-      matchIds: close.map((match) => match.id),
+      ...withProof(`See the ${inWords(close.length)} close losses`, close),
       link: null,
     },
   ];
