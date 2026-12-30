@@ -31,9 +31,11 @@ league's state changes it.
 
 ## The simple case
 
-The user arrives at `/contact` and sees a heading, a topic picker already reading
+The user arrives at `/contact` and sees a heading and, right under it, the form: a topic picker already reading
 **General question**, then a name, a contact field, a team name and a message,
-and one button that says "Send message". Nothing else is filled in and nothing is
+and one button that says "Send message". One line under the button says that the message goes
+to the admins, who get an email about it. (Until 2026-12-30 a line under the heading, a card title and a
+paragraph said what the page is for, before the first question.) Nothing else is filled in and nothing is
 focused.
 
 Changing the topic changes the form under it. **Join the league** takes the form
