@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { stubFall2026 } from './helpers/fall2026';
+import { LISTED_TEAMS, stubFall2026 } from './helpers/fall2026';
 import { fulfillServerError } from './helpers/leagueMocks';
 
 /** Search in the top bar, in a real browser: every listed team, by keyboard. */
@@ -35,6 +35,17 @@ test.describe('header Search', () => {
     // The page change keeps the focus: the closed dialog does not take it back.
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.locator('main')).toBeFocused();
+  });
+
+  test('finds each of the 27 teams by its name', async ({ page }) => {
+    await stubFall2026(page, TEAM);
+    await page.goto('/help');
+    await searchButton(page).click();
+    for (const name of LISTED_TEAMS) {
+      await page.getByRole('combobox').fill(name.toLowerCase());
+      await expect(options(page).first()).toContainText(name);
+      await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+    }
   });
 
   test('gives the focus back to the link the reader was on', async ({ page }) => {

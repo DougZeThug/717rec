@@ -42,6 +42,9 @@ const TEAMS: Record<string, [string, string, number | null, number?, number?]> =
   'Burning Holes & Taking Souls': ['eb7976c7-fc7f-40e9-926d-d8bd1754003d', 'Recreational', 3],
 };
 
+/** Every team that the app lists, by name. */
+export const LISTED_TEAMS = Object.keys(TEAMS).filter((name) => TEAMS[name][1] !== 'Hidden');
+
 /** Titles won before Fall 2026: [team, season, start date, division]. */
 const EARLIER_TITLES = [
   ["Cuzzo's Clinic", 'Summer 2 2026', '2026-08-13', 'Competitive'],

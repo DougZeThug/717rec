@@ -1,9 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render as renderPlain, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TeamsByDivision } from '@/components/teams/TeamsByDivision';
+import { __resetEntryMemoryForTests } from '@/hooks/useEntryState';
 import type { Team } from '@/types';
 
 type SectionProps = {
@@ -55,7 +57,11 @@ const renderByDivision = (teamsByDivision: Record<string, Team[]>) => (
   />
 );
 
+const render = (ui: React.ReactElement) => renderPlain(ui, { wrapper: MemoryRouter });
+
 describe('TeamsByDivision', () => {
+  beforeEach(__resetEntryMemoryForTests);
+
   it('opens the first division once the teams arrive', () => {
     // The teams are still loading on first mount, which is exactly the case
     // that used to leave every division closed and the page showing no teams.
@@ -120,6 +126,17 @@ describe('TeamsByDivision', () => {
     await userEvent.click(screen.getByTestId('Intermediate'));
 
     expect(screen.getByTestId('Intermediate')).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByTestId('Competitive')).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it('opens the same division when the reader comes back, and does not scroll to it', async () => {
+    const { unmount } = render(renderByDivision(populated));
+    await userEvent.click(screen.getByTestId('Intermediate'));
+    unmount();
+    render(renderByDivision(populated));
+
+    expect(screen.getByTestId('Intermediate')).toHaveAttribute('data-expanded', 'true');
+    expect(screen.getByTestId('Intermediate')).toHaveAttribute('data-scroll', 'false');
     expect(screen.getByTestId('Competitive')).toHaveAttribute('data-expanded', 'false');
   });
 });

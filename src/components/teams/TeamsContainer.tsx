@@ -1,10 +1,12 @@
 import React, { useCallback, useMemo } from 'react';
 
+import { searchTeams } from '@/components/navigation/searchTeams';
 import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import { TeamDeleteDialog } from '@/components/teams/TeamDeleteDialog';
 import { TeamList } from '@/components/teams/TeamList';
 import { TeamsByDivision } from '@/components/teams/TeamsByDivision';
+import { Button } from '@/components/ui/button';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { useDivisions } from '@/hooks/useDivisions';
 import { useTeamManagement } from '@/hooks/useTeamManagement';
@@ -21,7 +23,14 @@ interface TeamsContainerProps {
   displayMode: DisplayMode;
   viewMode: 'grid' | 'list';
   sortMode: SortMode;
+  /** What the reader looks for. No text: the whole directory. */
+  search?: { text: string; onClear: () => void };
 }
+
+const resultOf = (count: number, text: string): string => {
+  if (count === 0) return `No team matches “${text}”.`;
+  return count === 1 ? '1 team found' : `${count} teams found`;
+};
 
 // Updated to work with display divisions
 const getDivisionName = (displayDivision: string | undefined): string => {
@@ -29,7 +38,12 @@ const getDivisionName = (displayDivision: string | undefined): string => {
   return `${displayDivision} Division`;
 };
 
-const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, sortMode }) => {
+const TeamsContainer: React.FC<TeamsContainerProps> = ({
+  displayMode,
+  viewMode,
+  sortMode,
+  search,
+}) => {
   const {
     teams,
     isLoading,
@@ -83,8 +97,27 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, 
 
   const sortedAllTeams = useMemo(() => sortTeams(uniqueTeams), [uniqueTeams, sortTeams]);
 
+  const searchText = search?.text;
+  /** Best match first, whatever the sort. Undefined with no text. */
+  const found = useMemo(
+    () => (searchText ? searchTeams(uniqueTeams, searchText).found : undefined),
+    [uniqueTeams, searchText]
+  );
+  const hasNoMatch = found?.length === 0 && uniqueTeams.length > 0;
+
   return (
     <div>
+      <p
+        role="status"
+        className="text-sm text-muted-foreground not-empty:pb-3 [overflow-wrap:anywhere]"
+      >
+        {found && searchText && uniqueTeams.length > 0 && resultOf(found.length, searchText)}
+      </p>
+      {hasNoMatch && (
+        <Button variant="outline" className="min-h-11" onClick={search?.onClear}>
+          Clear search
+        </Button>
+      )}
       {teamToEdit && (
         <div key={teamToEdit.id}>
           <DeferredForm
@@ -104,26 +137,30 @@ const TeamsContainer: React.FC<TeamsContainerProps> = ({ displayMode, viewMode, 
       )}
       {/* Keyed so a new view or sort starts the lists fresh, as before. */}
       <div key={`${displayMode}-${sortMode}`}>
-        {displayMode === 'grouped' ? (
-          !isLoading && error ? (
-            <ErrorDisplay
-              variant="card"
-              error="We couldn't load the teams. Please try again."
-              onRetry={refetch}
-            />
-          ) : (
-            <TeamsByDivision
-              teamsByDivision={sortedTeamsByDivision}
-              getDivisionName={getDivisionName}
-              onEditTeam={setTeamToEdit}
-              onDeleteTeam={setDeleteTeamId}
-              isLoading={isLoading}
-              viewMode={viewMode}
-            />
-          )
-        ) : (
+        {displayMode === 'grouped' && (
+          // Only out of sight during a search: the open division is there again after it.
+          <div hidden={Boolean(found)}>
+            {!isLoading && error ? (
+              <ErrorDisplay
+                variant="card"
+                error="We couldn't load the teams. Please try again."
+                onRetry={refetch}
+              />
+            ) : (
+              <TeamsByDivision
+                teamsByDivision={sortedTeamsByDivision}
+                getDivisionName={getDivisionName}
+                onEditTeam={setTeamToEdit}
+                onDeleteTeam={setDeleteTeamId}
+                isLoading={isLoading}
+                viewMode={viewMode}
+              />
+            )}
+          </div>
+        )}
+        {(found ? !hasNoMatch : displayMode === 'all') && (
           <TeamList
-            teams={sortedAllTeams}
+            teams={found ?? sortedAllTeams}
             isLoading={isLoading}
             error={error}
             onRetry={refetch}

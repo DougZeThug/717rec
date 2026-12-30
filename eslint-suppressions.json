@@ -414,11 +414,6 @@
       "count": 1
     }
   },
-  "src/components/teams/TeamsContainer.tsx": {
-    "no-nested-ternary": {
-      "count": 1
-    }
-  },
   "src/components/teams/__tests__/TeamsContainer.integration.test.tsx": {
     "no-nested-ternary": {
       "count": 2

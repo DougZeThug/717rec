@@ -1,5 +1,5 @@
 import { ChevronDown } from 'lucide-react';
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import {
@@ -11,6 +11,7 @@ import {
 import { SectionError } from '@/components/ui/SectionError';
 import { ToggleButtonGroup, ToggleOption } from '@/components/ui/ToggleButtonGroup';
 import { useTeamsArray } from '@/hooks/teams';
+import { useTeamSearchText } from '@/hooks/teams/useTeamSearchText';
 import { useLastSeasonByTeam, useLastSeasonCorrections } from '@/hooks/teams/useTeamSeasonResults';
 import { useIsMobile } from '@/hooks/useMobile';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
@@ -18,6 +19,7 @@ import { DisplayMode, useTeamsPreferences, ViewMode } from '@/hooks/useTeamsPref
 import { cn } from '@/lib/utils';
 import { hasCurrentResults } from '@/utils/teamDetailsUtils/lastSeason';
 
+import FindTeam from './FindTeam';
 import { LastSeasonContext, type LastSeasonLookup } from './shared/useLastSeasonRecord';
 import TeamContainer from './TeamsContainer';
 import TeamsHeader from './TeamsHeader';
@@ -59,6 +61,17 @@ const TeamsPageContainer: React.FC = () => {
       defaultViewMode: 'grid',
       defaultSortMode: 'rank',
     });
+
+  const [searchText, setSearchText] = useTeamSearchText();
+  const searchField = useRef<HTMLInputElement>(null);
+  const clearSearch = () => {
+    setSearchText('');
+    searchField.current?.focus();
+  };
+  // A wide screen has Search in the header. A link that holds a query shows the field there
+  // too, and it stays after the text is gone.
+  const [hasSearched, setHasSearched] = useState(false);
+  if (searchText && !hasSearched) setHasSearched(true);
 
   // The listed teams (Hidden left out), from the same cached read the cards use.
   const { teams } = useTeamsArray();
@@ -150,11 +163,20 @@ const TeamsPageContainer: React.FC = () => {
         </div>
       </TeamsHeader>
 
+      {(isMobile || hasSearched) && (
+        <FindTeam
+          text={searchText}
+          onChange={setSearchText}
+          onClear={clearSearch}
+          fieldRef={searchField}
+        />
+      )}
+
       {noResultsYet && (
         <p className="text-sm text-muted-foreground">
           No results this season yet · each card shows the team&apos;s last season
           {/* On a phone the Sort control right above says it. A wide screen has none. */}
-          <span className="hidden sm:inline"> · A-Z</span>
+          {!searchText && <span className="hidden sm:inline"> · A-Z</span>}
         </p>
       )}
 
@@ -167,7 +189,12 @@ const TeamsPageContainer: React.FC = () => {
       )}
 
       <LastSeasonContext.Provider value={lastSeasonLookup}>
-        <TeamContainer displayMode={displayMode} viewMode={viewMode} sortMode={effectiveSortMode} />
+        <TeamContainer
+          displayMode={displayMode}
+          viewMode={viewMode}
+          sortMode={effectiveSortMode}
+          search={{ text: searchText.trim(), onClear: clearSearch }}
+        />
       </LastSeasonContext.Provider>
     </div>
   );

@@ -133,6 +133,62 @@ describe('TeamsContainer integration states', () => {
     expect(screen.getByTestId('grouped')).toHaveAttribute('data-order', order);
   });
 
+  describe('with a search', () => {
+    const teams = [
+      { id: '1', name: 'Hole Enchilada Dogs', division_id: 'd1', power_score: 90 },
+      { id: '2', name: 'Offdogs', division_id: 'd2', power_score: 95 },
+      { id: '3', name: 'Wrong Hole', division_id: 'd1', power_score: 10 },
+    ] as Team[];
+    const search = (text: string, onClear = vi.fn()) => ({ text, onClear });
+
+    it.each(['all', 'grouped'] as const)(
+      'lists the found teams, best match first, in the view "%s"',
+      (displayMode) => {
+        mockUseTeamManagement.mockReturnValue({ ...base, teams });
+        const view = { displayMode, viewMode: 'grid', sortMode: 'rank' } as const;
+        const { rerender } = render(<TeamsContainer {...view} search={search('wrong hole')} />);
+        expect(screen.getByText(/^Wrong Hole/)).toBeVisible();
+        expect(screen.queryByText(/Offdogs/)).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent(/^\d teams? found$/);
+
+        rerender(<TeamsContainer {...view} search={search('')} />);
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+        if (displayMode === 'grouped') expect(screen.getByTestId('grouped')).toBeVisible();
+        else expect(screen.getByText('Offdogs, Hole Enchilada Dogs, Wrong Hole')).toBeVisible();
+      }
+    );
+
+    it('says that no team matches, and clears', async () => {
+      const onClear = vi.fn();
+      mockUseTeamManagement.mockReturnValue({ ...base, teams });
+      render(
+        <TeamsContainer
+          displayMode="grouped"
+          viewMode="grid"
+          sortMode="rank"
+          search={search('zoo pals', onClear)}
+        />
+      );
+      expect(screen.getByRole('status')).toHaveTextContent('No team matches “zoo pals”.');
+      expect(screen.queryByText('No teams yet')).not.toBeInTheDocument();
+      expect(screen.getByTestId('grouped')).not.toBeVisible();
+      await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+      expect(onClear).toHaveBeenCalledTimes(1);
+    });
+
+    it('claims nothing while the teams load, or when they did not load', () => {
+      mockUseTeamManagement.mockReturnValue({ ...base, isLoading: true });
+      const view = { displayMode: 'grouped', viewMode: 'grid', sortMode: 'rank' } as const;
+      const { rerender } = render(<TeamsContainer {...view} search={search('hole')} />);
+      expect(screen.getByText(/loading teams/i)).toBeVisible();
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+      mockUseTeamManagement.mockReturnValue({ ...base, error: new Error('boom') });
+      rerender(<TeamsContainer {...view} search={search('hole')} />);
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+  });
+
   it('opens delete dialog and confirms action', async () => {
     const handleDeleteTeam = vi.fn();
     mockUseTeamManagement.mockReturnValue({ ...base, deleteTeamId: 't1', handleDeleteTeam });
