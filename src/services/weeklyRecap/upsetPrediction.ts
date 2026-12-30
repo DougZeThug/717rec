@@ -2,6 +2,7 @@ import { computeAllTeamsTotals } from '@/services/career/computeAllTeamsTotals';
 import { fetchDivisionWeights } from '@/services/divisionWeightsCache';
 import { fetchBatchHeadToHead, type HeadToHeadData } from '@/services/TeamCareerStatsService';
 import type { Team } from '@/types';
+import type { TeamTotals } from '@/utils/career/types';
 import type { HeadToHeadStats, TeamStats } from '@/utils/predictions';
 
 /**
@@ -47,6 +48,20 @@ export const toHeadToHeadStats = (data: HeadToHeadData | undefined): HeadToHeadS
       }
     : null;
 
+/** The career figures the model reads. One that is under review is no figure to predict from. */
+const careerStats = (career: TeamTotals | undefined) => {
+  const review = career?.in_review;
+  const matches = career ? career.career_match_wins + career.career_match_losses : 0;
+  return {
+    career_power_score: review?.careerPowerScore ? null : (career?.career_power_score ?? null),
+    career_sos: review?.careerSos ? null : (career?.career_sos ?? null),
+    career_win_percentage:
+      career && matches > 0 && !review?.careerWinPercentage
+        ? career.career_match_wins / matches
+        : null,
+  };
+};
+
 export async function fetchUpsetPredictionInputs(
   teamRows: PredictionTeamRow[],
   pairs: Array<{ team1: string; team2: string }>
@@ -75,17 +90,11 @@ export async function fetchUpsetPredictionInputs(
   const teamStats = new Map<string, TeamStats>();
 
   for (const row of teamRows) {
-    const career = careerTotals.get(row.team_id);
-    const careerMatches = career ? career.career_match_wins + career.career_match_losses : 0;
-
     teamStats.set(row.team_id, {
       power_score: row.power_score,
       sos: row.sos,
       division_id: row.division_id,
-      career_power_score: career?.career_power_score ?? null,
-      career_sos: career?.career_sos ?? null,
-      career_win_percentage:
-        career && careerMatches > 0 ? career.career_match_wins / careerMatches : null,
+      ...careerStats(careerTotals.get(row.team_id)),
     });
   }
 

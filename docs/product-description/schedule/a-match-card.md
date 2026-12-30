@@ -278,7 +278,8 @@ reverses the statistics that match produced.
 - **"Upset" appears on a completed match** when the winner's pre-match probability
   was 30 percent or less. It is computed now, from today's ratings, not stored
   from the match date. It prints as a square orange tag with ink type and no
-  icon, like the Weekly Recap upset pill.
+  icon, like the Weekly Recap upset pill. A career figure that is
+  [under review](../teams/team-details.md) has no part in it, here and in the recap.
 - **Rivalry tags need at least three previous meetings**; below that the H2H line
   shows the record with no tag.
 - **A failed head-to-head read shows one error row per time group**, above its
