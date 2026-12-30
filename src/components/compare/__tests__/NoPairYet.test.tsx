@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,13 +65,14 @@ const SOURCE: RecordBookSource = {
 const renderWith = (teams: Team[], source?: RecordBookSource) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   if (source) client.setQueryData(['record-book'], source, { updatedAt: 1 });
-  return render(
+  const view = render(
     <MemoryRouter>
       <QueryClientProvider client={client}>
         <NoPairYet teams={teams} />
       </QueryClientProvider>
     </MemoryRouter>
   );
+  return { client, ...view };
 };
 
 const setPhase = (phase: 'between' | 'season' | 'unknown') =>
@@ -105,6 +106,17 @@ describe('Compare with no team chosen', () => {
     renderWith(listed('hawks', 'owls'), SOURCE);
     await screen.findByText('Closest rivalry');
 
+    expect(fetchRecordBookSource).not.toHaveBeenCalled();
+  });
+
+  it('shows the rivalry when a read that another page started comes in', async () => {
+    const client = renderWith(listed('hawks', 'owls')).client;
+    expect(screen.getByText(/Pick two teams/)).toBeInTheDocument();
+
+    act(() => {
+      client.setQueryData(['record-book'], SOURCE);
+    });
+    expect(await screen.findByText('Closest rivalry')).toBeInTheDocument();
     expect(fetchRecordBookSource).not.toHaveBeenCalled();
   });
 

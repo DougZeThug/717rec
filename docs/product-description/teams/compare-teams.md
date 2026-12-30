@@ -89,9 +89,10 @@ say) the page shows one of two things under the dropdowns:
   decisions · 1 tie". It opens those two teams here. It shows only when this visit has
   already read the league's results, on Insights or in the Record Book. When one of
   its teams is hidden now, the next ticket takes its place.
-- **One line**, "Pick two teams to see how they match up.", in every other case. Between
-  seasons a link to the rivalries on Insights stands under it. While a season runs
-  Insights has none, so there is no link.
+- **One line**, "Pick two teams to see how they match up.", in every other case, also
+  while the ticket's code loads. Between seasons a link to the rivalries on Insights stands
+  under it. While a season runs Insights has none, so there is no link. There is also no link
+  when the results were read and there is still no ticket to show.
 
 The page never asks for the league's results itself, because that read is large. The
 ticket does not fill the dropdowns, and it goes away with the first team chosen.

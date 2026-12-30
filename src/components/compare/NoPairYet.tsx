@@ -44,7 +44,7 @@ export const NoPairYet: React.FC<{ teams: Team[] }> = ({ teams }) => {
     );
   }
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<Line />}>
       <ClosestRivalry teams={teams}>
         <Line />
       </ClosestRivalry>
