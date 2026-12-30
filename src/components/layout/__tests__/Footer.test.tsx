@@ -56,4 +56,14 @@ describe('Footer', () => {
     // The "·" between them is decoration, not content.
     expect(screen.getByText('·')).toHaveAttribute('aria-hidden', 'true');
   });
+
+  // jsdom does no layout, so this pins the classes (e2e/large-text measures them).
+  it('drops the dot where the two links stand under each other', () => {
+    renderFooter();
+    const dot = screen.getByText('·');
+
+    expect(dot).toHaveClass('@max-[18.5rem]:hidden');
+    expect(dot.parentElement).toHaveClass('@max-[18.5rem]:flex-col');
+    expect(dot.closest('.\\@container')).not.toBeNull();
+  });
 });
