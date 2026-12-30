@@ -85,7 +85,7 @@ one time slot, not a board that someone assigned, so the card prints none.
 
 **Who gives out the boards (2026-12-29).** League night has no check-in. The league
 notes who is there and tells each team its board, all through the night. So one line
-under the tickets says "**Board:** the league tells you at Marion Court." It shows
+under the tickets (above them on a screen under 640 px tall, where the tab bar covers their end, since 2026-12-30) says "**Board:** the league tells you at Marion Court." It shows
 once, not on each ticket, while at least one match of the card is still to play. It
 goes when every match is final, called off or "Awaiting confirmation", and a **Score
 owed** line never brings it back. **Your night** on the Schedule has the same line. The loading card keeps its

@@ -40,6 +40,9 @@
    phone user taps. */
 @custom-variant hover (&:hover);
 
+/* A small phone, or one with the browser's bars showing. The next match must fit above the tab bar. */
+@custom-variant short (@media (max-height: 639px));
+
 @theme {
   --breakpoint-*: initial;
   --breakpoint-xs: 480px;

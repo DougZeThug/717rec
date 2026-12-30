@@ -16,7 +16,8 @@ export const BoardNote: React.FC<{
 }> = ({ placeholder = false }) => (
   <p
     className={cn(
-      'border-t border-paper-ink px-3 py-2 text-xs text-paper-ink dark:border-paper-cream/60 dark:text-paper-cream',
+      // Above the tickets on a short screen, where the tab bar covers their end.
+      'short:order-first short:py-1 border-t border-paper-ink px-3 py-2 text-xs text-paper-ink dark:border-paper-cream/60 dark:text-paper-cream',
       placeholder && 'invisible'
     )}
   >
@@ -25,7 +26,7 @@ export const BoardNote: React.FC<{
 );
 
 /**
- * Said once under the tickets, while at least one of them is still to play. A
+ * Said once under the tickets (over them on a short screen: its parent is a flex column), while at least one of them is still to play. A
  * match with its games decided is played: it only waits for an admin.
  */
 export const BoardLine: React.FC<{

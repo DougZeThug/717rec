@@ -226,7 +226,7 @@ const MastheadTitle: React.FC<{ team: MastheadTeam | null; phone?: boolean }> = 
     </>
   );
   const rowClassName = cn('flex items-center', phone ? 'gap-4' : 'gap-7');
-  const padding = phone ? 'px-4 pt-3.5 pb-4' : 'px-6 pt-[22px] pb-[26px]';
+  const padding = phone ? 'px-4 pt-3.5 pb-4 short:pt-2 short:pb-2.5' : 'px-6 pt-[22px] pb-[26px]';
 
   if (!team) return <div className={cn(rowClassName, padding)}>{content}</div>;
 

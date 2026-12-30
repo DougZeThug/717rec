@@ -30,11 +30,13 @@ const MyNextMatchSkeleton: React.FC = () => {
         <Skeleton className="h-3 w-40" />
         <Skeleton className="h-3 w-20" />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2">
-        <FixtureRowSkeleton />
-        <FixtureRowSkeleton />
+      <div className="flex flex-col">
+        <div className="grid grid-cols-1 md:grid-cols-2">
+          <FixtureRowSkeleton />
+          <FixtureRowSkeleton />
+        </div>
+        <BoardNote placeholder />
       </div>
-      <BoardNote placeholder />
     </section>
   );
 };

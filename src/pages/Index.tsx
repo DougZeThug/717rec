@@ -41,7 +41,7 @@ const Index: React.FC = () => {
             in an inner one, so it never reached the hero. This spaces it from the
             first hero card: mb-4 on phones, md:mb-8 to match the md:gap-8 below.
             data-page="home" lets src/styles/base.css show the install button here only. */}
-        <div className="mb-4 md:mb-8" data-page="home">
+        <div className="mb-4 short:mb-0 md:mb-8" data-page="home">
           <HeroSection />
         </div>
 
