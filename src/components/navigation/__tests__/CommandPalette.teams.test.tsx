@@ -1,6 +1,6 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -156,7 +156,12 @@ describe('CommandPalette while there is no team list', () => {
     expect(input).toHaveFocus();
   });
 
-  it('keeps the row that the reader chose with the arrow keys when the teams come', async () => {
+  it.each([
+    ['an arrow key', (user: UserEvent) => user.keyboard('{ArrowDown}')],
+    ['the End key', (user: UserEvent) => user.keyboard('{End}')],
+    ['Ctrl and N', (user: UserEvent) => user.keyboard('{Control>}n{/Control}')],
+    ['the mouse', (user: UserEvent) => user.hover(screen.getByText('Compare Teams'))],
+  ])('keeps the row that the reader chose with %s when the teams come', async (_with, choose) => {
     let answer: (teams: typeof LISTED) => void = () => undefined;
     fetchTeams.mockReturnValue(
       new Promise((resolve) => {
@@ -165,7 +170,7 @@ describe('CommandPalette while there is no team list', () => {
     );
     const { user, dialog, input } = await openPalette();
     await user.type(input, 'team');
-    await user.keyboard('{ArrowDown}');
+    await choose(user);
     expect(dialog.getByRole('option', { selected: true })).toHaveTextContent('Compare Teams');
 
     answer(LISTED);

@@ -157,6 +157,10 @@ const searchAll = (pages: typeof quickActions, teams: readonly Team[], text: str
   };
 };
 
+const MARK_KEYS = ['ArrowUp', 'ArrowDown', 'Home', 'End'];
+/** cmdk moves its mark with these letters too, with Ctrl. */
+const MARK_LETTERS = ['n', 'j', 'p', 'k'];
+
 interface PaletteListProps {
   teamsQuery: TeamsQuery;
   onGo: (path: string) => void;
@@ -179,7 +183,7 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
 
   // cmdk keeps its marked row while others arrive above it. When the teams come after the
   // typing, the first row is marked again: Enter then opens the best match, not a page. Not
-  // when the reader has moved the mark with the arrow keys: that row is their own choice.
+  // when the reader has moved the mark, with a key or the mouse: that row is their own choice.
   const [marked, setMarked] = useState<string>();
   const [isTypedEarly, setIsTypedEarly] = useState(false);
   if (teams && isTypedEarly) {
@@ -198,11 +202,13 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
           setTyped(next);
           setIsTypedEarly(!teams && next.trim() !== '');
         }}
-        onKeyDown={({ key }) => {
-          if (key.startsWith('Arrow')) setIsTypedEarly(false);
+        onKeyDown={({ key, ctrlKey }) => {
+          if (MARK_KEYS.includes(key) || (ctrlKey && MARK_LETTERS.includes(key))) {
+            setIsTypedEarly(false);
+          }
         }}
       />
-      <CommandList>
+      <CommandList onPointerMove={() => setIsTypedEarly(false)}>
         {/* Enter takes the first row, so the group with the best match goes first. */}
         {isTeamFirst ? [teamRows, pageRows] : [pageRows, <CommandSeparator key="line" />, teamRows]}
       </CommandList>
