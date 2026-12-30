@@ -56,8 +56,10 @@ export const useLastSeasonCorrections = (
   );
   const seasonIds = [...new Set(closed.map((season) => season.seasonId))].sort();
   const results = useQuery({
-    // Under the root of the stored seasons, so a saved score marks it stale too.
-    queryKey: ['team-season-results', 'all', 'results', seasonIds],
+    // Under the root of the stored seasons, so a saved score marks it stale too. The stored
+    // records are part of the key: when the league corrects one, older results that still
+    // deny it are not used, also when the new read fails.
+    queryKey: ['team-season-results', 'all', 'results', closed],
     queryFn: () => fetchSeasonResults(seasonIds),
     enabled: seasonIds.length > 0,
   });

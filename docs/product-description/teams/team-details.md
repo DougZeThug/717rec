@@ -104,7 +104,8 @@ the stored season against the team's own results, with the same rule as
   from them. A title that the correction does not touch stays.
 - **They hold fewer matches, and nothing in them denies the record:** the stored record
   stays. An old season is not put under review only because its results are not all stored.
-- **Anything else:** the record is not known, and "Under review" stands in its place.
+- **Anything else:** the record is not known, and "Under review" stands in its place. So
+  does a season of only ties when a tie was corrected to a win.
 
 A denied record has an old Power Score too. It cannot be worked out again here, so it reads
 "Under review", with a line under the two cards: "A result changed after the season closed.
@@ -122,8 +123,7 @@ average with no score left to count reads "Under review", not 0.0.
 
 **Limit:** the career figures in Career & Achievements and on Compare, the career table in
 Standings and the most career wins in the Record Book still add up the stored seasons. The
-team page says so over its career figures; the other three do not. They change when the league corrects the season record itself. A season of only ties
-is not checked on its card: it reads "Ties only" until then.
+team page says so over its career figures; the other three do not. They change when the league corrects the season record itself.
 
 **The season card (2026-12-28).** The headline above opens it, and so does an address with
 `?card=last`: the team page with the card at the top. It covers one **finished** season (the season and its

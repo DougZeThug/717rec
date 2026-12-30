@@ -34,7 +34,7 @@ interface LastSeasonCardsProps {
   fallback: React.ReactNode;
   /** What the results say of a season whose stored record they deny, or null (useChecksOfCard). */
   correctionOf?: (seasonId: string) => CorrectedSeason | null;
-  /** The headline of that season, over its figures. Not for a season of only ties. */
+  /** The headline of that season, over its figures. It also reads the rows for `correctionOf`. */
   story?: (seasonId: string) => React.ReactNode;
 }
 
@@ -97,7 +97,7 @@ const LastSeasonFigures: React.FC<{
  * figures under a "Last season · <name>" label, so they are never read as
  * current. There is no last-season standings rank (none is stored), so none is
  * shown. A season of only ties has no record and no Power Score to show, so it
- * reads "Ties only". A team with no past season reads "First season — no
+ * reads "Ties only", until a tie was corrected to a win. A team with no past season reads "First season — no
  * results yet", but only once the read has answered. A failed read says so,
  * with Try again: never the plain cards, whose empty record reads 0-0.
  */
@@ -134,6 +134,7 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
     return <p className={NOTE}>First season — no results yet</p>;
   }
 
+  const correction = correctionOf?.(last.seasonId) ?? null;
   const finish = last.seasonId === deniedSeason ? PLACE_UNDER_REVIEW : lastSeasonFinish(last);
   return (
     <div className="space-y-1.5">
@@ -144,13 +145,11 @@ const LastSeasonCards: React.FC<LastSeasonCardsProps> = ({
           {finish && ` · ${finish}`}
         </span>
       </p>
-      {isTiesOnly(last) ? (
+      {story?.(last.seasonId)}
+      {isTiesOnly(last) && !correction ? (
         <p className={NOTE}>Ties only — no wins or losses</p>
       ) : (
-        <>
-          {story?.(last.seasonId)}
-          <LastSeasonFigures last={last} correction={correctionOf?.(last.seasonId) ?? null} />
-        </>
+        <LastSeasonFigures last={last} correction={correction} />
       )}
     </div>
   );

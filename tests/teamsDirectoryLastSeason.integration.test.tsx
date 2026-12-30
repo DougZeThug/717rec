@@ -302,6 +302,49 @@ describe('Teams page off-season (integration)', () => {
     expect(await (await loadedCard('Aces')).findByText('11–5')).toBeInTheDocument();
   });
 
+  it('keeps a known correction when the next read of the results fails', async () => {
+    mockFetchResults.mockResolvedValueOnce(resultsOf([11, 5]));
+    const client = renderPage();
+    expect(await (await loadedCard('Aces')).findByText('11–5')).toBeInTheDocument();
+
+    mockFetchResults.mockRejectedValue(new Error('network down'));
+    await act(() => client.invalidateQueries({ queryKey: ['team-season-results'] }));
+    expect(mockFetchResults).toHaveBeenCalledTimes(2);
+    expect(card('Aces').getByText('11–5')).toBeInTheDocument();
+  });
+
+  it('does not use results from before the league corrected the stored record', async () => {
+    const client = renderPage();
+    expect(await (await loadedCard('Aces')).findByText('12–4')).toBeInTheDocument();
+    await waitFor(() => expect(mockFetchResults).toHaveBeenCalledTimes(1));
+
+    // The record is right now. The results that this page holds are older, and do not load again.
+    mockFetchResults.mockRejectedValue(new Error('network down'));
+    mockFetchAll.mockResolvedValue(
+      LEAGUE.map((row) =>
+        row.teamId === 'a' && row.seasonId === 'fall-2026'
+          ? { ...row, matchWins: 11, matchLosses: 5, gameWins: 22, gameLosses: 10 }
+          : row
+      )
+    );
+    await act(() => client.invalidateQueries({ queryKey: ['team-season-results'] }));
+    expect(await card('Aces').findByText('11–5')).toBeInTheDocument();
+    expect(card('Aces').getByText('60.0')).toBeInTheDocument();
+    expect(card('Aces').queryByText('12–4')).not.toBeInTheDocument();
+  });
+
+  it('puts a season of only ties under review when a tie was corrected to a win', async () => {
+    const [match] = resultsOf([1, 0]).regularMatches;
+    mockFetchResults.mockResolvedValue({
+      ...resultsOf([0, 0]),
+      regularMatches: [{ ...match, team1Id: 'm', winnerId: 'm' }],
+    });
+    renderPage();
+
+    expect(await (await loadedCard('Middle Men')).findAllByText('Under review')).toHaveLength(2);
+    expect(card('Middle Men').queryByText('Ties only')).not.toBeInTheDocument();
+  });
+
   it('does not check a season that still runs', async () => {
     mockFetchAll.mockResolvedValue(LEAGUE.map((row) => ({ ...row, isOver: false })));
     renderPage();

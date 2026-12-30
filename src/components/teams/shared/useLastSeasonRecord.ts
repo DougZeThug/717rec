@@ -47,9 +47,6 @@ export const useLastSeasonRecord = (
     if (!last) {
       return { kicker: 'New team', value: 'No games yet', numeric: false, power: null };
     }
-    if (isTiesOnly(last)) {
-      return { kicker: last.seasonName, value: 'Ties only', numeric: false, power: null };
-    }
     const correction = lookup.corrections?.get(team.id);
     if (correction !== undefined) {
       return {
@@ -58,6 +55,9 @@ export const useLastSeasonRecord = (
         numeric: correction !== null,
         power: UNDER_REVIEW,
       };
+    }
+    if (isTiesOnly(last)) {
+      return { kicker: last.seasonName, value: 'Ties only', numeric: false, power: null };
     }
     return {
       kicker: last.seasonName,

@@ -166,6 +166,27 @@ describe('LastSeasonCards', () => {
     expect(screen.queryByText(/Power Score/)).not.toBeInTheDocument();
   });
 
+  // The headline reads the rows that the correction comes from, so it is asked for here too.
+  it('puts a season of only ties under review when a tie was corrected to a win', () => {
+    const story = vi.fn(() => null);
+    render(
+      <LastSeasonCards
+        seasons={[season({ matchWins: 0, matchLosses: 0, powerScore: null })]}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        fallback={null}
+        correctionOf={(seasonId) => ({ seasonId, record: null })}
+        story={story}
+      />
+    );
+
+    expect(story).toHaveBeenCalledWith('s-fall');
+    expect(screen.getAllByText('Under review')).toHaveLength(2);
+    expect(screen.getByText('A result changed after the season closed.')).toBeInTheDocument();
+    expect(screen.queryByText(/Ties only/)).not.toBeInTheDocument();
+  });
+
   it('says first season for a team with no past season', () => {
     renderCards({ seasons: [] });
 
