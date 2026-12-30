@@ -152,6 +152,9 @@ for the league. If the check fails or takes more than 5 seconds, the form says "
 couldn’t check this match for a result, so your report was not sent. Check your
 connection and press Submit Report again."
 
+When an earlier press got no answer, the report may have arrived. Then these words end
+"We couldn’t confirm that your report arrived." instead (2026-12-30).
+
 The form also stays open, with its text, when its match leaves the list behind it.
 
 The form also has words for a postponed and a canceled match, but no match can

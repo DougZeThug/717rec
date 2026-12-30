@@ -252,7 +252,8 @@ its team page. A team whose row is gone is plain text.
    After a corrected result (2026-12-30) the wins are the checked ones. When a team whose
    record is unknown could hold or share a record, that record names nobody: the next team is
    not moved up. The same goes for a Power Score from a corrected season that could still be
-   the highest, and for a run of wins by a team whose record is unknown. The story then ends
+   the highest, and for the longest run while a team whose record is unknown could hold it.
+   A win corrected to a tie makes the record unknown. The story then ends
    with, for example, "Under review: Power Score. A result changed after its season closed."
    The other records stay.
 
