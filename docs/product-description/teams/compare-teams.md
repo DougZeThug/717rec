@@ -43,7 +43,10 @@ the teams was the last block).
 "Career Statistics" starts with **Match Record**, the career wins and losses that
 used to sit under each name. Each block repeats both names over the columns, because
 the ticket has scrolled away by the second block on a phone. In each row of the three blocks the leader's number
-is drawn in the accent colour and the other is plain. The
+is drawn in the accent colour and the other is plain. When a result was corrected after its
+season closed, the figures follow the [team page's rule](team-details.md) (2026-12-30): they
+count the new result, or read "Under review". A row with a figure under review has no leader
+and no rank pill for that team. The
 address becomes `/compare?team1=…&team2=…`, which can be copied and sent.
 
 ## The interaction, event by event

@@ -92,7 +92,17 @@ show (no archived matches, no division history); its numbers are the same as
 the full career read's. Sweep, clutch and division records come from the full
 read on the pages that show them.
 
-> _Technical note:_ the table read is `useCareerRankings({ tableOnly: true })`;
+**After a corrected result (2026-12-30)** the career table, its cards and its CSV follow the
+[team page's rule](../teams/team-details.md): a figure counts the new result or reads "Under
+review". The teams whose figure is under review stand last and have no number. A team that one
+of them can be ahead of or behind shows "–" in place of its number, and nobody moves up into a
+place that is not sure. The all-teams chart draws no point for a score under review and names
+it under the chart. The stored numbers show first; the league's results come after them, from
+the read that the Record Book and Insights share. While they load, or when they cannot be
+read, the stored numbers stand.
+
+> _Technical note:_ the table read is `useCareerRankings({ tableOnly: true })`, checked by
+> `useCheckedCareerTable`;
 > `tests/careerTablePath.integration.test.tsx` checks that its numbers equal the
 > full read's.
 

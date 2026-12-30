@@ -123,9 +123,32 @@ figures show.
 The Career Power Score chart draws no point for that season and names it under the chart. An
 average with no score left to count reads "Under review", not 0.0.
 
-**Limit:** the career figures in Career & Achievements and on Compare, the career table in
-Standings and the most career wins in the Record Book still add up the stored seasons. The
-team page says so over its career figures; the other three do not. They change when the league corrects the season record itself.
+**Career figures after a corrected result (2026-12-30).** Career & Achievements,
+[Compare](compare-teams.md), the career table and the all-teams chart on
+[Standings](../stats/standings-and-rankings.md), its CSV, the report card and the
+[Record Book](../history/past-seasons.md) use one rule, so they say the same. Each season is
+checked as above, and the answers are added up:
+
+- **The results hold the full season:** its wins, losses and games are counted again from
+  them. Other seasons keep their stored figures.
+- **The results deny the season but do not give the right figure:** the career figure is
+  "Under review". It is never a zero, and it is not worked out from a part of the results.
+- **Career Power Score:** the season's old score cannot be worked out again here, so the
+  career score is "Under review" too.
+- **A title or second place that a corrected final denies** is not counted. Its seal goes
+  too, at the top of the page and in Career & Achievements. When a team has titles that are
+  sure, the number says what it can be: "7 or 8". With none it reads "Under review".
+- **Strength of schedule** does not change: it is about the opponents, not the results.
+
+A figure under review leads nothing: no rank pill, no place, no accent colour on Compare and
+no part in a grade. Another team keeps its rank only when the figure in doubt cannot be on
+either side of it. A line over the career figures names the seasons: "A result changed after
+the season closed: Fall 2026. These career figures count the new result. The ones that it
+leaves open are under review." Nothing stored is changed.
+
+**Limit:** the title seals beside a team's name in the Standings rows and in Top Teams on
+Home still show the stored title until the season record is corrected. So does the header of
+the team page while a season runs.
 
 **The season card (2026-12-28).** The headline above opens it, and so does an address with
 `?card=last`: the team page with the card at the top. It covers one **finished** season (the season and its
@@ -264,9 +287,8 @@ playoff history, the chart, the seals and the season table show "Place under rev
 place for that season, and the Championships number does not count it. Older titles stay.
 Another team's card does not call that team a champion either: it reads the last final of
 each double elimination bracket of the season. [History](../history/past-seasons.md), Home
-and [Insights](../stats/insights.md) use the same rule. The team page without `?card=` and
-the career rankings still show the stored place until the season record is corrected: they
-do not read the playoff results that show the doubt. An older title in doubt is not counted
+and [Insights](../stats/insights.md) use the same rule. Since 2026-12-30 so do the team page without
+`?card=` and the career rankings, for every closed season. An older title in doubt is not counted
 in "title No. 8" either: the card then says "the title".
 
 Each choice comes from the stored results, so a corrected score changes it or removes it.
@@ -444,7 +466,8 @@ Under the Career Power Score a line writes the rank out: **"5th of 27 current
 teams"** (2026-12-26). "Current" means every team that is not Hidden and has played
 a career match. A past (Hidden) team has no rank and no line. The career table on
 Standings also lists past teams, so a team's row number there can be a different
-number. A screen reader hears the rank once, from the pill.
+number. A screen reader hears the rank once, from the pill. The line and the pill are not
+there while a corrected result leaves the rank open.
 
 Stats & Report Card holds the season breakdown, the detailed stats and the report
 card one under the other, each with a plain heading. They have no toggles of
