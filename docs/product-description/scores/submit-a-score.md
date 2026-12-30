@@ -32,8 +32,9 @@ logos and names either side of "vs", the date and time on the right, and a small
 outlined **Report** button.
 
 Pressing Report opens a dialog. At the top it repeats the match — both teams, the
-date, the time, and the location — so the reporter can check they picked the right
-one. Under that are three fields: **Your Name** (required), **Your Team**
+date, and the time — so the reporter can check they picked the right one. (Until
+2026-12-29 it also printed "Court N". That is the scheduler's count, not the board
+the teams played on.) Under that are three fields: **Your Name** (required), **Your Team**
 (optional), and **Score Report** (required), a three-line box with the hint
 "Include the final score and any relevant details about the match." Nothing is
 filled in and nothing is focused.

@@ -2,6 +2,8 @@ import React from 'react';
 
 import { Skeleton } from '@/components/ui/skeleton';
 
+import { BoardNote } from './BoardLine';
+
 // One fixture row: [time stub | logo and name | action], 64px tall like MatchRow.
 export const FixtureRowSkeleton: React.FC = () => (
   <div className="flex min-h-16 items-stretch border-t border-paper-ink md:even:border-l dark:border-paper-cream/60">
@@ -20,7 +22,7 @@ export const FixtureRowSkeleton: React.FC = () => (
 );
 
 // The same frame as the loaded card (PaperSection with "Your matches"): a heavy
-// rule, a label row, then two fixture rows, so the swap does not jump.
+// rule, a label row, two fixture rows and the board line, so the swap does not jump.
 const MyNextMatchSkeleton: React.FC = () => {
   return (
     <section className="paper-section -mx-3 border-t-2 border-paper-ink sm:-mx-7 md:mx-0 dark:border-paper-cream">
@@ -32,6 +34,7 @@ const MyNextMatchSkeleton: React.FC = () => {
         <FixtureRowSkeleton />
         <FixtureRowSkeleton />
       </div>
+      <BoardNote placeholder />
     </section>
   );
 };

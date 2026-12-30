@@ -349,6 +349,9 @@ sits between the band and the tabs, with the team's name on the right.
   with recorded games has "View games" in its result box here too, and one without
   games is plain text. Back returns to the same night. (Until 2026-12-28 the box
   here was always plain text.)
+- While a match of the night is still to play, one line under the rows says
+  "**Board:** the league tells you at Marion Court.", as on Home
+  ([Who gives out the boards](../home/your-next-match.md#which-action-stands-out)).
 - A match that still has no result 16 hours after its start is not a row and is
   never "Up next". It gets the same **Score owed** line as on Home, under the
   rows, with **Report final** and **Live scoring**
@@ -534,7 +537,7 @@ at least 44 pixels high.
 
 **Side effects the user can notice.** The page publishes its first twenty upcoming
 matches as structured data for search engines, including team names, date,
-location, and whether a match is postponed or cancelled. Opening it records an
+the venue (Marion Court Room), and whether a match is postponed or cancelled. Opening it records an
 ordinary pageview.
 
 ## Edge cases

@@ -80,8 +80,8 @@ const ScoreMatchInfo: React.FC<{ match: PendingMatch }> = ({ match }) => (
       </div>
     </div>
     <div className="text-xs text-muted-foreground text-center">
+      {/* No location: the stored "Court N" is the scheduler's count, not a board. */}
       {formatDate(match.date)} at {formatTime(match.date)}
-      {match.location && ` • ${match.location}`}
     </div>
   </div>
 );
