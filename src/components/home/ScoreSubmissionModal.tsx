@@ -140,7 +140,7 @@ const ReportBlockNotice: React.FC<ReportBlockNoticeProps> = ({
       <p>
         {block
           ? `${BLOCK_WORDS[block]} ${outcome}`
-          : 'We couldn’t check this match for a result, so your report was not sent. Check your connection and press Submit Report again.'}
+          : `We couldn’t check this match for a result. ${outcome} Check your connection and press Submit Report again.`}
       </p>
       {action && (
         <Button variant="outline" size="sm" className={scoringDialogButton} asChild>

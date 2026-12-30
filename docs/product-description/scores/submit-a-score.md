@@ -149,7 +149,7 @@ text stays, **Submit Report** goes away, **Cancel** reads **Close**, and the for
 A draft never turns into a correction by itself. A report the reporter chose to
 send as a correction still goes out while the first report or a live result waits
 for the league. If the check fails or takes more than 5 seconds, the form says "We
-couldn’t check this match for a result, so your report was not sent. Check your
+couldn’t check this match for a result. Your report was not sent. Check your
 connection and press Submit Report again."
 
 When an earlier press got no answer, the report may have arrived. Then these words end

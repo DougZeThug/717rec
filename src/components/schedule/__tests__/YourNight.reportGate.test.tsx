@@ -285,6 +285,21 @@ describe('an open report form on Your night', () => {
     }
   );
 
+  it('does not call a lost report unsent when the next check fails', async () => {
+    const { user } = await typeReport();
+    league.send.mockRejectedValueOnce(new DatabaseError('no answer'));
+    await user.click(send());
+    await waitFor(() => expect(league.send).toHaveBeenCalledTimes(1));
+    await settle();
+    league.status.mockRejectedValueOnce(new Error('offline'));
+    await user.click(send());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('We couldn’t check this match for a result.');
+    expect(alert).toHaveTextContent('We couldn’t confirm that your report arrived.');
+    expect(alert).not.toHaveTextContent('not sent');
+    expect(league.send).toHaveBeenCalledTimes(1);
+  });
+
   it('stays open with its text when the match leaves the page', async () => {
     const page = await typeReport();
     league.status.mockResolvedValue({ match: null, isDecided: false });
