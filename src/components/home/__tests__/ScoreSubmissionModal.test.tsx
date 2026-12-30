@@ -123,6 +123,22 @@ describe('ScoreSubmissionModal', () => {
     expect(screen.getByText('Team Beta')).toBeInTheDocument();
   });
 
+  it('gives each name its own logo, and a name without one no picture', () => {
+    render(
+      <ScoreSubmissionModal
+        match={{ ...mockMatch, team2_logo: 'https://example.com/beta.png' }}
+        open
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getAllByRole('img')).toEqual([
+      screen.getByRole('img', { name: 'Team Beta logo' }),
+    ]);
+    // The logo keeps its size, and a word wider than the sheet breaks.
+    expect(screen.getByRole('img')).toHaveClass('shrink-0');
+    expect(screen.getByText('Team Alpha')).toHaveClass('min-w-0', 'break-words');
+  });
+
   it('renders formatted date and time', () => {
     renderModal();
     expect(screen.getByText(/01\/04\/2025/)).toBeInTheDocument();

@@ -125,3 +125,82 @@ for (const [names, [mine, first, next]] of Object.entries(NAMES)) {
     }
   }
 }
+
+const LOGO =
+  'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"%3E%3Crect width="8" height="8" fill="%23e87722"/%3E%3C/svg%3E';
+const SOULS = 'Burning Holes & Taking Souls';
+
+test.describe('the names on the score sheet of a small phone', () => {
+  test.use({ viewport: { width: 320, height: 568 } });
+
+  for (const { about, names, logos, text } of [
+    { about: 'both logos', names: [SOULS, 'The Undigestibles'], logos: [LOGO, LOGO], text: 200 },
+    { about: 'one logo', names: [SOULS, 'The Undigestibles'], logos: [null, LOGO], text: 200 },
+    { about: 'no logo', names: [SOULS, 'The Undigestibles'], logos: [null, null], text: 200 },
+    { about: 'one long word', names: ['W'.repeat(30), 'Air Mail'], logos: [LOGO, null], text: 200 },
+    { about: 'normal text', names: [SOULS, 'The Undigestibles'], logos: [LOGO, LOGO], text: 100 },
+    {
+      about: 'long word, normal text',
+      names: ['W'.repeat(30), 'Air Mail'],
+      logos: [LOGO, LOGO],
+      text: 100,
+    },
+  ]) {
+    test(`stay whole and inside (${about})`, async ({ page }) => {
+      await page.addInitScript(() => localStorage.setItem('theme', 'light'));
+      await stubSupabase(page);
+      await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
+      await page.route(
+        /\/rest\/v1\/v_pending_matches/,
+        (route) =>
+          preflight(route) ??
+          fulfillRows(route, [
+            {
+              id: uuid(7701),
+              team1_id: uuid(1),
+              team2_id: uuid(2),
+              team1_name: names[0],
+              team2_name: names[1],
+              team1_logo: logos[0],
+              team2_logo: logos[1],
+              date: leagueTime(leagueDay(-1), 19, 0),
+              location: null,
+            },
+          ])
+      );
+      await page.goto('/');
+      await page.getByRole('button', { name: /^Report/ }).click();
+      const sheet = page.getByRole('dialog', { name: 'Report Match Score' });
+      await expect(sheet).toBeVisible();
+      await page.addStyleTag({ content: `html { font-size: ${text}% !important; }` });
+      await page.waitForLoadState('networkidle');
+
+      await sheet.getByText(names[0], { exact: true }).scrollIntoViewIfNeeded();
+      // Read together, so that no scroll comes in between.
+      const boxes = await sheet.evaluate(
+        (form, both) =>
+          both.map((name) => {
+            const label = [...form.querySelectorAll('span')].find((s) => s.textContent === name);
+            const range = document.createRange();
+            range.selectNodeContents(label ?? form);
+            const { left, right, top, bottom } = range.getBoundingClientRect();
+            const frame = label?.closest('.border')?.getBoundingClientRect();
+            return { left, right, top, bottom, frame: [frame?.left ?? 0, frame?.right ?? 0] };
+          }),
+        names
+      );
+      await shot(page, `sheet-320-${about.replaceAll(/\W+/g, '-')}`);
+      for (const { left, right, frame } of boxes) {
+        expect.soft(left).toBeGreaterThanOrEqual(frame[0]);
+        expect.soft(right).toBeLessThanOrEqual(frame[1]);
+      }
+      expect
+        .soft(await sheet.evaluate((form) => form.scrollWidth - form.clientWidth))
+        .toBeLessThanOrEqual(0);
+      if (text === 200) {
+        // One name under the other.
+        expect.soft(boxes[1].top).toBeGreaterThanOrEqual(boxes[0].bottom);
+      }
+    });
+  }
+});
