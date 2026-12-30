@@ -200,6 +200,8 @@ const STRUCTURE_RULES = [
   'landmark-main-is-top-level',
   'landmark-one-main',
   'page-has-heading-one',
+  // A page with no title of its own gets one from RouteTitleFallback.
+  'document-title',
   // Not 'heading-order': skipped levels inside a page are their own piece of
   // work (audit HC-03), and mixing them in here would hide landmark and h1
   // regressions behind an unrelated failure.
@@ -219,6 +221,8 @@ const structureRoutes = [
   '/insights',
   '/auth',
   '/setup-profile',
+  '/forgot-password',
+  '/reset-password',
   '/no-such-page',
   LIVE_SCORING_NO_SUCH_MATCH,
 ];
