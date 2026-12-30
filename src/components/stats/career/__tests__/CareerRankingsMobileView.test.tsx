@@ -400,5 +400,18 @@ describe('CareerRankingsMobileView', () => {
       expect(container).not.toHaveTextContent('1520');
       expect(container).not.toHaveTextContent('20-10');
     });
+
+    it.each([['false'], ['true']])('says how many titles it can be (detailed: %s)', (view) => {
+      localStorage.setItem('careerRankingsDetailedView', view);
+      const open = ranking({
+        championships: 2,
+        runnerUps: 1,
+        inReview: { championships: { low: 2, high: 3 } },
+      });
+      const { container } = renderView({ rows: [{ ranking: open, place: null }] });
+
+      expect(container).toHaveTextContent('2 or 3 titles');
+      expect(container.querySelector('[data-placement]')).toBeNull();
+    });
   });
 });

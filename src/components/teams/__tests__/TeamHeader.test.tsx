@@ -48,7 +48,7 @@ describe('TeamHeader', () => {
     expect(screen.queryByText(/titles?$/)?.textContent ?? null).toBe(text);
   });
 
-  it('counts no title that the bracket denies', () => {
+  it('counts a title that the bracket denies as open', () => {
     mockBadges.types = ['competitive_champion', 'competitive_champion', 'competitive_champion'];
     mockBadges.seasons = ['fall', 'summer', 'spring'];
     render(
@@ -58,7 +58,20 @@ describe('TeamHeader', () => {
     );
     mockBadges.seasons = [];
 
-    expect(screen.getByText('2 titles')).toBeInTheDocument();
+    expect(screen.getByText('2 or 3 titles')).toBeInTheDocument();
+  });
+
+  it('prints no count when the only title is the open one', () => {
+    mockBadges.types = ['competitive_champion'];
+    mockBadges.seasons = ['fall'];
+    render(
+      <DeniedSeasonsContext.Provider value={new Set(['fall'])}>
+        <TeamHeader team={team('Cuzzo’s Clinic')} />
+      </DeniedSeasonsContext.Provider>
+    );
+    mockBadges.seasons = [];
+
+    expect(screen.queryByText(/titles?$|review/i)).not.toBeInTheDocument();
   });
 
   it.each([

@@ -199,6 +199,12 @@ const DetailedStatGrid: React.FC<{ ranking: CareerRanking; playoff: boolean; wid
   </div>
 );
 
+/** In the place of the seals while a corrected final leaves a title open. */
+const OpenTitles = ({ ranking }: { ranking: CareerRanking }) => {
+  const text = countText(ranking, 'championships', ranking.championships);
+  return text === UNDER_REVIEW ? 'Titles under review' : `${text} titles`;
+};
+
 // Compact card - mirrors standings compact design
 const CareerCompactCard: React.FC<{
   ranking: CareerRanking;
@@ -225,7 +231,11 @@ const CareerCompactCard: React.FC<{
         {/* Championship trophies; ranked by titles, the number on the right says it */}
         {ranking.championships > 0 && sortField !== 'championships' && (
           <div className="shrink-0 text-xs">
-            <PlacementCount placement="champion" count={ranking.championships} />
+            {isInReview(ranking, 'championships') ? (
+              <OpenTitles ranking={ranking} />
+            ) : (
+              <PlacementCount placement="champion" count={ranking.championships} />
+            )}
           </div>
         )}
 
@@ -260,7 +270,12 @@ const CareerDetailedCard: React.FC<{
             {place === null ? '–' : `#${place}`}
           </span>
         </div>
-        {ranking.championships > 0 && (
+        {isInReview(ranking, 'championships') && (
+          <div className="text-xs text-muted-foreground">
+            <OpenTitles ranking={ranking} />
+          </div>
+        )}
+        {!isInReview(ranking, 'championships') && ranking.championships > 0 && (
           <div className="flex items-center gap-1 text-sm">
             <PlacementCount
               placement="champion"
@@ -272,11 +287,13 @@ const CareerDetailedCard: React.FC<{
             )}
           </div>
         )}
-        {ranking.championships === 0 && ranking.runnerUps > 0 && (
-          <div className="text-sm">
-            <PlacementCount placement="runner_up" count={ranking.runnerUps} />
-          </div>
-        )}
+        {!isInReview(ranking, 'championships') &&
+          ranking.championships === 0 &&
+          ranking.runnerUps > 0 && (
+            <div className="text-sm">
+              <PlacementCount placement="runner_up" count={ranking.runnerUps} />
+            </div>
+          )}
       </div>
 
       {/* Team row: logo + name + record */}
