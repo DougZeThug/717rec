@@ -413,10 +413,11 @@ const tellNumbers = ({
   return { numbers, numbersInReview };
 };
 
+const printedScore = (score: number): number => Number((score * 100).toFixed(1));
 const shownScore = (row: RecordSeasonStat): number | null =>
-  row.powerScore === null || matchesOf(row) < MIN_MATCHES
-    ? null
-    : Number((row.powerScore * 100).toFixed(1));
+  row.powerScore === null || matchesOf(row) < MIN_MATCHES ? null : printedScore(row.powerScore);
+/** The difference of the two printed numbers, so the sum on the page is right. */
+const printedGain = (after: number, before: number): number => Number((after - before).toFixed(1));
 
 /**
  * The division as stored, not its label: the label prints "Recreational High" as
@@ -438,12 +439,14 @@ const tellGains = ({ teams, last, previous, totalsOf }: Shelf): PowerScoreGain[]
     return [
       {
         isStale: now.isStale || then.isStale,
-        mostGain: (scoreRange(row, now).high - scoreRange(old, then).low) * 100,
+        mostGain: printedGain(
+          printedScore(scoreRange(row, now).high),
+          printedScore(scoreRange(old, then).low)
+        ),
         team: makeTeamRef(teams, row.teamId),
         before: before.toFixed(1),
         after: after.toFixed(1),
-        // The difference of the two printed numbers, so the sum on the page is right.
-        gain: Number((after - before).toFixed(1)),
+        gain: printedGain(after, before),
         record: `${row.matchWins}–${row.matchLosses}`,
       },
     ];

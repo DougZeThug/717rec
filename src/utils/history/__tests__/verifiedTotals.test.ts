@@ -302,6 +302,25 @@ describe('Power Score after a corrected result', () => {
     });
   });
 
+  it('counts corrections that cancel out in the wins but not in the score', () => {
+    // A lost two of its wins and won its one loss: 8–1 reads 7–2, as after one correction.
+    // The records of B, C and D all moved, so there were three.
+    const FLIPPED: Record<string, string> = {
+      'r1 a-c': 'c',
+      'winners 1 a-d': 'd',
+      'winners 2 b-a': 'a',
+    };
+    const flip = <M extends { id: string; winnerId: string | null }>(match: M): M =>
+      match.id in FLIPPED ? { ...match, winnerId: FLIPPED[match.id] } : match;
+    const source = league('a', 'a', {
+      ...scored('a', FROZEN, 0.95),
+      regularMatches: REGULAR.map(flip),
+      playoffMatches: playoffs('a').map(flip),
+    });
+    expect(wins(source)).toBe('7 Team A');
+    expect(score(source)).toBe('under review');
+  });
+
   it('names the new score when the season is worked out again', () => {
     expect(score(league('b', 'b', scored('b', [0.74, 0.6, 0.4, 0.1], 0.7)))).toBe('74.0 Team A');
   });
@@ -340,6 +359,25 @@ describe('the other stories after a corrected result', () => {
     const names = (source: RecordBookSource) => tell(source).gains.map(({ team }) => team.teamName);
     expect(names(league('a', 'a', risers))).toEqual(['Team A', 'Team E']);
     expect(names(league('a', 'b', risers))).toEqual([]);
+  });
+
+  it('compares an uncertain gain as it would be printed', () => {
+    // At most 60.0 to 70.0 for A, which is 9.999999999999998 before it is rounded.
+    const seasonStats = [
+      ...totals('a').map((stat) => ({ ...stat, powerScore: stat.teamId === 'a' ? 0.7 : null })),
+      spring('a', 8, { powerScore: 0.6 }),
+      ...['d', 'e', 'f'].flatMap((id) => [
+        row(id, [6, 3], { powerScore: 0.5 }),
+        spring(id, 8, { powerScore: 0.4 }),
+      ]),
+    ].filter(({ teamId, matchWins }) => teamId !== 'd' || matchWins > 0);
+    const regularMatches = REGULAR.filter(({ team2Id }) => team2Id !== 'd');
+    const playoffMatches = playoffs('b').filter(({ team2Id }) => team2Id !== 'd');
+    const A = seasonStats.find(({ teamId, seasonId }) => teamId === 'a' && seasonId === 'fall');
+    if (A) A.matchWins -= 1;
+    expect(tell(league('a', 'b', { seasonStats, regularMatches, playoffMatches })).gains).toEqual(
+      []
+    );
   });
 
   it('keeps the gains when the corrected team has none to show', () => {

@@ -22,7 +22,13 @@ export interface CheckedTotals {
   /** The team won at least and at most this many. Both are `record.wins` when it is known. */
   fewestWins: number;
   mostWins: number;
+  /**
+   * Corrections of this team that can cancel out in its wins: as many turned to a win
+   * as to a loss. They can still move its Power Score, because opponents weigh differently.
+   */
+  offsets: number;
 }
+type TeamCheck = Omit<CheckedTotals, 'offsets'>;
 
 const keyOf = ({ teamId, seasonId }: TeamSeason): string => `${teamId}|${seasonId}`;
 
@@ -82,19 +88,23 @@ const findOldResults = (source: RecordBookSource, doubted: readonly TeamSeason[]
   return old;
 };
 
-const known = (wins: number, losses: number, isStale: boolean): CheckedTotals => ({
+const known = (wins: number, losses: number, isStale: boolean): TeamCheck => ({
   record: { wins, losses },
   isStale,
   fewestWins: wins,
   mostWins: wins,
 });
 
-const unknown = (fewestWins: number, mostWins: number): CheckedTotals => ({
+const unknown = (fewestWins: number, mostWins: number): TeamCheck => ({
   record: null,
   isStale: true,
   fewestWins,
   mostWins,
 });
+
+/** By how many wins the results can differ from the record. */
+const winsMoved = ({ matchWins }: RecordSeasonStat, { fewestWins, mostWins }: TeamCheck): number =>
+  Math.max(matchWins - fewestWins, mostWins - matchWins);
 
 /**
  * Checks one row of a closed season. As many results as the record counts: the
@@ -109,7 +119,7 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
   const counts = countResults(source);
   const old = findOldResults(source, doubted);
   const denied = new Set(doubted.map(keyOf));
-  return (row: RecordSeasonStat): CheckedTotals => {
+  const checkTeam = (row: RecordSeasonStat): TeamCheck => {
     const { matchWins, matchLosses } = row;
     const key = keyOf(row);
     if (old.has(key)) {
@@ -123,6 +133,20 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
       ? known(matchWins, matchLosses, false)
       : unknown(wins, wins + missing);
   };
+
+  const movedInSeason = new Map<string, number>();
+  for (const row of source.seasonStats) {
+    const before = movedInSeason.get(row.seasonId) ?? 0;
+    movedInSeason.set(row.seasonId, before + winsMoved(row, checkTeam(row)));
+  }
+  return (row: RecordSeasonStat): CheckedTotals => {
+    const totals = checkTeam(row);
+    // Every corrected match moves an opponent's wins too. What this team's own wins do
+    // not explain can be pairs that cancel out.
+    const own = winsMoved(row, totals);
+    const others = (movedInSeason.get(row.seasonId) ?? own) - own;
+    return { ...totals, offsets: Math.max(0, Math.floor((others - own) / 2)) };
+  };
 };
 
 /**
@@ -132,13 +156,13 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
  */
 export const scoreRange = (
   { powerScore, matchWins, matchLosses }: RecordSeasonStat,
-  { isStale, fewestWins, mostWins }: CheckedTotals
+  { isStale, fewestWins, mostWins, offsets }: CheckedTotals
 ): { low: number; high: number } => {
   const score = powerScore ?? 0;
   if (!isStale) return { low: score, high: score };
   const share = 3 / (matchWins + matchLosses + 2);
   return {
-    low: score - Math.max(0, matchWins - fewestWins) * share,
-    high: score + Math.max(0, mostWins - matchWins) * share,
+    low: score - (Math.max(0, matchWins - fewestWins) + offsets) * share,
+    high: score + (Math.max(0, mostWins - matchWins) + offsets) * share,
   };
 };
