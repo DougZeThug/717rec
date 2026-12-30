@@ -82,24 +82,31 @@ division alone stays on the one night.
 
 An empty tab names the night:
 
-| The night                                | Message                                          | Button                                        |
-| ---------------------------------------- | ------------------------------------------------ | --------------------------------------------- |
-| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                                |
-| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                                 |
-| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                                |
-| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                                |
-| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                                |
-| The same, on a night of an old season    | "No results here for THU 11.19"                  | View November 19 results, then View Timeslots |
-| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one        |
-| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                                     |
+| The night                                | Message                                          | Button                                       |
+| ---------------------------------------- | ------------------------------------------------ | -------------------------------------------- |
+| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                               |
+| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                                |
+| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                               |
+| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                               |
+| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                               |
+| The same, on a night of an old season    | "October 15 results are in Fall 2026 history"    | View October 15 results, then View Timeslots |
+| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one       |
+| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                                    |
 
 A button shows only when that tab has something for the same night. On a playoff
 night, today or later, the line under the title says "Playoff match-ups are on the
-Playoffs page." On a night of an old season, and on a past playoff night, it says
-"Past seasons and playoffs are not on this page." The page says the same when it
-could not read which season runs.
+Playoffs page."
 
-**View November 19 results** opens the season of that night on the
+On a night of an old season the words and the button come from the same answer
+(since 2026-12-30; before, the page said "No results here" above a button to the
+results). With results, the line under the title counts them: "This night has 26
+results." While the page looks, it says "Looking for the October 15 results". When
+the read fails, or waits for a signal, it says "The October 15 results could not be
+checked". With no stored result (a past playoff night), or when the page could not
+read which season runs, it says "No results here for THU 11.19" and "Past seasons
+and playoffs are not on this page."
+
+**View October 15 results** opens the season of that night on the
 [History page](../history/past-seasons.md), with its recap open, and the results of the
 night on screen right under the season's name (since 2026-12-29; before, the night was
 lost). When that night has no stored regular-season result (a playoff night), or while the
@@ -151,7 +158,7 @@ too. "Today" ("Tonight" in the band, the first selected Thursday,
 names an Eastern league night and opens on that night everywhere. Times are
 still stored in UTC; only what is shown changed.
 
-Typing in the search box narrows the season's list to matches whose team name or location
+Typing in the search box narrows the season's list to matches whose team name
 contains what was typed. On Timeslots it narrows the night on screen to the teams
 whose name contains it.
 
@@ -274,8 +281,10 @@ both chips together. On Timeslots the line says `Showing: "rail"`, without "all
 nights", because that tab stays on one night.
 
 **The search box** ("Search teams"). On Upcoming and Completed it matches,
-case-insensitively, against either team's name or the match's location. On
-Timeslots (since 2026-12-24) it matches the team's name, in the night on screen
+case-insensitively, against either team's name. The stored place is not searched
+(since 2026-12-30): "Court 3" is the scheduler's own count, no card shows it, and a
+match found by it looked like a mistake. On Timeslots (since 2026-12-24) it matches
+the team's name, in the night on screen
 only, together with the division and My team. Every time that has a match opens,
 each time the text changes and on arrival with a search in the address. The
 minute refetch does not open a time that the reader closed. These opens are not
@@ -545,9 +554,6 @@ ordinary pageview.
 
   > **Technical note:** the matches table has no status column.
 
-- **The search box searches locations too** on Upcoming and Completed, so typing a
-  venue name finds matches the user was not looking for by team. A timeslot has no
-  location, so the same text finds nothing on Timeslots.
 - **A completed match with no game wins recorded** shows "0 – 0" under a "Final"
   badge.
 

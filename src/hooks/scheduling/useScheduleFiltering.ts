@@ -81,12 +81,13 @@ export const useScheduleFiltering = ({
       if (myTeamFilterId && !matchInvolvesTeam(match, myTeamFilterId)) return false;
       if (!searchLower) return true;
 
+      // The names on the card only. The stored place is not shown ("Court 3" is the
+      // scheduler's count), so a match found by it would look like a mistake.
       const team1Name = match.team1Details?.name || '';
       const team2Name = match.team2Details?.name || '';
       return (
         team1Name.toLowerCase().includes(searchLower) ||
-        team2Name.toLowerCase().includes(searchLower) ||
-        match.location?.toLowerCase().includes(searchLower)
+        team2Name.toLowerCase().includes(searchLower)
       );
     });
   }, [matches, searchLower, selectedDivision, myTeamFilterId]);
