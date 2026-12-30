@@ -3,6 +3,7 @@ import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
+import { readEntryNote } from '@/utils/historyEntry';
 import { errorLog } from '@/utils/logger';
 
 /**
@@ -111,9 +112,10 @@ interface ScheduleUrlState {
  */
 export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState => {
   const [searchParams] = useSearchParams();
-  const { hash, key: locationKey } = useLocation();
+  const { hash, key: locationKey, pathname } = useLocation();
   const navigate = useNavigate();
   const pickedByReader = useRef(false);
+  const lastWritten = useRef<string | null>(null);
 
   const [incoming] = useState(() => ({
     date: parseDayKey(searchParams.get('date')),
@@ -230,6 +232,14 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     else next.delete('slot');
 
     if (next.toString() === searchParams.toString()) return;
+    // The reader has just gone to another address, and this page does not know it yet (React
+    // draws it some milliseconds later). Writing now would replace that address: their link,
+    // or their way to another page, would be lost. The reader effect above takes it next.
+    const { pathname: livePath, search: liveSearch } = window.location;
+    const liveKey = readEntryNote('key');
+    const isLeaving = liveKey !== undefined && liveKey !== locationKey;
+    if (isLeaving && `${livePath}${liveSearch}` !== lastWritten.current) return;
+    lastWritten.current = `${pathname}?${next.toString()}`;
     // The page filling in or moving the date must not lose the match a link
     // names (`/schedule#match-…`). Every change the reader makes drops it.
     const keepHash = !pickedByReader.current && searchParams.get('date') !== dayKey;
@@ -247,12 +257,18 @@ export const useScheduleUrlState = (defaultDate: () => Date): ScheduleUrlState =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDate, searchTerm, division, team, slot, visit]);
 
+  // The address has just named another night than the guess, and the effect above takes it.
+  // The page must not choose a night in that same pass: its choice would look like a newer tap.
+  const named = parseDayKey(searchParams.get('date'));
+  const isNamedNow =
+    night.status === 'guess' && named !== null && named.getTime() !== selectedDate.getTime();
+
   return {
     selectedDate,
     setSelectedDate,
     searchTerm,
     setSearchTerm,
-    nightStatus: night.status,
+    nightStatus: isNamedNow ? 'settled' : night.status,
     visit,
     division,
     setDivision,
