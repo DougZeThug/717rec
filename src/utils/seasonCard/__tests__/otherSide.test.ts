@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+
+import type { CardMatch, SeasonCardSource } from '@/types/seasonCard';
+
+import { buildSeasonCard } from '../buildSeasonCard';
+import { findOtherSide, matchesToAsk } from '../otherSide';
+import {
+  BRACKET,
+  build,
+  CHAMPION,
+  inBracket,
+  late,
+  match,
+  option,
+  source,
+  TEAMS,
+} from './cardFixture';
+
+/** "us" lost to t1 and t2 on one night, and beat both in the playoffs for the title. */
+const answer = () => {
+  const swept = [match('L 0-2 t2', 15), match('L 0-2 t1', 15, late(15))];
+  const run = [
+    inBracket('W 2-0 t2', 'winners 1'),
+    inBracket('W 2-0 t1', 'winners 2'),
+    inBracket('W 2-1 t1', 'finals 1'),
+  ];
+  return { swept, champions: source([...swept, ...run], BRACKET, CHAMPION) };
+};
+/** The same match from the side of t1, whose first win it was. */
+const firstWinOf = ({ id }: CardMatch, rest: Partial<SeasonCardSource> = {}) =>
+  source(
+    [
+      ...[1, 2, 3].map((night) => match('L 0-2 t3', night)),
+      match('W 2-0 us', 15, { id, ...late(15) }),
+    ],
+    { champions: { us: 'Recreational' }, ...rest }
+  );
+const read = (rows: SeasonCardSource) => buildSeasonCard(rows, 't1', TEAMS);
+
+describe('one match in two stories', () => {
+  it('asks the teams that the title answered, and links to the first win only', () => {
+    const { swept, champions } = answer();
+    const card = build(champions);
+    const story = option(card, 'title-answer-ours');
+    const asked = matchesToAsk(card, story);
+    expect(asked.map(({ id }) => id)).toEqual(swept.map(({ id }) => id));
+    expect(findOtherSide(story, 'fall', asked[1], read(firstWinOf(swept[1])))).toEqual({
+      label: 'The first win of Hole Enchilada Dogs',
+      to: `/teams/t1?card=fall&moment=first-win-ours&event=${swept[1].id}`,
+    });
+    // A win over another match, another season, or no card at all.
+    expect(findOtherSide(story, 'fall', asked[0], read(firstWinOf(swept[1])))).toBeNull();
+    expect(findOtherSide(story, 'summer', asked[1], read(firstWinOf(swept[1])))).toBeNull();
+    expect(findOtherSide(story, 'fall', asked[1], null)).toBeNull();
+    expect(findOtherSide(story, 'fall', asked[1], { kind: 'none' })).toBeNull();
+  });
+
+  it('asks nobody for a story with one side, or for more teams than two', () => {
+    const { champions } = answer();
+    const card = build(champions);
+    expect(matchesToAsk(card, option(card, 'title'))).toEqual([]);
+    expect(matchesToAsk(card, option(card, 'record'))).toEqual([]);
+    const story = option(card, 'title-answer');
+    const all = card.matches.map(({ id }) => id);
+    expect(matchesToAsk(card, { ...story, answeredIds: all })).toEqual([]);
+  });
+});

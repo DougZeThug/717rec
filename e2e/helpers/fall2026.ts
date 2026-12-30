@@ -447,6 +447,28 @@ export const stubFall2026 = async (
   });
 };
 
+/** The cards of more teams, beside the one that `stubFall2026` opened: each by its own id. */
+export const stubMoreCards = async (page: Page, cards: Record<string, Fall2026Tables | null>) => {
+  await page.route(/\/rest\/v1\/(team_season_stats|matches_archive|playoff_matches)\?/, (route) => {
+    const url = decodeURIComponent(route.request().url());
+    const table = url.split('?')[0].split('/').pop();
+    const asked = Object.entries(cards).find(([name]) => url.includes(idOf(name)));
+    if (!asked || route.request().method() === 'OPTIONS') return route.fallback();
+    const [name, tables] = asked;
+    // Null: this team's rows cannot be read.
+    if (!tables) return route.fulfill(jsonResponse({ message: 'down' }, 500));
+    if (table === 'team_season_stats') return route.fulfill(jsonResponse(tables.stats));
+    if (table === 'matches_archive') return route.fulfill(jsonResponse(tables.regular));
+    return route.fulfill(
+      jsonResponse(
+        tables.playoffs.filter(
+          (row) => row.winner_id && [row.team1_id, row.team2_id].includes(idOf(name))
+        )
+      )
+    );
+  });
+};
+
 const HALF_NUMBERS: Record<string, number> = { winners: 1, losers: 2, finals: 3 };
 const BRACKET_NAMES: Record<string, string> = {
   [COMPETITIVE]: 'Competitive',

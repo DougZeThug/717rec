@@ -66,6 +66,8 @@ export interface SeasonCardOption {
   keyIds?: string[];
   /** What the one marked match of a strip was: "First win". */
   mark?: string;
+  /** The losses that a title answered, by match id. Another team can tell the same match. */
+  answeredIds?: string[];
   /** The matches behind a story of many, for the reader who asks to see them. */
   proof?: { label: string; parts: Array<{ title: string | null; matchIds: string[] }> };
   /** The match that decided the story: its score is printed in orange. */

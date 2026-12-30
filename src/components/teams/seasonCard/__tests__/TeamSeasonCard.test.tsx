@@ -9,6 +9,7 @@ import type { SeasonCard, SeasonCardResult } from '@/utils/seasonCard/buildSeaso
 const useSeasonCard = vi.fn();
 const capture = vi.fn();
 const download = vi.fn();
+vi.mock('@/hooks/teams/useOtherSide', () => ({ useOtherSide: () => [] }));
 vi.mock('@/hooks/teams/useSeasonCard', () => ({
   useSeasonCard: (...args: unknown[]) => useSeasonCard(...args),
 }));

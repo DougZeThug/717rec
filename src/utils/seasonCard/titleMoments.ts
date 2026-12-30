@@ -261,6 +261,7 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
     treatment: 'title' as const,
     evidence: 'title' as const,
     matchIds: told.map((match) => match.id),
+    answeredIds: before.map((match) => match.id),
     prizes: { [final.id]: WON_TITLE },
     // The teams it was won against: with another one, it is another story.
     event: [...beaten.keys()].map(shortId).sort().join('-'),
