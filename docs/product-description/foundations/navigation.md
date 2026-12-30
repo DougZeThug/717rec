@@ -234,14 +234,15 @@ not have it (2026-12-30).
 A text searches **every listed team**, not only the ten on the list (2026-12-30). Capital
 letters, quotes, dots, spaces and hyphens do not count, and "&" is the same as "and":
 "toss dbag" finds Toss D.Bag. The team with exactly that name is the first row, so Enter
-opens it. Then come the names that hold the text, ten at most. A team in a hidden division
-is never found.
+opens it, also when the teams arrive after the typing. Then come the names that hold the
+text, ten at most. A team in a hidden division is never found.
 
 When there is something to say about the teams, one line under the list says it:
 
 | What happened               | The line                                                                  |
 | --------------------------- | ------------------------------------------------------------------------- |
 | The teams are still loading | "Loading teams..."                                                        |
+| The phone is offline        | "You are offline. The teams load when you are back online."               |
 | The teams could not be read | "The teams did not load.", with a **Try again** row; the pages still work |
 | The league lists no team    | "No teams are listed yet."                                                |
 | Nothing has the text in it  | "No team or page matches this text."                                      |

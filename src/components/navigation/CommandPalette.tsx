@@ -16,7 +16,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { Button } from '@/components/ui/button';
@@ -68,6 +68,8 @@ const TEAMS_SHOWN = 10;
 interface PaletteListProps {
   teamsQuery: ReturnType<typeof useTeamsQuery>;
   onGo: (path: string) => void;
+  /** Marks the row that Enter opens. Undefined leaves it to cmdk. */
+  onMark: (row: string | undefined) => void;
 }
 
 /**
@@ -75,10 +77,10 @@ interface PaletteListProps {
  * each opening starts with an empty field. It filters the list itself (not
  * cmdk): cmdk can only search the rows that are drawn.
  */
-const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
+const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo, onMark }) => {
   const [typed, setTyped] = useState('');
   const text = typed.trim();
-  const { data: teams, isError, isFetching, refetch } = teamsQuery;
+  const { data: teams, isError, isFetching, isPaused, refetch } = teamsQuery;
   const { user } = useAuth();
 
   const pages = (user ? quickActions : [...quickActions, signIn])
@@ -90,9 +92,25 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
 
   let note = '';
   if (hasFailed) note = 'The teams did not load.';
+  else if (!teams && isPaused) note = 'You are offline. The teams load when you are back online.';
   else if (!teams) note = 'Loading teams...';
   else if (teams.length === 0) note = 'No teams are listed yet.';
   else if (pages.length + found.length === 0) note = 'No team or page matches this text.';
+
+  const isTeamFirst = best > (pages[0]?.score ?? 0);
+  const firstRow = isTeamFirst ? found[0]?.id : pages[0]?.action.path;
+  // cmdk keeps its marked row while others arrive above it. When the teams come after the
+  // typing, the first row is marked again: Enter then opens the best match, not a page. Not
+  // when the reader has moved the mark with the arrow keys: that row is their own choice.
+  const isTypedEarly = useRef(false);
+  useEffect(() => {
+    if (!teams) isTypedEarly.current = text !== '';
+    else if (isTypedEarly.current) {
+      isTypedEarly.current = false;
+      onMark(firstRow);
+    }
+  }, [teams, text, firstRow, onMark]);
+  useEffect(() => () => onMark(undefined), [onMark]);
 
   const pageGroup = pages.length > 0 && (
     <CommandGroup key="pages" heading="Quick Actions">
@@ -149,10 +167,13 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
         placeholder="Search teams, pages, or actions..."
         value={typed}
         onValueChange={setTyped}
+        onKeyDown={({ key }) => {
+          if (key.startsWith('Arrow')) isTypedEarly.current = false;
+        }}
       />
       <CommandList>
         {/* Enter takes the first row, so the group with the best match goes first. */}
-        {best > (pages[0]?.score ?? 0)
+        {isTeamFirst
           ? [teamGroup, pageGroup]
           : [pageGroup, <CommandSeparator key="line" />, teamGroup]}
       </CommandList>
@@ -166,6 +187,7 @@ const PaletteList: React.FC<PaletteListProps> = ({ teamsQuery, onGo }) => {
 /** Cmd/Ctrl+K command palette for jumping to pages and teams. */
 const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, onOpenChange }) => {
   const [internalOpen, setInternalOpen] = useState(false);
+  const [marked, setMarked] = useState<string>();
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
   const teamsQuery = useTeamsQuery();
@@ -231,8 +253,14 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ open: controlledOpen, o
         <span className="sr-only">Search</span>
       </Button>
 
-      <CommandDialog open={open} onOpenChange={setOpen} shouldFilter={false}>
-        <PaletteList teamsQuery={teamsQuery} onGo={handleSelect} />
+      <CommandDialog
+        open={open}
+        onOpenChange={setOpen}
+        shouldFilter={false}
+        value={marked}
+        onValueChange={setMarked}
+      >
+        <PaletteList teamsQuery={teamsQuery} onGo={handleSelect} onMark={setMarked} />
       </CommandDialog>
     </>
   );

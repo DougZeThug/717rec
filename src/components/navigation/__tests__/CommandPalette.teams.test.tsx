@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
@@ -134,6 +134,59 @@ describe('CommandPalette while there is no team list', () => {
     const option = await dialog.findByRole('option', { name: /Pepperoni Cheesers/u });
     expect(option).toHaveAttribute('aria-selected', 'true');
     expect(dialog.getByRole('status')).toBeEmptyDOMElement();
+  });
+
+  it('marks the first row again when the teams come after the typing', async () => {
+    let answer: (teams: typeof LISTED) => void = () => undefined;
+    fetchTeams.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const { user, dialog, input } = await openPalette();
+    await user.type(input, 'The');
+    expect(dialog.getByRole('option', { selected: true })).toHaveTextContent('Join the League');
+
+    answer(LISTED);
+    await dialog.findByRole('group', { name: 'Teams' });
+
+    const [first] = dialog.getAllByRole('option');
+    await waitFor(() => expect(first).toHaveAttribute('aria-selected', 'true'));
+    expect(first).not.toHaveTextContent('Join the League');
+    expect(input).toHaveFocus();
+  });
+
+  it('keeps the row that the reader chose with the arrow keys when the teams come', async () => {
+    let answer: (teams: typeof LISTED) => void = () => undefined;
+    fetchTeams.mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    const { user, dialog, input } = await openPalette();
+    await user.type(input, 'team');
+    await user.keyboard('{ArrowDown}');
+    expect(dialog.getByRole('option', { selected: true })).toHaveTextContent('Compare Teams');
+
+    answer(LISTED);
+    await dialog.findByRole('group', { name: 'Teams' });
+
+    expect(dialog.getByRole('option', { selected: true })).toHaveTextContent('Compare Teams');
+  });
+
+  it('says that the phone is offline, not that the teams still load', async () => {
+    onlineManager.setOnline(false);
+    try {
+      const { dialog } = await openPalette();
+      expect(dialog.getByRole('status')).toHaveTextContent(
+        'You are offline. The teams load when you are back online.'
+      );
+      onlineManager.setOnline(true);
+      await dialog.findByText('3 Amigos');
+      expect(dialog.getByRole('status')).toBeEmptyDOMElement();
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('says that the teams did not load, and loads them again', async () => {
