@@ -386,13 +386,10 @@ const tellNumbers = ({
   const isWinsInReview = rows.some(
     ({ totals }) => !totals.record && totals.mostWins > 0 && totals.mostWins >= mostWins
   );
-  // The run is counted from the results, so it is as good as they are.
-  const isStreakInReview = streak?.holders.some((holder) =>
-    rows.some(
-      ({ season, teamId, totals }) =>
-        season.id === holder.seasonId && teamId === holder.teamId && !totals.record
-    )
-  );
+  // The run is counted from the results, so it is as good as they are. A team whose
+  // wins are open can hold it too, if it can have won that many.
+  const isStreakInReview =
+    streak && rows.some(({ totals }) => !totals.record && totals.mostWins >= streak.value);
 
   const numbers: NumberToBeat[] = [];
   const numbersInReview: string[] = [];

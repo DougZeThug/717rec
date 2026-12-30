@@ -223,6 +223,22 @@ describe('results that do not tell the whole season', () => {
   });
 });
 
+describe('a win that was corrected to a tie', () => {
+  const [first, ...others] = REGULAR;
+  const tied = [...others, { ...first, winnerId: null, isLevel: true }];
+
+  it('does not keep the win', () => {
+    const story = tell(league('a', 'a', { regularMatches: tied }));
+    expect(story.numbersInReview).toContain('Match wins');
+    expect(story.numbers.map(({ label }) => label)).not.toContain('Match wins');
+  });
+
+  it('is no doubt about a season that counted the tie from the start', () => {
+    const seasonStats = [row('a', [7, 1]), row('b', [4, 3]), row('c', [3, 4]), row('d', [0, 6])];
+    expect(wins(league('a', 'a', { regularMatches: tied, seasonStats }))).toBe('7 Team A');
+  });
+});
+
 describe('when a newer read denies the title', () => {
   const doubted = [{ teamId: 'a', seasonId: 'fall' }];
 
@@ -234,6 +250,24 @@ describe('when a newer read denies the title', () => {
   it('keeps a record that no team of that season could reach', () => {
     const seasonStats = [...totals('a'), spring('e', 9)];
     expect(wins(league('a', 'a', { seasonStats }), doubted)).toBe('9 Team E');
+  });
+
+  it.each([
+    ['withholds the longest run while that team could hold it', 8, true],
+    ['keeps a longest run that the team cannot reach', 9, false],
+  ])('%s', (_name, run, isWithheld) => {
+    const inARow = Array.from({ length: run }, (_, index) => ({
+      ...beats('e', 'f', index),
+      seasonId: 'spring',
+      date: `2026-04-${10 + index}T23:00:00Z`,
+    }));
+    const source = league('a', 'a', {
+      seasonStats: [...totals('a'), spring('e', run)],
+      regularMatches: [...REGULAR, ...inARow],
+    });
+    const { numbers, numbersInReview } = tell(source, doubted);
+    expect(numbersInReview.includes('Straight wins')).toBe(isWithheld);
+    expect(numbers.some(({ label }) => label === 'Straight wins')).toBe(!isWithheld);
   });
 });
 

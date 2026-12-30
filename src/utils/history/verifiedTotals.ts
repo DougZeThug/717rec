@@ -5,7 +5,12 @@
  * itself is never changed here.
  */
 import { isDecided } from './isDecided';
-import type { RecordBookSource, RecordSeasonStat } from './recordBook';
+import type {
+  RecordBookSource,
+  RecordPlayoffMatch,
+  RecordRegularMatch,
+  RecordSeasonStat,
+} from './recordBook';
 
 type TeamSeason = Pick<RecordSeasonStat, 'teamId' | 'seasonId'>;
 
@@ -21,7 +26,18 @@ export interface CheckedTotals {
 
 const keyOf = ({ teamId, seasonId }: TeamSeason): string => `${teamId}|${seasonId}`;
 
-/** Each team's wins and losses in each season, from the results. Each match counts once. */
+interface Count {
+  wins: number;
+  losses: number;
+  /** Matches with a score and no winner. A record counts none of them. */
+  ties: number;
+}
+const NO_RESULTS: Count = { wins: 0, losses: 0, ties: 0 };
+
+const isLevelMatch = (match: RecordRegularMatch | RecordPlayoffMatch): boolean =>
+  match.winnerId === null && 'isLevel' in match && match.isLevel === true;
+
+/** Each team's wins, losses and ties in each season, from the results. Each match counts once. */
 const countResults = (source: RecordBookSource) => {
   const bracketSeason = new Map(source.brackets.map(({ id, seasonId }) => [id, seasonId]));
   const matches = new Map(
@@ -33,14 +49,17 @@ const countResults = (source: RecordBookSource) => {
       })),
     ].map((match) => [match.id, match])
   );
-  const counts = new Map<string, { wins: number; losses: number }>();
+  const counts = new Map<string, Count>();
   for (const match of matches.values()) {
     const { seasonId } = match;
-    if (!seasonId || !isDecided(match)) continue;
+    const isTie = isLevelMatch(match);
+    if (!seasonId || (!isTie && !isDecided(match))) continue;
     for (const teamId of [match.team1Id, match.team2Id]) {
+      if (!teamId) continue;
       const key = keyOf({ teamId, seasonId });
-      const count = counts.get(key) ?? { wins: 0, losses: 0 };
-      count[match.winnerId === teamId ? 'wins' : 'losses'] += 1;
+      const count = counts.get(key) ?? { ...NO_RESULTS };
+      if (isTie) count.ties += 1;
+      else count[match.winnerId === teamId ? 'wins' : 'losses'] += 1;
       counts.set(key, count);
     }
   }
@@ -80,8 +99,9 @@ const unknown = (fewestWins: number, mostWins: number): CheckedTotals => ({
 /**
  * Checks one row of a closed season. As many results as the record counts: the
  * results are right, and a record they deny is counted again from them. Fewer
- * results that fit the record prove nothing, so it stays. Anything else proves it
- * wrong and cannot replace it.
+ * results that fit the record prove nothing, so it stays, unless ties can be the ones
+ * that lack: a win corrected to a tie looks like that. Anything else proves it wrong
+ * and cannot replace it.
  *
  * @param doubted titles that a newer read of the results denies: this source is older
  */
@@ -95,11 +115,11 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
     if (old.has(key)) {
       return unknown(Math.max(0, matchWins - 1), matchWins + (denied.has(key) ? 0 : 1));
     }
-    const { wins, losses } = counts.get(key) ?? { wins: 0, losses: 0 };
+    const { wins, losses, ties } = counts.get(key) ?? NO_RESULTS;
     const missing = matchWins + matchLosses - wins - losses;
     if (missing === 0) return known(wins, losses, wins !== matchWins);
     if (missing < 0) return unknown(Math.min(wins, matchWins), Math.max(wins, matchWins));
-    return wins <= matchWins && losses <= matchLosses
+    return missing > ties && wins <= matchWins && losses <= matchLosses
       ? known(matchWins, matchLosses, false)
       : unknown(wins, wins + missing);
   };
