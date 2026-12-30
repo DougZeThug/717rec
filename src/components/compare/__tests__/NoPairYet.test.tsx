@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import { fetchRecordBookSource } from '@/services/history/RecordBookService';
@@ -83,6 +83,11 @@ const setPhase = (phase: 'between' | 'season' | 'unknown') =>
   });
 
 describe('Compare with no team chosen', () => {
+  // The rivalry ticket comes from the edition's own chunk. Its first import takes longer than a
+  // `findBy` waits on a busy machine, so it is loaded before the clock of a test starts.
+  beforeAll(async () => {
+    await import('@/components/insights/offseason/OffseasonEdition');
+  });
   beforeEach(() => setPhase('between'));
 
   it('shows the closest rivalry when the results are already here, ties apart', async () => {
