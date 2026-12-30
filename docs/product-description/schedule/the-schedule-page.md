@@ -151,7 +151,7 @@ too. "Today" ("Tonight" in the band, the first selected Thursday,
 names an Eastern league night and opens on that night everywhere. Times are
 still stored in UTC; only what is shown changed.
 
-Typing in the search box narrows the season's list to matches whose team name or location
+Typing in the search box narrows the season's list to matches whose team name
 contains what was typed. On Timeslots it narrows the night on screen to the teams
 whose name contains it.
 
@@ -274,8 +274,10 @@ both chips together. On Timeslots the line says `Showing: "rail"`, without "all
 nights", because that tab stays on one night.
 
 **The search box** ("Search teams"). On Upcoming and Completed it matches,
-case-insensitively, against either team's name or the match's location. On
-Timeslots (since 2026-12-24) it matches the team's name, in the night on screen
+case-insensitively, against either team's name. The stored place is not searched
+(since 2026-12-30): "Court 3" is the scheduler's own count, no card shows it, and a
+match found by it looked like a mistake. On Timeslots (since 2026-12-24) it matches
+the team's name, in the night on screen
 only, together with the division and My team. Every time that has a match opens,
 each time the text changes and on arrival with a search in the address. The
 minute refetch does not open a time that the reader closed. These opens are not
@@ -545,9 +547,6 @@ ordinary pageview.
 
   > **Technical note:** the matches table has no status column.
 
-- **The search box searches locations too** on Upcoming and Completed, so typing a
-  venue name finds matches the user was not looking for by team. A timeslot has no
-  location, so the same text finds nothing on Timeslots.
 - **A completed match with no game wins recorded** shows "0 – 0" under a "Final"
   badge.
 
