@@ -11,16 +11,18 @@ import {
   leagueTime,
   matchRow,
   mockLeague,
+  SEASON,
   seedMemberAuth,
-  type TeamRow,
   teamNamed,
+  type TeamRow,
   uuid,
 } from './helpers/leagueMocks';
 import { jsonResponse, stubSupabase } from './helpers/supabaseMocks';
 
 /**
  * The next match on small phones: the action of the match to play stands clear
- * of the tab bar, and the score sheet shows both names whole. Every request is
+ * of the tab bar, the score sheet shows both names whole, and between seasons the
+ * Schedule leads with the next season. Every request is
  * answered here; nothing reaches a real backend.
  */
 
@@ -203,4 +205,90 @@ test.describe('the names on the score sheet of a small phone', () => {
       }
     });
   }
+});
+
+const OLD_NIGHT = '2026-11-19';
+const FIRST_NIGHT = '2027-01-07';
+
+/** Between seasons: the next one is set up and has no match. Slots only on `nights`. */
+const betweenSeasons = async (page: Page, nights: string[], theme = 'light') => {
+  await page.clock.setFixedTime(new Date(leagueTime('2026-12-30', 12, 0)));
+  await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
+  await stubSupabase(page);
+  await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
+  await mockLeague(page);
+  await page.route(/\/rest\/v1\/seasons/, (route) => {
+    const isActiveRead = route.request().url().includes('is_active=eq.true');
+    return (
+      preflight(route) ??
+      fulfillRows(route, isActiveRead ? [{ ...SEASON, start_date: FIRST_NIGHT }] : [])
+    );
+  });
+  await page.route(/\/rest\/v1\/team_timeslots/, (route) => {
+    const asked = /match_date=eq\.([\d-]+)/.exec(route.request().url())?.[1];
+    const team = teamNamed('Tailgaters');
+    const rows = nights
+      .filter((night) => !asked || night === asked)
+      .map((night, index) => ({
+        id: uuid(7800 + index),
+        match_date: night,
+        timeslot: '6:30 PM',
+        team_id: team.team_id,
+        teams: { id: team.team_id, name: team.name, logo_url: null, image_url: null },
+      }));
+    return preflight(route) ?? fulfillRows(route, rows);
+  });
+};
+
+test.describe('the Schedule between seasons', () => {
+  for (const theme of ['light', 'dark']) {
+    test(`leads with the next season and keeps old times one tap away (${theme})`, async ({
+      page,
+    }) => {
+      await betweenSeasons(page, [OLD_NIGHT], theme);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/schedule');
+      await page.waitForLoadState('networkidle');
+      for (const [width, height] of [
+        [360, 640],
+        [390, 844],
+        [412, 915],
+        [320, 568],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await shot(page, `schedule-${width}-${theme}`);
+      }
+
+      await expect(page.getByRole('heading', { name: 'Thursday, January 7' })).toBeInViewport();
+      const old = page.getByRole('heading', { name: 'Last league night · Nov 19' });
+      const open = page.getByRole('button', { name: 'See November 19 timeslots' });
+      const bar = page.getByRole('navigation', { name: 'Main sections' });
+      await expect(old).toBeVisible();
+      await expect(page.getByText('6:30 PM')).toHaveCount(0);
+      const [button, tabBar] = [await open.boundingBox(), await bar.boundingBox()];
+      expect(button && button.y + button.height).toBeLessThanOrEqual(tabBar?.y ?? 0);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      );
+      expect(wide).toBe(false);
+
+      // The address names the day, so a reload shows the same.
+      await expect(page).toHaveURL(/date=2027-01-07/);
+      await page.reload();
+      await open.click();
+      await expect(page.getByRole('heading', { name: 'Thursday, November 19' })).toBeFocused();
+      await expect(page.getByText('6:30 PM').first()).toBeVisible();
+      await shot(page, `schedule-320-${theme}-old-night`);
+    });
+  }
+
+  test('shows the first night with its own times once they are posted', async ({ page }) => {
+    await betweenSeasons(page, [FIRST_NIGHT, OLD_NIGHT]);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/schedule');
+    await expect(page.getByRole('heading', { name: 'Thursday, January 7' })).toBeVisible();
+    await expect(page.getByText('6:30 PM').first()).toBeVisible();
+    await expect(page.getByText(/Last league night/)).toHaveCount(0);
+    await shot(page, 'schedule-320-posted');
+  });
 });

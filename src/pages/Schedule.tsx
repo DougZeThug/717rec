@@ -13,6 +13,7 @@ import { ScoreReportForms } from '@/components/home/ScoreReportForms';
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
+import LastLeagueNight from '@/components/schedule/LastLeagueNight';
 import type MatchFormDialog from '@/components/schedule/MatchFormDialog';
 import ScheduleContent from '@/components/schedule/ScheduleContent';
 import ScheduleContentSkeleton from '@/components/schedule/ScheduleContentSkeleton';
@@ -45,7 +46,7 @@ import { buildBreadcrumbJsonLd } from '@/utils/breadcrumbJsonLd';
 import { normalizeDate } from '@/utils/dateNormalization';
 import { leagueDayDate, leagueTodayKey } from '@/utils/leagueNight';
 import { scheduleLog } from '@/utils/logger';
-import { countNight } from '@/utils/schedule/leagueNights';
+import { countNight, leagueNightLabel } from '@/utils/schedule/leagueNights';
 import {
   nextNightToPlay,
   openingNight,
@@ -146,7 +147,9 @@ const Schedule = () => {
 
   // The night a visit with no date opens on, from what has loaded so far. Null
   // while it cannot tell: the page then holds the upcoming Thursday as a guess.
-  const findOpeningNight = () => (matchesLoading ? null : openingNight(matchesData, slotNights));
+  // Between seasons it is the first night of the next season, when that is known.
+  const findOpeningNight = () =>
+    season.isLoading ? null : (season.opensOn ?? openingNight(matchesData, slotNights));
 
   // The night and the search text live in the address, so a week can be linked
   // to and neither resets on the way back. See UX audit SC-04.
@@ -231,6 +234,7 @@ const Schedule = () => {
   const night = useMemo(() => countNight(matchesData, nightKey), [matchesData, nightKey]);
   const nightHasSlots = timeslotDates.includes(nightKey);
   const outlook = season.outlookFor(nightKey);
+  const isOpener = nightKey === season.opener;
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
@@ -252,10 +256,21 @@ const Schedule = () => {
     if (matchesLoading || nightStatus === 'settled') return;
     // No matches yet (a first read that failed): the link still waits for them.
     if (linkedMatchId && !matchesData) return;
-    const opening = linkedNight ?? (nightStatus === 'named' ? nightKey : findOpeningNight());
+    const pageChoice = linkedMatchId ? openingNight(matchesData, slotNights) : findOpeningNight();
+    const opening = linkedNight ?? (nightStatus === 'named' ? nightKey : pageChoice);
     if (opening) setSelectedDate(dayKeyToDate(opening), true);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- findOpeningNight is made each render, from the values listed here
-  }, [matchesLoading, matchesData, slotNights, nightStatus, nightKey, linkedMatchId, linkedNight]);
+  }, [
+    matchesLoading,
+    matchesData,
+    slotNights,
+    season.isLoading,
+    season.opensOn,
+    nightStatus,
+    nightKey,
+    linkedMatchId,
+    linkedNight,
+  ]);
 
   const {
     timeslots: nightSlots,
@@ -450,6 +465,7 @@ const Schedule = () => {
           nights={sortedNights}
           nightsUnsure={season.nightsUnsure}
           seasonStart={season.activeStart}
+          opener={season.opener}
           updatedAt={matchesUpdatedAt}
           isRefreshing={matchesFetching}
           onRefresh={() => {
@@ -465,7 +481,8 @@ const Schedule = () => {
             matches={matchesData}
             matchesLoading={isLoading}
             slots={nightSlots}
-            slotsLoading={timeslotsLoading}
+            // The opener has no slots yet: no empty rows that would go away again.
+            slotsLoading={timeslotsLoading && !isOpener}
             slotsFailed={Boolean(timeslotsError)}
           />
         </ScoreReportForms>
@@ -497,6 +514,15 @@ const Schedule = () => {
                 nextStart={season.nextStart}
                 nothingAhead={season.nothingAhead}
               />
+            }
+            opener={
+              isOpener && (
+                <LastLeagueNight
+                  nightKey={season.lastNight}
+                  label={leagueNightLabel(season.lastNight ?? '', sortedNights)}
+                  onOpen={handleOpenNight}
+                />
+              )
             }
             filteredMatches={filteredMatches}
             selectedDate={selectedDate}

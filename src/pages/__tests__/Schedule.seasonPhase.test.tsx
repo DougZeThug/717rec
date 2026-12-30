@@ -125,8 +125,91 @@ describe('Schedule when the season on screen has no matches', () => {
     vi.useRealTimers();
   });
 
-  it('opens on the last posted night between seasons, and says when the next one starts', async () => {
+  it('leads with the next season between seasons, and keeps the old times one tap away', async () => {
     await openSchedule();
+
+    const date = screen.getByRole('heading', { name: 'Thursday, January 7' });
+    expect(date).toHaveTextContent('THU JAN 7');
+    expect(screen.getByText('Next season starts at Marion Court')).toBeInTheDocument();
+    expect(noticeTitles()).toEqual(['Between seasons']);
+    // The past night has its own name here, and none of its times or teams.
+    for (const tab of ['Timeslots', 'Upcoming', 'Completed']) {
+      openTab(tab);
+      expect(
+        screen.getByRole('heading', { name: 'Last league night · Nov 19' })
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/6:30 PM|Wolves|Nothing scheduled|posted/)).not.toBeInTheDocument();
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: 'See November 19 timeslots' }));
+    const oldNight = await screen.findByRole('heading', { name: 'Thursday, November 19' });
+    expect(oldNight).toHaveFocus();
+    expect(screen.getByText('Last league night')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Timeslots' })).toHaveAttribute('aria-selected', 'true');
+    expect((await screen.findAllByText('Wolves')).length).toBeGreaterThan(0);
+
+    // The right arrow is the way back.
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Next league night, Thursday, January 7/ })
+    );
+    expect(screen.getByRole('heading', { name: 'Thursday, January 7' })).toBeInTheDocument();
+  });
+
+  it('opens on a night that is posted, with its own times', async () => {
+    reads.posted.mockResolvedValue(['2027-01-07', NOV_19]);
+    reads.slots.mockImplementation((night: string) =>
+      Promise.resolve(night === '2027-01-07' ? [slotRow('Foxes')] : [slotRow('Wolves')])
+    );
+    await openSchedule();
+
+    expect(screen.getByRole('heading', { name: 'Thursday, January 7' })).toBeInTheDocument();
+    expect(screen.getByText('Next league night')).toBeInTheDocument();
+    expect(screen.getAllByText('Foxes').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Last league night/)).not.toBeInTheDocument();
+  });
+
+  it('says "Tonight" on the first night itself once its times are posted', async () => {
+    vi.setSystemTime(leagueNoon(2027, 1, 7));
+    reads.posted.mockResolvedValue(['2027-01-07', NOV_19]);
+    reads.slots.mockResolvedValue([slotRow('Foxes')]);
+    await openSchedule();
+
+    expect(screen.getByText('Tonight')).toBeInTheDocument();
+    expect(screen.queryByText(/Next season starts/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['the next start is not known', () => vi.setSystemTime(leagueNoon(2027, 1, 9))],
+    ['the season could not be read', () => reads.active.mockRejectedValue(new Error('boom'))],
+    ['the playoffs run', () => reads.playoffs.mockResolvedValue(FALL)],
+  ])('opens on the last posted night and announces nothing when %s', async (_why, arrange) => {
+    arrange();
+    await openSchedule();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Thursday, November 19' })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/next season starts/i)).not.toBeInTheDocument();
+  });
+
+  it('opens an old match link on the last posted night, not on the next season', async () => {
+    await openSchedule('/schedule#match-an-old-one');
+
+    expect(screen.getByRole('heading', { name: 'Thursday, November 19' })).toBeInTheDocument();
+  });
+
+  it('names the next start without a past night when the posted nights fail', async () => {
+    reads.posted.mockRejectedValue(new Error('boom'));
+    await openSchedule();
+
+    expect(
+      await screen.findByText('Next season starts at Marion Court', {}, { timeout: 5000 })
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Last league night|6:30 PM/)).not.toBeInTheDocument();
+  }, 10_000);
+
+  it('keeps a night the address names, and says when the next season starts', async () => {
+    await openSchedule(`/schedule?date=${NOV_19}`);
 
     expect(screen.getByRole('heading', { name: 'Thursday, November 19' })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Timeslots' })).toHaveAttribute('aria-selected', 'true');
