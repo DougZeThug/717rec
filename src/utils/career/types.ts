@@ -1,4 +1,5 @@
 // Types for career calculation utilities
+import type { CareerReview } from '@/types/career';
 
 interface DivisionRecord {
   wins: number;
@@ -36,6 +37,10 @@ export interface TeamTotals {
   career_sos: number;
   division_records: DivisionRecords;
   playoff_consistency: PlayoffConsistency;
+  /** The figures above that nobody can say now. Missing: none (src/utils/career/careerCheck.ts). */
+  in_review?: CareerReview;
+  /** Only in the career table's read: the season records it was made from (seasonRecordsKey). */
+  season_records?: string;
 }
 
 // Input types for calculation functions
@@ -53,8 +58,15 @@ export interface SeasonStats {
   /**
    * start_date orders the Playoff History list (newest first). is_archived says
    * the season is closed, so an empty place is a gap and not "still playing".
+   * is_active and playoffs_active say that its results can still move.
    */
-  seasons?: { name: string; start_date?: string | null; is_archived?: boolean | null } | null;
+  seasons?: {
+    name: string;
+    start_date?: string | null;
+    is_archived?: boolean | null;
+    is_active?: boolean | null;
+    playoffs_active?: boolean | null;
+  } | null;
   season_id?: string | null;
 }
 
@@ -88,6 +100,9 @@ export interface PlayoffMatchData {
   team1_id: string | null;
   team2_id: string | null;
   bracket_id: string | null;
+  round?: number | null;
+  position?: number | null;
+  match_type?: string | null;
 }
 
 export interface CareerMatchStatsResult {

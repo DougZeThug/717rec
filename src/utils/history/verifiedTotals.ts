@@ -24,6 +24,9 @@ export interface CheckedTotals {
   /** The team won at least and at most this many. Both are `record.wins` when it is known. */
   fewestWins: number;
   mostWins: number;
+  /** The same for its losses. */
+  fewestLosses: number;
+  mostLosses: number;
   /**
    * Corrections of this team that its wins do not show: as many turned to a win as to a
    * loss, or the same winner with other games (2–1 to 2–0). They still move its Power Score.
@@ -125,6 +128,8 @@ const asStored = ({ matchWins, matchLosses }: StoredTotals): TeamCheck => ({
   isStale: false,
   fewestWins: matchWins,
   mostWins: matchWins,
+  fewestLosses: matchLosses,
+  mostLosses: matchLosses,
   gamesMoved: 0,
 });
 
@@ -142,18 +147,27 @@ const counted = (row: StoredTotals, count: Count): TeamCheck => {
     isStale: true,
     fewestWins: wins,
     mostWins: wins,
+    fewestLosses: losses,
+    mostLosses: losses,
     gamesMoved: Math.max(0, moved - Math.abs(wins - row.matchWins) * GAMES_TO_WIN),
   };
 };
 
-const unknown = (fewestWins: number, mostWins: number): TeamCheck => ({
+/** @param wins the fewest and the most wins that the record can have, and the same for `losses` */
+const unknown = (wins: [number, number], losses: [number, number]): TeamCheck => ({
   record: null,
   games: null,
   isStale: true,
-  fewestWins,
-  mostWins,
+  fewestWins: wins[0],
+  mostWins: wins[1],
+  fewestLosses: losses[0],
+  mostLosses: losses[1],
   gamesMoved: 0,
 });
+const between = (one: number, two: number): [number, number] => [
+  Math.min(one, two),
+  Math.max(one, two),
+];
 
 /** By how many wins the results can differ from the record. */
 const winsMoved = ({ matchWins }: StoredTotals, { fewestWins, mostWins }: TeamCheck): number =>
@@ -172,10 +186,10 @@ export const decideTotals = (row: StoredTotals, count: Count = NO_RESULTS): Team
   const missing = matchWins + matchLosses - wins - losses;
   // A tie has games too, and a record can leave them out.
   if (missing === 0) return counted(row, ties > 0 ? { ...count, gaps: ties } : count);
-  if (missing < 0) return unknown(Math.min(wins, matchWins), Math.max(wins, matchWins));
+  if (missing < 0) return unknown(between(wins, matchWins), between(losses, matchLosses));
   return missing > ties && wins <= matchWins && losses <= matchLosses
     ? asStored(row)
-    : unknown(wins, wins + missing);
+    : unknown([wins, wins + missing], [losses, losses + missing]);
 };
 
 /** The same decision for many teams at once, by season record. */
@@ -195,11 +209,15 @@ export const checkTotals = (source: RecordBookSource, doubted: readonly TeamSeas
   const old = findOldResults(source, doubted);
   const denied = new Set(doubted.map(keyOf));
   const checkTeam = (row: RecordSeasonStat): TeamCheck => {
-    const { matchWins } = row;
+    const { matchWins, matchLosses } = row;
     const key = keyOf(row);
-    return old.has(key)
-      ? unknown(Math.max(0, matchWins - 1), matchWins + (denied.has(key) ? 0 : 1))
-      : decide(row);
+    if (!old.has(key)) return decide(row);
+    // The team that lost the title can only have one win less.
+    const more = denied.has(key) ? 0 : 1;
+    return unknown(
+      [Math.max(0, matchWins - 1), matchWins + more],
+      [Math.max(0, matchLosses - more), matchLosses + 1]
+    );
   };
 
   const movedInSeason = new Map<string, number>();

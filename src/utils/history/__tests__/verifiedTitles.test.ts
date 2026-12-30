@@ -195,10 +195,32 @@ describe('the headlines, with the last title denied', () => {
     expect(JSON.stringify(champions)).not.toContain('Harbor Hawks');
   });
 
-  it('counts fewer titles in the Record Book', () => {
-    const titles = (deciding: string) => buildRecordBook(book(deciding)).titles;
-    expect(titles(RESET_WON)).toMatchObject({ value: 2, holders: [{ teamName: 'Harbor Hawks' }] });
-    expect(titles(RESET_LOST)?.value).toBe(1);
+  it('names no title leader in the Record Book while the title in doubt decides it', () => {
+    const { titles, isTitlesInReview } = buildRecordBook(book(RESET_WON));
+    expect(titles).toMatchObject({ value: 2, holders: [{ teamName: 'Harbor Hawks' }] });
+    expect(isTitlesInReview).toBe(false);
+    // The Hawks and the Foxes have one title each now, and the Hawks can still have two.
+    expect(buildRecordBook(book(RESET_LOST))).toMatchObject({
+      titles: null,
+      isTitlesInReview: true,
+    });
+  });
+
+  it('keeps a leader that no other team can reach, with the titles that are sure', () => {
+    const source = book(RESET_LOST);
+    const old = ['one', 'two'].map((id) => stat('hawks', id, 'Competitive', [9, 1], true));
+    const longer = {
+      ...source,
+      seasons: [
+        season('one', 'Spring 2025', '2025-03-05'),
+        season('two', 'Fall 2025', '2025-09-04'),
+        ...source.seasons,
+      ],
+      seasonStats: [...old, ...source.seasonStats],
+    };
+    const { titles, isTitlesInReview } = buildRecordBook(longer);
+    expect(titles).toMatchObject({ value: 3, holders: [{ teamName: 'Harbor Hawks' }] });
+    expect(isTitlesInReview).toBe(false);
   });
 
   it('counts an older denied title for nobody, with the last one verified', () => {

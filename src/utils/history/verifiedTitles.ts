@@ -63,6 +63,29 @@ const seasonOf = (source: RecordBookSource, { teamId, seasonId }: RecordSeasonSt
   return sortMatches([...regular, ...playoffs]);
 };
 
+/** A title, a second place or no place at all, that the team's own results deny. */
+export interface DeniedPlace {
+  row: RecordSeasonStat;
+  /** The team that beat this one in the last final, so the title can be its own now. */
+  winnerId: string | null;
+}
+
+/**
+ * The stored finish of one row in a closed season, when its results deny it: a champion
+ * that lost its last final, or another team that won it. Else null. One rule with the
+ * season card and History (bracketDenies).
+ */
+export const findDeniedPlace = (
+  source: RecordBookSource,
+  row: RecordSeasonStat
+): DeniedPlace | null => {
+  const mine = seasonOf(source, row);
+  const place = { isChampion: row.champion, isRunnerUp: row.runnerUp === true, playoffRank: null };
+  if (!bracketDenies({ ...row, ...place }, mine)) return null;
+  const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
+  return { row, winnerId: lastFinal?.result === 'L' ? lastFinal.opponentId : null };
+};
+
 /**
  * Every season row, with the champion flag only where the results do not deny
  * it, and the rows that lost it here. A season that still runs is left as
@@ -84,10 +107,7 @@ export const verifiedStats = (
       row.champion &&
       closed.has(row.seasonId) &&
       (alsoDoubted.some((old) => old.teamId === row.teamId && old.seasonId === row.seasonId) ||
-        bracketDenies(
-          { ...row, isChampion: true, isRunnerUp: false, playoffRank: null },
-          seasonOf(source, row)
-        ))
+        findDeniedPlace(source, row) !== null)
   );
   const isDoubted = new Set(doubted);
   const stats = source.seasonStats.map((row) =>
