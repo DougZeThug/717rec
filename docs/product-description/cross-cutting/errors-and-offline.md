@@ -132,8 +132,10 @@ the exception — it is held, and its taps are kept on the phone.
 ## Offline
 
 **A bar under the header says so**, on every page except the score page, within a
-moment of the connection dropping, and it says the opposite for a few seconds when
-the connection comes back. (On the score page the bar moved the score buttons, and
+moment of the connection dropping, and it says "Back online" for a few seconds when
+the connection comes back. It says no more than that, because it does not know if
+anything waits (until 2026-12-30 it added "Anything waiting to send is on its way",
+also when an edit had stopped the report); the score form tells where a report is. (On the score page the bar moved the score buttons, and
 that page has its own words for a round that waits, so there the bar is hidden while a
 game is scored; changed 2026-12-28.) It sits in normal flow rather than pinned, because the
 site header is already pinned and a second pinned bar would slide underneath it.

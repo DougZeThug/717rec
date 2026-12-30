@@ -29,7 +29,7 @@ test.describe('offline', () => {
     });
 
     await context.setOffline(false);
-    await expect(page.getByTestId('offline-banner')).toContainText(/back online/i);
+    await expect(page.getByTestId('offline-banner')).toHaveText('Back online');
   });
 
   test('a navigation while offline keeps the app and offers to wait', async ({ page, context }) => {

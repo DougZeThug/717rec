@@ -48,6 +48,10 @@ export const useScheduleSeason = ({
     hasNoMatches && (seasonLoading || (phase === 'between' && slotNights === 'loading'));
 
   const nightsUnsure = !matches || !Array.isArray(slotNights);
+  const nothingAhead = hasNoMatches && !nights.some((night) => night > today);
+  // Between seasons with a known next start. Unknown while the reads load, and
+  // when the season could not be read: then nothing is announced.
+  const breakEnds = hasNoMatches && phase === 'between' ? nextStart : null;
 
   return {
     phase,
@@ -60,7 +64,13 @@ export const useScheduleSeason = ({
     /** Every night of the league is in `nights`. In the playoffs the nights to come are in the bracket, not here. */
     knowsAllNights: !nightsUnsure && (phase === 'season' || phase === 'between'),
     /** No matches, and no known night after today. */
-    nothingAhead: hasNoMatches && !nights.some((night) => night > today),
+    nothingAhead,
+    /** Between seasons: the first day of the next one, until its timeslots or a night before it are posted. */
+    opener: nothingAhead && !nights.some((night) => night === breakEnds) ? breakEnds : null,
+    /** Between seasons: the night a plain visit opens on. A posted night comes first. */
+    opensOn: breakEnds && (nights.find((night) => night >= today) ?? breakEnds),
+    /** The last known night, today included. */
+    lastNight: nights.filter((night) => night <= today).at(-1) ?? null,
     /** What it means when a night has no match row. */
     outlookFor: (nightKey: string): NightOutlook =>
       nightOutlook(nightKey, phase, seasonStart, today),

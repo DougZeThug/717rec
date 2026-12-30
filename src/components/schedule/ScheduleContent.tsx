@@ -31,6 +31,8 @@ interface ScheduleContentProps {
   toolbar: React.ReactNode;
   /** The line about the playoffs or the time between seasons (SeasonNotice), under the tabs. */
   notice?: React.ReactNode;
+  /** In place of "Nothing scheduled" on the first day of the next season (LastLeagueNight). */
+  opener?: React.ReactNode;
   /** The season's matches for this tab, after the search and the chips. */
   filteredMatches: Match[];
   selectedDate: Date;
@@ -148,6 +150,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
   setActiveTab,
   toolbar,
   notice,
+  opener,
   filteredMatches,
   selectedDate,
   night,
@@ -293,7 +296,9 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
         />
       );
     }
-    if (!timeslotsLoading && !hasAnyTimeslots && !nightHasMatches) return nothingScheduled();
+    if (!timeslotsLoading && !hasAnyTimeslots && !nightHasMatches) {
+      return opener || nothingScheduled();
+    }
     // Scheduled, but not in the division or team asked for. Saying "nothing
     // scheduled" here would blame the league for the reader's own choice.
     const search = searchKey(searchTerm);
@@ -349,7 +354,7 @@ const ScheduleContent: React.FC<ScheduleContentProps> = ({
     }
     // Not known yet, or not readable: the Timeslots view says which.
     if (timeslotsFailed || (timeslotsLoading && !hasAnyTimeslots)) return timeslots();
-    if (!hasAnyTimeslots) return nothingScheduled();
+    if (!hasAnyTimeslots) return opener || nothingScheduled();
     if (outlook === 'notHere') {
       return (
         <PastSeasonNight
