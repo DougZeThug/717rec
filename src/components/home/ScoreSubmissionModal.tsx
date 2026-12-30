@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Users } from 'lucide-react';
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { Link } from 'react-router';
 import { z } from 'zod';
@@ -103,6 +103,8 @@ interface ReportBlockNoticeProps {
   block: ReportBlock | null;
   match: PendingMatch;
   canOpenGames: boolean;
+  /** An earlier press sent it and no answer came back, so it may have arrived. */
+  isUnconfirmed: boolean;
   onMakeCorrection: (() => void) | undefined;
 }
 
@@ -111,8 +113,12 @@ const ReportBlockNotice: React.FC<ReportBlockNoticeProps> = ({
   block,
   match,
   canOpenGames,
+  isUnconfirmed,
   onMakeCorrection,
 }) => {
+  const outcome = isUnconfirmed
+    ? 'We couldn’t confirm that your report arrived.'
+    : 'Your report was not sent.';
   const night = leagueNightKey(match.date);
   const schedule = { to: '/schedule', label: 'See the schedule' };
   const link = {
@@ -133,7 +139,7 @@ const ReportBlockNotice: React.FC<ReportBlockNoticeProps> = ({
     <div role="alert" className="space-y-2 border-l-4 border-paper-orange pl-3 text-sm">
       <p>
         {block
-          ? `${BLOCK_WORDS[block]} Your report was not sent.`
+          ? `${BLOCK_WORDS[block]} ${outcome}`
           : 'We couldn’t check this match for a result, so your report was not sent. Check your connection and press Submit Report again.'}
       </p>
       {action && (
@@ -218,6 +224,7 @@ const ScoreSubmissionFooter: React.FC<ScoreSubmissionFooterProps> = ({
   const canStop = isWaiting(state);
   // Stop waiting and Cancel share one place, so that nothing moves.
   const leave = (event: React.MouseEvent) => {
+    if (state === 'sending') return;
     if (canStop) {
       stoppedAt.current = event.timeStamp;
       onStop();
@@ -232,14 +239,14 @@ const ScoreSubmissionFooter: React.FC<ScoreSubmissionFooterProps> = ({
       <Button
         type="button"
         variant="outline"
-        className={scoringDialogButton}
+        className={cn(scoringDialogButton, 'aria-disabled:opacity-50')}
         onClick={leave}
-        disabled={state === 'sending'}
+        // aria-disabled, not disabled, on both: the focus stays while the report goes out.
+        aria-disabled={state === 'sending'}
       >
         {canStop ? 'Stop waiting' : leaveWord}
       </Button>
       {!isBlocked && (
-        // aria-disabled, not disabled: the focus stays here while the report waits.
         <Button
           ref={submitRef}
           type="submit"
@@ -344,7 +351,7 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
   onClose,
   onMakeCorrection,
 }) => {
-  const { submitScore, isSubmitting } = usePendingScoresMatches();
+  const { submitScore, isUnconfirmed } = usePendingScoresMatches();
   const gate = useReportGate({ match, isCorrection, asMember });
 
   const form = useForm<ScoreSubmissionFormData>({
@@ -358,6 +365,8 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
 
   /** From the first tap, before React draws again: a second tap in that gap sent a second report. */
   const isPressed = useRef(false);
+  /** The gate let the report go: from here it can reach the league. */
+  const [isSending, setIsSending] = useState(false);
 
   const send = async (data: ScoreSubmissionFormData) => {
     const isUnchanged = () => {
@@ -370,11 +379,13 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
     };
     // A result can arrive while the reader types: ask once more, then send.
     if (!(await gate.confirm(isUnchanged))) return;
+    setIsSending(true);
     const success = await submitScore(match.id, {
       submitter_name: data.submitter_name,
       submitter_team: data.submitter_team || '',
       message: data.message,
     });
+    setIsSending(false);
     // Refused: the match may have changed since the check. The form says so.
     if (!success) void gate.recheck();
     // A draft that is newer than the sent report stays.
@@ -395,13 +406,10 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
       });
   };
 
-  const isBusy = isSubmitting || form.formState.isSubmitting;
-  // The gate is done with the press: from here the report can reach the league.
-  const isSending = isBusy && gate.phase === 'idle';
   const state: SendState = isSending ? 'sending' : gate.phase;
 
   // While it sends, its own report counts as sent just before the form closes.
-  const block = isBusy ? null : gate.block;
+  const block = isSending || form.formState.isSubmitting ? null : gate.block;
 
   const handleClose = () => {
     // Esc, an overlay click or a swipe must not close the modal mid-send: the
@@ -442,6 +450,7 @@ export const ScoreSubmissionModal: React.FC<ScoreSubmissionModalProps> = ({
                 block={block}
                 match={match}
                 canOpenGames={gate.canOpenGames}
+                isUnconfirmed={isUnconfirmed}
                 onMakeCorrection={onMakeCorrection}
               />
             )

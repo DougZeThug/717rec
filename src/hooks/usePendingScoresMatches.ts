@@ -161,7 +161,8 @@ export function usePendingScoresMatches() {
     // The first load failed, so there is no list to show. A refresh that fails
     // after a good load keeps the list and is not this.
     failedToLoad: isError && data === undefined,
-    isSubmitting: submitMutation.isPending,
+    // No readable answer to the last report: it may have arrived.
+    isUnconfirmed: submitMutation.error instanceof DatabaseError,
     submitScore,
     refetch,
   };

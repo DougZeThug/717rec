@@ -50,6 +50,7 @@ vi.mock('@/hooks/useToast', () => ({
 
 import { ScoreReportForms } from '@/components/home/ScoreReportForms';
 import { __resetScoreReportStatusForTests } from '@/hooks/scoreReportStatus';
+import { DatabaseError } from '@/types/errors';
 
 import YourNight from '../YourNight';
 
@@ -262,6 +263,28 @@ describe('an open report form on Your night', () => {
     expectKept();
   });
 
+  // The answer got lost, not always the report. The league may hold it.
+  it.each([
+    [
+      'a lost answer',
+      new DatabaseError('no answer'),
+      /We couldn’t confirm that your report arrived/,
+    ],
+    ['a refusal', new Error('This match has an official result.'), /Your report was not sent/],
+  ])(
+    'says what is known of the report when a result comes after %s',
+    async (_case, error, words) => {
+      const { user } = await typeReport();
+      league.send.mockImplementationOnce(() => {
+        league.status.mockResolvedValue({ match: { ...ROW, iscompleted: true }, isDecided: true });
+        return Promise.reject(error);
+      });
+      await user.click(send());
+      expect(await screen.findByRole('alert')).toHaveTextContent(words);
+      expect(screen.getByDisplayValue(TEXT)).toBeInTheDocument();
+    }
+  );
+
   it('stays open with its text when the match leaves the page', async () => {
     const page = await typeReport();
     league.status.mockResolvedValue({ match: null, isDecided: false });
@@ -419,7 +442,7 @@ describe('a report that waits for a signal', () => {
     await waitFor(() => expect(button('Sending...')).toBeInTheDocument());
     await user.type(message(), '1');
     expect(message()).toHaveValue('Riders won 2-0');
-    expect(button('Cancel')).toBeDisabled();
+    expect(button('Cancel')).toHaveAttribute('aria-disabled', 'true');
     expect(screen.queryByRole('button', { name: 'Stop waiting' })).not.toBeInTheDocument();
     act(() => finish(true));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());

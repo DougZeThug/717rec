@@ -7,13 +7,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockSubmitScore = vi.fn();
 
-// Hoisted so it is available inside the vi.mock factory below
-const mockIsSubmitting = vi.hoisted(() => vi.fn(() => false));
-
 vi.mock('@/hooks/usePendingScoresMatches', () => ({
   usePendingScoresMatches: () => ({
     submitScore: mockSubmitScore,
-    isSubmitting: mockIsSubmitting(),
+    isUnconfirmed: false,
   }),
 }));
 
@@ -99,7 +96,6 @@ const renderModal = (props: Partial<{ open: boolean; onClose: () => void }> = {}
 describe('ScoreSubmissionModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockIsSubmitting.mockImplementation(() => false);
     mockSubmitScore.mockResolvedValue(true);
   });
 
@@ -237,17 +233,34 @@ describe('ScoreSubmissionModal', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
-  it('disables Submit and Cancel when isSubmitting is true', () => {
-    mockIsSubmitting.mockImplementation(() => true);
+  it('holds Submit, Cancel and the text while the report goes out, and says so only then', async () => {
+    mockSubmitScore.mockReturnValue(new Promise(() => undefined));
+    const { onClose } = renderModal();
+    const said: string[] = [];
+    const status = screen.getByRole('status');
+    const watch = new MutationObserver(() => said.push(status.textContent));
+    watch.observe(status, { childList: true, characterData: true, subtree: true });
 
-    render(<ScoreSubmissionModal match={mockMatch} open onClose={vi.fn()} />);
+    // Not sent: the form is empty.
+    await userEvent.click(screen.getByRole('button', { name: /submit report/i }));
+    expect(await screen.findAllByText(/required/i)).not.toHaveLength(0);
+    expect(said).not.toContain('Sending your report.');
 
-    const submit = screen.getByRole('button', { name: 'Sending...' });
+    await userEvent.type(screen.getByPlaceholderText('Enter your name'), 'Sam');
+    await userEvent.type(screen.getByPlaceholderText(/e\.g\., Team Alpha beat/i), 'Alpha won 2-1');
+    await userEvent.click(screen.getByRole('button', { name: /submit report/i }));
+
+    const submit = await screen.findByRole('button', { name: 'Sending...' });
+    watch.disconnect();
     // Not `disabled`: that would drop the keyboard focus.
     expect(submit).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('status')).toHaveTextContent('Sending your report.');
     expect(screen.getByPlaceholderText('Enter your name')).toHaveAttribute('readonly');
-    expect(screen.getByRole('button', { name: /cancel/i })).toBeDisabled();
+    const cancel = screen.getByRole('button', { name: /cancel/i });
+    expect(cancel).not.toBeDisabled();
+    expect(cancel).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(cancel);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   // The form checks its fields before the request starts. A second tap in
@@ -285,11 +298,15 @@ describe('ScoreSubmissionModal', () => {
 
   describe('while the report is being sent', () => {
     it('ignores Esc, overlay and swipe closes and keeps what was typed', async () => {
-      const { onClose, rerender } = renderModal();
+      mockSubmitScore.mockReturnValue(new Promise(() => undefined));
+      const { onClose } = renderModal();
       await userEvent.type(screen.getByPlaceholderText('Enter your name'), 'Sam');
-
-      mockIsSubmitting.mockImplementation(() => true);
-      rerender(<ScoreSubmissionModal match={mockMatch} open onClose={onClose} />);
+      await userEvent.type(
+        screen.getByPlaceholderText(/e\.g\., Team Alpha beat/i),
+        'Alpha won 2-1'
+      );
+      await userEvent.click(screen.getByRole('button', { name: /submit report/i }));
+      await screen.findByRole('button', { name: 'Sending...' });
 
       act(() => dialogProps.current.onOpenChange?.(false));
 
