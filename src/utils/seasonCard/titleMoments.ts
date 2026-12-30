@@ -251,15 +251,17 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
   const they = isBoth
     ? `${list([...beaten.values()])} both`
     : `All ${inWords(beaten.size)} playoff opponents`;
-  const swept = `Swept by ${count}. Beat ${count} for the title.`;
-  // Insights prints this line away from the card, where nothing says who "both" are.
-  const sweptBy = isBoth ? list([...beaten.values()]) : `${count} playoff opponents`;
+  // Away from the card nothing says who "both" are: Insights, the team page, the pasted text.
+  const opponents = (every: string) =>
+    isBoth ? list([...beaten.values()]) : `${every} ${inWords(beaten.size)} playoff opponents`;
+  const alone = `Swept by ${opponents('all')}. Beat ${count} for the title.`;
   const shared = {
-    line: `Swept by ${sweptBy}. Beat ${count} for the title.`,
+    line: alone,
     text: `${they} swept ${teamName} ${isOneNight ? `on ${day(before[0])}` : 'in the regular season'}. In the playoffs, ${teamName} beat them ${all} to win ${titleName(source, season.divisionName)}.`,
     treatment: 'title' as const,
     evidence: 'title' as const,
     matchIds: told.map((match) => match.id),
+    answeredIds: before.map((match) => match.id),
     prizes: { [final.id]: WON_TITLE },
     // The teams it was won against: with another one, it is another story.
     event: [...beaten.keys()].map(shortId).sort().join('-'),
@@ -271,12 +273,14 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
       key: 'title-answer-ours',
       label: 'The answer, in our words',
       headline: `They ${all} swept us. We beat ${count} for the title.`,
+      alone: `${opponents('All')} swept us. We beat ${count} for the title.`,
     },
     {
       ...shared,
       key: 'title-answer',
       label: 'The answer',
-      headline: swept,
+      headline: `Swept by ${count}. Beat ${count} for the title.`,
+      alone,
     },
   ];
 };

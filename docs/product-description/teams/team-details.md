@@ -79,7 +79,11 @@ it keeps the current cards.
 
 **The story of last season (2026-12-30).** Between the label and the two cards stands one
 headline: the first story of the team's season card, for example "Seeded seventh. Finished
-first." Every team has it, by the league's decision. The headline and "See the season card"
+first." On the card the results stand under the headline and explain it. Here they do not, so
+a headline that needs them says more: "Oct 29. Two matches, two wins.", "Corn Kitties and
+Here for Fireball swept us. We beat both for the title.", "4–0 in regular-season matches that
+went to Game 3." The copied text uses the same words. The card and its picture keep the short
+headline (2026-12-30). Every team has it, by the league's decision. The headline and "See the season card"
 under it are one link, which opens that card at that story. Back returns to the team page,
 with the focus on the link. A season with only a plain record has no story, and the cards
 say the record already: then the link stands alone. Its place is held while the season is
@@ -90,6 +94,38 @@ The headline is there only while last season is: with the first result of the ne
 this season's cards take the place of all of it. A title that the bracket denies (a final
 corrected after the season closed) is not in the headline, and the label and the career
 sections then read "Place under review".
+
+**A record that a result denies (2026-12-30).** The season's stored wins, losses and Power
+Score are as old as the last night. When a result was corrected after that, the page checks
+the stored season against the team's own results, with the same rule as
+[History](../history/past-seasons.md) and [Insights](../stats/insights.md):
+
+- **The results hold as many wins and losses as the record counts:** the record is counted
+  again from them. A title that the correction does not touch stays.
+- **They hold fewer, and nothing in them denies the record:** the stored record
+  stays. An old season is not put under review only because its results are not all stored.
+- **Anything else:** the record is not known, and "Under review" stands in its place. So
+  does the record of a win that was corrected to a tie, and a season of only ties when a
+  tie was corrected to a win.
+
+A denied record has an old Power Score too. It cannot be worked out again here, so it reads
+"Under review", with a line under the two cards: "A result changed after the season closed.
+The record is counted again from the results." The season table follows the same rule: it
+leaves that score out of the average and the trend, and names no **Best Season** while the
+score in review could be the best one. The season card says the new record in its
+text, its three records, its picture and the copied words, and in the headline when the
+headline is the plain record. An address that was copied
+before the correction opens with the new record. A picture that was saved before cannot
+change, and the card says so. The [Teams page](browse-teams.md) shows the same figures.
+Nothing stored is changed. While the results load, or when they cannot be read, the stored
+figures show.
+
+The Career Power Score chart draws no point for that season and names it under the chart. An
+average with no score left to count reads "Under review", not 0.0.
+
+**Limit:** the career figures in Career & Achievements and on Compare, the career table in
+Standings and the most career wins in the Record Book still add up the stored seasons. The
+team page says so over its career figures; the other three do not. They change when the league corrects the season record itself.
 
 **The season card (2026-12-28).** The headline above opens it, and so does an address with
 `?card=last`: the team page with the card at the top. It covers one **finished** season (the season and its
@@ -190,6 +226,15 @@ one that the card cannot name, has no link. **Every match with <team>** opens
 exact bracket with this team's own matches in order above the full drawing (see
 [Reading a bracket](../playoffs/read-a-bracket.md#one-teams-path)).
 
+**One match, two stories (2026-12-30).** A team's first win can be the loss that the other
+team answered with a title. Then each card has one small link to the other: "How Hole
+Enchilada Dogs answered" on the first win, and "The first win of Corn Kitties" on the
+answer. It shows only when both cards are of the same finished season, both tell that same
+match with the same score, and both teams are listed. Two other cards are read at the most,
+and only for these two stories. While they load, when a read fails, or when the other card
+is in doubt, there is no link and no message. Back returns to the link. The picture and the
+copied text do not change.
+
 When the last final and the stored place disagree, the
 bracket is right: a stored champion that lost it reads "Runner-up" on the card, and a team
 that won it with another stored place gets no place there. Two old brackets store both
@@ -199,7 +244,8 @@ finals in one round: the position in the round then says which one was the last.
 place: a final corrected after the season closed changes the match, not the season record.
 Then the matches do not add up to the record, and the last final denies the stored place.
 The card names no finish and tells no title, on the page, in the picture and in the copied
-text. Its only choice is the plain record, with one line: "The season record and the playoff
+text. Its only choice is the plain record, counted again from the results (2026-12-30; before,
+it repeated the old one), with one line: "The season record and the playoff
 results do not agree yet, so this card names no finish." It names no opponent. When the
 season record is corrected too, the full card comes back. A match that is missing or stored
 twice proves nothing alone: the stored place then stays, unless the team lost two matches in
@@ -221,8 +267,9 @@ Each choice comes from the stored results, so a corrected score changes it or re
 A team that dropped out that season is never named, and its match still counts. A match
 with no stored score is never told. While one regular-season match has no stored date, the
 card offers no "first night" and no perfect night, because that match can belong to either
-(2026-12-29). When the match rows do not add up to the stored
-record, the card shows the stored record only, with no pattern. Two matches stored at
+(2026-12-29). When a match is missing, the card shows the stored record only, with no
+pattern. When the results deny the record and do not give the right one, it shows "Record
+under review" and says why (2026-12-30). Two matches stored at
 one time, or one match with no date, leave the order open, so none is "the first win". A
 match with no date can still be told; the text then says "in the regular season", not a day. A
 title is confirmed only when no other place is stored beside it. When two brackets of one

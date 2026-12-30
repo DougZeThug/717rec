@@ -51,6 +51,9 @@ export const runInWords = (run: readonly Shown[]): string => {
 export const nightOf = (match: NamedMatch): string => leagueNightKey(match.date) ?? '';
 /** "October 15", the league night. */
 export const day = (match: NamedMatch): string => format(leagueDayDate(nightOf(match)), 'MMMM d');
+/** "Oct 15", for a headline. */
+export const shortDay = (match: NamedMatch): string =>
+  format(leagueDayDate(nightOf(match)), 'MMM d');
 /** A match row may have no date: then the sentence names no day. */
 export const when = (match: NamedMatch): string => {
   if (match.playoff) return 'in the playoffs';

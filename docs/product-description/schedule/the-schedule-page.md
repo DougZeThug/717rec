@@ -34,7 +34,9 @@ that was played** instead — or, before a season starts, to the next night
 scheduled. On a league night itself (Thursday) the order flips to the next
 scheduled night rather than last week's results. A night whose timeslots are
 posted but whose matches are not yet created counts as a known night the page can
-stay on. **Every visit with no date in its address opens this way**, also when
+stay on. Between seasons, with a known next start, the page opens on the **first day of
+the next season** instead (since 2026-12-30; see
+[When no season runs](#when-no-season-runs)). **Every visit with no date in its address opens this way**, also when
 the reader presses Schedule while the page is already open.
 
 The label comes from the nights the page knows (nights with matches or posted
@@ -49,6 +51,9 @@ failed, because the page would then guess:
 | The last known night before today     | Last league night |
 | Any other known night                 | League night      |
 | Any other day, picked in the calendar | No league night   |
+
+The first day of the next season has its own label, "Next season starts at Marion Court",
+until its timeslots are posted.
 
 Under the band, a signed-in member with an approved team sees **Your night**:
 their team's matches on that night by start time, each with its result, or with
@@ -132,6 +137,20 @@ leave this page. So the first thing under the tabs is then one notice:
 | No season and no playoffs   | "Between seasons". "The next season starts Thursday, January 7."           | See past seasons |
 | A season runs, or not known | None                                                                       |                  |
 
+- **The next season comes first (since 2026-12-30).** Between seasons, a visit with no
+  date and no match in its address opens on the first day of the next season. The band
+  reads "THU JAN 7" and "Next season starts at Marion Court". Before, it opened on the
+  last night played, with its old times open, and those looked like the times of the
+  new season.
+- The old night is then one block in all three tabs: "Last league night · Nov 19", with
+  **See November 19 timeslots**. No old time or team shows before that tap. The tap
+  opens that night, and the right arrow goes back to the first day.
+- As soon as timeslots are posted for today or later, the page opens on the first of
+  those nights and shows them.
+- The page opens on the last posted night, as before, when the next start is not known,
+  when the season could not be read, and during the playoffs. A date in the address
+  always stays. When the list of posted nights cannot be read, the first day of the
+  season shows without the old night.
 - The **Between seasons** notice goes away once a night after today is known (a
   match or posted timeslots).
 - The date is the first day of the next season when an admin has made that season

@@ -7,6 +7,8 @@ interface SeasonRelation {
   name: string;
   start_date: string;
   is_archived?: boolean | null;
+  is_active?: boolean | null;
+  playoffs_active?: boolean | null;
 }
 
 export interface TeamUpdate {

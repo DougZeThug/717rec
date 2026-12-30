@@ -19,6 +19,9 @@ interface MainSeasonRowProps extends SeasonRowProps {
   hasDivisionRecords: boolean;
 }
 
+/** In the place of a figure from before a result was corrected. */
+const UNDER_REVIEW = <span className="text-xs text-muted-foreground">Under review</span>;
+
 const ExpansionIcon = ({ isExpanded }: { isExpanded: boolean }) =>
   isExpanded ? (
     <ChevronDown size={14} className="text-muted-foreground" />
@@ -176,27 +179,43 @@ const MainSeasonRow = ({
     />
 
     <td className="py-3 px-2 md:px-4 text-center">
-      <div className="font-mono text-sm font-medium">
-        {season.matchWins}-{season.matchLosses}
-      </div>
-      <div className={cn('text-xs font-medium', getWinPercentageColor(season.winPct / 100))}>
-        {season.winPct.toFixed(0)}%
-      </div>
+      {season.correction?.hasRecord === false ? (
+        UNDER_REVIEW
+      ) : (
+        <>
+          <div className="font-mono text-sm font-medium">
+            {season.matchWins}-{season.matchLosses}
+          </div>
+          <div className={cn('text-xs font-medium', getWinPercentageColor(season.winPct / 100))}>
+            {season.winPct.toFixed(0)}%
+          </div>
+        </>
+      )}
     </td>
 
     <td className="py-3 px-2 md:px-4 text-center hidden md:table-cell">
-      <div className="font-mono text-sm">
-        {season.gameWins}-{season.gameLosses}
-      </div>
-      <div className={cn('text-xs', getWinPercentageColor(season.gameWinPct / 100))}>
-        {season.gameWinPct.toFixed(0)}%
-      </div>
+      {season.correction?.hasGames === false ? (
+        UNDER_REVIEW
+      ) : (
+        <>
+          <div className="font-mono text-sm">
+            {season.gameWins}-{season.gameLosses}
+          </div>
+          <div className={cn('text-xs', getWinPercentageColor(season.gameWinPct / 100))}>
+            {season.gameWinPct.toFixed(0)}%
+          </div>
+        </>
+      )}
     </td>
 
     <td className="py-3 px-2 md:px-4 text-center">
-      <div className={cn('font-mono text-sm font-medium', getPowerScoreColor(season.powerScore))}>
-        {season.powerScore !== null ? season.powerScore.toFixed(1) : '-'}
-      </div>
+      {season.correction ? (
+        UNDER_REVIEW
+      ) : (
+        <div className={cn('font-mono text-sm font-medium', getPowerScoreColor(season.powerScore))}>
+          {season.powerScore !== null ? season.powerScore.toFixed(1) : '-'}
+        </div>
+      )}
     </td>
 
     <td className="py-3 px-2 md:px-4 text-center hidden lg:table-cell">

@@ -15,6 +15,7 @@ vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => mockIsMobile() }));
 vi.mock('@/hooks/teams', () => ({ useTeamsArray: () => mockTeams() }));
 vi.mock('@/hooks/teams/useTeamSeasonResults', () => ({
   useLastSeasonByTeam: (enabled: boolean) => mockLastSeason(enabled),
+  useLastSeasonCorrections: () => new Map(),
 }));
 vi.mock('@/hooks/useScrollRestoration', () => ({ default: vi.fn() }));
 vi.mock('@/hooks/useTeamsPreferences', () => ({

@@ -8,19 +8,19 @@ import PageHeader from '@/components/layout/PageHeader';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
 import useScrollRestoration from '@/hooks/useScrollRestoration';
-import { seasonIdFromHash } from '@/utils/historyLinks';
+import { linkedPartFromHash } from '@/utils/historyLinks';
 
 const History: React.FC = () => {
   // Back, Forward or a reload onto an entry this visit made: the reader is
   // returning, so their own scroll position wins. A fresh arrival on a link
-  // that names one season (`#season-<id>`) has its own place to go, so the
+  // that names one season (`#season-<id>`) or the Record Book has its own place to go, so the
   // season jump wins and the saved position is not put back over it. The
   // season jump uses the same test, so exactly one of the two runs.
   const { hash, key } = useLocation();
   const navigationType = useNavigationType();
   useScrollRestoration(
     '/history',
-    isReturnToHistory(key, navigationType) || !seasonIdFromHash(hash)
+    isReturnToHistory(key, navigationType) || !linkedPartFromHash(hash)
   );
 
   return (

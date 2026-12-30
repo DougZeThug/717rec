@@ -3,25 +3,45 @@ import { useMemo } from 'react';
 
 import { fetchSeasonCardSource } from '@/services/seasonCard/fetchSeasonCardSource';
 import { isHiddenDivisionName } from '@/utils/divisions/realDivisionOverrides';
-import { buildSeasonCard, type SeasonCardResult } from '@/utils/seasonCard/buildSeasonCard';
+import {
+  buildSeasonCard,
+  type CardTeam,
+  type SeasonCardResult,
+} from '@/utils/seasonCard/buildSeasonCard';
 
 import { readLastCard, seasonCardKey } from './seasonCardCache';
 import { useTeamsQuery } from './useTeamsQuery';
 
 /** A recap the league took back must leave the card too, also on an open page. */
-const REFRESH_MS = 1000 * 60 * 5;
+export const CARD_REFRESH_MS = 1000 * 60 * 5;
+
+/** Every team as a card names it today, Hidden ones too: they are not listed. */
+export const useCardTeams = () => {
+  const { data, error, isPaused, refetch } = useTeamsQuery({ includeHidden: true });
+  const today = useMemo<CardTeam[] | undefined>(
+    () =>
+      data?.map(({ id, name, divisionName, imageUrl, logoUrl }) => ({
+        id,
+        name,
+        logoUrl: imageUrl || logoUrl || null,
+        isListed: !isHiddenDivisionName(divisionName),
+      })),
+    [data]
+  );
+  return { data: today, error, isPaused, refetch };
+};
 
 /**
  * One team's season card. `season` is a season id, or 'last' for the newest
  * finished season.
  */
 export const useSeasonCard = (teamId: string, season: string) => {
-  const teams = useTeamsQuery({ includeHidden: true });
+  const teams = useCardTeams();
   const client = useQueryClient();
   const source = useQuery({
     queryKey: seasonCardKey(teamId, season),
     queryFn: () => fetchSeasonCardSource(teamId, season),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: CARD_REFRESH_MS,
     // A choice on the 'last' card puts that season's id in the address. It is
     // the same season, already read: no blank card while it is read again.
     initialData: () => readLastCard(client, teamId, season)?.data,
@@ -30,13 +50,7 @@ export const useSeasonCard = (teamId: string, season: string) => {
 
   const result = useMemo<SeasonCardResult | null>(() => {
     if (!source.data || !teams.data) return null;
-    const today = teams.data.map(({ id, name, divisionName, imageUrl, logoUrl }) => ({
-      id,
-      name,
-      logoUrl: imageUrl || logoUrl || null,
-      isListed: !isHiddenDivisionName(divisionName),
-    }));
-    return buildSeasonCard(source.data, teamId, today);
+    return buildSeasonCard(source.data, teamId, teams.data);
   }, [source.data, teams.data, teamId]);
 
   return {

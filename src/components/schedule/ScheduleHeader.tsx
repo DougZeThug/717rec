@@ -1,3 +1,4 @@
+import { format } from 'date-fns';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { labelDayButton } from 'react-day-picker';
@@ -23,6 +24,8 @@ interface ScheduleHeaderProps {
   nightsUnsure?: boolean;
   /** The active season's first day. The arrows stop there; the calendar does not. */
   seasonStart?: string | null;
+  /** Between seasons: the first day of the next one, while nothing is posted for it. */
+  opener?: string | null;
   /** When the matches last arrived, and a way to ask again. */
   updatedAt: number;
   isRefreshing: boolean;
@@ -91,7 +94,7 @@ const NightArrow: React.FC<NightArrowProps> = ({ label, target, onDateSelect, ch
 
 type NightDateProps = Pick<
   ScheduleHeaderProps,
-  'nightKey' | 'nights' | 'seasonStart' | 'onDateSelect' | 'dateRef'
+  'nightKey' | 'nights' | 'seasonStart' | 'opener' | 'onDateSelect' | 'dateRef'
 >;
 
 /** The date in large type, with an arrow to the league night on each side of it. */
@@ -99,10 +102,17 @@ const NightDate: React.FC<NightDateProps> = ({
   nightKey,
   nights,
   seasonStart,
+  opener,
   onDateSelect,
   dateRef,
 }) => {
-  const { previous, next } = nightsBeside(nightKey, nights, seasonStart?.slice(0, 10));
+  const date = leagueDayDate(nightKey);
+  const { previous, next } = nightsBeside(
+    nightKey,
+    // The way back from an old night to the day the next season starts.
+    opener ? [...nights, opener] : nights,
+    seasonStart?.slice(0, 10)
+  );
 
   return (
     <div className="-ml-3.5 flex items-center">
@@ -115,7 +125,9 @@ const NightDate: React.FC<NightDateProps> = ({
         tabIndex={-1}
         className="paper-display scroll-mt-24 text-[2.125rem] leading-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-paper-cream min-[360px]:text-[2.5rem] md:text-[3.25rem]"
       >
-        <span aria-hidden="true">{shortNight(leagueDayDate(nightKey))}</span>
+        <span aria-hidden="true">
+          {nightKey === opener ? format(date, 'EEE MMM d').toUpperCase() : shortNight(date)}
+        </span>
         <span className="sr-only">{formatSpokenDay(nightKey)}</span>
       </h2>
       <NightArrow label="Next league night" target={next} onDateSelect={onDateSelect}>
@@ -147,7 +159,7 @@ const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'on
       <PopoverTrigger
         className={cn(
           BAND_BUTTON,
-          'paper-mono gap-1.5 border border-paper-cream/60 px-2.5 text-xs'
+          'paper-mono shrink-0 gap-1.5 border border-paper-cream/60 px-2.5 text-xs'
         )}
       >
         Change date
@@ -183,12 +195,14 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   nights,
   nightsUnsure = false,
   seasonStart,
+  opener,
   updatedAt,
   isRefreshing,
   onRefresh,
   refreshFailed = false,
 }) => {
-  const label = nightsUnsure ? '' : leagueNightLabel(nightKey, nights);
+  const nightLabel = nightsUnsure ? '' : leagueNightLabel(nightKey, nights);
+  const label = nightKey === opener ? 'Next season starts at Marion Court' : nightLabel;
   const spokenDay = formatSpokenDay(nightKey);
 
   return (
@@ -208,6 +222,7 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
           nightKey={nightKey}
           nights={nights}
           seasonStart={seasonStart}
+          opener={opener}
           onDateSelect={onDateSelect}
           dateRef={dateRef}
         />

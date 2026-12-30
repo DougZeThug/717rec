@@ -9,7 +9,7 @@ import { assertValidUuid } from '@/utils/validation';
 
 // The stored figures of one team season, with the season's name and start date.
 const RESULT_COLUMNS =
-  'season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date)';
+  'season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date, is_active, playoffs_active)';
 
 interface SeasonResultRow {
   season_id: string;
@@ -22,7 +22,12 @@ interface SeasonResultRow {
   runner_up: boolean | null;
   playoff_rank: number | null;
   division_name: string | null;
-  seasons: { name: string; start_date: string | null } | null;
+  seasons: {
+    name: string;
+    start_date: string | null;
+    is_active: boolean | null;
+    playoffs_active: boolean | null;
+  } | null;
 }
 
 /**
@@ -103,5 +108,6 @@ export const fetchAllTeamSeasonResults = async (): Promise<LeagueSeasonResult[]>
     ...toTeamSeasonResult(row.team_id, row),
     teamId: row.team_id,
     seasonStartDate: row.seasons?.start_date ?? null,
+    isOver: row.seasons?.is_active !== true && row.seasons?.playoffs_active !== true,
   }));
 };

@@ -53,31 +53,32 @@ interface ScoreSubmissionModalProps {
   onMakeCorrection?: () => void;
 }
 
-// Teams, date and place of the match being reported
+interface ScoreTeamProps {
+  name: string;
+  logo: string | null | undefined;
+  className?: string;
+}
+
+/** A name breaks between words. Only a word wider than the sheet breaks inside. */
+const ScoreTeam: React.FC<ScoreTeamProps> = ({ name, logo, className }) => (
+  <div className={cn('flex max-w-full items-center gap-2 @[14rem]:flex-1', className)}>
+    {logo && <img src={logo} alt={`${name} logo`} className="size-6 shrink-0 object-contain" />}
+    <span className="min-w-0 break-words font-medium text-sm">{name}</span>
+  </div>
+);
+
+// Teams and date of the match being reported. The names stand under each other
+// when the sheet is narrow for its text (14rem grows with the text).
 const ScoreMatchInfo: React.FC<{ match: PendingMatch }> = ({ match }) => (
-  <div className="border rounded-lg p-3 bg-muted/50">
-    <div className="flex items-center justify-between gap-3 mb-2">
-      <div className="flex items-center gap-2">
-        {match.team1_logo && (
-          <img
-            src={match.team1_logo}
-            alt={`${match.team1_name} logo`}
-            className="size-6 object-contain"
-          />
-        )}
-        <span className="font-medium text-sm">{match.team1_name}</span>
-      </div>
-      <Users className="size-4 text-muted-foreground" />
-      <div className="flex items-center gap-2">
-        <span className="font-medium text-sm">{match.team2_name}</span>
-        {match.team2_logo && (
-          <img
-            src={match.team2_logo}
-            alt={`${match.team2_name} logo`}
-            className="size-6 object-contain"
-          />
-        )}
-      </div>
+  <div className="@container border rounded-lg p-3 bg-muted/50">
+    <div className="mb-2 flex flex-col items-center gap-x-3 gap-y-1 @[14rem]:flex-row @[14rem]:flex-wrap">
+      <ScoreTeam name={match.team1_name} logo={match.team1_logo} />
+      <Users className="size-4 shrink-0 text-muted-foreground" />
+      <ScoreTeam
+        name={match.team2_name}
+        logo={match.team2_logo}
+        className="@[14rem]:flex-row-reverse @[14rem]:text-right"
+      />
     </div>
     <div className="text-xs text-muted-foreground text-center">
       {/* No location: the stored "Court N" is the scheduler's count, not a board. */}

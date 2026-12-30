@@ -11,7 +11,7 @@ import { readSeeds } from '@/utils/seasonCard/readSeeds';
 import { newestSeasonFirst } from '@/utils/teamDetailsUtils/lastSeason';
 
 export const STAT_COLUMNS =
-  'team_id, season_id, match_wins, match_losses, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date, is_active, playoffs_active)';
+  'team_id, season_id, match_wins, match_losses, game_wins, game_losses, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date, is_active, playoffs_active)';
 export const MATCH_COLUMNS =
   'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
 /** Two foreign keys join playoff_matches to brackets, so the embed names one. */
@@ -22,6 +22,8 @@ export interface StatRow {
   season_id: string;
   match_wins: number;
   match_losses: number;
+  game_wins: number;
+  game_losses: number;
   champion: boolean | null;
   runner_up: boolean | null;
   playoff_rank: number | null;
@@ -79,6 +81,8 @@ export const toCardSeasons = (rows: readonly StatRow[]): CardSeason[] =>
       divisionName: isHiddenDivisionName(row.division_name) ? null : row.division_name,
       matchWins: row.match_wins,
       matchLosses: row.match_losses,
+      gameWins: row.game_wins,
+      gameLosses: row.game_losses,
       playoffRank: row.playoff_rank,
       isChampion: row.champion === true,
       isRunnerUp: row.runner_up === true,
@@ -108,11 +112,14 @@ const toCardMatch = (
   const isTeam1 = row.team1_id === teamId;
   const lost = row.winner_id === null ? 'T' : 'L';
   const result = row.winner_id === teamId ? 'W' : lost;
+  const [us, them] = isTeam1 ? games : [games[1], games[0]];
+  const told = readGames(result, [us, them]);
   return {
     id: row.id,
     opponentId: isTeam1 ? row.team2_id : row.team1_id,
     result,
-    games: readGames(result, isTeam1 ? games : [games[1], games[0]]),
+    games: told,
+    ...(!told && us !== null && them !== null && { deniedGames: [us, them] }),
     ...rest,
   };
 };

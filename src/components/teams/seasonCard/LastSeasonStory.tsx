@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 
 import { useSeasonCard } from '@/hooks/teams/useSeasonCard';
 import { cardSearch, readMoment } from '@/utils/seasonCard/momentLink';
+import { headlineAlone } from '@/utils/seasonCard/presentCard';
 
 import HeadlineText from './HeadlineText';
 
@@ -17,8 +18,8 @@ interface LastSeasonStoryProps {
 }
 
 /**
- * The headline of a team's last season on its normal page: the same words that
- * its season card opens with, and the way in to that card. A season with only a
+ * The headline of a team's last season on its normal page: the story that its season
+ * card opens with, in words that need no results beside them, and the way in to that card. A season with only a
  * plain record has no story, and the figures under this line say the record: then
  * only the way in is left. Draws nothing when the season could not be read, or
  * when the card is about another season than the figures.
@@ -43,7 +44,7 @@ const LastSeasonStory: React.FC<LastSeasonStoryProps> = ({
     >
       {hasStory && (
         <span className="paper-display block text-balance text-[26px] [overflow-wrap:anywhere] sm:text-[32px]">
-          <HeadlineText>{option.headline}</HeadlineText>
+          <HeadlineText>{headlineAlone(option)}</HeadlineText>
         </span>
       )}{' '}
       <span className="paper-mono flex min-h-8 items-center gap-2 text-xs">

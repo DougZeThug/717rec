@@ -8,9 +8,14 @@ import { hasCurrentResults, isTiesOnly } from '@/utils/teamDetailsUtils/lastSeas
 export interface LastSeasonLookup {
   /** Each team's last season by team id. Undefined until the read answers. */
   byTeam: ReadonlyMap<string, TeamSeasonResult> | undefined;
+  /** The teams whose stored record the results deny, with the right one or null. */
+  corrections?: ReadonlyMap<string, { wins: number; losses: number } | null>;
   /** The read failed and gave nothing. */
   failed: boolean;
 }
+
+/** In the place of a figure from before a result was corrected. */
+const UNDER_REVIEW = 'Under review';
 
 /** Null outside the Teams page: the cards then show this season only. */
 export const LastSeasonContext = createContext<LastSeasonLookup | null>(null);
@@ -41,6 +46,15 @@ export const useLastSeasonRecord = (
     const last = lookup.byTeam.get(team.id);
     if (!last) {
       return { kicker: 'New team', value: 'No games yet', numeric: false, power: null };
+    }
+    const correction = lookup.corrections?.get(team.id);
+    if (correction !== undefined) {
+      return {
+        kicker: last.seasonName,
+        value: correction ? `${correction.wins}–${correction.losses}` : UNDER_REVIEW,
+        numeric: correction !== null,
+        power: UNDER_REVIEW,
+      };
     }
     if (isTiesOnly(last)) {
       return { kicker: last.seasonName, value: 'Ties only', numeric: false, power: null };

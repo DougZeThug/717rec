@@ -14,6 +14,7 @@ import type { Props as DotProps } from 'recharts/types/shape/Dot';
 import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { CollapsibleSection } from '@/components/ui/CollapsibleSection';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useTeamSeasonBreakdown } from '@/hooks/teams/seasonBreakdown';
 import { useChartColors } from '@/hooks/useChartColors';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
@@ -222,9 +223,20 @@ const TeamCareerPowerScoreChart = ({
   teamId,
   standalone = false,
 }: TeamCareerPowerScoreChartProps) => {
-  const { data: storedSeasons, isLoading } = useTeamCareerPowerScore(teamId);
+  const { data: storedSeasons, isLoading: isReading } = useTeamCareerPowerScore(teamId);
+  const { advancedStats, isLoading: isChecking } = useTeamSeasonBreakdown(teamId);
+  const isLoading = isReading || isChecking;
   const deniedSeason = useDeniedSeason();
-  const seasonData = storedSeasons?.map((season) => withoutDeniedPlace(season, deniedSeason));
+  // A score from before a corrected result is an old one: the season keeps its place on the
+  // line with no point, and a note says why. Its table above has the same rule.
+  const inReview = new Set(
+    advancedStats?.seasons.filter((season) => season.correction).map((season) => season.seasonId)
+  );
+  const seasonData = storedSeasons?.map((season) => ({
+    ...withoutDeniedPlace(season, deniedSeason),
+    ...(inReview.has(season.seasonId) && { powerScore: null }),
+  }));
+  const reviewed = seasonData?.filter((season) => inReview.has(season.seasonId)) ?? [];
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();
   const chartColors = useChartColors();
@@ -254,7 +266,8 @@ const TeamCareerPowerScoreChart = ({
         aria-label={describeChart(
           "Line chart of this team's power score by season.",
           seasonData.map((s) => {
-            const score = s.powerScore === null ? 'no score' : s.powerScore.toFixed(1);
+            const missing = inReview.has(s.seasonId) ? 'under review' : 'no score';
+            const score = s.powerScore === null ? missing : s.powerScore.toFixed(1);
             const place = placementOf(s);
             return place
               ? `${s.seasonName} ${score}, ${PLACEMENT_TEXT[place]}`
@@ -270,6 +283,12 @@ const TeamCareerPowerScoreChart = ({
           lineColor={lineColor}
         />
       </div>
+
+      {reviewed.length > 0 && (
+        <p className="mt-4 text-xs text-muted-foreground">
+          Power Score under review: {reviewed.map((season) => season.seasonName).join(', ')}.
+        </p>
+      )}
 
       {/* Division legend */}
       <div className="flex flex-wrap gap-4 mt-4 text-xs text-muted-foreground">

@@ -1,7 +1,7 @@
 import { type DialogProps } from '@radix-ui/react-dialog';
 import { Command as CommandPrimitive } from 'cmdk';
 import { Search } from 'lucide-react';
-import React from 'react';
+import React, { useRef } from 'react';
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import {
@@ -27,24 +27,49 @@ const Command = React.forwardRef<
 ));
 Command.displayName = CommandPrimitive.displayName;
 
-type CommandDialogProps = DialogProps;
+/** The menu inside a CommandDialog, with larger rows. */
+const CommandDialogMenu = (props: React.ComponentPropsWithoutRef<typeof CommandPrimitive>) => (
+  <Command
+    className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 **:[[cmdk-group]]:px-2 [&_[data-cmdk-input-wrapper]_svg]:h-5 [&_[data-cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+    {...props}
+  />
+);
+
+/**
+ * Back to where the reader was when the dialog opened. Radix gives the focus
+ * back only to its own trigger, and this dialog has none. Not after a jump to
+ * another page: that page has the focus by then.
+ */
+const useReturnFocus = () => {
+  const cameFrom = useRef<Element | null>(null);
+  return {
+    onOpenAutoFocus: () => {
+      cameFrom.current = document.activeElement;
+    },
+    onCloseAutoFocus: () => {
+      const isFree = document.activeElement === document.body;
+      if (isFree && cameFrom.current instanceof HTMLElement) cameFrom.current.focus();
+    },
+  };
+};
 
 // The dialog's own hard edge and the mono group headings stay (paper-overlay.ts).
-const CommandDialog = ({ children, ...props }: CommandDialogProps) => (
-  <Dialog {...props}>
-    <DialogContent className="overflow-hidden p-0">
-      {/* A dialog needs a name, and the input placeholder is not one.
+const CommandDialog = ({ children, ...props }: DialogProps) => {
+  const returnFocus = useReturnFocus();
+  return (
+    <Dialog {...props}>
+      <DialogContent className="overflow-hidden p-0" {...returnFocus}>
+        {/* A dialog needs a name, and the input placeholder is not one.
           Hidden because the input below already says what this is. */}
-      <DialogTitle className="sr-only">Search</DialogTitle>
-      <DialogDescription className="sr-only">
-        Search for a team, a page, or an action.
-      </DialogDescription>
-      <Command className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 **:[[cmdk-group]]:px-2 [&_[data-cmdk-input-wrapper]_svg]:h-5 [&_[data-cmdk-input-wrapper]_svg]:w-5 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+        <DialogTitle className="sr-only">Search</DialogTitle>
+        <DialogDescription className="sr-only">
+          Search for a team, a page, or an action.
+        </DialogDescription>
         {children}
-      </Command>
-    </DialogContent>
-  </Dialog>
-);
+      </DialogContent>
+    </Dialog>
+  );
+};
 
 const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
@@ -136,6 +161,7 @@ CommandItem.displayName = CommandPrimitive.Item.displayName;
 export {
   Command,
   CommandDialog,
+  CommandDialogMenu,
   CommandEmpty,
   CommandGroup,
   CommandInput,

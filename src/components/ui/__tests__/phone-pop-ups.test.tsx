@@ -7,7 +7,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from '../alert-dialog';
-import { Command, CommandDialog, CommandInput, CommandList } from '../command';
+import { Command, CommandDialog, CommandDialogMenu, CommandInput, CommandList } from '../command';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../dialog';
 
 // jsdom does no layout, so these pin the classes. Measured in a real browser at
@@ -60,8 +60,10 @@ describe('a centred pop-up on a phone', () => {
   it('keeps the search palette clipped, not scrolling: its list scrolls by itself', () => {
     render(
       <CommandDialog open>
-        <CommandInput placeholder="Search teams, pages, or actions..." />
-        <CommandList />
+        <CommandDialogMenu>
+          <CommandInput placeholder="Search teams, pages, or actions..." />
+          <CommandList />
+        </CommandDialogMenu>
       </CommandDialog>
     );
 

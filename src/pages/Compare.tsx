@@ -86,7 +86,7 @@ const CompareContent: React.FC = () => {
         </div>
 
         {/* Comparison Content */}
-        <CompareOutcome team1={team1} team2={team2} comparison={comparison} />
+        <CompareOutcome teams={teams || []} team1={team1} team2={team2} comparison={comparison} />
       </div>
     </>
   );

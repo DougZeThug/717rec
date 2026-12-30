@@ -6,12 +6,14 @@ import { TeamLogo } from '@/components/shared/TeamLogo';
 import { Button } from '@/components/ui/button';
 import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useOtherSide } from '@/hooks/teams/useOtherSide';
 import { useSeasonCard } from '@/hooks/teams/useSeasonCard';
 import { cn } from '@/lib/utils';
 import type { Team } from '@/types';
 import { historySeasonHref } from '@/utils/historyLinks';
 import type { SeasonCard } from '@/utils/seasonCard/buildSeasonCard';
 import { cardParams, cardPath, readLinkedMoment, readMoment } from '@/utils/seasonCard/momentLink';
+import type { OtherSide } from '@/utils/seasonCard/otherSide';
 import { cardMessage, type CardPresentation, presentCard } from '@/utils/seasonCard/presentCard';
 import { toTeamSlug } from '@/utils/teamSlug';
 
@@ -43,11 +45,13 @@ const asOf = () =>
   );
 
 /** The card itself: whose season, the story, its results, then the full record. */
-const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: string | null }> = ({
-  card,
-  shown,
-  logoUrl,
-}) => (
+const CardFace: React.FC<{
+  card: SeasonCard;
+  shown: CardPresentation;
+  logoUrl: string | null;
+  /** The other team's story of the same match. */
+  otherSide: readonly OtherSide[];
+}> = ({ card, shown, logoUrl, otherSide }) => (
   <article
     aria-labelledby="season-card-title"
     className="border border-paper-ink bg-paper-cream p-4 text-paper-ink shadow-[6px_6px_0_var(--color-paper-navy)] sm:p-6"
@@ -106,6 +110,11 @@ const CardFace: React.FC<{ card: SeasonCard; shown: CardPresentation; logoUrl: s
           {shown.link.label}
         </Link>
       )}
+      {otherSide.map(({ label, to }) => (
+        <Link key={to} to={to} className={LINK}>
+          {label}
+        </Link>
+      ))}
       <Link to={historySeasonHref(card.seasonId)} className={LINK}>
         Season standings
       </Link>
@@ -183,6 +192,7 @@ const LoadedCard: React.FC<{ card: SeasonCard; team: Team }> = ({ card, team }) 
   const navigate = useNavigate();
   const { option, change } = readMoment(card, readLinkedMoment(searchParams));
   const shown = presentCard(card, option);
+  const otherSide = useOtherSide(team.id, card, option);
   const logoUrl = team.imageUrl || team.logoUrl || null;
   const choose = (key: string) => {
     const next = card.options.find((entry) => entry.key === key);
@@ -206,7 +216,7 @@ const LoadedCard: React.FC<{ card: SeasonCard; team: Team }> = ({ card, team }) 
         </p>
       )}
       <div className="space-y-5 @5xl:grid @5xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @5xl:items-start @5xl:gap-x-10 @5xl:space-y-0">
-        <CardFace card={card} shown={shown} logoUrl={logoUrl} />
+        <CardFace card={card} shown={shown} logoUrl={logoUrl} otherSide={otherSide} />
         <div className="space-y-4">
           {card.options.length > 1 && (
             <label className="block text-sm font-medium">

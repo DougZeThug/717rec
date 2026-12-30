@@ -215,13 +215,39 @@ Not applicable to navigation itself.
 
 ## Modifiers
 
-| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                                                                               | Changed while on the page                                                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The user's role      | Decides only whether the three guarded routes render, redirect, or refuse. Every other route renders the same for every role.                                                                                                                                                                                                                                                | Signing out in another tab takes effect here immediately and can remove controls under the cursor. It does not force a redirect off an unguarded page. |
-| The record's state   | A team and a live match are read from the URL (`/teams/:teamId`, `/matches/:matchId/live`). Compare reads two team ids, the playoffs page a bracket id, and the consent page a request number. For a team or a match, a missing or invalid id gives that page's own empty state, not the 404 page.                                                                           | No effect on routing.                                                                                                                                  |
-| The season's state   | No effect on which routes exist.                                                                                                                                                                                                                                                                                                                                             | No effect.                                                                                                                                             |
-| Viewport             | The navigation bar collapses to a menu on a narrow screen.                                                                                                                                                                                                                                                                                                                   | Re-flows on rotation.                                                                                                                                  |
-| Keys the app honours | **Cmd/Ctrl+K opens a command palette** for searching and jumping to one of nine pages, or to a team by name. It is the app's one global shortcut and it exists only on a screen 768 pixels or wider — on a phone there is no way to reach it. It lives in the top bar as a search icon, whose tooltip names the shortcut. Tab reaches a skip link to the main content first. | The palette can be opened at any time and closed with Escape.                                                                                          |
+| Modifier             | Set at arrival                                                                                                                                                                                                                                                                                                                                                                                 | Changed while on the page                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The user's role      | Decides only whether the three guarded routes render, redirect, or refuse. Every other route renders the same for every role.                                                                                                                                                                                                                                                                  | Signing out in another tab takes effect here immediately and can remove controls under the cursor. It does not force a redirect off an unguarded page. |
+| The record's state   | A team and a live match are read from the URL (`/teams/:teamId`, `/matches/:matchId/live`). Compare reads two team ids, the playoffs page a bracket id, and the consent page a request number. For a team or a match, a missing or invalid id gives that page's own empty state, not the 404 page.                                                                                             | No effect on routing.                                                                                                                                  |
+| The season's state   | No effect on which routes exist.                                                                                                                                                                                                                                                                                                                                                               | No effect.                                                                                                                                             |
+| Viewport             | The navigation bar collapses to a menu on a narrow screen.                                                                                                                                                                                                                                                                                                                                     | Re-flows on rotation.                                                                                                                                  |
+| Keys the app honours | **Cmd/Ctrl+K opens a command palette** for searching and jumping to a page, or to any listed team by name ([Search](#search)). It is the app's one global shortcut and it exists only on a screen 768 pixels or wider — on a phone there is no way to reach it. It lives in the top bar as a search icon, whose tooltip names the shortcut. Tab reaches a skip link to the main content first. | The palette can be opened at any time and closed with Escape.                                                                                          |
+
+## Search
+
+The search icon in the top bar and Cmd/Ctrl+K open the same dialog, "Search". With an
+empty field it lists the pages and the first ten teams, then "View all N teams...". The
+pages include Playoffs, Help, Contact and Join the League. A guest also has "Sign in", which
+comes back to the same page afterwards, as the top bar's button does; a signed-in user does
+not have it (2026-12-30).
+
+A text searches **every listed team**, not only the ten on the list (2026-12-30). Capital
+letters, quotes, dots, spaces and hyphens do not count, and "&" is the same as "and":
+"toss dbag" finds Toss D.Bag. The team with exactly that name is the first row, so Enter
+opens it, also when the teams arrive after the typing. Then come the names that hold the
+text, ten at most. A team in a hidden division is never found.
+
+When there is something to say about the teams, one line under the list says it:
+
+| What happened               | The line                                                                  |
+| --------------------------- | ------------------------------------------------------------------------- |
+| The teams are still loading | "Loading teams..."                                                        |
+| The phone is offline        | "You are offline. The teams load when you are back online."               |
+| The teams could not be read | "The teams did not load.", with a **Try again** row; the pages still work |
+| The league lists no team    | "No teams are listed yet."                                                |
+| Nothing has the text in it  | "No team or page matches this text."                                      |
+
+Closing it empties the field. Escape gives the focus back to where it was before (2026-12-30).
 
 ## Cancel and interrupt
 
@@ -338,11 +364,11 @@ development build the analytics call does nothing.
   brings those back.
 - **The command palette is desktop-only.** Cmd/Ctrl+K does nothing below 768
   pixels, where the app is most used.
-- **Six routes are never in a menu, by design.** `/forgot-password` and
+- **Six routes are not in the top bar, the tab bar or the user menu, by design.** `/forgot-password` and
   `/reset-password` are reached from the sign-in form and from an email;
   `/oauth/consent` is reached by another app; the not-found route is reached by
   being wrong; `/join` is reached from the Join the League button on the home
-  page; `/recap/:seasonSlug/:week` is reached from the home page's Weekly Recap
+  page and from Search; `/recap/:seasonSlug/:week` is reached from the home page's Weekly Recap
   block and from shared links. Three more are reached by a link inside a page rather than
   from the top bar or the tab bar: a team, a live match and an admin section.
   Every other route is offered by the top bar,

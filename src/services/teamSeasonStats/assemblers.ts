@@ -11,7 +11,7 @@ export const buildSeasonBreakdown = (
   matchesBySeason: Map<string, MatchRecord[]>,
   playoffMatchesBySeason: Map<string, PlayoffMatchRecord[]>,
   teamDivisionMap: Map<string, string>,
-  place: Pick<SeasonBreakdown, 'isTiedPlace' | 'bracketHref'>
+  rest: Pick<SeasonBreakdown, 'isTiedPlace' | 'bracketHref' | 'correction'>
 ): SeasonBreakdown => {
   const seasonId = stat.season_id;
   const seasonMatches = matchesBySeason.get(seasonId) || [];
@@ -52,7 +52,7 @@ export const buildSeasonBreakdown = (
     playoffWins,
     playoffLosses,
     playoffRank: stat.playoff_rank,
-    ...place,
+    ...rest,
     // While the playoffs still run, an empty place is not a gap.
     isPlaceUnderReview:
       stat.playoff_rank === null &&

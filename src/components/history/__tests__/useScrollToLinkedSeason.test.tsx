@@ -2,10 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { createMemoryRouter, NavigationType, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-// The hook keeps one fact per tab (has the first page been drawn?), so each
-// test loads a fresh copy of it, as a new tab would.
-let useScrollToLinkedSeason: (ready: boolean) => void;
-let isReturnToHistory: typeof import('../useScrollToLinkedSeason').isReturnToHistory;
+import { isReturnToHistory, useScrollToLinkedSeason } from '../useScrollToLinkedSeason';
 
 const Page = ({ ready }: { ready: boolean }) => {
   useScrollToLinkedSeason(ready);
@@ -13,6 +10,9 @@ const Page = ({ ready }: { ready: boolean }) => {
     <main tabIndex={-1}>
       {ready && (
         <>
+          <button type="button" id="record-book">
+            League Record Book
+          </button>
           <h3 id="season-s-fall" tabIndex={-1}>
             Fall 2025
           </h3>
@@ -30,9 +30,9 @@ const flushFrames = () =>
     vi.advanceTimersByTime(50);
   });
 
-beforeEach(async () => {
-  vi.resetModules();
-  ({ useScrollToLinkedSeason, isReturnToHistory } = await import('../useScrollToLinkedSeason'));
+beforeEach(() => {
+  // The hook leaves a note on the browser's entry: each test starts as a new tab.
+  window.history.replaceState(null, '');
   vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout'] });
   Element.prototype.scrollIntoView = scrollIntoView;
 });
@@ -71,6 +71,28 @@ describe('useScrollToLinkedSeason', () => {
 
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
     expect(document.activeElement).toHaveAttribute('id', 'season-s-fall');
+  });
+
+  it('lands on the Record Book by its address', async () => {
+    const { router } = renderAt(['/playoffs']);
+    await act(async () => {
+      await router.navigate('/history#record-book');
+    });
+    flushFrames();
+
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toHaveAttribute('id', 'record-book');
+  });
+
+  it('gives the Record Book its focus on a return, and leaves the scroll alone', async () => {
+    const { router } = renderAt(['/playoffs', '/history#record-book', '/playoffs']);
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    flushFrames();
+
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.activeElement).toHaveAttribute('id', 'record-book');
   });
 
   it('leaves Back and Forward to the reader’s own scroll position', async () => {

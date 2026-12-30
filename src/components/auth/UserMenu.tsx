@@ -117,8 +117,12 @@ const UserMenu: React.FC<UserMenuProps> = React.memo(({ className: _className })
           <User className="size-4 mr-0 sm:mr-1" />
           {/* Below 640px only the icon shows, as the Sign in button does. The
               aria-label keeps the button's name, and min-w-11 keeps a 44px tap
-              target (the icon alone would leave the button about 28px wide). */}
-          <span className="hidden sm:inline">{profile?.username || 'User'}</span>
+              target (the icon alone would leave the button about 28px wide).
+              From lg a long name is cut, or it pushes Search off the window: the
+              menu shows it whole. */}
+          <span className="hidden sm:inline lg:max-w-22 lg:truncate">
+            {profile?.username || 'User'}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

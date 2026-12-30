@@ -22,6 +22,22 @@ vi.mock('@/hooks/useMobile', () => ({ useIsMobile: () => isMobile }));
 vi.mock('@/hooks/useTeamCareerPowerScore', () => ({
   useTeamCareerPowerScore: () => query,
 }));
+/** The seasons with a result that changed after they closed. */
+let corrected: string[] = [];
+let isChecking = false;
+vi.mock('@/hooks/teams/seasonBreakdown', () => ({
+  useTeamSeasonBreakdown: () => ({
+    advancedStats: isChecking
+      ? undefined
+      : {
+          seasons: corrected.map((seasonId) => ({
+            seasonId,
+            correction: { hasRecord: true, hasGames: true },
+          })),
+        },
+    isLoading: isChecking,
+  }),
+}));
 
 /** jsdom has no layout, so the responsive box would collapse to nothing. */
 vi.mock('recharts', async () => {
@@ -53,6 +69,8 @@ describe('TeamCareerPowerScoreChart', () => {
     isDarkSurface = false;
     isMobile = false;
     query = { data: [season()], isLoading: false };
+    corrected = [];
+    isChecking = false;
   });
 
   it('shows placeholders while the seasons are still loading', () => {
@@ -132,6 +150,30 @@ describe('TeamCareerPowerScoreChart', () => {
     const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
 
     expect(container.querySelectorAll('circle[stroke="white"]')).toHaveLength(1);
+  });
+
+  it('does not draw the old score of a season with a corrected result, and says why', () => {
+    query = {
+      data: [season(), season({ seasonId: 'fall', seasonName: 'Fall 2026', powerScore: 81 })],
+      isLoading: false,
+    };
+    corrected = ['fall'];
+    const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+
+    expect(container.querySelectorAll('circle[stroke="white"]')).toHaveLength(1);
+    expect(
+      screen.getByRole('img', { name: /Summer 1 2026 72\.0; Fall 2026 under review\./u })
+    ).toBeInTheDocument();
+    expect(screen.getByText('Power Score under review: Fall 2026.')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('81');
+  });
+
+  it('waits for the check of the results before it draws a score', () => {
+    isChecking = true;
+    const { container } = render(<TeamCareerPowerScoreChart teamId="t1" standalone />);
+
+    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelectorAll('.paper-skel').length).toBeGreaterThan(0);
   });
 
   it.each([

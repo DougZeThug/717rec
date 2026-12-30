@@ -39,11 +39,16 @@ export interface SeasonCardOption {
   label: string;
   headline: string;
   /**
+   * The headline for a place with no results beside it: the team page and the pasted text.
+   * It says which night, which teams or which part of the season. None: `headline` does.
+   */
+  alone?: string;
+  /**
    * What the headline leaves open. It repeats no score that the results under it
    * print: only a strip has none.
    */
   text: string;
-  /** One short fact that goes after the headline in the pasted text. */
+  /** One short fact that goes after `alone` in the pasted text, and says nothing twice. */
   share?: string;
   /** The title in one line, for a list of champions that names the team already. */
   line?: string;
@@ -61,6 +66,8 @@ export interface SeasonCardOption {
   keyIds?: string[];
   /** What the one marked match of a strip was: "First win". */
   mark?: string;
+  /** The losses that a title answered, by match id. Another team can tell the same match. */
+  answeredIds?: string[];
   /** The matches behind a story of many, for the reader who asks to see them. */
   proof?: { label: string; parts: Array<{ title: string | null; matchIds: string[] }> };
   /** The match that decided the story: its score is printed in orange. */
@@ -82,11 +89,12 @@ export interface SeasonCard {
   seasonName: string;
   divisionName: string | null;
   finish: string | null;
-  /** Said on every version of the card while its finish is in doubt. */
+  /** Said on every version of the card while its finish or its record is in doubt. */
   notice: string | null;
-  /** Null when the match rows do not add up to the stored totals. */
+  /** Null when the match rows do not add up to the record. */
   parts: { regular: string; playoffs: string | null } | null;
-  total: string;
+  /** Null while the results deny the stored record and do not give the right one. */
+  total: string | null;
   /** Regular season by date, then the playoffs. Empty when `parts` is null. */
   matches: NamedMatch[];
   /** Never empty: the plain record is always one of them. */
@@ -133,8 +141,15 @@ const roundNameOf = (
   });
 };
 
-const DISPUTED =
-  'The season record and the playoff results do not agree yet, so this card names no finish.';
+/** Why the card leaves out the finish, the record, or both. Null: it has them. */
+const noticeOf = (isDisputed: boolean, hasRecord: boolean): string | null => {
+  if (!hasRecord) {
+    return `The season record and the results do not agree yet, so this card gives no record${isDisputed ? ' and no finish' : ''}.`;
+  }
+  return isDisputed
+    ? 'The season record and the playoff results do not agree yet, so this card names no finish.'
+    : null;
+};
 
 const asText = ({ wins, losses }: { wins: number; losses: number }) => `${wins}–${losses}`;
 
@@ -177,7 +192,7 @@ export const buildSeasonCard = (
 
   const mine = seasonMatches(source, season.id);
   // A row that is missing, or stored twice, would print a false pattern.
-  const { addsUp, isDisputed, ...trusted } = trustBracket(source, season, mine);
+  const { addsUp, hasRecord, isDisputed, ...trusted } = trustBracket(source, season, mine);
   const matches = (addsUp ? mine : []).map((match): NamedMatch => {
     const id = match.opponentId;
     const opponentName = id && !source.droppedOut.includes(id) ? nameOf(id) : null;
@@ -194,7 +209,8 @@ export const buildSeasonCard = (
         playoffs: playoffs.length > 0 ? asText(recordOf(playoffs)) : null,
       }
     : null;
-  const total = asText({ wins: season.matchWins, losses: season.matchLosses });
+  const { matchWins: wins, matchLosses: losses } = trusted.season;
+  const total = hasRecord ? asText({ wins, losses }) : null;
 
   const compareLink = (opponentId: string) =>
     hasCompare(opponentId)
@@ -214,13 +230,10 @@ export const buildSeasonCard = (
   const record: SeasonCardOption = {
     key: 'record',
     label: 'Plain record',
-    headline: `${total} in ${season.name}.`,
-    text: recordText(
-      teamName,
-      total,
-      parts,
-      matches.filter((match) => match.result === 'T').length
-    ),
+    headline: total ? `${total} in ${season.name}.` : `${season.name}. Record under review.`,
+    text: total
+      ? recordText(teamName, total, parts, matches.filter((match) => match.result === 'T').length)
+      : `The results of ${teamName} do not give a full record yet.`,
     share: parts?.playoffs
       ? `${parts.regular} in the regular season, ${parts.playoffs} in the playoffs.`
       : undefined,
@@ -228,8 +241,7 @@ export const buildSeasonCard = (
     matchIds: [],
     link: null,
   };
-  // What a recap said about the finish can be the very thing in doubt.
-  const notes = (isDisputed ? [] : editions)
+  const notes = editions
     .filter((edition) => edition.line)
     .map((edition): SeasonCardOption => ({
       key: `week-${edition.weekNumber}`,
@@ -253,8 +265,10 @@ export const buildSeasonCard = (
     }));
 
   const now = today.get(teamId)?.name.trim() ?? null;
-  const options =
+  const told =
     moments.length > 0 ? [...moments, ...notes, record, ...plain] : [record, ...plain, ...notes];
+  // While the finish is in doubt the card tells no story of that season.
+  const options = isDisputed ? [record] : told;
   return {
     kind: 'card',
     card: {
@@ -264,7 +278,7 @@ export const buildSeasonCard = (
       seasonName: season.name,
       divisionName: season.divisionName,
       finish: lastSeasonFinish(trusted.season),
-      notice: isDisputed ? DISPUTED : null,
+      notice: noticeOf(isDisputed, hasRecord),
       parts,
       total,
       matches,

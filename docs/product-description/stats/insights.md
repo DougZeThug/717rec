@@ -247,7 +247,9 @@ its team page. A team whose row is gone is plain text.
 4. **Records: numbers to beat.** The longest run of wins in one season and the
    highest season Power Score (both by the Record Book's own rules), and the most
    match wins in one season, playoffs included. Every joint holder shows; a team
-   that did it twice shows once with both seasons.
+   that did it twice shows once with both seasons. "Open the Record Book" goes to
+   the [Record Book](../history/past-seasons.md#leave-without-changing-anything), already open
+   (2026-12-30).
 
    After a corrected result (2026-12-30) the wins are the checked ones. When a team whose
    record is unknown could hold or share a record, that record names nobody: the next team is

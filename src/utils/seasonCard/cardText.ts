@@ -28,7 +28,7 @@ export const patternInWords = (
 export const recordParts = ({ parts, total }: SeasonCard): Array<[string, string]> => [
   ...(parts ? [['Regular', parts.regular] as [string, string]] : []),
   ...(parts?.playoffs ? [['Playoffs', parts.playoffs] as [string, string]] : []),
-  ['All', total],
+  total ? ['All', total] : ['Record', 'Under review'],
 ];
 
 /**

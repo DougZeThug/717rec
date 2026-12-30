@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   historySeasonHref,
+  linkedPartFromHash,
   nightFromSearch,
+  RECORD_BOOK_HREF,
   seasonAnchorId,
   seasonIdFromHash,
 } from '../historyLinks';
@@ -19,6 +21,16 @@ describe('historyLinks', () => {
     expect(seasonIdFromHash('#match-1')).toBeNull();
     expect(seasonIdFromHash('#season-')).toBeNull();
     expect(seasonIdFromHash('#season-%E0')).toBeNull();
+  });
+
+  it('names the part an address points at: a season, the Record Book, or none', () => {
+    expect(linkedPartFromHash(new URL(RECORD_BOOK_HREF, 'https://league.test').hash)).toBe(
+      'record-book'
+    );
+    expect(linkedPartFromHash('#season-abc-123')).toBe('season-abc-123');
+    expect(linkedPartFromHash('')).toBeNull();
+    expect(linkedPartFromHash('#season-')).toBeNull();
+    expect(linkedPartFromHash('#match-1')).toBeNull();
   });
 
   it('takes one league night along and reads it back', () => {

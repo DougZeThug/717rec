@@ -289,7 +289,10 @@ other team.
 **URL state.** None. The dialog is not a route, so a part-filled report cannot be
 linked to and a reload closes it.
 
-**On a phone.** The dialog becomes a bottom drawer. The Score Report box is three
+**On a phone.** The dialog becomes a bottom drawer. The two team names stand beside
+each other, or one under the other when the drawer is narrow for its text (a small
+phone with 200% text; since 2026-12-30). A name breaks between words, and only a word
+wider than the drawer breaks inside. The Score Report box is three
 rows tall. The card's rows stack, putting the Report button under the team names.
 
 **Accessibility.** Every field has a real label and required fields are marked with

@@ -20,6 +20,12 @@ export interface SeasonBreakdown {
   // Advanced metrics
   sos: number | null;
   powerScore: number | null;
+  /**
+   * Set when a result was corrected after the season closed: the Power Score is old
+   * then, and not given. The wins and losses, and the games, are the ones the results
+   * give, or under review where they do not give them.
+   */
+  correction?: { hasRecord: boolean; hasGames: boolean } | null;
   // Playoff stats
   playoffWins: number;
   playoffLosses: number;
@@ -71,6 +77,8 @@ export type LeagueSeasonResult = TeamSeasonResult & {
   teamId: string;
   /** The season's start date (YYYY-MM-DD); null only if the season is unknown. */
   seasonStartDate: string | null;
+  /** The season and its playoffs are both closed: its record does not change any more. */
+  isOver: boolean;
 };
 
 export interface TeamAdvancedStats {
@@ -78,7 +86,8 @@ export interface TeamAdvancedStats {
   // Aggregated trends
   bestSeason: SeasonBreakdown | null;
   worstSeason: SeasonBreakdown | null;
-  averagePowerScore: number;
+  /** Null while no season has a Power Score to count. */
+  averagePowerScore: number | null;
   powerScoreTrend: 'improving' | 'declining' | 'stable';
   /** How many rated seasons the trend compares; null with fewer than two. */
   powerScoreTrendCounts: { recent: number; previous: number } | null;

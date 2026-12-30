@@ -104,7 +104,8 @@ check their figures (2026-12-30). The offseason edition of
 score marks both out of date, like every other match-derived screen, so an
 open book reads them again. It remembers being open
 for this browser tab, like the seasons, so Back from a holder's team page
-returns to it open. A failed read shows "The record book did not load." and
+returns to it open. It has an address of its own, `/history#record-book`
+([A link to the Record Book](#leave-without-changing-anything)). A failed read shows "The record book did not load." and
 **Try again**. If only the career totals fail, the other three records stay.
 
 A line at the top gives the coverage: "Across 10 completed seasons: Spring
@@ -258,6 +259,11 @@ it load, and stops at the reader's first scroll, tap or key (2026-12-21). Back
 returns to the spot, and the link, the reader pressed. That season's **Full Season
 Recap is already open** (2026-12-24); the other seasons stay closed. A recap the
 reader closed stays closed on Back and a reload; pressing the link again opens it.
+
+**A link to the Record Book** (`/history#record-book`, from "Open the Record Book" on
+Insights; 2026-12-30) works in the same way: the book is open, and its title bar is in view
+and has the focus. A book the reader closed stays closed on Back and a reload, and a reload
+keeps the reader's place on the page. `/history` alone opens with the book closed, as before.
 
 **A link to one night of a season** (2026-12-29). The Schedule's link on a night of an old
 season also names the night (`/history?night=2026-10-15#season-<id>`). Then that night's

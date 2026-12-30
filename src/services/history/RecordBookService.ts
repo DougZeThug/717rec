@@ -8,6 +8,7 @@ import type {
   RecordRegularMatch,
   RecordSeasonStat,
 } from '@/utils/history/recordBook';
+import type { SeasonResults } from '@/utils/history/verifiedTotals';
 
 interface MatchRow {
   id: string;
@@ -25,6 +26,9 @@ interface MatchRow {
 const MATCH_COLUMNS =
   'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
 
+const PLAYOFF_COLUMNS =
+  'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score';
+
 const isLevel = ({ team1_game_wins: one, team2_game_wins: two }: MatchRow): boolean =>
   one !== null && one > 0 && one === two;
 
@@ -40,6 +44,31 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   winnerId: row.winner_id,
   isLevel: isLevel(row),
   games: gamesOf(row.team1_game_wins, row.team2_game_wins),
+});
+
+interface PlayoffRow {
+  id: string;
+  bracket_id: string | null;
+  round: number | null;
+  position: number | null;
+  match_type: string | null;
+  team1_id: string | null;
+  team2_id: string | null;
+  winner_id: string | null;
+  team1_score: number | null;
+  team2_score: number | null;
+}
+
+const toPlayoffMatch = (row: PlayoffRow): RecordPlayoffMatch => ({
+  id: row.id,
+  bracketId: row.bracket_id,
+  round: row.round,
+  position: row.position,
+  matchType: row.match_type,
+  team1Id: row.team1_id,
+  team2Id: row.team2_id,
+  winnerId: row.winner_id,
+  games: gamesOf(row.team1_score, row.team2_score),
 });
 
 /**
@@ -115,9 +144,7 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
         (from, to) =>
           supabase
             .from('playoff_matches')
-            .select(
-              'id, bracket_id, round, position, match_type, team1_id, team2_id, winner_id, team1_score, team2_score'
-            )
+            .select(PLAYOFF_COLUMNS)
             .not('winner_id', 'is', null)
             .order('id', { ascending: true })
             .range(from, to),
@@ -166,16 +193,56 @@ export const fetchRecordBookSource = async (): Promise<RecordBookSource> => {
       gameLosses: row.game_losses,
     })),
     regularMatches: mergeMatches(current, archived),
-    playoffMatches: playoffs.map((row): RecordPlayoffMatch => ({
-      id: row.id,
-      bracketId: row.bracket_id,
-      round: row.round,
-      position: row.position,
-      matchType: row.match_type,
-      team1Id: row.team1_id,
-      team2Id: row.team2_id,
-      winnerId: row.winner_id,
-      games: gamesOf(row.team1_score, row.team2_score),
+    playoffMatches: playoffs.map(toPlayoffMatch),
+  };
+};
+
+/**
+ * Every result of a few seasons, for a page that checks the stored records of those
+ * seasons only (the Teams page, between seasons): a small part of the Record Book's read.
+ *
+ * @throws {DatabaseError} When any read fails: with half the results nothing can be checked.
+ */
+export const fetchSeasonResults = async (seasonIds: readonly string[]): Promise<SeasonResults> => {
+  if (seasonIds.length === 0) return { brackets: [], regularMatches: [], playoffMatches: [] };
+  const ids = [...seasonIds];
+  const readMatches = (table: 'matches' | 'matches_archive') =>
+    fetchAllPages(
+      (from, to) =>
+        supabase
+          .from(table)
+          .select(MATCH_COLUMNS)
+          .in('season_id', ids)
+          .eq('iscompleted', true)
+          .order('id', { ascending: true })
+          .range(from, to),
+      'Failed to fetch the results of the season'
+    );
+  const [current, archived, playoffs] = await Promise.all([
+    readMatches('matches'),
+    readMatches('matches_archive'),
+    fetchAllPages(
+      (from, to) =>
+        supabase
+          .from('playoff_matches')
+          // Two foreign keys join playoff_matches to brackets, so the embed names one.
+          .select(
+            `${PLAYOFF_COLUMNS}, brackets!playoff_matches_bracket_id_fkey!inner(id, season_id, format)`
+          )
+          .in('brackets.season_id', ids)
+          .not('winner_id', 'is', null)
+          .order('id', { ascending: true })
+          .range(from, to),
+      'Failed to fetch the playoff results of the season'
+    ),
+  ]);
+  return {
+    brackets: playoffs.map(({ brackets: { id, season_id, format } }) => ({
+      id,
+      seasonId: season_id,
+      format,
     })),
+    regularMatches: mergeMatches(current, archived),
+    playoffMatches: playoffs.map(toPlayoffMatch),
   };
 };

@@ -362,7 +362,7 @@ describe('OffseasonEdition', () => {
     renderEdition();
     expect(screen.getByRole('link', { name: /Open the Record Book/u })).toHaveAttribute(
       'href',
-      '/history'
+      '/history#record-book'
     );
   });
 

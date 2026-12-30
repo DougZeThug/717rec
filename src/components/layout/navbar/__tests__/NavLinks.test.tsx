@@ -157,9 +157,10 @@ describe('NavLinks', () => {
 
   /**
    * The desktop row gives the brand its full width, so the pills make the room:
-   * tighter between 1280 and 1320, icon only below 1280. The label stays in the
-   * page for screen readers, and the phone menu is untouched. An admin has one
-   * more pill, so every step comes later for them.
+   * tighter below 1400, icon only below 1280 (1400 with Admin, one more pill).
+   * Teams, Schedule and Standings always keep their names. A hidden label stays in
+   * the page for screen readers, and the phone menu is untouched. The real widths
+   * are measured in e2e/header-names.spec.ts.
    */
   describe('the desktop row making room for the brand', () => {
     const renderRow = (isMobile = false) =>
@@ -192,11 +193,19 @@ describe('NavLinks', () => {
       signedOutWithoutAdmin();
       renderRow();
 
-      const label = screen.getByText('Standings');
+      const label = screen.getByText('History');
       expect(label).toHaveClass('max-xl:sr-only');
       expect(label).toBeInTheDocument();
       // The icon sheds its gap with the label.
       expect(label.previousElementSibling).toHaveClass('xl:mr-2');
+    });
+
+    it.each(['Teams', 'Schedule', 'Standings'])('always shows the name of %s', (name) => {
+      renderRow();
+
+      const label = screen.getByText(name);
+      expect(label.className).not.toMatch(/sr-only/);
+      expect(label.previousElementSibling).toHaveClass('mr-2');
     });
 
     it('tightens the padding until the row has room for the full pills', () => {
@@ -204,21 +213,20 @@ describe('NavLinks', () => {
       renderRow();
 
       const link = screen.getByRole('link', { name: 'Standings' });
-      expect(link).toHaveClass('px-2', 'min-[1320px]:px-3');
+      expect(link).toHaveClass('px-2', 'min-[87.5rem]:px-3');
     });
 
     it('waits for wider windows before an admin gets labels and full padding', () => {
       renderRow();
 
-      const link = screen.getByRole('link', { name: 'Standings' });
+      const link = screen.getByRole('link', { name: 'History' });
       expect(link).toHaveClass('px-2');
-      // Full padding would push the row 11px past its container, so Admin keeps
-      // px-2 at every width.
-      expect(link).not.toHaveClass('min-[1420px]:px-3');
-      expect(link).not.toHaveClass('min-[1320px]:px-3');
-      const label = screen.getByText('Standings');
-      expect(label).toHaveClass('max-[1340px]:sr-only');
-      expect(label.previousElementSibling).toHaveClass('min-[1340px]:mr-2');
+      // Full padding would push the row past its container, so Admin keeps px-2
+      // at every width.
+      expect(link.className).not.toMatch(/px-3/);
+      const label = screen.getByText('History');
+      expect(label).toHaveClass('max-[87.5rem]:sr-only');
+      expect(label.previousElementSibling).toHaveClass('min-[87.5rem]:mr-2');
       expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument();
     });
 
@@ -226,7 +234,7 @@ describe('NavLinks', () => {
       signedOutWithoutAdmin();
       renderRow();
 
-      expect(screen.getByRole('link', { name: 'Standings' })).toHaveAttribute('title', 'Standings');
+      expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('title', 'History');
     });
 
     it('leaves the phone menu as it was: full label, wide padding, no tooltip', () => {
@@ -235,7 +243,7 @@ describe('NavLinks', () => {
       const link = screen.getByRole('link', { name: 'Standings' });
       expect(link).toHaveClass('px-4', 'py-3');
       expect(link).not.toHaveAttribute('title');
-      const label = screen.getByText('Standings');
+      const label = screen.getByText('History');
       expect(label).not.toHaveClass('max-xl:sr-only');
       expect(label.className).toBe('text-base');
       expect(label.previousElementSibling).toHaveClass('mr-3');

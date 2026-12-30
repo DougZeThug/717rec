@@ -372,7 +372,12 @@ match in the hash, which the schedule reads to scroll to the card.
 and a long word breaks; no part of it is cut. The **Score** button is at least 44
 pixels tall and 104 wide, with the same width for every label, so nothing moves
 when the live scores arrive. On a phone narrower than about 380 pixels, or with
-larger text, the action goes on its own line under the opponent. The label
+larger text, the action goes on its own line under the opponent. A final row is
+shorter, so the match still to play stands clear of the tab bar (since 2026-12-30):
+its result stays beside the opponent, its name is smaller below 390 pixels, and it
+has no logo below 360 pixels. On a 320 × 568 phone, with a 7:00 result over the 8:30
+match, **Score match** ends 48 pixels above the bar (before: 3 pixels above it, or
+11 to 19 under it with long names). The label
 row's **Schedule** link and both actions of each **Score owed** line are 44
 pixels tall, and the two actions fit side by side on a 320-pixel phone.
 

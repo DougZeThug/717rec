@@ -1,7 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { Command, CommandDialog, CommandGroup, CommandItem, CommandList } from '../command';
+import {
+  Command,
+  CommandDialog,
+  CommandDialogMenu,
+  CommandGroup,
+  CommandItem,
+  CommandList,
+} from '../command';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -83,11 +90,13 @@ const renderCommand = () =>
 const renderPalette = () =>
   render(
     <CommandDialog open>
-      <CommandList>
-        <CommandGroup heading="Teams">
-          <CommandItem>Red Roof Rockets</CommandItem>
-        </CommandGroup>
-      </CommandList>
+      <CommandDialogMenu>
+        <CommandList>
+          <CommandGroup heading="Teams">
+            <CommandItem>Red Roof Rockets</CommandItem>
+          </CommandGroup>
+        </CommandList>
+      </CommandDialogMenu>
     </CommandDialog>
   );
 

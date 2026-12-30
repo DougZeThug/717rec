@@ -44,10 +44,12 @@ export interface CardPresentation {
   finish: string | null;
   record: Array<[string, string]>;
   headline: string;
+  /** The headline where no result stands beside it, as in the pasted text. */
+  alone: string;
   text: string;
   /** One short fact for the pasted text, or null when the headline says it all. */
   share: string | null;
-  /** Why the card names no finish, while it is in doubt. */
+  /** Why the card names no finish or no record, while it is in doubt. */
   notice: string | null;
   isTitle: boolean;
   /** The matches of the headline, each with its score. Empty for a strip. */
@@ -120,6 +122,9 @@ const toProof = (card: SeasonCard, option: SeasonCardOption): CardPresentation['
       }
     : null;
 
+/** What the headline says where nothing under it explains it. */
+export const headlineAlone = ({ alone, headline }: SeasonCardOption): string => alone ?? headline;
+
 export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPresentation => {
   const isStrip = option.treatment === 'strip';
   return {
@@ -131,6 +136,7 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
     finish: card.finish,
     record: recordParts(card),
     headline: option.headline,
+    alone: headlineAlone(option),
     text: option.text,
     share: option.share ?? null,
     notice: card.notice,
@@ -156,14 +162,14 @@ export const presentCard = (card: SeasonCard, option: SeasonCardOption): CardPre
 };
 
 /**
- * The words for a group chat: whose season, the headline with one fact, and why
- * no finish is named. The link that goes after them opens the card, which has
+ * The words for a group chat: whose season, a headline that stands alone with one fact,
+ * and why no finish is named. The link that goes after them opens the card, which has
  * every score.
  */
 export const cardMessage = (shown: CardPresentation): string =>
   [
     [shown.teamName, shown.seasonName].join(' · '),
-    [shown.headline, shown.share].filter(Boolean).join(' '),
+    [shown.alone, shown.share].filter(Boolean).join(' '),
     shown.notice,
   ]
     .filter(Boolean)

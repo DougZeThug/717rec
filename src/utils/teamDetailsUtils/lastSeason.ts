@@ -22,7 +22,7 @@ export const isTiesOnly = (season: TeamSeasonResult): boolean =>
  * tie stored with no game counts is still skipped, as is a season row with no
  * result at all, such as a season that has just begun. Null for a team with none.
  */
-export const pickLastSeason = (seasons: readonly TeamSeasonResult[]): TeamSeasonResult | null =>
+export const pickLastSeason = <T extends TeamSeasonResult>(seasons: readonly T[]): T | null =>
   seasons.find(
     (season) =>
       season.matchWins + season.matchLosses > 0 ||
@@ -48,7 +48,7 @@ export const newestSeasonFirst = (
  */
 export const lastSeasonByTeam = (
   rows: readonly LeagueSeasonResult[]
-): Map<string, TeamSeasonResult> => {
+): Map<string, LeagueSeasonResult> => {
   const byTeam = new Map<string, LeagueSeasonResult[]>();
   for (const row of rows) {
     const teamRows = byTeam.get(row.teamId);
@@ -56,7 +56,7 @@ export const lastSeasonByTeam = (
     else byTeam.set(row.teamId, [row]);
   }
 
-  const last = new Map<string, TeamSeasonResult>();
+  const last = new Map<string, LeagueSeasonResult>();
   for (const [teamId, teamRows] of byTeam) {
     const season = pickLastSeason(teamRows.sort(newestSeasonFirst));
     if (season) last.set(teamId, season);

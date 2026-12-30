@@ -11,7 +11,7 @@ vi.mock('@/services/seasonCard/fetchSeasonCardSource', () => ({
 }));
 vi.mock('../useTeamsQuery', () => ({ useTeamsQuery: () => ({ data: [], error: null }) }));
 
-import { useDeniedSeasonOfCard } from '../seasonCardCache';
+import { seasonCardKey, useChecksOfCard } from '../seasonCardCache';
 import { useSeasonCard } from '../useSeasonCard';
 
 const lastFinal: CardMatch = {
@@ -55,7 +55,7 @@ const run = (first: string | null, useCard: (name: string) => unknown = () => nu
   );
   const view = renderHook(
     ({ name }: { name: string | null }) => {
-      const answer = useDeniedSeasonOfCard('us', name);
+      const answer = useChecksOfCard('us', name).deniedSeason;
       useCard(name ?? 'last');
       return answer;
     },
@@ -85,7 +85,7 @@ it('gives the place back when the record and the bracket agree again', async () 
   await waitFor(() => expect(result.current).toBeNull());
 });
 
-it('asks the server for nothing itself, and answers null without a card', () => {
+it('asks the server for nothing itself, and answers null without a card', async () => {
   fetchSeasonCardSource.mockReset();
   const { client, result, rerender } = run('last');
   expect(result.current).toBeNull();
@@ -93,7 +93,52 @@ it('asks the server for nothing itself, and answers null without a card', () => 
   act(() => {
     client.setQueryData(['team-season-results', 'us', 'card', 'last'], denied);
   });
-  expect(result.current).toBe('fall');
+  await waitFor(() => expect(result.current).toBe('fall'));
   rerender({ name: null });
   expect(result.current).toBeNull();
+});
+
+it('counts the record of any closed season again from the rows of the card', async () => {
+  // Only the season before is wrong: one of its two wins was turned into a loss.
+  const before: CardSeason = {
+    ...season,
+    id: 'summer',
+    startDate: '2026-06-01',
+    matchWins: 2,
+    playoffRank: null,
+    isChampion: false,
+  };
+  const past = (id: string, result: 'W' | 'L'): CardMatch => ({
+    ...lastFinal,
+    id,
+    seasonId: 'summer',
+    result,
+    playoff: null,
+  });
+  const rows = {
+    ...agreed,
+    seasons: [season, before],
+    matches: [...agreed.matches, past('one', 'W'), past('two', 'L')],
+  };
+  const client = new QueryClient();
+  client.setQueryData(seasonCardKey('us', 'last'), rows);
+  const { result } = renderHook(() => useChecksOfCard('us', 'last'), {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    ),
+  });
+
+  expect(result.current.correctionOf('fall')).toBeNull();
+  expect(result.current.correctionOf('summer')).toEqual({
+    seasonId: 'summer',
+    record: { wins: 1, losses: 1 },
+  });
+  // The league puts the first result back: the open page says so too.
+  act(() => {
+    client.setQueryData(seasonCardKey('us', 'last'), {
+      ...rows,
+      matches: [...agreed.matches, past('one', 'W'), past('two', 'W')],
+    });
+  });
+  await waitFor(() => expect(result.current.correctionOf('summer')).toBeNull());
 });

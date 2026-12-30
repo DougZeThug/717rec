@@ -4,7 +4,6 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -18,6 +17,7 @@ import { Team } from '@/types';
 import { formatPowerScore, getPowerScoreColor, getSosColor } from '@/utils/colors';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { DivisionTag } from '../shared/DivisionTag';
 import { LastSeasonValue } from '../shared/LastSeasonValue';
 import { PlayerChip } from '../shared/PlayerChip';
 import { type LastSeasonRecord, useLastSeasonRecord } from '../shared/useLastSeasonRecord';
@@ -30,7 +30,6 @@ interface TeamCardListProps {
 
 interface TeamCardMenuProps {
   team: Team;
-  canManage: boolean;
   onEdit?: (team: Team) => void;
   onDelete?: (id: string) => void;
 }
@@ -43,8 +42,8 @@ const ViewDetailsMenuItem: React.FC<{ teamName: string }> = ({ teamName }) => (
   </DropdownMenuItem>
 );
 
-// "..." menu: edit and delete for admins, view details for everyone
-const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => {
+// "..." menu: edit, delete and view details, for admins
+const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, onEdit, onDelete }) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -59,12 +58,12 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[200px]">
-        {canManage && onEdit && (
+        {onEdit && (
           <DropdownMenuItem onClick={() => onEdit(team)} className="cursor-pointer">
             <Edit className="mr-2 size-4" /> Edit
           </DropdownMenuItem>
         )}
-        {canManage && onDelete && (
+        {onDelete && (
           <DropdownMenuItem
             onClick={() => onDelete(team.id)}
             // No focus:text-destructive-text: on paper a focused row is cream on ink.
@@ -79,8 +78,14 @@ const TeamCardMenu: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, on
   );
 };
 
-// Team name (links to details) beside the "..." menu
-const TeamCardHeader: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, onDelete }) => (
+// Team name (links to details) beside an admin's "..." menu. For anyone else the
+// menu held one link, the name's own.
+const TeamCardHeader: React.FC<TeamCardMenuProps & { canManage: boolean }> = ({
+  team,
+  canManage,
+  onEdit,
+  onDelete,
+}) => (
   <div className="flex justify-between items-start gap-2">
     {/* hit-area-44: a 44px tap area without changing how the name looks. */}
     <Link to={`/teams/${toTeamSlug(team.name)}`} className="hit-area-44 min-w-0 hover:underline">
@@ -94,7 +99,7 @@ const TeamCardHeader: React.FC<TeamCardMenuProps> = ({ team, canManage, onEdit, 
       </h3>
     </Link>
 
-    <TeamCardMenu team={team} canManage={canManage} onEdit={onEdit} onDelete={onDelete} />
+    {canManage && <TeamCardMenu team={team} onEdit={onEdit} onDelete={onDelete} />}
   </div>
 );
 
@@ -224,26 +229,7 @@ export const TeamCardList: React.FC<TeamCardListProps> = ({ team, onDelete, onEd
             onDelete={onDelete}
           />
 
-          {team.divisionName && (
-            <Badge
-              variant={
-                team.divisionName.toLowerCase().includes('hidden')
-                  ? 'secondary'
-                  : team.divisionName.toLowerCase().includes('competitive')
-                    ? 'competitive'
-                    : team.divisionName.toLowerCase().includes('intermediate')
-                      ? 'intermediate'
-                      : 'recreational'
-              }
-              className={`paper-tag self-start font-inter uppercase text-2xs sm:text-xs tracking-widest ${
-                team.divisionName.toLowerCase().includes('hidden')
-                  ? 'bg-muted text-muted-foreground border-muted'
-                  : ''
-              }`}
-            >
-              {team.divisionName}
-            </Badge>
-          )}
+          <DivisionTag division={team.divisionName} className="text-2xs sm:text-xs" />
 
           <TeamCardStats
             team={team}

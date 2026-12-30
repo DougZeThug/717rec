@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import type { Match } from '@/types';
 import { type NightOutlook, nightOutlook } from '@/utils/schedule/nightOutlook';
-import type { SlotNights } from '@/utils/schedule/openingNight';
+import { openingNight, type SlotNights } from '@/utils/schedule/openingNight';
 
 import { useSeasonPhase } from './useSeasonPhase';
 
@@ -18,6 +18,22 @@ interface ScheduleSeasonInput {
   /** Today in league time, 'yyyy-MM-dd'. */
   today: string;
 }
+
+/**
+ * The break between two seasons. `ends` is the first day of the next season. Null outside a
+ * break, while the reads load, and when the season could not be read: nothing is announced then.
+ */
+const readBreak = (ends: string | null, nights: string[], today: string) => {
+  const isPosted = nights.some((night) => night > today || night === ends);
+  return {
+    /** The first day of the next season, until its timeslots or a night before it are posted. */
+    opener: isPosted ? null : ends,
+    /** The night a plain visit opens on, in a break only. A posted night comes first. */
+    breakNight: ends && (nights.find((night) => night >= today) ?? ends),
+    /** The last known night, today included. In a break or not. */
+    lastNight: nights.filter((night) => night <= today).at(-1) ?? null,
+  };
+};
 
 /** Where the league is, and what that means for the nights on the Schedule. */
 export const useScheduleSeason = ({
@@ -48,19 +64,30 @@ export const useScheduleSeason = ({
     hasNoMatches && (seasonLoading || (phase === 'between' && slotNights === 'loading'));
 
   const nightsUnsure = !matches || !Array.isArray(slotNights);
+  const nothingAhead = hasNoMatches && !nights.some((night) => night > today);
+  const isBetween = hasNoMatches && phase === 'between';
+  const { opener, breakNight, lastNight } = readBreak(isBetween ? nextStart : null, nights, today);
+  const isLoading = matchesLoading || waitsForSeason;
 
   return {
     phase,
     activeStart,
     nextStart,
     /** The matches are loading, or there are none and what explains it is loading. */
-    isLoading: matchesLoading || waitsForSeason,
+    isLoading,
     /** The matches or the posted nights are not known, so `nights` can miss some. */
     nightsUnsure,
     /** Every night of the league is in `nights`. In the playoffs the nights to come are in the bracket, not here. */
     knowsAllNights: !nightsUnsure && (phase === 'season' || phase === 'between'),
     /** No matches, and no known night after today. */
-    nothingAhead: hasNoMatches && !nights.some((night) => night > today),
+    nothingAhead,
+    opener,
+    lastNight,
+    /**
+     * The night a visit with no date opens on, from what has loaded so far. Between seasons
+     * it is the first night of the next season, when that is known. Null while it cannot tell.
+     */
+    opensOn: isLoading ? null : (breakNight ?? openingNight(matches, slotNights)),
     /** What it means when a night has no match row. */
     outlookFor: (nightKey: string): NightOutlook =>
       nightOutlook(nightKey, phase, seasonStart, today),

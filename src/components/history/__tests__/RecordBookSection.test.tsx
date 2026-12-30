@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RecordBook, StreakSeasonGame } from '@/utils/history/recordBook';
+import { RECORD_BOOK_HREF } from '@/utils/historyLinks';
 
 const mockUseRecordBook = vi.fn();
 vi.mock('@/hooks/history/useRecordBook', () => ({
@@ -100,9 +101,9 @@ const state = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const renderSection = () =>
+const renderSection = (address = '/history') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[address]}>
       <RecordBookSection />
     </MemoryRouter>
   );
@@ -131,6 +132,32 @@ describe('RecordBookSection', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).not.toHaveAttribute('aria-controls');
     expect(mockUseRecordBook).not.toHaveBeenCalled();
+  });
+
+  it('is open at its own address, until the reader closes it', async () => {
+    const { unmount } = renderSection(RECORD_BOOK_HREF);
+    const toggle = screen.getByRole('button', { name: /league record book/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveAttribute('id', RECORD_BOOK_HREF.split('#')[1]);
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+    // Back, or a reload: the same address in the same tab.
+    unmount();
+    renderSection(RECORD_BOOK_HREF);
+    expect(screen.getByRole('button', { name: /league record book/i })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+  });
+
+  it('stays closed at the address of a season', () => {
+    renderSection('/history#season-s-fall');
+    expect(screen.getByRole('button', { name: /league record book/i })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
   });
 
   it('opens to all four records, and remembers being open for this tab', async () => {

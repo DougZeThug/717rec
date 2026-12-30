@@ -29,11 +29,13 @@ const SkipToContent: React.FC = () => (
  */
 const NavbarControls: React.FC<{ isMobile: boolean }> = ({ isMobile }) => (
   <div className="flex items-center gap-2 ml-auto">
-    <div className="hidden lg:flex items-center space-x-1">
+    {/* No gaps from 1280 to 1400: with every name on show, a signed-in user's
+        row has no room for them. */}
+    <div className="hidden lg:flex items-center space-x-1 xl:max-[87.5rem]:space-x-0">
       <NavLinks />
 
       {/* Add desktop nav actions with proper spacing */}
-      <NavActions className="ml-4" />
+      <NavActions className="pl-2" />
     </div>
 
     {/* The palette used to be mounted by `DesktopNav`, the pill bar under the

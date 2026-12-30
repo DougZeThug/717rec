@@ -74,6 +74,7 @@ describe('lastSeasonByTeam', () => {
       ...season({ seasonId, seasonName: seasonId, ...overrides }),
       teamId,
       seasonStartDate,
+      isOver: true,
     }) as LeagueSeasonResult;
 
   it("picks each team's newest season from rows in no date order", () => {

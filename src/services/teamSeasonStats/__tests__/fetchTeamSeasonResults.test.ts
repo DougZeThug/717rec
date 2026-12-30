@@ -102,7 +102,7 @@ describe('fetchTeamSeasonResults', () => {
       [
         'select',
         [
-          'season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date)',
+          'season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date, is_active, playoffs_active)',
         ],
       ],
       ['eq', ['team_id', TEAM_ID]],
@@ -286,7 +286,7 @@ describe('fetchAllTeamSeasonResults', () => {
       [
         'select',
         [
-          'team_id, season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date)',
+          'team_id, season_id, match_wins, match_losses, game_wins, game_losses, power_score, champion, runner_up, playoff_rank, division_name, seasons!inner(name, start_date, is_active, playoffs_active)',
         ],
       ],
       ['order', ['season_id', { ascending: true }]],
@@ -328,7 +328,12 @@ describe('fetchAllTeamSeasonResults', () => {
     servePages([{ data: [{ team_id: TEAM_ID, ...stored }], error: null }]);
     const [leagueRead] = await fetchAllTeamSeasonResults();
 
-    expect(leagueRead).toEqual({ ...teamRead, teamId: TEAM_ID, seasonStartDate: '2026-09-01' });
+    expect(leagueRead).toEqual({
+      ...teamRead,
+      teamId: TEAM_ID,
+      seasonStartDate: '2026-09-01',
+      isOver: true,
+    });
     expect(leagueRead).toMatchObject({ gameWins: 26, gameLosses: 11, powerScore: 71.25 });
   });
 });

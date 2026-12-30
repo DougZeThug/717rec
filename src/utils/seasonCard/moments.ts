@@ -17,6 +17,7 @@ import {
   nightOf,
   openingLosses,
   score,
+  shortDay,
   shortId,
   type Shown,
   soleTier,
@@ -55,8 +56,8 @@ const findGameThrees = ({ matches }: MomentInput): SeasonCardOption[] => {
       key: 'game-3',
       label: 'Game 3 record',
       headline: `${threes.length}–0 when it went to Game 3.`,
+      alone: `${threes.length}–0 in regular-season matches that went to Game 3.`,
       text: 'In the regular season.',
-      share: 'In the regular season.',
       treatment: 'ledger',
       evidence: 'pattern',
       matchIds: threes.map((match) => match.id),
@@ -253,15 +254,18 @@ const findBestNight = ({ source, teamName, matches }: MomentInput): SeasonCardOp
   const names = list(night.map((match) => match.opponentName));
   const wins = `${inWords(night.length)} ${night.every(isSweep) ? 'sweeps' : 'wins'}`;
   const champion = night.find(({ opponentId }) => opponentId in source.champions);
+  const headline = isClose
+    ? `${capital(inWords(night.length))} matches, ${all} won 2–1.`
+    : `${capital(inWords(night.length))} matches, ${wins}.`;
   return [
     {
       key: `night-${nightOf(night[0])}`,
       label: `The night of ${day(night[0])}`,
-      headline: isClose
-        ? `${capital(inWords(night.length))} matches, ${all} won 2–1.`
-        : `${capital(inWords(night.length))} matches, ${wins}.`,
+      headline,
+      // The team page has the record of the whole season under it: the night says its date.
+      alone: `${shortDay(night[0])}. ${headline}`,
       text: `${teamName} beat ${names} on ${day(night[0])}.${champion ? laterTitle(source, champion) : ''}`,
-      share: `${day(night[0])}, against ${names}.`,
+      share: `Against ${names}.`,
       treatment: 'ledger',
       evidence: night.length >= MIN_BIG_NIGHT ? 'big-night' : 'night',
       matchIds: night.map((match) => match.id),

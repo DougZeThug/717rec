@@ -166,6 +166,27 @@ describe('LastSeasonCards', () => {
     expect(screen.queryByText(/Power Score/)).not.toBeInTheDocument();
   });
 
+  // The headline reads the rows that the correction comes from, so it is asked for here too.
+  it('puts a season of only ties under review when a tie was corrected to a win', () => {
+    const story = vi.fn(() => null);
+    render(
+      <LastSeasonCards
+        seasons={[season({ matchWins: 0, matchLosses: 0, powerScore: null })]}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        fallback={null}
+        correctionOf={(seasonId) => ({ seasonId, record: null })}
+        story={story}
+      />
+    );
+
+    expect(story).toHaveBeenCalledWith('s-fall');
+    expect(screen.getAllByText('Under review')).toHaveLength(2);
+    expect(screen.getByText('A result changed after the season closed.')).toBeInTheDocument();
+    expect(screen.queryByText(/Ties only/)).not.toBeInTheDocument();
+  });
+
   it('says first season for a team with no past season', () => {
     renderCards({ seasons: [] });
 
@@ -247,5 +268,33 @@ describe('LastSeasonCards', () => {
 
     expect(container.querySelector('[aria-busy="true"]')).toBeInTheDocument();
     expect(screen.queryByText(/First season/)).not.toBeInTheDocument();
+  });
+});
+
+describe('LastSeasonCards after a corrected result', () => {
+  const show = (record: { wins: number; losses: number } | null) =>
+    render(
+      <LastSeasonCards
+        seasons={[season()]}
+        isLoading={false}
+        error={null}
+        onRetry={vi.fn()}
+        fallback={null}
+        correctionOf={(seasonId) => (seasonId === 's-fall' ? { seasonId, record } : null)}
+      />
+    );
+
+  it('shows the record the results give, and holds the old Power Score back', () => {
+    show({ wins: 11, losses: 5 });
+    expect(screen.getByText('11-5')).toBeInTheDocument();
+    expect(screen.getByText('Under review')).toBeInTheDocument();
+    expect(screen.getByText(/The record is counted again from the results\./)).toBeInTheDocument();
+    expect(screen.queryByText(/12-4|71\.3/)).not.toBeInTheDocument();
+  });
+
+  it('shows no figure when the results do not give the right one', () => {
+    show(null);
+    expect(screen.getAllByText('Under review')).toHaveLength(2);
+    expect(screen.queryByText(/counted again|12-4|71\.3/)).not.toBeInTheDocument();
   });
 });
