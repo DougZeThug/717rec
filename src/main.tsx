@@ -73,6 +73,14 @@ if (!isSupabaseConfigured) {
     </div>
   );
 } else {
+  // React 19 hoists Helmet's page labels into the head, but does not replace
+  // labels from index.html. Keep those fallbacks for readers without JavaScript
+  // and remove only the marked pair before React supplies the page's labels.
+  // RouteTitleFallback names the pages that bring no title of their own.
+  document.head
+    .querySelectorAll('title[data-page-label-fallback], meta[data-page-label-fallback]')
+    .forEach((label) => label.remove());
+
   root.render(
     <ThemeProvider
       attribute="class"

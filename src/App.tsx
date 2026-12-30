@@ -30,6 +30,7 @@ import { loadInstallScript, loadInstallScriptForSpecialLink } from '@/utils/thir
 
 import { RouteAnnouncer } from './components/a11y/RouteAnnouncer';
 import { RouteFocusManager } from './components/a11y/RouteFocusManager';
+import { RouteTitleFallback } from './components/a11y/RouteTitleFallback';
 import { ScrollToTop } from './components/a11y/ScrollToTop';
 import ProtectedAdminRoute from './components/auth/ProtectedAdminRoute';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -272,6 +273,7 @@ const AppLayout = () => {
     <AuthProvider>
       <NavigationProvider>
         <RouteAnnouncer />
+        <RouteTitleFallback />
         <ScrollToTop />
         <UnsavedWorkBlocker />
         <AppShell mainRef={mainRef} pathname={pathname} />

@@ -1,5 +1,5 @@
 import { ArrowLeftRight } from 'lucide-react';
-import React from 'react';
+import React, { useState, useTransition } from 'react';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { cn } from '@/lib/utils';
 import { Team } from '@/types';
 import { teamInitials } from '@/utils/teamInitials';
 
@@ -44,26 +45,46 @@ interface TeamSelectProps {
   onChange: (value: string) => void;
 }
 
-const TeamSelect: React.FC<TeamSelectProps> = ({ label, teams, selected, excluded, onChange }) => (
-  <Select value={selected?.id || ''} onValueChange={onChange}>
-    {/* The placeholder is the only text here, and it disappears the
-        moment a team is picked, leaving the control with no name. */}
-    <SelectTrigger className="w-full h-12" aria-label={label}>
-      <SelectValue placeholder={`Select ${label}`}>
-        {selected && <TeamOption team={selected} />}
-      </SelectValue>
-    </SelectTrigger>
-    <SelectContent>
-      {teams
-        .filter((t) => t.id !== excluded?.id)
-        .map((team) => (
-          <SelectItem key={team.id} value={team.id}>
-            <TeamOption team={team} />
-          </SelectItem>
-        ))}
-    </SelectContent>
-  </Select>
-);
+const TeamSelect: React.FC<TeamSelectProps> = ({ label, teams, selected, excluded, onChange }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [isOpening, startOpening] = useTransition();
+
+  // The list draws every team with its logo, which held the tap for over 200 ms on a
+  // slow phone. The button now answers first (its open look), then the list opens.
+  const handleOpenChange = (open: boolean) => {
+    if (open) startOpening(() => setIsOpen(true));
+    else setIsOpen(false);
+  };
+
+  return (
+    <Select
+      value={selected?.id || ''}
+      onValueChange={onChange}
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+    >
+      {/* The placeholder is the only text here, and it disappears the
+          moment a team is picked, leaving the control with no name. */}
+      <SelectTrigger
+        className={cn('w-full h-12', (isOpening || isOpen) && 'border-foreground')}
+        aria-label={label}
+      >
+        <SelectValue placeholder={`Select ${label}`}>
+          {selected && <TeamOption team={selected} />}
+        </SelectValue>
+      </SelectTrigger>
+      <SelectContent>
+        {teams
+          .filter((t) => t.id !== excluded?.id)
+          .map((team) => (
+            <SelectItem key={team.id} value={team.id} textValue={team.name}>
+              <TeamOption team={team} />
+            </SelectItem>
+          ))}
+      </SelectContent>
+    </Select>
+  );
+};
 
 export const TeamCompareSelector: React.FC<TeamCompareSelectorProps> = ({
   teams,

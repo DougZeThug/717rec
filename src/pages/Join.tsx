@@ -116,7 +116,7 @@ const Join: React.FC = () => {
   return (
     <>
       <SeoHead
-        title="Join the League — 717REC"
+        title="Lancaster PA Cornhole League | Join 717REC"
         description={`Register for the next 717REC cornhole league season${startText} at Marion Court Room.`}
         path="/join"
       />

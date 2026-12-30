@@ -68,6 +68,12 @@ const RESULTS = 'View October 15 results';
 const completed = (page: Page) => page.getByRole('tab', { name: /completed/i });
 const entries = (page: Page) => page.evaluate(() => window.history.length);
 const spotOf = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+/** The spot the app noted for Back. It is written a frame after the scroll. */
+const notedSpot = (page: Page) =>
+  page.evaluate(() => {
+    const spots = JSON.parse(sessionStorage.getItem('scroll_positions') ?? '{}');
+    return Math.round(spots['/schedule'] ?? 0);
+  });
 
 /** The Schedule as the reader left it, with the link they pressed in focus. */
 const expectSchedule = async (page: Page, y: number) => {
@@ -101,6 +107,8 @@ test.describe('Back from the results of a night', () => {
       await link.scrollIntoViewIfNeeded();
       await page.evaluate(() => window.scrollBy({ top: 60, behavior: 'instant' }));
       const y = await spotOf(page);
+      // No reader leaves in the same frame as their scroll. A slow runner can.
+      await expect.poll(() => notedSpot(page)).toBe(y);
       const before = await entries(page);
 
       // The keyboard, all the way.
