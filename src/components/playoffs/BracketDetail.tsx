@@ -38,8 +38,10 @@ interface BracketDetailProps {
   liveUpdates?: boolean;
   /** One team's matches, for a link that is about that team. */
   teamPath?: TeamPath | null;
-  /** The champion's matches. Null on a finished bracket: its result is not certain. */
+  /** The champion's matches. Null when they do not prove the stored champion. */
   championPath?: TeamPath | null;
+  /** A finished bracket whose result nobody can name now. */
+  isInReview?: boolean;
   /** The teams that the reader can choose on a finished bracket. */
   teamPaths?: TeamPath[];
   onShowTeam?: (teamId: string) => void;
@@ -199,6 +201,7 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   liveUpdates = false,
   teamPath = null,
   championPath = null,
+  isInReview = false,
   teamPaths = [],
   onShowTeam,
 }) => {
@@ -217,7 +220,6 @@ const BracketDetail: React.FC<BracketDetailProps> = ({
   const standingsHeadingId = `final-standings-${bracketId}`;
   const drawingHeadingId = `full-bracket-${bracketId}`;
   const hasStandings = isCompleted && (standings?.length ?? 0) > 0;
-  const isInReview = isCompleted && !championPath;
   const leadPath = teamPath ? null : championPath;
   const hasLead = isCompleted || teamPath !== null;
 

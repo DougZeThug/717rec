@@ -118,6 +118,23 @@ export const readTeamPath = (
   return { teamId, teamName: own.name, logoUrl: own.logoUrl ?? null, steps };
 };
 
+const isSingle = ({ format }: PathBracket): boolean => format === BRACKET_FORMATS.SINGLE;
+const lossesOf = (path: TeamPath): number =>
+  path.steps.filter((step) => step.isWon === false).length;
+/** A team can lose one match in a double elimination and still win it. */
+const lostTooMany = (bracket: PathBracket, path: TeamPath): boolean =>
+  lossesOf(path) > (isSingle(bracket) ? 0 : 1);
+
+/** The finals that were needed. In a single elimination every match, up to the final. */
+const finalsOf = (bracket: PathBracket): PathMatch[] => {
+  const ordered = inPlayOrder(bracket);
+  return ordered.filter((match) =>
+    isSingle(bracket)
+      ? match.matchType === 'winners'
+      : match.matchType === 'finals' && !isUnneededFinal(match, ordered)
+  );
+};
+
 /**
  * The path of the champion, or null when the bracket does not prove its stored
  * champion. The proof: the bracket is over, the last final that was needed was
@@ -129,17 +146,27 @@ export const readChampionPath = (bracket: PathBracket | null | undefined): TeamP
   const path = readTeamPath(bracket, bracket.champion ?? null);
   if (!path) return null;
 
-  const isSingle = bracket.format === BRACKET_FORMATS.SINGLE;
-  const ordered = inPlayOrder(bracket);
-  const final = ordered
-    .filter((match) =>
-      isSingle
-        ? match.matchType === 'winners'
-        : match.matchType === 'finals' && !isUnneededFinal(match, ordered)
-    )
-    .at(-1);
+  const final = finalsOf(bracket).at(-1);
   // A bye is no step, so a final without a second team is never the last step.
   const wonFinal = final?.winnerId === path.teamId && path.steps.at(-1)?.id === final.id;
-  const losses = path.steps.filter((step) => step.isWon === false).length;
-  return wonFinal && losses <= (isSingle ? 0 : 1) ? path : null;
+  return wonFinal && !lostTooMany(bracket, path) ? path : null;
+};
+
+/**
+ * True when a finished bracket has no champion that anybody can name: none is stored,
+ * or its own matches deny the stored one. An old draw with no result for its final denies
+ * nothing (Competitive Fall 2025), so the stored champion stands there as before.
+ */
+export const isResultInReview = (bracket: PathBracket | null | undefined): boolean => {
+  if (bracket?.state !== BRACKET_STATES.COMPLETED) return false;
+  if (!bracket.champion) return true;
+  const path = readTeamPath(bracket, bracket.champion);
+  if (path && lostTooMany(bracket, path)) return true;
+  // In a single elimination the champion's own loss says it: the last match that is
+  // stored can be a semi-final there.
+  if (isSingle(bracket)) return false;
+  const finals = finalsOf(bracket);
+  const last = finals.at(-1)?.winnerId;
+  // One final is stored and the one that it made necessary is not: still open.
+  return last ? last !== bracket.champion : finals.some(({ winnerId }) => winnerId);
 };

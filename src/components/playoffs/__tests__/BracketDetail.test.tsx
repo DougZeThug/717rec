@@ -289,7 +289,7 @@ describe('BracketDetail on a finished bracket', () => {
   });
 
   it('names nobody when the result is not certain, and keeps the rest', () => {
-    renderFinished({ championPath: null });
+    renderFinished({ championPath: null, isInReview: true });
 
     expect(screen.getByText('The result is under review.')).toBeInTheDocument();
     expect(screen.queryByText(/take the title/)).not.toBeInTheDocument();
@@ -297,6 +297,14 @@ describe('BracketDetail on a finished bracket', () => {
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Competitive Playoffs' })).toBeInTheDocument();
     expect(screen.getByTestId('bracket-view')).toBeInTheDocument();
+    expect(picker()).toHaveDisplayValue('Choose a team');
+  });
+
+  it('keeps the stored champion when the old draw has no result for its final', () => {
+    renderFinished({ championPath: null });
+
+    expect(screen.queryByText(/under review|take the title/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('champion-display')).toBeInTheDocument();
     expect(picker()).toHaveDisplayValue('Choose a team');
   });
 
@@ -316,7 +324,7 @@ describe('BracketDetail on a finished bracket', () => {
   });
 
   it('keeps an uncertain champion off the page of a team too', () => {
-    renderFinished({ championPath: null, teamPath: KITTIES });
+    renderFinished({ championPath: null, isInReview: true, teamPath: KITTIES });
 
     expect(screen.getByRole('region', { name: 'Corn Kitties, match by match' })).toBeVisible();
     expect(screen.getByText('The result is under review.')).toBeInTheDocument();

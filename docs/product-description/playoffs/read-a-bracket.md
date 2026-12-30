@@ -359,7 +359,10 @@ a session takes noticeably longer than the second.
 - **The stored champion and the final must agree.** A bracket whose last match is
   scored but whose champion was never written names no champion and says "The
   result is under review." (since 2026-12-30; before, the page trusted the stored
-  champion alone).
+  champion alone). So does one whose matches deny the stored champion, or whose
+  second grand final was needed and has no result. **An old draw without any result
+  for its final denies nothing** (Competitive Fall 2025): it names the stored
+  champion under the bracket, as before, and has no list of the champion's matches.
 
 ## Open questions and verification
 

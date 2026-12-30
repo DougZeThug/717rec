@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { type PathBracket, type PathMatch, readChampionPath, readTeamPath } from '../teamPath';
+import {
+  isResultInReview,
+  type PathBracket,
+  type PathMatch,
+  readChampionPath,
+  readTeamPath,
+} from '../teamPath';
 
 const ME = 'me';
 let nextId = 0;
@@ -247,5 +253,45 @@ describe('readChampionPath', () => {
   it('names nobody when the champion has no name any more', () => {
     const nameless = [match('finals 1 | me 2-1 a', { team1Name: undefined })];
     expect(championOf(nameless)).toBeNull();
+  });
+});
+
+describe('isResultInReview', () => {
+  const inReview = (matches: PathMatch[], bracket: Partial<PathBracket> = {}) =>
+    isResultInReview({
+      format: 'Double Elimination',
+      state: 'completed',
+      champion: ME,
+      matches,
+      ...bracket,
+    });
+  const semi = match('winners 1 | me 2-0 a');
+
+  it('is false for a champion that won the last final, and before the end', () => {
+    expect(inReview([semi, match('finals 1 | me 2-1 a')])).toBe(false);
+    expect(inReview([semi], { state: 'in_progress', champion: null })).toBe(false);
+    expect(isResultInReview(null)).toBe(false);
+  });
+
+  it('is true when the matches deny the stored champion, or none is stored', () => {
+    expect(inReview([semi, match('finals 1 | me 1-2 a'), match('finals 2 | me 0-2 a')])).toBe(true);
+    expect(inReview([semi, match('finals 1 | me 2-1 a')], { champion: 'a' })).toBe(true);
+    expect(inReview([semi, match('finals 1 | me 2-1 a')], { champion: null })).toBe(true);
+  });
+
+  it('is true while the second final that was needed has no result', () => {
+    expect(inReview([semi, match('finals 1 | me 1-2 a'), match('finals 2 | me v a')])).toBe(true);
+  });
+
+  it('keeps the stored champion of an old draw without a result for its final', () => {
+    expect(inReview([semi])).toBe(false);
+    expect(inReview([semi, match('finals 1 | - v -'), match('finals 2 | - v -')])).toBe(false);
+  });
+
+  it('reads a single elimination from the losses of the champion', () => {
+    const single = { format: 'Single Elimination' };
+    const semis = [semi, match('winners 1 | b 2-0 c', { position: 2 })];
+    expect(inReview(semis, single)).toBe(false);
+    expect(inReview([...semis, match('winners 2 | me 0-2 b')], single)).toBe(true);
   });
 });

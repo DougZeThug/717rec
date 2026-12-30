@@ -15,7 +15,12 @@ import { PlayoffBracket, Team } from '@/types/playoffTypes';
 import { convertErrorToString, getUIErrorMessage, logError } from '@/utils/errorHandler';
 import { TEAM_PATH_PARAM } from '@/utils/history/bracketLinks';
 import { bracketLog, cacheLog, errorLog, playoffLog } from '@/utils/logger';
-import { readChampionPath, readTeamPath, type TeamPath } from '@/utils/playoffs/teamPath';
+import {
+  isResultInReview,
+  readChampionPath,
+  readTeamPath,
+  type TeamPath,
+} from '@/utils/playoffs/teamPath';
 
 type Division = ReturnType<typeof useDivisions>['divisions'][number];
 type TeamsByDivision = Record<string, Team[]>;
@@ -60,6 +65,8 @@ export interface PlayoffPageData {
   teamPath?: TeamPath | null;
   /** The champion's matches, or null when the bracket does not prove its champion. */
   championPath?: TeamPath | null;
+  /** A finished bracket whose matches deny its stored champion, or that has none. */
+  isInReview?: boolean;
   /** Every team with matches in this bracket, by name. */
   teamPaths?: TeamPath[];
   /** Puts one team's matches first. An empty id goes back to the bracket's own view. */
@@ -326,6 +333,7 @@ export function usePlayoffPageData(): PlayoffPageData {
     [selectedBracket, pathTeamId]
   );
   const championPath = useMemo(() => readChampionPath(selectedBracket), [selectedBracket]);
+  const isInReview = useMemo(() => isResultInReview(selectedBracket), [selectedBracket]);
   const teamPaths = useMemo(
     () =>
       (selectedBracket?.participants ?? [])
@@ -568,6 +576,7 @@ export function usePlayoffPageData(): PlayoffPageData {
     bracket: selectedBracket,
     teamPath,
     championPath,
+    isInReview,
     teamPaths,
     showTeam,
     teams: teamsData || [],
