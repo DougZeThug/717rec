@@ -179,14 +179,17 @@ function readRefusal(match: MatchNow): string | null {
   return null;
 }
 
-/** A retry of a report that was stored already, reviewed or not. A failed read is a no. */
-async function isAlreadyStored(supabase: SupabaseAdmin, reportId: string): Promise<boolean> {
+/** A retry of a report that was stored already, reviewed or not. Null: the read failed. */
+async function isAlreadyStored(supabase: SupabaseAdmin, reportId: string): Promise<boolean | null> {
   const { data, error } = await supabase
     .from('score_submissions')
     .select('id')
     .eq('id', reportId)
     .maybeSingle();
-  if (error) console.warn('[ScoreReport] retry lookup error:', error);
+  if (error) {
+    console.warn('[ScoreReport] retry lookup error:', error);
+    return null;
+  }
   return Boolean(data);
 }
 
@@ -361,9 +364,11 @@ async function handleRequest(req: Request): Promise<Response> {
   // After the duplicate check: the retry of a report that arrived is still a success.
   const refusal = readRefusal(match);
   if (refusal) {
-    if (reportId && (await isAlreadyStored(supabase, reportId))) {
-      return jsonResponse({ success: true, duplicate: true }, 200, corsHeaders);
-    }
+    const isStored = reportId ? await isAlreadyStored(supabase, reportId) : false;
+    if (isStored) return jsonResponse({ success: true, duplicate: true }, 200, corsHeaders);
+    // An earlier send may have arrived. No `error` words: the app then says that it
+    // could not confirm the report, and the next tap asks again.
+    if (isStored === null) return jsonResponse({ unconfirmed: true }, 503, corsHeaders);
     return jsonResponse({ error: refusal }, 409, corsHeaders);
   }
 

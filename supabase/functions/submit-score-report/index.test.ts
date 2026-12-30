@@ -714,9 +714,11 @@ Deno.test({
       assertEquals(body, { success: true, duplicate: true });
       assertEquals(stub.inserted.length, 0);
     }
-    // Not known to be stored: refused, never saved.
+    // Not known to be stored: never saved, and never called refused. The app reads
+    // a failure without `error` words as "couldn't confirm".
     const failed = await runFlow(withRequestId(validPayload), { matches, storedStatus: 500 });
-    assertEquals(failed.res.status, 409);
+    assertEquals(failed.res.status, 503);
+    assertEquals(failed.body, { unconfirmed: true });
     assertEquals(failed.stub.inserted.length, 0);
   },
 });
