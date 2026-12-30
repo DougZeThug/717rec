@@ -35,6 +35,7 @@ const firstWinOf = ({ id }: CardMatch, rest: Partial<SeasonCardSource> = {}) =>
     ],
     { champions: { us: 'Recreational' }, ...rest }
   );
+const FALL = { teamId: 'us', seasonId: 'fall' };
 const read = (rows: SeasonCardSource) => buildSeasonCard(rows, 't1', TEAMS);
 
 describe('one match in two stories', () => {
@@ -44,15 +45,20 @@ describe('one match in two stories', () => {
     const story = option(card, 'title-answer-ours');
     const asked = matchesToAsk(card, story);
     expect(asked.map(({ id }) => id)).toEqual(swept.map(({ id }) => id));
-    expect(findOtherSide(story, 'fall', asked[1], read(firstWinOf(swept[1])))).toEqual({
+    expect(findOtherSide(story, FALL, asked[1], read(firstWinOf(swept[1])))).toEqual({
       label: 'The first win of Hole Enchilada Dogs',
       to: `/teams/t1?card=fall&moment=first-win-ours&event=${swept[1].id}`,
     });
     // A win over another match, another season, or no card at all.
-    expect(findOtherSide(story, 'fall', asked[0], read(firstWinOf(swept[1])))).toBeNull();
-    expect(findOtherSide(story, 'summer', asked[1], read(firstWinOf(swept[1])))).toBeNull();
-    expect(findOtherSide(story, 'fall', asked[1], null)).toBeNull();
-    expect(findOtherSide(story, 'fall', asked[1], { kind: 'none' })).toBeNull();
+    expect(findOtherSide(story, FALL, asked[0], read(firstWinOf(swept[1])))).toBeNull();
+    expect(
+      findOtherSide(story, { ...FALL, seasonId: 'summer' }, asked[1], read(firstWinOf(swept[1])))
+    ).toBeNull();
+    expect(findOtherSide(story, FALL, asked[1], null)).toBeNull();
+    // The match was moved to another team, and this card is from before that.
+    const moved = { ...FALL, teamId: 't2' };
+    expect(findOtherSide(story, moved, asked[1], read(firstWinOf(swept[1])))).toBeNull();
+    expect(findOtherSide(story, FALL, asked[1], { kind: 'none' })).toBeNull();
   });
 
   it('asks nobody for a story with one side, or for more teams than two', () => {

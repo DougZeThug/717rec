@@ -6,7 +6,7 @@ import { buildSeasonCard } from '@/utils/seasonCard/buildSeasonCard';
 import { findOtherSide, matchesToAsk, type OtherSide } from '@/utils/seasonCard/otherSide';
 
 import { seasonCardKey } from './seasonCardCache';
-import { useCardTeams } from './useSeasonCard';
+import { CARD_REFRESH_MS, useCardTeams } from './useSeasonCard';
 
 /**
  * The links from this story to the other team's story of the same match. It reads the card
@@ -29,12 +29,13 @@ export const useOtherSide = (
     queries: asked.map(({ opponentId }) => ({
       queryKey: seasonCardKey(opponentId, card.seasonId),
       queryFn: () => fetchSeasonCardSource(opponentId, card.seasonId),
+      refetchInterval: CARD_REFRESH_MS,
     })),
   });
   return asked.flatMap((match, index) => {
     const { data, isError } = sources[index];
     if (!data || isError || !teams.data) return [];
     const other = buildSeasonCard(data, match.opponentId, teams.data);
-    return findOtherSide(option, card.seasonId, match, other) ?? [];
+    return findOtherSide(option, { teamId, seasonId: card.seasonId }, match, other) ?? [];
   });
 };

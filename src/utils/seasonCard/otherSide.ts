@@ -23,10 +23,21 @@ export const matchesToAsk = (card: SeasonCard, option: SeasonCardOption): Shown[
   return asked.length > MAX_ASKED ? [] : asked;
 };
 
-/** The other card tells this match too: the same id, season and score, from its own side. */
-const holdsMatch = (card: SeasonCard, seasonId: string, { id, games }: Shown): boolean => {
+/** Whose story asks, and of which season. */
+interface Asking {
+  teamId: string;
+  seasonId: string;
+}
+
+/** The other card tells this match too: the same id, teams, season and score, from its own side. */
+const holdsMatch = (card: SeasonCard, asking: Asking, { id, games }: Shown): boolean => {
   const same = card.matches.find((match) => match.id === id);
-  return card.seasonId === seasonId && same?.games?.[0] === games[1] && same.games[1] === games[0];
+  return (
+    card.seasonId === asking.seasonId &&
+    same?.opponentId === asking.teamId &&
+    same.games?.[0] === games[1] &&
+    same.games[1] === games[0]
+  );
 };
 
 export interface OtherSide {
@@ -41,13 +52,13 @@ export interface OtherSide {
  */
 export const findOtherSide = (
   option: SeasonCardOption,
-  seasonId: string,
+  asking: Asking,
   match: Shown,
   other: SeasonCardResult | null
 ): OtherSide | null => {
   if (other?.kind !== 'card') return null;
   const { card } = other;
-  if (card.notice || !holdsMatch(card, seasonId, match)) return null;
+  if (card.notice || !holdsMatch(card, asking, match)) return null;
   const tells = isFirstWin(option)
     ? (story: SeasonCardOption) => story.answeredIds?.includes(match.id)
     : (story: SeasonCardOption) => isFirstWin(story) && story.matchIds[0] === match.id;

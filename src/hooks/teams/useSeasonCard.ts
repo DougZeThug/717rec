@@ -13,7 +13,7 @@ import { readLastCard, seasonCardKey } from './seasonCardCache';
 import { useTeamsQuery } from './useTeamsQuery';
 
 /** A recap the league took back must leave the card too, also on an open page. */
-const REFRESH_MS = 1000 * 60 * 5;
+export const CARD_REFRESH_MS = 1000 * 60 * 5;
 
 /** Every team as a card names it today, Hidden ones too: they are not listed. */
 export const useCardTeams = () => {
@@ -41,7 +41,7 @@ export const useSeasonCard = (teamId: string, season: string) => {
   const source = useQuery({
     queryKey: seasonCardKey(teamId, season),
     queryFn: () => fetchSeasonCardSource(teamId, season),
-    refetchInterval: REFRESH_MS,
+    refetchInterval: CARD_REFRESH_MS,
     // A choice on the 'last' card puts that season's id in the address. It is
     // the same season, already read: no blank card while it is read again.
     initialData: () => readLastCard(client, teamId, season)?.data,
