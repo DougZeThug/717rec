@@ -453,7 +453,8 @@ const Schedule = () => {
       />
       <div className={cn(PAGE_FRAME, 'font-inter')}>
         <ScheduleHeader
-          nightKey={nightKey}
+          // No guess is printed as the date. After a failed read it is all there is.
+          nightKey={nightStatus === 'guess' && isLoading ? null : nightKey}
           onDateSelect={handleDateSelect}
           dateRef={dateRef}
           nights={sortedNights}

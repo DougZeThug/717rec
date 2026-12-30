@@ -13,8 +13,8 @@ import { leagueDayDate } from '@/utils/leagueNight';
 import { leagueNightLabel, nightsBeside, shortNight } from '@/utils/schedule/leagueNights';
 
 interface ScheduleHeaderProps {
-  /** The night on screen, 'yyyy-MM-dd'. */
-  nightKey: string;
+  /** The night on screen, 'yyyy-MM-dd'. Null until the page knows which one it opens on. */
+  nightKey: string | null;
   onDateSelect: (date: Date) => void;
   /** The date, for a control far below it that opens another night. */
   dateRef?: React.Ref<HTMLHeadingElement>;
@@ -86,7 +86,11 @@ const NightArrow: React.FC<NightArrowProps> = ({ label, target, onDateSelect, ch
     aria-label={target ? `${label}, ${formatSpokenDay(target)}` : label}
     aria-disabled={!target}
     onClick={() => target && onDateSelect(leagueDayDate(target))}
-    className={cn(BAND_BUTTON, 'aria-disabled:cursor-default aria-disabled:opacity-40')}
+    className={cn(
+      BAND_BUTTON,
+      // px: at large text a wider arrow would take the room of the date.
+      'min-w-[44px] shrink-0 aria-disabled:cursor-default aria-disabled:opacity-40'
+    )}
   >
     {children}
   </button>
@@ -97,6 +101,12 @@ type NightDateProps = Pick<
   'nightKey' | 'nights' | 'seasonStart' | 'opener' | 'onDateSelect' | 'dateRef'
 >;
 
+/** "THU 12.17", or "THU JAN 7" for the day the next season starts. */
+const printedNight = (nightKey: string, opener?: string | null): string => {
+  const date = leagueDayDate(nightKey);
+  return nightKey === opener ? format(date, 'EEE MMM d').toUpperCase() : shortNight(date);
+};
+
 /** The date in large type, with an arrow to the league night on each side of it. */
 const NightDate: React.FC<NightDateProps> = ({
   nightKey,
@@ -106,29 +116,36 @@ const NightDate: React.FC<NightDateProps> = ({
   onDateSelect,
   dateRef,
 }) => {
-  const date = leagueDayDate(nightKey);
-  const { previous, next } = nightsBeside(
-    nightKey,
-    // The way back from an old night to the day the next season starts.
-    opener ? [...nights, opener] : nights,
-    seasonStart?.slice(0, 10)
-  );
+  const { previous, next } = nightKey
+    ? nightsBeside(
+        nightKey,
+        // The way back from an old night to the day the next season starts.
+        opener ? [...nights, opener] : nights,
+        seasonStart?.slice(0, 10)
+      )
+    : {};
 
   return (
     <div className="-ml-3.5 flex items-center">
       <NightArrow label="Previous league night" target={previous} onDateSelect={onDateSelect}>
         <ChevronLeft className="size-6" aria-hidden="true" />
       </NightArrow>
-      {/* scroll-mt: scrolled to, the label over the date stays in view. */}
+      {/* scroll-mt: scrolled to, the label over the date stays in view. vw: the date stays
+          on one line between its arrows at any text size, so its space is known before it is. */}
       <h2
         ref={dateRef}
         tabIndex={-1}
-        className="paper-display scroll-mt-24 text-[2.125rem] leading-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-paper-cream min-[360px]:text-[2.5rem] md:text-[3.25rem]"
+        className="paper-display scroll-mt-24 text-[min(2.125rem,16.5vw)] leading-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-paper-cream min-[360px]:text-[min(2.5rem,17.5vw)] md:text-[3.25rem]"
       >
-        <span aria-hidden="true">
-          {nightKey === opener ? format(date, 'EEE MMM d').toUpperCase() : shortNight(date)}
-        </span>
-        <span className="sr-only">{formatSpokenDay(nightKey)}</span>
+        {nightKey ? (
+          <>
+            <span aria-hidden="true">{printedNight(nightKey, opener)}</span>
+            <span className="sr-only">{formatSpokenDay(nightKey)}</span>
+          </>
+        ) : (
+          // The space of a date, so nothing moves when it comes.
+          <span className="invisible">THU 00.00</span>
+        )}
       </h2>
       <NightArrow label="Next league night" target={next} onDateSelect={onDateSelect}>
         <ChevronRight className="size-6" aria-hidden="true" />
@@ -145,7 +162,7 @@ const ChangeDate: React.FC<Pick<ScheduleHeaderProps, 'nightKey' | 'nights' | 'on
   // Controlled, so a pick can close the pop-up. onOpenChange keeps Escape,
   // an outside press and the trigger button working.
   const [open, setOpen] = React.useState(false);
-  const selected = leagueDayDate(nightKey);
+  const selected = nightKey ? leagueDayDate(nightKey) : undefined;
 
   const handleSelect = (date: Date | undefined) => {
     if (date) onDateSelect(date);
@@ -201,9 +218,9 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
   onRefresh,
   refreshFailed = false,
 }) => {
-  const nightLabel = nightsUnsure ? '' : leagueNightLabel(nightKey, nights);
-  const label = nightKey === opener ? 'Next season starts at Marion Court' : nightLabel;
-  const spokenDay = formatSpokenDay(nightKey);
+  const nightLabel = !nightKey || nightsUnsure ? '' : leagueNightLabel(nightKey, nights);
+  const label = nightKey && nightKey === opener ? 'Next season starts at Marion Court' : nightLabel;
+  const spokenDay = nightKey ? formatSpokenDay(nightKey) : '';
 
   return (
     <header className="paper-band bg-cornhole-navy -mx-3 flex flex-col gap-0.5 px-3 py-2.5 font-inter sm:-mx-7 md:mx-0 md:px-5 md:py-4">
@@ -212,8 +229,10 @@ const ScheduleHeader: React.FC<ScheduleHeaderProps> = ({
       <span role="status" className="sr-only">
         {label ? `${label}, ${spokenDay}` : spokenDay}
       </span>
-      <div className="flex items-center justify-between gap-2">
-        <p className="paper-mono text-xs">{label}</p>
+      {/* Large text puts the button under the label. The label has its width and its line
+          also while it is empty, so the button does not move when it comes. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="paper-mono min-h-4 grow basis-36 text-xs">{label}</p>
         <ChangeDate nightKey={nightKey} nights={nights} onDateSelect={onDateSelect} />
       </div>
       {/* Wraps: the failed-refresh line takes a row of its own, and large text may. */}

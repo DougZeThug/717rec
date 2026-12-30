@@ -66,6 +66,22 @@ describe('ScheduleHeader', () => {
     expect(screen.getAllByRole('status')[0]).toHaveTextContent(/^Thursday, December 17$/);
   });
 
+  it('prints and says no date while the night is not known, and opens the calendar', async () => {
+    renderHeader({ nightKey: null, nightsUnsure: true });
+
+    // Unseen, it keeps the space of the date.
+    expect(screen.getByText('THU 00.00')).toHaveClass('invisible');
+    expect(screen.queryByText(/December|12\.\d\d|league night/)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('status')[0]).toBeEmptyDOMElement();
+    for (const name of ['Previous league night', 'Next league night']) {
+      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-disabled', 'true');
+    }
+
+    await userEvent.click(screen.getByRole('button', { name: 'Change date' }));
+    const grid = await screen.findByRole('grid');
+    expect(within(grid).queryByRole('gridcell', { selected: true })).not.toBeInTheDocument();
+  });
+
   describe('the arrows', () => {
     it('go to the league night just before and just after, and say which one', async () => {
       const onDateSelect = vi.fn();
@@ -106,9 +122,13 @@ describe('ScheduleHeader', () => {
     it('and Change date are at least 44px each way', () => {
       renderHeader();
 
-      const changeDate = screen.getByRole('button', { name: 'Change date' });
-      for (const control of [previousArrow(), nextArrow(), changeDate]) {
-        expect(control).toHaveClass('min-h-11', 'min-w-11');
+      expect(screen.getByRole('button', { name: 'Change date' })).toHaveClass(
+        'min-h-11',
+        'min-w-11'
+      );
+      // In px: at large text the width goes to the date between them.
+      for (const arrow of [previousArrow(), nextArrow()]) {
+        expect(arrow).toHaveClass('min-h-11', 'min-w-[44px]');
       }
     });
   });
