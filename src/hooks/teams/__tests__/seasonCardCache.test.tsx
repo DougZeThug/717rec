@@ -85,7 +85,7 @@ it('gives the place back when the record and the bracket agree again', async () 
   await waitFor(() => expect(result.current).toBeNull());
 });
 
-it('asks the server for nothing itself, and answers null without a card', () => {
+it('asks the server for nothing itself, and answers null without a card', async () => {
   fetchSeasonCardSource.mockReset();
   const { client, result, rerender } = run('last');
   expect(result.current).toBeNull();
@@ -93,7 +93,7 @@ it('asks the server for nothing itself, and answers null without a card', () => 
   act(() => {
     client.setQueryData(['team-season-results', 'us', 'card', 'last'], denied);
   });
-  expect(result.current).toBe('fall');
+  await waitFor(() => expect(result.current).toBe('fall'));
   rerender({ name: null });
   expect(result.current).toBeNull();
 });
@@ -140,5 +140,5 @@ it('counts the record of any closed season again from the rows of the card', asy
       matches: [...agreed.matches, past('one', 'W'), past('two', 'W')],
     });
   });
-  expect(result.current.correctionOf('summer')).toBeNull();
+  await waitFor(() => expect(result.current.correctionOf('summer')).toBeNull());
 });

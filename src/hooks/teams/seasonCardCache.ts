@@ -1,4 +1,4 @@
-import { type QueryClient, useQueryClient } from '@tanstack/react-query';
+import { notifyManager, type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 import type { SeasonCardSource } from '@/types/seasonCard';
@@ -39,7 +39,12 @@ interface CardChecks {
 export const useChecksOfCard = (teamId: string | undefined, season: string | null): CardChecks => {
   const client = useQueryClient();
   const cache = client.getQueryCache();
-  const subscribe = useCallback((onChange: () => void) => cache.subscribe(onChange), [cache]);
+  const subscribe = useCallback(
+    // On the next tick: a card can start its read while React draws it, and this page may not
+    // change in the middle of that.
+    (onChange: () => void) => cache.subscribe(notifyManager.batchCalls(onChange)),
+    [cache]
+  );
   const readRows = () =>
     teamId && season
       ? (client.getQueryData<SeasonCardSource>(seasonCardKey(teamId, season)) ??
