@@ -21,7 +21,11 @@ vi.mock('react-helmet-async', () => ({
   Helmet: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock('@/services/seasons/SeasonQueryService', () => ({
-  SeasonQueryService: { fetchActiveSeason: reads.active, fetchPlayoffActiveSeason: reads.playoffs },
+  SeasonQueryService: {
+    fetchActiveSeason: reads.active,
+    fetchPlayoffActiveSeason: reads.playoffs,
+    fetchHistoricalSeasons: () => Promise.resolve([]),
+  },
 }));
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchScheduleMatches: reads.matches,
@@ -133,7 +137,7 @@ describe('Schedule when the season on screen has no matches', () => {
 
     for (const tab of ['Upcoming', 'Completed']) {
       openTab(tab);
-      expect(screen.getByText('No results here for THU 11.19')).toBeInTheDocument();
+      expect(await screen.findByText('No results here for THU 11.19')).toBeInTheDocument();
       expect(noticeTitles()).toEqual(['Between seasons']);
     }
   });
@@ -163,13 +167,13 @@ describe('Schedule when the season on screen has no matches', () => {
       vi.setSystemTime(leagueNoon(2027, 1, 7));
       await openSchedule(`/schedule?date=${NOV_19}`);
       openTab('Upcoming');
-      expect(screen.getByText('No results here for THU 11.19')).toBeInTheDocument();
+      expect(await screen.findByText('No results here for THU 11.19')).toBeInTheDocument();
       cleanup();
 
       vi.setSystemTime(leagueNoon(2027, 1, 8));
       await openSchedule(`/schedule?date=${JAN_7}`);
       openTab('Upcoming');
-      expect(screen.getByText('No results here for THU 01.07')).toBeInTheDocument();
+      expect(await screen.findByText('No results here for THU 01.07')).toBeInTheDocument();
     });
   });
 
@@ -231,7 +235,7 @@ describe('Schedule when the season on screen has no matches', () => {
       expect(noticeTitles()).toEqual(['Between seasons']);
       expect(screen.getByText('Your slot: 6:30 PM.')).toBeInTheDocument();
       openTab('Upcoming');
-      expect(screen.getByText('No results here for THU 11.12')).toBeInTheDocument();
+      expect(await screen.findByText('No results here for THU 11.12')).toBeInTheDocument();
     });
   });
 
