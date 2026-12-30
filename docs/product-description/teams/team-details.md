@@ -100,19 +100,21 @@ Score are as old as the last night. When a result was corrected after that, the 
 the stored season against the team's own results, with the same rule as
 [History](../history/past-seasons.md) and [Insights](../stats/insights.md):
 
-- **The results hold as many matches as the record counts:** the record is counted again
-  from them. A title that the correction does not touch stays.
-- **They hold fewer matches, and nothing in them denies the record:** the stored record
+- **The results hold as many wins and losses as the record counts:** the record is counted
+  again from them. A title that the correction does not touch stays.
+- **They hold fewer, and nothing in them denies the record:** the stored record
   stays. An old season is not put under review only because its results are not all stored.
 - **Anything else:** the record is not known, and "Under review" stands in its place. So
-  does a season of only ties when a tie was corrected to a win.
+  does the record of a win that was corrected to a tie, and a season of only ties when a
+  tie was corrected to a win.
 
 A denied record has an old Power Score too. It cannot be worked out again here, so it reads
 "Under review", with a line under the two cards: "A result changed after the season closed.
 The record is counted again from the results." The season table follows the same rule: it
 leaves that score out of the average and the trend, and names no **Best Season** while the
-score in review could be the best one. The season card says the new record in its headline,
-its text, its three records, its picture and the copied words. An address that was copied
+score in review could be the best one. The season card says the new record in its
+text, its three records, its picture and the copied words, and in the headline when the
+headline is the plain record. An address that was copied
 before the correction opens with the new record. A picture that was saved before cannot
 change, and the card says so. The [Teams page](browse-teams.md) shows the same figures.
 Nothing stored is changed. While the results load, or when they cannot be read, the stored

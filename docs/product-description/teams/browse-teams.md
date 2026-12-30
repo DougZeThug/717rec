@@ -136,7 +136,8 @@ sit two side by side (since 2026-12-23). A record that would wrap takes a full l
 complete rows fit on a 390 × 844 phone screen (it was one). The "…" menu button
 is named "More for _team_". Grid style is unchanged: it stays art-first.
 
-Every card shows its division on a badge here.
+Every card of a team with a division shows it on a badge here, except the grid cards on a
+phone: they have no badge.
 
 **By Division** draws one collapsible section per division, each headed with the
 division's name and the number of teams in it, and **only one can be open at a
