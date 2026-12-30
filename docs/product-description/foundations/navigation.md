@@ -235,7 +235,8 @@ A text searches **every listed team**, not only the ten on the list (2026-12-30)
 letters, quotes, dots, spaces and hyphens do not count, and "&" is the same as "and":
 "toss dbag" finds Toss D.Bag. The team with exactly that name is the first row, so Enter
 opens it, also when the teams arrive after the typing. Then come the names that hold the
-text, ten at most. A team in a hidden division is never found.
+text, ten at most. A team in a hidden division is never found. Each team row shows the
+team's logo, or its initials, and its division at the right (2026-12-30).
 
 When there is something to say about the teams, one line under the list says it:
 
