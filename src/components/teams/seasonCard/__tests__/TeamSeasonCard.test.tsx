@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,8 @@ import type { SeasonCard, SeasonCardResult } from '@/utils/seasonCard/buildSeaso
 const useSeasonCard = vi.fn();
 const capture = vi.fn();
 const download = vi.fn();
-vi.mock('@/hooks/teams/useOtherSide', () => ({ useOtherSide: () => [] }));
+const useOtherSide = vi.fn();
+vi.mock('@/hooks/teams/useOtherSide', () => ({ useOtherSide: () => useOtherSide() }));
 vi.mock('@/hooks/teams/useSeasonCard', () => ({
   useSeasonCard: (...args: unknown[]) => useSeasonCard(...args),
 }));
@@ -106,6 +107,7 @@ const stubShare = (share: unknown, canShare = () => true) => {
 };
 
 beforeEach(() => {
+  useOtherSide.mockReturnValue([]);
   capture.mockReset().mockResolvedValue(PNG);
   download.mockReset();
 });
@@ -139,6 +141,30 @@ describe('TeamSeasonCard', () => {
       'href',
       '/history#season-fall'
     );
+  });
+
+  it('puts each story of another team in its own row, after the record and before the links', () => {
+    const { unmount } = showCard();
+    expect(screen.getAllByRole('link')).toHaveLength(2);
+    unmount();
+    useOtherSide.mockReturnValue([
+      { night: 'Oct 15', label: 'The first win of Sha-Bags', cue: 'Read their story', to: '/a' },
+      { night: null, label: 'The first win of Offdogs', cue: 'Read their story', to: '/b' },
+    ]);
+    showCard();
+    const card = screen.getByRole('article', { name: 'Corn Kitties' });
+    const order = within(card).getAllByRole('link');
+    expect(order).toHaveLength(4);
+    expect(order[0]).toHaveAccessibleName(
+      'Oct 15 The other side The first win of Sha-Bags Read their story'
+    );
+    expect(order[1]).toHaveAccessibleName(
+      'The other side The first win of Offdogs Read their story'
+    );
+    expect(order[2]).toHaveAccessibleName('Open the series');
+    expect(order[3]).toHaveAccessibleName('Season standings');
+    const record = screen.getByText('All');
+    expect(record.compareDocumentPosition(order[0])).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('is the header of the page: one name, one record, the figures below', () => {

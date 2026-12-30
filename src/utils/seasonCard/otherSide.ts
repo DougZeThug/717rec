@@ -5,9 +5,9 @@
  */
 import type { SeasonCard, SeasonCardOption, SeasonCardResult } from './buildSeasonCard';
 import { cardPath } from './momentLink';
-import { canTell, type Shown } from './words';
+import { canTell, nightOf, shortDay, type Shown } from './words';
 
-/** Most answers are to two teams. More reads than this for one small link are too many. */
+/** Most answers are to two teams. More reads than this for one link are too many. */
 const MAX_ASKED = 2;
 
 const isFirstWin = ({ evidence }: SeasonCardOption): boolean => evidence === 'first-win';
@@ -41,7 +41,11 @@ const holdsMatch = (card: SeasonCard, asking: Asking, { id, games }: Shown): boo
 };
 
 export interface OtherSide {
+  /** "Oct 15", the night of the match. Null when no date is stored. */
+  night: string | null;
   label: string;
+  /** What the reader finds there. */
+  cue: string;
   to: string;
 }
 
@@ -67,9 +71,11 @@ export const findOtherSide = (
   const story = stories.find(({ key }) => key === card.lead) ?? stories[0];
   return story
     ? {
-        label: isFirstWin(option)
-          ? `How ${card.teamName} answered`
-          : `The first win of ${card.teamName}`,
+        night: nightOf(match) ? shortDay(match) : null,
+        // Only a title answers a loss, so the team behind an answer is a champion.
+        ...(isFirstWin(option)
+          ? { label: `How ${card.teamName} answered`, cue: 'Read the champions’ story' }
+          : { label: `The first win of ${card.teamName}`, cue: 'Read their story' }),
         to: cardPath(match.opponentId, card, story),
       }
     : null;

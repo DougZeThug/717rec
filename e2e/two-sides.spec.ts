@@ -1,11 +1,11 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { fall2026Tables, stubFall2026, stubMoreCards, teamId } from './helpers/fall2026';
 
 /**
  * On October 15 Corn Kitties got their first win: a sweep of Hole Enchilada Dogs. The Dogs
- * beat them in the playoffs and won the title. Each card has one small link to the other
- * team's story of that same match.
+ * beat them in the playoffs and won the title. Each card has one block, after the record,
+ * that is the link to the other team's story of that same match.
  */
 
 const KITTIES = 'Corn Kitties';
@@ -15,6 +15,46 @@ const FIREBALL = 'Here for Fireball';
 const cardOf = (page: Page, team: string) => page.getByRole('article', { name: team });
 const answered = (page: Page) => page.getByRole('link', { name: `How ${DOGS} answered` });
 const firstWin = (page: Page) => page.getByRole('link', { name: `The first win of ${KITTIES}` });
+
+/** Full width of the card, between the record and the row of small links. */
+const expectBlock = async (page: Page, team: string, link: Locator, words: string[]) => {
+  await expect(link).toHaveText(words.join(''));
+  const card = cardOf(page, team);
+  const boxOf = async (part: Locator) => {
+    const box = await part.boundingBox();
+    if (!box) throw new Error('nothing to measure');
+    return { ...box, bottom: box.y + box.height };
+  };
+  const [block, record, small] = await Promise.all([
+    boxOf(link),
+    boxOf(card.locator('dl')),
+    boxOf(card.getByRole('link', { name: 'Season standings' })),
+  ]);
+  expect(block.height).toBeGreaterThanOrEqual(44);
+  expect(Math.round(block.width)).toBe(Math.round(record.width));
+  expect(block.y).toBeGreaterThanOrEqual(record.bottom);
+  expect(small.y).toBeGreaterThanOrEqual(block.bottom);
+};
+
+/** The words that break inside, or stick out of the block. */
+const brokenWords = (link: Locator) =>
+  link.evaluate((block) => {
+    const { left, right } = block.getBoundingClientRect();
+    const broken: string[] = [];
+    const texts = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) {
+      const text = texts.currentNode as Text;
+      for (const word of text.data.matchAll(/\S+/g)) {
+        const range = document.createRange();
+        range.setStart(text, word.index);
+        range.setEnd(text, word.index + word[0].length);
+        const boxes = [...range.getClientRects()];
+        const isWhole = boxes.length === 1 && boxes[0].left >= left && boxes[0].right <= right;
+        if (!isWhole) broken.push(word[0]);
+      }
+    }
+    return broken;
+  });
 
 const allCards = () => ({
   [KITTIES]: fall2026Tables(KITTIES),
@@ -41,8 +81,11 @@ for (const viewport of [
   }) => {
     await page.setViewportSize(viewport);
     await open(page, KITTIES);
-    await expect(answered(page)).toBeVisible();
-    expect((await answered(page).boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await expectBlock(page, KITTIES, answered(page), [
+      'Oct 15 / The other side',
+      `How ${DOGS} answered`,
+      'Read the champions’ story',
+    ]);
     const start = page.url();
     await answered(page).press('Enter');
     await expect(cardOf(page, DOGS)).toContainText('They both swept us.');
@@ -50,7 +93,12 @@ for (const viewport of [
 
     // Only one of the two teams that the Dogs answered had its first win that night.
     await expect(firstWin(page)).toHaveCount(1);
-    await expect(page.getByRole('link', { name: /^The first win of/ })).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /The first win of/ })).toHaveCount(1);
+    await expectBlock(page, DOGS, firstWin(page), [
+      'Oct 15 / The other side',
+      `The first win of ${KITTIES}`,
+      'Read their story',
+    ]);
     const middle = page.url();
     await firstWin(page).press('Enter');
     await expect(cardOf(page, KITTIES)).toContainText('Our first win? We swept the champs.');
@@ -64,6 +112,16 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
   });
 }
+
+test('the block keeps whole words at 320px with text at 200%', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page, KITTIES);
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+  });
+  await expect(answered(page)).toBeVisible();
+  expect(await brokenWords(answered(page))).toEqual([]);
+});
 
 test('the score of the match still opens, and the pasted words do not change', async ({
   page,

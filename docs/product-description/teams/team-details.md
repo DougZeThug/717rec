@@ -227,9 +227,15 @@ exact bracket with this team's own matches in order above the full drawing (see
 [Reading a bracket](../playoffs/read-a-bracket.md#one-teams-path)).
 
 **One match, two stories (2026-12-30).** A team's first win can be the loss that the other
-team answered with a title. Then each card has one small link to the other: "How Hole
-Enchilada Dogs answered" on the first win, and "The first win of Corn Kitties" on the
-answer. It shows only when both cards are of the same finished season, both tell that same
+team answered with a title. Then each card has one flat, dark block as wide as the card. It
+stands after the results and the record, above the small links. The whole block is one link
+to the other story. It holds three lines: the date of the match and "The other side", then
+"How Hole Enchilada Dogs answered" with "Read the champions’ story" on the first win, or
+"The first win of Corn Kitties" with "Read their story" on the answer. With no stored date
+the first line has none. Two answers are two rows of the same block. (Before, it was one
+small link between two others, with the same type, and it read like a footnote.)
+
+It shows only when both cards are of the same finished season, both tell that same
 match with the same score, and both teams are listed. Two other cards are read at the most,
 and only for these two stories. While they load, when a read fails, or when the other card
 is in doubt, there is no link and no message. Back returns to the link. The picture and the

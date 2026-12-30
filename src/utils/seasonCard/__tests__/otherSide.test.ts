@@ -46,7 +46,9 @@ describe('one match in two stories', () => {
     const asked = matchesToAsk(card, story);
     expect(asked.map(({ id }) => id)).toEqual(swept.map(({ id }) => id));
     expect(findOtherSide(story, FALL, asked[1], read(firstWinOf(swept[1])))).toEqual({
+      night: 'Oct 15',
       label: 'The first win of Hole Enchilada Dogs',
+      cue: 'Read their story',
       to: `/teams/t1?card=fall&moment=first-win-ours&event=${swept[1].id}`,
     });
     // A win over another match, another season, or no card at all.
@@ -59,6 +61,26 @@ describe('one match in two stories', () => {
     const moved = { ...FALL, teamId: 't2' };
     expect(findOtherSide(story, moved, asked[1], read(firstWinOf(swept[1])))).toBeNull();
     expect(findOtherSide(story, FALL, asked[1], { kind: 'none' })).toBeNull();
+  });
+
+  it('links the first win back to the champions, with no date when none is stored', () => {
+    const { swept, champions } = answer();
+    const first = read(firstWinOf(swept[1]));
+    if (first.kind !== 'card') throw new Error(first.kind);
+    const story = option(first.card, 'first-win-ours');
+    const [asked] = matchesToAsk(first.card, story);
+    const champion = { kind: 'card' as const, card: build(champions) };
+    const link = findOtherSide(story, { ...FALL, teamId: 't1' }, asked, champion);
+    expect(link).toMatchObject({
+      night: 'Oct 15',
+      label: 'How Corn Kitties answered',
+      cue: 'Read the champions’ story',
+    });
+    const undated = { ...asked, date: null };
+    expect(findOtherSide(story, { ...FALL, teamId: 't1' }, undated, champion)).toEqual({
+      ...link,
+      night: null,
+    });
   });
 
   it('asks nobody for a story with one side, or for more teams than two', () => {
