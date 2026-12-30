@@ -123,7 +123,28 @@ describe('RoundScoreInput', () => {
     const preview = screen.getByTestId('net-preview');
     const save = screen.getByRole('button', { name: /save round/i });
     expect(save.previousElementSibling).toContainElement(preview);
-    expect(screen.getByText('+3')).toHaveClass('shrink-0');
+    expect(within(preview).getByText('+3')).toHaveClass('shrink-0');
+  });
+
+  // jsdom does no layout, so this pins how the space is kept (e2e/large-text measures it).
+  it('keeps the space of every result from the start, and cuts no name', async () => {
+    const [first, second] = ['Burning Holes & Taking Souls', 'Burning Holes & Taking Names'];
+    renderInput({ team1Name: first, team2Name: second });
+    const box = screen.getByText('Finish both teams to see the result.').parentElement;
+    const unseen = () =>
+      [...(box?.querySelectorAll('.invisible') ?? [])].map((line) => line.textContent);
+    const spaces = [`${first} +1`, `${first} +10`, `${second} +1`, `${second} +10`];
+    expect(unseen()).toEqual(spaces);
+
+    await tapScore(first, 0);
+    await tapScore(second, 9);
+
+    const preview = screen.getByTestId('net-preview');
+    expect(preview).toHaveTextContent(`${second} +9`);
+    expect(preview.parentElement).toBe(box);
+    expect(unseen()).toEqual([...spaces, 'Finish both teams to see the result.']);
+    expect(box).toHaveAttribute('aria-hidden', 'true');
+    expect(box?.outerHTML).not.toMatch(/truncate|line-clamp/);
   });
 
   it('gives no result until both teams have a full answer', async () => {

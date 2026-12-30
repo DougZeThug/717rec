@@ -55,6 +55,8 @@ export const ScoreButtons: React.FC<ScoreButtonsProps> = ({
           aria-pressed={isSelected}
           className={cn(
             'paper-score-btn relative min-h-[52px] rounded-md border text-lg font-semibold tabular-nums transition-colors',
+            // Room over the number for its mark, and as much under it.
+            ambiguous && 'py-2',
             isSelected
               ? accentClasses[accent]
               : 'border-border bg-background hover:bg-muted active:scale-95',

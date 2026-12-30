@@ -284,6 +284,9 @@ test.describe('End Game stays where it is', () => {
         break;
       }
       await page.getByRole('button', { name: 'Save Round' }).click();
+      // End Game can come up under the resting pointer. A hovered button is pressed in by
+      // 2 px, which is not a move of the page.
+      await page.mouse.move(0, 0);
 
       const note = page.getByTestId('end-game-note');
       await expect(note).toHaveText(/^Waiting for a signal/);

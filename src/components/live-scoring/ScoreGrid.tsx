@@ -53,7 +53,7 @@ const BagChoice: React.FC<BagChoiceProps> = ({
       className="absolute inset-0 flex flex-col gap-1.5 overflow-y-auto focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
     >
       <p id={questionId} className="shrink-0 text-sm font-semibold leading-5">
-        <span className="block truncate">
+        <span className="line-clamp-2 [overflow-wrap:anywhere]">
           {teamName}: {score} points
         </span>
         <span className="block">How many in the hole?</span>
@@ -159,13 +159,17 @@ export const ScoreGrid: React.FC<ScoreGridProps> = ({
 
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-semibold">{teamName}</span>
-        {selectedScore !== null && (
-          <span className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-            {scoreNote(selectedScore, selectedBagsIn)}
+      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-x-2 text-xs">
+        <span className="min-w-0 basis-[min-content] grow font-semibold wrap-break-word">
+          {teamName}
+        </span>
+        {/* As wide as its longest text from the start: a tap must not wrap the name and move the grid. */}
+        <span className="ml-auto grid text-right whitespace-nowrap tabular-nums text-muted-foreground *:[grid-area:1/1]">
+          <span aria-hidden className="invisible">
+            {scoreNote(6, undefined)}
           </span>
-        )}
+          {selectedScore !== null && <span>{scoreNote(selectedScore, selectedBagsIn)}</span>}
+        </span>
       </div>
 
       <div className="relative">

@@ -118,9 +118,12 @@ Once both sides have a full answer, the round's result shows in large type right
 above Save Round: "_Team name_ +N", or "**Wash**" when the two are equal. This is
 the only place the cancellation rule is shown. Until then the same space says
 "Finish both teams to see the result." The result waits for the bags too: a 6 with no
-bag answer is not a finished round. The space is always there, two lines high, so
-a long team name wraps in it and nothing moves. (Until 2026-12-28 this was small
-grey text at the top right of the panel, away from the button.)
+bag answer is not a finished round. **The winner's name is always whole**, at any text
+size, so two teams that start with the same words cannot be confused. The space is
+there from the start, as tall as the tallest result of these two teams, so nothing
+moves when the result comes. (Until 2026-12-30 it was two lines high and a longer name
+was cut. Until 2026-12-28 this was small grey text at the top right of the panel, away
+from the button.)
 
 The game score is repeated beside "Round 7", because the scoreboard is off the top
 of a small phone.
@@ -292,7 +295,8 @@ scorer who fails twice quickly sees both messages; see
 
 **URL state.** Nothing about a round is in the URL.
 
-**On a phone.** This is the screen the phone-first design exists for. A long team
+**On a phone.** This is the screen the phone-first design exists for. The team name
+above each score grid is whole and wraps (since 2026-12-30). A long team
 name ends in "…" inside the scoreboard and in each round history row, where the
 "+N" always stays on screen (the name gives way, never the points). At 320 and
 390 pixels both names under the big totals used to run past the screen edges
@@ -340,8 +344,9 @@ feed per-player statistics only once the result is saved.
   buttons down 97 pixels at 320 pixels wide. While a round is being entered that
   bar stays hidden: the line under Save Round says the same in its own space.
 - **With very large text** the bag question scrolls inside its box instead of
-  growing. A long team name in the round's result is cut after two lines; the
-  points stay whole.
+  growing, and its heading keeps the first two lines of a long team name. The whole
+  name stands just above it. The small dot of the last round has its own space over
+  the number.
 - **A round that wins the game keeps the panel on screen until the save
   settles.** The win banner and the disabled grids overlap for the length of the
   request, so a failure that rolls the round back does not take the tapped
@@ -398,3 +403,6 @@ test version first. They were measured in headless Chromium with fake data at 32
 360, 390 and 1280 pixels and are pinned by `e2e/score-entry.spec.ts`. The result
 beside Save Round and the exact edges of the double-tap rule (0.6 seconds, 24
 pixels) were added to the same test later that day.
+The whole names above the grids and in the result came on 2026-12-30. They were
+measured the same way at 320 and 390 pixels with 100, 150 and 200% text, and are pinned
+by `e2e/large-text.spec.ts`.
