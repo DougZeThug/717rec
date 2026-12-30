@@ -46,7 +46,7 @@ the ticket has scrolled away by the second block on a phone. In each row of the 
 is drawn in the accent colour and the other is plain. When a result was corrected after its
 season closed, the figures follow the [team page's rule](team-details.md) (2026-12-30): they
 count the new result, or read "Under review". A row with a figure under review has no leader
-and no rank pill for that team. The
+and no rank pill for that team, and one line under the ticket says why. The
 address becomes `/compare?team1=…&team2=…`, which can be copied and sent.
 
 ## The interaction, event by event

@@ -97,7 +97,7 @@ read on the pages that show them.
 review". The teams whose figure is under review stand last and have no number. A team that one
 of them can be ahead of or behind shows "–" in place of its number, and nobody moves up into a
 place that is not sure. The all-teams chart draws no point for a score under review and names
-it under the chart. The stored numbers show first; the league's results come after them, from
+it under the chart. One line over the table says why. The stored numbers show first; the league's results come after them, from
 the read that the Record Book and Insights share. While they load, or when they cannot be
 read, the stored numbers stand.
 
