@@ -69,7 +69,7 @@ describe('fetchRecordBookSource', () => {
     expect(selectOf('teams')).toBe('id, name, logo_url, image_url');
     expect(selectOf('brackets')).toBe('id, season_id, format');
     expect(selectOf('team_season_stats')).toBe(
-      'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
+      'team_id, season_id, champion, runner_up, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
     );
     const matchColumns =
       'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
@@ -162,6 +162,7 @@ describe('fetchRecordBookSource', () => {
       teamId: 'a',
       seasonId: 's1',
       champion: false,
+      runnerUp: false,
       powerScore: 0.5,
       matchWins: 3,
       matchLosses: 1,

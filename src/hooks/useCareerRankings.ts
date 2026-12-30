@@ -88,6 +88,8 @@ function toCareerRankings(teams: Team[], allTotals: Map<string, TeamTotals>): Ca
       careerPowerScore: totals.career_power_score,
       careerSos: totals.career_sos,
       playoffFinishes: totals.playoff_finishes?.length || 0,
+      ...(totals.in_review && { inReview: totals.in_review }),
+      ...(totals.season_records && { seasonRecords: totals.season_records }),
     });
   }
 

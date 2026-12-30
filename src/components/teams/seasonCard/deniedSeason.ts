@@ -1,19 +1,20 @@
 import { createContext, useContext } from 'react';
 
 import { placementOf } from '@/components/badges/sealFacts';
+import { useTeamBadges } from '@/hooks/useTeamBadges';
 import type { TeamBadgeEvent } from '@/types/badges';
 import type { PlayoffFinish } from '@/utils/career/types';
 
 /**
- * The season whose stored place the season card (or its headline) on this page does not take over,
- * because the bracket denies it: a final was corrected after the season closed.
- * The rest of the page must not tell that title again lower down, so it holds
- * the place back too ("Place under review"). Every other season stays as stored.
- * Null when neither has been read, and on every page that has no provider.
+ * The seasons whose stored place the team's bracket denies: a final was corrected after
+ * the season closed. The season card and its headline do not take that place over, and no
+ * other part of the page may tell it, so each holds it back too ("Place under review").
+ * Every other season stays as stored. Empty while neither card nor headline has read the
+ * results, and on every page that has no provider.
  */
-export const DeniedSeasonContext = createContext<string | null>(null);
+export const DeniedSeasonsContext = createContext<ReadonlySet<string>>(new Set());
 
-export const useDeniedSeason = (): string | null => useContext(DeniedSeasonContext);
+export const useDeniedSeasons = (): ReadonlySet<string> => useContext(DeniedSeasonsContext);
 
 interface StoredPlace {
   seasonId: string;
@@ -23,9 +24,12 @@ interface StoredPlace {
   isTop3: boolean;
 }
 
-/** One season's row, without its place when that is the season in question. */
-export const withoutDeniedPlace = <T extends StoredPlace>(row: T, denied: string | null): T =>
-  row.seasonId === denied
+/** One season's row, without its place when the bracket denies it. */
+export const withoutDeniedPlace = <T extends StoredPlace>(
+  row: T,
+  denied: ReadonlySet<string>
+): T =>
+  denied.has(row.seasonId)
     ? {
         ...row,
         playoffRank: null,
@@ -43,11 +47,11 @@ export const withoutDeniedFinish = (
     runner_ups: number;
     playoff_finishes?: PlayoffFinish[];
   },
-  denied: string | null
+  denied: ReadonlySet<string>
 ) => {
   const finishes = totals.playoff_finishes ?? [];
   // A finish with no season on record is never the one in question.
-  const isHeld = (finish: PlayoffFinish) => denied !== null && finish.season_id === denied;
+  const isHeld = (finish: PlayoffFinish) => denied.has(finish.season_id ?? '');
   const held = finishes.filter(isHeld);
   return {
     championships: totals.championships - held.filter((finish) => finish.champion).length,
@@ -58,11 +62,16 @@ export const withoutDeniedFinish = (
   };
 };
 
-/** The seals, without the one for the place in that season. Other badges stay. */
-export const withoutDeniedSeal = (
+/** The seals, without the ones for those places. Other badges stay. */
+export const withoutDeniedSeals = (
   badges: TeamBadgeEvent[],
-  denied: string | null
+  denied: ReadonlySet<string>
 ): TeamBadgeEvent[] =>
-  denied === null
-    ? badges
-    : badges.filter((badge) => badge.season_id !== denied || !placementOf(badge.badge_type));
+  badges.filter((badge) => !denied.has(badge.season_id ?? '') || !placementOf(badge.badge_type));
+
+/** The team's seals and badges as this page may show them. Undefined until they are read. */
+export const useShownSeals = (teamId: string): TeamBadgeEvent[] | undefined => {
+  const denied = useDeniedSeasons();
+  const { data: badges } = useTeamBadges(teamId);
+  return badges && withoutDeniedSeals(badges, denied);
+};

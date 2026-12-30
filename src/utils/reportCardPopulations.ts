@@ -1,5 +1,6 @@
 import type { Ranking } from '@/types';
-import type { CareerRanking } from '@/types/career';
+import type { CareerFigure, CareerRanking } from '@/types/career';
+import { isInReview } from '@/utils/career/careerReview';
 import {
   EMPTY_LEAGUE_MATCH_STATS,
   type LeagueTeamMatchStats,
@@ -150,13 +151,17 @@ export const collectSeasonPopulations = (
   return populations;
 };
 
+/** A career figure to grade, or null while it is under review: no measured value, no grade. */
+export const gradedCareerFigure = (team: CareerRanking, figure: CareerFigure): number | null =>
+  isInReview(team, figure) ? null : team[figure];
+
 /**
  * Career populations, straight off the career ranking rows. Career sweep and
  * clutch figures are already counted per team by `useCareerRankings`, so there
  * is no match list to consult here.
  *
  * Only teams that have played a career match are in them — see
- * `isCareerGradeable`.
+ * `isCareerGradeable` — and only their figures that are not under review.
  */
 export const collectCareerPopulations = (
   careerRankings: readonly CareerRanking[]
@@ -166,11 +171,15 @@ export const collectCareerPopulations = (
   for (const team of careerRankings) {
     if (!isCareerGradeable(team)) continue;
 
-    populations.powerScores.push(team.careerPowerScore);
-    populations.winPcts.push(team.careerWinPercentage);
-    populations.sos.push(team.careerSos);
-    populations.gameWinPcts.push(team.careerGameWinPercentage);
-    populations.sweepRates.push(team.careerSweepRate);
+    const add = (population: number[], figure: CareerFigure) => {
+      const value = gradedCareerFigure(team, figure);
+      if (value !== null) population.push(value);
+    };
+    add(populations.powerScores, 'careerPowerScore');
+    add(populations.winPcts, 'careerWinPercentage');
+    add(populations.sos, 'careerSos');
+    add(populations.gameWinPcts, 'careerGameWinPercentage');
+    add(populations.sweepRates, 'careerSweepRate');
 
     if (team.careerClutchGame3s > 0) {
       populations.clutchRates.push(team.careerClutchWinPct);

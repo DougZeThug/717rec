@@ -3,9 +3,11 @@ import { useMemo } from 'react';
 import { useRankingsData } from '@/hooks/rankings/useRankingsData';
 import { useCareerRankings } from '@/hooks/useCareerRankings';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
+import type { CareerFigure } from '@/types/career';
 import {
   collectCareerPopulations,
   collectSeasonPopulations,
+  gradedCareerFigure,
   isCareerGradeable,
   isGradeable,
 } from '@/utils/reportCardPopulations';
@@ -28,14 +30,16 @@ export type ReportCardMode = 'season' | 'career';
 
 const buildGrades = (categories: Omit<TeamGrades, 'gpa'>): TeamGrades => ({
   ...categories,
-  gpa: calculateGPA([
-    { grade: categories.overall.grade, weight: GRADE_WEIGHTS.overall },
-    { grade: categories.consistency.grade, weight: GRADE_WEIGHTS.consistency },
-    { grade: categories.games.grade, weight: GRADE_WEIGHTS.games },
-    { grade: categories.offense.grade, weight: GRADE_WEIGHTS.offense },
-    { grade: categories.clutch.grade, weight: GRADE_WEIGHTS.clutch },
-    { grade: categories.schedule.grade, weight: GRADE_WEIGHTS.schedule },
-  ]),
+  gpa: Object.values(categories).some((category) => category.isInReview)
+    ? null
+    : calculateGPA([
+        { grade: categories.overall.grade, weight: GRADE_WEIGHTS.overall },
+        { grade: categories.consistency.grade, weight: GRADE_WEIGHTS.consistency },
+        { grade: categories.games.grade, weight: GRADE_WEIGHTS.games },
+        { grade: categories.offense.grade, weight: GRADE_WEIGHTS.offense },
+        { grade: categories.clutch.grade, weight: GRADE_WEIGHTS.clutch },
+        { grade: categories.schedule.grade, weight: GRADE_WEIGHTS.schedule },
+      ]),
 });
 
 export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMode = 'season') {
@@ -80,18 +84,28 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
       if (!isCareerGradeable(teamCareer)) return null;
 
       const populations = collectCareerPopulations(careerRankings);
+      const gradeCareer = (
+        label: string,
+        description: string,
+        figure: CareerFigure,
+        population: number[]
+      ) => {
+        const value = gradedCareerFigure(teamCareer, figure);
+        const category = gradeAgainst(label, description, value, population);
+        return value === null ? { ...category, isInReview: true } : category;
+      };
 
       return buildGrades({
-        overall: gradeAgainst(
+        overall: gradeCareer(
           'Overall',
           'Career power score ranking',
-          teamCareer.careerPowerScore,
+          'careerPowerScore',
           populations.powerScores
         ),
-        offense: gradeAgainst(
+        offense: gradeCareer(
           'Offense',
           'Career sweep rate',
-          teamCareer.careerSweepRate,
+          'careerSweepRate',
           populations.sweepRates
         ),
         clutch: gradeAgainst(
@@ -100,22 +114,22 @@ export function useTeamReportCard(teamId: string | undefined, mode: ReportCardMo
           teamCareer.careerClutchGame3s > 0 ? teamCareer.careerClutchWinPct : null,
           populations.clutchRates
         ),
-        schedule: gradeAgainst(
+        schedule: gradeCareer(
           'Schedule',
           'Career strength of schedule',
-          teamCareer.careerSos,
+          'careerSos',
           populations.sos
         ),
-        consistency: gradeAgainst(
+        consistency: gradeCareer(
           'Consistency',
           'Career win rate',
-          teamCareer.careerWinPercentage,
+          'careerWinPercentage',
           populations.winPcts
         ),
-        games: gradeAgainst(
+        games: gradeCareer(
           'Games',
           'Career game win rate',
-          teamCareer.careerGameWinPercentage,
+          'careerGameWinPercentage',
           populations.gameWinPcts
         ),
       });

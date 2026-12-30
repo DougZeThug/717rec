@@ -129,6 +129,8 @@ import { computeCareerTableTotals } from '@/services/career/computeAllTeamsTotal
 // ─── The league ──────────────────────────────────────────────────────────────
 
 const SEASONS = {
+  // Only its archived matches are left, no season records.
+  S0: { name: 'Fall 2024', start_date: '2024-09-01' },
   S1: { name: 'Spring 2025', start_date: '2025-03-01' },
   S2: { name: 'Fall 2025', start_date: '2025-09-01' },
   S8: { name: 'Summer 2026', start_date: '2026-06-01' },
@@ -333,13 +335,14 @@ const buildLeague = ({ activeSeason }: { activeSeason: SeasonId | null }) => {
   }
 
   // Archived matches: more than one page, full read only. They hold sweeps and
-  // game-3 wins, so the full read's sweep and clutch figures are not 0.
+  // game-3 wins, so the full read's sweep and clutch figures are not 0. No season
+  // record counts them, so they deny none (correctedCareer.integration.test.tsx).
   const matchesArchive: Row[] = [];
   for (let i = 0; i < 1680; i++) {
     const [t1, t2] = i % 2 === 0 ? ['A', 'B'] : ['I', 'H'];
     const sweep = i % 4 === 0;
     matchesArchive.push({
-      ...match(i, i % 3 === 0 ? 'S1' : 'S2', t1, t2, t1, sweep ? 2 : 2, sweep ? 0 : 1, divisionOf),
+      ...match(i, 'S0', t1, t2, t1, 2, sweep ? 0 : 1, divisionOf),
       team1: undefined,
       team2: undefined,
     });
@@ -475,10 +478,19 @@ const shown = (rows: CareerRanking[]) =>
     playoffFinishes: r.playoffFinishes,
   }));
 
-/** The rows with the fields only the full read can work out taken away. */
+/**
+ * The rows with the fields only the full read can work out taken away, and the note that
+ * only the table's rows carry (seasonRecords, for useCheckedCareerTable).
+ */
 const withoutSweepAndClutch = (rows: CareerRanking[]) =>
   rows.map(
-    ({ careerSweepRate: _s, careerClutchWinPct: _c, careerClutchGame3s: _g, ...rest }) => rest
+    ({
+      careerSweepRate: _s,
+      careerClutchWinPct: _c,
+      careerClutchGame3s: _g,
+      seasonRecords: _r,
+      ...rest
+    }) => rest
   );
 
 const tablesRead = (from: number) => db.reads.slice(from).map((read) => read.table);

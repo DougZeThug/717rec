@@ -549,3 +549,27 @@ describe('useTeamReportCard', () => {
     });
   });
 });
+
+describe('useTeamReportCard while a corrected result leaves a career figure open', () => {
+  const held = careerTeam({ inReview: { careerPowerScore: { low: 40, high: 50 } } });
+  const other = careerTeam({ teamId: 'team-2', careerPowerScore: 60 });
+  const cardOf = (teamId: string) => {
+    mockUseCareerRankings.mockReturnValue({ data: [held, other], isLoading: false });
+    const { result } = renderHook(() => useTeamReportCard(teamId, 'career'));
+    return required(result.current.grades);
+  };
+
+  it('grades no such figure, and gives no GPA that would count it', () => {
+    const grades = cardOf('team-1');
+    expect(grades.overall).toMatchObject({ grade: null, isInReview: true });
+    expect(grades.consistency.grade).not.toBeNull();
+    expect(grades.consistency.isInReview).toBeUndefined();
+    expect(grades.gpa).toBeNull();
+  });
+
+  it('still grades the other teams', () => {
+    const grades = cardOf('team-2');
+    expect(grades.overall.grade).not.toBeNull();
+    expect(grades.gpa).toEqual(expect.any(Number));
+  });
+});

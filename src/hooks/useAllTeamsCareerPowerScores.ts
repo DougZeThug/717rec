@@ -7,8 +7,11 @@ export interface TeamCareerData {
   teamName: string;
   divisionName: string | null;
   seasonData: Array<{
+    seasonId: string;
     seasonName: string;
+    /** Null when the season has no score, or when a later correction made it old. */
     powerScore: number | null;
+    isInReview?: boolean;
     seasonOrder: number;
   }>;
 }

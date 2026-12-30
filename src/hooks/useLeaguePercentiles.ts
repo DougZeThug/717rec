@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
 
+import type { CareerFigure, CareerRanking } from '@/types/career';
+import { hasCertainPlace, rangeOf } from '@/utils/career/careerReview';
 import { calculatePercentile, PercentileResult } from '@/utils/percentileUtils';
 import { isCareerGradeable } from '@/utils/reportCardPopulations';
 
@@ -23,6 +25,21 @@ export interface LeaguePercentilesData {
 /** What a team with nothing to measure gets: no rank, not a rank of last. */
 const UNMEASURED: PercentileResult = { value: 0, percentile: 0, rank: 0, total: 0 };
 
+/**
+ * The team's rank for one figure, or no rank at all while a corrected result leaves it
+ * open: its own figure is under review, or another team's can be on either side of it. A
+ * team under review still counts in the total, and nobody moves up in its place.
+ */
+const rankAmong = (
+  ranking: CareerRanking,
+  measured: readonly CareerRanking[],
+  figure: CareerFigure,
+  values: number[]
+): PercentileResult =>
+  hasCertainPlace(ranking, measured, figure)
+    ? calculatePercentile(ranking[figure], values, true)
+    : UNMEASURED;
+
 export function useLeaguePercentiles(): LeaguePercentilesData {
   const { data: rankings, isLoading } = useCareerRankings();
 
@@ -38,12 +55,14 @@ export function useLeaguePercentiles(): LeaguePercentilesData {
     // the report card. See `isCareerGradeable`.
     const measured = rankings.filter(isCareerGradeable);
 
-    // Extract all values for each stat
-    const winPctValues = measured.map((r) => r.careerWinPercentage);
-    const gameWinPctValues = measured.map((r) => r.careerGameWinPercentage);
-    const powerScoreValues = measured.map((r) => r.careerPowerScore);
-    const sosValues = measured.map((r) => r.careerSos);
-    const sweepRateValues = measured.map((r) => r.careerSweepRate);
+    // Extract all values for each stat. A figure under review counts with the least it
+    // can be: a team that gets a rank is on one side of all that it can be (rankAmong).
+    const valuesOf = (figure: CareerFigure) => measured.map((r) => rangeOf(r, figure).low);
+    const winPctValues = valuesOf('careerWinPercentage');
+    const gameWinPctValues = valuesOf('careerGameWinPercentage');
+    const powerScoreValues = valuesOf('careerPowerScore');
+    const sosValues = valuesOf('careerSos');
+    const sweepRateValues = valuesOf('careerSweepRate');
     // Only the teams that have won something, the same rule playoff win
     // percentage already uses below. Ranking every team put most of the league
     // on one shared bottom rank: `percentile` is 0 when nobody has fewer, so a
@@ -80,19 +99,20 @@ export function useLeaguePercentiles(): LeaguePercentilesData {
       const hasPlayoffGames = ranking.careerPlayoffWins + ranking.careerPlayoffLosses > 0;
 
       percentileMap.set(ranking.teamId, {
-        winPercentage: calculatePercentile(ranking.careerWinPercentage, winPctValues, true),
-        gameWinPercentage: calculatePercentile(
-          ranking.careerGameWinPercentage,
-          gameWinPctValues,
-          true
+        winPercentage: rankAmong(ranking, measured, 'careerWinPercentage', winPctValues),
+        gameWinPercentage: rankAmong(
+          ranking,
+          measured,
+          'careerGameWinPercentage',
+          gameWinPctValues
         ),
-        powerScore: calculatePercentile(ranking.careerPowerScore, powerScoreValues, true),
-        sos: calculatePercentile(ranking.careerSos, sosValues, true), // Higher SOS = tougher opponents
-        sweepRate: calculatePercentile(ranking.careerSweepRate, sweepRateValues, true),
+        powerScore: rankAmong(ranking, measured, 'careerPowerScore', powerScoreValues),
+        sos: rankAmong(ranking, measured, 'careerSos', sosValues), // Higher SOS = tougher opponents
+        sweepRate: rankAmong(ranking, measured, 'careerSweepRate', sweepRateValues),
         championships:
           ranking.championships > 0
             ? {
-                ...calculatePercentile(ranking.championships, championshipValues, true),
+                ...rankAmong(ranking, measured, 'championships', championshipValues),
                 group: 'current teams with a title',
               }
             : UNMEASURED,

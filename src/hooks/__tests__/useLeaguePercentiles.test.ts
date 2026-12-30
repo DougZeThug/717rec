@@ -216,3 +216,32 @@ describe('useLeaguePercentiles', () => {
     expect(result.current.getTeamPercentiles('team-1')).toBeNull();
   });
 });
+
+describe('useLeaguePercentiles while a corrected result leaves a figure open', () => {
+  const held = careerTeam({
+    teamId: 'held',
+    careerPowerScore: 80,
+    inReview: { careerPowerScore: { low: 74, high: 80 } },
+  });
+  const league = [
+    held,
+    careerTeam({ teamId: 'top', careerPowerScore: 90 }),
+    careerTeam({ teamId: 'near', careerPowerScore: 76 }),
+    careerTeam({ teamId: 'low', careerPowerScore: 60 }),
+  ];
+  const powerRank = (teamId: string) => {
+    const { rank, total } = percentilesFor(league, teamId)?.powerScore ?? {};
+    return [rank, total];
+  };
+
+  it('gives no place to that team, nor to one that it can pass, and moves nobody up', () => {
+    expect(powerRank('held')).toEqual([0, 0]);
+    expect(powerRank('near')).toEqual([0, 0]);
+    expect(powerRank('top')).toEqual([1, 4]);
+    expect(powerRank('low')).toEqual([4, 4]);
+  });
+
+  it('keeps the places of the other figures', () => {
+    expect(percentilesFor(league, 'held')?.winPercentage.rank).toBe(1);
+  });
+});

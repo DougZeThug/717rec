@@ -140,7 +140,7 @@ describe('fetchAllTeamsCareerData', () => {
     await fetchAllTeamsCareerData(['t1']);
 
     expect(String(selects.team_season_stats?.[0])).toContain(
-      'seasons!inner(name, start_date, is_archived)'
+      'seasons!inner(name, start_date, is_archived, is_active, playoffs_active)'
     );
   });
 

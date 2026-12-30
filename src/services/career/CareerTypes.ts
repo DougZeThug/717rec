@@ -1,3 +1,4 @@
+import type { CareerCheck } from '@/utils/career/careerCheck';
 import { ArchivedMatchData, MatchData, PlayoffMatchData, SeasonStats } from '@/utils/career/types';
 
 interface TeamData {
@@ -23,4 +24,6 @@ export interface CareerData {
   // The team's current division weight. null = no division or no weight (unrated).
   teamDivisionWeight: number | null;
   currentSeasonId: string | null;
+  /** What the results say about the stored season records. Missing: they deny nothing. */
+  check?: CareerCheck;
 }

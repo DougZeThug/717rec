@@ -89,7 +89,9 @@ describe('useAllTeamReportCards', () => {
     const { result } = renderHook(() => useAllTeamReportCards('season'));
 
     expect(result.current.leaderboard.map((e) => e.teamId)).toEqual(['strong', 'weak']);
-    expect(result.current.leaderboard[0].gpa).toBeGreaterThan(result.current.leaderboard[1].gpa);
+    expect(result.current.leaderboard[0].gpa).toBeGreaterThan(
+      result.current.leaderboard[1].gpa ?? NaN
+    );
   });
 
   // B-36: every team used to be given calculateGrade(50) for Clutch. It never
@@ -111,7 +113,7 @@ describe('useAllTeamReportCards', () => {
     const [first, second] = result.current.leaderboard;
 
     expect(first.teamId).toBe('ice');
-    expect(first.gpa).toBeGreaterThan(second.gpa);
+    expect(first.gpa).toBeGreaterThan(second.gpa ?? NaN);
   });
 
   it('separates teams by their real sweep rate', () => {
@@ -134,7 +136,7 @@ describe('useAllTeamReportCards', () => {
     const { result } = renderHook(() => useAllTeamReportCards('season'));
     const entries = Object.fromEntries(result.current.leaderboard.map((e) => [e.teamId, e.gpa]));
 
-    expect(entries.sweeper).toBeGreaterThan(entries.grinder);
+    expect(entries.sweeper).toBeGreaterThan(entries.grinder ?? NaN);
   });
 
   // Raised in review of the B-36 fix.
@@ -376,5 +378,39 @@ describe('the card and the leaderboard agree', () => {
       expect(row.gpa).toBe(card.gpa);
       expect(row.overallGrade).toBe(card.overall.grade);
     }
+  });
+});
+
+describe('useAllTeamReportCards while a corrected result leaves a career figure open', () => {
+  it('puts that team last, with no GPA', () => {
+    const team = (teamId: string, careerPowerScore: number, inReview?: object) => ({
+      teamId,
+      teamName: teamId,
+      careerMatchWins: 5,
+      careerMatchLosses: 5,
+      careerPowerScore,
+      careerWinPercentage: 0.5,
+      careerSos: 0.5,
+      careerSweepRate: 20,
+      careerGameWinPercentage: 0.5,
+      careerClutchWinPct: 50,
+      careerClutchGame3s: 4,
+      ...(inReview && { inReview }),
+    });
+    mockUseCareerRankings.mockReturnValue({
+      data: [
+        team('held', 90, { careerPowerScore: { low: 80, high: 90 } }),
+        team('second', 60),
+        team('first', 70),
+      ],
+      isLoading: false,
+    });
+    const { result } = renderHook(() => useAllTeamReportCards('career'));
+    expect(result.current.leaderboard.map((entry) => entry.teamId)).toEqual([
+      'first',
+      'second',
+      'held',
+    ]);
+    expect(result.current.leaderboard[2]).toMatchObject({ gpa: null, overallGrade: null });
   });
 });

@@ -5,7 +5,7 @@ import type { SeasonCardSource } from '@/types/seasonCard';
 import {
   type CorrectedSeason,
   correctedSeason,
-  deniedSeasonOf,
+  deniedSeasonsOf,
 } from '@/utils/seasonCard/trustBracket';
 
 /**
@@ -25,9 +25,11 @@ export const readLastCard = (client: QueryClient, teamId: string, season: string
   return last?.data?.season?.id === season ? last : undefined;
 };
 
+const NONE_DENIED: ReadonlySet<string> = new Set();
+
 interface CardChecks {
-  /** The season whose stored place the card on this page does not take over, or null. */
-  deniedSeason: string | null;
+  /** The seasons whose stored place the team's own results deny. */
+  deniedSeasons: ReadonlySet<string>;
   /** What the results say of a season whose stored record they deny, or null. */
   correctionOf: (seasonId: string) => CorrectedSeason | null;
 }
@@ -53,7 +55,7 @@ export const useChecksOfCard = (teamId: string | undefined, season: string | nul
   const rows = useSyncExternalStore(subscribe, readRows, () => undefined);
   return useMemo(
     () => ({
-      deniedSeason: rows ? deniedSeasonOf(rows) : null,
+      deniedSeasons: rows ? deniedSeasonsOf(rows) : NONE_DENIED,
       correctionOf: (seasonId) => (rows ? correctedSeason(rows, seasonId) : null),
     }),
     [rows]

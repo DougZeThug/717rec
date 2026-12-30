@@ -291,3 +291,14 @@ describe('isCareerGradeable', () => {
     expect(isCareerGradeable({ careerMatchWins, careerMatchLosses })).toBe(expected);
   });
 });
+
+describe('collectCareerPopulations while a corrected result leaves a figure open', () => {
+  it('leaves that figure of that team out, and nothing else', () => {
+    const { powerScores, winPcts } = collectCareerPopulations([
+      careerRanking({ teamId: 'a', inReview: { careerPowerScore: { low: 40, high: 50 } } }),
+      careerRanking({ teamId: 'b', careerPowerScore: 60, careerWinPercentage: 0.6 }),
+    ]);
+    expect(powerScores).toEqual([60]);
+    expect(winPcts).toEqual([0.5, 0.6]);
+  });
+});

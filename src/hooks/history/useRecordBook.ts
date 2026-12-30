@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 
-import { useCareerRankings } from '@/hooks/useCareerRankings';
+import { useCheckedCareerTable } from '@/hooks/career/useCheckedCareerTable';
 import { buildRecordBook, type RecordBook } from '@/utils/history/recordBook';
 
 import { useRecordBookSource } from './useRecordBookSource';
@@ -22,11 +22,12 @@ interface RecordBookState {
  * Standings career table's read (tableOnly, Hidden teams included), so it
  * shows the same numbers and costs nothing if already loaded. That read skips
  * the archived matches the book has already read; it gives career W-L the same
- * as the full read (careerTablePath.integration.test.tsx).
+ * as the full read (careerTablePath.integration.test.tsx). A record that the book's own
+ * results deny is counted again, as on every page that shows career figures.
  */
 export const useRecordBook = (enabled: boolean): RecordBookState => {
   const source = useRecordBookSource(enabled);
-  const career = useCareerRankings({ includeHidden: true, enabled, tableOnly: true });
+  const career = useCheckedCareerTable(enabled);
 
   const book = useMemo(() => {
     if (!source.data) return null;
@@ -34,6 +35,7 @@ export const useRecordBook = (enabled: boolean): RecordBookState => {
       teamId: ranking.teamId,
       wins: ranking.careerMatchWins,
       losses: ranking.careerMatchLosses,
+      mostWins: ranking.inReview?.careerMatchWins?.high,
     }));
     return buildRecordBook(source.data, careers);
   }, [source.data, career.data]);

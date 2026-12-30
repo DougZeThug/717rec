@@ -16,6 +16,8 @@ export interface GradeCategory {
   grade: LetterGrade | null;
   percentile: number | null;
   description: string;
+  /** No grade, because a corrected result left the figure open. */
+  isInReview?: boolean;
 }
 
 export interface TeamGrades {
@@ -25,7 +27,8 @@ export interface TeamGrades {
   schedule: GradeCategory;
   consistency: GradeCategory;
   games: GradeCategory;
-  gpa: number;
+  /** `null` while a grade that it counts is under review. */
+  gpa: number | null;
 }
 
 /**

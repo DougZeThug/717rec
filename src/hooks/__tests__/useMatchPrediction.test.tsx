@@ -331,3 +331,21 @@ describe('useMatchPrediction', () => {
     );
   });
 });
+
+describe('useMatchPrediction while a corrected result leaves a career figure open', () => {
+  it('leaves that figure out and keeps the known ones', async () => {
+    mockUseCareerRankings.mockReturnValue({
+      data: [{ ...career1, inReview: { careerPowerScore: { low: 0.6, high: 0.71 } } }, career2],
+      isLoading: false,
+    });
+    renderPrediction();
+    await waitFor(() => expect(mockPredictMatch).toHaveBeenCalled());
+    const [one, two] = mockPredictMatch.mock.lastCall ?? [];
+    expect(one).toMatchObject({
+      career_power_score: null,
+      career_sos: 0.52,
+      career_win_percentage: 0.66,
+    });
+    expect(two).toMatchObject({ career_power_score: 0.44 });
+  });
+});

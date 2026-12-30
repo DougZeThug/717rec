@@ -7,6 +7,7 @@ import type { LetterGrade } from '@/types/reportCard';
 import {
   collectCareerPopulations,
   collectSeasonPopulations,
+  gradedCareerFigure,
   isCareerGradeable,
   isGradeable,
 } from '@/utils/reportCardPopulations';
@@ -22,10 +23,22 @@ export interface LeaderboardEntry {
   teamId: string;
   teamName: string;
   logoUrl: string | null;
-  gpa: number;
+  /** `null` while a grade that it counts is under review: the team is at the foot, unranked. */
+  gpa: number | null;
   /** `null` when the team has no measurable overall grade yet. */
   overallGrade: LetterGrade | null;
 }
+
+const CAREER_GRADES = {
+  overall: ['careerPowerScore', 'powerScores'],
+  consistency: ['careerWinPercentage', 'winPcts'],
+  games: ['careerGameWinPercentage', 'gameWinPcts'],
+  offense: ['careerSweepRate', 'sweepRates'],
+  schedule: ['careerSos', 'sos'],
+} as const;
+
+/** Best GPA first; a team whose GPA is under review comes last. */
+const byGpa = (a: LeaderboardEntry, b: LeaderboardEntry): number => (b.gpa ?? -1) - (a.gpa ?? -1);
 
 export function useAllTeamReportCards(mode: ReportCardMode) {
   const {
@@ -63,42 +76,40 @@ export function useAllTeamReportCards(mode: ReportCardMode) {
           // reason the season loop below stops at `isGradeable`.
           .filter(isCareerGradeable)
           .map((team) => {
-            const overallGrade = gradeAgainst(team.careerPowerScore, populations.powerScores);
+            const values = Object.entries(CAREER_GRADES).map(
+              ([category, [figure, population]]) => ({
+                weight: GRADE_WEIGHTS[category as keyof typeof CAREER_GRADES],
+                value: gradedCareerFigure(team, figure),
+                population: populations[population],
+              })
+            );
             const clutchGrade = gradeAgainst(
               team.careerClutchGame3s > 0 ? team.careerClutchWinPct : null,
               populations.clutchRates
             );
-
-            const gpa = calculateGPA([
-              { grade: overallGrade, weight: GRADE_WEIGHTS.overall },
-              {
-                grade: gradeAgainst(team.careerWinPercentage, populations.winPcts),
-                weight: GRADE_WEIGHTS.consistency,
-              },
-              {
-                grade: gradeAgainst(team.careerGameWinPercentage, populations.gameWinPcts),
-                weight: GRADE_WEIGHTS.games,
-              },
-              {
-                grade: gradeAgainst(team.careerSweepRate, populations.sweepRates),
-                weight: GRADE_WEIGHTS.offense,
-              },
-              { grade: clutchGrade, weight: GRADE_WEIGHTS.clutch },
-              {
-                grade: gradeAgainst(team.careerSos, populations.sos),
-                weight: GRADE_WEIGHTS.schedule,
-              },
-            ]);
+            const isInReview = values.some(({ value }) => value === null);
+            const gpa = isInReview
+              ? null
+              : calculateGPA([
+                  ...values.map(({ weight, value, population }) => ({
+                    weight,
+                    grade: gradeAgainst(value, population),
+                  })),
+                  { grade: clutchGrade, weight: GRADE_WEIGHTS.clutch },
+                ]);
 
             return {
               teamId: team.teamId,
               teamName: team.teamName,
               logoUrl: team.logoUrl ?? null,
               gpa,
-              overallGrade,
+              overallGrade: gradeAgainst(
+                gradedCareerFigure(team, 'careerPowerScore'),
+                populations.powerScores
+              ),
             };
           })
-          .sort((a, b) => b.gpa - a.gpa)
+          .sort(byGpa)
       );
     }
 
@@ -159,7 +170,7 @@ export function useAllTeamReportCards(mode: ReportCardMode) {
       });
     }
 
-    return entries.sort((a, b) => b.gpa - a.gpa);
+    return entries.sort(byGpa);
   }, [rankings, latestMatches, careerRankingsData, mode, error]);
 
   return {

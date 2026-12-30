@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 
 import { Team } from '@/types';
+import type { CareerReview } from '@/types/career';
 import type { LastMeeting } from '@/types/headToHead';
 
 import { useTeamTotalsComputed } from './career/useTeamTotalsComputed';
@@ -25,6 +26,7 @@ interface TeamTotalsData {
     intermediate: { wins: number; losses: number };
     recreational: { wins: number; losses: number };
   };
+  in_review?: CareerReview;
 }
 
 export interface TeamComparisonSide {

@@ -45,7 +45,12 @@ export async function fetchAllTeamsCareerPowerScores() {
       teamId: string;
       teamName: string;
       divisionName: string | null;
-      seasonData: Array<{ seasonName: string; powerScore: number | null; seasonOrder: number }>;
+      seasonData: Array<{
+        seasonId: string;
+        seasonName: string;
+        powerScore: number | null;
+        seasonOrder: number;
+      }>;
     }
   >();
 
@@ -67,6 +72,7 @@ export async function fetchAllTeamsCareerPowerScores() {
     if (!seasonInfo) return;
 
     teamData.seasonData.push({
+      seasonId: stat.season_id,
       seasonName: seasonInfo.name,
       powerScore: stat.power_score,
       seasonOrder: seasonInfo.order,
