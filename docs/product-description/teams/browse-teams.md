@@ -31,7 +31,8 @@ opens that team's page.
 **Off-season (2026-12-20).** When no listed team has a match won or lost and
 no Power Score this season, every card used to read 0-0 and the "Rank" sort
 quietly fell back to name order. Now a line under the controls reads "No
-results this season yet · each card shows the team's last season · A-Z", the
+results this season yet · each card shows the team's last season · A-Z" (a phone
+leaves out "· A-Z", because its Sort control right above says it), the
 cards are listed A-Z, and each card's record slot shows that team's **last season**: the season's name over its record ("Fall 2026" over "12–4"), with
 that season's stored score beside or under it ("Power 71.3"). The season's name
 is there so a past score is not read as a current one. When no score is stored,

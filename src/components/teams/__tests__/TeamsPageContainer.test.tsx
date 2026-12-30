@@ -150,10 +150,10 @@ describe('TeamsPageContainer', () => {
 
       expect(screen.getByText('teams all grid alpha')).toBeInTheDocument();
       expect(
-        screen.getByText(
-          "No results this season yet · each card shows the team's last season · A-Z"
-        )
-      ).toBeInTheDocument();
+        screen.getByText("No results this season yet · each card shows the team's last season")
+      ).toHaveTextContent(/last season · A-Z$/);
+      // The phone has its own Sort control right above, so it does not say it twice.
+      expect(screen.getByText('· A-Z')).toHaveClass('hidden', 'sm:inline');
       expect(screen.getByRole('button', { name: /Sort:\s*A-Z/ })).toBeInTheDocument();
       expect(setters.setSortMode).not.toHaveBeenCalled();
     });
