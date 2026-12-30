@@ -244,6 +244,13 @@ its team page. A team whose row is gone is plain text.
    mention it. The line under the tickets says "All-time, playoffs included. At least 10
    matches with a winner." Each ticket opens the two teams on
    [Compare](../teams/compare-teams.md).
+
+   **A link to this story** (`/insights#rivalries`, from Compare; 2026-12-30) works as a link to the
+   [Record Book](../history/past-seasons.md) does: when the edition has loaded, the
+   heading "Rivalries" is near the top of the screen and has the focus. A reader who scrolled,
+   tapped or pressed a key during the load stays where they are. A reload keeps the reader's
+   place. With no rivalries, or when the read fails, the page stays at the top.
+
 4. **Records: numbers to beat.** The longest run of wins in one season and the
    highest season Power Score (both by the Record Book's own rules), and the most
    match wins in one season, playoffs included. Every joint holder shows; a team
@@ -389,7 +396,7 @@ offline reading.
 
 **Toasts and notifications.** None. This page produces no messages at all.
 
-**URL state.** None beyond the path. There is nothing on the page to put in a
+**URL state.** Only `#rivalries`, a link to that story of the offseason edition. There is nothing on the page to put in a
 URL.
 
 **On a phone.** The layout stacks and the Insights button that leads here is

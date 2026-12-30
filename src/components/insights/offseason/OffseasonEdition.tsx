@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 
+import { useScrollToLinkedSeason } from '@/components/history/useScrollToLinkedSeason';
 import PageHeader from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/loading-state';
@@ -27,10 +28,12 @@ const Note: React.FC<{ title: string; children: React.ReactNode }> = ({ title, c
  * The Insights page when there are no live numbers: stories from the finished
  * seasons. Loaded lazily, so a page with live numbers does not carry it.
  */
-const OffseasonEdition: React.FC<{ phase: SeasonPhase; nextStart: string | null }> = ({
-  phase,
-  nextStart,
-}) => {
+const OffseasonEdition: React.FC<{
+  phase: SeasonPhase;
+  nextStart: string | null;
+  /** The reader has moved on the page already: a link to the rivalries does not pull them. */
+  hasReaderMoved?: boolean;
+}> = ({ phase, nextStart, hasReaderMoved = false }) => {
   const { data, isLoading, refetch } = useRecordBookSource(true);
   const fromBook = useMemo(() => data && buildOffseasonStories(data, leagueTodayKey()), [data]);
   const lastSeasonId = fromBook?.champions?.seasonId;
@@ -50,6 +53,7 @@ const OffseasonEdition: React.FC<{ phase: SeasonPhase; nextStart: string | null 
       denied.map((teamId) => ({ teamId, seasonId: lastSeasonId }))
     );
   }, [data, fromBook, lastSeasonId, championIds, titleLines]);
+  useScrollToLinkedSeason(Boolean(stories?.rivalries) && !hasReaderMoved);
   const title = phase === 'between' ? 'The Offseason' : 'League Insights';
 
   if (isLoading) {

@@ -9,7 +9,8 @@ import { linkedPartFromHash, RECORD_BOOK_ID } from '@/utils/historyLinks';
  * Takes the reader to the season a link named, e.g. a Playoffs row's
  * "Results in History", which points at `/history#season-<id>`.
  *
- * `/history#record-book` lands on the Record Book's button in the same way.
+ * `/history#record-book` lands on the Record Book's button in the same way, and
+ * `/insights#rivalries` on that heading of the offseason edition.
  *
  * Runs once per arrival (per history entry), after the season cards exist: a
  * refetch must not drag the reader back up the page. A Record Book link on

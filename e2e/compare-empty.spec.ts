@@ -37,10 +37,12 @@ const openLeague = async (page: Page) => {
   return reads;
 };
 
+const rivalries = (page: Page) => page.getByRole('heading', { level: 2, name: 'Rivalries' });
+
 /** Insights, then Help and its Compare link, all inside the app. */
 const openCompareAfterInsights = async (page: Page) => {
   await page.goto('/insights');
-  await expect(page.getByRole('heading', { level: 2, name: 'Rivalries' })).toBeVisible();
+  await expect(rivalries(page)).toBeVisible();
   const bar = page.getByRole('navigation', { name: 'Primary' });
   const menu = bar.getByRole('button', { name: 'Open menu' });
   if (await menu.isVisible()) await menu.click();
@@ -109,5 +111,101 @@ test('opened on its own, Compare says one line and reads no results', async ({ p
   expect(reads).toEqual([]);
 
   await link.click();
-  await expect(page.getByRole('heading', { level: 2, name: 'Rivalries' })).toBeVisible();
+  await expect(rivalries(page)).toBeFocused();
+});
+
+test.describe('the link to the closest rivalries', () => {
+  test.use({ viewport: { width: 390, height: 844 }, contextOptions: { reducedMotion: 'reduce' } });
+
+  const spotOf = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+  /** In focus, near the top and under no bar. */
+  const expectLanded = async (page: Page) => {
+    await expect(rivalries(page)).toBeFocused();
+    await expect.poll(async () => (await rivalries(page).boundingBox())?.y).toBeLessThan(150);
+    const isOnTop = await rivalries(page).evaluate((heading) => {
+      const { left, top } = heading.getBoundingClientRect();
+      return heading.contains(document.elementFromPoint(left + 2, top + 2));
+    });
+    expect(isOnTop).toBe(true);
+  };
+  /** Compare, and the link pressed while the results of the league wait for `answer`. */
+  const pressLink = async (page: Page) => {
+    await openLeague(page);
+    let answer: () => void = () => undefined;
+    const isAnswered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/rest\/v1\/matches_archive\?/, async (route) => {
+      await isAnswered;
+      return route.fallback();
+    });
+    await page.goto('/compare');
+    await page.getByRole('link', { name: 'The closest rivalries, on Insights' }).click();
+    await expect(page.getByText('Opening the league history...')).toBeVisible();
+    return answer;
+  };
+
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 390, height: 844 },
+    { width: 1280, height: 900 },
+  ]) {
+    test(`lands on their heading when the edition is late (${size.width}px)`, async ({ page }) => {
+      await page.setViewportSize(size);
+      const answer = await pressLink(page);
+      await page.waitForTimeout(600);
+      answer();
+      await expectLanded(page);
+      await expect(page).toHaveURL(/\/insights#rivalries$/);
+
+      await page.goBack();
+      await expect(page).toHaveURL(/\/compare$/);
+      await expect(ticket(page)).toBeVisible();
+    });
+  }
+
+  test('does not pull a reader who moved during the load', async ({ page }) => {
+    const answer = await pressLink(page);
+    await page.mouse.move(200, 400);
+    await page.mouse.wheel(0, 40);
+    await page.waitForTimeout(200);
+    const spot = await spotOf(page);
+    answer();
+    await expect(rivalries(page)).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await spotOf(page)).toBe(spot);
+    await expect(rivalries(page)).not.toBeFocused();
+  });
+
+  test('opens by its address, and a reload keeps the place of the reader', async ({ page }) => {
+    await openLeague(page);
+    await page.goto('/insights#rivalries');
+    await expectLanded(page);
+    const linked = await spotOf(page);
+    await page.mouse.move(200, 400);
+    await page.mouse.wheel(0, 120);
+    await expect.poll(() => spotOf(page)).toBe(linked + 120);
+    await page.reload();
+    await expect(rivalries(page)).toBeAttached();
+    await expect.poll(() => spotOf(page)).toBe(linked + 120);
+    await page.waitForTimeout(500);
+    expect(await spotOf(page)).toBe(linked + 120);
+  });
+
+  test('stays at the top without rivalries, and when the read fails', async ({ page }) => {
+    await openLeague(page);
+    await page.route(/\/rest\/v1\/matches_archive\?/, (route) => route.fulfill(jsonResponse([])));
+    await page.goto('/insights#rivalries');
+    await expect(page.getByRole('heading', { level: 2, name: 'Champions' })).toBeVisible();
+    await expect(rivalries(page)).toHaveCount(0);
+    await page.waitForTimeout(300);
+    expect(await spotOf(page)).toBe(0);
+
+    await page.route(/\/rest\/v1\/matches_archive\?/, (route) =>
+      route.fulfill(jsonResponse({ message: 'down' }, 500))
+    );
+    await page.goto('/insights?again#rivalries');
+    await expect(page.getByText('The league history did not load.')).toBeVisible({
+      timeout: 15_000,
+    });
+    expect(await spotOf(page)).toBe(0);
+  });
 });

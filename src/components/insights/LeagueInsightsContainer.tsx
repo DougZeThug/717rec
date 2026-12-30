@@ -6,6 +6,7 @@ import { ErrorDisplay } from '@/components/ui/error-display';
 import { LoadingState } from '@/components/ui/loading-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
+import { useHasReaderMoved } from '@/hooks/useHasReaderMoved';
 import { useInsightsLead } from '@/hooks/useInsightsLead';
 import {
   type DivisionStrength,
@@ -53,6 +54,7 @@ const ChartsRow: React.FC<{
 interface PhaseProps {
   phase: SeasonPhase;
   nextStart: string | null;
+  hasReaderMoved: boolean;
 }
 
 /** The finished seasons' stories, in a chunk of their own. */
@@ -132,12 +134,10 @@ const LiveInsights: React.FC<PhaseProps> = (props) => {
 /** Live numbers while a season runs; between seasons, the offseason edition and no live read. */
 const LeagueInsightsContainer: React.FC = () => {
   const { phase, nextStart, isLoading } = useSeasonPhase();
+  const hasReaderMoved = useHasReaderMoved();
   if (phase === 'unknown' && isLoading) return LOADING;
-  return phase === 'between' ? (
-    <Edition phase={phase} nextStart={nextStart} />
-  ) : (
-    <LiveInsights phase={phase} nextStart={nextStart} />
-  );
+  const props = { phase, nextStart, hasReaderMoved };
+  return phase === 'between' ? <Edition {...props} /> : <LiveInsights {...props} />;
 };
 
 export default LeagueInsightsContainer;

@@ -5,6 +5,7 @@ import {
   linkedPartFromHash,
   nightFromSearch,
   RECORD_BOOK_HREF,
+  RIVALRIES_HREF,
   seasonAnchorId,
   seasonIdFromHash,
 } from '../historyLinks';
@@ -26,6 +27,9 @@ describe('historyLinks', () => {
   it('names the part an address points at: a season, the Record Book, or none', () => {
     expect(linkedPartFromHash(new URL(RECORD_BOOK_HREF, 'https://league.test').hash)).toBe(
       'record-book'
+    );
+    expect(linkedPartFromHash(new URL(RIVALRIES_HREF, 'https://league.test').hash)).toBe(
+      'rivalries'
     );
     expect(linkedPartFromHash('#season-abc-123')).toBe('season-abc-123');
     expect(linkedPartFromHash('')).toBeNull();

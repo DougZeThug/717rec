@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import { useHasRecordBook } from '@/hooks/history/useHasRecordBook';
 import { useSeasonPhase } from '@/hooks/scheduling/useSeasonPhase';
 import type { Team } from '@/types';
+import { RIVALRIES_HREF } from '@/utils/historyLinks';
 
 const Line: React.FC<{ children?: React.ReactNode }> = ({ children }) => (
   <div className="space-y-2 text-center">
@@ -24,7 +25,10 @@ const ClosestRivalry = lazy(() =>
 /** Between seasons only: with a season running, Insights has no rivalries. */
 const RivalriesLink: React.FC = () =>
   useSeasonPhase().phase === 'between' && (
-    <Link to="/insights" className="hit-area-44 inline-block text-sm underline underline-offset-2">
+    <Link
+      to={RIVALRIES_HREF}
+      className="hit-area-44 inline-block text-sm underline underline-offset-2"
+    >
       The closest rivalries, on Insights
     </Link>
   );

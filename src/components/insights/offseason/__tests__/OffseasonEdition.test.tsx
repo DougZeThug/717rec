@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -131,6 +131,52 @@ describe('OffseasonEdition', () => {
     expect(screen.getByText(line)).toBeInTheDocument();
     expect(screen.queryByText(/Jan 7/u)).not.toBeInTheDocument();
     expect(document.querySelector(`a[href="${href}"]`)).not.toBeNull();
+  });
+
+  describe('opened by the link to the rivalries', () => {
+    const heading = () => screen.queryByRole('heading', { level: 2, name: 'Rivalries' });
+    const scrollTo = vi.fn();
+    const edition = (hasReaderMoved = false) => (
+      <MemoryRouter initialEntries={['/insights#rivalries']}>
+        <OffseasonEdition phase="between" nextStart={null} hasReaderMoved={hasReaderMoved} />
+      </MemoryRouter>
+    );
+    /** The jump waits two frames. */
+    const twoFrames = () => new Promise((resolve) => setTimeout(resolve, 60));
+    beforeEach(() => {
+      // The jump leaves a note on the browser's entry: each test starts as a new tab.
+      window.history.replaceState(null, '');
+      Element.prototype.scrollIntoView = scrollTo;
+    });
+
+    it('lands on the heading at once when the results are here', async () => {
+      render(edition());
+      await waitFor(() => expect(heading()).toHaveFocus());
+      expect(scrollTo.mock.contexts[0]).toBe(heading());
+    });
+
+    it('waits for the results', async () => {
+      mockUseSource.mockReturnValue({ data: undefined, isLoading: true, refetch });
+      const { rerender } = render(edition());
+      await twoFrames();
+      expect(scrollTo).not.toHaveBeenCalled();
+      mockUseSource.mockReturnValue({ data: SOURCE, isLoading: false, refetch });
+      rerender(edition());
+      await waitFor(() => expect(heading()).toHaveFocus());
+    });
+
+    it('leaves a reader who moved, and a page without rivalries, where they are', async () => {
+      const { unmount } = render(edition(true));
+      await twoFrames();
+      expect(heading()).not.toHaveFocus();
+      unmount();
+      const data = { ...SOURCE, regularMatches: [] };
+      mockUseSource.mockReturnValue({ data, isLoading: false, refetch });
+      render(edition());
+      await twoFrames();
+      expect(heading()).not.toBeInTheDocument();
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 
   it('tells the six stories in order, and the coverage once', () => {

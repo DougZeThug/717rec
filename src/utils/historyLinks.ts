@@ -18,6 +18,10 @@ export const RECORD_BOOK_ID = 'record-book';
 /** The address of the Record Book: it is open there. */
 export const RECORD_BOOK_HREF = `/history#${RECORD_BOOK_ID}`;
 
+/** The id of the "Rivalries" heading on Insights, and its address: the same kind of link. */
+export const RIVALRIES_ID = 'rivalries';
+export const RIVALRIES_HREF = `/insights#${RIVALRIES_ID}`;
+
 /** One night of that season, 'yyyy-MM-dd': the page puts its results under the heading. */
 const NIGHT_PARAM = 'night';
 
@@ -48,9 +52,10 @@ export const seasonIdFromHash = (hash: string): string | null => {
   return id.length > 0 ? id : null;
 };
 
-/** The id of the part a History address names: a season's heading or the Record Book, or null. */
+/** The id of the part an address names: a season's heading, the Record Book, the rivalries, or null. */
 export const linkedPartFromHash = (hash: string): string | null => {
-  if (hash === `#${RECORD_BOOK_ID}`) return RECORD_BOOK_ID;
+  const part = [RECORD_BOOK_ID, RIVALRIES_ID].find((id) => hash === `#${id}`);
+  if (part) return part;
   const seasonId = seasonIdFromHash(hash);
   return seasonId && seasonAnchorId(seasonId);
 };
