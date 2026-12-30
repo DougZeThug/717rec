@@ -73,6 +73,15 @@ Below 1024 the top bar carries the hamburger **and**, beside it, the login or
 user menu (which holds the Admin Panel), the notification bell and the theme
 button. Only the navigation links fold behind the hamburger.
 
+From 1024 up, Teams, Schedule and Standings always show their names
+(2026-12-30). The other links show an icon only, with the name as a tooltip and
+for screen readers, until all the names fit: from 1280, and from 1400 for an
+admin, who has one more link. On these widths a long user name is cut in the
+top bar, and the user menu shows it whole. Before, no link showed its name below
+1280, and a long user name pushed the Search button off the screen. This was
+measured in headless Chromium with fake data from 768 to 1440 pixels, signed
+out, as a member and as an admin.
+
 Below 360 pixels the "717Rec" name beside the logo is hidden, so those four
 44-pixel buttons fit on the screen. The logo stays, and it still goes home; its
 spoken name is "717Rec League Logo". At 320 pixels the hamburger used to end 12

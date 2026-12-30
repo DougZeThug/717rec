@@ -169,14 +169,15 @@ describe('TeamCardList', () => {
     });
   });
 
-  it('gives a visitor only View Details in the menu', async () => {
+  // The menu held one item for a visitor: View Details, the link of the name.
+  it('gives a visitor no menu, and the name still opens the team', () => {
     renderCard({ onEdit: vi.fn(), onDelete: vi.fn() });
 
-    await userEvent.click(screen.getByRole('button', { name: 'More for Corn Stars' }));
-
-    expect(await screen.findByRole('menuitem', { name: 'View Details' })).toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Edit' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('menuitem', { name: 'Delete' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Corn Stars' })).toHaveAttribute(
+      'href',
+      '/teams/corn-stars'
+    );
   });
 
   it('lets an admin edit the team from the menu', async () => {
@@ -185,6 +186,7 @@ describe('TeamCardList', () => {
     renderCard({ onEdit, onDelete: vi.fn() });
 
     await userEvent.click(screen.getByRole('button', { name: 'More for Corn Stars' }));
+    expect(await screen.findByRole('menuitem', { name: 'View Details' })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
 
     expect(onEdit).toHaveBeenCalledWith(team);

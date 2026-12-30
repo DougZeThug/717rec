@@ -3,6 +3,8 @@ import React, { useMemo } from 'react';
 import { TeamsDivisionSection } from '@/components/teams/TeamsDivisionSection';
 import { Team } from '@/types';
 
+import { SectionDivisionContext } from './shared/sectionDivision';
+
 interface TeamsByDivisionProps {
   /** Each division's teams, already in the page's sort order (TeamsContainer). */
   teamsByDivision: Record<string, Team[]>;
@@ -73,18 +75,19 @@ export const TeamsByDivision: React.FC<TeamsByDivisionProps> = ({
         const isExpanded = expanded?.division === displayDivision;
 
         return (
-          <TeamsDivisionSection
-            key={displayDivision}
-            divisionName={divisionName}
-            teams={divisionTeams}
-            isExpanded={isExpanded}
-            scrollIntoViewOnExpand={isExpanded && expanded.byVisitor}
-            onToggleExpand={() => toggleDivision(displayDivision)}
-            onEditTeam={onEditTeam}
-            onDeleteTeam={onDeleteTeam}
-            isLoading={isLoading}
-            viewMode={viewMode}
-          />
+          <SectionDivisionContext.Provider key={displayDivision} value={displayDivision}>
+            <TeamsDivisionSection
+              divisionName={divisionName}
+              teams={divisionTeams}
+              isExpanded={isExpanded}
+              scrollIntoViewOnExpand={isExpanded && expanded.byVisitor}
+              onToggleExpand={() => toggleDivision(displayDivision)}
+              onEditTeam={onEditTeam}
+              onDeleteTeam={onDeleteTeam}
+              isLoading={isLoading}
+              viewMode={viewMode}
+            />
+          </SectionDivisionContext.Provider>
         );
       })}
     </div>

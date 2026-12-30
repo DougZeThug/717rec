@@ -12,6 +12,9 @@ import type { SeasonPhase } from '@/utils/schedule/nightOutlook';
 import EditionMasthead from './EditionMasthead';
 import EditionStories from './EditionStories';
 
+// Compare loads it from here, so the two pages share one chunk.
+export { ClosestRivalry } from './ClosestRivalry';
+
 /** The page with nothing to print: a title and one printed note. */
 const Note: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
   <div className="max-w-2xl mx-auto px-4 py-6">

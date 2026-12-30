@@ -3,7 +3,6 @@ import React from 'react';
 import { Link } from 'react-router';
 
 import { TeamLogo } from '@/components/shared/TeamLogo';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -19,6 +18,7 @@ import { Team } from '@/types';
 import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
 import { toTeamSlug } from '@/utils/teamSlug';
 
+import { DivisionTag } from '../shared/DivisionTag';
 import { LastSeasonValue } from '../shared/LastSeasonValue';
 import { type LastSeasonRecord, useLastSeasonRecord } from '../shared/useLastSeasonRecord';
 
@@ -27,15 +27,6 @@ interface TeamCardGridProps {
   onDelete?: (id: string) => void;
   onEdit?: (team: Team) => void;
 }
-
-// Badge variant derived from the (case-insensitive) division name.
-const divisionBadgeVariant = (divisionName: string) => {
-  const lower = divisionName.toLowerCase();
-  if (lower.includes('hidden')) return 'secondary';
-  if (lower.includes('competitive')) return 'competitive';
-  if (lower.includes('intermediate')) return 'intermediate';
-  return 'recreational';
-};
 
 const TeamCardTitle: React.FC<{ team: Team; isMobile: boolean }> = ({ team, isMobile }) => (
   // py-1.5 with -my-1.5 keeps the card layout still; hit-area-44 makes the tap area
@@ -62,24 +53,18 @@ interface TeamCardMenuProps {
   team: Team;
   onEdit?: (team: Team) => void;
   onDelete?: (id: string) => void;
-  isAdminAccessGranted: boolean;
 }
 
 // Dropdown menu items (kept separate so the menu's JSX tree stays shallow).
-const TeamCardMenuActions: React.FC<TeamCardMenuProps> = ({
-  team,
-  onEdit,
-  onDelete,
-  isAdminAccessGranted,
-}) => {
+const TeamCardMenuActions: React.FC<TeamCardMenuProps> = ({ team, onEdit, onDelete }) => {
   return (
     <>
-      {isAdminAccessGranted && onEdit && (
+      {onEdit && (
         <DropdownMenuItem onClick={() => onEdit(team)} className="cursor-pointer">
           <Edit className="mr-2 size-4" /> Edit
         </DropdownMenuItem>
       )}
-      {isAdminAccessGranted && onDelete && (
+      {onDelete && (
         <DropdownMenuItem
           onClick={() => onDelete(team.id)}
           // No focus:text-destructive-text: on paper a focused row is cream on ink.
@@ -122,20 +107,9 @@ const TeamCardStats: React.FC<{ team: Team; record: LastSeasonRecord | null }> =
   // mt-auto: the stats sit at the foot of the card, level with the next card's
   // even when one name takes two lines.
   <div className="mt-auto flex flex-col">
-    {team.divisionName && (
-      <Badge
-        variant={divisionBadgeVariant(team.divisionName)}
-        className={cn(
-          'paper-tag self-start mb-2 font-inter uppercase text-xs tracking-widest',
-          team.divisionName.toLowerCase().includes('hidden') &&
-            'bg-muted text-muted-foreground border-muted'
-        )}
-      >
-        {team.divisionName}
-      </Badge>
-    )}
+    <DivisionTag division={team.divisionName} className="text-xs" />
 
-    <dl className="grid grid-cols-2 gap-1 font-inter text-xs">
+    <dl className="mt-2 grid grid-cols-2 gap-1 font-inter text-xs">
       {record ? (
         // Last season: its name over the record and the Power Score together,
         // so an old score never reads as a current one.
@@ -221,16 +195,13 @@ export const TeamCardGrid: React.FC<TeamCardGridProps> = ({ team, onDelete, onEd
       </Link>
 
       <div className={cn('flex flex-col grow', isMobile ? 'p-1.5' : 'p-2 sm:p-3')}>
-        <div className="flex justify-between items-start">
+        {/* min-h-7: as tall without the menu as with it. */}
+        <div className={cn('flex justify-between items-start', !isMobile && 'min-h-7')}>
           <TeamCardTitle team={team} isMobile={isMobile} />
 
-          {!isMobile && (
-            <TeamCardMenu
-              team={team}
-              onEdit={onEdit}
-              onDelete={onDelete}
-              isAdminAccessGranted={isAdminAccessGranted}
-            />
+          {/* Admins only: for anyone else it held one link, the name's own. */}
+          {!isMobile && isAdminAccessGranted && (
+            <TeamCardMenu team={team} onEdit={onEdit} onDelete={onDelete} />
           )}
         </div>
 

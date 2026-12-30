@@ -81,6 +81,21 @@ without it. Nothing tells the user their link lost half of itself.
 
 Nothing is focused. Neither dropdown has a default.
 
+**With no team chosen** (2026-12-30; before, a large note repeated what the dropdowns
+say) the page shows one of two things under the dropdowns:
+
+- **The closest rivalry, as a ticket.** It is the first ticket of
+  [Insights](../stats/insights.md), with the same rule and the same numbers: "14
+  decisions · 1 tie". It opens those two teams here. It shows only when this visit has
+  already read the league's results, on Insights or in the Record Book. When one of
+  its teams is hidden now, the next ticket takes its place.
+- **One line**, "Pick two teams to see how they match up.", in every other case. Between
+  seasons a link to the rivalries on Insights stands under it. While a season runs
+  Insights has none, so there is no link.
+
+The page never asks for the league's results itself, because that read is large. The
+ticket does not fill the dropdowns, and it goes away with the first team chosen.
+
 ### Leave without changing anything
 
 Nothing is recorded. The selection lives in the address and in the page only; no

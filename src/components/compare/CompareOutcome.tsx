@@ -1,11 +1,14 @@
 import React from 'react';
 
+import { NoPairYet } from '@/components/compare/NoPairYet';
 import { TeamComparisonView } from '@/components/compare/TeamComparisonView';
 import { LoadingState } from '@/components/ui/loading-state';
 import type { TeamComparisonData } from '@/hooks/useTeamComparison';
 import { Team } from '@/types';
 
 interface CompareOutcomeProps {
+  /** Every team the dropdowns offer (Hidden left out). */
+  teams: Team[];
   team1: Team | null;
   team2: Team | null;
   comparison: TeamComparisonData;
@@ -16,17 +19,14 @@ interface CompareOutcomeProps {
  * picked, loading, or a finished comparison. They were four independent `&&`
  * chains in the page, each repeating the conditions of the ones before it.
  */
-export const CompareOutcome: React.FC<CompareOutcomeProps> = ({ team1, team2, comparison }) => {
+export const CompareOutcome: React.FC<CompareOutcomeProps> = ({
+  teams,
+  team1,
+  team2,
+  comparison,
+}) => {
   if (!team1 && !team2) {
-    return (
-      // `paper-note`: the printed-note empty state on paper (src/styles/paper.css).
-      <div className="paper-note text-center py-16">
-        <h2 className="text-xl font-semibold mb-2">Select teams to compare</h2>
-        <p className="text-muted-foreground">
-          Choose two teams from the dropdowns above to see a detailed comparison
-        </p>
-      </div>
-    );
+    return <NoPairYet teams={teams} />;
   }
 
   if (!team1 || !team2) {
