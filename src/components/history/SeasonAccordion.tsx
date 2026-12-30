@@ -75,7 +75,6 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
   const { data: results } = useRecordBookSource(seasonData !== undefined);
   const { isAdminAccessGranted } = useAdminAccess();
   const {
-    checkedData,
     visibleTeams,
     divisionData,
     teamCount,
@@ -153,7 +152,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
               error={error}
               season={season}
               seasonData={seasonData}
-              checkedData={checkedData}
+              visibleTeams={visibleTeams}
               isEditMode={isEditMode}
               setIsEditMode={setIsEditMode}
               isSaving={isSaving}

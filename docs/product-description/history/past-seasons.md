@@ -56,6 +56,26 @@ still shows the stored record, because that is what an admin corrects. When the 
 and the results agree again, the place is back. The
 three Highlights lines have no links.
 
+**A result corrected after the season closed (2026-12-30).** The season's stored wins,
+games and Power Score are then older than its results. The page checks every finished
+season against the results, once the seasons are on the screen:
+
+- Match wins and losses are counted again from the results, so **Most Wins**, the
+  champion's record and the recap show the new count.
+- Games and Power Score cannot be counted from a match result. When a corrected team could
+  hold the first place, **Best Power Score** or **Most Game Wins** reads "Under review" and
+  names nobody. The sentence for one team that led all three needs all three.
+- When the results do not hold every match of a team, its wins are not counted, and Most
+  Wins can read "Under review" too.
+- In the recap, the corrected team keeps its stored numbers with a line under its name: "A
+  result changed later. Games, Power Score and SOS are from before it.", or "This record is
+  under review." when its wins could not be counted.
+- Season Awards follows the same rules.
+
+If the results cannot be read, the page shows the stored figures as before. The editor
+always works on the stored rows. On 2026-12-30 all ten finished seasons agreed with their
+results, so nothing reads "Under review" yet.
+
 At the foot of every card is a strip reading **Full Season Recap**. Pressing it
 slides open the final standings, one panel per division, ordered Competitive
 first and Recreational last. The panels sit one above another in **one column at
@@ -73,10 +93,11 @@ browser's Back button brings them back open; see
 ## The League Record Book
 
 A closed panel above the seasons, headed **League Record Book**. Closed, it
-reads nothing and is one row tall, so the season list never waits for it. The
+reads nothing itself and is one row tall, so the season list never waits for it. The
 reader presses it to open it. Its code loads only then (a separate download),
-and its data loads only then: one cached read set (kept 30 minutes) plus the
-career totals the Standings career table already uses. The offseason edition of
+and so do the career totals the Standings career table already uses. The league's results
+are one cached read set (kept 30 minutes): the seasons below read it after they load, to
+check their figures (2026-12-30). The offseason edition of
 [Insights](../stats/insights.md#the-offseason-edition) uses the same read set. A saved or corrected
 score marks both out of date, like every other match-derived screen, so an
 open book reads them again. It remembers being open
@@ -520,11 +541,10 @@ moves; power scores and records are untouched.
   anchor, so it reloaded the browser onto the not-found page. Fixed — see
   [B-30](../bug-triage.md#b-30-small-copy-and-labelling-slips). It goes to `/help`
   now, through the router rather than a full page load.
-- **Hidden teams are counted but not shown.** Teams in a division named "Hidden"
-  are dropped from the division panels and from the team count, but they are still
-  included in the match count and in the Highlights panel. A season's "Most Wins"
-  can therefore name a team that appears nowhere in the standings below it. **May
-  be worth treating as a bug rather than documenting.**
+- **Hidden teams still count as matches.** Teams in a division named "Hidden" are dropped
+  from the division panels, the team count, Highlights and Season Awards (the last two since
+  2026-12-30; before, "Most Wins" could name a team that stands nowhere below it). They are
+  still included in the match count.
 - **The match count is a halved total.** It adds up every team's wins and losses
   and divides by two. A match recorded as a tie counts as neither, so tied matches
   are missing from the total, and hidden teams inflate it.

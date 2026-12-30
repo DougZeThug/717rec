@@ -19,7 +19,15 @@ vi.mock('@/services/history/RecordBookService', () => ({ fetchRecordBookSource }
 vi.mock('@/services/seasons/SeasonStatsService', () => ({
   SeasonStatsService: { fetchSeasonStatsForAccordion },
 }));
-vi.mock('../SeasonMetaBar', () => ({ default: () => <div>meta bar</div> }));
+vi.mock('../SeasonMetaBar', () => ({
+  default: ({ seasonData }: { seasonData: { team_name: string }[] }) => (
+    <ul aria-label="meta bar">
+      {seasonData.map((team) => (
+        <li key={team.team_name}>{team.team_name}</li>
+      ))}
+    </ul>
+  ),
+}));
 vi.mock('../DivisionPanel', () => ({
   default: ({ divisionName }: { divisionName: string }) => <div>{divisionName}</div>,
 }));
@@ -276,9 +284,23 @@ describe('a season with a result that was corrected later', () => {
     expect(screen.queryByText('Under review')).not.toBeInTheDocument();
   });
 
+  it('names no hidden team in Highlights or Season Awards', async () => {
+    fetchRecordBookSource.mockRejectedValue(new Error('no signal'));
+    fetchSeasonStatsForAccordion.mockResolvedValue([
+      { ...rows[0], division_name: 'Hidden' },
+      rows[1],
+      rows[2],
+    ]);
+    wrap(<SeasonAccordion season={season} />);
+
+    expect(await screen.findByText(/led Spring with 1 match win/)).toHaveTextContent('Team B');
+    fireEvent.click(screen.getByRole('button', { name: /Full Season Recap/ }));
+    expect(await screen.findByLabelText('meta bar')).toHaveTextContent('Team BTeam C');
+  });
+
   it('gives the editor the rows as they are stored', () => {
     const { result } = renderHook(() => useSeasonAccordionViewModel(season, rows, book as never));
-    expect(result.current.checkedData?.[0].match_wins).toBe(1);
+    expect(result.current.visibleTeams[0].match_wins).toBe(1);
     expect(rows[0].match_wins).toBe(2);
   });
 });

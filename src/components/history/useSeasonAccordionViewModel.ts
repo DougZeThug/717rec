@@ -120,17 +120,17 @@ export const useSeasonAccordionViewModel = (
   const matchCount = Math.floor(totalMatches / 2);
 
   const highlights = React.useMemo(() => {
-    if (!seasonData || seasonData.length === 0) return null;
-    const { leader, ...leaders } = pickSeasonLeaders(seasonData);
+    // Of the teams on the page alone: a hidden team leads nothing here.
+    if (visibleTeams.length === 0) return null;
+    const { leader, ...leaders } = pickSeasonLeaders(visibleTeams);
     return { ...leaders, leader: isFinished ? leader : null };
-  }, [seasonData, isFinished]);
+  }, [visibleTeams, isFinished]);
 
   // The season's own start and end days ("APR 24 – JUN 5, 2025"), not months.
   const formatDateRange = () => formatSeasonDates(season.start_date, season.end_date);
 
   return {
-    /** Every row, hidden teams too, with the figures that the results hold. */
-    checkedData: seasonData,
+    /** The teams the page may name, with the figures that the results hold. */
     visibleTeams,
     divisionData,
     teamCount,
