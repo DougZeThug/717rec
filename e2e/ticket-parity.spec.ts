@@ -70,15 +70,20 @@ const setUp = async (
   games: ReturnType<typeof gameOf>[],
   now = leagueTime(NIGHT, 20, 0)
 ) => {
-  const league = { gamesFail: false };
+  const league = {
+    gamesFail: false,
+    /** While set, the answer about the live scores of this match is held back. */
+    holds: null as { id: string; until: Promise<void> } | null,
+  };
   await page.clock.setFixedTime(new Date(now));
   await stubSupabase(page);
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
   await seedMemberAuth(page, MY_TEAM);
   await mockLeague(page, { matches });
-  await page.route(/\/rest\/v1\/games/, (route) => {
+  await page.route(/\/rest\/v1\/games/, async (route) => {
     if (league.gamesFail) return preflight(route) ?? fulfillServerError(route);
     const url = decodeURIComponent(route.request().url());
+    if (league.holds && url.includes(league.holds.id)) await league.holds.until;
     return (
       preflight(route) ??
       fulfillRows(
@@ -253,4 +258,76 @@ test.describe('a night that is over, with a score missing', () => {
     await expect(page).toHaveURL(new RegExp(`/schedule\\?date=${LAST_NIGHT}$`));
     await expect(owed(page, 'Your night')).toHaveCount(1);
   });
+});
+
+/** The match decided 2–1 on a phone, and not confirmed by the league. */
+const decidedGames = (match: Match) =>
+  [MY_TEAM, OLD_OPPONENT, MY_TEAM].map((winner, index) => ({
+    ...gameOf(31 + index, match),
+    game_number: index + 1,
+    team1_score: winner === MY_TEAM ? 21 : 12,
+    team2_score: winner === MY_TEAM ? 12 : 21,
+    status: 'completed',
+    winner_team_id: winner.team_id as string | null,
+  }));
+
+test.describe('a result that arrives late takes no new report', () => {
+  const reports = (page: Page) => page.getByRole('button', { name: /^Report final/ });
+  /** Counts what reaches the league, and answers one match by its id. */
+  const watchReports = async (page: Page) => {
+    const sent: string[] = [];
+    await page.route(/\/functions\/v1\/submit-score-report/, (route) => {
+      if (route.request().method() === 'POST') sent.push(route.request().postData() ?? '');
+      return preflight(route) ?? route.fulfill(jsonResponse({ success: true }));
+    });
+    await page.route(
+      new RegExp(`/rest/v1/matches\\?.*[?&]id=eq\\.${old.id}`),
+      (route) => preflight(route) ?? fulfillRows(route, [old])
+    );
+    return sent;
+  };
+
+  for (const { name, path, title } of [
+    { name: 'Home', path: '/', title: 'Your matches' },
+    { name: 'Schedule', path: `/schedule?date=${LAST_NIGHT}`, title: 'Your night' },
+  ]) {
+    test(`${name}: no report is offered while the check is out`, async ({ page }) => {
+      const league = await setUp(page, [old], decidedGames(old));
+      let answer: () => void = () => undefined;
+      league.holds = { id: old.id, until: new Promise((resolve) => (answer = resolve)) };
+      await page.goto(path);
+      const ticket = card(page, title);
+      await expect(ticket.getByText(/^Checking score/)).toBeVisible();
+      await expect(reports(page)).toHaveCount(0);
+      await expect(ticket.getByText(/^Score owed/)).toHaveCount(0);
+      await page.screenshot({ path: join(SHOTS_DIR, `${name}-checking.png`) });
+      answer();
+      await expect(ticket.getByText(/^2–1 · Awaiting confirmation/)).toBeVisible();
+      await expect(reports(page)).toHaveCount(0);
+    });
+
+    test(`${name}: an open report keeps its text and is not sent`, async ({ page }) => {
+      const games: ReturnType<typeof gameOf>[] = [];
+      await setUp(page, [old], games);
+      const sent = await watchReports(page);
+      await page.goto(path);
+      await reports(page).click();
+      const form = page.getByRole('dialog', { name: 'Report Match Score' });
+      await form.getByLabel(/Your Name/).fill('Pat Reporter');
+      await form.getByLabel(/Score Report/).fill('Rail Riders won 2-0.');
+      // The other team's phone finishes the match now.
+      games.push(...decidedGames(old));
+      await form.getByLabel(/Your Name/).press('Enter');
+
+      await expect(form.getByRole('alert')).toContainText('already has a result');
+      await expect(form.getByLabel(/Score Report/)).toHaveValue('Rail Riders won 2-0.');
+      await expect(form.getByRole('button', { name: 'Submit Report' })).toHaveCount(0);
+      await expect(form.getByRole('link', { name: 'View games' })).toHaveAttribute(
+        'href',
+        `/matches/${old.id}/live`
+      );
+      expect(sent).toEqual([]);
+      await page.screenshot({ path: join(SHOTS_DIR, `${name}-report-stopped.png`) });
+    });
+  }
 });

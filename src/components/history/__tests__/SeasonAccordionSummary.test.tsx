@@ -3,6 +3,8 @@ import React from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
+import { type TitleUnderReview, titleUnderReview } from '@/utils/history/champions';
+
 import SeasonAccordionSummary from '../SeasonAccordionSummary';
 import type { SeasonData } from '../useSeasonAccordionViewModel';
 
@@ -29,7 +31,7 @@ const row = (overrides: Partial<SeasonData> = {}): SeasonData => ({
   ...overrides,
 });
 
-const renderSummary = (championTeams: SeasonData[]) =>
+const renderSummary = (championTeams: SeasonData[], titlesUnderReview?: TitleUnderReview[]) =>
   render(
     <SeasonAccordionSummary
       seasonId="s1"
@@ -37,12 +39,34 @@ const renderSummary = (championTeams: SeasonData[]) =>
       isLoading={false}
       seasonData={[row()]}
       championTeams={championTeams}
+      titlesUnderReview={titlesUnderReview}
       highlights={null}
     />,
     { wrapper: MemoryRouter }
   );
 
 describe('SeasonAccordionSummary champions card', () => {
+  it('says that a title is under review, and never "No champion"', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // Two titles of hidden divisions read the same.
+    renderSummary(
+      [],
+      [
+        titleUnderReview('a', null),
+        titleUnderReview('b', null),
+        titleUnderReview('c', 'Competitive'),
+      ]
+    );
+    expect(screen.getByText('Competitive result under review')).toBeInTheDocument();
+    expect(screen.getAllByText('Division result under review')).toHaveLength(2);
+    // React reports two lines with one key here.
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+    expect(screen.queryByText('No champion')).not.toBeInTheDocument();
+    // The brackets show what is known.
+    expect(screen.getByRole('link', { name: 'Fall 2026 playoff brackets' })).toBeInTheDocument();
+  });
+
   it('links each champion name to its team page', () => {
     renderSummary([
       row(),

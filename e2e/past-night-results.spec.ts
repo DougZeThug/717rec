@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
-import { FALL_2026, stubFall2026Night } from './helpers/fall2026';
+import { FALL_2026, stubFall2026Night, stubFall2026Series, teamId } from './helpers/fall2026';
 
 /**
  * A night of a past season has no results on the Schedule. Its link goes to the
@@ -19,7 +19,7 @@ for (const [name, viewport] of [
     await stubFall2026Night(page, NIGHT);
     await page.goto(`/schedule?date=${NIGHT}`);
     await page.getByRole('tab', { name: /completed/i }).click();
-    await page.getByRole('link', { name: 'View Fall 2026 recap' }).click();
+    await page.getByRole('link', { name: 'View October 15 results' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/history\\?night=${NIGHT}#season-${FALL_2026}$`));
     const night = page.locator('details', {
@@ -56,4 +56,153 @@ test('a playoff night says where its results are', async ({ page }) => {
   await expect(
     page.getByText('No regular-season results are stored for this night.')
   ).toBeVisible();
+});
+
+const RESULTS = 'View October 15 results';
+const completed = (page: Page) => page.getByRole('tab', { name: /completed/i });
+const entries = (page: Page) => page.evaluate(() => window.history.length);
+const spotOf = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+
+/** The Schedule as the reader left it, with the link they pressed in focus. */
+const expectSchedule = async (page: Page, y: number) => {
+  await expect(completed(page)).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('link', { name: RESULTS })).toBeFocused();
+  await expect.poll(() => spotOf(page)).toBe(y);
+  const { searchParams } = new URL(page.url());
+  expect([searchParams.get('date'), searchParams.get('q')]).toEqual([NIGHT, 'Offdogs']);
+};
+
+test.describe('Back from the results of a night', () => {
+  test.use({ viewport: { width: 390, height: 560 } });
+
+  for (const arrival of ['a typed address', 'the page’s own link'] as const) {
+    test(`finds the tab, the search, the spot and the link again (${arrival})`, async ({
+      page,
+    }) => {
+      await stubFall2026Night(page, NIGHT);
+      if (arrival === 'a typed address') {
+        await page.goto(`/schedule?date=${NIGHT}&q=Offdogs`);
+      } else {
+        await page.goto('/schedule');
+        await page.getByRole('heading', { level: 1 }).waitFor();
+        await page.evaluate((night) => {
+          window.history.pushState({ key: 'own', idx: 1 }, '', `/schedule?date=${night}&q=Offdogs`);
+          window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+        }, NIGHT);
+      }
+      await completed(page).click();
+      const link = page.getByRole('link', { name: RESULTS });
+      await link.scrollIntoViewIfNeeded();
+      await page.evaluate(() => window.scrollBy({ top: 60, behavior: 'instant' }));
+      const y = await spotOf(page);
+      const before = await entries(page);
+
+      // The keyboard, all the way.
+      await link.focus();
+      await page.keyboard.press('Enter');
+      const night = page.getByRole('heading', { level: 4, name: 'Thursday, October 15' });
+      await expect(night).toBeVisible();
+      expect(await entries(page)).toBe(before + 1);
+
+      await page.goBack();
+      await expectSchedule(page, y);
+
+      await page.goForward();
+      await expect(night).toBeVisible();
+      // A reload empties what the app remembers. The browser's own entries stay.
+      await page.reload();
+      await expect(night).toBeVisible();
+      await page.goBack();
+      await expectSchedule(page, y);
+
+      await page.reload();
+      await expect(completed(page)).toHaveAttribute('aria-selected', 'true');
+      expect(await entries(page)).toBe(before + 1);
+    });
+  }
+
+  test('a later visit on another tab does not change what Back finds', async ({ page }) => {
+    await stubFall2026Night(page, NIGHT);
+    await page.goto(`/schedule?date=${NIGHT}`);
+    await completed(page).click();
+    await page.getByRole('link', { name: RESULTS }).click();
+    await expect(page).toHaveURL(/\/history/);
+    await page
+      .getByRole('navigation', { name: 'Main sections' })
+      .getByRole('link', { name: 'Schedule' })
+      .click();
+    await page.getByRole('tab', { name: /timeslots/i }).click();
+    await page.goBack();
+    await expect(page).toHaveURL(/\/history/);
+    await page.goBack();
+    await expect(completed(page)).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+test.describe('from a result to its match', () => {
+  const openNight = async (page: Page) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await stubFall2026Night(page, NIGHT);
+    await stubFall2026Series(page, { again: '85367c7b' });
+    await page.goto(`/history?night=${NIGHT}#season-${FALL_2026}`);
+    return page.locator('details').getByRole('listitem');
+  };
+  const opened = (page: Page) => page.locator('[data-linked-match]');
+
+  test('opens the match itself, also when the teams met twice that night', async ({ page }) => {
+    // The dialog must not still fade in while its colours are checked.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const rows = await openNight(page);
+    const pair = rows.filter({ hasText: 'Offdogs' });
+    await expect(pair).toHaveText([
+      "Offdogs beat Cuzzo's Clinic 2–1",
+      "Cuzzo's Clinic beat Offdogs 2–0",
+    ]);
+    for (const [index, words] of [/W.*THU 10\.15\.26.*2–1/, /W.*THU 10\.15\.26.*2–0/].entries()) {
+      const link = pair.nth(index).getByRole('link');
+      await link.press('Enter');
+      const dialog = page.getByRole('dialog', { name: /^Head-to-Head vs/ });
+      await expect(dialog.getByText('The match you opened')).toHaveCount(1);
+      await expect(opened(page)).toHaveText(words);
+      await expect(opened(page)).toBeFocused();
+      const { violations } = await new AxeBuilder({ page }).include('[role=dialog]').analyze();
+      expect(violations.map(({ id }) => id)).toEqual([]);
+      await page.goBack();
+      await expect(link).toBeFocused();
+    }
+  });
+
+  test('closing the list leaves plain Compare, one step from the night', async ({ page }) => {
+    const rows = await openNight(page);
+    await rows.first().getByRole('link').click();
+    await expect(opened(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    expect([...new URL(page.url()).searchParams.keys()]).toEqual(['team1', 'team2']);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/history\?night=/);
+  });
+
+  test('has no link, and no id, for a match of a hidden team', async ({ page }) => {
+    const rows = await openNight(page);
+    await page.route(/\/rest\/v1\/matches_archive\?.*date=gte/, (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: '11111111-0000-4000-8000-000000000000',
+            date: '2026-10-15T23:30:00+00:00',
+            team1_id: teamId('Offdogs'),
+            team2_id: teamId('Zoo Pals'),
+            winner_id: teamId('Offdogs'),
+            team1_game_wins: 2,
+            team2_game_wins: 0,
+          },
+        ],
+      })
+    );
+    await page.reload();
+    await expect(rows).toHaveText(['Offdogs beat another team 2–0']);
+    await expect(rows.getByRole('link')).toHaveCount(0);
+    expect(await page.locator('main').innerHTML()).not.toContain(teamId('Zoo Pals'));
+  });
 });

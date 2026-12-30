@@ -106,6 +106,7 @@ describe('Schedule when the season on screen has no matches', () => {
     // Tuesday Dec 22: the state of the league on the day this was written.
     vi.setSystemTime(leagueNoon(2026, 12, 22));
     sessionStorage.clear();
+    window.history.replaceState(null, '');
     reads.active.mockResolvedValue(null);
     reads.playoffs.mockResolvedValue(null);
     reads.matches.mockResolvedValue([]);

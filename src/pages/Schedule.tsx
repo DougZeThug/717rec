@@ -9,6 +9,7 @@ import {
   useState,
 } from 'react';
 
+import { ScoreReportForms } from '@/components/home/ScoreReportForms';
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import DeleteMatchDialog from '@/components/schedule/DeleteMatchDialog';
@@ -233,10 +234,8 @@ const Schedule = () => {
 
   // A shared link to one match (`#match-<id>`) opens its night, and the tab
   // that holds it.
-  const { linkedMatchId, linkedNight, linkedTab, isReturning, restoresScroll } = useLinkedMatch(
-    matchesData,
-    nightKey
-  );
+  const { linkedMatchId, linkedNight, linkedTab, isReturning, entryKey, restoresScroll } =
+    useLinkedMatch(matchesData, nightKey);
   useScrollRestoration('/schedule', restoresScroll);
 
   // The upcoming Thursday is only a guess while the data loads. Once it is there,
@@ -285,6 +284,7 @@ const Schedule = () => {
     pickedByHand: handPicked === `${visit} ${nightKey}`,
     linkedTab,
     isReturning,
+    entryKey,
   });
 
   // After useScheduleTabs: the card may only appear once the night and the tab
@@ -453,15 +453,17 @@ const Schedule = () => {
           refreshFailed={matchesError}
         />
 
-        <YourNight
-          nightKey={nightKey}
-          outlook={outlook}
-          matches={matchesData}
-          matchesLoading={isLoading}
-          slots={nightSlots}
-          slotsLoading={timeslotsLoading}
-          slotsFailed={Boolean(timeslotsError)}
-        />
+        <ScoreReportForms>
+          <YourNight
+            nightKey={nightKey}
+            outlook={outlook}
+            matches={matchesData}
+            matchesLoading={isLoading}
+            slots={nightSlots}
+            slotsLoading={timeslotsLoading}
+            slotsFailed={Boolean(timeslotsError)}
+          />
+        </ScoreReportForms>
 
         <h2 className="sr-only">League matches</h2>
         {/* Matches section with Timeslots tab */}

@@ -15,6 +15,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { getUIErrorMessage } from '@/utils/errorHandler';
 
+import { scoringDialog, scoringDialogButton } from './scoringDialog';
+
 export interface GameLine {
   gameNumber: number;
   team1Total: number;
@@ -85,7 +87,7 @@ const CompleteMatchDialogContent: React.FC<CompleteMatchDialogContentProps> = ({
   gameLines,
   onConfirm,
 }) => (
-  <AlertDialogContent>
+  <AlertDialogContent className={scoringDialog}>
     <AlertDialogHeader>
       <AlertDialogTitle>
         {winnerName} wins {score}
@@ -93,8 +95,10 @@ const CompleteMatchDialogContent: React.FC<CompleteMatchDialogContentProps> = ({
       <CompleteMatchDescription team1Name={team1Name} team2Name={team2Name} gameLines={gameLines} />
     </AlertDialogHeader>
     <AlertDialogFooter>
-      <AlertDialogCancel>Not yet</AlertDialogCancel>
-      <AlertDialogAction onClick={onConfirm}>Confirm result</AlertDialogAction>
+      <AlertDialogCancel className={scoringDialogButton}>Not yet</AlertDialogCancel>
+      <AlertDialogAction className={scoringDialogButton} onClick={onConfirm}>
+        Confirm result
+      </AlertDialogAction>
     </AlertDialogFooter>
   </AlertDialogContent>
 );

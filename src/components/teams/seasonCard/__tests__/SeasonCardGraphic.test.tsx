@@ -13,6 +13,7 @@ const matches = Array.from({ length: 7 }, (_, index): NamedMatch => ({
   opponentName: `Team ${index}`,
   opponentLogoUrl: null,
   roundName: null,
+  matchHref: null,
   result: 'W',
   games: [2, 1],
   date: null,
@@ -30,6 +31,7 @@ const card: SeasonCard = {
   total: '7–0',
   matches,
   options: [],
+  lead: 'record',
 };
 const show = (count: number, option: Partial<SeasonCardOption> = {}, shownCard = card) =>
   render(
@@ -90,10 +92,17 @@ describe('SeasonCardGraphic', () => {
     ]);
   });
 
-  it('prints the round and what the match did beside the opponent', () => {
+  it('keeps the seed with the opponent, and the win with this team', () => {
     const finals = matches.map((match) => ({ ...match, roundName: 'Grand Final' }));
-    show(1, { treatment: 'title', roles: { m0: 'Won the title' } }, { ...card, matches: finals });
-    expect(screen.getByText('Grand Final · Won the title')).toBeInTheDocument();
-    expect(screen.getByText('Team 0')).toBeInTheDocument();
+    show(
+      1,
+      { treatment: 'title', seeds: { t0: 4 }, prizes: { m0: 'for the title' } },
+      { ...card, matches: finals }
+    );
+    expect(screen.getByText('Grand Final')).toBeInTheDocument();
+    expect(screen.getByText('Team 0')).toHaveTextContent('No. 4 seed Team 0');
+    const ours = screen.getByText('for the title').parentElement;
+    expect(ours).toHaveTextContent('Won2–1for the title');
+    expect(ours).not.toHaveTextContent('Team 0');
   });
 });

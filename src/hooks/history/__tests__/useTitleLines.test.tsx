@@ -49,9 +49,13 @@ const TEAMS = [
 ];
 const IDS = ['hawks'];
 
-const renderLines = (seasonId: string | undefined = 'fall', ids = IDS) => {
+const renderLines = (
+  seasonId: string | undefined = 'fall',
+  ids = IDS,
+  doubted?: { teamId: string; seasonId: string }[]
+) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return renderHook(() => useTitleLines(seasonId, ids, TEAMS), {
+  return renderHook(() => useTitleLines(seasonId, ids, TEAMS, doubted), {
     wrapper: ({ children }: { children: React.ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
     ),
@@ -73,6 +77,23 @@ describe('useTitleLines', () => {
       })
     );
     expect(fetchSources).toHaveBeenCalledWith('fall', IDS);
+  });
+
+  it('counts no older title that the record book denies', async () => {
+    const spring = { ...season, id: 'spring', startDate: '2026-03-05' };
+    fetchSources.mockResolvedValue({ hawks: { ...source, seasons: [season, spring] } });
+    const known = renderLines();
+    await waitFor(() =>
+      expect(known.result.current?.hawks).toMatchObject({
+        text: 'Beat Quarry Owls for title No. 2.',
+      })
+    );
+    const denied = renderLines('fall', IDS, [{ teamId: 'hawks', seasonId: 'spring' }]);
+    await waitFor(() =>
+      expect(denied.result.current?.hawks).toMatchObject({
+        text: 'Beat Quarry Owls for the title.',
+      })
+    );
   });
 
   it('is empty after a failed read, so the page says what it knows', async () => {

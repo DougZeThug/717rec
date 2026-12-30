@@ -3,20 +3,14 @@ import React from 'react';
 import { PaperPlacementSeal, type Placement } from '@/components/badges/PaperBadge';
 import { cn } from '@/lib/utils';
 
-interface Winner {
-  place: number;
-  names: string;
-}
-
-interface WeekWinners {
-  week: number;
-  winners: Winner[];
-}
+import { newestFirst, type PrintedWeek, type WeekWinners, type Winner } from './pastWinners';
 
 interface PastWinnersDisplayProps {
   pastWinners: WeekWinners[];
   /** The results lead the card (the night is over): the winning pair prints larger. */
   large?: boolean;
+  /** The card's title names the winning pair already: every week is a plain list. */
+  isTold?: boolean;
   className?: string;
 }
 
@@ -38,33 +32,6 @@ const PaperPlace: React.FC<{ place: number }> = ({ place }) => {
   );
 };
 
-/** A week as it prints: names trimmed, blank ones dropped, no week number when it is not one. */
-interface PrintedWeek {
-  key: number;
-  label: string;
-  order: number;
-  winners: Winner[];
-}
-
-/**
- * The saved weeks, newest first. Of two entries with the same number, the later
- * one is newer. A week with no readable number counts as the oldest.
- */
-const newestFirst = (pastWinners: WeekWinners[]): PrintedWeek[] =>
-  pastWinners
-    .map(({ week, winners }, key) => {
-      const numbered = Number.isFinite(week);
-      return {
-        key,
-        label: numbered ? `Week ${week}` : '',
-        order: numbered ? week : -Infinity,
-        winners: (winners ?? [])
-          .map(({ place, names }) => ({ place, names: names?.trim() }))
-          .filter(({ names }) => names),
-      };
-    })
-    .sort((a, b) => b.order - a.order || b.key - a.key);
-
 const WinnerList: React.FC<{ winners: Winner[] }> = ({ winners }) => (
   <ol className="flex min-w-0 flex-col gap-0.5">
     {winners.map((winner) => (
@@ -78,27 +45,29 @@ const WinnerList: React.FC<{ winners: Winner[] }> = ({ winners }) => (
 
 const LABEL = 'paper-mono border-b border-paper-cream/40 pb-1.5 text-xs';
 
-/** The newest week that has a first place: the pair in poster type, then the other places. */
-const LatestWinners: React.FC<{ week: PrintedWeek; pair: Winner; large?: boolean }> = ({
-  week,
-  pair,
-  large,
-}) => {
-  const others = week.winners.filter((winner) => winner !== pair);
+/**
+ * The newest week that has a first place: the pair in poster type, then the
+ * other places. Two pairs in first place get the same type: nobody lost.
+ */
+const LatestWinners: React.FC<{ week: PrintedWeek; large?: boolean }> = ({ week, large }) => {
+  const first = week.winners.filter(({ place }) => place === 1);
+  const others = week.winners.filter(({ place }) => place !== 1);
   return (
     <div className="border-b border-paper-cream/40 pb-3">
       <h3 className={LABEL}>{['Latest winners', week.label].filter(Boolean).join(' · ')}</h3>
-      <p className="flex gap-2 pt-3">
-        <PaperPlace place={pair.place} />
-        <span
-          className={cn(
-            'paper-display min-w-0 break-words leading-none',
-            large ? 'text-[36px] md:text-[40px]' : 'text-[28px]'
-          )}
-        >
-          {pair.names}
-        </span>
-      </p>
+      {first.map(({ place, names }) => (
+        <p key={names} className="flex gap-2 pt-3">
+          <PaperPlace place={place} />
+          <span
+            className={cn(
+              'paper-display min-w-0 break-words leading-none',
+              large ? 'text-[36px] md:text-[40px]' : 'text-[28px]'
+            )}
+          >
+            {names}
+          </span>
+        </p>
+      ))}
       {others.length > 0 && (
         <div className="pt-2 text-sm font-inter">
           <WinnerList winners={others} />
@@ -126,19 +95,20 @@ const WeekList: React.FC<{ title: string; weeks: PrintedWeek[] }> = ({ title, we
 const PastWinnersDisplay: React.FC<PastWinnersDisplayProps> = ({
   pastWinners,
   large,
+  isTold,
   className,
 }) => {
   if (pastWinners.length === 0) return null;
 
   const weeks = newestFirst(pastWinners);
-  const firstPlace = (week: PrintedWeek) => week.winners.find(({ place }) => place === 1);
-  const latest = weeks.find(firstPlace);
-  const pair = latest && firstPlace(latest);
+  const latest = isTold
+    ? undefined
+    : weeks.find(({ winners }) => winners.some(({ place }) => place === 1));
   const rest = weeks.filter((week) => week !== latest);
 
   return (
     <div className={cn('flex w-full flex-col gap-3', className)}>
-      {latest && pair && <LatestWinners week={latest} pair={pair} large={large} />}
+      {latest && <LatestWinners week={latest} large={large} />}
       {rest.length > 0 && <WeekList title={latest ? 'Other weeks' : 'Past winners'} weeks={rest} />}
     </div>
   );

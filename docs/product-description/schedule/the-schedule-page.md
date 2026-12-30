@@ -82,16 +82,16 @@ division alone stays on the one night.
 
 An empty tab names the night:
 
-| The night                                | Message                                          | Button                                    |
-| ---------------------------------------- | ------------------------------------------------ | ----------------------------------------- |
-| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                            |
-| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                             |
-| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                            |
-| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                            |
-| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                            |
-| The same, on a night of an old season    | "No results here for THU 11.19"                  | View Fall 2026 recap, then View Timeslots |
-| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one    |
-| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                                 |
+| The night                                | Message                                          | Button                                        |
+| ---------------------------------------- | ------------------------------------------------ | --------------------------------------------- |
+| Upcoming, and every match has a result   | "No matches left to play on THU 12.17"           | View Completed                                |
+| Completed, and no match has a result yet | "No results yet for THU 12.17"                   | View Upcoming                                 |
+| No matches yet, but timeslots are posted | "Match-ups for THU 12.17 are not posted yet"     | View Timeslots                                |
+| The same, on a night that is over        | "No matches on THU 12.17"                        | View Timeslots                                |
+| The same, on a night of the playoffs     | "No league matches on THU 11.19"                 | View Timeslots                                |
+| The same, on a night of an old season    | "No results here for THU 11.19"                  | View November 19 results, then View Timeslots |
+| No matches and no timeslots              | "Nothing scheduled for THU 12.17.26"             | The last played night and the next one        |
+| No matches, and the timeslots failed     | "We couldn't load the timeslots for this night." | Try again                                     |
 
 A button shows only when that tab has something for the same night. On a playoff
 night, today or later, the line under the title says "Playoff match-ups are on the
@@ -99,10 +99,12 @@ Playoffs page." On a night of an old season, and on a past playoff night, it say
 "Past seasons and playoffs are not on this page." The page says the same when it
 could not read which season runs.
 
-**View Fall 2026 recap** (2026-12-24) opens that season on the
+**View November 19 results** opens the season of that night on the
 [History page](../history/past-seasons.md), with its recap open, and the results of the
 night on screen right under the season's name (since 2026-12-29; before, the night was
-lost). It names the newest season that
+lost). When that night has no stored regular-season result (a playoff night), or while the
+page looks for them, the link reads **View Fall 2026 recap** and goes to the same place. It
+names the newest season that
 started on or before the night. The end date is not used: playoffs can run on after
 it. When that season is active or still in its playoffs, when no season is found, or
 when the seasons did not load, only **View Timeslots** shows.
@@ -210,16 +212,20 @@ Two things are decided at arrival and never re-decided:
   overwritten by the rule above once the matches have loaded. If the page then
   moves to another night, it picks again for that night. Coming Back (or Forward)
   to the page, the stored tab stays instead (since 2026-12-19): the reader returns
-  to the tab they left. A reload counts as coming back too. The one exception is a
-  page opened from a link that names a night, when the reader has changed nothing
-  in the address since: a reload then picks the tab again.
+  to the tab they left. A reload counts as coming back too. The tab is kept with that
+  step of the browser history (since 2026-12-29), so a later visit to the Schedule
+  on another tab does not change it. A page opened from a link that names a night
+  keeps the tab too, once the reader has tapped one. Before that, a reload picks the
+  tab again.
 
 **Nothing is written by arriving.** No draft, no record that the page was opened
 beyond an ordinary pageview.
 
 ### Leave without changing anything
 
-The chosen tab is kept in session storage. Back and Forward return to it. Coming
+The chosen tab is kept in session storage and with that step of the browser history. Back
+and Forward return to it, and the link the reader pressed has the focus again, also after
+a reload on the page in between (2026-12-29). Coming
 back any other way, the page shows it until the matches arrive and then picks a
 tab for the night it opens on, as on arrival.
 The time group the reader opened last on the selected night is in the address
@@ -342,6 +348,11 @@ sits between the band and the tabs, with the team's name on the right.
   reads "Awaiting confirmation". Only a reader who may score the match sees the
   line. (Until 2026-12-29 this page called such a match "Up next" while Home said
   "Score owed".)
+- After a change of date, a match is not called "Score owed" until the live scores
+  of **that** match are checked. Its line reads "Checking score" and offers no
+  report (2026-12-29). An open report form stays open, with its text, when the date
+  or the list behind it changes
+  ([A result arrives first](../scores/submit-a-score.md#a-result-arrives-first)).
 - When the page cannot check whether a match without a result is being scored or is
   already over, the section says "Live scores couldn’t be checked. A match here may
   already have its score." with **Try again**, and no match is named "Up next" until

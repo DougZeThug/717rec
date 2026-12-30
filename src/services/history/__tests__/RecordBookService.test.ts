@@ -66,7 +66,7 @@ describe('fetchRecordBookSource', () => {
 
     expect(selectOf('seasons')).toBe('id, name, start_date, end_date, is_active, playoffs_active');
     expect(selectOf('teams')).toBe('id, name, logo_url, image_url');
-    expect(selectOf('brackets')).toBe('id, season_id');
+    expect(selectOf('brackets')).toBe('id, season_id, format');
     expect(selectOf('team_season_stats')).toBe(
       'team_id, season_id, champion, power_score, match_wins, match_losses, division_name, game_wins, game_losses'
     );
@@ -164,6 +164,31 @@ describe('fetchRecordBookSource', () => {
     });
   });
 
+  it('counts a match in both tables once, and the current row wins', async () => {
+    const row = (id: string, winner_id: string | null) => ({
+      id,
+      season_id: 's1',
+      date: '2026-10-16T00:30:00Z',
+      team1_id: 'a',
+      team2_id: 'b',
+      winner_id,
+    });
+    pages = {
+      // Corrected to a tie after the copy to the archive.
+      matches: [ok([row('m1', null)])],
+      // m2 and m3: two real matches of the same teams at the same time.
+      matches_archive: [ok([row('m1', 'a'), row('m2', 'a'), row('m3', 'a')])],
+    };
+
+    const { regularMatches } = await fetchRecordBookSource();
+
+    expect(regularMatches.map(({ id, winnerId }) => [id, winnerId])).toEqual([
+      ['m1', null],
+      ['m2', 'a'],
+      ['m3', 'a'],
+    ]);
+  });
+
   it('asks for the first two archived-match pages together, not one after the other', async () => {
     // An empty first page ends a one-at-a-time walk after one read, so two
     // reads here mean both windows went out in the same round.
@@ -187,7 +212,7 @@ describe('fetchRecordBookSource', () => {
           { id: 'c', name: 'No Mark', logo_url: '', image_url: null },
         ]),
       ],
-      brackets: [ok([{ id: 'b1', season_id: 's1' }])],
+      brackets: [ok([{ id: 'b1', season_id: 's1', format: 'Double Elimination' }])],
       playoff_matches: [
         ok([
           {
@@ -212,7 +237,7 @@ describe('fetchRecordBookSource', () => {
       { id: 'b', name: 'Bag Moms', logoUrl: 'b-logo.png' },
       { id: 'c', name: 'No Mark', logoUrl: null },
     ]);
-    expect(source.brackets).toEqual([{ id: 'b1', seasonId: 's1' }]);
+    expect(source.brackets).toEqual([{ id: 'b1', seasonId: 's1', format: 'Double Elimination' }]);
     expect(source.playoffMatches).toEqual([
       {
         id: 'p1',

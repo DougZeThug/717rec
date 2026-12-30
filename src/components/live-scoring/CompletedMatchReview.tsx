@@ -28,6 +28,7 @@ import { formatPercent, formatRatio, percentage } from '@/utils/liveScoring/pprC
 
 import { MatchRecapSummary } from './MatchRecapSummary';
 import { RoundLog } from './RoundLog';
+import { scoringDialog, scoringDialogButton } from './scoringDialog';
 
 interface CompletedMatchReviewProps {
   team1Name: string;
@@ -229,7 +230,7 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
               {isReopening ? 'Reopening…' : 'Reopen match (admin)'}
             </Button>
           </AlertDialogTrigger>
-          <AlertDialogContent>
+          <AlertDialogContent className={scoringDialog}>
             <AlertDialogHeader>
               <AlertDialogTitle>Reopen this match?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -239,8 +240,10 @@ export const CompletedMatchReview: React.FC<CompletedMatchReviewProps> = ({
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={onReopen}>Reopen match</AlertDialogAction>
+              <AlertDialogCancel className={scoringDialogButton}>Cancel</AlertDialogCancel>
+              <AlertDialogAction className={scoringDialogButton} onClick={onReopen}>
+                Reopen match
+              </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>

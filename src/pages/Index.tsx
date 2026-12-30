@@ -14,6 +14,7 @@ import {
 } from '@/components/home/IndexSections';
 import LeagueHistoryBar from '@/components/home/LeagueHistoryBar';
 import OffseasonSection from '@/components/home/OffseasonSection';
+import { ScoreReportForms } from '@/components/home/ScoreReportForms';
 import { PAGE_FRAME } from '@/components/layout/pageFrame';
 import PageLayout from '@/components/layout/PageLayout';
 import SeoHead from '@/components/seo/SeoHead';
@@ -47,24 +48,26 @@ const Index: React.FC = () => {
         <div className={cn(PAGE_FRAME, 'flex flex-col gap-4 md:gap-8')}>
           {/* Draws no box of its own: in an outage it puts one notice above the
               first section and hides the sections' own "couldn't load" lines. */}
-          <HomeLoadFailures>
-            <MyNextMatchSection />
-            <HeroCardsSection />
+          <ScoreReportForms>
+            <HomeLoadFailures>
+              <MyNextMatchSection />
+              <HeroCardsSection />
 
-            {/* Between seasons only: last season's champions and the way in to Insights. */}
-            <OffseasonSection />
+              {/* Between seasons only: last season's champions and the way in to Insights. */}
+              <OffseasonSection />
 
-            {/* League History shows on every width: the phone bottom nav has no
-                History tab. */}
-            <LeagueHistoryBar />
+              {/* League History shows on every width: the phone bottom nav has no
+                  History tab. */}
+              <LeagueHistoryBar />
 
-            <ParticipationSection />
-            <TeamOfTheWeekSection />
-            <WeeklyRecapSection />
-            <PendingScoresSection />
-            <TopTeamsSection />
-            <ContactSection />
-          </HomeLoadFailures>
+              <ParticipationSection />
+              <TeamOfTheWeekSection />
+              <WeeklyRecapSection />
+              <PendingScoresSection />
+              <TopTeamsSection />
+              <ContactSection />
+            </HomeLoadFailures>
+          </ScoreReportForms>
         </div>
       </PageLayout>
     </>

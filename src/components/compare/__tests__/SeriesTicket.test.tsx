@@ -11,11 +11,13 @@ vi.mock('@/components/stats/OpponentHistoryModal', () => ({
     onClose,
     opener,
     hasOwnAddress,
+    linkedMatch,
     ...props
   }: {
     onClose: () => void;
     opener?: HTMLElement | null;
     hasOwnAddress?: boolean;
+    linkedMatch?: string | null;
     teamId: string;
     teamName: string;
     opponentId: string;
@@ -25,6 +27,7 @@ vi.mock('@/components/stats/OpponentHistoryModal', () => ({
       {[props.teamId, props.teamName, props.opponentId, props.opponentName].join(' ')}
       <p>Opened by {opener?.textContent}</p>
       {hasOwnAddress && <p>In the address</p>}
+      {linkedMatch && <p>Points at {linkedMatch}</p>}
       <button type="button" onClick={onClose}>
         Close
       </button>
@@ -114,13 +117,14 @@ describe('SeriesTicket', () => {
           element: <SeriesTicket team1={side('Alpha')} team2={side('Beta')} series={series()} />,
         },
       ],
-      { initialEntries: ['/insights', '/compare?team1=a&team2=b&matches=all'] }
+      { initialEntries: ['/insights', '/compare?team1=a&team2=b&matches=all&match=m1'] }
     );
     render(<RouterProvider router={router} />);
 
     expect(await screen.findByRole('dialog')).toHaveTextContent('id-Alpha Alpha id-Beta Beta');
     expect(screen.getByText('Opened by 14 decided matches')).toBeInTheDocument();
     expect(screen.getByText('In the address')).toBeInTheDocument();
+    expect(screen.getByText('Points at m1')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -135,17 +139,15 @@ describe('SeriesTicket', () => {
     expect(router.state.location.search).toBe('?team1=a&team2=b');
   });
 
-  // The list has its own message and Try again; the ticket has none.
+  const undecided = series({ team1Wins: 0, team2Wins: 0, lastMet: null });
   it.each([
-    ['opens the list when the series could not be read', null, 1],
-    [
-      'opens no list for two teams that never met',
-      series({ team1Wins: 0, team2Wins: 0, lastMet: null }),
-      0,
-    ],
-  ])('%s, from such a link', async (_name, value, dialogs) => {
+    // The list has its own message and Try again; the ticket has none.
+    ['opens the list when the series could not be read', null, '', 1],
+    ['opens no list for two teams that never met', undecided, '', 0],
+    ['opens the list at a tie between teams with no decided match', undecided, '&match=m1', 1],
+  ])('%s, from such a link', async (_name, value, match, dialogs) => {
     render(
-      <MemoryRouter initialEntries={['/compare?team1=a&team2=b&matches=all']}>
+      <MemoryRouter initialEntries={[`/compare?team1=a&team2=b&matches=all${match}`]}>
         <SeriesTicket team1={side('Alpha')} team2={side('Beta')} series={value} />
       </MemoryRouter>
     );

@@ -369,6 +369,34 @@ interface Stub {
   logoOf?: (name: string) => string | null;
 }
 
+/** The teams as the app lists them, one team when the read asks for one. */
+const teamView = (url: URL, logoOf: (name: string) => string | null = () => null) => {
+  const only = /[0-9a-f-]{36}/.exec(url.searchParams.get('team_id') ?? '')?.[0];
+  return Object.entries(TEAMS)
+    .filter(([, [id]]) => !only || id === only)
+    .map(([name, [id, division]]) => ({
+      team_id: id,
+      name,
+      logo_url: logoOf(name),
+      image_url: logoOf(name),
+      // Between two seasons nobody has a result.
+      wins: 0,
+      losses: 0,
+      game_wins: 0,
+      game_losses: 0,
+      division_id: division,
+      divisionname: division,
+      sos: null,
+      power_score: null,
+      career_power_score: null,
+      win_percentage: null,
+      game_win_percentage: null,
+      players: [],
+      created_at: '2025-01-01T00:00:00.000Z',
+      close_match_losses: 0,
+    }));
+};
+
 /** Answer everything a season card's page asks, from the rows above. Nothing else is stored. */
 export const stubFall2026 = async (
   page: Page,
@@ -384,32 +412,7 @@ export const stubFall2026 = async (
           : jsonResponse(rows(new URL(route.request().url())))
       )
     );
-  await answer(/\/rest\/v1\/v_team_details/, (url) => {
-    const only = /[0-9a-f-]{36}/.exec(url.searchParams.get('team_id') ?? '')?.[0];
-    return Object.entries(TEAMS)
-      .filter(([, [id]]) => !only || id === only)
-      .map(([name, [id, division]]) => ({
-        team_id: id,
-        name,
-        logo_url: logoOf(name),
-        image_url: logoOf(name),
-        // Between two seasons nobody has a result.
-        wins: 0,
-        losses: 0,
-        game_wins: 0,
-        game_losses: 0,
-        division_id: division,
-        divisionname: division,
-        sos: null,
-        power_score: null,
-        career_power_score: null,
-        win_percentage: null,
-        game_win_percentage: null,
-        players: [],
-        created_at: '2025-01-01T00:00:00.000Z',
-        close_match_losses: 0,
-      }));
-  });
+  await answer(/\/rest\/v1\/v_team_details/, (url) => teamView(url, logoOf));
   await answer(/\/rest\/v1\/team_season_stats/, (url) =>
     url.searchParams.has('team_id') ? tables.stats : tables.field
   );
@@ -536,14 +539,27 @@ const OTHER_TITLES = [
 
 /** The columns a read can ask for by value, answered as PostgREST would. */
 const FILTERS = ['season_id', 'team_id', 'tournament_id', 'bracket_id', 'match_type'];
-const keep = (url: URL, rows: Record<string, unknown>[]) =>
-  rows.filter(
+const keep = (url: URL, rows: Record<string, unknown>[]) => {
+  // The season of a playoff match is on its bracket.
+  const bracketSeason = url.searchParams.get('brackets.season_id');
+  return rows.filter(
     (row) =>
+      (!bracketSeason ||
+        bracketSeason === `eq.${(row.brackets as { season_id: string }).season_id}`) &&
       !(url.searchParams.has('winner_id') && row.winner_id === null) &&
       FILTERS.every((column) => {
         const asked = url.searchParams.get(column);
         return !asked || !(column in row) || asked.includes(String(row[column]));
       })
+  );
+};
+
+/** The playoffs with the second Competitive final corrected: Cuzzo's Clinic lost it. */
+export const correctedFinal = () =>
+  playoffs.map((row) =>
+    row.id === matchId('caa82185')
+      ? { ...row, team1_score: 2, team2_score: 1, winner_id: idOf('"T" Baggers') }
+      : row
   );
 
 /** The league's whole stored history, for the offseason edition of Insights. */
@@ -578,9 +594,14 @@ export const stubFall2026History = async (
   const tables: Record<string, Record<string, unknown>[]> = {
     seasons: [...seasons.values()],
     teams,
-    brackets: Object.keys(PLAYOFFS).map((id) => ({ id, season_id: FALL_2026 })),
+    brackets: Object.keys(PLAYOFFS).map((id) => ({
+      id,
+      season_id: FALL_2026,
+      format: 'Double Elimination',
+    })),
     team_season_stats: stats.map((row) => ({
       ...row,
+      teams: { name: teams.find(({ id }) => id === row.team_id)?.name, logo_url: null },
       power_score: null,
       game_wins: 0,
       game_losses: 0,
@@ -655,5 +676,89 @@ export const stubFall2026Night = async (page: Page, nightKey: string) => {
         teams: { id: team_id, name, logo_url: null, image_url: null },
       }));
     return route.fulfill(jsonResponse(asked && asked !== `eq.${nightKey}` ? [] : slots));
+  });
+};
+
+/**
+ * The match list of any two teams on Compare, from the rows above. `again`
+ * stores one more meeting of a match's two teams, half an hour later.
+ */
+export const stubFall2026Series = async (page: Page, { again }: { again?: string } = {}) => {
+  const extra = regular
+    .filter(({ id }) => again && id === matchId(again))
+    .map((row) => ({
+      ...row,
+      id: matchId('0000d0b1'),
+      date: new Date(Date.parse(row.date) + 30 * 60_000).toISOString(),
+      team1_game_wins: 2,
+      team2_game_wins: 0,
+      winner_id: row.team1_id,
+    }));
+  const all = [
+    ...[...regular, ...extra].map((row) => ({ ...row, isPlayoff: false })),
+    ...playoffs
+      .filter((row) => row.team2_id && row.winner_id && row.team1_score !== null)
+      .map((row) => ({
+        ...row,
+        date: '2026-11-12T12:00:00Z',
+        team1_game_wins: row.team1_score,
+        team2_game_wins: row.team2_score,
+        isPlayoff: true,
+      })),
+  ];
+  const met = (one: string) =>
+    all.filter(({ team1_id, team2_id }) => [team1_id, team2_id].includes(one));
+  const reply = (path: RegExp, rows: (url: URL, body: Record<string, string>) => unknown) =>
+    page.route(path, (route) => {
+      const request = route.request();
+      if (request.method() === 'OPTIONS') return route.fulfill(jsonResponse(null, 204));
+      const body = request.postData() ? (request.postDataJSON() as Record<string, string>) : {};
+      return route.fulfill(jsonResponse(rows(new URL(request.url()), body)));
+    });
+  await reply(/\/rest\/v1\/v_team_details/, (url) => teamView(url));
+  await reply(/\/rpc\/get_head_to_head_records/, (_url, { p_team_id: one }) => {
+    const opponents = new Set(
+      met(one).map((row) => (row.team1_id === one ? row.team2_id : row.team1_id))
+    );
+    return [...opponents].map((opponent_id) => {
+      const played = met(one).filter((row) => [row.team1_id, row.team2_id].includes(opponent_id));
+      const wins = played.filter(({ winner_id }) => winner_id === one).length;
+      return {
+        team_id: one,
+        opponent_id,
+        matches_played: played.length,
+        wins,
+        losses: played.length - wins,
+        game_wins: 0,
+        game_losses: 0,
+        win_pct: null,
+        last_played_at: null,
+      };
+    });
+  });
+  await reply(/\/rpc\/get_opponent_match_history/, (_url, body) =>
+    met(body.p_team_id)
+      .filter((row) => [row.team1_id, row.team2_id].includes(body.p_opponent_id))
+      .sort((a, b) => b.date.localeCompare(a.date))
+  );
+  await reply(/\/rest\/v1\/playoff_matches\?.*[?&]id=in/, (url) =>
+    playoffs
+      .filter(({ id }) => url.searchParams.get('id')?.includes(id))
+      .map((row) => ({
+        ...row,
+        brackets: {
+          wb_champion_id: null,
+          seasons: { id: FALL_2026, name: 'Fall 2026', start_date: '2026-10-01' },
+        },
+      }))
+  );
+  if (!extra.length) return;
+  await page.route(/\/rest\/v1\/matches_archive\?.*date=gte/, (route) => {
+    const night = regular.filter(
+      ({ date }) => date.slice(0, 13) >= '2026-10-15T20' && date < '2026-10-16T04'
+    );
+    return route.fulfill(
+      jsonResponse([...night, ...extra].sort((a, b) => Date.parse(a.date) - Date.parse(b.date)))
+    );
   });
 };

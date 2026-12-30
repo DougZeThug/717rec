@@ -21,9 +21,13 @@ const inOrder = (a: CardMatch, b: CardMatch): number => {
   );
 };
 
+/** The matches of one team in the order they were played. */
+export const sortMatches = (matches: readonly CardMatch[]): CardMatch[] =>
+  [...matches].sort(inOrder);
+
 /** The team's matches of one season, in the order they were played. */
 export const seasonMatches = (source: SeasonCardSource, seasonId: string): CardMatch[] =>
-  source.matches.filter((match) => match.seasonId === seasonId).sort(inOrder);
+  sortMatches(source.matches.filter((match) => match.seasonId === seasonId));
 
 export const recordOf = (matches: readonly CardMatch[]) => ({
   wins: matches.filter((match) => match.result === 'W').length,
@@ -45,6 +49,32 @@ const lostTwice = (mine: readonly CardMatch[]): boolean => {
   });
 };
 
+const lastFinalOf = (mine: readonly CardMatch[]): CardMatch | undefined =>
+  mine.filter((match) => match.playoff?.isFinal).at(-1);
+
+/** What the season record says of one team, as far as its bracket can deny it. */
+type StoredFinish = Pick<
+  CardSeason,
+  'isChampion' | 'isRunnerUp' | 'playoffRank' | 'matchWins' | 'matchLosses'
+>;
+
+/**
+ * True when the team's own results deny its stored place. `mine` is the team's
+ * season in order (sortMatches). A result that is missing denies nothing: with
+ * fewer or more rows than the totals count, the last final may be another match,
+ * and only a second loss in one bracket proves anything. The one rule for the
+ * season card, the team page, History, Home and the offseason edition.
+ */
+export const bracketDenies = (season: StoredFinish, mine: readonly CardMatch[]): boolean => {
+  const lastFinal = lastFinalOf(mine);
+  const { wins, losses } = recordOf(mine);
+  const isChampion = lastSeasonFinish(season) === 'Champion';
+  // As many results as the totals count: one was corrected.
+  const hasEveryRow = wins + losses === season.matchWins + season.matchLosses;
+  if (!hasEveryRow) return isChampion && lostTwice(mine);
+  return lastFinal?.result === (isChampion ? 'L' : 'W');
+};
+
 /**
  * The stored titles and place, without the ones the bracket denies: a final
  * corrected after the season closed leaves the old champion's flag. When a season
@@ -60,19 +90,13 @@ export const trustBracket = (
   season: CardSeason,
   mine: readonly CardMatch[]
 ) => {
-  const lastFinal = mine.filter((match) => match.playoff?.isFinal).at(-1);
+  const lastFinal = lastFinalOf(mine);
   const champions = { ...source.champions };
   if (lastFinal?.result === 'W' && lastFinal.opponentId) delete champions[lastFinal.opponentId];
   const { wins, losses } = recordOf(mine);
   const addsUp = wins === season.matchWins && losses === season.matchLosses;
-  const isChampion = lastSeasonFinish(season) === 'Champion';
   const lostIt = lastFinal?.result === 'L';
-  // As many results as the totals count: one was corrected. With a row missing
-  // or stored twice, the last final may be another match, and only a second loss
-  // in one bracket proves anything.
-  const hasEveryRow = wins + losses === season.matchWins + season.matchLosses;
-  const lastFinalDenies = isChampion ? lostIt : lastFinal?.result === 'W';
-  const isDenied = hasEveryRow ? lastFinalDenies : isChampion && lostTwice(mine);
+  const isDenied = bracketDenies(season, mine);
   const isSecond = addsUp && lostIt;
   const place = { isChampion: false, isRunnerUp: isSecond, playoffRank: isSecond ? 2 : null };
   return {

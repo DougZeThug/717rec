@@ -39,10 +39,11 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
   const tickets = rows.filter((row) => !isOwed(row));
   const seriesLines = useSeriesLines(tickets, team, true);
   // The same reading as Home's card, so both pages say the same about a match.
-  const { liveProgress, focus, isInPlay, liveScoredIds, failedCheck, isChecking } = useTicketLive(
-    tickets.map(({ match }) => match),
-    owed.map(({ match }) => match)
-  );
+  const { liveProgress, focus, leadReportId, liveScoredIds, failedCheck, checkedIds } =
+    useTicketLive(
+      tickets.map(({ match }) => match),
+      owed.map(({ match }) => match)
+    );
   return (
     <>
       <ResumeQuestion rows={rows} focus={focus} />
@@ -75,8 +76,8 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
           myTeam={team}
           liveProgress={liveProgress.get(row.match.id)}
           unchecked={failedCheck !== null}
-          isChecking={isChecking}
-          isQuiet={isInPlay}
+          isChecking={!checkedIds.has(row.match.id)}
+          isLead={leadReportId === row.match.id}
         />
       ))}
     </>

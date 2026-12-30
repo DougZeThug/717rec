@@ -1,0 +1,182 @@
+/** What a whole season can show, where one match cannot. Rules over the rows. */
+import { lastSeasonFinish } from '@/utils/teamDetailsUtils/lastSeason';
+
+import type { NamedMatch, SeasonCardOption } from './buildSeasonCard';
+import type { MomentInput } from './moments';
+import { bracketLink } from './titleMoments';
+import { recordOf } from './trustBracket';
+import {
+  canTell,
+  capital,
+  day,
+  inWords,
+  isSweep,
+  list,
+  openingLosses,
+  score,
+  shortId,
+  type Shown,
+  soleTier,
+  wentThree,
+} from './words';
+
+/** A bad start of this many losses is worth a "from here to there". */
+const MIN_BAD_START = 4;
+/** More wins in a row than two usual nights hold. */
+const MIN_STREAK = 5;
+/** As many losses by one game make a pattern, when they are half of all losses. */
+const MIN_CLOSE_LOSSES = 5;
+
+/** The match that ends a run in third place: the last one before the final. */
+const isLosersFinal = ({ source }: MomentInput, { playoff }: NamedMatch): boolean => {
+  const rounds = source.brackets[playoff?.bracketId ?? '']?.rounds;
+  return playoff?.group === 'losers' && playoff.round === rounds?.losers?.at(-1);
+};
+
+/** "beat Double Trouble 2–0 and 2–1", each opponent once, or "swept" them all. */
+const beatenInWords = (wins: readonly Shown[]): string => {
+  const names = [...new Set(wins.map((match) => match.opponentName))];
+  if (names.length === wins.length && wins.every(isSweep)) return `swept ${list(names)}`;
+  const beaten = list(
+    names.map((name) => {
+      const scores = wins.filter((match) => match.opponentName === name).map(score);
+      return `${name} ${list(scores)}`;
+    })
+  );
+  return `beat ${beaten}`;
+};
+
+/**
+ * Third place after a losing regular season. The stored place alone is not
+ * enough: the team's last playoff match must be the losers' final of the bracket.
+ */
+const findThirdPlace = (input: MomentInput): SeasonCardOption[] => {
+  const { source, season, teamName, matches } = input;
+  if (lastSeasonFinish(season) !== 'Third place') return [];
+  const { wins, losses } = recordOf(matches.filter((match) => !match.playoff));
+  const playoffs = matches.filter((match) => match.playoff);
+  const run = playoffs.filter(canTell);
+  const last = run.at(-1);
+  const won = run.filter((match) => match.result === 'W');
+  if (wins >= losses || !last || run.length !== playoffs.length || won.length === 0) return [];
+  if (last.result !== 'L' || !isLosersFinal(input, last)) return [];
+  const size = Object.keys(source.brackets[last.playoff?.bracketId ?? '']?.seeds ?? {}).length;
+  return [
+    {
+      key: 'third-place',
+      label: 'The way to third place',
+      headline: `${wins}–${losses} going in. Third place coming out.`,
+      text: `${teamName} ${beatenInWords(won)} in the playoffs and finished third${size > 0 ? ` of ${inWords(size)}` : ''}.`,
+      share: `${capital(inWords(won.length))} playoff win${won.length === 1 ? '' : 's'}, over ${list([...new Set(won.map((match) => match.opponentName))])}.`,
+      treatment: 'strip',
+      evidence: 'turn',
+      matchIds: won.map((match) => match.id),
+      link: bracketLink(input, last),
+    },
+  ];
+};
+
+/** A season that began with losses only, and still did not end under even. */
+const findTurnaround = ({ season, teamName, matches }: MomentInput): SeasonCardOption[] => {
+  const start = openingLosses(matches);
+  const after = recordOf(matches.slice(start));
+  if (start < MIN_BAD_START || season.matchWins < season.matchLosses) return [];
+  const rest = `won ${inWords(after.wins)} and lost ${inWords(after.losses)}`;
+  return [
+    {
+      key: 'turnaround',
+      label: 'The turnaround',
+      headline: `0–${start} to start. ${season.matchWins}–${season.matchLosses} at the end.`,
+      text: `After the first ${inWords(start)} matches, ${teamName} ${rest}, playoffs included.`,
+      share: `After that start they ${rest}.`,
+      treatment: 'strip',
+      evidence: 'turn',
+      matchIds: [matches[start].id],
+      event: shortId(matches[start].id),
+      link: null,
+    },
+  ];
+};
+
+/** The bad starts and seasons that turned. */
+export const findTurns = (input: MomentInput): SeasonCardOption[] => {
+  const third = findThirdPlace(input);
+  // A runner-up tells its bad start with the way to the final (finalRun.ts).
+  const isSecond = lastSeasonFinish(input.season) === 'Runner-up';
+  return [...third, ...(isSecond ? [] : findTurnaround(input))];
+};
+
+/** The longest run of regular-season wins, when the order of every match is known. */
+const findStreak = ({ source, matches }: MomentInput): SeasonCardOption[] => {
+  const regular = matches.filter((match) => !match.playoff);
+  const isInOrder =
+    regular.every((match) => match.date) &&
+    new Set(regular.map((match) => match.date)).size === regular.length;
+  if (!isInOrder) return [];
+
+  let run: NamedMatch[] = [];
+  let best: NamedMatch[] = [];
+  for (const match of regular) {
+    run = match.result === 'W' ? [...run, match] : [];
+    if (run.length > best.length) best = run;
+  }
+  const last = best.at(-1);
+  if (best.length < MIN_STREAK || !last) return [];
+  let headline = `${capital(inWords(best.length))} wins in a row.`;
+  if (last === regular.at(-1))
+    headline = `Won the last ${inWords(best.length)} of the regular season.`;
+  if (best[0] === regular[0]) headline = `${best.length}–0 to start the season.`;
+
+  const champion = best.filter(canTell).find(({ opponentId }) => opponentId in source.champions);
+  const tier = champion ? soleTier(source, source.champions[champion.opponentId]) : null;
+  const title = tier ? `the ${tier} champions` : 'a division champion';
+  const included = champion
+    ? ` It included a win over ${champion.opponentName}, later ${title}.`
+    : '';
+  const [from, to] = [day(best[0]), day(last)];
+  const span = from === to ? `on ${from}` : `from ${from} to ${to}`;
+  return [
+    {
+      key: 'streak',
+      label: 'The winning run',
+      headline,
+      text: `The run went ${span}.${included}`,
+      share: `${capital(span)}.`,
+      treatment: 'strip',
+      evidence: 'pattern',
+      matchIds: best.map((match) => match.id),
+      event: shortId(best[0].id),
+      link: null,
+    },
+  ];
+};
+
+/** A losing season in which half of the losses, or more, went to the last game. */
+const findCloseLosses = ({ season, teamName, matches }: MomentInput): SeasonCardOption[] => {
+  const lost = matches.filter((match) => match.result === 'L');
+  const close = lost.filter(wentThree);
+  const isPattern =
+    lost.every((match) => match.games) &&
+    season.matchLosses > season.matchWins &&
+    close.length >= MIN_CLOSE_LOSSES &&
+    close.length * 2 >= lost.length;
+  if (!isPattern) return [];
+  return [
+    {
+      key: 'close-losses',
+      label: 'The close losses',
+      headline: `One game short, ${inWords(close.length)} times.`,
+      text: `${teamName} lost ${inWords(lost.length)} matches. ${capital(inWords(close.length))} of them went to Game 3.`,
+      share: `${capital(inWords(close.length))} of ${inWords(lost.length)} losses went to Game 3.`,
+      treatment: 'strip',
+      evidence: 'pattern',
+      matchIds: close.map((match) => match.id),
+      link: null,
+    },
+  ];
+};
+
+export const findPatterns = (input: MomentInput): SeasonCardOption[] => [
+  ...findStreak(input),
+  ...findCloseLosses(input),
+];

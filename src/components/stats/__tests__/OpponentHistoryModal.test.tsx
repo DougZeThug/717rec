@@ -331,6 +331,50 @@ describe('OpponentHistoryModal', () => {
     });
   });
 
+  describe('from a link to one match', () => {
+    const show = (linkedMatch: string, matches = mixed) => {
+      loaded(matches);
+      return render(
+        <MemoryRouter>
+          <OpponentHistoryModal
+            isOpen
+            onClose={vi.fn()}
+            teamId="t1"
+            teamName="My Team"
+            opponentId="opp-1"
+            opponentName="Rivals"
+            hasOwnAddress
+            linkedMatch={linkedMatch}
+          />
+        </MemoryRouter>
+      );
+    };
+
+    it('marks that row alone, and puts the reader on it', () => {
+      __resetEntryMemoryForTests();
+      show('r2');
+      const rows = screen.getAllByRole('listitem');
+      expect(rows.map((row) => within(row).queryByText('The match you opened') !== null)).toEqual([
+        false,
+        true,
+        false,
+      ]);
+      expect(rows[1]).toHaveFocus();
+    });
+
+    it('tells two matches apart whose ids start the same', () => {
+      show('12345678-b', [makeMatch({ id: '12345678-a' }), makeMatch({ id: '12345678-b' })]);
+      expect(screen.getAllByText('The match you opened')).toHaveLength(1);
+      expect(screen.getAllByRole('listitem')[1]).toHaveFocus();
+    });
+
+    it('says so when the list does not hold that match', () => {
+      show('gone');
+      expect(screen.getByText('The match you opened is not in this list.')).toBeInTheDocument();
+      expect(screen.queryByText('The match you opened')).not.toBeInTheDocument();
+    });
+  });
+
   it('gives a regular match its date and a playoff match its season and round, never a date', () => {
     loaded(mixed);
     renderModal();

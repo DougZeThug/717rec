@@ -110,29 +110,40 @@ const LedgerRow: React.FC<{ row: ResultRow; color: string; isFull: boolean }> = 
     }}
   >
     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-      {(row.round || row.role) && (
+      {row.round && (
         <span style={{ ...mono, display: 'block', fontSize: isFull ? 18 : 20, lineHeight: 1.25 }}>
-          {[row.round, row.role].filter(Boolean).join(' · ')}
+          {row.round}
         </span>
       )}
       <span style={{ display: 'block', fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>
+        {row.seed && <span style={{ fontWeight: 400 }}>{row.seed} </span>}
         {row.opponentName}
       </span>
     </span>
-    <span
-      style={{
-        fontFamily: recapFonts.display,
-        fontSize: 46,
-        lineHeight: 1,
-        flexShrink: 0,
-        ...(row.isDecider && {
-          backgroundColor: recapColors.orange,
-          color: recapColors.ink,
-          padding: '4px 14px',
-        }),
-      }}
-    >
-      {row.score}
+    {/* The side of the card's own team: what it did, never the opponent. */}
+    <span style={{ flexShrink: 0, textAlign: 'right' }}>
+      <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 14 }}>
+        <span style={{ fontSize: 26 }}>{row.verb}</span>
+        {row.score && (
+          <span
+            style={{
+              fontFamily: recapFonts.display,
+              fontSize: 46,
+              lineHeight: 1,
+              ...(row.isDecider && {
+                backgroundColor: recapColors.orange,
+                color: recapColors.ink,
+                padding: '4px 14px',
+              }),
+            }}
+          >
+            {row.score}
+          </span>
+        )}
+      </span>
+      {row.prize && (
+        <span style={{ display: 'block', fontSize: 22, lineHeight: 1.2 }}>{row.prize}</span>
+      )}
     </span>
   </div>
 );
@@ -159,15 +170,43 @@ const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = 
   );
 };
 
+/** The logo beside the season record. */
+const TeamLine: React.FC<
+  Pick<SeasonCardGraphicProps, 'shown' | 'logoSrc'> & { isFull: boolean }
+> = ({ shown, logoSrc, isFull }) => (
+  <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
+    <GraphicTeamMark teamName={shown.teamName} logoSrc={logoSrc} size={isFull ? 120 : 180} />
+    <div style={{ display: 'flex', gap: 44 }}>
+      {shown.record.map(([label, value]) => (
+        <div key={label}>
+          <div style={{ ...mono, fontSize: 22, color: recapColors.muted }}>{label}</div>
+          <div
+            style={{
+              fontFamily: recapFonts.display,
+              fontSize: isFull ? 60 : 76,
+              lineHeight: 1.1,
+            }}
+          >
+            {value}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 /**
  * The season card as a picture, on the same 1080x1350 surface as the weekly
  * recap pictures. A title is drawn on a navy block, scores as a ledger, and the
  * rest as the season's results in order.
  */
 const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, asOf }) => {
-  // Four rounds, or three under long names, need room from the art and the record.
-  const rounds = shown.rows.filter(({ round }) => round).length;
-  const isFull = rounds > 3 || (rounds > 2 && shown.text.length > 190);
+  // Four rounds, or less under long words, need room from the art and the record.
+  const { rows, strip } = shown;
+  const isLong = shown.teamName.length > 26 || shown.headline.length + shown.text.length > 165;
+  const isFull =
+    rows.filter(({ round }) => round).length > 3 ||
+    (isLong && (rows.length > 2 || Boolean(strip?.playoffs.length)));
   const color = shown.isTitle ? recapColors.cream : recapColors.ink;
   return (
     <RecapGraphicFrame
@@ -183,25 +222,7 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
         60
       )}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 40 }}>
-        <GraphicTeamMark teamName={shown.teamName} logoSrc={logoSrc} size={isFull ? 120 : 180} />
-        <div style={{ display: 'flex', gap: 44 }}>
-          {shown.record.map(([label, value]) => (
-            <div key={label}>
-              <div style={{ ...mono, fontSize: 22, color: recapColors.muted }}>{label}</div>
-              <div
-                style={{
-                  fontFamily: recapFonts.display,
-                  fontSize: isFull ? 60 : 76,
-                  lineHeight: 1.1,
-                }}
-              >
-                {value}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      <TeamLine shown={shown} logoSrc={logoSrc} isFull={isFull} />
       <div
         style={{
           flex: 1,
@@ -210,7 +231,7 @@ const SeasonCardGraphic: React.FC<SeasonCardGraphicProps> = ({ shown, logoSrc, a
           flexDirection: 'column',
           gap: isFull ? 14 : 20,
           borderTop: `4px solid ${recapColors.ink}`,
-          paddingTop: 28,
+          paddingTop: isFull ? 18 : 28,
           color,
           ...(shown.isTitle && { backgroundColor: recapColors.navy, padding: isFull ? 28 : 36 }),
         }}

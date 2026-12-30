@@ -44,7 +44,24 @@ export const isFinishedSeason = (
 export const divisionLabel = (name: string | null): string | null =>
   !name?.trim() || isHiddenDivisionName(name) ? null : getHistoryDivisionDisplayName(name.trim());
 
-const isCompetitive = (name: string | null): boolean =>
+/** A title that the results deny. Two of one season can have the same label. */
+export interface TitleUnderReview {
+  /** Tells two lines apart. The team is not named. */
+  teamId: string;
+  /** "Competitive result under review" */
+  label: string;
+}
+
+/** What a list says where a title was, while the results and the record disagree. */
+export const titleUnderReview = (
+  teamId: string,
+  divisionName: string | null
+): TitleUnderReview => ({
+  teamId,
+  label: `${divisionLabel(divisionName) ?? 'Division'} result under review`,
+});
+
+export const isCompetitive = (name: string | null): boolean =>
   name?.trim().toLowerCase() === 'competitive';
 
 /** The season's one Competitive champion. Null when there is none, or more than one. */

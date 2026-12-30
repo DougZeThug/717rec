@@ -77,6 +77,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
     teamCount,
     matchCount,
     championTeams,
+    titlesUnderReview,
     highlights,
     formatDateRange,
   } = useSeasonAccordionViewModel(season, seasonData);
@@ -107,6 +108,7 @@ const SeasonAccordion: React.FC<{ season: Season }> = ({ season }) => {
         isLoading={isLoading}
         seasonData={seasonData}
         championTeams={championTeams}
+        titlesUnderReview={titlesUnderReview}
         highlights={highlights}
       />
       <button

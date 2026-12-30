@@ -11,6 +11,8 @@ interface GameScoreboardProps {
   totals: { team1: number; team2: number };
   leaderSide: TeamSide | null;
   rulesLabel: string;
+  /** Takes the focus after a question about the rounds was overtaken. */
+  ref?: React.Ref<HTMLDivElement>;
 }
 
 const scoreClass = (isLeading: boolean) =>
@@ -43,8 +45,15 @@ export const GameScoreboard: React.FC<GameScoreboardProps> = ({
   totals,
   leaderSide,
   rulesLabel,
+  ref,
 }) => (
-  <div className="paper-live-card rounded-lg border bg-card p-4 text-center">
+  <div
+    ref={ref}
+    tabIndex={-1}
+    role="group"
+    aria-label={`Game ${gameNumber} score: ${team1Name} ${totals.team1}, ${team2Name} ${totals.team2}`}
+    className="paper-live-card scroll-mt-24 rounded-lg border bg-card p-4 text-center focus:outline-2 focus:outline-solid focus:outline-offset-2 focus:outline-paper-ink dark:focus:outline-paper-cream"
+  >
     <div className="paper-caps mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
       Game {gameNumber} · {rulesLabel}
     </div>

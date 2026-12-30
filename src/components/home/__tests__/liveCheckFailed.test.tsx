@@ -14,9 +14,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgressCheck: () => ({
+  useLiveProgressCheck: (ids: string[]) => ({
     liveProgress: new Map(),
     failedCheck: mocks.failed ? { retry: mocks.retry, isRetrying: false } : null,
+    checkedIds: new Set(mocks.failed ? [] : ids),
+    isKnown: !mocks.failed,
   }),
 }));
 vi.mock('@/hooks/live-scoring/useCanScoreMatch', () => ({

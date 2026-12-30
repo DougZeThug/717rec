@@ -222,11 +222,7 @@ describe('undoLastRound', () => {
 
   // The last look at the match, at the press itself: nothing goes to the league.
   it.each<[string, LiveMatchBundle['rounds'], string]>([
-    [
-      'round 4 is saved',
-      [stored(3), stored(4)],
-      'Round 4 was saved after you asked. Nothing was removed.',
-    ],
+    ['round 4 is saved', [stored(3), stored(4)], 'Round 4 was saved. Nothing was removed.'],
     [
       'round 3 was entered again',
       [stored(3, { id: 'round-3b' })],
@@ -237,7 +233,7 @@ describe('undoLastRound', () => {
       [stored(3, { team2_score: 0 })],
       'Round 3 was changed to 6–0. Nothing was removed.',
     ],
-    ['round 3 is gone', [stored(2)], 'Round 3 is already removed.'],
+    ['round 3 is gone', [stored(2)], 'Round 3 is already removed. Nothing else was removed.'],
   ])('sends nothing when %s', async (_name, rounds, reason) => {
     const result = setUp(rounds);
     const spy = vi.spyOn(queryClient, 'invalidateQueries');

@@ -424,11 +424,13 @@ test.describe('Teams directory to a title bracket and back, off-season', () => {
 
 /**
  * Reads that only the Record Book makes. The History page itself reads the
- * seasons with the same columns, so seasons are not on this list.
+ * seasons with the same columns, so seasons are not on this list. It also reads
+ * the playoff results of the last two seasons, one season at a time, to check
+ * the champions it names. The Record Book reads every season's at once.
  */
 const RECORD_READS = [
   /\/rest\/v1\/matches_archive/,
-  /\/rest\/v1\/playoff_matches/,
+  /\/rest\/v1\/playoff_matches\?(?!.*brackets\.season_id=eq\.)/,
   /\/rest\/v1\/teams\?/,
   /\/rest\/v1\/brackets\?select=id,season_id(&|$)/,
   /\/rest\/v1\/team_season_stats\?select=team_id,season_id,champion,power_score/,

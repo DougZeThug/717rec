@@ -40,9 +40,14 @@ const LABELS: Record<string, string> = {
   'title-answer-ours': 'The answer, in our words',
   'title-seed': 'The run from a low seed',
   'final-run': 'The run to the final',
+  'third-place': 'The way to third place',
+  turnaround: 'The turnaround',
+  streak: 'The winning run',
+  'close-losses': 'The close losses',
   'game-3': 'Game 3 record',
   'first-win': 'First win',
   'first-win-ours': 'First win, in our words',
+  'champions-series': 'Every match with the champions',
   champions: 'Win over the champions',
   'champions-ours': 'Win over the champions, in our words',
   'first-meeting': 'A first matchup',
@@ -81,12 +86,14 @@ export const readMoment = (
   card: SeasonCard,
   linked: LinkedMoment | null
 ): { option: SeasonCardOption; change: string | null } => {
-  if (!linked) return { option: card.options[0], change: null };
+  const record = card.options.find((option) => option.key === 'record') ?? card.options[0];
+  if (!linked) {
+    return { option: card.options.find(({ key }) => key === card.lead) ?? record, change: null };
+  }
   const found = card.options.find((option) => option.key === linked.key);
   const isSameEvent = !linked.event || !found?.event || found.event === linked.event;
   if (found && isSameEvent) return { option: found, change: null };
 
-  const record = card.options.find((option) => option.key === 'record') ?? card.options[0];
   const label = labelOf(linked.key, found);
   const old = linked.event
     ? card.matches.find((match) => shortId(match.id) === linked.event)

@@ -244,7 +244,9 @@ export const openMatch = async (
     );
   });
   await page.goto(`/matches/${MATCH_ID}/live`);
-  await expect(page.getByRole('button', { name: /^(Save Round|End Game \d)$/ })).toBeVisible({
+  await expect(
+    page.getByRole('button', { name: /^(Save Round|End Game \d|Reopen Game \d .*)$/ })
+  ).toBeVisible({
     timeout: 20_000,
   });
   return league;

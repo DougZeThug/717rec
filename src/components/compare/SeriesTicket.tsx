@@ -6,7 +6,7 @@ import { DeferredForm } from '@/components/shared/DeferredForm';
 import { createFormLoader } from '@/components/shared/formLoader';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
 import { cn } from '@/lib/utils';
-import { ALL_MATCHES, MATCHES_PARAM } from '@/utils/compareLinks';
+import { ALL_MATCHES, dropMatchesParams, MATCH_PARAM, MATCHES_PARAM } from '@/utils/compareLinks';
 import { formatLastMeeting } from '@/utils/dateline';
 
 // Loaded on the first press, so the page itself stays small.
@@ -103,13 +103,14 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
   // open list is part of the address until the reader closes it.
   const [searchParams, setSearchParams] = useSearchParams();
   const isLinked = searchParams.get(MATCHES_PARAM) === ALL_MATCHES;
+  const linkedMatch = isLinked ? searchParams.get(MATCH_PARAM) : null;
   const closeMatches = () => {
     setIsOpen(false);
     if (!isLinked) return;
     setSearchParams(
       (current) => {
         const params = new URLSearchParams(current);
-        params.delete(MATCHES_PARAM);
+        dropMatchesParams(params);
         return params;
       },
       { replace: true, preventScrollReset: true }
@@ -154,8 +155,10 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
           </p>
         )}
       </div>
-      {/* A link to a series that could not be read: the list says so, with Try again. */}
-      {(button ? isOpen || isLinked : isLinked && !series) && (
+      {/* Without the button, two links still open the list. A series that could not be
+          read: the list says so, with Try again. One match: it can be a tie, and the
+          teams can have no decided match. */}
+      {(button ? isOpen || isLinked : isLinked && (!series || linkedMatch)) && (
         <DeferredForm loader={matchList} name="match list" onDismiss={closeMatches}>
           {(OpponentHistoryModal) => (
             <OpponentHistoryModal
@@ -163,6 +166,7 @@ export const SeriesTicket: React.FC<SeriesTicketProps> = ({ team1, team2, series
               onClose={closeMatches}
               opener={button}
               hasOwnAddress={isLinked}
+              linkedMatch={linkedMatch}
               teamId={team1.id}
               teamName={team1.name}
               opponentId={team2.id}

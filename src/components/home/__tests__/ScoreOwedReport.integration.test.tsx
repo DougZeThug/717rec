@@ -17,7 +17,14 @@ const services = vi.hoisted(() => ({
 
 vi.mock('@/integrations/supabase/client', () => ({ supabase: {} }));
 vi.mock('@/services/liveScoring/LiveScoredMatchesService', () => ({
-  LiveScoredMatchesService: { fetchLiveProgress: () => Promise.resolve(new Map()) },
+  LiveScoredMatchesService: {
+    fetchLiveProgress: () => Promise.resolve(new Map()),
+    fetchMatchToReport: () =>
+      Promise.resolve({
+        match: { team1_id: 'team-3', team2_id: 'team-1', iscompleted: false },
+        isDecided: false,
+      }),
+  },
 }));
 vi.mock('@/services/matches/MatchReadService', () => ({
   fetchPendingScoresMatches: services.pendingScores,
@@ -36,6 +43,7 @@ vi.mock('@/hooks/useToast', () => ({
 import { __resetScoreReportStatusForTests } from '@/hooks/scoreReportStatus';
 
 import MyMatchesSection from '../MyMatchesSection';
+import { ScoreReportForms } from '../ScoreReportForms';
 
 const myTeam = { id: 'team-1', name: 'Three Amigos', logoUrl: null };
 // 7 PM on Thu 10 Dec 2026, league time. The member's team is the second one.
@@ -61,12 +69,14 @@ const openHome = () => {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <MyMatchesSection
-          matches={[]}
-          myTeam={myTeam}
-          isPreviousMatches={false}
-          overdueMatches={[owed]}
-        />
+        <ScoreReportForms>
+          <MyMatchesSection
+            matches={[]}
+            myTeam={myTeam}
+            isPreviousMatches={false}
+            overdueMatches={[owed]}
+          />
+        </ScoreReportForms>
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -92,7 +102,8 @@ describe('a member with an overdue match', () => {
   it('sends the final score from Home, and the line then waits for review, also after a reload', async () => {
     const user = userEvent.setup();
     const { unmount } = openHome();
-    expect(screen.getByText(/^Score owed · /)).toBeInTheDocument();
+    expect(screen.getByText(/^Checking score · /)).toBeInTheDocument();
+    expect(await screen.findByText(/^Score owed · /)).toBeInTheDocument();
 
     await user.click(await reportButton());
     const dialog = await screen.findByRole('dialog', { name: 'Report Match Score' });
@@ -114,8 +125,8 @@ describe('a member with an overdue match', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const correction = await correctionButton();
     await waitFor(() => expect(correction).toHaveFocus());
-    // Once on arrival, once more for the report.
-    await waitFor(() => expect(services.ownPending).toHaveBeenCalledTimes(2));
+    // On arrival, when the form opens, and once more for the report.
+    await waitFor(() => expect(services.ownPending).toHaveBeenCalledTimes(3));
 
     unmount();
     openHome();

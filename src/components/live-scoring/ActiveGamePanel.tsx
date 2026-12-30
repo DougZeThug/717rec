@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 import type { useGameFlow } from '@/hooks/live-scoring/useGameFlow';
 import type { LiveGameDerived } from '@/hooks/live-scoring/useLiveMatch';
@@ -43,7 +43,9 @@ interface ActiveGamePanelProps {
 }
 
 /**
- * Why a won game cannot be ended yet, or null when it can.
+ * Why a won game cannot be ended yet, or null when it can. Short on purpose:
+ * two lines at most in the End Game question on a small phone at 200% text, so
+ * the buttons under it stay in place.
  *
  * The totals the banner shows fold in every optimistic round, so they are only
  * safe to write down once nothing can take one back. A signal is not enough on
@@ -57,12 +59,9 @@ const endGameBlocker = (
   roundSaveUnsettled: boolean,
   isUndoing: boolean
 ): string | null => {
-  if (!isOnline) return 'Waiting for a signal — the game cannot be ended until it comes back.';
-  if (isUndoing) return 'A round is being removed — the game cannot be ended until that is done.';
-  if (roundSaveUnsettled) {
-    return 'Waiting for the last round to be filed — the game cannot be ended until it is.';
-  }
-  return null;
+  if (!isOnline) return 'Waiting for a signal.';
+  if (isUndoing) return 'A round is being removed.';
+  return roundSaveUnsettled ? 'Waiting for the last round to be filed.' : null;
 };
 
 /** Why no round can be undone at the moment, or null when one can. */
@@ -71,7 +70,7 @@ const undoBlocker = (
   roundSaveUnsettled: boolean,
   isEndingGame: boolean
 ): string | null => {
-  if (!isOnline) return 'No signal. Undo works again when it comes back.';
+  if (!isOnline) return 'There is no signal.';
   if (roundSaveUnsettled) return 'A round is still on its way to the league.';
   return isEndingGame ? 'The game is being ended.' : null;
 };
@@ -117,6 +116,8 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
   const [refusedRound, setRefusedRound] = useState<number | null>(null);
 
   const { soundEnabled, setSoundEnabled, playRoundSaved } = useRoundSavedSound();
+
+  const scoreboard = useRef<HTMLDivElement>(null);
 
   const isOnline = useOnlineStatus();
   const pausedRounds = usePausedRoundCount(matchId);
@@ -262,6 +263,7 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
           `Game ${game.game.game_number}: ${settledResult}.${nextStep ? ` Next: ${nextStep}.` : ''}`}
       </p>
       <GameScoreboard
+        ref={scoreboard}
         gameNumber={game.game.game_number}
         team1Name={team1Name}
         team2Name={team2Name}
@@ -344,18 +346,18 @@ export const ActiveGamePanel: React.FC<ActiveGamePanelProps> = ({
         </>
       )}
 
-      {canScore && (
-        <LiveScoringControls
-          gameId={game.game.id}
-          gameNumber={game.game.game_number}
-          lastRound={lastRound}
-          blockedReason={undoBlockedReason}
-          isUndoing={undoLastRound.isPending}
-          onUndo={(target) => undoLastRound.mutate(target)}
-          soundEnabled={soundEnabled}
-          onSoundEnabledChange={setSoundEnabled}
-        />
-      )}
+      <LiveScoringControls
+        canScore={canScore}
+        onCheckScore={() => scoreboard.current?.focus()}
+        gameId={game.game.id}
+        gameNumber={game.game.game_number}
+        lastRound={lastRound}
+        blockedReason={undoBlockedReason}
+        isUndoing={undoLastRound.isPending}
+        onUndo={(target) => undoLastRound.mutate(target)}
+        soundEnabled={soundEnabled}
+        onSoundEnabledChange={setSoundEnabled}
+      />
 
       <RoundLog
         rounds={game.rounds}

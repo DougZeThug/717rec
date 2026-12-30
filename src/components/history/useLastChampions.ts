@@ -1,5 +1,5 @@
 import { useHistoricalSeasons } from '@/hooks/useSeasons';
-import { isFinishedSeason, pickChampions } from '@/utils/history/champions';
+import { isFinishedSeason, pickChampions, titleUnderReview } from '@/utils/history/champions';
 import { leagueTodayKey } from '@/utils/leagueNight';
 
 import { useSeasonData } from './useSeasonData';
@@ -14,7 +14,9 @@ const useSeasonRows = (seasonId: string | undefined) => {
     hasPage: row.team_name !== 'Unknown Team',
     logoUrl: row.team_logo_url || row.team_image_url || null,
     divisionName: row.division_name,
-    champion: row.champion,
+    // A title that the results deny is nobody's until the record is corrected.
+    champion: row.champion && !row.denied_place_record,
+    isUnderReview: row.champion && Boolean(row.denied_place_record),
   }));
   return { rows, isLoading };
 };
@@ -45,6 +47,10 @@ export const useLastChampions = () => {
     seasonId: last?.id,
     seasonName: last?.name ?? '',
     champions: isReady ? pickChampions(now.rows ?? [], before.rows ?? []) : [],
+    /** One line for each title that the results deny. */
+    underReview: (now.rows ?? [])
+      .filter((row) => row.isUnderReview)
+      .map((row) => titleUnderReview(row.teamId, row.divisionName)),
     isLoading: seasons.isLoading || now.isLoading || before.isLoading,
   };
 };

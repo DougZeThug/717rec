@@ -13,6 +13,9 @@ vi.mock('@/hooks/useWeeklyPowerScoreTrends', () => ({
   useWeeklyPowerScoreTrends: vi.fn(),
 }));
 
+vi.mock('@/hooks/rankings/useRankingsData', () => ({ useRankingsData: vi.fn() }));
+
+import { useRankingsData } from '@/hooks/rankings/useRankingsData';
 import { useTeamRankings } from '@/hooks/useTeamRankings';
 import { useWeeklyPowerScoreTrends } from '@/hooks/useWeeklyPowerScoreTrends';
 
@@ -30,9 +33,20 @@ const makeRanking = (id: string, power: number, wins = 3, losses = 1, div = 'Div
     logoUrl: null,
   }) as unknown as Ranking;
 
+let nextId = 0;
+/** 'a c a': two teams and the winner. No third word: a tie. */
+const match = (text: string, rest = {}) => {
+  const [team1Id, team2Id, winnerId] = text.split(' ');
+  nextId += 1;
+  return { id: `m${nextId}`, iscompleted: true, team1Id, team2Id, winnerId, ...rest };
+};
+const setMatches = (latestMatches: unknown) =>
+  (useRankingsData as ReturnType<typeof vi.fn>).mockReturnValue({ latestMatches });
+
 describe('useLeagueInsights', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    setMatches([]);
     (useWeeklyPowerScoreTrends as ReturnType<typeof vi.fn>).mockReturnValue({
       data: undefined,
       isLoading: false,
@@ -60,6 +74,48 @@ describe('useLeagueInsights', () => {
     expect(result.current.topPerformers).toEqual([]);
   });
 
+  describe('decided matches', () => {
+    const decided = (rankings: Ranking[], matches: unknown) => {
+      setMatches(matches);
+      (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({ rankings, isLoading: false });
+      return renderHook(() => useLeagueInsights()).result.current;
+    };
+    const winners = [makeRanking('a', 60, 1, 0), makeRanking('b', 55, 1, 0)];
+
+    it('counts a match against a team that dropped out, and never names it', () => {
+      const insights = decided(winners, [match('a c a'), match('b c b')]);
+      expect(insights.overview?.decidedMatches).toBe(2);
+      expect(insights.overview?.totalTeams).toBe(2);
+      // The rated teams are still the ones in the list.
+      expect(insights.parity?.ratedTeams).toBe(2);
+      expect(JSON.stringify(insights)).not.toMatch(/"c"/u);
+    });
+
+    it('counts each match once, with no tie, no bye and no open match', () => {
+      const first = match('a c a');
+      const insights = decided(winners, [
+        first,
+        { ...first },
+        match('b c b'),
+        match('a b'),
+        match('a'),
+        match('a b a', { iscompleted: false }),
+        match('a b x'),
+      ]);
+      expect(insights.overview?.decidedMatches).toBe(2);
+    });
+
+    it.each([
+      ['is missing a result', [match('a c a')]],
+      ['did not load', undefined],
+    ])('gives no total when the match list %s', (_name, matches) => {
+      expect(decided(winners, matches).overview).toMatchObject({
+        decidedMatches: null,
+        totalTeams: 2,
+      });
+    });
+  });
+
   it('computes overview from active teams', () => {
     (useTeamRankings as ReturnType<typeof vi.fn>).mockReturnValue({
       rankings: [
@@ -72,7 +128,6 @@ describe('useLeagueInsights', () => {
     const { result } = renderHook(() => useLeagueInsights());
     expect(result.current.overview).not.toBeNull();
     expect(result.current.overview?.totalTeams).toBe(3);
-    expect(result.current.overview?.decidedMatches).toBeGreaterThan(0);
   });
 
   it('computes divisionStrength grouped by division', () => {
@@ -116,6 +171,7 @@ describe('useLeagueInsights', () => {
       ],
       isLoading: false,
     });
+    setMatches([match('a b a'), match('a c a'), match('b d b'), match('c d c')]);
     const { result } = renderHook(() => useLeagueInsights());
     expect(result.current.parity).toMatchObject({ closeTeams: 4, ratedTeams: 4 });
     expect(result.current.overview).toMatchObject({ totalTeams: 32, decidedMatches: 4 });

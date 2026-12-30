@@ -46,7 +46,12 @@ vi.mock('@/hooks/usePendingScoresMatches', () => ({
 const liveProgress = vi.hoisted(() => ({ byId: new Map<string, unknown>() }));
 
 vi.mock('@/hooks/live-scoring/useLiveProgress', () => ({
-  useLiveProgressCheck: () => ({ liveProgress: liveProgress.byId, failedCheck: null }),
+  useLiveProgressCheck: (ids: string[]) => ({
+    liveProgress: liveProgress.byId,
+    failedCheck: null,
+    checkedIds: new Set(ids),
+    isKnown: true,
+  }),
 }));
 
 vi.mock('@/hooks/useReportsInReview', () => ({
@@ -54,6 +59,7 @@ vi.mock('@/hooks/useReportsInReview', () => ({
 }));
 
 import PendingScoresCard from '../PendingScoresCard';
+import { ScoreReportForms } from '../ScoreReportForms';
 
 describe('PendingScoresCard when the score form does not download', () => {
   beforeEach(() => {
@@ -70,7 +76,9 @@ describe('PendingScoresCard when the score form does not download', () => {
     const user = userEvent.setup();
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <PendingScoresCard />
+        <ScoreReportForms>
+          <PendingScoresCard />
+        </ScoreReportForms>
       </QueryClientProvider>
     );
 
@@ -90,7 +98,9 @@ describe('PendingScoresCard when the score form does not download', () => {
     const user = userEvent.setup();
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <PendingScoresCard />
+        <ScoreReportForms>
+          <PendingScoresCard />
+        </ScoreReportForms>
       </QueryClientProvider>
     );
 
@@ -117,7 +127,9 @@ describe('PendingScoresCard when the score form does not download', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <input aria-label="Elsewhere" />
-        <PendingScoresCard />
+        <ScoreReportForms>
+          <PendingScoresCard />
+        </ScoreReportForms>
       </QueryClientProvider>
     );
 
