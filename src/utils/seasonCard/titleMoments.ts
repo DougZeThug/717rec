@@ -252,8 +252,10 @@ const findAnswer = (input: MomentInput): SeasonCardOption[] => {
     ? `${list([...beaten.values()])} both`
     : `All ${inWords(beaten.size)} playoff opponents`;
   const swept = `Swept by ${count}. Beat ${count} for the title.`;
+  // Insights prints this line away from the card, where nothing says who "both" are.
+  const sweptBy = isBoth ? list([...beaten.values()]) : `${count} playoff opponents`;
   const shared = {
-    line: swept,
+    line: `Swept by ${sweptBy}. Beat ${count} for the title.`,
     text: `${they} swept ${teamName} ${isOneNight ? `on ${day(before[0])}` : 'in the regular season'}. In the playoffs, ${teamName} beat them ${all} to win ${titleName(source, season.divisionName)}.`,
     treatment: 'title' as const,
     evidence: 'title' as const,

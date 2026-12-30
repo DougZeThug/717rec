@@ -198,8 +198,10 @@ its team page. A team whose row is gone is plain text.
 
    **How each title was won** (2026-12-29). One line per champion, by the same rules
    as the [season card](../teams/team-details.md#the-simple-case): "Two finals for
-   title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by both.
-   Beat both for the title.", or "Beat <team> for title No. 2." It stands in place of
+   title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by
+   Corn Kitties and Here for Fireball. Beat both for the title." (the two names since
+   2026-12-30, because this line stands alone; with three or more it is "Swept by all three
+   playoff opponents."), or "Beat <team> for title No. 2." It stands in place of
    "8th on record". With no such story in the results the row keeps its count: "First
    title on record", or "Kept the title · 8th on record". The lines need one more round of reads. While
    it runs, the line's place is held; if it fails, the row says what it said before.

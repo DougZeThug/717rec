@@ -26,7 +26,9 @@ test('gives every champion one line, after the ten seasons', async ({ page }) =>
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(0)).toContainText('Two finals for title No. 8.');
     await expect(rows.nth(1)).toContainText('Seeded seventh. Four sweeps, then a 2–1 final.');
-    await expect(rows.nth(2)).toContainText('Swept by both. Beat both for the title.');
+    await expect(rows.nth(2)).toContainText(
+      'Swept by Corn Kitties and Here for Fireball. Beat both for the title.'
+    );
 
     // The ten seasons still come first, with the two breaks in the run.
     await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('The top title');
