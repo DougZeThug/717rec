@@ -135,6 +135,8 @@ const SeriesPrinted = ({ printed }: { printed: string }) => {
 // The opponent: logo, then "vs" over the name. A long name wraps and is never cut.
 // "Up next" or "In play" stands before "vs" when the ticket marks the match.
 // Under the name, for a match still to play, the series line (when there is one).
+// A final row is short on a small phone (no logo, a smaller name), so that the
+// match still to play stands clear of the tab bar.
 const OpponentCell = ({
   opponent,
   isCompleted,
@@ -149,7 +151,7 @@ const OpponentCell = ({
   <div
     className={cn('flex min-w-0 flex-1 items-center gap-2.5 px-2.5 py-2', isCompleted && FINAL_DIM)}
   >
-    <div className="size-10 shrink-0 md:size-12">
+    <div className={cn('size-10 shrink-0 md:size-12', isCompleted && 'hidden min-[360px]:block')}>
       <TeamLogo
         imageUrl={opponent.logoUrl}
         teamName={opponent.name}
@@ -162,7 +164,14 @@ const OpponentCell = ({
       <span className="paper-mono text-[10px] leading-none">
         {tag && <strong className="font-bold">{tag} · </strong>}vs
       </span>
-      <span className="paper-display break-words text-[20px] leading-none">{opponent.name}</span>
+      <span
+        className={cn(
+          'paper-display break-words leading-none',
+          isCompleted ? 'text-[16px] min-[390px]:text-[20px]' : 'text-[20px]'
+        )}
+      >
+        {opponent.name}
+      </span>
       {/* A sentence: readable mixed case, full ink (no fade on a match to play). */}
       {seriesLine && (
         <span data-testid="series-line" className="text-[11px] leading-tight">
@@ -274,6 +283,13 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   const dayKey = getMatchDateKey(match);
   const scheduleHref = dayKey ? `/schedule?date=${dayKey}#match-${match.id}` : '/schedule';
 
+  // The action goes under the opponent when the two do not fit side by side: on
+  // a narrow phone, or with larger text (the basis grows with it). A result
+  // needs less room, so it stays beside the opponent on every phone.
+  const main = cn(
+    'flex min-w-0 grow-999 items-stretch',
+    isCompleted ? 'basis-[11rem]' : 'basis-[16.5rem]'
+  );
   const stub = <TimeStub formattedTime={formattedTime} isCompleted={isCompleted} />;
   const cell = (
     <OpponentCell
@@ -285,14 +301,13 @@ export const MatchRow: React.FC<MatchRowProps> = ({
   );
 
   return (
-    // The action goes under the opponent when the two do not fit side by side: on
-    // a narrow phone, or with larger text (the 16.5rem grows with it).
     <div className="flex min-h-16 flex-wrap border-t border-paper-ink text-paper-ink md:even:border-l dark:border-paper-cream/60 dark:text-paper-cream">
       {linked ? (
         <Link
           to={scheduleHref}
           className={cn(
-            'flex min-w-0 grow-999 basis-[16.5rem] items-stretch no-underline',
+            main,
+            'no-underline',
             'hover:bg-paper-ink/5 dark:hover:bg-paper-cream/10',
             'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-paper-ink dark:focus-visible:outline-paper-cream'
           )}
@@ -301,7 +316,7 @@ export const MatchRow: React.FC<MatchRowProps> = ({
           {cell}
         </Link>
       ) : (
-        <div className="flex min-w-0 grow-999 basis-[16.5rem] items-stretch">
+        <div className={main}>
           {stub}
           {cell}
         </div>

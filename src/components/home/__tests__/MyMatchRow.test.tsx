@@ -385,6 +385,21 @@ describe('MyMatchRow result box', () => {
     expect(screen.getByText('W 2–1').closest('.opacity-\\[0\\.65\\]')).toBeNull();
   });
 
+  // On a small phone the finished match gives its room to the one still to play
+  // (measured in e2e/next-match.spec.ts). The open row keeps logo and size.
+  it('shortens a final row on a small phone, and never an open one', () => {
+    const logoBox = (container: HTMLElement) => container.querySelector('.size-10');
+    const { container, unmount } = renderRow(makeMatchInfo({ iscompleted: true }));
+    expect(logoBox(container)).toHaveClass('hidden', 'min-[360px]:block');
+    expect(scheduleLink()).toHaveClass('basis-[11rem]');
+    unmount();
+
+    const open = renderRow();
+    expect(logoBox(open.container)).not.toHaveClass('hidden');
+    expect(screen.getByText('Baggin Rights')).toHaveClass('text-[20px]');
+    expect(scheduleLink()).toHaveClass('basis-[16.5rem]');
+  });
+
   it('does not dim an open row', () => {
     const { container } = renderRow();
 
