@@ -66,6 +66,9 @@ export function usePendingScoresMatches() {
   const matches = data ?? NO_PENDING_MATCHES;
 
   const submitMutation = useMutation({
+    // Never held back by the app for a later signal: the form waits by itself
+    // and checks the match again first (useReportGate).
+    networkMode: 'always',
     mutationFn: async ({
       matchId,
       submission,
@@ -158,7 +161,8 @@ export function usePendingScoresMatches() {
     // The first load failed, so there is no list to show. A refresh that fails
     // after a good load keeps the list and is not this.
     failedToLoad: isError && data === undefined,
-    isSubmitting: submitMutation.isPending,
+    // No readable answer to the last report: it may have arrived.
+    isUnconfirmed: submitMutation.error instanceof DatabaseError,
     submitScore,
     refetch,
   };

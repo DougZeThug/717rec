@@ -19,6 +19,12 @@ for (const [name, viewport] of [
     await stubFall2026Night(page, NIGHT);
     await page.goto(`/schedule?date=${NIGHT}`);
     await page.getByRole('tab', { name: /completed/i }).click();
+    // The words above the button say the same as the button.
+    await expect(
+      page.getByRole('heading', { name: 'October 15 results are in Fall 2026 history' })
+    ).toBeVisible();
+    await expect(page.getByText('This night has 10 results.')).toBeVisible();
+    await expect(page.getByText(/No results here|not on this page/)).toHaveCount(0);
     await page.getByRole('link', { name: 'View October 15 results' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/history\\?night=${NIGHT}#season-${FALL_2026}$`));

@@ -181,23 +181,25 @@ const MyMatchesSection: React.FC<MyMatchesSectionProps> = ({
       action={{ to: dayKey ? `/schedule?date=${dayKey}` : '/schedule', label: 'Schedule' }}
     >
       <ResumeQuestion rows={[...overdueMatches, ...matches]} focus={focus} />
-      {matches.length > 0 && (
-        <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
-          {matches.map((matchInfo) => (
-            <MatchRow
-              key={matchInfo.match.id}
-              matchInfo={matchInfo}
-              myTeam={myTeam}
-              seriesLine={seriesLines.get(matchInfo.match.id) ?? null}
-              liveProgress={liveProgress.get(matchInfo.match.id)}
-              focus={focus}
-              hasGames={liveScoredIds.has(matchInfo.match.id)}
-            />
-          ))}
-        </div>
-      )}
+      <div className="flex flex-col">
+        {matches.length > 0 && (
+          <div className={cn('grid grid-cols-1', matches.length > 1 && 'md:grid-cols-2')}>
+            {matches.map((matchInfo) => (
+              <MatchRow
+                key={matchInfo.match.id}
+                matchInfo={matchInfo}
+                myTeam={myTeam}
+                seriesLine={seriesLines.get(matchInfo.match.id) ?? null}
+                liveProgress={liveProgress.get(matchInfo.match.id)}
+                focus={focus}
+                hasGames={liveScoredIds.has(matchInfo.match.id)}
+              />
+            ))}
+          </div>
+        )}
 
-      <BoardLine matches={matches.map(({ match }) => match)} liveProgress={liveProgress} />
+        <BoardLine matches={matches.map(({ match }) => match)} liveProgress={liveProgress} />
+      </div>
 
       {/* Said once for the whole list, not on each ticket. */}
       {hasSeriesLine && (

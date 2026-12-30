@@ -138,15 +138,21 @@ function isHoneypotFilled(payload: ReportPayload): boolean {
   return (payload.website?.trim().length ?? 0) > 0;
 }
 
-/** A Response to send back when the match is missing or cannot be checked, else null. */
-async function checkMatchExists(
+interface MatchNow {
+  iscompleted: boolean | null;
+  /** When it starts. */
+  date: string | null;
+}
+
+/** The match as it is now, or the Response to send back when it is missing or cannot be read. */
+async function fetchMatch(
   supabase: SupabaseAdmin,
   matchId: string,
   cors: Record<string, string>
-): Promise<Response | null> {
+): Promise<MatchNow | Response> {
   const { data: match, error: matchError } = await supabase
     .from('matches')
-    .select('id')
+    .select('iscompleted, date')
     .eq('id', matchId)
     .maybeSingle();
   if (matchError) {
@@ -156,7 +162,35 @@ async function checkMatchExists(
   if (!match) {
     return jsonResponse({ error: 'Match not found' }, 404, cors);
   }
+  return match as MatchNow;
+}
+
+/**
+ * Why this match takes no new report now, or null. The app asks the same just
+ * before it sends (src/utils/liveScoring/reportGate.ts); this catches a change in
+ * the moment between. `matches` has no status column, so a postponed match is one
+ * with a new date still to come, and a canceled one is gone.
+ */
+function readRefusal(match: MatchNow): string | null {
+  if (match.iscompleted === true) return 'This match has an official result now.';
+  if (match.date && Date.parse(match.date) > Date.now()) {
+    return 'This match moved to a later date.';
+  }
   return null;
+}
+
+/** A retry of a report that was stored already, reviewed or not. Null: the read failed. */
+async function isAlreadyStored(supabase: SupabaseAdmin, reportId: string): Promise<boolean | null> {
+  const { data, error } = await supabase
+    .from('score_submissions')
+    .select('id')
+    .eq('id', reportId)
+    .maybeSingle();
+  if (error) {
+    console.warn('[ScoreReport] retry lookup error:', error);
+    return null;
+  }
+  return Boolean(data);
 }
 
 interface VerifiedSubmitter {
@@ -301,15 +335,16 @@ async function handleRequest(req: Request): Promise<Response> {
     return jsonResponse({ success: true }, 200, corsHeaders);
   }
 
-  const matchProblem = await checkMatchExists(supabase, payload.match_id, corsHeaders);
-  if (matchProblem) return matchProblem;
+  const match = await fetchMatch(supabase, payload.match_id, corsHeaders);
+  if (match instanceof Response) return match;
 
   const submitter = await resolveVerifiedSubmitter(supabase, req.headers.get('Authorization'));
 
   const requestId = readRequestId(req);
+  const reportId = requestId ? await deriveReportId(requestId, payload) : null;
   const insertRow = {
     // No request id (an older app): leave the id out, so the database makes one.
-    ...(requestId ? { id: await deriveReportId(requestId, payload) } : {}),
+    ...(reportId ? { id: reportId } : {}),
     match_id: payload.match_id,
     submitter_name: submitter.verifiedName ?? payload.submitter_name,
     submitter_team: submitter.verifiedTeam ?? payload.submitter_team ?? null,
@@ -324,6 +359,17 @@ async function handleRequest(req: Request): Promise<Response> {
   // mirrors a fresh submission.
   if (await hasPendingDuplicate(supabase, payload, insertRow.submitter_name)) {
     return jsonResponse({ success: true, duplicate: true }, 200, corsHeaders);
+  }
+
+  // After the duplicate check: the retry of a report that arrived is still a success.
+  const refusal = readRefusal(match);
+  if (refusal) {
+    const isStored = reportId ? await isAlreadyStored(supabase, reportId) : false;
+    if (isStored) return jsonResponse({ success: true, duplicate: true }, 200, corsHeaders);
+    // An earlier send may have arrived. No `error` words: the app then says that it
+    // could not confirm the report, and the next tap asks again.
+    if (isStored === null) return jsonResponse({ unconfirmed: true }, 503, corsHeaders);
+    return jsonResponse({ error: refusal }, 409, corsHeaders);
   }
 
   const outcome = await saveReport(supabase, insertRow);

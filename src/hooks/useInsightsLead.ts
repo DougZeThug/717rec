@@ -3,7 +3,8 @@ import { useMemo } from 'react';
 import { useRecordBookSource } from '@/hooks/history/useRecordBookSource';
 import { usePublishedRecapEdition } from '@/hooks/useRecapEditions';
 import { deriveWeekNumber, getWeekWindow } from '@/services/weeklyRecap/weekWindow';
-import { isDecided, type RecordBookSource, type RecordSeason } from '@/utils/history/recordBook';
+import { isDecided } from '@/utils/history/isDecided';
+import type { RecordBookSource, RecordSeason } from '@/utils/history/recordBook';
 import { type LatestPlay, pickStakesSplit, type StakesSplit } from '@/utils/history/stakesSplit';
 import { leagueNightKey, leagueTodayKey } from '@/utils/leagueNight';
 

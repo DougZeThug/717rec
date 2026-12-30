@@ -149,7 +149,9 @@ const TeamsPageContainer: React.FC = () => {
 
       {noResultsYet && (
         <p className="text-sm text-muted-foreground">
-          No results this season yet · each card shows the team&apos;s last season · A-Z
+          No results this season yet · each card shows the team&apos;s last season
+          {/* On a phone the Sort control right above says it. A wide screen has none. */}
+          <span className="hidden sm:inline"> · A-Z</span>
         </p>
       )}
 

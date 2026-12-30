@@ -38,9 +38,13 @@ interface SeasonRow {
   is_active: boolean;
   playoffs_active: boolean | null;
 }
-const history = vi.hoisted(() => ({ read: vi.fn((): { data?: unknown } => ({})) }));
+const history = vi.hoisted(() => ({
+  read: vi.fn((): { data?: unknown; isLoading?: boolean } => ({})),
+}));
 vi.mock('@/hooks/useSeasons', () => ({ useHistoricalSeasons: history.read }));
-const seasonNight = vi.hoisted(() => ({ read: vi.fn((): { data?: unknown[] } => ({})) }));
+const seasonNight = vi.hoisted(() => ({
+  read: vi.fn((): { data?: unknown[]; isLoading?: boolean } => ({ data: [] })),
+}));
 vi.mock('@/hooks/history/useSeasonNight', () => ({ useSeasonNight: seasonNight.read }));
 
 interface ListProps {
@@ -419,10 +423,14 @@ describe('ScheduleContent', () => {
         }
       );
 
-      it('names the night when that night has results, and keeps the address', () => {
+      const answerNight = (answer: { data?: unknown[]; isLoading?: boolean }) => {
         history.read.mockReturnValue({ data: seasons });
-        seasonNight.read.mockReturnValue({ data: [{ id: 'm1' }] });
-        onTestFinished(() => void seasonNight.read.mockReset().mockReturnValue({}));
+        seasonNight.read.mockReturnValue(answer);
+        onTestFinished(() => void seasonNight.read.mockReset().mockReturnValue({ data: [] }));
+      };
+
+      it('names the night when that night has results, and keeps the address', () => {
+        answerNight({ data: [{ id: 'm1' }, { id: 'm2' }] });
         renderPastNight('completed');
 
         expect(seasonNight.read).toHaveBeenCalledWith('s2', '2026-11-19');
@@ -431,6 +439,32 @@ describe('ScheduleContent', () => {
           '/history?night=2026-11-19#season-s2'
         );
         expect(screen.queryByRole('link', { name: /recap/ })).not.toBeInTheDocument();
+        // The words say the same as the button.
+        expect(
+          screen.getByRole('heading', { name: 'November 19 results are in Fall 2026 history' })
+        ).toBeInTheDocument();
+        expect(screen.getByText('This night has 2 results.')).toBeInTheDocument();
+        expect(screen.queryByText(/No results here|not on this page/)).not.toBeInTheDocument();
+      });
+
+      it.each([
+        ['the read runs', { isLoading: true }, 'Looking for the November 19 results'],
+        ['the read failed', {}, 'The November 19 results could not be checked'],
+        ['the night has none', { data: [] }, 'No results here for THU 11.19'],
+      ])('says what it knows, with the recap as the way on, when %s', (_case, answer, title) => {
+        answerNight(answer);
+        renderPastNight('completed');
+
+        expect(screen.getByRole('heading', { name: title })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'View Fall 2026 recap' })).toBeInTheDocument();
+      });
+
+      it('does not say "No results here" while the seasons load', () => {
+        history.read.mockReturnValue({ isLoading: true });
+        renderPastNight('completed');
+
+        expect(screen.getByText('Looking for the November 19 results')).toBeInTheDocument();
+        expect(screen.queryByRole('link')).not.toBeInTheDocument();
       });
 
       it('counts the first night of a season as part of it', () => {

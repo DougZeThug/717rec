@@ -31,12 +31,17 @@ export const recordParts = ({ parts, total }: SeasonCard): Array<[string, string
   ['All', total],
 ];
 
-/** "Match 5 of 10 · regular season", for a headline about one dated match. */
+/**
+ * "Match 5 of 10 · regular season", for a headline about one dated match, or
+ * "First win: match 5 of 12, regular season" when the headline is about more.
+ */
 export const matchNumber = (card: SeasonCard, option: SeasonCardOption): string | null => {
   if (option.treatment !== 'strip' || option.matchIds.length !== 1) return null;
   const regular = card.matches.filter((match) => !match.playoff);
   const index = regular.findIndex((match) => match.id === option.matchIds[0]);
-  return index < 0 || !hasKnownPlace(regular, regular[index])
-    ? null
-    : `Match ${index + 1} of ${regular.length} · regular season`;
+  if (index < 0 || !hasKnownPlace(regular, regular[index])) return null;
+  const place = `${index + 1} of ${regular.length}`;
+  return option.mark
+    ? `${option.mark}: match ${place}, regular season`
+    : `Match ${place} · regular season`;
 };

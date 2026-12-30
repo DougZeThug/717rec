@@ -50,6 +50,7 @@ vi.mock('@/hooks/useToast', () => ({
 
 import { ScoreReportForms } from '@/components/home/ScoreReportForms';
 import { __resetScoreReportStatusForTests } from '@/hooks/scoreReportStatus';
+import { DatabaseError } from '@/types/errors';
 
 import YourNight from '../YourNight';
 
@@ -242,6 +243,17 @@ describe('an open report form on Your night', () => {
   it.each([
     ['an official result', { match: { ...ROW, iscompleted: true }, isDecided: true }, /official/],
     ['a removed match', { match: null, isDecided: false }, /changed on the schedule/],
+    [
+      'a postponement',
+      { match: { ...ROW, status: 'postponed' }, isDecided: false },
+      /postponed now/,
+    ],
+    ['a cancellation', { match: { ...ROW, status: 'canceled' }, isDecided: false }, /canceled now/],
+    [
+      'a new date still to come',
+      { match: { ...ROW, date: '2026-12-25T00:00:00.000Z' }, isDecided: false },
+      /changed on/,
+    ],
     ['another opponent', { match: { ...ROW, team2_id: 'x' }, isDecided: false }, /changed on/],
   ])('sends nothing after %s', async (_case, now, words) => {
     const { user } = await typeReport();
@@ -249,6 +261,43 @@ describe('an open report form on Your night', () => {
     await user.click(send());
     expect(await screen.findByRole('alert')).toHaveTextContent(words);
     expectKept();
+  });
+
+  // The answer got lost, not always the report. The league may hold it.
+  it.each([
+    [
+      'a lost answer',
+      new DatabaseError('no answer'),
+      /We couldn’t confirm that your report arrived/,
+    ],
+    ['a refusal', new Error('This match has an official result.'), /Your report was not sent/],
+  ])(
+    'says what is known of the report when a result comes after %s',
+    async (_case, error, words) => {
+      const { user } = await typeReport();
+      league.send.mockImplementationOnce(() => {
+        league.status.mockResolvedValue({ match: { ...ROW, iscompleted: true }, isDecided: true });
+        return Promise.reject(error);
+      });
+      await user.click(send());
+      expect(await screen.findByRole('alert')).toHaveTextContent(words);
+      expect(screen.getByDisplayValue(TEXT)).toBeInTheDocument();
+    }
+  );
+
+  it('does not call a lost report unsent when the next check fails', async () => {
+    const { user } = await typeReport();
+    league.send.mockRejectedValueOnce(new DatabaseError('no answer'));
+    await user.click(send());
+    await waitFor(() => expect(league.send).toHaveBeenCalledTimes(1));
+    await settle();
+    league.status.mockRejectedValueOnce(new Error('offline'));
+    await user.click(send());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('We couldn’t check this match for a result.');
+    expect(alert).toHaveTextContent('We couldn’t confirm that your report arrived.');
+    expect(alert).not.toHaveTextContent('not sent');
+    expect(league.send).toHaveBeenCalledTimes(1);
   });
 
   it('stays open with its text when the match leaves the page', async () => {
@@ -269,7 +318,7 @@ describe('an open report form on Your night', () => {
       })
     );
     await user.click(send());
-    expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Checking this match.');
     league.membership.value = null;
     show('2026-12-10');
     act(() => answer({ match: ROW, isDecided: false }));
@@ -310,7 +359,8 @@ describe('an open report form on Your night', () => {
     try {
       await user.click(send());
       await settle();
-      expect(screen.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+      expect(screen.getByRole('status')).toHaveTextContent('Offline. Report not sent.');
+      expect(screen.getByRole('button', { name: 'Waiting for signal' })).toHaveFocus();
       expect(league.send).not.toHaveBeenCalled();
       league.status.mockResolvedValue({ match: ROW, isDecided });
     } finally {
@@ -324,6 +374,107 @@ describe('an open report form on Your night', () => {
     }
     await settle();
     expect(league.send).toHaveBeenCalledTimes(sent);
+  });
+});
+
+describe('a report that waits for a signal', () => {
+  const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  const reconnect = async () => {
+    act(() => onlineManager.setOnline(true));
+    await settle();
+  };
+  afterEach(() => act(() => onlineManager.setOnline(true)));
+  const message = () => screen.getByPlaceholderText(/^e\.g\., Team Alpha beat/);
+  const button = (name: string) => screen.getByRole('button', { name });
+  const sentTexts = () =>
+    league.send.mock.calls.map(([report]) => (report as { message: string }).message);
+  /** 2-0 typed and submitted without a signal. */
+  const submitOffline = async () => {
+    const user = userEvent.setup();
+    const page = setUp('2026-12-10');
+    await user.click(await findReport());
+    await screen.findByRole('dialog', { name: 'Report Match Score' });
+    await user.type(screen.getByPlaceholderText('Enter your name'), 'Sam');
+    await user.type(message(), 'Riders won 2-0');
+    act(() => onlineManager.setOnline(false));
+    await user.click(button('Submit Report'));
+    await settle();
+    return { ...page, user };
+  };
+
+  it('is dropped by an edit, and only a new press sends the new text', async () => {
+    const { user } = await submitOffline();
+    await user.type(message(), '{Backspace}1');
+    expect(screen.getByRole('status')).toHaveTextContent('You changed the report');
+    await reconnect();
+    expect(league.send).not.toHaveBeenCalled();
+    expect(message()).toHaveValue('Riders won 2-1');
+
+    await user.click(button('Submit Report'));
+    await waitFor(() => expect(sentTexts()).toEqual(['Riders won 2-1']));
+    await settle();
+    expect(league.send).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['Enter your name', 'e.g., Team Alpha'])('is dropped by an edit of "%s"', async (box) => {
+    const { user } = await submitOffline();
+    await user.type(screen.getByPlaceholderText(box), 'x');
+    await reconnect();
+    expect(league.send).not.toHaveBeenCalled();
+  });
+
+  it('is dropped by Stop waiting, which keeps the text and the focus in the form', async () => {
+    const { user } = await submitOffline();
+    // Cancel takes its place: the second half of a double tap must not close the form.
+    await user.dblClick(button('Stop waiting'));
+    expect(screen.getByRole('status')).toHaveTextContent('Stopped. Report not sent.');
+    await reconnect();
+    expect(league.send).not.toHaveBeenCalled();
+    expect(message()).toHaveValue('Riders won 2-0');
+  });
+
+  it('is dropped when the form closes', async () => {
+    const { user } = await submitOffline();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await reconnect();
+    expect(league.send).not.toHaveBeenCalled();
+  });
+
+  it('takes no second press while it waits', async () => {
+    const { user } = await submitOffline();
+    await user.dblClick(button('Waiting for signal'));
+    await user.type(screen.getByPlaceholderText('Enter your name'), '{Enter}');
+    await reconnect();
+    await waitFor(() => expect(sentTexts()).toEqual(['Riders won 2-0']));
+  });
+
+  it('locks the fields once it is on its way', async () => {
+    let finish: (value: boolean) => void = () => undefined;
+    league.send.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const { user } = await submitOffline();
+    await reconnect();
+    await waitFor(() => expect(button('Sending...')).toBeInTheDocument());
+    await user.type(message(), '1');
+    expect(message()).toHaveValue('Riders won 2-0');
+    expect(button('Cancel')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.queryByRole('button', { name: 'Stop waiting' })).not.toBeInTheDocument();
+    act(() => finish(true));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('reads the match again when the league refuses the report', async () => {
+    const { user } = await submitOffline();
+    await user.click(button('Stop waiting'));
+    expect(button('Submit Report')).toHaveFocus();
+    act(() => onlineManager.setOnline(true));
+    league.send.mockImplementation(() => {
+      league.status.mockResolvedValue({ match: { ...ROW, iscompleted: true }, isDecided: false });
+      return Promise.reject(new Error('refused'));
+    });
+    await user.click(button('Submit Report'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('official result');
+    expect(message()).toHaveValue('Riders won 2-0');
   });
 });
 

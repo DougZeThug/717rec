@@ -49,9 +49,16 @@ const season = (id: string, name: string, startDate: string) => ({
   playoffsActive: false,
 });
 
-/** Two finished seasons that give every one of the six stories something to say. */
+/**
+ * Two finished seasons that give every one of the six stories something to say.
+ * The ten rivalry matches are from an older season with no records of its own.
+ */
 const SOURCE: RecordBookSource = {
-  seasons: [season('s1', 'Spring 2026', '2026-03-05'), season('s2', 'Fall 2026', '2026-09-03')],
+  seasons: [
+    season('s0', 'Fall 2025', '2025-09-04'),
+    season('s1', 'Spring 2026', '2026-03-05'),
+    season('s2', 'Fall 2026', '2026-09-03'),
+  ],
   teams: [
     { id: 'hawks', name: 'Harbor Hawks' },
     { id: 'owls', name: 'Quarry Owls' },
@@ -64,8 +71,8 @@ const SOURCE: RecordBookSource = {
   ],
   regularMatches: Array.from({ length: 10 }, (_, index) => ({
     id: `m${index}`,
-    seasonId: 's2',
-    date: `2026-09-${10 + index}T23:00:00Z`,
+    seasonId: 's0',
+    date: `2025-09-${10 + index}T23:00:00Z`,
     team1Id: 'hawks',
     team2Id: 'owls',
     winnerId: index < 5 ? 'hawks' : 'owls',
@@ -232,9 +239,84 @@ describe('OffseasonEdition', () => {
     renderEdition();
     expect(
       sectionOf('Rivalries').getByRole('link', {
-        name: 'Harbor Hawks 5–5 Quarry Owls 10 matches Compare',
+        name: 'Harbor Hawks 5–5 Quarry Owls 10 decisions Compare',
       })
     ).toHaveAttribute('href', '/compare?team1=hawks&team2=owls');
+  });
+
+  it.each([
+    [true, '10 decisions · 1 tie'],
+    [false, '10 decisions'],
+  ])('counts a match without a winner as a tie only when it is one (%s)', (isLevel, count) => {
+    const [match] = SOURCE.regularMatches;
+    const regularMatches = [
+      ...SOURCE.regularMatches,
+      { ...match, id: 'none', winnerId: null, isLevel },
+    ];
+    mockUseSource.mockReturnValue({ data: { ...SOURCE, regularMatches }, isLoading: false });
+    renderEdition();
+    const rivalries = sectionOf('Rivalries');
+    expect(rivalries.getByRole('link')).toHaveAccessibleName(
+      `Harbor Hawks 5–5 Quarry Owls ${count} Compare`
+    );
+    expect(
+      rivalries.getByText('All-time, playoffs included. At least 10 matches with a winner.')
+    ).toBeInTheDocument();
+  });
+
+  describe('after a result of the last season was corrected', () => {
+    /** Fall as played: twelve matches. The Hawks' stored 9–3 has one win too many. */
+    const played = (hawkWins: number, count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        id: `fall${index}`,
+        seasonId: 's2',
+        date: `2026-09-${10 + index}T23:00:00Z`,
+        team1Id: 'hawks',
+        team2Id: 'owls',
+        winnerId: index < hawkWins ? 'hawks' : 'owls',
+      }));
+    const show = (hawkWins: number, count: number, seasonStats = SOURCE.seasonStats.slice(2)) => {
+      const regularMatches = played(hawkWins, count);
+      mockUseSource.mockReturnValue({
+        data: { ...SOURCE, seasonStats, regularMatches },
+        isLoading: false,
+      });
+      return renderEdition();
+    };
+    const inRecords = (label: string) =>
+      sectionOf('Records')
+        .getAllByRole('listitem')
+        .find((item) => item.textContent.includes(label));
+
+    it('prints the corrected wins, and the Power Score as under review', () => {
+      show(8, 12);
+      expect(inRecords('Match wins')).toHaveTextContent('8');
+      expect(inRecords('Match wins')).not.toHaveTextContent('9');
+      expect(inRecords('Power Score')).toBeUndefined();
+      expect(
+        sectionOf('Records').getByText(
+          'Under review: Power Score. A result changed after its season closed.'
+        )
+      ).toBeInTheDocument();
+      expect(sectionOf('Champions').getByText('8–4')).toBeInTheDocument();
+      expect(screen.queryByText('9–3')).not.toBeInTheDocument();
+    });
+
+    it('names no holder and no champion record that the results deny and cannot replace', () => {
+      show(7, 11);
+      expect(sectionOf('Records').queryAllByRole('listitem')).toHaveLength(0);
+      expect(
+        sectionOf('Records').getByText(/^Under review: Straight wins, Power Score, Match wins\./u)
+      ).toBeInTheDocument();
+      expect(sectionOf('Champions').getByRole('listitem')).not.toHaveTextContent(/\d–\d/u);
+    });
+
+    it('says nothing of a review when the season agrees with its results', () => {
+      show(9, 12);
+      expect(inRecords('Match wins')).toHaveTextContent('9');
+      expect(inRecords('Power Score')).toHaveTextContent('70.0');
+      expect(screen.queryByText(/under review/iu)).not.toBeInTheDocument();
+    });
   });
 
   it('links the team names to their pages, but never inside a rivalry ticket', () => {
@@ -286,7 +368,7 @@ describe('OffseasonEdition', () => {
 
   it('leaves out a story with nothing to tell', () => {
     mockUseSource.mockReturnValue({
-      data: { ...SOURCE, seasons: SOURCE.seasons.slice(1), regularMatches: [] },
+      data: { ...SOURCE, seasons: SOURCE.seasons.slice(2), regularMatches: [] },
       isLoading: false,
       refetch,
     });

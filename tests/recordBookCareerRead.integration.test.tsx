@@ -320,7 +320,8 @@ const careerKeys = () =>
 const readsOf = (table: string) => db.reads.filter((read) => read.table === table);
 
 /** The Record Book's own select of matches and matches_archive. */
-const BOOK_MATCH_COLUMNS = 'id, season_id, date, team1_id, team2_id, winner_id';
+const BOOK_MATCH_COLUMNS =
+  'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
 
 beforeEach(() => {
   // The app's default freshness (App.tsx), so a second hook on the team list

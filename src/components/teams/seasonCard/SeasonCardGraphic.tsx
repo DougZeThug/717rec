@@ -4,6 +4,7 @@ import GraphicTeamMark from '@/components/recap/graphics/GraphicTeamMark';
 import RecapGraphicFrame from '@/components/recap/graphics/RecapGraphicFrame';
 import { recapColors, recapFonts } from '@/components/recap/graphics/recapGraphicTokens';
 import type { NamedMatch } from '@/utils/seasonCard/buildSeasonCard';
+import { pictureLines } from '@/utils/seasonCard/pictureLines';
 import type { CardPresentation, ResultRow } from '@/utils/seasonCard/presentCard';
 
 import HeadlineText from './HeadlineText';
@@ -83,17 +84,6 @@ const Strip: React.FC<{
   );
 };
 
-/** More rows than this would run off the picture. */
-const MAX_ROWS = 5;
-
-/** The first rows and always the last one: a run without its final has no point. */
-const fitRows = (rows: ResultRow[]) => {
-  const left = rows.length - (MAX_ROWS - 1);
-  return rows.length > MAX_ROWS
-    ? { first: rows.slice(0, MAX_ROWS - 2), left, last: rows.slice(-1) }
-    : { first: rows, left: 0, last: [] };
-};
-
 const LedgerRow: React.FC<{ row: ResultRow; color: string; isFull: boolean }> = ({
   row,
   color,
@@ -110,13 +100,12 @@ const LedgerRow: React.FC<{ row: ResultRow; color: string; isFull: boolean }> = 
     }}
   >
     <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-      {row.round && (
+      {(row.round || row.seed) && (
         <span style={{ ...mono, display: 'block', fontSize: isFull ? 18 : 20, lineHeight: 1.25 }}>
-          {row.round}
+          {[row.round, row.seed].filter(Boolean).join(' · ')}
         </span>
       )}
       <span style={{ display: 'block', fontSize: 28, fontWeight: 600, lineHeight: 1.15 }}>
-        {row.seed && <span style={{ fontWeight: 400 }}>{row.seed} </span>}
         {row.opponentName}
       </span>
     </span>
@@ -152,23 +141,28 @@ const Ledger: React.FC<{ rows: ResultRow[]; color: string; isFull: boolean }> = 
   rows,
   color,
   isFull,
-}) => {
-  const { first, left, last } = fitRows(rows);
-  const draw = (row: ResultRow) => (
-    <LedgerRow key={row.id} row={row} color={color} isFull={isFull} />
-  );
-  return (
-    <div>
-      {first.map(draw)}
-      {left > 0 && (
-        <div style={{ fontSize: 26, borderTop: `2px solid ${color}`, padding: '6px 0' }}>
-          and {left} more
+}) => (
+  <div>
+    {pictureLines(rows).map((line) =>
+      'summary' in line ? (
+        <div
+          key={line.id}
+          style={{
+            fontSize: 24,
+            lineHeight: 1.25,
+            borderTop: `2px solid ${color}`,
+            padding: '8px 0',
+            overflowWrap: 'anywhere',
+          }}
+        >
+          <ScoreText>{line.summary}</ScoreText>
         </div>
-      )}
-      {last.map(draw)}
-    </div>
-  );
-};
+      ) : (
+        <LedgerRow key={line.id} row={line} color={color} isFull={isFull} />
+      )
+    )}
+  </div>
+);
 
 /** The logo beside the season record. */
 const TeamLine: React.FC<

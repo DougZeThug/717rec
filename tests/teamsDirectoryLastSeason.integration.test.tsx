@@ -152,8 +152,8 @@ describe('Teams page off-season (integration)', () => {
     expect(await screen.findByText('12–4')).toBeInTheDocument();
     expect(cardOrder()).toEqual(['Aces', 'Middle Men', 'New Kids', 'Zeta Club']);
     expect(
-      screen.getByText("No results this season yet · each card shows the team's last season · A-Z")
-    ).toBeInTheDocument();
+      screen.getByText("No results this season yet · each card shows the team's last season")
+    ).toHaveTextContent('last season · A-Z');
     expect(localStorage.getItem('teamsSortMode')).toBe(JSON.stringify('rank'));
 
     expect(card('Aces').getByText('Fall 2026')).toBeInTheDocument();

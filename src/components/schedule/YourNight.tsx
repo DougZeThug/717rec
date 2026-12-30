@@ -49,21 +49,23 @@ const Rows: React.FC<{ rows: MatchWithOpponent[]; team: TeamInfo }> = ({ rows, t
   return (
     <>
       <ResumeQuestion rows={rows} focus={focus} />
-      <div className={cn(ROWS, tickets.length > 1 && 'md:grid-cols-2')}>
-        {tickets.map((row) => (
-          <MatchRow
-            key={row.match.id}
-            matchInfo={row}
-            myTeam={team}
-            seriesLine={seriesLines.get(row.match.id)}
-            liveProgress={liveProgress.get(row.match.id)}
-            focus={focus}
-            hasGames={liveScoredIds.has(row.match.id)}
-            linked={false}
-          />
-        ))}
+      <div className="flex flex-col">
+        <div className={cn(ROWS, tickets.length > 1 && 'md:grid-cols-2')}>
+          {tickets.map((row) => (
+            <MatchRow
+              key={row.match.id}
+              matchInfo={row}
+              myTeam={team}
+              seriesLine={seriesLines.get(row.match.id)}
+              liveProgress={liveProgress.get(row.match.id)}
+              focus={focus}
+              hasGames={liveScoredIds.has(row.match.id)}
+              linked={false}
+            />
+          ))}
+        </div>
+        <BoardLine matches={tickets.map(({ match }) => match)} liveProgress={liveProgress} />
       </div>
-      <BoardLine matches={tickets.map(({ match }) => match)} liveProgress={liveProgress} />
       {failedCheck && (
         <LiveCheckNotice
           check={failedCheck}
@@ -97,11 +99,13 @@ const YourNight: React.FC<YourNightInput> = (props) => {
   if (state === 'loading') {
     return (
       <Frame>
-        <div className={cn(ROWS, 'md:grid-cols-2')}>
-          <FixtureRowSkeleton />
-          <FixtureRowSkeleton />
+        <div className="flex flex-col">
+          <div className={cn(ROWS, 'md:grid-cols-2')}>
+            <FixtureRowSkeleton />
+            <FixtureRowSkeleton />
+          </div>
+          {props.nightKey >= leagueTodayKey() && <BoardNote placeholder />}
         </div>
-        {props.nightKey >= leagueTodayKey() && <BoardNote placeholder />}
       </Frame>
     );
   }

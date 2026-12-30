@@ -506,6 +506,31 @@ describe('OpponentHistoryModal', () => {
     await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus());
   });
 
+  // Back closes the open list after the page before it is drawn. The page frame
+  // is on both pages, and focus there took it from the link the reader pressed.
+  it('leaves the focus alone when the reader went Back to another page', async () => {
+    loaded(mixed);
+    window.history.replaceState(null, '', '/compare');
+    const Page = ({ at }: { at: 'arriving' | 'compare' | 'team' }) => (
+      <main tabIndex={-1}>
+        {at === 'compare' && modal(vi.fn())}
+        {at === 'team' && <a href="/compare">The row</a>}
+      </main>
+    );
+    const { rerender } = render(<Page at="arriving" />, { wrapper: MemoryRouter });
+    screen.getByRole('main').focus();
+    rerender(<Page at="compare" />);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    window.history.replaceState(null, '', '/teams/t1');
+    rerender(<Page at="team" />);
+    const link = screen.getByRole('link', { name: 'The row' });
+    link.focus();
+    // The list gives its focus away in a timeout of 0 after it is gone.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(link).toHaveFocus();
+    window.history.replaceState(null, '', '/');
+  });
+
   // The viewing team is 't1'. Its own result must drive the letter, whichever
   // side of the fixture it sits on. Ids decide, never names: teams.name is not
   // unique, and a name comparison read every result between two teams with the

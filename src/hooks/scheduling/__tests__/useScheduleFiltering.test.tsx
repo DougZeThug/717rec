@@ -32,12 +32,12 @@ const MATCHES = [
   makeMatch('m3', 'Fake Team Echo', 'Fake Team Alpha', 'Court 3'),
 ];
 
-const search = (searchTerm: string) =>
+const search = (searchTerm: string, matches = MATCHES) =>
   renderHook(() =>
     useScheduleFiltering({
       division: 'all',
       team: 'all',
-      matches: MATCHES,
+      matches,
       searchTerm,
       groupedTimeslots: {},
     })
@@ -49,8 +49,13 @@ describe('useScheduleFiltering search', () => {
     expect(search('delta')).toEqual(['m2']);
   });
 
-  it('finds matches by location', () => {
-    expect(search('court 2')).toEqual(['m2']);
+  it('does not find a match by its stored place, which no card shows', () => {
+    expect(search('court 2')).toEqual([]);
+  });
+
+  it('finds a team that has Court in its name', () => {
+    const courtly = makeMatch('m4', 'Court Jesters', 'Fake Team Golf', 'Court 9');
+    expect(search('court', [...MATCHES, courtly])).toEqual(['m4']);
   });
 
   it('finds the same matches with a space at the end as without one', () => {

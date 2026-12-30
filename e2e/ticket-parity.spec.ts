@@ -331,3 +331,67 @@ test.describe('a result that arrives late takes no new report', () => {
     });
   }
 });
+
+/**
+ * On a small phone the tab bar covers the lower part of the page. Before the
+ * first match and between two matches, a player must see at once who is next,
+ * when, how they get a board, and the way to score.
+ */
+test.describe('the next match on one small screen, without a scroll', () => {
+  for (const { name, path, title } of PAGES) {
+    for (const [width, height] of [
+      [320, 568],
+      [390, 844],
+    ]) {
+      for (const [moment, matches, hour] of [
+        ['before play', [early, late], 18],
+        ['between matches', [won(early), late], 20],
+      ] as const) {
+        test(`${name}, ${width} px, ${moment}`, async ({ page }) => {
+          await page.setViewportSize({ width, height });
+          await setUp(page, [...matches], [], leagueTime(NIGHT, hour, 0));
+          await page.goto(path);
+          const ticket = card(page, title);
+          const action = ticket.locator('a.bg-paper-orange');
+          await expect(action).toHaveCount(1);
+          const next = matches[0] === early ? 'Bag Bandits' : 'Corn Stars';
+          const bar = await page.getByRole('navigation').last().boundingBox();
+          const limit = bar && bar.y > height / 2 ? bar.y : height;
+          await page.screenshot({
+            path: join(SHOTS_DIR, `${name}-${width}-${moment.replace(' ', '-')}.png`),
+          });
+          for (const part of [
+            ticket.getByText('the league tells you at Marion Court'),
+            ticket.getByText(next, { exact: true }),
+            ticket.getByText(matches[0] === early ? '7:00' : '8:30'),
+            action,
+          ]) {
+            const box = await part.boundingBox();
+            expect.soft((box?.y ?? 9999) + (box?.height ?? 0)).toBeLessThanOrEqual(limit);
+          }
+        });
+      }
+    }
+
+    test(`${name}, 320 px at 200% text: no control stays under the tab bar`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await setUp(page, [won(early), late], []);
+      await page.goto(path);
+      const ticket = card(page, title);
+      await expect(ticket.locator('a.bg-paper-orange')).toHaveCount(1);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      const bar = await page.getByRole('navigation').last().boundingBox();
+      for (const control of await ticket.locator('a, button').all()) {
+        await control.focus();
+        // The page glides to it.
+        await expect
+          .poll(async () => {
+            const box = await control.boundingBox();
+            return (box?.y ?? 9999) + (box?.height ?? 0);
+          })
+          .toBeLessThanOrEqual(bar?.y ?? 0);
+      }
+      await page.screenshot({ path: join(SHOTS_DIR, `${name}-320-large-text.png`) });
+    });
+  }
+});

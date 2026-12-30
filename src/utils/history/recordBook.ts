@@ -10,7 +10,9 @@
  */
 import { playoffGroup } from '@/utils/playoffs/playoffGroup';
 
+import { isDecided } from './isDecided';
 import { verifiedStats } from './verifiedTitles';
+import { checkTotals, scoreRange } from './verifiedTotals';
 
 export interface RecordSeason {
   id: string;
@@ -59,6 +61,8 @@ export interface RecordRegularMatch {
   team2Id: string | null;
   /** Null: a tie (completed with no winner). */
   winnerId: string | null;
+  /** The stored games say so too: level, and not 0–0. Without it, "no winner" can be a lost score. */
+  isLevel?: boolean;
 }
 
 /** A playoff_matches row. Its season comes from its bracket. */
@@ -160,6 +164,8 @@ export interface RecordBook {
   streak: LeagueRecord<StreakHolder> | null;
   /** value is the STORED 0-1 score; show it x100 to one decimal. */
   powerScore: LeagueRecord<PowerScoreHolder> | null;
+  /** No score is named: one whose season was corrected later could be the highest. */
+  isPowerScoreInReview: boolean;
   coverage: {
     seasonCount: number;
     firstSeasonName: string | null;
@@ -284,17 +290,6 @@ interface StreakGame {
   won: boolean;
   matches: StreakMatch[];
 }
-
-/** Decided between two real teams, and the winner is one of them. */
-export const isDecided = (match: {
-  team1Id: string | null;
-  team2Id: string | null;
-  winnerId: string | null;
-}): match is { team1Id: string; team2Id: string; winnerId: string } =>
-  Boolean(match.team1Id) &&
-  Boolean(match.team2Id) &&
-  match.team1Id !== match.team2Id &&
-  (match.winnerId === match.team1Id || match.winnerId === match.team2Id);
 
 /** The match from each side: [team id, that team's view of it]. */
 const sides = (
@@ -490,12 +485,43 @@ export const computeHighestSeasonPowerScore = (
 // ── The whole book ──────────────────────────────────────────────────────────
 
 /**
+ * The highest stored score among the seasons whose results still hold the
+ * record. A stored score that a correction made old is no holder, and when it
+ * could be the highest, nobody is: the next team is not moved up.
+ */
+const verifiedPowerScore = (
+  source: RecordBookSource,
+  seasons: readonly RecordSeason[],
+  teams: TeamLookup,
+  doubted: Parameters<typeof verifiedStats>[1]
+): Pick<RecordBook, 'powerScore' | 'isPowerScoreInReview'> => {
+  const completed = new Set(seasons.filter(isCompletedSeason).map((season) => season.id));
+  const totalsOf = checkTotals(source, doubted);
+  const rows = source.seasonStats
+    .filter((row) => row.powerScore !== null && completed.has(row.seasonId))
+    .map((row) => ({ row, totals: totalsOf(row) }));
+  const powerScore = computeHighestSeasonPowerScore(
+    rows.filter(({ totals }) => !totals.isStale).map(({ row }) => row),
+    seasons,
+    teams
+  );
+  const isPowerScoreInReview = rows.some(
+    ({ row, totals }) =>
+      totals.isStale && scoreRange(row, totals).high >= (powerScore?.value ?? -Infinity)
+  );
+  return { powerScore: isPowerScoreInReview ? null : powerScore, isPowerScoreInReview };
+};
+
+/**
  * All four records and the coverage lines under them. `careers` is undefined
  * while the career rankings load; the other three records do not wait for it.
+ *
+ * @param doubted titles that a newer read of the results denies
  */
 export const buildRecordBook = (
   source: RecordBookSource,
-  careers?: readonly RecordCareerWins[]
+  careers?: readonly RecordCareerWins[],
+  doubted?: Parameters<typeof verifiedStats>[1]
 ): RecordBook => {
   const teams: TeamLookup = new Map(source.teams.map((team) => [team.id, team]));
   const seasons = sortSeasons(source.seasons);
@@ -532,10 +558,10 @@ export const buildRecordBook = (
   const firstWithResults = seasons.find((season) => seasonsWithResults.has(season.id));
 
   return {
-    titles: computeMostTitles(verifiedStats(source).stats, seasons, teams),
+    titles: computeMostTitles(verifiedStats(source, doubted).stats, seasons, teams),
     careerWins: careers ? computeMostCareerWins(careers, teams) : null,
     streak,
-    powerScore: computeHighestSeasonPowerScore(source.seasonStats, seasons, teams),
+    ...verifiedPowerScore(source, seasons, teams, doubted),
     coverage: {
       seasonCount: seasons.length,
       firstSeasonName: seasons[0]?.name ?? null,

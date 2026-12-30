@@ -198,8 +198,10 @@ its team page. A team whose row is gone is plain text.
 
    **How each title was won** (2026-12-29). One line per champion, by the same rules
    as the [season card](../teams/team-details.md#the-simple-case): "Two finals for
-   title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by both.
-   Beat both for the title.", or "Beat <team> for title No. 2." It stands in place of
+   title No. 8.", "Seeded seventh. Four sweeps, then a 2–1 final.", "Swept by
+   Corn Kitties and Here for Fireball. Beat both for the title." (the two names since
+   2026-12-30, because this line stands alone; with three or more it is "Swept by all three
+   playoff opponents."), or "Beat <team> for title No. 2." It stands in place of
    "8th on record". With no such story in the results the row keeps its count: "First
    title on record", or "Kept the title · 8th on record". The lines need one more round of reads. While
    it runs, the line's place is held; if it fails, the row says what it said before.
@@ -214,22 +216,52 @@ its team page. A team whose row is gone is plain text.
    record agree again, the title is back by itself. A result that is only missing proves
    nothing, and the title stays. The stored record is never changed here.
 
+   **A record in doubt** (2026-12-30). Any result corrected after the season closed also
+   leaves old wins, losses and Power Scores. The stories count each team's results and
+   compare them with its stored season record:
+
+   | The results, against the record                                                    | What the stories use                                                        |
+   | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+   | The same number of matches, the same wins                                          | The record.                                                                 |
+   | The same number of matches, other wins                                             | Wins and losses from the results. The Power Score and games are old.        |
+   | Fewer matches, and they fit the record                                             | The record: a gap proves nothing.                                           |
+   | Fewer matches that do not fit, or more matches than the record                     | Nothing. The team's record is unknown until the season is worked out again. |
+   | A newer read denies the team's title (that team, and who it met in those playoffs) | Nothing, for the same reason.                                               |
+
+   Each match counts once. Hidden and withdrawn opponents count; a bye or a tie does not. A
+   champion shows the checked record, or none when it is unknown. Stories 4, 5 and 6 say what
+   they do. When the season agrees with its results again, everything is back by itself.
+
 3. **Rivalries.** The three closest all-time records between two teams that both
    had a division (not Hidden) last season. Every decided match counts, playoffs
    too; a tie or a bye does not. A match that is in the season and in the archive at the
-   same time counts once, as the season has it (2026-12-29). At least 10 matches. Order: smallest difference,
-   then most matches, then the newest season they met in, then name. The headline
+   same time counts once, as the season has it (2026-12-29). At least 10 decisions (matches with a
+   winner). Order: smallest difference, then most decisions, then the newest season they met in, then name. The headline
    is "Dead even" at no difference, "Too close to call" at one, else "The closest
-   rivalries". Each ticket opens the two teams on
+   rivalries". A ticket counts decisions: "10 decisions" (2026-12-30). A real tie stands beside
+   them: "10 decisions · 1 tie". It is a tie only when the stored games are level and not 0–0.
+   A match with no winner and no such games is a missing score, and the ticket does not
+   mention it. The line under the tickets says "All-time, playoffs included. At least 10
+   matches with a winner." Each ticket opens the two teams on
    [Compare](../teams/compare-teams.md).
 4. **Records: numbers to beat.** The longest run of wins in one season and the
    highest season Power Score (both by the Record Book's own rules), and the most
    match wins in one season, playoffs included. Every joint holder shows; a team
    that did it twice shows once with both seasons.
+
+   After a corrected result (2026-12-30) the wins are the checked ones. When a team whose
+   record is unknown could hold or share a record, that record names nobody: the next team is
+   not moved up. The same goes for a Power Score from a corrected season that could still be
+   the highest, and for the longest run while a team whose record is unknown could hold it.
+   A win corrected to a tie makes the record unknown. The story then ends
+   with, for example, "Under review: Power Score. A result changed after its season closed."
+   The other records stay.
+
 5. **On the way up: biggest Power Score gains.** The three biggest gains between
    the last two seasons, for teams in the same division (not Hidden) in both, with
    8 or more matches in both. The gain is the difference of the two printed
-   scores. Only last season's record is printed.
+   scores. Only last season's record is printed. When a team with a corrected result in
+   either season could be one of the three, the story is not drawn (2026-12-30).
 6. **Close matches.** The share of matches that went to a third game, one bar per
    season, newest first. A match is best of three, so the count is all game wins
    minus two for each match. A season with a tie, or with numbers that cannot be
@@ -239,7 +271,8 @@ its team page. A team whose row is gone is plain text.
    not counts: "the highest share since <season>" (the newest earlier season with
    an equal or higher share) or "the highest share on record". It makes no such
    claim when the season before had an equal or higher share, when there is only
-   one season, or when last season itself is left out.
+   one season, or when last season itself is left out. A season with a corrected result has
+   old game counts, so it is left out too, and then no share is called the highest (2026-12-30).
 
 **Loading and failing.** A spinner reads "Opening the league history...". A failed
 first read, or no signal, shows "The league history did not load." with **Try
@@ -248,7 +281,7 @@ sees "No data yet".
 
 **Accessibility.** One level-1 heading. Every logo has its team's name as text,
 every bar has its share and count as text, and a rivalry ticket is one link that
-reads its printed words in order: "Harbor Hawks 5–5 Quarry Owls 10 matches
+reads its printed words in order: "Harbor Hawks 5–5 Quarry Owls 10 decisions
 Compare". With large text on a phone the rows wrap; no value leaves the screen.
 
 ## What is counted, and what is not

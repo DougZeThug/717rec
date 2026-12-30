@@ -80,6 +80,7 @@ const BOOK: RecordBook = {
       },
     ],
   },
+  isPowerScoreInReview: false,
   coverage: {
     seasonCount: 10,
     firstSeasonName: 'Spring 2025',
@@ -455,6 +456,19 @@ describe('RecordBookSection', () => {
     expect(await screen.findByText('The record book did not load.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('names no Power Score while a corrected season could hold it', async () => {
+    mockUseRecordBook.mockReturnValue(
+      state({ book: { ...BOOK, powerScore: null, isPowerScoreInReview: true } })
+    );
+    renderSection();
+    await openBook();
+
+    expect(recordItem('Highest season Power Score')).toHaveTextContent(
+      'Under review. A result changed after its season closed.'
+    );
+    expect(screen.queryByText('No completed season yet.')).not.toBeInTheDocument();
   });
 
   it('says so plainly when there is nothing to record yet', async () => {

@@ -50,12 +50,16 @@ export const LiveScoredMatchesService = {
   /**
    * What the league holds now for one match that is about to be reported: its
    * row, or null when it left the schedule, and its live scoring.
+   *
+   * No `status` here: `matches` has no such column yet, and one unknown column
+   * makes the whole read fail. `readReportBlock` already stops a postponed or a
+   * canceled match, so the day the column exists, add it to this select.
    */
   fetchMatchToReport: async (matchId: string): Promise<MatchToReport> => {
     const [{ data, error }, progress] = await Promise.all([
       supabase
         .from('matches')
-        .select('team1_id, team2_id, iscompleted')
+        .select('team1_id, team2_id, iscompleted, date')
         .eq('id', matchId)
         .maybeSingle(),
       LiveScoredMatchesService.fetchLiveProgress([matchId]),

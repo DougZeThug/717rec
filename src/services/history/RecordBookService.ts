@@ -15,11 +15,17 @@ interface MatchRow {
   team1_id: string | null;
   team2_id: string | null;
   winner_id: string | null;
+  team1_game_wins: number | null;
+  team2_game_wins: number | null;
 }
 
 // Only what the records need. Never metadata, players, published_by,
 // created_by or any note: the Record Book is public.
-const MATCH_COLUMNS = 'id, season_id, date, team1_id, team2_id, winner_id';
+const MATCH_COLUMNS =
+  'id, season_id, date, team1_id, team2_id, winner_id, team1_game_wins, team2_game_wins';
+
+const isLevel = ({ team1_game_wins: one, team2_game_wins: two }: MatchRow): boolean =>
+  one !== null && one > 0 && one === two;
 
 const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   id: row.id,
@@ -28,6 +34,7 @@ const toRegularMatch = (row: MatchRow): RecordRegularMatch => ({
   team1Id: row.team1_id,
   team2Id: row.team2_id,
   winnerId: row.winner_id,
+  isLevel: isLevel(row),
 });
 
 /**
