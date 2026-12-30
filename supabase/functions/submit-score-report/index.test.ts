@@ -351,6 +351,10 @@ interface FlowConfig {
   /** Status for the duplicate pre-check. Default 200 with no existing row. */
   dedupeStatus?: number;
   existingPending?: boolean;
+  /** The row with this report's own id is stored, reviewed or not. */
+  isStored?: boolean;
+  /** Fails the lookup of that row. */
+  storedStatus?: number;
   /** Postgres error code to fail the insert with. */
   insertErrorCode?: string;
   insertErrorStatus?: number;
@@ -412,6 +416,11 @@ function stubFlow(config: FlowConfig = {}): FlowStub {
         }
         stub.inserted.push(JSON.parse(rawBody ?? '{}'));
         return Promise.resolve(new Response('[]', { status: 201 }));
+      }
+      if (new URL(url).searchParams.has('id')) {
+        return Promise.resolve(
+          jsonRes(config.isStored ? [{ id: 'stored-1' }] : [], config.storedStatus ?? 200)
+        );
       }
       if (config.dedupeStatus && config.dedupeStatus !== 200) {
         return Promise.resolve(
@@ -649,6 +658,66 @@ Deno.test({
     assertEquals(res.status, 404);
     assertEquals(body, { error: 'Match not found' });
     assertEquals(tablesHit(stub), ['GET matches']);
+  },
+});
+
+const HOUR_MS = 60 * 60 * 1000;
+const inHours = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
+const PLAYED = { iscompleted: false, date: inHours(-20) };
+
+Deno.test({
+  name: 'a match that changed after the app looked takes no new report',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const cases: Array<[Record<string, unknown>, string]> = [
+      [{ ...PLAYED, iscompleted: true }, 'This match has an official result now.'],
+      [{ ...PLAYED, date: inHours(48) }, 'This match moved to a later date.'],
+      // A recorded result beats the plan.
+      [{ iscompleted: true, date: inHours(48) }, 'This match has an official result now.'],
+    ];
+    for (const [match, error] of cases) {
+      const { res, body, stub } = await runFlow(withRequestId(validPayload), { matches: [match] });
+      assertEquals(res.status, 409, error);
+      assertEquals(body, { error });
+      assertEquals(stub.inserted.length, 0, error);
+    }
+  },
+});
+
+Deno.test({
+  name: 'old rows with no recorded result or no date still take a report',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    for (const match of [
+      PLAYED,
+      { ...PLAYED, iscompleted: null },
+      { iscompleted: null, date: null },
+    ]) {
+      const { res, stub } = await runFlow(makeReq(validPayload), { matches: [match] });
+      assertEquals(res.status, 200, JSON.stringify(match));
+      assertEquals(stub.inserted.length, 1, JSON.stringify(match));
+    }
+  },
+});
+
+Deno.test({
+  name: 'the retry of a report that arrived is a success, also once the match is official',
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const matches = [{ ...PLAYED, iscompleted: true }];
+    for (const kept of [{ isStored: true }, { existingPending: true }]) {
+      const { res, body, stub } = await runFlow(withRequestId(validPayload), { matches, ...kept });
+      assertEquals(res.status, 200);
+      assertEquals(body, { success: true, duplicate: true });
+      assertEquals(stub.inserted.length, 0);
+    }
+    // Not known to be stored: refused, never saved.
+    const failed = await runFlow(withRequestId(validPayload), { matches, storedStatus: 500 });
+    assertEquals(failed.res.status, 409);
+    assertEquals(failed.stub.inserted.length, 0);
   },
 });
 
