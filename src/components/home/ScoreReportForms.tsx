@@ -25,7 +25,8 @@ export const ScoreReportForms: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const close = () => {
     setLastName(target?.matchName ?? null);
-    setTarget(null);
+    // The late answer of an older form must not close the form for another match.
+    setTarget((now) => (now?.match.id === target?.match.id ? null : now));
   };
 
   return (
@@ -40,6 +41,7 @@ export const ScoreReportForms: React.FC<{ children: React.ReactNode }> = ({ chil
         <DeferredForm loader={scoreForm} name="score form" onDismiss={close}>
           {(ScoreSubmissionModal) => (
             <ScoreSubmissionModal
+              key={target.match.id}
               {...target}
               open
               onClose={close}

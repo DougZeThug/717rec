@@ -39,8 +39,8 @@ one. Under that are three fields: **Your Name** (required), **Your Team**
 filled in and nothing is focused.
 
 The reporter types a name and a sentence like "Team Alpha beat Team Beta 2-1.
-Great match!" and presses **Submit Report**. The button reads "Submitting…" and
-goes dead.
+Great match!" and presses **Submit Report**. The button reads "Checking", then "Sending..."
+(2026-12-30), and takes no second press.
 
 The dialog closes and a toast says **"Score sent — Your score report has been
 submitted for admin review."** The match stays in the Pending Scores list.
@@ -59,7 +59,11 @@ stateDiagram-v2
     empty_form --> editing : first keystroke in any field
     empty_form --> empty_form : press Submit Report (validation blocks, nothing sent)
     editing --> editing : press Submit Report (validation blocks, nothing sent)
-    editing --> submitting : press Submit Report (valid)
+    editing --> waiting : press Submit Report (valid)
+    waiting --> waiting : no signal, or the match is being checked (nothing sent)
+    waiting --> editing : an edit, Stop waiting, or a match that takes no report (nothing sent)
+    waiting --> list : Cancel or Escape (nothing sent, everything discarded)
+    waiting --> submitting : signal, a clear check and the same text
     submitting --> list : the league accepts it (commit, dialog closes, form cleared)
     submitting --> editing : anything goes wrong (dialog stays, fields kept)
     editing --> list : Cancel, Escape, or a press outside (everything discarded)
@@ -137,6 +141,7 @@ text stays, **Submit Report** goes away, **Cancel** reads **Close**, and the for
 | Live scoring has a result that waits for the league          | "Live scoring already has a result for this match. It waits for the league to confirm it."            | **View games**, only for a reader who may score the match |
 | The league recorded the result                               | "This match has an official result now."                                                              | **See the result**                                        |
 | The match is gone, or has other teams                        | "This match changed on the schedule. Check it before you report a score."                             | **See the schedule**                                      |
+| The match moved to a date still to come (2026-12-30)         | "This match changed on the schedule. Check it before you report a score."                             | **See the schedule**                                      |
 | The reporter opened it from their own card and left the team | "You can’t report for this team any more. Anyone can still send a score from Pending Scores on Home." | none                                                      |
 | This reporter already sent a report                          | "You already sent a report for this match."                                                           | **Send it as a correction**                               |
 
@@ -148,16 +153,34 @@ connection and press Submit Report again."
 
 The form also stays open, with its text, when its match leaves the list behind it.
 
-> **What this cannot promise.** The check and the send are two steps. A result
-> saved in the moment between them can still meet a report. The report then waits for
-> an admin, as every report does. Closing that gap needs a change on the server.
+The form also has words for a postponed and a canceled match, but no match can
+be either yet: the matches table has no status column. A match is postponed by a new
+date, and canceled by its removal.
+
+**The league checks too** (2026-12-30, once the updated server function is
+deployed). It refuses a report for a match that has an official result or a date
+still to come. The retry of a report that already arrived is still a success. The
+form then reads the match again and shows the reason above. A result saved in the
+instant between the league's own check and its save can still meet a report. The report
+then waits for an admin, as every report does.
 
 ### Submit
 
-The Submit button reads "Submitting…" and both it and Cancel go dead, from the
-first press: while the form checks its fields, and while the request is out. A
-fast second press sends nothing (it used to send a second report in the moment
-before the request started). The three fields stay editable.
+A press goes through up to three steps. The line under the Score Report box says
+which one, and a screen reader speaks it (2026-12-30):
+
+| Step                 | The line says                                                         | Buttons                                |
+| -------------------- | --------------------------------------------------------------------- | -------------------------------------- |
+| No signal            | "Offline. Report not sent. It goes once when your signal is back."    | **Stop waiting**, "Waiting for signal" |
+| The match is checked | "Checking this match. Report not sent yet."                           | **Stop waiting**, "Checking"           |
+| It is on its way     | "Sending your report." The fields are locked, and nothing can stop it | Cancel is off, "Sending..."            |
+
+**What the reporter sees is what the league gets.** Any edit in the first two steps
+drops that press: "You changed the report, so it was not sent. Press Submit Report to
+send it." **Stop waiting** drops it too: "Stopped. Report not sent. Your text is still
+here." So do Cancel, Escape, a press outside, a swipe down, and a sign-in or sign-out. A
+dropped press never goes out later. Until 2026-12-30 the fields stayed open while a
+report waited, and the league got the old text. A fast second press sends nothing.
 
 What is sent is one request to a league server function carrying the match id, the
 name, the team, the message, and an id the app makes for the report (2026-12-22).
@@ -202,7 +225,7 @@ couldn’t confirm your report arrived"** instead.
 
 | Event                                                       | Before the first edit                                                                                                                                                                                  | While editing or submitting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Escape, or a Cancel button                                  | Closes the dialog. Nothing was typed, so nothing is lost.                                                                                                                                              | **Discards everything typed with no confirmation.** While a request is in flight, Cancel, Escape and a press outside the dialog do nothing, so a failed report is never lost.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| Escape, or a Cancel button                                  | Closes the dialog. Nothing was typed, so nothing is lost.                                                                                                                                              | **Discards everything typed with no confirmation.** While a report waits for a signal or a check, they also drop it: nothing goes out later. While a request is in flight, they do nothing, so a failed report is never lost.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | In-app navigation away, or switching tab within the page    | Nothing is lost.                                                                                                                                                                                       | **Everything typed is lost, with no warning.** There is no unsaved-changes guard. A request already sent still reaches the league; the reporter sees the toast but not the dialog closing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Browser back or forward                                     | Returns to the previous page. Nothing is recorded.                                                                                                                                                     | Same as navigating away, and the dialog cannot prevent it. Coming forward again gives the home page with the dialog closed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | Reload, or the tab closed                                   | Gives a fresh home page.                                                                                                                                                                               | **Everything typed is lost.** A request already sent still lands with the league; one not yet sent is gone. After a reload the match is still in the list either way. A signed-in reporter sees "Sent for review" on it if the report arrived; for a visitor nothing distinguishes the two.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
@@ -240,9 +263,11 @@ closing.
 **Realtime.** None in the list: it has no subscription and does not change when
 somebody else reports a match. The open form checks its own match again by itself.
 
-**Offline.** A tap while the phone is offline does not fail: the button keeps
-reading "Submitting…", and when the connection is back the form checks the match
-again and then sends the report, one copy (browser test `e2e/score-report-reliability.spec.ts`, 2026-12-21). A
+**Offline.** A tap while the phone is offline does not fail: the form says that the
+report was not sent, and when the connection is back it checks the match again and
+then sends the report, one copy, unless the reporter changed or stopped it. A
+connection lost during the check starts the wait again (browser test
+`e2e/score-report-reliability.spec.ts`, 2026-12-30). A
 connection lost while the request is out gives the "We couldn’t confirm your
 report arrived" toast above; tapping Submit Report again stores one copy, not
 two, even if an admin has reviewed the first. Nothing survives a reload. See

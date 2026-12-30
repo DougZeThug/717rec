@@ -296,7 +296,7 @@ nothing is typed and nothing is saving. With `dismissible` false, vaul also
 ignores Escape and a tap outside, so only your own buttons close the sheet.
 Keep the unsaved-changes guard in `onOpenChange` too: Cancel calls it, and on
 desktop Escape and a click outside call it. Examples: `EditRoundDialog` (Live Corrections) and
-`ScoreSubmissionModal` (it passes `dismissible={!isSubmitting}`, because it
+`ScoreSubmissionModal` (it passes `dismissible={!isSending}`, because it
 resets its form on close).
 
 A long form with no dirty flag can pass `dismissible={false}` always. Example:

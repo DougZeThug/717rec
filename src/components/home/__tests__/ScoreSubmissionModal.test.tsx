@@ -21,8 +21,10 @@ vi.mock('@/hooks/usePendingScoresMatches', () => ({
 vi.mock('@/hooks/live-scoring/useReportGate', () => ({
   useReportGate: () => ({
     block: null,
-    isUnchecked: false,
+    phase: 'idle',
     confirm: () => Promise.resolve(true),
+    stop: () => undefined,
+    recheck: () => Promise.resolve(),
     canOpenGames: true,
   }),
 }));
@@ -238,8 +240,11 @@ describe('ScoreSubmissionModal', () => {
 
     render(<ScoreSubmissionModal match={mockMatch} open onClose={vi.fn()} />);
 
-    // Button text changes to "Submitting..." when isSubmitting is true
-    expect(screen.getByRole('button', { name: /submitting/i })).toBeDisabled();
+    const submit = screen.getByRole('button', { name: 'Sending...' });
+    // Not `disabled`: that would drop the keyboard focus.
+    expect(submit).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('status')).toHaveTextContent('Sending your report.');
+    expect(screen.getByPlaceholderText('Enter your name')).toHaveAttribute('readonly');
     expect(screen.getByRole('button', { name: /cancel/i })).toBeDisabled();
   });
 
@@ -263,7 +268,10 @@ describe('ScoreSubmissionModal', () => {
     await user.click(submit);
 
     await waitFor(() => expect(mockSubmitScore).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole('button', { name: /submitting/i })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sending...' })).toHaveAttribute(
+      'aria-disabled',
+      'true'
+    );
     expect(dialogProps.current.dismissible).toBe(false);
 
     await act(() => {

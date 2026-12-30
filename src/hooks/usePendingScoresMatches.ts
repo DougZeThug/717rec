@@ -66,6 +66,9 @@ export function usePendingScoresMatches() {
   const matches = data ?? NO_PENDING_MATCHES;
 
   const submitMutation = useMutation({
+    // Never held back by the app for a later signal: the form waits by itself
+    // and checks the match again first (useReportGate).
+    networkMode: 'always',
     mutationFn: async ({
       matchId,
       submission,

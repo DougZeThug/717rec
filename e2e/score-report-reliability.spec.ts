@@ -13,8 +13,8 @@ import { jsonResponse } from './helpers/supabaseMocks';
  * 1. The report reaches the server, but the reply is lost on the way back.
  * 2. A double tap on Submit Report.
  * 3. The phone is offline at the tap, then the signal comes back. The
- *    report waits (TanStack Query pauses a mutation while offline) and goes
- *    once when the signal is back, with no second tap.
+ *    form says that nothing was sent, waits, checks the match again when the
+ *    signal is back, and sends once. An edit or a stop drops that press.
  *
  * The made-up server below keeps one copy of the same report with the same
  * request id, as submit-score-report does (deriveReportId). Every request is
@@ -69,6 +69,9 @@ const mockServer = async (
   let posts = 0;
   let lose = loseReplies;
   const stored = new Set<string>();
+  const messages: string[] = [];
+  /** What the league holds for the match now. A test may change it. */
+  const league = { match: { iscompleted: false } as Record<string, unknown>, readDelayMs: 0 };
 
   await page.route(/\/auth\/v1\//, (route) => route.fulfill(jsonResponse({ user: null })));
   await page.route(/\/rest\/v1\//, (route) => preflight(route) ?? route.fulfill(jsonResponse([])));
@@ -77,23 +80,19 @@ const mockServer = async (
     (route) => preflight(route) ?? route.fulfill(jsonResponse([PENDING_MATCH]))
   );
   // The form reads its match once more before it sends: no result yet.
-  await page.route(
-    '**/rest/v1/matches?**',
-    (route) =>
-      preflight(route) ??
-      route.fulfill(
-        jsonResponse([
-          {
-            team1_id: PENDING_MATCH.team1_id,
-            team2_id: PENDING_MATCH.team2_id,
-            iscompleted: false,
-          },
-        ])
-      )
-  );
+  await page.route('**/rest/v1/matches?**', async (route) => {
+    if (preflight(route)) return;
+    if (league.readDelayMs) await new Promise((done) => setTimeout(done, league.readDelayMs));
+    const { team1_id, team2_id, date } = PENDING_MATCH;
+    await route
+      .fulfill(jsonResponse([{ team1_id, team2_id, date, ...league.match }]))
+      // The form can stop asking while the answer is held.
+      .catch(() => undefined);
+  });
   await page.route(/\/functions\/v1\/submit-score-report\?request_id=/, async (route) => {
     if (preflight(route)) return;
     posts += 1;
+    messages.push((route.request().postDataJSON() as { message: string }).message);
     // The server keeps one copy of the same report with the same request id,
     // and says so the way submit-score-report does. The address holds the id.
     const report = `${route.request().url()} ${route.request().postData() ?? ''}`;
@@ -115,7 +114,7 @@ const mockServer = async (
   });
   await page.routeWebSocket(/supabase\.co/, (ws) => ws.close());
 
-  return { posts: () => posts, stored: () => stored.size };
+  return { posts: () => posts, stored: () => stored.size, messages, league };
 };
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Report Match Score' });
@@ -209,7 +208,8 @@ test.describe('Score report on a weak signal', () => {
     await submit(page).dblclick();
     // While the report is on its way the button is off, so the second tap
     // does nothing.
-    await expect(page.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Sending...' })).toBeDisabled();
+    await expect(page.getByLabel(/Score Report/)).toHaveAttribute('readonly');
     await shot(page, 'w1-score-sending');
     await expect(page.getByText('Score sent', { exact: true })).toBeVisible();
     expect(server.posts()).toBe(1);
@@ -228,7 +228,8 @@ test.describe('Score report on a weak signal', () => {
     await submit(page).click();
     await expect(page.getByTestId('offline-banner')).toContainText(/you are offline/i);
     // Held, not failed: the button is off, the form keeps what was typed.
-    await expect(page.getByRole('button', { name: 'Submitting...' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Waiting for signal' })).toBeDisabled();
+    await expect(dialog(page).getByRole('status')).toContainText('Offline. Report not sent.');
     await expect(page.getByText("Couldn't submit score")).toHaveCount(0);
     await shot(page, 'w1-score-offline');
     expect(server.posts()).toBe(0);
@@ -239,6 +240,168 @@ test.describe('Score report on a weak signal', () => {
     await shot(page, 'w1-score-sent-after-reconnect');
     expect(server.posts()).toBe(1);
     expect(server.stored()).toBe(1);
+  });
+
+  const BEFORE = 'Rail Riders beat Drop Shots 2-0.';
+  const AFTER = 'Rail Riders beat Drop Shots 2-1.';
+  /** Long enough for a dropped press to go out, if it still could. */
+  const reconnect = async (page: Page) => {
+    await page.context().setOffline(false);
+    await expect(page.getByTestId('offline-banner')).toBeHidden();
+    await page.waitForTimeout(700);
+  };
+  const submitOffline = async (page: Page) => {
+    const server = await mockServer(page);
+    await openAndFill(page);
+    await page.getByLabel(/Score Report/).fill(BEFORE);
+    await page.waitForLoadState('networkidle');
+    await page.context().setOffline(true);
+    await submit(page).tap();
+    await expect(dialog(page).getByRole('status')).toContainText('Offline. Report not sent.');
+    return server;
+  };
+
+  test('an edit while offline drops the old report, and a new tap sends the new text once', async ({
+    page,
+  }) => {
+    const server = await submitOffline(page);
+    await page.getByLabel(/Score Report/).fill(AFTER);
+    await expect(dialog(page).getByRole('status')).toContainText('You changed the report');
+    await shot(page, 'w1-score-offline-edited');
+    await reconnect(page);
+    expect(server.messages).toEqual([]);
+    await expect(page.getByLabel(/Score Report/)).toHaveValue(AFTER);
+
+    await submit(page).tap();
+    await expect(page.getByText('Score sent', { exact: true })).toBeVisible();
+    expect(server.messages).toEqual([AFTER]);
+  });
+
+  test('Stop waiting keeps the text and sends nothing', async ({ page }) => {
+    const server = await submitOffline(page);
+    const stop = page.getByRole('button', { name: 'Stop waiting' });
+    // Twice in one place: the second tap must not close the form.
+    await stop.dblclick();
+    await expect(dialog(page).getByRole('status')).toContainText('Stopped. Report not sent.');
+    await reconnect(page);
+    expect(server.messages).toEqual([]);
+    await expect(page.getByLabel(/Score Report/)).toHaveValue(BEFORE);
+  });
+
+  for (const by of ['Escape', 'a swipe down'] as const) {
+    test(`${by} while it waits closes the form and sends nothing`, async ({ page }) => {
+      const server = await submitOffline(page);
+      if (by === 'Escape') await page.keyboard.press('Escape');
+      else {
+        const box = await dialog(page).boundingBox();
+        if (!box) throw new Error('no form');
+        await page.mouse.move(box.x + box.width / 2, box.y + 20);
+        await page.mouse.down();
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height * 0.8, { steps: 8 });
+        await page.mouse.up();
+      }
+      await expect(dialog(page)).toBeHidden();
+      await reconnect(page);
+      expect(server.messages).toEqual([]);
+    });
+  }
+
+  test('a signal lost during the check starts the wait again', async ({ page }) => {
+    const server = await mockServer(page);
+    await openAndFill(page);
+    await page.getByLabel(/Score Report/).fill(BEFORE);
+    await page.waitForLoadState('networkidle');
+    server.league.readDelayMs = 1500;
+    await submit(page).tap();
+    await expect(dialog(page).getByRole('status')).toContainText('Checking this match.');
+    await page.context().setOffline(true);
+    await expect(dialog(page).getByRole('status')).toContainText('Offline. Report not sent.');
+    server.league.readDelayMs = 0;
+    server.league.match = { iscompleted: true };
+    await reconnect(page);
+    await expect(dialog(page).getByRole('alert')).toContainText('official result');
+    expect(server.messages).toEqual([]);
+  });
+
+  test('a match moved to a later night takes no report and keeps the text', async ({ page }) => {
+    const server = await mockServer(page);
+    await openAndFill(page);
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    server.league.match = { iscompleted: false, date: tomorrow };
+    await submit(page).tap();
+    await expect(dialog(page).getByRole('alert')).toContainText('This match changed');
+    await expect(page.getByLabel(/Score Report/)).toHaveValue(/2-1/);
+    expect(server.messages).toEqual([]);
+    await shot(page, 'w1-score-match-moved');
+  });
+
+  test.describe('at 200% text on a small phone', () => {
+    test.use({ viewport: { width: 320, height: 568 } });
+
+    /** Each button's words, and whether they stay inside its edges. */
+    const textOutside = (page: Page) =>
+      dialog(page).evaluate((form) =>
+        [...form.querySelectorAll('button, a')]
+          .filter((control) => (control.textContent ?? '').trim())
+          .flatMap((control) => {
+            const range = document.createRange();
+            range.selectNodeContents(control);
+            const text = range.getBoundingClientRect();
+            const edge = control.getBoundingClientRect();
+            const isInside =
+              text.left >= edge.left &&
+              text.right <= edge.right &&
+              text.top >= edge.top &&
+              text.bottom <= edge.bottom &&
+              edge.left >= 0 &&
+              edge.right <= window.innerWidth;
+            return isInside ? [] : [control.textContent];
+          })
+      );
+    const footer = async (page: Page, name: string) => {
+      await dialog(page).getByRole('button').last().scrollIntoViewIfNeeded();
+      expect(await textOutside(page), name).toEqual([]);
+      await shot(page, `w1-footer-200-${name}`);
+    };
+
+    test('every control keeps its words inside, in each state', async ({ page }) => {
+      PENDING_MATCH.team1_name = 'Burning Holes & Taking Souls of Lancaster';
+      const server = await mockServer(page, { delayMs: 1500 });
+      await openAndFill(page);
+      await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+      await page.waitForLoadState('networkidle');
+      await footer(page, 'ready');
+
+      await page.context().setOffline(true);
+      await submit(page).click();
+      await expect(page.getByRole('button', { name: 'Waiting for signal' })).toBeVisible();
+      await footer(page, 'offline');
+      await page.getByRole('button', { name: 'Stop waiting' }).click();
+      await expect(submit(page)).toBeFocused();
+      await footer(page, 'stopped');
+      await reconnect(page);
+
+      server.league.readDelayMs = 1500;
+      await submit(page).click();
+      await expect(page.getByRole('button', { name: 'Checking' })).toBeVisible();
+      await footer(page, 'checking');
+      await expect(page.getByRole('button', { name: 'Sending...' })).toBeVisible();
+      await footer(page, 'sending');
+      await expect(dialog(page)).toBeHidden();
+      server.league.readDelayMs = 0;
+
+      await page.getByRole('button', { name: /^Send correction/ }).click();
+      const correction = page.getByRole('dialog', { name: 'Send a correction' });
+      await expect(correction).toBeVisible();
+      server.league.match = { iscompleted: true };
+      await page.getByLabel(/Your Name/).fill('Pat');
+      await page.getByLabel(/Score Report/).fill(AFTER);
+      await submit(page).click();
+      await expect(correction.getByRole('alert')).toContainText('official result');
+      const outside = await correction.evaluate((form) => form.scrollWidth - form.clientWidth);
+      expect(outside).toBeLessThanOrEqual(0);
+      await shot(page, 'w1-footer-200-official');
+    });
   });
 
   // Progressier injects its floating install button into <body> at run time
