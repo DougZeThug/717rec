@@ -146,7 +146,9 @@ test.describe('the story', () => {
     const card = await openCard(page, FIREBALL);
     await expect(picker(page)).toHaveValue('final-run');
     await expect(card).toContainText('One game from forcing a reset.');
-    await expect(card).toContainText('They still needed another win for the title.');
+    await expect(card).toContainText(
+      'Here for Fireball swept Burning Holes & Taking Souls twice on the way to the final. A win there would only have forced a second final.'
+    );
     await expect(card.getByRole('listitem')).toHaveText([
       /Winners Semi-Final: Here for Fireball beat Burning Holes & Taking Souls 2–0\./,
       /Winners Final: Here for Fireball lost to Hole Enchilada Dogs 0–2\./,
