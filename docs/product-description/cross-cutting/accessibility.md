@@ -350,8 +350,11 @@ history, playoffs, help — and three tabs of the admin dashboard: timeslots,
 scores, and teams. A Lighthouse run on four pages — home, `/schedule`, `/stats`
 and one team's page — also blocks merges below an accessibility score of 0.9.
 
+Since 2026-12-30 the browser tests also scan Help, Contact and Sign in at phone width, in light and dark
+(`e2e/first-steps.spec.ts`).
+
 Everything else gets no axe scan. That includes `/schedule` and a team's own
-page (Lighthouse checks those two, with a smaller rule set), `/compare`, `/insights`, `/message-board`, `/my-team`, `/contact`, `/auth`,
+page (Lighthouse checks those two, with a smaller rule set), `/compare`, `/insights`, `/message-board`, `/my-team`,
 `/setup-profile`, `/oauth/consent`, the page-not-found screen, and **the whole
 of live scoring** — the one surface used under pressure, on a phone, by two
 people at once.
