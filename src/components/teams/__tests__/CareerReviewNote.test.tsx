@@ -13,14 +13,14 @@ const season = (seasonName: string, isCorrected: boolean) => ({
 });
 
 describe('CareerReviewNote', () => {
-  it('names the seasons whose old result the career figures still count', () => {
+  it('names the seasons whose new result the career figures count', () => {
     breakdown.mockReturnValue({
       advancedStats: { seasons: [season('Fall 2026', true), season('Summer 2026', false)] },
     });
     render(<CareerReviewNote teamId="t1" />);
     expect(
       screen.getByText(
-        'A result changed after the season closed: Fall 2026. These career figures still count the old result.'
+        'A result changed after the season closed: Fall 2026. These career figures count the new result. The ones that it leaves open are under review.'
       )
     ).toBeInTheDocument();
   });

@@ -99,4 +99,13 @@ describe('ComparisonStatRow', () => {
     expect(screen.getByText('4')).toHaveClass('text-primary-text');
     expect(screen.getByText('4')).not.toHaveClass('text-primary');
   });
+
+  it('marks nobody ahead while one side is under review, and shows no number for it', () => {
+    setup({ isInReview1: true });
+
+    expect(screen.getByText('Under review')).toBeInTheDocument();
+    expect(screen.queryByText(/62\.5/)).not.toBeInTheDocument();
+    const other = screen.getByText(/41\.0/);
+    expect(other.className).not.toContain('text-primary');
+  });
 });

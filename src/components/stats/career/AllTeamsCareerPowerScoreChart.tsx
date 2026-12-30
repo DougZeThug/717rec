@@ -7,7 +7,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { MultiSelect } from '@/components/ui/multi-select';
 import { SectionError } from '@/components/ui/SectionError';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TeamCareerData, useAllTeamsCareerPowerScores } from '@/hooks/useAllTeamsCareerPowerScores';
+import { useCheckedCareerChart } from '@/hooks/career/useCheckedCareerChart';
+import type { TeamCareerData } from '@/hooks/useAllTeamsCareerPowerScores';
 import { useIsDarkSurface } from '@/hooks/useIsDarkSurface';
 import { useIsMobile } from '@/hooks/useMobile';
 import { cn } from '@/lib/utils';
@@ -52,7 +53,7 @@ const transformDataForChart = (teamsData?: TeamCareerData[]): CareerChartPoint[]
 
 /** The colour key under the chart, one row per highlighted team. */
 const SelectedTeamsLegend: React.FC<{
-  teamsData: ReturnType<typeof useAllTeamsCareerPowerScores>['data'];
+  teamsData?: TeamCareerData[];
   selectedTeamIds: string[];
   isDark: boolean;
 }> = ({ teamsData, selectedTeamIds, isDark }) => (
@@ -75,6 +76,21 @@ const SelectedTeamsLegend: React.FC<{
   </div>
 );
 
+/** Why a line has a gap: a result of that season was corrected after its score was made. */
+const ReviewNote: React.FC<{ teamsData?: TeamCareerData[] }> = ({ teamsData = [] }) => {
+  const held = teamsData.flatMap((team) =>
+    team.seasonData
+      .filter((season) => season.isInReview)
+      .map((season) => `${team.teamName} (${season.seasonName})`)
+  );
+  if (held.length === 0) return null;
+  return (
+    <p className="mt-4 text-xs text-muted-foreground">
+      Power Score under review: {held.join(', ')}.
+    </p>
+  );
+};
+
 /** The multi-select that picks which teams to draw bold. */
 const TeamHighlightPicker: React.FC<{
   options: { value: string; label: string }[];
@@ -94,7 +110,7 @@ const TeamHighlightPicker: React.FC<{
 /** The open panel once the seasons are in: team picker hint, the chart and the colour key. */
 const ChartBody: React.FC<{
   chartData: CareerChartPoint[];
-  teamsData: ReturnType<typeof useAllTeamsCareerPowerScores>['data'];
+  teamsData?: TeamCareerData[];
   teamOptions: { value: string; label: string }[];
   selectedTeamIds: string[];
   onSelectedChange: (ids: string[]) => void;
@@ -142,6 +158,7 @@ const ChartBody: React.FC<{
         isDark={isDark}
       />
     )}
+    <ReviewNote teamsData={teamsData} />
   </>
 );
 
@@ -150,12 +167,7 @@ const AllTeamsCareerPowerScoreChartComponent: React.FC = () => {
   // Read only once the card is opened: a closed card asks for nothing.
   // isPending, not isLoading: offline, the read waits paused with no data,
   // and isLoading is false then, which left the opened card blank.
-  const {
-    data: teamsData,
-    isPending,
-    isError,
-    refetch,
-  } = useAllTeamsCareerPowerScores({ enabled: isOpen });
+  const { data: teamsData, isPending, isError, refetch } = useCheckedCareerChart(isOpen);
   const { resolvedTheme } = useTheme();
   const isMobile = useIsMobile();
   const isDark = useIsDarkSurface();

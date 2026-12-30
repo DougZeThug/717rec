@@ -2,6 +2,7 @@ import React from 'react';
 
 import { PercentileFromResult } from '@/components/ui/PercentileBadge';
 import { cn } from '@/lib/utils';
+import { UNDER_REVIEW } from '@/utils/career/careerReview';
 import { PercentileResult } from '@/utils/percentileUtils';
 
 interface ComparisonStatRowProps {
@@ -10,6 +11,9 @@ interface ComparisonStatRowProps {
   value2: string | number;
   numericValue1?: number;
   numericValue2?: number;
+  /** A corrected result leaves this side's figure open: the row says so and marks nobody ahead. */
+  isInReview1?: boolean;
+  isInReview2?: boolean;
   percentile1?: PercentileResult | null;
   percentile2?: PercentileResult | null;
   higherIsBetter?: boolean;
@@ -31,37 +35,50 @@ const pickWinner = (
   return (higherIsBetter ? num1 > num2 : num1 < num2) ? 'team1' : 'team2';
 };
 
+const Value: React.FC<{ isInReview: boolean; isAhead: boolean; children: React.ReactNode }> = ({
+  isInReview,
+  isAhead,
+  children,
+}) =>
+  isInReview ? (
+    <span className="text-sm text-muted-foreground">{UNDER_REVIEW}</span>
+  ) : (
+    <span className={cn('text-base font-semibold tabular-nums', isAhead && 'text-primary-text')}>
+      {children}
+    </span>
+  );
+
 export const ComparisonStatRow: React.FC<ComparisonStatRowProps> = ({
   label,
   value1,
   value2,
   numericValue1,
   numericValue2,
+  isInReview1 = false,
+  isInReview2 = false,
   percentile1,
   percentile2,
   higherIsBetter = true,
   showPercentiles = true,
   suffix = '',
 }) => {
-  const winner = pickWinner(
-    toNumber(numericValue1, value1),
-    toNumber(numericValue2, value2),
-    higherIsBetter
-  );
+  const winner =
+    isInReview1 || isInReview2
+      ? 'tie'
+      : pickWinner(
+          toNumber(numericValue1, value1),
+          toNumber(numericValue2, value2),
+          higherIsBetter
+        );
 
   return (
     <div className="grid grid-cols-3 gap-2 py-3 border-b border-border/50 last:border-0">
       {/* Team 1 Value */}
       <div className="flex flex-col items-start gap-1">
-        <span
-          className={cn(
-            'text-base font-semibold tabular-nums',
-            winner === 'team1' && 'text-primary-text'
-          )}
-        >
+        <Value isInReview={isInReview1} isAhead={winner === 'team1'}>
           {value1}
           {suffix}
-        </span>
+        </Value>
         {/* PercentileFromResult, not PercentileBadge: it hides the badge for a
             team with nothing to measure. Called directly, the badge painted that
             team a red "0%" pill, which reads as worst in the league rather than
@@ -80,15 +97,10 @@ export const ComparisonStatRow: React.FC<ComparisonStatRowProps> = ({
 
       {/* Team 2 Value */}
       <div className="flex flex-col items-end gap-1">
-        <span
-          className={cn(
-            'text-base font-semibold tabular-nums',
-            winner === 'team2' && 'text-primary-text'
-          )}
-        >
+        <Value isInReview={isInReview2} isAhead={winner === 'team2'}>
           {value2}
           {suffix}
-        </span>
+        </Value>
         {showPercentiles && percentile2 && (
           <PercentileFromResult result={percentile2} size="xs" statName={label} />
         )}

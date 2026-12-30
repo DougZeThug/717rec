@@ -9,7 +9,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTeamSeasonBreakdown } from '@/hooks/teams/seasonBreakdown';
 
-import { useDeniedSeason, withoutDeniedPlace } from './seasonCard/deniedSeason';
+import { useDeniedSeasons, withoutDeniedPlace } from './seasonCard/deniedSeason';
 
 interface TeamAdvancedStatsSectionProps {
   teamId: string;
@@ -17,11 +17,11 @@ interface TeamAdvancedStatsSectionProps {
 
 const TeamAdvancedStatsSection: React.FC<TeamAdvancedStatsSectionProps> = ({ teamId }) => {
   const { advancedStats: stored, isLoading, error, refetch } = useTeamSeasonBreakdown(teamId);
-  const deniedSeason = useDeniedSeason();
+  const deniedSeasons = useDeniedSeasons();
   const advancedStats = stored && {
     ...stored,
-    seasons: stored.seasons.map((season) => withoutDeniedPlace(season, deniedSeason)),
-    bestSeason: stored.bestSeason && withoutDeniedPlace(stored.bestSeason, deniedSeason),
+    seasons: stored.seasons.map((season) => withoutDeniedPlace(season, deniedSeasons)),
+    bestSeason: stored.bestSeason && withoutDeniedPlace(stored.bestSeason, deniedSeasons),
   };
   const [expandedSeasons, setExpandedSeasons] = useState<Set<string>>(new Set());
 

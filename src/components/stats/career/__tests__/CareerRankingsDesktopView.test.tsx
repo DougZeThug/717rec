@@ -10,6 +10,10 @@ vi.mock('@/components/shared/TeamLogo', () => ({
   TeamLogo: ({ teamName }: { teamName: string }) => <img alt={teamName} src="" />,
 }));
 
+/** The rows in the order given, each with its number. */
+const placed = (rankings: CareerRanking[]) =>
+  rankings.map((row, index) => ({ ranking: row, place: index + 1 }));
+
 const ranking = (teamId: string, teamName: string): CareerRanking => ({
   teamId,
   teamName,
@@ -45,7 +49,7 @@ describe('CareerRankingsDesktopView', () => {
     render(
       <MemoryRouter>
         <CareerRankingsDesktopView
-          rankings={[ranking('t1', 'Rail Riders')]}
+          rows={placed([ranking('t1', 'Rail Riders')])}
           sortOptions={sortOptions}
           onSortChange={vi.fn()}
         />
@@ -71,7 +75,7 @@ describe('CareerRankingsDesktopView', () => {
     render(
       <MemoryRouter>
         <CareerRankingsDesktopView
-          rankings={[ranking('t1', 'Burning Holes & Taking Souls')]}
+          rows={placed([ranking('t1', 'Burning Holes & Taking Souls')])}
           sortOptions={sortOptions}
           onSortChange={vi.fn()}
         />
@@ -87,12 +91,12 @@ describe('CareerRankingsDesktopView', () => {
     render(
       <MemoryRouter>
         <CareerRankingsDesktopView
-          rankings={[
+          rows={placed([
             ranking('t1', 'Rail Riders'),
             ranking('t2', 'Bag Bandits'),
             ranking('t3', 'Hole Hunters'),
             ranking('t4', 'Corn Kings'),
-          ]}
+          ])}
           sortOptions={sortOptions}
           onSortChange={vi.fn()}
         />
@@ -111,7 +115,7 @@ describe('CareerRankingsDesktopView', () => {
       render(
         <MemoryRouter>
           <CareerRankingsDesktopView
-            rankings={[{ ...ranking('t1', 'Rail Riders'), championships: 2, runnerUps: 1 }]}
+            rows={placed([{ ...ranking('t1', 'Rail Riders'), championships: 2, runnerUps: 1 }])}
             sortOptions={sortOptions}
             onSortChange={vi.fn()}
           />
@@ -128,5 +132,48 @@ describe('CareerRankingsDesktopView', () => {
       expect(container.querySelector('[data-placement="runner_up"]')).not.toBeNull();
       expect(screen.queryByText(/🏆/u)).not.toBeInTheDocument();
     });
+  });
+
+  it('says under review in the place of an open figure, and gives no rank', () => {
+    const held = {
+      ...ranking('t1', 'Rail Riders'),
+      inReview: { careerPowerScore: { low: 60, high: 70 } },
+    };
+    render(
+      <MemoryRouter>
+        <CareerRankingsDesktopView
+          rows={[{ ranking: held, place: null }]}
+          sortOptions={sortOptions}
+          onSortChange={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Under review')).toBeInTheDocument();
+    expect(screen.queryByText('1520.0')).not.toBeInTheDocument();
+    expect(screen.getByText('20-10')).toBeInTheDocument();
+    expect(screen.getByText('–')).toHaveClass('paper-rank');
+  });
+
+  it.each([
+    [0, 'Under review'],
+    [7, '7 or 8 titles'],
+  ])('says what %i sure titles can be while one is open', (championships, text) => {
+    const open = {
+      ...ranking('t1', 'Rail Riders'),
+      championships,
+      inReview: { championships: { low: championships, high: championships + 1 } },
+    };
+    render(
+      <MemoryRouter>
+        <CareerRankingsDesktopView
+          rows={placed([open])}
+          sortOptions={sortOptions}
+          onSortChange={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText(text)).toBeInTheDocument();
   });
 });

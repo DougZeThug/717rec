@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TeamCareerData } from '@/hooks/useAllTeamsCareerPowerScores';
+import type { RecordBookSource } from '@/utils/history/recordBook';
 
 import { AllTeamsCareerPowerScoreChart } from '../AllTeamsCareerPowerScoreChart';
 
@@ -21,6 +22,7 @@ let query: {
   data: undefined,
   isPending: false,
 };
+let source: RecordBookSource | undefined;
 const askedWith: Array<{ enabled?: boolean } | undefined> = [];
 
 vi.mock('@/hooks/useIsDarkSurface', () => ({ useIsDarkSurface: () => isDarkSurface }));
@@ -31,6 +33,10 @@ vi.mock('@/hooks/useAllTeamsCareerPowerScores', () => ({
     askedWith.push(options);
     return query;
   },
+}));
+
+vi.mock('@/hooks/history/useRecordBookSource', () => ({
+  useRecordBookSource: () => ({ data: source }),
 }));
 
 /** jsdom has no layout, so the responsive box would collapse to nothing. */
@@ -67,6 +73,7 @@ const teamCareer = (id: string, name: string, scores: Array<number | null>): Tea
   teamName: name,
   divisionName: 'Competitive',
   seasonData: scores.map((powerScore, i) => ({
+    seasonId: `s${i + 1}`,
     seasonName: `Season ${i + 1}`,
     powerScore,
     seasonOrder: i + 1,
@@ -88,6 +95,7 @@ describe('AllTeamsCareerPowerScoreChart', () => {
   beforeEach(() => {
     isDarkSurface = false;
     isMobile = false;
+    source = undefined;
     resolvedTheme = 'light';
     query = {
       // power_score is stored as a fraction; the chart plots it out of 100.
@@ -234,6 +242,56 @@ describe('AllTeamsCareerPowerScoreChart', () => {
         name: 'Line chart of career power scores across 2 seasons for 2 teams. Scores in the latest season, Season 2, highest first: Tigers 75.0; Lions 65.0.',
       })
     ).toBeInTheDocument();
+  });
+
+  it('leaves out a score that a later correction made old, and says so', async () => {
+    const user = userEvent.setup();
+    const row = (teamId: string, matchWins: number, matchLosses: number, powerScore: number) => ({
+      teamId,
+      seasonId: 's2',
+      champion: false,
+      divisionName: 'Competitive',
+      matchWins,
+      matchLosses,
+      gameWins: matchWins * 2,
+      gameLosses: matchLosses * 2,
+      powerScore,
+    });
+    source = {
+      seasons: [
+        {
+          id: 's2',
+          name: 'Season 2',
+          startDate: null,
+          endDate: null,
+          isActive: false,
+          playoffsActive: false,
+        },
+      ],
+      teams: [],
+      brackets: [],
+      playoffMatches: [],
+      // The Tigers' win was corrected to a loss after the season closed.
+      seasonStats: [row('t1', 1, 0, 0.75), row('t2', 0, 1, 0.65)],
+      regularMatches: [
+        {
+          id: 'm1',
+          seasonId: 's2',
+          date: null,
+          team1Id: 't1',
+          team2Id: 't2',
+          winnerId: 't2',
+          games: [0, 2],
+        },
+      ],
+    };
+    renderChart();
+    await open(user);
+
+    expect(
+      screen.getByText('Power Score under review: Tigers (Season 2), Lions (Season 2).')
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('group')).not.toHaveAccessibleName(/75\.0|65\.0/);
   });
 
   it('draws one line per team', async () => {

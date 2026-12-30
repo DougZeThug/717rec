@@ -7,11 +7,13 @@ import { PercentileFromResult } from '@/components/ui/PercentileBadge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useTeamTotalsComputed } from '@/hooks/career/useTeamTotalsComputed';
 import { useLeaguePercentiles } from '@/hooks/useLeaguePercentiles';
+import type { CareerFigure } from '@/types/career';
+import { countText, isInReview, UNDER_REVIEW } from '@/utils/career/careerReview';
 import { getPowerScoreColor, getSosColor, getSweepRateColor } from '@/utils/colors';
 import { formatOrdinal } from '@/utils/percentileUtils';
 
 import PlayoffHistoryList from './PlayoffHistoryList';
-import { useDeniedSeason, withoutDeniedFinish } from './seasonCard/deniedSeason';
+import { useDeniedSeasons, withoutDeniedFinish } from './seasonCard/deniedSeason';
 
 interface TeamTotalsProps {
   teamId: string;
@@ -44,7 +46,11 @@ interface CareerStatTileProps {
   children: React.ReactNode;
   /** Extra line under the value. */
   footer?: React.ReactNode;
+  /** A corrected result leaves the figure open: the tile says so and shows no number. */
+  inReview?: boolean;
 }
+
+const IN_REVIEW_VALUE = 'mt-1.5 text-sm text-muted-foreground';
 
 // Value type: big poster numbers for the headline stats, mono for the rest.
 const PRIMARY_VALUE =
@@ -59,6 +65,7 @@ const CareerStatTile: React.FC<CareerStatTileProps> = ({
   primary = false,
   children,
   footer,
+  inReview = false,
 }) => (
   <div className="flex flex-col min-w-0">
     {/* A headline label keeps two lines of room on a phone, so the big
@@ -69,10 +76,16 @@ const CareerStatTile: React.FC<CareerStatTileProps> = ({
     >
       {label}
     </span>
-    <div className={`${primary ? PRIMARY_VALUE : SECONDARY_VALUE} ${valueClassName}`}>
-      {children}
-    </div>
-    {footer}
+    {inReview ? (
+      <div className={IN_REVIEW_VALUE}>{UNDER_REVIEW}</div>
+    ) : (
+      <>
+        <div className={`${primary ? PRIMARY_VALUE : SECONDARY_VALUE} ${valueClassName}`}>
+          {children}
+        </div>
+        {footer}
+      </>
+    )}
   </div>
 );
 
@@ -102,7 +115,7 @@ const DivisionRecordCard: React.FC<DivisionRecordCardProps> = ({ name, record })
 const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) => {
   const { totals, isLoading, error, refetch } = useTeamTotalsComputed(teamId);
   const { getTeamPercentiles } = useLeaguePercentiles();
-  const deniedSeason = useDeniedSeason();
+  const deniedSeasons = useDeniedSeasons();
 
   const percentiles = getTeamPercentiles(teamId);
 
@@ -175,7 +188,11 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
     );
   }
 
-  const { championships, runnerUps, finishes } = withoutDeniedFinish(totals, deniedSeason);
+  const { championships, runnerUps, finishes } = withoutDeniedFinish(totals, deniedSeasons);
+  const reviewed = { inReview: totals.in_review };
+  const titles = countText(reviewed, 'championships', championships);
+  const seconds = countText(reviewed, 'runnerUps', runnerUps);
+  const isHeld = (figure: CareerFigure) => isInReview(reviewed, figure);
   const hasDivisionRecords =
     totals.division_records &&
     (totals.division_records.competitive.wins + totals.division_records.competitive.losses > 0 ||
@@ -186,7 +203,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
     <>
       {/* Headline numbers first, large; the supporting numbers below, smaller. */}
       <div className="grid grid-cols-3 gap-4 md:gap-6 pb-4 border-b border-border">
-        <CareerStatTile label="Career Record" primary>
+        <CareerStatTile label="Career Record" primary inReview={isHeld('careerMatchWins')}>
           {totals.career_match_wins}-{totals.career_match_losses}
           {percentiles && (
             <PercentileFromResult result={percentiles.winPercentage} statName="Win %" />
@@ -206,13 +223,15 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
             </>
           }
           primary
+          inReview={titles === UNDER_REVIEW}
         >
-          {championships || 0}
+          {titles}
         </CareerStatTile>
 
         <CareerStatTile
           label="Career Power Score"
           primary
+          inReview={isHeld('careerPowerScore')}
           valueClassName={getPowerScoreColor(totals.career_power_score)}
           footer={
             percentiles &&
@@ -233,7 +252,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6 mt-4">
-        <CareerStatTile label="Career Games">
+        <CareerStatTile label="Career Games" inReview={isHeld('careerGameWins')}>
           {totals.career_game_wins}-{totals.career_game_losses}
         </CareerStatTile>
 
@@ -241,10 +260,13 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
           {totals.career_playoff_wins}-{totals.career_playoff_losses}
         </CareerStatTile>
 
-        <CareerStatTile label="Runner-ups">{runnerUps || 0}</CareerStatTile>
+        <CareerStatTile label="Runner-ups" inReview={seconds === UNDER_REVIEW}>
+          {seconds}
+        </CareerStatTile>
 
         <CareerStatTile
           label="Career Sweep Rate"
+          inReview={isHeld('careerSweepRate')}
           valueClassName={getSweepRateColor(totals.career_sweep_rate)}
           footer={
             <span className="text-xs tabular-nums text-muted-foreground mt-1">
@@ -271,6 +293,7 @@ const TeamTotals: React.FC<TeamTotalsProps> = ({ teamId, standalone = false }) =
 
         <CareerStatTile
           label="Career SOS"
+          inReview={isHeld('careerSos')}
           valueClassName={
             totals.career_sos > 0 ? getSosColor(totals.career_sos) : 'text-muted-foreground'
           }

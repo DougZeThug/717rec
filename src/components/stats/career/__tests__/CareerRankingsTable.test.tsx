@@ -16,11 +16,11 @@ vi.mock('@/components/stats/career/CareerRankingsDesktopView', () => ({
   default: ({
     sortOptions,
     onSortChange,
-    rankings,
+    rows,
   }: {
     sortOptions: { field: string; direction: string };
     onSortChange: (field: string) => void;
-    rankings: { teamId: string; careerPowerScore: number }[];
+    rows: { ranking: { teamId: string; careerPowerScore: number } }[];
   }) => (
     <div
       data-testid="career-desktop-view"
@@ -33,7 +33,7 @@ vi.mock('@/components/stats/career/CareerRankingsDesktopView', () => ({
       <button data-testid="sort-careerMatchWins" onClick={() => onSortChange('careerMatchWins')}>
         Sort careerMatchWins
       </button>
-      {rankings.map((r) => (
+      {rows.map(({ ranking: r }) => (
         <div
           key={r.teamId}
           data-testid={`career-row-${r.teamId}`}

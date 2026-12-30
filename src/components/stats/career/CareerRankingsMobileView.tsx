@@ -8,6 +8,12 @@ import { PowerScoreGauge } from '@/components/ui/power-score-gauge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 import { CareerRanking } from '@/types/career';
+import {
+  countText,
+  isInReview,
+  type PlacedRanking,
+  UNDER_REVIEW,
+} from '@/utils/career/careerReview';
 import { getPowerScoreColor, getSosColor } from '@/utils/colors';
 import { getWinPercentageColor } from '@/utils/colors/winPercentageColors';
 import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
@@ -17,7 +23,7 @@ import { RankedByControl } from '../RankedByControl';
 import { CareerSortOptions } from './types';
 
 interface CareerRankingsMobileViewProps {
-  rankings: CareerRanking[];
+  rows: PlacedRanking[];
   sortOptions: CareerSortOptions;
   onSortChange: (field: string) => void;
   /**
@@ -36,7 +42,7 @@ const formatPercentage = (value: number) => `${(value * 100).toFixed(1)}%`;
  * wait, so a cold load does not fetch every logo up front.
  */
 const EAGER_LOGO_ROWS = 8;
-const logoLoading = (rank: number): 'eager' | 'lazy' => (rank > EAGER_LOGO_ROWS ? 'lazy' : 'eager');
+const logoLoading = (row: number): 'eager' | 'lazy' => (row > EAGER_LOGO_ROWS ? 'lazy' : 'eager');
 
 // Same shades as the shared win % colours (4.5:1 or more on the paper).
 const gameWinPercentageColorClass = (pct: number) => {
@@ -86,26 +92,38 @@ const FIGURES: Record<string, (r: CareerRanking) => [value: React.ReactNode, cla
       : '-',
     INK,
   ],
-  championships: (r) => [r.championships, INK],
+  championships: (r) => [countText(r, 'championships', r.championships), INK],
   careerSos: (r) => [r.careerSos.toFixed(3), getSosColor(r.careerSos)],
 };
 
+/** The number and its colour, or the words in its place while a corrected result leaves it open. */
+const figureOf = (ranking: CareerRanking, field: string) =>
+  isInReview(ranking, field) && !(field === 'championships' && ranking.championships > 0)
+    ? { value: UNDER_REVIEW, className: 'text-xs font-normal text-muted-foreground' }
+    : { value: FIGURES[field](ranking)[0], className: FIGURES[field](ranking)[1] };
+
 const CompactRecord: React.FC<{ ranking: CareerRanking }> = ({ ranking }) => (
   <p className="text-xs text-muted-foreground tabular-nums">
-    <span className="font-bold">
-      {ranking.careerMatchWins}-{ranking.careerMatchLosses}
-    </span>
-    <span className={cn('ml-1', getWinPercentageColor(ranking.careerWinPercentage))}>
-      ({formatPercentage(ranking.careerWinPercentage)})
-    </span>
+    {isInReview(ranking, 'careerMatchWins') ? (
+      'Record under review'
+    ) : (
+      <>
+        <span className="font-bold">
+          {ranking.careerMatchWins}-{ranking.careerMatchLosses}
+        </span>
+        <span className={cn('ml-1', getWinPercentageColor(ranking.careerWinPercentage))}>
+          ({formatPercentage(ranking.careerWinPercentage)})
+        </span>
+      </>
+    )}
   </p>
 );
 
 // Team logo, name and record, linked to the team page (compact card)
 const CompactTeamLink: React.FC<{
   ranking: CareerRanking;
-  rank: number;
-}> = ({ ranking, rank }) => (
+  row: number;
+}> = ({ ranking, row }) => (
   <Link
     to={`/teams/${toTeamSlug(ranking.teamName)}`}
     className="flex items-center gap-2 flex-1 min-w-20 group"
@@ -117,7 +135,7 @@ const CompactTeamLink: React.FC<{
       size="sm"
       className="shrink-0"
       decorative
-      loading={logoLoading(rank)}
+      loading={logoLoading(row)}
     />
     <div className="min-w-0 flex-1">
       <h3 className="text-sm font-semibold leading-tight break-words text-foreground group-hover:text-primary transition-colors">
@@ -129,10 +147,7 @@ const CompactTeamLink: React.FC<{
 );
 
 // Team logo and name, linked to the team page (detailed card)
-const DetailedTeamLink: React.FC<{ ranking: CareerRanking; rank: number }> = ({
-  ranking,
-  rank,
-}) => (
+const DetailedTeamLink: React.FC<{ ranking: CareerRanking; row: number }> = ({ ranking, row }) => (
   <Link
     to={`/teams/${toTeamSlug(ranking.teamName)}`}
     className="flex items-center gap-2 min-w-0 group"
@@ -143,7 +158,7 @@ const DetailedTeamLink: React.FC<{ ranking: CareerRanking; rank: number }> = ({
       size="sm"
       className="shrink-0"
       decorative
-      loading={logoLoading(rank)}
+      loading={logoLoading(row)}
     />
     <div className="min-w-0">
       <h3 className="font-semibold text-sm transition-colors truncate text-foreground group-hover:text-primary">
@@ -156,7 +171,7 @@ const DetailedTeamLink: React.FC<{ ranking: CareerRanking; rank: number }> = ({
 const TILES = ['careerWinPercentage', 'careerSos', 'careerGameWins', 'careerGameWinPercentage'];
 
 const StatTile: React.FC<{ ranking: CareerRanking; field: string }> = ({ ranking, field }) => {
-  const [value, className] = FIGURES[field](ranking);
+  const { value, className } = figureOf(ranking, field);
   return (
     <div className="paper-stat rounded-md bg-muted/50 px-2 py-1.5">
       <p className="text-xs text-muted-foreground leading-tight">{SORT_LABELS[field]}</p>
@@ -187,21 +202,25 @@ const DetailedStatGrid: React.FC<{ ranking: CareerRanking; playoff: boolean; wid
 // Compact card - mirrors standings compact design
 const CareerCompactCard: React.FC<{
   ranking: CareerRanking;
-  rank: number;
+  /** Its number in the order. Null: its place is not certain now. */
+  place: number | null;
+  row: number;
   sortField: string;
-}> = ({ ranking, rank, sortField }) => {
-  const [value, className] = FIGURES[sortField](ranking);
+}> = ({ ranking, place, row, sortField }) => {
+  const { value, className } = figureOf(ranking, sortField);
   return (
     <EntityCard className="paper-panel ranking-card p-2.5" withGradient={false}>
       {/* flex-wrap: with large text the number drops under the name, not over it. */}
       <div className="flex flex-wrap items-center gap-2">
         {/* Rank */}
         <div className="flex flex-col items-center w-7 shrink-0">
-          <span className="paper-rank text-sm font-bold tabular-nums text-foreground">{rank}</span>
+          <span className="paper-rank text-sm font-bold tabular-nums text-foreground">
+            {place ?? '–'}
+          </span>
         </div>
 
         {/* Team logo + name + record */}
-        <CompactTeamLink ranking={ranking} rank={rank} />
+        <CompactTeamLink ranking={ranking} row={row} />
 
         {/* Championship trophies; ranked by titles, the number on the right says it */}
         {ranking.championships > 0 && sortField !== 'championships' && (
@@ -227,17 +246,18 @@ const CareerCompactCard: React.FC<{
 // Detailed card - mirrors standings detailed design
 const CareerDetailedCard: React.FC<{
   ranking: CareerRanking;
-  rank: number;
+  place: number | null;
+  row: number;
   playoff: boolean;
   wide: boolean;
-}> = ({ ranking, rank, playoff, wide }) => {
+}> = ({ ranking, place, row, playoff, wide }) => {
   return (
     <EntityCard className="paper-panel ranking-card p-3" withGradient={false}>
       {/* Top row: Rank + championship trophies */}
       <div className="flex items-center justify-between mb-1">
         <div className="flex items-center gap-2">
           <span className="paper-rank text-lg font-bold whitespace-nowrap text-foreground">
-            #{rank}
+            {place === null ? '–' : `#${place}`}
           </span>
         </div>
         {ranking.championships > 0 && (
@@ -261,17 +281,27 @@ const CareerDetailedCard: React.FC<{
 
       {/* Team row: logo + name + record */}
       <div className="flex items-center justify-between mb-2">
-        <DetailedTeamLink ranking={ranking} rank={rank} />
-        <span className="text-base font-bold tabular-nums text-foreground shrink-0">
-          {ranking.careerMatchWins}-{ranking.careerMatchLosses}
-        </span>
+        <DetailedTeamLink ranking={ranking} row={row} />
+        {isInReview(ranking, 'careerMatchWins') ? (
+          <span className="shrink-0 text-xs text-muted-foreground">Record under review</span>
+        ) : (
+          <span className="text-base font-bold tabular-nums text-foreground shrink-0">
+            {ranking.careerMatchWins}-{ranking.careerMatchLosses}
+          </span>
+        )}
       </div>
 
       {/* Stats section: Power gauge left, 2x2 grid right */}
       <div className="flex items-center gap-3">
         {/* Power Score Gauge */}
         <div className="shrink-0">
-          <PowerScoreGauge score={ranking.careerPowerScore} size="md" showLabel />
+          {isInReview(ranking, 'careerPowerScore') ? (
+            <p className="w-20 text-center text-xs text-muted-foreground">
+              Power Score under review
+            </p>
+          ) : (
+            <PowerScoreGauge score={ranking.careerPowerScore} size="md" showLabel />
+          )}
         </div>
 
         {/* 2x2 stat grid */}
@@ -285,7 +315,7 @@ const CareerDetailedCard: React.FC<{
 const TOGGLE_ITEM = 'text-xs min-h-11 px-1 min-[375px]:px-2 py-1 rounded-md transition-all';
 
 const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
-  rankings,
+  rows,
   sortOptions,
   onSortChange,
   wide = false,
@@ -349,12 +379,13 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
 
       {/* Rankings list */}
       <div className="space-y-1.5">
-        {rankings.map((ranking, index) =>
+        {rows.map(({ ranking, place }, index) =>
           detailedView ? (
             <CareerDetailedCard
               key={ranking.teamId}
               ranking={ranking}
-              rank={index + 1}
+              place={place}
+              row={index + 1}
               playoff={wide || field === 'careerPlayoffWins'}
               wide={wide}
             />
@@ -362,7 +393,8 @@ const CareerRankingsMobileView: React.FC<CareerRankingsMobileViewProps> = ({
             <CareerCompactCard
               key={ranking.teamId}
               ranking={ranking}
-              rank={index + 1}
+              place={place}
+              row={index + 1}
               sortField={field}
             />
           )

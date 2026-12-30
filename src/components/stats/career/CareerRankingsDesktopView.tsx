@@ -12,7 +12,13 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
-import { CareerRanking } from '@/types/career';
+import type { CareerFigure, CareerRanking } from '@/types/career';
+import {
+  countText,
+  isInReview,
+  type PlacedRanking,
+  UNDER_REVIEW,
+} from '@/utils/career/careerReview';
 import { getPowerScoreColor, getSosColor } from '@/utils/colors';
 import { getWinPercentageColor } from '@/utils/colors/winPercentageColors';
 import { formatPowerScore } from '@/utils/powerScore/formatPowerScore';
@@ -22,17 +28,40 @@ import { SortableColumnHeader } from '../SortableColumnHeader';
 import { CareerSortOptions } from './types';
 
 interface CareerRankingsDesktopViewProps {
-  rankings: CareerRanking[];
+  rows: PlacedRanking[];
   sortOptions: CareerSortOptions;
   onSortChange: (field: string) => void;
 }
 
 const formatPercentage = (value: number) => `${(value * 100).toFixed(1)}%`;
 
-const rankClasses = (rank: number) => {
+const rankClasses = (rank: number | null) => {
+  if (rank === null) return 'text-muted-foreground';
   if (rank === 1) return 'text-amber-700 dark:text-amber-400';
   if (rank <= 3) return 'text-primary-text';
   return 'text-muted-foreground';
+};
+
+/** In the place of a figure that a corrected result leaves open. Two lines in a narrow column. */
+const HELD = (
+  <span className="block whitespace-normal text-xs font-normal leading-tight text-muted-foreground">
+    {UNDER_REVIEW}
+  </span>
+);
+
+/** The seals of a team's titles and second places, or words while one of the titles is open. */
+const Places: React.FC<{ ranking: CareerRanking }> = ({ ranking }) => {
+  const { championships, runnerUps } = ranking;
+  const titles = countText(ranking, 'championships', championships);
+  if (titles === UNDER_REVIEW) return HELD;
+  if (isInReview(ranking, 'championships')) return <>{titles} titles</>;
+  if (championships + runnerUps === 0) return <span className="text-muted-foreground">-</span>;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {championships > 0 && <PlacementCount placement="champion" count={championships} />}
+      {runnerUps > 0 && <PlacementCount placement="runner_up" count={runnerUps} />}
+    </span>
+  );
 };
 
 const headerCell = 'text-center px-1.5 whitespace-nowrap';
@@ -131,7 +160,7 @@ const CareerTableHeader: React.FC<
 );
 
 const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
-  rankings,
+  rows,
   sortOptions,
   onSortChange,
 }) => {
@@ -140,12 +169,13 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
       <Table className="w-full table-fixed">
         <CareerTableHeader sortOptions={sortOptions} onSortChange={onSortChange} />
         <TableBody>
-          {rankings.map((ranking, index) => {
-            const rank = index + 1;
+          {rows.map(({ ranking, place }, index) => {
+            const row = index + 1;
+            const isHeld = (figure: CareerFigure) => isInReview(ranking, figure);
             return (
               <TableRow key={ranking.teamId} className="hover:bg-muted/50">
                 <TableCell className={cn('text-center px-1.5 font-bold tabular-nums')}>
-                  <span className={cn('paper-rank', rankClasses(rank))}>{rank}</span>
+                  <span className={cn('paper-rank', rankClasses(place))}>{place ?? '–'}</span>
                 </TableCell>
                 <TableCell className="px-2">
                   <Link
@@ -159,7 +189,7 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                       size="sm"
                       className="shrink-0"
                       // The first rows show at once; the rest load near the screen.
-                      loading={rank > 8 ? 'lazy' : 'eager'}
+                      loading={row > 8 ? 'lazy' : 'eager'}
                       decorative
                     />
                     {/* At the table's narrowest (858px, Team column 150px) a long
@@ -170,17 +200,23 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                   </Link>
                 </TableCell>
                 <TableCell className="text-center px-1.5">
-                  <span
-                    className={cn(
-                      'text-lg font-bold tabular-nums',
-                      getPowerScoreColor(ranking.careerPowerScore)
-                    )}
-                  >
-                    {formatPowerScore(ranking.careerPowerScore)}
-                  </span>
+                  {isHeld('careerPowerScore') ? (
+                    HELD
+                  ) : (
+                    <span
+                      className={cn(
+                        'text-lg font-bold tabular-nums',
+                        getPowerScoreColor(ranking.careerPowerScore)
+                      )}
+                    >
+                      {formatPowerScore(ranking.careerPowerScore)}
+                    </span>
+                  )}
                 </TableCell>
                 <TableCell className="text-center px-1.5 tabular-nums font-semibold">
-                  {ranking.careerMatchWins}-{ranking.careerMatchLosses}
+                  {isHeld('careerMatchWins')
+                    ? HELD
+                    : `${ranking.careerMatchWins}-${ranking.careerMatchLosses}`}
                 </TableCell>
                 <TableCell
                   className={cn(
@@ -188,10 +224,14 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                     getWinPercentageColor(ranking.careerWinPercentage)
                   )}
                 >
-                  {formatPercentage(ranking.careerWinPercentage)}
+                  {isHeld('careerWinPercentage')
+                    ? HELD
+                    : formatPercentage(ranking.careerWinPercentage)}
                 </TableCell>
                 <TableCell className="text-center px-1.5 tabular-nums text-muted-foreground">
-                  {ranking.careerGameWins}-{ranking.careerGameLosses}
+                  {isHeld('careerGameWins')
+                    ? HELD
+                    : `${ranking.careerGameWins}-${ranking.careerGameLosses}`}
                 </TableCell>
                 <TableCell
                   className={cn(
@@ -199,7 +239,9 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                     getWinPercentageColor(ranking.careerGameWinPercentage)
                   )}
                 >
-                  {formatPercentage(ranking.careerGameWinPercentage)}
+                  {isHeld('careerGameWinPercentage')
+                    ? HELD
+                    : formatPercentage(ranking.careerGameWinPercentage)}
                 </TableCell>
                 <TableCell className="text-center px-1.5 tabular-nums text-muted-foreground">
                   {ranking.careerPlayoffWins > 0 || ranking.careerPlayoffLosses > 0
@@ -207,23 +249,16 @@ const CareerRankingsDesktopView: React.FC<CareerRankingsDesktopViewProps> = ({
                     : '-'}
                 </TableCell>
                 <TableCell className="text-center px-1.5 whitespace-nowrap text-sm tabular-nums">
-                  {ranking.championships > 0 || ranking.runnerUps > 0 ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      {ranking.championships > 0 && (
-                        <PlacementCount placement="champion" count={ranking.championships} />
-                      )}
-                      {ranking.runnerUps > 0 && (
-                        <PlacementCount placement="runner_up" count={ranking.runnerUps} />
-                      )}
-                    </span>
-                  ) : (
-                    <span className="text-muted-foreground">-</span>
-                  )}
+                  <Places ranking={ranking} />
                 </TableCell>
                 <TableCell className="text-center px-1.5">
-                  <span className={cn('font-mono tabular-nums', getSosColor(ranking.careerSos))}>
-                    {ranking.careerSos.toFixed(3)}
-                  </span>
+                  {isHeld('careerSos') ? (
+                    HELD
+                  ) : (
+                    <span className={cn('font-mono tabular-nums', getSosColor(ranking.careerSos))}>
+                      {ranking.careerSos.toFixed(3)}
+                    </span>
+                  )}
                 </TableCell>
               </TableRow>
             );

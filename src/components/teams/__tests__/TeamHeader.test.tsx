@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Team } from '@/types';
 
+import { DeniedSeasonsContext } from '../seasonCard/deniedSeason';
 import TeamHeader from '../TeamHeader';
 
 // The trophy case and last match read data of their own; this file is about the
@@ -12,9 +13,14 @@ vi.mock('@/components/badges/TeamBadgeCollection', () => ({
     <div data-testid="seals" className={className} />
   ),
 }));
-const mockBadges = vi.hoisted(() => ({ types: [] as string[] }));
+const mockBadges = vi.hoisted(() => ({ types: [] as string[], seasons: [] as string[] }));
 vi.mock('@/hooks/useTeamBadges', () => ({
-  useTeamBadges: () => ({ data: mockBadges.types.map((badge_type) => ({ badge_type })) }),
+  useTeamBadges: () => ({
+    data: mockBadges.types.map((badge_type, index) => ({
+      badge_type,
+      season_id: mockBadges.seasons[index] ?? null,
+    })),
+  }),
 }));
 vi.mock('@/components/teams/LastMatchHighlight', () => ({ default: () => null }));
 
@@ -40,6 +46,19 @@ describe('TeamHeader', () => {
     render(<TeamHeader team={team('Cuzzo’s Clinic')} />);
 
     expect(screen.queryByText(/titles?$/)?.textContent ?? null).toBe(text);
+  });
+
+  it('counts no title that the bracket denies', () => {
+    mockBadges.types = ['competitive_champion', 'competitive_champion', 'competitive_champion'];
+    mockBadges.seasons = ['fall', 'summer', 'spring'];
+    render(
+      <DeniedSeasonsContext.Provider value={new Set(['fall'])}>
+        <TeamHeader team={team('Cuzzo’s Clinic')} />
+      </DeniedSeasonsContext.Provider>
+    );
+    mockBadges.seasons = [];
+
+    expect(screen.getByText('2 titles')).toBeInTheDocument();
   });
 
   it.each([

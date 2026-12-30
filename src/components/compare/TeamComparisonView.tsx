@@ -4,6 +4,8 @@ import React from 'react';
 import { ErrorDisplay } from '@/components/ui/error-display';
 import { PercentileFromResult } from '@/components/ui/PercentileBadge';
 import type { TeamComparisonData, TeamComparisonSide } from '@/hooks/useTeamComparison';
+import type { CareerFigure } from '@/types/career';
+import { countText, isInReview, UNDER_REVIEW } from '@/utils/career/careerReview';
 import type { PercentileResult } from '@/utils/percentileUtils';
 
 import { ComparisonStatRow } from './ComparisonStatRow';
@@ -43,7 +45,9 @@ const RecordRow: React.FC<{
   record2: WinsAndLosses | undefined;
   percentile1?: PercentileResult;
   percentile2?: PercentileResult;
-}> = ({ label, record1, record2, ...percentiles }) => {
+  isInReview1?: boolean;
+  isInReview2?: boolean;
+}> = ({ label, record1, record2, ...rest }) => {
   const { wins: wins1 = 0, losses: losses1 = 0 } = record1 ?? {};
   const { wins: wins2 = 0, losses: losses2 = 0 } = record2 ?? {};
 
@@ -54,7 +58,7 @@ const RecordRow: React.FC<{
       value2={`${wins2}-${losses2}`}
       numericValue1={winRate(wins1, losses1)}
       numericValue2={winRate(wins2, losses2)}
-      {...percentiles}
+      {...rest}
     />
   );
 };
@@ -87,7 +91,14 @@ const CardHeader: React.FC<CardProps & { title: string }> = ({ title, team1, tea
   </div>
 );
 
-const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
+/** Which side's career figure a corrected result leaves open, for one row. */
+const reviewOf = ({ team1, team2 }: CardProps, figure: CareerFigure) => ({
+  isInReview1: isInReview({ inReview: team1.totals?.in_review }, figure),
+  isInReview2: isInReview({ inReview: team2.totals?.in_review }, figure),
+});
+
+const CareerStatsCard: React.FC<CardProps> = (teams) => {
+  const { team1, team2 } = teams;
   const t1 = team1.totals;
   const t2 = team2.totals;
   const p1 = team1.percentiles;
@@ -101,6 +112,7 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
         label="Match Record"
         record1={{ wins: t1?.career_match_wins, losses: t1?.career_match_losses }}
         record2={{ wins: t2?.career_match_wins, losses: t2?.career_match_losses }}
+        {...reviewOf(teams, 'careerMatchWins')}
       />
 
       <ComparisonStatRow
@@ -111,6 +123,7 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
         numericValue2={team2.winPct}
         percentile1={p1?.winPercentage}
         percentile2={p2?.winPercentage}
+        {...reviewOf(teams, 'careerWinPercentage')}
       />
 
       <ComparisonStatRow
@@ -121,6 +134,7 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
         numericValue2={team2.gameWinPct}
         percentile1={p1?.gameWinPercentage}
         percentile2={p2?.gameWinPercentage}
+        {...reviewOf(teams, 'careerGameWinPercentage')}
       />
 
       <ComparisonStatRow
@@ -131,6 +145,7 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
         numericValue2={t2?.career_power_score || 0}
         percentile1={p1?.powerScore}
         percentile2={p2?.powerScore}
+        {...reviewOf(teams, 'careerPowerScore')}
       />
 
       <ComparisonStatRow
@@ -141,6 +156,7 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
         numericValue2={t2?.career_sos || 0}
         percentile1={p1?.sos}
         percentile2={p2?.sos}
+        {...reviewOf(teams, 'careerSos')}
       />
 
       <ComparisonStatRow
@@ -151,8 +167,23 @@ const CareerStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
         numericValue2={t2?.career_sweep_rate || 0}
         percentile1={p1?.sweepRate}
         percentile2={p2?.sweepRate}
+        {...reviewOf(teams, 'careerSweepRate')}
       />
     </div>
+  );
+};
+
+/** Titles or second places of one side: the number, or what it can be. */
+const PlaceCount: React.FC<{
+  totals: TeamComparisonSide['totals'];
+  figure: 'championships' | 'runnerUps';
+}> = ({ totals, figure }) => {
+  const count = (figure === 'championships' ? totals?.championships : totals?.runner_ups) ?? 0;
+  const text = countText({ inReview: totals?.in_review }, figure, count);
+  return text === UNDER_REVIEW ? (
+    <span className="text-sm text-muted-foreground">{text}</span>
+  ) : (
+    <span className="font-semibold">{text}</span>
   );
 };
 
@@ -177,13 +208,13 @@ const PlayoffStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
       <div className="grid grid-cols-3 gap-2 py-3 border-b border-border/50">
         <div className="flex items-center gap-1">
           <Trophy className="size-4 text-yellow-500" />
-          <span className="font-semibold">{t1?.championships || 0}</span>
+          <PlaceCount totals={t1} figure="championships" />
           {p1 && <PercentileFromResult result={p1.championships} statName="Championships" />}
         </div>
         <div className="text-center text-sm text-muted-foreground">Championships</div>
         <div className="flex items-center justify-end gap-1">
           {p2 && <PercentileFromResult result={p2.championships} statName="Championships" />}
-          <span className="font-semibold">{t2?.championships || 0}</span>
+          <PlaceCount totals={t2} figure="championships" />
           <Trophy className="size-4 text-yellow-500" />
         </div>
       </div>
@@ -191,11 +222,11 @@ const PlayoffStatsCard: React.FC<CardProps> = ({ team1, team2 }) => {
       <div className="grid grid-cols-3 gap-2 py-3">
         <div className="flex items-center gap-1">
           <Medal className="size-4 text-muted-foreground" />
-          <span className="font-semibold">{t1?.runner_ups || 0}</span>
+          <PlaceCount totals={t1} figure="runnerUps" />
         </div>
         <div className="text-center text-sm text-muted-foreground">Runner-ups</div>
         <div className="flex items-center justify-end gap-1">
-          <span className="font-semibold">{t2?.runner_ups || 0}</span>
+          <PlaceCount totals={t2} figure="runnerUps" />
           <Medal className="size-4 text-muted-foreground" />
         </div>
       </div>
@@ -244,6 +275,12 @@ export const TeamComparisonView: React.FC<TeamComparisonViewProps> = ({
       />
     ) : (
       <>
+        {(team1.totals?.in_review || team2.totals?.in_review) && (
+          <p className="text-xs text-muted-foreground">
+            A result changed after its season closed. A figure that it leaves open is under review,
+            and gets no place in the league.
+          </p>
+        )}
         <CareerStatsCard team1={team1} team2={team2} />
         <PlayoffStatsCard team1={team1} team2={team2} />
         <DivisionRecordsCard team1={team1} team2={team2} />

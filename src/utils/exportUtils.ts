@@ -1,6 +1,8 @@
 import { format } from 'date-fns';
 
+import type { CareerFigure, CareerRanking } from '@/types/career';
 import type { LastMeeting } from '@/types/headToHead';
+import { countText, isInReview, placeRows, UNDER_REVIEW } from '@/utils/career/careerReview';
 import { formatLastMeeting } from '@/utils/dateline';
 import { neutralizeFormula } from '@/utils/spreadsheetSafe';
 
@@ -121,36 +123,25 @@ export const exportParticipationToCSV = (
 /**
  * Export career statistics to CSV
  */
-export const exportCareerStatsToCSV = (
-  rankings: Array<{
-    teamName: string;
-    divisionName?: string | null;
-    careerMatchWins: number;
-    careerMatchLosses: number;
-    careerWinPercentage: number;
-    careerGameWins: number;
-    careerGameLosses: number;
-    careerGameWinPercentage: number;
-    careerPlayoffWins: number;
-    careerPlayoffLosses: number;
-    championships: number;
-    runnerUps: number;
-    careerPowerScore: number;
-  }>
-): void => {
-  const data = rankings.map((r, index) => ({
-    rank: index + 1,
-    team: r.teamName,
-    division: r.divisionName || '',
-    match_record: `${r.careerMatchWins}-${r.careerMatchLosses}`,
-    match_win_pct: (r.careerWinPercentage * 100).toFixed(1),
-    game_record: `${r.careerGameWins}-${r.careerGameLosses}`,
-    game_win_pct: (r.careerGameWinPercentage * 100).toFixed(1),
-    playoff_record: `${r.careerPlayoffWins}-${r.careerPlayoffLosses}`,
-    championships: r.championships,
-    runner_ups: r.runnerUps,
-    career_power_score: r.careerPowerScore.toFixed(2),
-  }));
+export const exportCareerStatsToCSV = (rankings: readonly CareerRanking[]): void => {
+  const data = placeRows(rankings, 'careerPowerScore', 'desc').map(({ ranking: r, place }) => {
+    // The same words as the table, where a corrected result leaves a figure open.
+    const print = (figure: CareerFigure, text: string) =>
+      isInReview(r, figure) ? UNDER_REVIEW : text;
+    return {
+      rank: place ?? '',
+      team: r.teamName,
+      division: r.divisionName || '',
+      match_record: print('careerMatchWins', `${r.careerMatchWins}-${r.careerMatchLosses}`),
+      match_win_pct: print('careerWinPercentage', (r.careerWinPercentage * 100).toFixed(1)),
+      game_record: print('careerGameWins', `${r.careerGameWins}-${r.careerGameLosses}`),
+      game_win_pct: print('careerGameWinPercentage', (r.careerGameWinPercentage * 100).toFixed(1)),
+      playoff_record: `${r.careerPlayoffWins}-${r.careerPlayoffLosses}`,
+      championships: countText(r, 'championships', r.championships),
+      runner_ups: countText(r, 'runnerUps', r.runnerUps),
+      career_power_score: print('careerPowerScore', r.careerPowerScore.toFixed(2)),
+    };
+  });
 
   const columns = [
     { key: 'rank' as const, header: 'Rank' },

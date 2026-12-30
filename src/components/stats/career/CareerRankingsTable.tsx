@@ -4,6 +4,7 @@ import { useCareerSortParam } from '@/hooks/stats/useStandingsSortParam';
 import { useFitsWidth } from '@/hooks/useFitsWidth';
 import { useIsMobile } from '@/hooks/useMobile';
 import { CareerRanking } from '@/types/career';
+import { placeRows } from '@/utils/career/careerReview';
 
 import CareerRankingsDesktopView from './CareerRankingsDesktopView';
 import CareerRankingsMobileView from './CareerRankingsMobileView';
@@ -29,24 +30,24 @@ const CareerRankingsTable: React.FC<CareerRankingsTableProps> = ({ rankings }) =
     }));
   };
 
-  // Sort rankings based on current sort options
-  const sortedRankings = React.useMemo(() => {
-    return [...rankings].sort((a, b) => {
-      const { field, direction } = sortOptions;
-      const aVal = a[field as keyof CareerRanking] as number;
-      const bVal = b[field as keyof CareerRanking] as number;
-
-      const result = direction === 'asc' ? aVal - bVal : bVal - aVal;
-      return result;
-    });
-  }, [rankings, sortOptions]);
+  // Sort rankings based on current sort options. A team whose figure is under review comes last.
+  const rows = React.useMemo(
+    () => placeRows(rankings, sortOptions.field, sortOptions.direction),
+    [rankings, sortOptions]
+  );
 
   // One wrapper for both views, so the measure and the sort survive a switch.
   return (
     <div ref={ref}>
+      {rankings.some((ranking) => ranking.inReview) && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          A result changed after its season closed. A figure that it leaves open is under review. A
+          team has no number while its place is not certain.
+        </p>
+      )}
       {isMobile || !fits ? (
         <CareerRankingsMobileView
-          rankings={sortedRankings}
+          rows={rows}
           sortOptions={sortOptions}
           onSortChange={handleSortChange}
           // A window too narrow for the table but wider than a phone: the
@@ -55,7 +56,7 @@ const CareerRankingsTable: React.FC<CareerRankingsTableProps> = ({ rankings }) =
         />
       ) : (
         <CareerRankingsDesktopView
-          rankings={sortedRankings}
+          rows={rows}
           sortOptions={sortOptions}
           onSortChange={handleSortChange}
         />
